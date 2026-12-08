@@ -23,7 +23,8 @@
         "title": "XXII. The Final Philosophy",
         "path": "definitive/content/sacred-covenant/path-22.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/sacred-covenant/overview.md"
   },
   {
     "slug": "ranks",
@@ -34,7 +35,8 @@
         "title": "II. The Path to Knighthood",
         "path": "definitive/content/ranks/path-02.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/ranks/overview.md"
   },
   {
     "slug": "favor",
@@ -55,7 +57,8 @@
         "title": "XVI. Quest Completion and Favor Regulations",
         "path": "definitive/content/favor/path-16.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/favor/overview.md"
   },
   {
     "slug": "initiate-quests",
@@ -71,7 +74,8 @@
         "title": "VI. Initiate Elective Quests",
         "path": "definitive/content/initiate-quests/path-06.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/initiate-quests/overview.md"
   },
   {
     "slug": "squire-quests",
@@ -87,7 +91,8 @@
         "title": "VIII. Squire Elective Quests",
         "path": "definitive/content/squire-quests/path-08.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/squire-quests/overview.md"
   },
   {
     "slug": "inheritance",
@@ -103,7 +108,8 @@
         "title": "XVII. Legacy Acquisition Regulations",
         "path": "definitive/content/inheritance/path-17.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/inheritance/overview.md"
   },
   {
     "slug": "sacred-orders",
@@ -114,7 +120,8 @@
         "title": "IX. The Seven Sacred Orders",
         "path": "definitive/content/sacred-orders/path-09.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/sacred-orders/overview.md"
   },
   {
     "slug": "epic-quests",
@@ -125,7 +132,8 @@
         "title": "X. The Epic Quest — The Final Offering",
         "path": "definitive/content/epic-quests/path-10.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/epic-quests/overview.md"
   },
   {
     "slug": "grand-campaigns",
@@ -136,7 +144,8 @@
         "title": "XII. The Grand Campaigns of Myrkul",
         "path": "definitive/content/grand-campaigns/path-12.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/grand-campaigns/overview.md"
   },
   {
     "slug": "black-ledger",
@@ -147,7 +156,8 @@
         "title": "XIII. The Black Ledger",
         "path": "definitive/content/black-ledger/path-13.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/black-ledger/overview.md"
   },
   {
     "slug": "mentorship",
@@ -163,7 +173,8 @@
         "title": "XV. Knight Mentor Responsibilities",
         "path": "definitive/content/mentorship/path-15.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/mentorship/overview.md"
   },
   {
     "slug": "final-judgment",
@@ -179,6 +190,7 @@
         "title": "XXI. Complete Questing System Overview",
         "path": "definitive/content/final-judgment/path-21.md"
       }
-    ]
+    ],
+    "summary": "definitive/content/final-judgment/overview.md"
   }
 ]

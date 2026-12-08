@@ -1,0 +1,101 @@
+[
+  {
+    "id": "UDL-E-0001",
+    "name": "The Harvest of a Hundred Souls",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "PvP",
+    "body": "Reapers: Design a multi-day campaign; organize three PvP operations; coordinate members; collectively contribute to 100 legitimate honorable kills; demonstrate adaptation; conclude with an offering to Myrkul.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0002",
+    "name": "The Citadel of Bones",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "PvP",
+    "body": "Black Sentinels: Identify contested location; organize patrols and defense; establish communications and reinforcement; coordinate three successful operations; develop reusable defensive plan.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0003",
+    "name": "The Relics of the Damned",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Legacy",
+    "body": "Cryptwalkers: Identify needs of five members; develop dungeon and raid campaign; organize five expeditions; achieve meaningful equipment or Legacy improvements; create reusable guide.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0004",
+    "name": "The Unseen Hand",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "PvP",
+    "body": "Eyes of Myrkul: Conduct reconnaissance; develop in-game intelligence dossier; identify PvP opportunities; lead two operations; establish reporting system.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0005",
+    "name": "The War Machine of Myrkul",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Logistics",
+    "body": "Boneforged: Identify shortages; organize gathering and crafting; establish approved stockpile; supply two major operations; develop sustainable requisition and distribution system.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0006",
+    "name": "The Legacy of the Undead Lords",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Roleplay",
+    "body": "Heralds: Create recruitment and roleplay campaign; organize three events involving Recruits and Initiates; document guild history; create permanent resource; conduct concluding ceremony.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0007",
+    "name": "The Inheritance of the Damned",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Legacy",
+    "body": "Reliquarians: Survey eight willing members; identify incomplete challenges and priorities; schedule campaign; coordinate dungeon, PvP, profession, exploration and leveling groups; organize six events across four categories; assist eight members; facilitate fifteen new collective points and two personal points unless exempted; create guide, document strategies and results; present offering to Knights.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0008",
+    "name": "The Legion of a Thousand Faces",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Legacy",
+    "body": "Reliquarians and Heralds: Recruit five willing members; identify role shortages; organize six leveling or dungeon events; facilitate ten new class challenges; encourage tanks and healers; establish reusable alt support program and document results.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  },
+  {
+    "id": "UDL-E-0009",
+    "name": "The Six Seals of Myrkul",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Legacy",
+    "body": "Universal: Complete or facilitate a challenge in each of six categories (Mortality, Creation, Blood, Discovery, Conquest, Dominion); organize one collective activity per seal; involve six members; complete two new personal challenges; facilitate ten collective points; maintain chronicle; conduct ceremony. Mentor may approve equivalents for unavailable or already completed challenges.",
+    "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
+    "status": "Existing Path baseline; verification proposed"
+  }
+]
