@@ -2,26 +2,54 @@
 
 Maintain an individual Discord forum thread for each Initiate and Squire. Record character, rank, entry date, Mentor, Sacred Order, quests, Favor, Legacy, exceptions and evaluations.
 
-Character: __________________ Rank: __________________
+Character: __________________
 
-Entry date: _________________ Mentor: _________________
+ Rank: __________________
+
+Entry date: _________________
+
+ Mentor: _________________
 
 Sacred Order: _______________________________________
 
 Mandatory quest numbers completed: ____________________
 
-Mandatory Favor: ______ Elective Favor: ______ Epic: ______
+Mandatory Favor: ______
 
-Total Favor: ______ / ______ Time in rank verified: ______
+ Elective Favor: ______
+
+ Epic: ______
+
+Total Favor: ______ / ______
+
+ Time in rank verified: ______
 
 Knight review: _______________________________________
 
 ## Ledger of Inheritance
 
-Classes: ____ Professions: ____ PvP: ____ Adventure: ____ Dungeons: ____ Raids: ____
+Classes: ____
 
-Total points: ____ Entry points: ____ Points gained: ____
+ Professions: ____
 
-Categories represented: ____ Current spending cap: ____
+ PvP: ____
 
-Members assisted: ____ Knight verification: ______________
+ Adventure: ____
+
+ Dungeons: ____
+
+ Raids: ____
+
+Total points: ____
+
+ Entry points: ____
+
+ Points gained: ____
+
+Categories represented: ____
+
+ Current spending cap: ____
+
+Members assisted: ____
+
+ Knight verification: ______________

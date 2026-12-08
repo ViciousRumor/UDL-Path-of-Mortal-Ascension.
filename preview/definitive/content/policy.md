@@ -31,7 +31,13 @@ If two proposals conflict, the conflicting part is held for Knight review; publi
 
 ## Important accounting discrepancy in source handbook
 
-The handbook’s section III describes the Initiate total as 120 traditional + 30 Legacy + 30 elective = 180 and Squire as 220 traditional + 100 Legacy + 80 elective + 100 Epic = 500. Its detailed mandatory quest lists, however, label Initiate mandatory quests as totaling 150 and Squire mandatory quests as totaling 320. The website preserves both, without forcing an automatic calculation that assumes the categories agree. Resolve category bookkeeping with the Knights before using automation for promotion decisions.
+The handbook’s section III describes the Initiate total as 120 traditional + 30 Legacy + 30 elective = 180 and Squire as 220 traditional + 100 Legacy + 80 elective + 100 Epic = 500.
+
+Its detailed mandatory quest lists, however, label Initiate mandatory quests as totaling 150 and Squire mandatory quests as totaling 320.
+
+The website preserves both, without forcing an automatic calculation that assumes the categories agree.
+
+Resolve category bookkeeping with the Knights before using automation for promotion decisions.
 
 ## Publication note
 
