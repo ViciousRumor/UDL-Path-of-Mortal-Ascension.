@@ -14,3 +14,6 @@
 
 ## Scope decision — 2026-12-08
 Guild leadership explicitly deferred milestones 15–17 (Black Ledger addon, Voice of Myrkul bot, persistent database and authentication). Preserve alpha source; no further development or deployment until authorized. Milestone 18 is now the active priority for the standalone manual website. Addon, bot and backend acceptance gates apply only to their future releases, not the manual website. Website release still requires browser testing, policy review, current mechanics review and release acceptance. Manual Black Ledger and Discord-ready drafting tools remain in scope.
+
+## Three-edition manual release candidate
+Implemented: audience portals, assignment and progress reporting, portable codes, judgment drafts, manual member record, Knight quick reference, Leadership workflow and acceptance checklist. No automated awards or persistent records. Browser/clipboard/deployment testing, policy and game-mechanics confirmation, official release approval remain open. Deferred software remains untouched.
