@@ -1,0 +1,1 @@
+Three public audience portals, not access controls. Shared snapshot of 148 quest frameworks; regenerate from definitive data after edits. Recruit voluntary only. Leadership links to full existing preview and original. No automatic Favor, persistence or submission. Browser tests pending.
