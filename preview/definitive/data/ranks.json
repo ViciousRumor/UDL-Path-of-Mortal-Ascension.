@@ -1,0 +1,22 @@
+[
+  {
+    "rank": "Recruit",
+    "title": "The Unbound",
+    "description": "Regularly plays alongside UDL; no minimum duration; not formally pledged. "
+  },
+  {
+    "rank": "Initiate",
+    "title": "The Sworn Mortal",
+    "description": "Formally enters service; minimum 30 days. "
+  },
+  {
+    "rank": "Squire",
+    "title": "The Instrument of Death",
+    "description": "Assigned a Knight Mentor; minimum three months; mandatory Epic Quest. "
+  },
+  {
+    "rank": "Knight",
+    "title": "The Hand of Myrkul",
+    "description": "Full membership following approval and Knighting ceremony."
+  }
+]

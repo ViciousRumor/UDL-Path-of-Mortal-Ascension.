@@ -1,0 +1,7 @@
+# XI. The Board of Unfinished Deaths
+
+Knights post assignments based on guild needs. Classifications: Crimson (offense), Covenant (defense), Crypt (PvE), Bone (supplies), Shadow (intelligence), Herald's (recruitment), Grand (campaign), Inheritance (Legacy), Mortal (classes), Artisan (professions), Bloodline (PvP Legacy), Pilgrimage (adventure), Relic (dungeon Legacy), Dominion (raid Legacy), Grand Inheritance (multi-category). Rewards (Initiate / Squire): Minor 5/5; Standard 10/10; Greater 15/15; Grand 20/25. Set rewards before beginning. Example: The Debt of the Living Crimson Decree: Assemble three servants, patrol contested territory, engage eligible enemies, collectively contribute to 25 honorable kills, submit account. Squire commands warband. Reward 10/15; verify by Knight or approved report. Example: The Forgotten Halls of Azeroth Inheritance Decree: Assemble group, identify incomplete dungeon challenges, complete three outstanding objectives, assist members, record in Ledger. Squire organizes and tracks participant needs. Reward 10/15; verify through progress, screenshots or Knight.
+
+## Blank Decree
+
+Classification / Quest name: ______________________________ Issued by / Sacred objectives: _____________________________ Eligible ranks / Dates: ___________________________________ Roleplay introduction: ____________________________________ Primary objectives: ______________________________________ Additional Squire objectives: ______________________________ Rewards / Verification / Expected benefit: __________________

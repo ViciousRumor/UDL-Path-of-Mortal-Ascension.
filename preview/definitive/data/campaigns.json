@@ -1,0 +1,1023 @@
+[
+  {
+    "id": "crimson",
+    "name": "The Month of the Crimson Harvest",
+    "subtitle": "PvP, honorable combat, warbands and the harvesting of souls",
+    "primary": "The Reapers",
+    "support": "The Black Sentinels; The Eyes of Myrkul; The Reliquarians",
+    "quote": "The living have grown accustomed to the beating of their hearts. Let us remind them that such comforts are temporary.",
+    "purpose": "A sustained military campaign dedicated to organized PvP, developing the guild’s battlefield coordination, defending its members, establishing UDL’s reputation on the RP-PvP megaserver and helping members acquire PvP Legacy progress. Victory includes discipline, mutual protection, tactical judgment and leadership rather than kill counts alone.",
+    "goals": [
+      [
+        "Verified honorable kill credits",
+        1000
+      ],
+      [
+        "Organized world PvP operations",
+        12
+      ],
+      [
+        "Organized battleground matches",
+        20
+      ],
+      [
+        "Defensive or reinforcement operations",
+        5
+      ],
+      [
+        "New PvP Legacy Points across participating accounts",
+        10
+      ],
+      [
+        "Squire-led military operations",
+        4
+      ]
+    ],
+    "weeks": [
+      [
+        "The Gathering of Reapers",
+        "Preparation, readiness and training",
+        [
+          [
+            "The Census of Blades",
+            "Identify available players, classes, combat roles and preferred schedules."
+          ],
+          [
+            "The Reckoning of Blood",
+            "Record starting PvP statistics, Honor rank and Legacy baseline."
+          ],
+          [
+            "The Eyes Before Death",
+            "Scout contested territories and enemy activity."
+          ],
+          [
+            "The Forging of Warbands",
+            "Build groups, assign leaders and agree on communication."
+          ],
+          [
+            "The First Offering",
+            "Conduct two introductory world PvP operations."
+          ],
+          [
+            "The Trial of Arms",
+            "Practice target selection, positioning, healing coordination and group combat."
+          ]
+        ]
+      ],
+      [
+        "The Bloodletting",
+        "Begin sustained operations",
+        [
+          [
+            "The Crimson Patrol",
+            "Conduct three organized contested-area patrols."
+          ],
+          [
+            "The Enemy’s Debt",
+            "Engage legitimate enemy combatants in approved operations."
+          ],
+          [
+            "The Banner of Death",
+            "Organize battleground parties."
+          ],
+          [
+            "The Bloodline Ascendant",
+            "Help members pursue PvP rank progress."
+          ],
+          [
+            "The Reaper’s Apprentice",
+            "Pair Initiates with experienced PvP leaders."
+          ],
+          [
+            "The Commander’s Trial",
+            "Give Squires supervised small-warband command."
+          ]
+        ]
+      ],
+      [
+        "The Wrath of the Bone Lord",
+        "Peak operations, defense and leadership",
+        [
+          [
+            "The Black Crusade",
+            "Conduct a major guild-wide PvP operation."
+          ],
+          [
+            "The Covenant Unbroken",
+            "Respond to requests for member defense."
+          ],
+          [
+            "The Reckoning of Rivals",
+            "Execute lawful operations against rival guilds, honoring all agreements."
+          ],
+          [
+            "The Crimson Standard",
+            "Coordinate multiple battleground parties."
+          ],
+          [
+            "The Trial of Command",
+            "Allow Squires responsibility for independent approved operations."
+          ],
+          [
+            "The Inheritance of Blood",
+            "Pursue available PvP Legacy Challenges."
+          ]
+        ]
+      ],
+      [
+        "The Feast of Souls",
+        "Complete objectives and judge accomplishments",
+        [
+          [
+            "The Night of a Thousand Souls",
+            "Hold the culminating PvP expedition, opening invocation, warband deployment, coordinated encounters and concluding assembly."
+          ],
+          [
+            "The Final Reckoning",
+            "Verify Honor progress, operations, leadership and Legacy results; present distinctions."
+          ]
+        ]
+      ]
+    ],
+    "locations": "Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highlands, Stranglethorn Vale, the Plaguelands, Blackrock Mountain and Silithus. Select actual locations based on player levels and live server activity.",
+    "evidence": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "finale": "The Night of a Thousand Souls — The Offering of Souls",
+    "honors": [
+      [
+        "The Crimson Reaper",
+        "PvP contribution"
+      ],
+      [
+        "The Black Shield",
+        "Defense"
+      ],
+      [
+        "The Harbinger of Death",
+        "Battlefield leadership"
+      ],
+      [
+        "The Bloodbound",
+        "Assisting PvP progression"
+      ],
+      [
+        "The Eye of the Reaper",
+        "Battlefield intelligence"
+      ]
+    ]
+  },
+  {
+    "id": "arsenal",
+    "name": "The Forging of the Black Arsenal",
+    "subtitle": "Professions, logistics, crafting and the War Effort",
+    "primary": "The Boneforged",
+    "support": "The Reliquarians; The Cryptwalkers; The Black Sentinels",
+    "quote": "The sword that harvests a thousand souls begins as nothing more than ore beneath the feet of mortals. Let their labors become the instruments of His will.",
+    "purpose": "Build an organized logistical network to support prolonged PvP, dungeons and raids. Identify the needs of members, coordinate acquisition and crafting, supply guild operations and establish sustainable requisitions without unreasonable demands for gold or real money.",
+    "goals": [
+      [
+        "Approved raw materials delivered",
+        2000
+      ],
+      [
+        "Useful consumables produced",
+        500
+      ],
+      [
+        "Guild requisitions fulfilled",
+        30
+      ],
+      [
+        "Organized gathering expeditions",
+        8
+      ],
+      [
+        "New crafting Legacy Points",
+        15
+      ],
+      [
+        "Major guild operations supplied",
+        6
+      ]
+    ],
+    "weeks": [
+      [
+        "The Census of Craftsmen",
+        "Inventory existing capabilities and needs",
+        [
+          [
+            "The Register of Artisans",
+            "Document all willing members’ professions and skill levels."
+          ],
+          [
+            "The Catalogue of Creation",
+            "Identify useful rare recipes and supplies."
+          ],
+          [
+            "The Empty Vault",
+            "Assess resource and consumable shortages."
+          ],
+          [
+            "The Requisition of Bones",
+            "Establish approved orders, deadlines and recipients."
+          ],
+          [
+            "The Apprentice’s Burden",
+            "Identify profession training needs."
+          ],
+          [
+            "The Master’s Knowledge",
+            "Pair experienced craftsmen with learners."
+          ]
+        ]
+      ],
+      [
+        "The Gathering of Tribute",
+        "Gather useful, requested materials",
+        [
+          [
+            "The Iron Tribute",
+            "Gather ores, stone and metals."
+          ],
+          [
+            "The Withering Garden",
+            "Gather herbs for potion and elixir production."
+          ],
+          [
+            "The Flesh of Beasts",
+            "Gather leather and other animal resources."
+          ],
+          [
+            "The Shattered Relics",
+            "Acquire enchanting materials."
+          ],
+          [
+            "The Woven Shroud",
+            "Gather cloth for supplies."
+          ],
+          [
+            "The Protected Caravan",
+            "Escort gatherers in contested territory."
+          ]
+        ]
+      ],
+      [
+        "The Fires of Creation",
+        "Turn collected materials into military supply",
+        [
+          [
+            "Alchemy",
+            "Provide consumables."
+          ],
+          [
+            "Blacksmithing",
+            "Craft equipment and improvements."
+          ],
+          [
+            "Enchanting",
+            "Prepare enchanting services and reagents."
+          ],
+          [
+            "Engineering",
+            "Provide permitted PvP equipment and utility."
+          ],
+          [
+            "Leatherworking",
+            "Produce armor and useful goods."
+          ],
+          [
+            "Tailoring",
+            "Make armor, bags and equipment."
+          ],
+          [
+            "Cooking and Fishing",
+            "Contribute food and ingredients."
+          ],
+          [
+            "First Aid",
+            "Provide bandages and supplies."
+          ]
+        ]
+      ],
+      [
+        "The Arming of the Faithful",
+        "Distribute and maintain the stockpile",
+        [
+          [
+            "The Consecration of the Black Arsenal",
+            "Hold a guild crafting and distribution ceremony."
+          ],
+          [
+            "The Ledger of Tribute",
+            "Audit fulfilled requisitions and supply recipients."
+          ],
+          [
+            "The Sustained Forge",
+            "Establish the permanent guild requisition process."
+          ]
+        ]
+      ]
+    ],
+    "evidence": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "finale": "The Consecration of the Black Arsenal — The Consecration of Arms",
+    "honors": [
+      [
+        "Master of the Black Forge",
+        "Crafting"
+      ],
+      [
+        "Collector of Tribute",
+        "Gathering"
+      ],
+      [
+        "Keeper of the Arsenal",
+        "Logistics"
+      ],
+      [
+        "Artisan of Myrkul",
+        "Profession development"
+      ],
+      [
+        "Sustainer of War",
+        "Operation supply"
+      ]
+    ]
+  },
+  {
+    "id": "deep",
+    "name": "The Desecration of the Deep",
+    "subtitle": "Dungeons, raids, encounter mastery and equipment",
+    "primary": "The Cryptwalkers",
+    "support": "The Boneforged; The Reliquarians; The Black Sentinels",
+    "quote": "Beneath the soil of Azeroth dwell creatures who believe themselves ancient, powerful and beyond the reach of death. Their ignorance shall be corrected.",
+    "purpose": "Develop organized PvE capability through dungeons, raid readiness, equipment upgrades and Legacy Challenges. Include lower-level guild members and legitimate PUG raid activity when a full guild group is unavailable. Do not assume raids are already happening.",
+    "goals": [
+      [
+        "Organized dungeon completions",
+        40
+      ],
+      [
+        "Guild or approved PUG raid activities",
+        8
+      ],
+      [
+        "Meaningful equipment upgrades verified",
+        25
+      ],
+      [
+        "New dungeon or raid Legacy Points",
+        15
+      ],
+      [
+        "Squire-led PvE expeditions",
+        6
+      ],
+      [
+        "Additional members prepared for raids",
+        5
+      ]
+    ],
+    "weeks": [
+      [
+        "The Opening of the Crypts",
+        "Audit needs and build dungeon groups",
+        [
+          [
+            "The Census of the Faithful",
+            "Record roles, levels, equipment and availability."
+          ],
+          [
+            "The Relic Register",
+            "Document desired dungeon equipment."
+          ],
+          [
+            "The Forgotten Depths",
+            "Track incomplete dungeon Legacy objectives."
+          ],
+          [
+            "The Lesser Crypts",
+            "Run appropriate lower-level dungeons."
+          ],
+          [
+            "The Apprentice Cryptwalker",
+            "Teach newcomers group responsibilities."
+          ],
+          [
+            "The Call of the Deep",
+            "Create recurring dungeon groups."
+          ]
+        ]
+      ],
+      [
+        "The Plundering of the Ancient Halls",
+        "Acquire equipment and complete dungeon brackets",
+        [
+          [
+            "The Lesser Depths",
+            "Visit suitable introductory instances."
+          ],
+          [
+            "The Middle Depths",
+            "Arrange intermediate instance groups."
+          ],
+          [
+            "The Greater Depths",
+            "Organize advanced or endgame dungeons."
+          ],
+          [
+            "The Relic of Another",
+            "Prioritize items that benefit guildmates."
+          ],
+          [
+            "The Trial of Preparation",
+            "Check role competence and consumables."
+          ]
+        ]
+      ],
+      [
+        "The Subjugation of Titans",
+        "Raid preparation and progression when eligible",
+        [
+          [
+            "The Muster of Conquerors",
+            "Make role and availability rosters."
+          ],
+          [
+            "The Trial of Preparation",
+            "Review encounter expectations and consumables."
+          ],
+          [
+            "The Black Expedition",
+            "Run organized guild raid progression when viable."
+          ],
+          [
+            "The Foreign Host",
+            "Coordinate approved PUG raid attendance."
+          ],
+          [
+            "The Study of Monsters",
+            "Develop and share encounter instructions."
+          ],
+          [
+            "The Conqueror’s Inheritance",
+            "Pursue verified current raid Legacy objectives."
+          ]
+        ]
+      ],
+      [
+        "The Offering of Relics",
+        "Final dungeon and raid progression and audit",
+        [
+          [
+            "The Conquest of the Damned",
+            "Hold a significant, appropriate raid or dungeon series."
+          ],
+          [
+            "The Presentation of Relics",
+            "Document encounters, equipment, Legacy achievements and raid readiness."
+          ]
+        ]
+      ]
+    ],
+    "locations": "Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, Scarlet Monastery, Gnomeregan, Zul’Farrak, Maraudon, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackrock Spire. Original Legacy raid examples: Onyxia’s Lair, Hyjal Summit and Barrow Deeps; availability and requirements must be checked in the live Forever client.",
+    "evidence": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "finale": "The Conquest of the Damned — The Presentation of Relics",
+    "honors": [
+      [
+        "Conqueror of the Deep",
+        "PvE contribution"
+      ],
+      [
+        "Master Cryptwalker",
+        "Dungeon leadership"
+      ],
+      [
+        "Collector of Relics",
+        "Equipping others"
+      ],
+      [
+        "Slayer of Titans",
+        "Raid performance"
+      ],
+      [
+        "Shepherd of Conquest",
+        "Member development"
+      ]
+    ]
+  },
+  {
+    "id": "shadow",
+    "name": "The Long Shadow",
+    "subtitle": "Reconnaissance, intelligence, exploration and influence",
+    "primary": "The Eyes of Myrkul",
+    "support": "The Reapers; The Black Sentinels; The Heralds of the Grave",
+    "quote": "Before the blade falls, the shadow arrives. Before kingdoms perish, their inhabitants learn to fear the darkness gathering beyond their walls.",
+    "purpose": "Increase the guild’s lawful in-game intelligence, strategic planning, reconnaissance, territorial presence and reputation. Transform useful observation into coordinated operations. No out-of-game surveillance or real-world personal information about rivals.",
+    "goals": [
+      [
+        "Useful verified intelligence reports",
+        20
+      ],
+      [
+        "Contested territories surveyed",
+        12
+      ],
+      [
+        "Reconnaissance expeditions",
+        8
+      ],
+      [
+        "Intelligence-led guild operations",
+        6
+      ],
+      [
+        "Useful rally points documented",
+        10
+      ],
+      [
+        "Permanent intelligence repository",
+        1
+      ]
+    ],
+    "weeks": [
+      [
+        "The Eyes Open",
+        "Create guild reconnaissance system",
+        [
+          [
+            "The Cartographer’s Burden",
+            "Identify important contested territories."
+          ],
+          [
+            "The Roads of Mortality",
+            "Record routes and hazards."
+          ],
+          [
+            "The Hidden Gathering",
+            "Identify suitable rally points."
+          ],
+          [
+            "The Enemy’s Presence",
+            "Record relevant enemy guild movements."
+          ],
+          [
+            "The Shadow’s Passage",
+            "Identify alternate routes."
+          ],
+          [
+            "The Register of Shadows",
+            "Standardize report format."
+          ]
+        ]
+      ],
+      [
+        "The Unseen Advance",
+        "Survey critical theaters",
+        [
+          [
+            "Eastern Kingdoms",
+            "Scout strategic corridors and enemy activity."
+          ],
+          [
+            "Kalimdor",
+            "Scout resource regions and PvP activity."
+          ],
+          [
+            "Dungeon Entrances",
+            "Assess travel and reinforcement routes."
+          ],
+          [
+            "Transportation Hubs",
+            "Document rally options."
+          ],
+          [
+            "Gathering Territories",
+            "Assess gathering risks."
+          ],
+          [
+            "Battleground Doctrine",
+            "Record recurring tactical needs."
+          ]
+        ]
+      ],
+      [
+        "The Dominion of Shadows",
+        "Act on verified intelligence",
+        [
+          [
+            "The Hand Unseen",
+            "Execute operation based on an intelligence report."
+          ],
+          [
+            "The Silent March",
+            "Lead expedition in contested territory."
+          ],
+          [
+            "The Protected Passage",
+            "Escort vulnerable guildmates."
+          ],
+          [
+            "The Black Standard",
+            "Establish temporary public in-game guild presence."
+          ],
+          [
+            "The Council of Shadows",
+            "Conduct planning session."
+          ],
+          [
+            "The Eyes of the Covenant",
+            "Produce defensive recommendations."
+          ]
+        ]
+      ],
+      [
+        "The Shadow Made Manifest",
+        "Consolidate practical intelligence",
+        [
+          [
+            "The March of the Long Shadow",
+            "Hold multi-stage expedition with supervised Squire command."
+          ],
+          [
+            "The Atlas of Dominion",
+            "Compile an enduring guide to routes, rally points and strategies."
+          ]
+        ]
+      ]
+    ],
+    "evidence": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "finale": "The March of the Long Shadow — The Unveiling of the Atlas",
+    "honors": [
+      [
+        "Eye of Myrkul",
+        "Intelligence"
+      ],
+      [
+        "Master of Shadows",
+        "Recon leadership"
+      ],
+      [
+        "Architect of Dominion",
+        "Strategy"
+      ],
+      [
+        "Silent Herald",
+        "Guild presence"
+      ],
+      [
+        "Cartographer of Death",
+        "Exploration"
+      ]
+    ]
+  },
+  {
+    "id": "vigil",
+    "name": "The Vigil of the Bone Lord",
+    "subtitle": "Guild history, recruitment, loyalty, roleplay and tradition",
+    "primary": "The Heralds of the Grave",
+    "support": "The Black Sentinels; The Reliquarians",
+    "quote": "Empires crumble. Kingdoms vanish. Generations pass into oblivion. Yet the name of The Undead Lords endures.",
+    "purpose": "Preserve UDL’s history since 1994, reinforce its Neutral Evil roleplay doctrine and loyalty to Myrkul, cultivate responsible recruitment, assist new members and maintain meaningful traditions. Do not lower membership standards to meet campaign targets.",
+    "goals": [
+      [
+        "Approved recruitment activities",
+        8
+      ],
+      [
+        "Prospective Recruits introduced",
+        10
+      ],
+      [
+        "Roleplay gatherings",
+        6
+      ],
+      [
+        "Historical or ceremonial contributions",
+        10
+      ],
+      [
+        "Member assistance activities verified",
+        20
+      ],
+      [
+        "Permanent tradition archive",
+        1
+      ]
+    ],
+    "weeks": [
+      [
+        "The Remembrance of Ages",
+        "Record UDL history and identity",
+        [
+          [
+            "The Chronicle Eternal",
+            "Preserve documented UDL history."
+          ],
+          [
+            "The Names of the Faithful",
+            "Recognize earlier and current contributions."
+          ],
+          [
+            "The Doctrine of Bones",
+            "Educate newer members about Myrkul."
+          ],
+          [
+            "The Covenant of Evil",
+            "Review Neutral Evil roleplay and conduct."
+          ],
+          [
+            "The Mortal’s Chronicle",
+            "Develop character backgrounds."
+          ],
+          [
+            "The Voices of Antiquity",
+            "Invite veteran Knight recollections, marked as recollections where unverified."
+          ]
+        ]
+      ],
+      [
+        "The Calling of Mortals",
+        "Recruit and welcome suitable prospective members",
+        [
+          [
+            "The Herald’s Proclamation",
+            "Conduct approved recruitment."
+          ],
+          [
+            "The Invitation of Bones",
+            "Introduce suitable Recruits."
+          ],
+          [
+            "The First Communion",
+            "Arrange inclusive activities."
+          ],
+          [
+            "The Trial of Fellowship",
+            "Observe Recruits in group activities."
+          ],
+          [
+            "The Word of Myrkul",
+            "Explain roleplay identity."
+          ],
+          [
+            "The Shepherd’s Duty",
+            "Support Initiates on assigned quests."
+          ]
+        ]
+      ],
+      [
+        "The Covenant Renewed",
+        "Reinforce service and mentorship",
+        [
+          [
+            "The Debt of Fellowship",
+            "Help members with unfinished goals."
+          ],
+          [
+            "The Mentor’s Vigil",
+            "Schedule mentoring sessions."
+          ],
+          [
+            "The Covenant Unbroken",
+            "Support members under threat."
+          ],
+          [
+            "The Trial of Judgment",
+            "Conduct scenarios and evaluations."
+          ],
+          [
+            "The Litany of Loyalty",
+            "Develop ceremonial text."
+          ],
+          [
+            "The Hand of Guidance",
+            "Help Initiates complete mandatory objectives."
+          ]
+        ]
+      ],
+      [
+        "The Eternal Vigil",
+        "Celebrate and preserve traditions",
+        [
+          [
+            "The Night of Eternal Remembrance",
+            "Hold invocation, recounting of documented history, recognition and optional already-approved Knightings."
+          ],
+          [
+            "The Chronicles of the Undead Lords",
+            "Archive verified accounts, roleplay materials and ceremonial practices."
+          ]
+        ]
+      ]
+    ],
+    "evidence": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "finale": "The Night of Eternal Remembrance — The Reaffirmation of the Covenant",
+    "honors": [
+      [
+        "Voice of Myrkul",
+        "Roleplay"
+      ],
+      [
+        "Keeper of Ages",
+        "History"
+      ],
+      [
+        "Herald of the Faithful",
+        "Recruitment"
+      ],
+      [
+        "Guardian of Tradition",
+        "Culture"
+      ],
+      [
+        "Shepherd of Mortals",
+        "Mentorship"
+      ]
+    ]
+  },
+  {
+    "id": "inheritance",
+    "name": "The Great Inheritance",
+    "subtitle": "Account-wide Legacy Points, class development and collective knowledge",
+    "primary": "The Reliquarians",
+    "support": "All Seven Sacred Orders",
+    "quote": "The accomplishments of the living shall become the inheritance of the dead. Let no knowledge remain unclaimed. Let no power remain beyond our grasp.",
+    "purpose": "Coordinate members’ Legacy acquisition rather than requiring isolated grinding. Organize class and alt leveling, profession progression, exploration, dungeon and raid challenges and PvP. Support members already capped by offering approved assistance-based equivalents.",
+    "goals": [
+      [
+        "New account-wide Legacy Points across participants",
+        50
+      ],
+      [
+        "Participating members",
+        20
+      ],
+      [
+        "Legacy acquisition events",
+        16
+      ],
+      [
+        "Legacy categories represented",
+        6
+      ],
+      [
+        "Members reaching current character spending cap",
+        5
+      ],
+      [
+        "Permanent Legacy acquisition guide",
+        1
+      ]
+    ],
+    "weeks": [
+      [
+        "The Awakening of Mortals",
+        "Classes and exploration",
+        [
+          [
+            "The Birth of the Faithful",
+            "Organize leveling to 25 milestones."
+          ],
+          [
+            "The Tempering of Flesh",
+            "Assist with level 45 class milestones."
+          ],
+          [
+            "The Mortal Perfected",
+            "Assist with level 60 milestones."
+          ],
+          [
+            "The Legion of Faces",
+            "Encourage useful alternate-class coverage, voluntarily."
+          ],
+          [
+            "The Empty Ranks",
+            "Identify healer and tank shortages."
+          ],
+          [
+            "The Forgotten Roads",
+            "Run exploration expeditions across regions."
+          ]
+        ]
+      ],
+      [
+        "The Forging of the Inheritance",
+        "Crafting and professions",
+        [
+          [
+            "The Artisan’s Measure",
+            "Record eligible crafting skill baseline."
+          ],
+          [
+            "The Apprentice of Bones",
+            "Assist with skill 150 milestones."
+          ],
+          [
+            "The Artisan of Death",
+            "Assist with skill 225 milestones."
+          ],
+          [
+            "The Master of the Forge",
+            "Assist with skill 300 milestones."
+          ],
+          [
+            "The Communion of Craftsmen",
+            "Pair donors, gatherers and crafters; do not force profession abandonment."
+          ]
+        ]
+      ],
+      [
+        "The Conquest of the Forgotten",
+        "Dungeons, raids and adventure",
+        [
+          [
+            "Novice Spelunker",
+            "Complete available lower-level dungeon bracket challenges."
+          ],
+          [
+            "Experienced Spelunker",
+            "Complete available intermediate bracket challenges."
+          ],
+          [
+            "Master Spelunker",
+            "Complete available higher-level bracket challenges."
+          ],
+          [
+            "Conqueror of the Lair",
+            "Pursue Onyxia challenge if accessible."
+          ],
+          [
+            "Conqueror of the Wilds",
+            "Pursue Hyjal Summit challenge if accessible."
+          ],
+          [
+            "Conqueror of the Deeps",
+            "Pursue Barrow Deeps challenge if accessible."
+          ],
+          [
+            "The Secrets of Valthalak",
+            "Help eligible members with relevant questline."
+          ],
+          [
+            "The Hidden Paths",
+            "Finish available adventure challenges."
+          ]
+        ]
+      ],
+      [
+        "The Inheritance of Blood",
+        "PvP ranks, battleground standing and final accounting",
+        [
+          [
+            "The First Bloodletting",
+            "Work on eligible PvP rank 3 or 7 milestones."
+          ],
+          [
+            "The Reaper Ascendant",
+            "Support rank 10 and beyond, long-term."
+          ],
+          [
+            "The Dread Reaper",
+            "Track rank 13 and 14 as optional long-term efforts."
+          ],
+          [
+            "The Eternal Battlefield",
+            "Coordinate battleground reputation progress."
+          ],
+          [
+            "The Season of Blood",
+            "Pursue seasonal objectives when currently available."
+          ],
+          [
+            "The Ceremony of Inheritance",
+            "Announce verified gains, new caps, member assistance and the Codex."
+          ]
+        ]
+      ]
+    ],
+    "locations": "Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Blood 12, Adventure/Discovery 2, Dungeons/Conquest 3, Raids/Dominion 3; total 65. Three talent trees: Creation, Passage and Perseverance. Actual current challenge requirements, availability and character spending cap must be checked against the live Forever client.",
+    "evidence": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "finale": "The Ceremony of Inheritance — The Offering of Ancient Knowledge",
+    "honors": [
+      [
+        "Vessel of Ancient Power",
+        "Personal Legacy"
+      ],
+      [
+        "Master Reliquarian",
+        "Collective advancement"
+      ],
+      [
+        "Shepherd of Knowledge",
+        "Help to other members"
+      ],
+      [
+        "Architect of Inheritance",
+        "Organization"
+      ],
+      [
+        "Keeper of Eternal Wisdom",
+        "Educational resources"
+      ]
+    ]
+  }
+]
