@@ -1,0 +1,208 @@
+[
+  {
+    "id": "reapers",
+    "name": "The Reapers",
+    "motto": "Harvest the souls of our enemies.",
+    "scope": "PvP, soul harvesting, offensive operations, combat and PvP Legacy.",
+    "entry": [
+      "Demonstrate legitimate PvP participation and coordinated combat.",
+      "Prepare a warband briefing and demonstrate tactical adaptation."
+    ],
+    "duties": [
+      "Lead offensive operations and train members in coordinated combat.",
+      "Maintain tactical guides and review operation outcomes."
+    ],
+    "decrees": [
+      "Crimson",
+      "Bloodline"
+    ],
+    "campaigns": [
+      "crimson",
+      "shadow"
+    ],
+    "epics": [
+      "UDL-E-0001",
+      "UDL-E-0009"
+    ],
+    "evidence": "Warband briefing, roster, legitimate PvP evidence and after-action report.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  },
+  {
+    "id": "sentinels",
+    "name": "The Black Sentinels",
+    "motto": "None of our own shall stand alone.",
+    "scope": "Defense, rescue, patrols, reinforcement and member assistance.",
+    "entry": [
+      "Demonstrate reliable guildmate assistance.",
+      "Practice reinforcement and defensive communications."
+    ],
+    "duties": [
+      "Coordinate relief operations and maintain rally procedures.",
+      "Train responders and review defensive readiness."
+    ],
+    "decrees": [
+      "Covenant",
+      "Shadow"
+    ],
+    "campaigns": [
+      "crimson",
+      "shadow"
+    ],
+    "epics": [
+      "UDL-E-0002",
+      "UDL-E-0009"
+    ],
+    "evidence": "Recipient testimony, response roster and defensive plan.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  },
+  {
+    "id": "cryptwalkers",
+    "name": "The Cryptwalkers",
+    "motto": "The depths shall yield their secrets.",
+    "scope": "Dungeons, raids, equipment, encounter mastery and PvE Legacy.",
+    "entry": [
+      "Demonstrate dungeon readiness and group cooperation.",
+      "Identify member equipment or challenge needs."
+    ],
+    "duties": [
+      "Organize dungeons and raid readiness; coordinate approved PUGs where appropriate.",
+      "Maintain encounter guides and help members prepare for available content."
+    ],
+    "decrees": [
+      "Crypt",
+      "Relic",
+      "Dominion"
+    ],
+    "campaigns": [
+      "deep",
+      "inheritance"
+    ],
+    "epics": [
+      "UDL-E-0003",
+      "UDL-E-0009"
+    ],
+    "evidence": "Group roster, encounter records, recipient confirmation and reusable guide.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  },
+  {
+    "id": "eyes",
+    "name": "The Eyes of Myrkul",
+    "motto": "Knowledge precedes dominion.",
+    "scope": "Reconnaissance, strategy, exploration and intelligence.",
+    "entry": [
+      "Submit useful in-game scouting observations.",
+      "Demonstrate accurate reporting and route planning."
+    ],
+    "duties": [
+      "Maintain the Atlas of Dominion and coordinate reconnaissance.",
+      "Brief leaders and review intelligence accuracy; keep intelligence in-game."
+    ],
+    "decrees": [
+      "Shadow",
+      "Pilgrimage"
+    ],
+    "campaigns": [
+      "shadow",
+      "crimson"
+    ],
+    "epics": [
+      "UDL-E-0004",
+      "UDL-E-0009"
+    ],
+    "evidence": "Dated in-game observations, route tests and operation reports.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  },
+  {
+    "id": "boneforged",
+    "name": "The Boneforged",
+    "motto": "The war shall never hunger.",
+    "scope": "Crafting, gathering, consumables and logistics.",
+    "entry": [
+      "Demonstrate reliable requisition fulfillment.",
+      "Identify supply needs and practice resource coordination."
+    ],
+    "duties": [
+      "Maintain approved stockpiles and transparent distribution records.",
+      "Coordinate gathering and crafting support for operations."
+    ],
+    "decrees": [
+      "Bone",
+      "Artisan"
+    ],
+    "campaigns": [
+      "arsenal",
+      "inheritance"
+    ],
+    "epics": [
+      "UDL-E-0005",
+      "UDL-E-0009"
+    ],
+    "evidence": "Requisition receipts, quantities, recipient confirmation and inventory handoff.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  },
+  {
+    "id": "heralds",
+    "name": "The Heralds of the Grave",
+    "motto": "Our name shall outlive the living.",
+    "scope": "Recruitment, ceremonies, history, mentorship and roleplay.",
+    "entry": [
+      "Demonstrate knowledge of guild doctrine and traditions.",
+      "Assist a prospective member or organize a roleplay activity."
+    ],
+    "duties": [
+      "Preserve guild history and coordinate recruitment and ceremonies.",
+      "Support authorized Mentors and maintain reusable orientation resources."
+    ],
+    "decrees": [
+      "Herald's",
+      "Covenant"
+    ],
+    "campaigns": [
+      "vigil",
+      "shadow"
+    ],
+    "epics": [
+      "UDL-E-0006",
+      "UDL-E-0008",
+      "UDL-E-0009"
+    ],
+    "evidence": "Event roster, participant confirmation and reviewed historical or orientation resource.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  },
+  {
+    "id": "reliquarians",
+    "name": "The Reliquarians",
+    "motto": "The power of the dead is our inheritance.",
+    "scope": "Legacy acquisition, alts, professions, exploration and talent knowledge.",
+    "entry": [
+      "Demonstrate understanding of Legacy challenges and talents.",
+      "Assist members with attainable challenges."
+    ],
+    "duties": [
+      "Maintain the Codex of Eternal Inheritance and coordinate challenge groups.",
+      "Review current mechanics and help members plan account-wide progression."
+    ],
+    "decrees": [
+      "Inheritance",
+      "Mortal",
+      "Artisan",
+      "Bloodline",
+      "Pilgrimage",
+      "Relic",
+      "Dominion",
+      "Grand Inheritance"
+    ],
+    "campaigns": [
+      "inheritance",
+      "deep",
+      "arsenal"
+    ],
+    "epics": [
+      "UDL-E-0007",
+      "UDL-E-0008",
+      "UDL-E-0009"
+    ],
+    "evidence": "Before-and-after challenge records, member testimony and account-wide point checks.",
+    "status": "Proposed operational expansion; existing specialization scope preserved"
+  }
+]
