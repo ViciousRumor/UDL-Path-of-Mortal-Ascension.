@@ -11,3 +11,6 @@
 - Implement remaining workflows and independently review security; no public database or token.
 - Knights approve proposed policies and exceptions; confirm current Legacy mechanics and raid readiness.
 - Obtain explicit release approval after acceptance; preserve original handbook and rollback commit.
+
+## Scope decision — 2026-12-08
+Guild leadership explicitly deferred milestones 15–17 (Black Ledger addon, Voice of Myrkul bot, persistent database and authentication). Preserve alpha source; no further development or deployment until authorized. Milestone 18 is now the active priority for the standalone manual website. Addon, bot and backend acceptance gates apply only to their future releases, not the manual website. Website release still requires browser testing, policy review, current mechanics review and release acceptance. Manual Black Ledger and Discord-ready drafting tools remain in scope.
