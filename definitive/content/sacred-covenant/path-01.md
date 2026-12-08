@@ -1,6 +1,10 @@
 # I. Purpose of the Path of Mortal Ascension
 
-Since 1994, The Undead Lords have carried their banner into countless worlds, establishing a legacy of conquest, loyalty, organized warfare and devotion to Myrkul, the Lord of Bones. Azeroth shall be no exception. The Path is a structured journey through which a mortal demonstrates loyalty, judgment, combat proficiency, initiative, leadership and commitment to the continued success of The Undead Lords.
+Since 1994, The Undead Lords have carried their banner into countless worlds, establishing a legacy of conquest, loyalty, organized warfare and devotion to Myrkul, the Lord of Bones.
+
+Azeroth shall be no exception.
+
+The Path is a structured journey through which a mortal demonstrates loyalty, judgment, combat proficiency, initiative, leadership and commitment to the continued success of The Undead Lords.
 
 ## The Seven Sacred Objectives
 
