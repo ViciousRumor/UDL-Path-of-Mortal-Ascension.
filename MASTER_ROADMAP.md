@@ -17,3 +17,6 @@ Guild leadership explicitly deferred milestones 15–17 (Black Ledger addon, Voi
 
 ## Three-edition manual release candidate
 Implemented: audience portals, assignment and progress reporting, portable codes, judgment drafts, manual member record, Knight quick reference, Leadership workflow and acceptance checklist. No automated awards or persistent records. Browser/clipboard/deployment testing, policy and game-mechanics confirmation, official release approval remain open. Deferred software remains untouched.
+
+## Frontloaded editions
+Member orientation, mandatory stage packages, elective groups, Epic and campaign selectors, Knight templates, Order duties and Leadership operation templates implemented. Existing full references retained. Proposed expansions remain proposals. Live browser and clipboard tests, current mechanics and release authorization remain open.
