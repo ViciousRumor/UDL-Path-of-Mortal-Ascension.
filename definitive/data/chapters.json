@@ -1,0 +1,184 @@
+[
+  {
+    "slug": "sacred-covenant",
+    "title": "The Sacred Covenant",
+    "sections": [
+      {
+        "id": "path-01",
+        "title": "I. Purpose of the Path of Mortal Ascension",
+        "path": "definitive/content/sacred-covenant/path-01.md"
+      },
+      {
+        "id": "path-18",
+        "title": "XVIII. Roleplay Doctrine",
+        "path": "definitive/content/sacred-covenant/path-18.md"
+      },
+      {
+        "id": "path-19",
+        "title": "XIX. The Doctrine of Eternal Inheritance",
+        "path": "definitive/content/sacred-covenant/path-19.md"
+      },
+      {
+        "id": "path-22",
+        "title": "XXII. The Final Philosophy",
+        "path": "definitive/content/sacred-covenant/path-22.md"
+      }
+    ]
+  },
+  {
+    "slug": "ranks",
+    "title": "The Path to Knighthood",
+    "sections": [
+      {
+        "id": "path-02",
+        "title": "II. The Path to Knighthood",
+        "path": "definitive/content/ranks/path-02.md"
+      }
+    ]
+  },
+  {
+    "slug": "favor",
+    "title": "The Favor of Myrkul",
+    "sections": [
+      {
+        "id": "path-03",
+        "title": "III. The Favor of Myrkul",
+        "path": "definitive/content/favor/path-03.md"
+      },
+      {
+        "id": "path-11",
+        "title": "XI. The Board of Unfinished Deaths",
+        "path": "definitive/content/favor/path-11.md"
+      },
+      {
+        "id": "path-16",
+        "title": "XVI. Quest Completion and Favor Regulations",
+        "path": "definitive/content/favor/path-16.md"
+      }
+    ]
+  },
+  {
+    "slug": "initiate-quests",
+    "title": "The Trials of Devotion",
+    "sections": [
+      {
+        "id": "path-05",
+        "title": "V. Initiate Quests — The Trials of Devotion",
+        "path": "definitive/content/initiate-quests/path-05.md"
+      },
+      {
+        "id": "path-06",
+        "title": "VI. Initiate Elective Quests",
+        "path": "definitive/content/initiate-quests/path-06.md"
+      }
+    ]
+  },
+  {
+    "slug": "squire-quests",
+    "title": "The Trials of Ascension",
+    "sections": [
+      {
+        "id": "path-07",
+        "title": "VII. Squire Quests — The Trials of Ascension",
+        "path": "definitive/content/squire-quests/path-07.md"
+      },
+      {
+        "id": "path-08",
+        "title": "VIII. Squire Elective Quests",
+        "path": "definitive/content/squire-quests/path-08.md"
+      }
+    ]
+  },
+  {
+    "slug": "inheritance",
+    "title": "The Inheritance of Myrkul",
+    "sections": [
+      {
+        "id": "path-04",
+        "title": "IV. The Inheritance of Myrkul",
+        "path": "definitive/content/inheritance/path-04.md"
+      },
+      {
+        "id": "path-17",
+        "title": "XVII. Legacy Acquisition Regulations",
+        "path": "definitive/content/inheritance/path-17.md"
+      }
+    ]
+  },
+  {
+    "slug": "sacred-orders",
+    "title": "The Seven Sacred Orders",
+    "sections": [
+      {
+        "id": "path-09",
+        "title": "IX. The Seven Sacred Orders",
+        "path": "definitive/content/sacred-orders/path-09.md"
+      }
+    ]
+  },
+  {
+    "slug": "epic-quests",
+    "title": "The Epic Quests",
+    "sections": [
+      {
+        "id": "path-10",
+        "title": "X. The Epic Quest — The Final Offering",
+        "path": "definitive/content/epic-quests/path-10.md"
+      }
+    ]
+  },
+  {
+    "slug": "grand-campaigns",
+    "title": "The Grand Campaigns of Myrkul",
+    "sections": [
+      {
+        "id": "path-12",
+        "title": "XII. The Grand Campaigns of Myrkul",
+        "path": "definitive/content/grand-campaigns/path-12.md"
+      }
+    ]
+  },
+  {
+    "slug": "black-ledger",
+    "title": "The Black Ledger",
+    "sections": [
+      {
+        "id": "path-13",
+        "title": "XIII. The Black Ledger",
+        "path": "definitive/content/black-ledger/path-13.md"
+      }
+    ]
+  },
+  {
+    "slug": "mentorship",
+    "title": "Knight Mentorship",
+    "sections": [
+      {
+        "id": "path-14",
+        "title": "XIV. Recommended Progression Schedule",
+        "path": "definitive/content/mentorship/path-14.md"
+      },
+      {
+        "id": "path-15",
+        "title": "XV. Knight Mentor Responsibilities",
+        "path": "definitive/content/mentorship/path-15.md"
+      }
+    ]
+  },
+  {
+    "slug": "final-judgment",
+    "title": "The Final Judgment",
+    "sections": [
+      {
+        "id": "path-20",
+        "title": "XX. The Final Judgment and Knighting",
+        "path": "definitive/content/final-judgment/path-20.md"
+      },
+      {
+        "id": "path-21",
+        "title": "XXI. Complete Questing System Overview",
+        "path": "definitive/content/final-judgment/path-21.md"
+      }
+    ]
+  }
+]
