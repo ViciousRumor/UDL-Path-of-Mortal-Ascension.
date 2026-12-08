@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: UDL Black Ledger
+## Notes: Local unverified evidence journal
+## Version: 0.1.0-alpha
+## SavedVariables: UDLBlackLedgerDB
+BlackLedger.lua

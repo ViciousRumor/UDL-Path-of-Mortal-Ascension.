@@ -1,0 +1,2 @@
+# UDL software staging
+Alpha code only; not deployed. Static website remains public and does not connect to this backend. Never commit tokens, databases, private records or evidence. See VoiceOfMyrkul README for deployment and acceptance gates.
