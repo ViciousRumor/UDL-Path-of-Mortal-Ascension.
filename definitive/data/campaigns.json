@@ -140,56 +140,6 @@
       ]
     ],
     "locations": "Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highlands, Stranglethorn Vale, the Plaguelands, Blackrock Mountain and Silithus. Select actual locations based on player levels and live server activity.",
-    "quests": [
-      [
-        "The Reaper’s Tribute",
-        "Initiate",
-        10,
-        "Earn 50 legitimate honorable kill credits during approved campaign activity."
-      ],
-      [
-        "The Crimson Banner",
-        "Initiate",
-        10,
-        "Participate in five organized battleground matches."
-      ],
-      [
-        "The Debt of the Covenant",
-        "Initiate",
-        10,
-        "Take part in two defensive operations."
-      ],
-      [
-        "The Shadow of Death",
-        "Initiate",
-        10,
-        "Complete three approved reconnaissance patrols."
-      ],
-      [
-        "The Commander of Reapers",
-        "Squire",
-        20,
-        "Plan and lead three PvP operations."
-      ],
-      [
-        "The Unbroken Covenant",
-        "Squire",
-        15,
-        "Organize three defensive responses."
-      ],
-      [
-        "The Harvest Ascendant",
-        "Squire",
-        20,
-        "Lead operations contributing 100 verified collective honorable kill credits."
-      ],
-      [
-        "The Bloodline of Myrkul",
-        "Squire",
-        20,
-        "Help three members complete new PvP Legacy Challenges."
-      ]
-    ],
     "evidence": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
     "finale": "The Night of a Thousand Souls — The Offering of Souls",
     "honors": [
@@ -367,56 +317,6 @@
         ]
       ]
     ],
-    "quests": [
-      [
-        "The Tribute of Earth",
-        "Initiate",
-        10,
-        "Fulfill two approved gathering requisitions."
-      ],
-      [
-        "The Apprentice of Death",
-        "Initiate",
-        10,
-        "Complete a new crafting Legacy milestone."
-      ],
-      [
-        "The Mortal’s Labor",
-        "Initiate",
-        10,
-        "Produce a requested supply order."
-      ],
-      [
-        "The Caravan of Bones",
-        "Initiate",
-        10,
-        "Join two gathering expeditions."
-      ],
-      [
-        "The Master of the Arsenal",
-        "Squire",
-        20,
-        "Organize three gathering or crafting expeditions."
-      ],
-      [
-        "The Keeper of the Vault",
-        "Squire",
-        15,
-        "Establish and maintain an independently checked stockpile inventory."
-      ],
-      [
-        "The Forge Eternal",
-        "Squire",
-        20,
-        "Supply two major guild operations."
-      ],
-      [
-        "The Artisan’s Inheritance",
-        "Squire",
-        20,
-        "Help five members with profession milestones."
-      ]
-    ],
     "evidence": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
     "finale": "The Consecration of the Black Arsenal — The Consecration of Arms",
     "honors": [
@@ -579,56 +479,6 @@
       ]
     ],
     "locations": "Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, Scarlet Monastery, Gnomeregan, Zul’Farrak, Maraudon, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackrock Spire. Original Legacy raid examples: Onyxia’s Lair, Hyjal Summit and Barrow Deeps; availability and requirements must be checked in the live Forever client.",
-    "quests": [
-      [
-        "The Lesser Cryptwalker",
-        "Initiate",
-        10,
-        "Complete five organized dungeon runs."
-      ],
-      [
-        "The Relic of Another",
-        "Initiate",
-        10,
-        "Help two members obtain desired equipment."
-      ],
-      [
-        "The Forgotten Passage",
-        "Initiate",
-        10,
-        "Complete three outstanding dungeon Legacy objectives."
-      ],
-      [
-        "The Prepared Mortal",
-        "Initiate",
-        10,
-        "Demonstrate class proficiency and approved PvE preparation."
-      ],
-      [
-        "The Master of the Crypts",
-        "Squire",
-        20,
-        "Organize five dungeon expeditions."
-      ],
-      [
-        "The Commander of Conquest",
-        "Squire",
-        25,
-        "Lead two approved raid or PvE progression activities."
-      ],
-      [
-        "The Shepherd of Conquerors",
-        "Squire",
-        20,
-        "Prepare three members for higher-level PvE."
-      ],
-      [
-        "The Relics of the Covenant",
-        "Squire",
-        20,
-        "Organize gear acquisition for five guild members."
-      ]
-    ],
     "evidence": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
     "finale": "The Conquest of the Damned — The Presentation of Relics",
     "honors": [
@@ -794,56 +644,6 @@
         ]
       ]
     ],
-    "quests": [
-      [
-        "The Lesser Shadow",
-        "Initiate",
-        10,
-        "Submit three verified scouting reports."
-      ],
-      [
-        "The Forgotten Road",
-        "Initiate",
-        10,
-        "Document five useful travel routes."
-      ],
-      [
-        "The Silent Vigil",
-        "Initiate",
-        10,
-        "Take part in three reconnaissance patrols."
-      ],
-      [
-        "The Eye of Death",
-        "Initiate",
-        10,
-        "Identify three useful rally points."
-      ],
-      [
-        "The Master of Shadows",
-        "Squire",
-        20,
-        "Lead three reconnaissance expeditions."
-      ],
-      [
-        "The Architect of Dominion",
-        "Squire",
-        25,
-        "Plan and execute two intelligence-led operations."
-      ],
-      [
-        "The Keeper of the Atlas",
-        "Squire",
-        20,
-        "Develop approved strategic resource."
-      ],
-      [
-        "The Unseen Commander",
-        "Squire",
-        20,
-        "Coordinate multi-stage expedition."
-      ]
-    ],
     "evidence": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
     "finale": "The March of the Long Shadow — The Unveiling of the Atlas",
     "honors": [
@@ -1007,56 +807,6 @@
             "Archive verified accounts, roleplay materials and ceremonial practices."
           ]
         ]
-      ]
-    ],
-    "quests": [
-      [
-        "The Mortal’s Testament",
-        "Initiate",
-        5,
-        "Create an approved character biography."
-      ],
-      [
-        "The Voice of the Grave",
-        "Initiate",
-        10,
-        "Assist two recruitment activities."
-      ],
-      [
-        "The Covenant’s Servant",
-        "Initiate",
-        10,
-        "Complete three independently confirmed assistance requests."
-      ],
-      [
-        "The Keeper of Words",
-        "Initiate",
-        10,
-        "Write approved prayer or historical account."
-      ],
-      [
-        "The Herald Ascendant",
-        "Squire",
-        20,
-        "Organize three recruitment or introductory events."
-      ],
-      [
-        "The Keeper of Generations",
-        "Squire",
-        20,
-        "Develop approved historical resource."
-      ],
-      [
-        "The Shepherd of the Faithful",
-        "Squire",
-        20,
-        "Assist three Initiates."
-      ],
-      [
-        "The Master of Ceremonies",
-        "Squire",
-        20,
-        "Organize and conduct approved ceremony."
       ]
     ],
     "evidence": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
@@ -1245,62 +995,6 @@
       ]
     ],
     "locations": "Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Blood 12, Adventure/Discovery 2, Dungeons/Conquest 3, Raids/Dominion 3; total 65. Three talent trees: Creation, Passage and Perseverance. Actual current challenge requirements, availability and character spending cap must be checked against the live Forever client.",
-    "quests": [
-      [
-        "The Awakening Mortal",
-        "Initiate",
-        10,
-        "Acquire two new account-wide Legacy Points."
-      ],
-      [
-        "The Apprentice Reliquarian",
-        "Initiate",
-        10,
-        "Help two members make Legacy progress."
-      ],
-      [
-        "The Forgotten Paths",
-        "Initiate",
-        10,
-        "Participate in two organized exploration or leveling events."
-      ],
-      [
-        "The Lesser Inheritance",
-        "Initiate",
-        15,
-        "Complete new challenges in two categories."
-      ],
-      [
-        "The Master of Inheritance",
-        "Squire",
-        20,
-        "Acquire three new Legacy Points."
-      ],
-      [
-        "The Architect of Knowledge",
-        "Squire",
-        25,
-        "Organize four Legacy acquisition events."
-      ],
-      [
-        "The Shepherd of Inheritance",
-        "Squire",
-        25,
-        "Assist five members with new Legacy Challenges."
-      ],
-      [
-        "The Keeper of the Codex",
-        "Squire",
-        20,
-        "Develop an enduring Legacy guide."
-      ],
-      [
-        "The Sixfold Inheritance",
-        "Squire",
-        25,
-        "Lead coordinated progression activities covering six categories."
-      ]
-    ],
     "evidence": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
     "finale": "The Ceremony of Inheritance — The Offering of Ancient Knowledge",
     "honors": [

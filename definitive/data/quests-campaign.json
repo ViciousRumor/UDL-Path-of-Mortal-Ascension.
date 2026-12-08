@@ -8,7 +8,7 @@
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Earn 50 legitimate honorable kill credits during approved campaign activity.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Record starting and ending HK credits, event IDs and independent participant confirmation; exclude arranged kills. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -20,7 +20,7 @@
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Participate in five organized battleground matches.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -32,7 +32,7 @@
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Take part in two defensive operations.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -44,7 +44,7 @@
     "activity": "Reconnaissance",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Complete three approved reconnaissance patrols.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -56,7 +56,7 @@
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Plan and lead three PvP operations.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -68,7 +68,7 @@
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Organize three defensive responses.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -80,7 +80,7 @@
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Lead operations contributing 100 verified collective honorable kill credits.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Record starting and ending HK credits, event IDs and independent participant confirmation; exclude arranged kills. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -92,7 +92,7 @@
     "activity": "Legacy",
     "campaign": "The Month of the Crimson Harvest",
     "body": "Help three members complete new PvP Legacy Challenges.",
-    "verification": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -104,7 +104,7 @@
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Fulfill two approved gathering requisitions.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -116,7 +116,7 @@
     "activity": "Legacy",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Complete a new crafting Legacy milestone.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -128,7 +128,7 @@
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Produce a requested supply order.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -140,7 +140,7 @@
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Join two gathering expeditions.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -152,7 +152,7 @@
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Organize three gathering or crafting expeditions.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -164,7 +164,7 @@
     "activity": "Guild service",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Establish and maintain an independently checked stockpile inventory.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -176,7 +176,7 @@
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Supply two major guild operations.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -188,7 +188,7 @@
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
     "body": "Help five members with profession milestones.",
-    "verification": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -200,7 +200,7 @@
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
     "body": "Complete five organized dungeon runs.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -212,7 +212,7 @@
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
     "body": "Help two members obtain desired equipment.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -224,7 +224,7 @@
     "activity": "Legacy",
     "campaign": "The Desecration of the Deep",
     "body": "Complete three outstanding dungeon Legacy objectives.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -236,7 +236,7 @@
     "activity": "Guild service",
     "campaign": "The Desecration of the Deep",
     "body": "Demonstrate class proficiency and approved PvE preparation.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -248,7 +248,7 @@
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
     "body": "Organize five dungeon expeditions.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -260,7 +260,7 @@
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
     "body": "Lead two approved raid or PvE progression activities.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -272,7 +272,7 @@
     "activity": "Guild service",
     "campaign": "The Desecration of the Deep",
     "body": "Prepare three members for higher-level PvE.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -284,7 +284,7 @@
     "activity": "Guild service",
     "campaign": "The Desecration of the Deep",
     "body": "Organize gear acquisition for five guild members.",
-    "verification": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -296,7 +296,7 @@
     "activity": "Reconnaissance",
     "campaign": "The Long Shadow",
     "body": "Submit three verified scouting reports.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -308,7 +308,7 @@
     "activity": "Guild service",
     "campaign": "The Long Shadow",
     "body": "Document five useful travel routes.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -320,7 +320,7 @@
     "activity": "Reconnaissance",
     "campaign": "The Long Shadow",
     "body": "Take part in three reconnaissance patrols.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -332,7 +332,7 @@
     "activity": "Guild service",
     "campaign": "The Long Shadow",
     "body": "Identify three useful rally points.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -344,7 +344,7 @@
     "activity": "Reconnaissance",
     "campaign": "The Long Shadow",
     "body": "Lead three reconnaissance expeditions.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -356,7 +356,7 @@
     "activity": "Guild service",
     "campaign": "The Long Shadow",
     "body": "Plan and execute two intelligence-led operations.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -368,7 +368,7 @@
     "activity": "Guild service",
     "campaign": "The Long Shadow",
     "body": "Develop approved strategic resource.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -380,7 +380,7 @@
     "activity": "Guild service",
     "campaign": "The Long Shadow",
     "body": "Coordinate multi-stage expedition.",
-    "verification": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
+    "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -392,7 +392,7 @@
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Create an approved character biography.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -404,7 +404,7 @@
     "activity": "Roleplay",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Assist two recruitment activities.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -416,7 +416,7 @@
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Complete three independently confirmed assistance requests.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -428,7 +428,7 @@
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Write approved prayer or historical account.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -440,7 +440,7 @@
     "activity": "Roleplay",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Organize three recruitment or introductory events.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -452,7 +452,7 @@
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Develop approved historical resource.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -464,7 +464,7 @@
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Assist three Initiates.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -476,7 +476,7 @@
     "activity": "Roleplay",
     "campaign": "The Vigil of the Bone Lord",
     "body": "Organize and conduct approved ceremony.",
-    "verification": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -488,7 +488,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Acquire two new account-wide Legacy Points.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -500,7 +500,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Help two members make Legacy progress.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -512,7 +512,7 @@
     "activity": "Reconnaissance",
     "campaign": "The Great Inheritance",
     "body": "Participate in two organized exploration or leveling events.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -524,7 +524,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Complete new challenges in two categories.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -536,7 +536,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Acquire three new Legacy Points.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -548,7 +548,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Organize four Legacy acquisition events.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -560,7 +560,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Assist five members with new Legacy Challenges.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -572,7 +572,7 @@
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
     "body": "Develop an enduring Legacy guide.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -584,7 +584,7 @@
     "activity": "Guild service",
     "campaign": "The Great Inheritance",
     "body": "Lead coordinated progression activities covering six categories.",
-    "verification": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
+    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   }
 ]
