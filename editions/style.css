@@ -39,3 +39,6 @@ body{font-family:"Crimson Pro",Georgia,serif;font-size:20px;line-height:1.55}hea
 
 /* Shared form label color only. */
 .codex label:not(:has(input[type=checkbox])){color:#e6c4a2}
+
+/* Shared action button variants */
+.codex button.udl-action{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 16px;margin:5px 6px 5px 0;min-height:46px;border-radius:8px;font-weight:600;line-height:1.35;max-width:100%;white-space:normal;text-align:center;transition:background .15s,border-color .15s}.udl-action svg{width:19px;height:19px;flex:none}.codex button.udl-action-primary{background:#701923;color:#fff0df;border:1px solid #a65b63}.codex button.udl-action-secondary{background:#302124;color:#e6c4a2;border:1px solid #a65b63}.codex button.udl-action-primary:not(:disabled):hover{background:#92232e;border-color:#c47a80}.codex button.udl-action-secondary:not(:disabled):hover{background:#43282c;border-color:#c47a80}.codex button.udl-action:disabled{background:#211719;color:#a99b97;border-color:#604047;opacity:.7;cursor:not-allowed}
