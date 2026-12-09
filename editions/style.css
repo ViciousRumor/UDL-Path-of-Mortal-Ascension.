@@ -37,5 +37,5 @@ body{font-family:"Crimson Pro",Georgia,serif;font-size:20px;line-height:1.55}hea
 
 #quest-assigned-display{margin:0 0 24px}#quest-assigned-display>label{margin-bottom:6px} .assignment-row.assigned-quest-field{box-sizing:border-box;width:100%;background:#21191a;border:1px solid #704047;border-radius:6px;padding:12px;min-height:54px;margin:0;line-height:1.35}.assigned-quest-field strong{font-family:system-ui,sans-serif;font-size:16px;font-weight:600}.assigned-quest-field .quest-id{margin-top:4px}
 
-/* Shared form captions: gold Cinzel, distinct from white field values. */
-.codex label:not(:has(input[type=checkbox])){font-family:Cinzel,Georgia,serif;font-size:.86rem;font-weight:600;letter-spacing:.025em;color:#e6c4a2;line-height:1.5}.codex label:not(:has(input[type=checkbox])) :is(input,select,textarea){margin-top:6px;letter-spacing:normal}.codex label:not(:has(input[type=checkbox])) small{font-family:'Crimson Pro',Georgia,serif;letter-spacing:normal}.assignment-row.assigned-quest-field{background:#211719;border-color:#805059;padding:10px}.assigned-quest-field strong{color:#fff}
+/* Shared form label color only. */
+.codex label:not(:has(input[type=checkbox])){color:#e6c4a2}
