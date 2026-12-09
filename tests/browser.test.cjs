@@ -10,6 +10,9 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  const visual=[];
  const inspect=async()=>{
  await page.locator('.udl-masthead').waitFor();
+ await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+ const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
+ console.log('Accessibility audit',page.url(),JSON.stringify(viewport),JSON.stringify(audit));
  await page.locator('.udl-editions a').first().focus();
  await page.keyboard.press('Tab');
  assert.equal(await page.locator('.udl-editions a').nth(1).evaluate(a=>a===document.activeElement),true);
