@@ -27,7 +27,7 @@ body footer,.udl-archive .navtitle{color:var(--udl-muted)}
 
 /* Approved Myrkul's Blood footer branding; stroke painted behind the fill. */
 :root{--udl-footer-blood:#A82C35;--udl-footer-outline:#fff}
-body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-blood);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0.3px var(--udl-footer-outline);paint-order:stroke fill;text-shadow:none}
+body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-blood);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0;text-shadow:none}
 @media print{body:not(.udl-archive) footer,.udl-archive footer strong{color:#000;-webkit-text-stroke:0}}
 
 /* Shared emblem: transparent asset, consistent sizing across editions. */
@@ -35,3 +35,7 @@ body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-
 
 body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
 .codex button.udl-action-primary:not(:disabled):hover{background:#702126}
+
+.udl-footer-rendered{position:relative}.udl-footer-art{display:block;margin:auto}.udl-footer-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media print{.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal}}
+@media(forced-colors:active){.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal;color:CanvasText}}
