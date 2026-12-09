@@ -32,3 +32,16 @@ test('Squire three calendar months clamp end of month',()=>{assert.match(draft(s
 test('Squire 500 Favor is not automatic Knighthood',()=>{assert.match(draft(squire),/Verified Favor: 500/);assert.match(draft(squire),/confirm official decision/);for(const flag of ['approval','mentor','epic','order','conduct','ceremony','legacy','mandatory'])assert.match(draft({...squire,[flag]:false}),/Outstanding requirements remain/);});
 test('Squire mentor must be named',()=>assert.match(draft({...squire,mentorName:''}),/\[ \] Mentor/));
 test('duplicate Epic completion rejected',()=>{const q=quests.find(q=>q.rank==='Squire'&&q.type==='Epic');assert.ok(q);assert.throws(()=>totals({character:'TestSquire',rank:'Squire',entries:[entry(q,1),entry(q,2)]},quests),/Epic Quest already recorded/);});
+
+for(const [start,end] of [['function judgmentReport(','\nconst rf='],['function reviewedCompletion(','\nconst awardRef=']]){
+ const a=source.indexOf(start),b=source.indexOf(end,a);
+ assert.ok(a>=0&&b>a);
+ vm.runInContext(source.slice(a,b),context);
+}
+const complete=vm.runInContext('reviewedCompletion',context);
+const assignment={character:'TestInitiate',rank:'Initiate',quest:mandatory[0].id+' '+mandatory[0].name,assignment:'TEST-REVIEW',knight:'TestKnight',favor:mandatory[0].favor};
+const review={reviewer:'TestReviewer',report:'Simulated report',evidence:'Simulated evidence',reason:'Simulated judgment',decision:'Recommend approval',original:true,objectives:true,duplicate:true,confirmed:true,ref:'SIMULATED-FINAL'};
+test('authorized review adds exactly one catalog completion',()=>{const h=complete(assignment,review,history([]),quests);assert.equal(h.entries.length,1);assert.equal(totals(h,quests).m,assignment.favor);assert.throws(()=>complete(assignment,review,h,quests),/Duplicate/);});
+test('every review confirmation is required',()=>{for(const key of ['original','objectives','duplicate','confirmed'])assert.throws(()=>complete(assignment,{...review,[key]:false},history([]),quests));assert.throws(()=>complete(assignment,{...review,ref:''},history([]),quests));});
+test('tampered Favor and wrong member rejected',()=>{assert.throws(()=>complete({...assignment,favor:999},review,history([]),quests),/manual ledger/);assert.throws(()=>complete({...assignment,character:'Other'},review,history([]),quests),/matching member/);});
+test('rejected recommendation cannot award Favor',()=>assert.throws(()=>complete(assignment,{...review,decision:'Rejected'},history([]),quests),/Approval recommendation required/));
