@@ -1,13 +1,13 @@
 @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Crimson+Pro:wght@400;600;700&display=swap");
-:root{--udl-bg:#100d0e;--udl-panel:#181214;--udl-banner:#641923;--udl-border:#92232e;--udl-text:#f1e9e5;--udl-gold:#e6c4a2;--udl-muted:#c4a99b;--udl-link:#f2bc9d;--udl-title:"Cinzel Decorative",Georgia,serif;--udl-heading:"Cinzel",Georgia,serif;--udl-body:"Crimson Pro",Georgia,serif}
+:root{--udl-bg:#0D0C0B;--udl-panel:#1C1916;--udl-banner:#521216;--udl-border:#82603C;--udl-text:#E8D9C1;--udl-gold:#D8C5A7;--udl-muted:#C4B398;--udl-link:#B89A6B;--udl-control:#25211C;--udl-hover:#413326;--udl-title:"Cinzel Decorative",Georgia,serif;--udl-heading:"Cinzel",Georgia,serif;--udl-body:"Crimson Pro",Georgia,serif}
 body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);font-size:20px;line-height:1.55}
 .udl-masthead{max-width:none;margin:0 auto;padding:22px 14px;text-align:center;background:var(--udl-bg);border-bottom:1px solid var(--udl-border)}
 .udl-masthead h1{font-family:var(--udl-title);font-size:clamp(1.5rem,4vw,2.5rem);color:var(--udl-gold);line-height:1.3;margin:10px 0}
 .udl-masthead small,.udl-masthead p{color:var(--udl-muted);margin:6px 0}
 .udl-editions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:900px;margin:16px auto 0}
-.udl-editions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px solid #a65b63;border-radius:8px;background:#211719;color:var(--udl-text);font:600 14px/1.35 system-ui,sans-serif;text-decoration:none;overflow-wrap:anywhere}
+.udl-editions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px solid var(--udl-border);border-radius:8px;background:var(--udl-control);color:var(--udl-text);font:600 14px/1.35 system-ui,sans-serif;text-decoration:none;overflow-wrap:anywhere}
 .udl-editions a[aria-current=page]{background:var(--udl-banner);border-color:var(--udl-gold)}
-.udl-editions a:hover{background:#4c2326}
+.udl-editions a:hover{background:var(--udl-hover)}
 .udl-editions a:focus-visible{outline:2px solid var(--udl-gold);outline-offset:3px}
 .udl-masthead #menu{margin:12px auto 0;min-height:44px}
 .udl-archive .masthead{position:relative;display:block;backdrop-filter:none}
@@ -32,3 +32,6 @@ body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-
 
 /* Shared emblem: transparent asset, consistent sizing across editions. */
 .udl-masthead .udl-emblem{display:block;width:clamp(100px,16vw,156px);height:auto;aspect-ratio:640/632;object-fit:contain;margin:10px auto 4px}
+
+body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
+.codex button.udl-action-primary:not(:disabled):hover{background:#702126}
