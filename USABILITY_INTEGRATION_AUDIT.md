@@ -14,3 +14,6 @@ Source review found competing entry points, broad handbook links, flat leadershi
 
 ## Passes II–IV — operational ownership and handoffs
 Mortal’s Path is the primary report interface; Knight’s Codex is the primary assignment/review/record interface. Archive evidence petition retained as optional draft; streamlined checklist explicitly personal. Added direct archive chapter links and Discord handoff. No shared data service. Source edits committed; live tests pending.
+
+## Pass V — simplify Knight controls
+Primary assignment package and issue recording grouped together; individual code and preview controls remain available under Advanced. Portable member transfer collapsed. Review steps explicitly ordered. Existing control IDs and scripts retained. Live verification pending.
