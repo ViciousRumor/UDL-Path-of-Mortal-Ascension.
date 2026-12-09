@@ -21,3 +21,6 @@ body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);
 @media(max-width:850px){.udl-archive .sidebar{top:0;height:100dvh}.udl-archive .section{scroll-margin-top:16px}}
 @media(max-width:420px){.udl-editions{grid-template-columns:1fr}.udl-masthead{padding:14px}}
 @media print{.udl-masthead,.udl-editions{display:none!important}.udl-archive{background:#fff;color:#000}.udl-archive .document h1,.udl-archive .document h2,.udl-archive .document h3{color:#7e2424}}
+
+/* Accessible secondary text on the shared dark surfaces. */
+body footer,.udl-archive .navtitle{color:var(--udl-muted)}
