@@ -48,11 +48,6 @@
         "path": "definitive/content/favor/path-03.md"
       },
       {
-        "id": "path-11",
-        "title": "XI. The Board of Unfinished Deaths",
-        "path": "definitive/content/favor/path-11.md"
-      },
-      {
         "id": "path-16",
         "title": "XVI. Quest Completion and Favor Regulations",
         "path": "definitive/content/favor/path-16.md"
@@ -134,6 +129,18 @@
       }
     ],
     "summary": "definitive/content/epic-quests/overview.md"
+  },
+  {
+    "slug": "board-of-unfinished-deaths",
+    "title": "The Board of Unfinished Deaths",
+    "sections": [
+      {
+        "id": "path-11",
+        "title": "XI. The Board of Unfinished Deaths",
+        "path": "definitive/content/favor/path-11.md"
+      }
+    ],
+    "summary": "definitive/content/board-of-unfinished-deaths/overview.md"
   },
   {
     "slug": "grand-campaigns",
