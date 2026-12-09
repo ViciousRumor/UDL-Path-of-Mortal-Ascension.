@@ -20,3 +20,6 @@ Primary assignment package and issue recording grouped together; individual code
 
 ## Pass VI — terminology and accessibility
 Standardized audience page action labels and stylesheet version; corrected Knight assignment navigation to the enclosing section; added visible keyboard focus, disabled control treatment, hidden attribute enforcement and wrapping section banners. Source-level changes only; browser and accessibility acceptance pending.
+
+## Pass VII — source integration verification
+All four scripts parsed; Knight and Mortal static DOM references and anchors resolved; 148 catalog entries, 28 mandatory, 62 elective, 9 Epic, 49 campaign; mandatory totals 150/320. Fixed dashboard recommendation skipping an active first outstanding mandatory quest, and made directory completion update history, Favor and assignment status together before updating in-memory history. Browser tests still required, including stale-tab handling and recommendation display when an assignment is active.
