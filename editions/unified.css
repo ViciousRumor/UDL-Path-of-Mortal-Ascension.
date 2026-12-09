@@ -39,3 +39,8 @@ body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
 .udl-footer-rendered{position:relative}.udl-footer-art{display:block;margin:auto}.udl-footer-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media print{.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal}}
 @media(forced-colors:active){.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal;color:CanvasText}}
+
+/* Keep the shared emblem independent of intrinsic image sizing. */
+.udl-masthead .udl-emblem{min-width:100px;max-width:156px;flex:none}
+/* Readable text if the decorative renderer cannot load. */
+body:not(.udl-archive) footer:not(.udl-footer-rendered),.udl-archive footer strong:not(.udl-footer-rendered){color:var(--udl-gold)}
