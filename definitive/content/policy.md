@@ -27,17 +27,11 @@
 3. Expanded Grand Campaign proposals.
 4. Black Ledger verification proposals and future technical design.
 
-If two proposals conflict, the conflicting part is held for Knight review; publishing the website does not decide it. The original 33-page PDF is included under its original name as a faithful source artifact.
+If two proposals conflict, the conflicting part is held for Knight review; publishing the website does not decide it. The original handbook is preserved in the original website and section Markdown files. The PDF is not included in this repository.
 
-## Important accounting discrepancy in source handbook
+## Favor accounting
 
-The handbook’s section III describes the Initiate total as 120 traditional + 30 Legacy + 30 elective = 180 and Squire as 220 traditional + 100 Legacy + 80 elective + 100 Epic = 500.
-
-Its detailed mandatory quest lists, however, label Initiate mandatory quests as totaling 150 and Squire mandatory quests as totaling 320.
-
-The website preserves both, without forcing an automatic calculation that assumes the categories agree.
-
-Resolve category bookkeeping with the Knights before using automation for promotion decisions.
+The mandatory totals include traditional and Legacy quests: Initiate 120 + 30 = 150; Squire 220 + 100 = 320. Adding elective Favor (30 or 80) and the Squire Epic Quest (100) yields 180 and 500 respectively. Do not count Legacy quest Favor twice. In-game Legacy Points are separate.
 
 ## Publication note
 
