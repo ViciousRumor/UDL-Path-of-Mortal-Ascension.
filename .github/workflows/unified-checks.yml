@@ -38,3 +38,11 @@ jobs:
           trap 'kill "$server" "$pages" || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension./ >/dev/null && break; sleep 1; done
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/browser.test.cjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-visual-accessibility-review
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
