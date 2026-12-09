@@ -10,6 +10,23 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  const visual=[];
  const inspect=async()=>{
  await page.locator('.udl-masthead').waitFor();
+ await page.waitForSelector('.udl-footer-art',{state:'attached',timeout:30000});
+ const footer=await page.locator('.udl-footer-art').evaluate(c=>{
+ const {width:w,height:h}=c,p=c.getContext('2d').getImageData(0,0,w,h).data;
+ const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0,white=0,red=0,innerWhite=0,holes=0;
+ const crimson=i=>p[i*4+3]>16&&p[i*4]>p[i*4+1]+30&&p[i*4]>p[i*4+2]+30;
+ const visit=i=>{if(!seen[i]&&!crimson(i)){seen[i]=1;q[tail++]=i}};
+ for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}
+ for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
+ while(head<tail){const i=q[head++],x=i%w;if(x)visit(i-1);if(x<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<w*(h-1))visit(i+w)}
+ for(let i=0;i<w*h;i++){const a=p[i*4+3];if(crimson(i))red++;else if(a>32&&p[i*4]>240&&p[i*4+1]>240&&p[i*4+2]>240){white++;if(!seen[i])innerWhite++}else if(!seen[i]&&a===0)holes++}
+ return {white,red,innerWhite,holes,hidden:c.getAttribute('aria-hidden'),label:c.previousElementSibling.textContent,loaded:document.fonts.check('700 24px Cinzel')};
+ });
+ assert.ok(footer.red>0&&footer.white>0&&footer.holes>0,'Footer must contain crimson, exterior white and enclosed counters');
+ assert.equal(footer.innerWhite,0,'No white in enclosed counters');
+ assert.equal(footer.hidden,'true');
+ assert.equal(footer.label,'BLOOD AND SOULS FOR MYRKUL!');
+ assert.ok(footer.loaded);
  await page.waitForFunction(()=>{const i=document.querySelector('.udl-masthead .udl-emblem');return i&&i.complete&&i.naturalWidth>0});
  const emblem=await page.locator('.udl-masthead .udl-emblem').evaluate(i=>({width:i.getBoundingClientRect().width,alt:i.getAttribute('alt'),src:i.getAttribute('src')}));
  assert.ok(emblem.width>=100&&emblem.width<=157,'Responsive emblem size');
