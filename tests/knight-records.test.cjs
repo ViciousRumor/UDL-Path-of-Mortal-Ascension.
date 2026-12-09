@@ -26,3 +26,9 @@ const record={rank:'Initiate',character:'TestInitiate',knight:'TestKnight',refs:
 test('Initiate exact 30-day boundary',()=>{assert.match(draft(record),/\[x\] Minimum duration/);assert.match(draft({...record,asof:'2026-11-30'}),/\[ \] Minimum duration/);});
 test('approval remains required',()=>assert.match(draft({...record,approval:false}),/Outstanding requirements remain/));
 test('excess mandatory Favor rejected',()=>assert.throws(()=>draft({...record,mandatoryFavor:151}),/exceeds baseline/));
+
+const squire={...record,rank:'Squire',entry:'2026-01-31',asof:'2026-04-30',mandatoryFavor:320,electiveFavor:80,epic:true,mentor:true,mentorName:'TestMentor',order:true,conduct:true,ceremony:true};
+test('Squire three calendar months clamp end of month',()=>{assert.match(draft(squire),/\[x\] Minimum duration/);assert.match(draft({...squire,asof:'2026-04-29'}),/\[ \] Minimum duration/);});
+test('Squire 500 Favor is not automatic Knighthood',()=>{assert.match(draft(squire),/Verified Favor: 500/);assert.match(draft(squire),/confirm official decision/);for(const flag of ['approval','mentor','epic','order','conduct','ceremony','legacy','mandatory'])assert.match(draft({...squire,[flag]:false}),/Outstanding requirements remain/);});
+test('Squire mentor must be named',()=>assert.match(draft({...squire,mentorName:''}),/\[ \] Mentor/));
+test('duplicate Epic completion rejected',()=>{const q=quests.find(q=>q.rank==='Squire'&&q.type==='Epic');assert.ok(q);assert.throws(()=>totals({character:'TestSquire',rank:'Squire',entries:[entry(q,1),entry(q,2)]},quests),/Epic Quest already recorded/);});
