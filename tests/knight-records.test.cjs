@@ -1,0 +1,28 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const dir=path.join(__dirname,'..','editions');
+const source=fs.readFileSync(path.join(dir,'knight-v61.js'),'utf8');
+const context=vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(dir,'rank-rules.js'),'utf8'),context);
+for(const [start,end] of [['function historyTotals(','\nlet history='],['function recordDraft(','\nconst rec=']]){
+ const a=source.indexOf(start),b=source.indexOf(end,a);
+ assert.ok(a>=0&&b>a,'Expected function boundaries');
+ vm.runInContext(source.slice(a,b),context);
+}
+const totals=vm.runInContext('historyTotals',context);
+const draft=vm.runInContext('recordDraft',context);
+const quests=JSON.parse(fs.readFileSync(path.join(dir,'data.json'),'utf8')).quests;
+const mandatory=quests.filter(q=>q.rank==='Initiate'&&q.type==='Mandatory');
+const entry=(q,i)=>({quest:q.id,id:'TEST-'+i,ref:'SIMULATED-'+i});
+const history=entries=>({character:'TestInitiate',rank:'Initiate',entries});
+test('full Initiate mandatory history totals 150',()=>{const t=totals(history(mandatory.map(entry)),quests);assert.equal(t.m,150);assert.equal(t.mandatory.size,13);});
+test('duplicate assignment IDs rejected case insensitively',()=>assert.throws(()=>totals(history([entry(mandatory[0],1),{...entry(mandatory[1],2),id:'test-1'}]),quests),/Duplicate/));
+test('repeated mandatory quest rejected',()=>assert.throws(()=>totals(history([entry(mandatory[0],1),entry(mandatory[0],2)]),quests),/already recorded/));
+test('wrong rank and unknown quest rejected',()=>{for(const q of [quests.find(q=>q.rank==='Squire'),{id:'UNKNOWN'}])assert.throws(()=>totals(history([entry(q,1)]),quests),/Unknown quest or wrong rank/);});
+const record={rank:'Initiate',character:'TestInitiate',knight:'TestKnight',refs:'SIMULATED',entry:'2026-11-01',asof:'2026-12-01',mandatoryFavor:150,electiveFavor:30,epic:false,mandatory:true,legacy:true,approval:true};
+test('Initiate exact 30-day boundary',()=>{assert.match(draft(record),/\[x\] Minimum duration/);assert.match(draft({...record,asof:'2026-11-30'}),/\[ \] Minimum duration/);});
+test('approval remains required',()=>assert.match(draft({...record,approval:false}),/Outstanding requirements remain/));
+test('excess mandatory Favor rejected',()=>assert.throws(()=>draft({...record,mandatoryFavor:151}),/exceeds baseline/));
