@@ -16,3 +16,6 @@ body{font-family:"Crimson Pro",Georgia,serif;font-size:20px;line-height:1.55}.br
 
 /* Shared UDL blood-red palette. */
 .brand h1,.hero h2,.document h1,.metric strong,footer strong,.sigil{color:#92232e}.navitem.selected,.rank-card,.document blockquote,.intro{border-left-color:#70151f}.hero,.sigil,.btn,.utility button{border-color:#70151f}.progressbar>div{background:linear-gradient(90deg,#50151c,#92232e)}
+
+/* Codex visual standard */
+body{background:#100d0e;color:#f1e9e5}.hero,.document,.rank-card,.metric{border-color:#92232e}.document h1,.document h2,.hero h2,.metric strong{color:#f1d3c3}.document h2{background:#641923;color:#fff3e9;padding:12px 16px;border-radius:6px}.document h3{color:#e6c4a2}.document p{margin:10px 0}.document li{margin:5px 0}select{border-color:#a65b63!important}input,textarea{border-color:#805059!important}select:focus-visible{outline:2px solid #e6c4a2}.navitem.selected{background:#641923;color:#fff3e9}
