@@ -29,3 +29,6 @@ body footer,.udl-archive .navtitle{color:var(--udl-muted)}
 :root{--udl-footer-blood:#A82C35;--udl-footer-outline:#fff}
 body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-blood);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0.3px var(--udl-footer-outline);paint-order:stroke fill;text-shadow:none}
 @media print{body:not(.udl-archive) footer,.udl-archive footer strong{color:#000;-webkit-text-stroke:0}}
+
+/* Shared emblem: transparent asset, consistent sizing across editions. */
+.udl-masthead .udl-emblem{display:block;width:clamp(100px,16vw,156px);height:auto;aspect-ratio:640/632;object-fit:contain;margin:10px auto 4px}
