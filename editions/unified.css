@@ -24,3 +24,8 @@ body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);
 
 /* Accessible secondary text on the shared dark surfaces. */
 body footer,.udl-archive .navtitle{color:var(--udl-muted)}
+
+/* Approved Myrkul's Blood footer branding; stroke painted behind the fill. */
+:root{--udl-footer-blood:#A82C35;--udl-footer-outline:#fff}
+body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-blood);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0.3px var(--udl-footer-outline);paint-order:stroke fill;text-shadow:none}
+@media print{body:not(.udl-archive) footer,.udl-archive footer strong{color:#000;-webkit-text-stroke:0}}
