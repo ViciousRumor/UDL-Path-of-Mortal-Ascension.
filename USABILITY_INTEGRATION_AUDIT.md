@@ -11,3 +11,6 @@ Source review found competing entry points, broad handbook links, flat leadershi
 - Mortal report and Knight review handoff
 - Consistent terminology, accessibility and mobile layout
 - End-to-end acceptance and explicit release approval
+
+## Passes II–IV — operational ownership and handoffs
+Mortal’s Path is the primary report interface; Knight’s Codex is the primary assignment/review/record interface. Archive evidence petition retained as optional draft; streamlined checklist explicitly personal. Added direct archive chapter links and Discord handoff. No shared data service. Source edits committed; live tests pending.
