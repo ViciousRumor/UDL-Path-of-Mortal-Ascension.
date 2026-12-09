@@ -1,5 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -25,7 +26,7 @@ const assert=require('node:assert/strict');
  }));
  };
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8765/mortals/');
+ await page.goto(base+'/mortals/');
  await inspect();
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
@@ -55,7 +56,7 @@ const assert=require('node:assert/strict');
  const result=await page.evaluate(()=>({count:directory.length,favor:historyTotals(directory[0].history,qs).m}));
  assert.deepEqual(result,{count:1,favor:10});
  const other=await page.context().newPage();
- await other.goto('http://127.0.0.1:8765/knights/');
+ await other.goto(base+'/knights/');
  await other.waitForFunction(()=>qs.length>0&&directory.length===1);
  await other.evaluate(()=>directoryCommit(directory.map(x=>({...x,record:{...x.record,next:'Other tab update'}}))));
  const conflict=await page.evaluate(()=>{try{directoryCommit(directory);return false}catch(e){return e.message.includes('Directory changed elsewhere')}});
