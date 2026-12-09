@@ -42,3 +42,5 @@ let loadedKey=null,saveTimer=null;const autoStatus=s=>document.querySelector('#a
 
 // Open collapsed reference sections when reached by a navigation link.
 function openReference(){const id=location.hash.slice(1);const target=document.getElementById(id);if(target){const detail=target.querySelector('details');if(detail&&['packages','electives','templates','quick'].includes(id))detail.open=true}}window.addEventListener('hashchange',openReference);openReference();
+
+document.querySelector('#record-save').onclick=()=>{de('status').textContent='';de('save').click();document.querySelector('#record-save-status').textContent=de('status').textContent||'Save cancelled.'};
