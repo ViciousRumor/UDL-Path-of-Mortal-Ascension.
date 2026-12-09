@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({headless:true});
  try{
  for(const viewport of [{width:1280,height:900},{width:800,height:1280},{width:390,height:844}]){
- const page=await browser.newPage({viewport});
+ const context=await browser.newContext({viewport});
+ const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/mortals/');
  await page.locator('#rank').selectOption('Initiate');
@@ -49,7 +50,7 @@ const assert=require('node:assert/strict');
  await page.locator('.udl-editions a').nth(0).click();
  await page.locator('#report').waitFor();
  assert.deepEqual(errors,[],JSON.stringify(viewport));
- await page.close();
+ await context.close();
  console.log('Passed viewport',viewport);
  }
  }finally{await browser.close()}
