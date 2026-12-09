@@ -11,7 +11,10 @@ const assert=require('node:assert/strict');
  await page.locator('.udl-masthead').waitFor();
  visual.push(await page.evaluate(()=>{
  const body=getComputedStyle(document.body),title=getComputedStyle(document.querySelector('.udl-masthead h1'));
- return {background:body.backgroundColor,color:body.color,font:body.fontFamily,title:title.fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,links:document.querySelectorAll('.udl-editions a').length};
+ const nav=document.querySelector('.udl-editions');
+ const links=[...nav.querySelectorAll('a')];
+ const accessibility={label:nav.getAttribute('aria-label'),current:links.filter(a=>a.getAttribute('aria-current')==='page').length,named:links.every(a=>a.textContent.trim()),touch:links.every(a=>a.getBoundingClientRect().height>=44),keyboard:links.every(a=>a.tabIndex===0),lang:document.documentElement.lang};
+ return {accessibility,background:body.backgroundColor,color:body.color,font:body.fontFamily,title:title.fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,links:document.querySelectorAll('.udl-editions a').length};
  }));
  };
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -104,7 +107,7 @@ const assert=require('node:assert/strict');
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
  assert.equal(visual.length,3);
- for(const v of visual){assert.equal(v.links,3);assert.equal(v.background,visual[0].background);assert.equal(v.color,visual[0].color);assert.equal(v.font,visual[0].font);assert.equal(v.title,visual[0].title);assert.equal(v.overflow,false,JSON.stringify({viewport,v}));}
+ for(const v of visual){assert.equal(v.links,3);assert.ok(v.accessibility.label);assert.equal(v.accessibility.current,1);assert.ok(v.accessibility.named);assert.ok(v.accessibility.touch);assert.ok(v.accessibility.keyboard);assert.match(v.accessibility.lang,/^en/i);assert.equal(v.background,visual[0].background);assert.equal(v.color,visual[0].color);assert.equal(v.font,visual[0].font);assert.equal(v.title,visual[0].title);assert.equal(v.overflow,false,JSON.stringify({viewport,v}));}
  await page.locator('.udl-editions a').nth(0).click();
  await page.locator('#report').waitFor();
  assert.deepEqual(errors,[],JSON.stringify(viewport));
