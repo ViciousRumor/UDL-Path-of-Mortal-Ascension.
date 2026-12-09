@@ -10,6 +10,11 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  const visual=[];
  const inspect=async()=>{
  await page.locator('.udl-masthead').waitFor();
+ await page.waitForFunction(()=>{const i=document.querySelector('.udl-masthead .udl-emblem');return i&&i.complete&&i.naturalWidth>0});
+ const emblem=await page.locator('.udl-masthead .udl-emblem').evaluate(i=>({width:i.getBoundingClientRect().width,alt:i.getAttribute('alt'),src:i.getAttribute('src')}));
+ assert.ok(emblem.width>=100&&emblem.width<=157,'Responsive emblem size');
+ assert.equal(emblem.alt,'');
+ assert.ok(emblem.src.endsWith('editions/udl-emblem(1).webp'));
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
  const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
  console.log('Accessibility audit',page.url(),JSON.stringify(viewport),JSON.stringify(audit));
