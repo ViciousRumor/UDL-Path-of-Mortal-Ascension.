@@ -20,3 +20,6 @@ Implemented: audience portals, assignment and progress reporting, portable codes
 
 ## Frontloaded editions
 Member orientation, mandatory stage packages, elective groups, Epic and campaign selectors, Knight templates, Order duties and Leadership operation templates implemented. Existing full references retained. Proposed expansions remain proposals. Live browser and clipboard tests, current mechanics and release authorization remain open.
+
+## Audit update
+All 148 catalog records match audience data; all nine Epic objectives manually compared with original. Favor accounting note corrected. Published launch Legacy mechanics checked; live cap and raid access remain unverified. Remaining acceptance: browser and clipboard testing, live mechanics confirmation and Leadership policy/release approval.
