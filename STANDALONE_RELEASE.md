@@ -1,3 +1,7 @@
-# Standalone release candidate
+# Standalone release candidate v26
 
-User-reported live tests before automation: Mortal’s Path 6/6; Knight verification 7/7. Subsequent automatic generation and package/record transfer changes require regression testing. Assignment package roundtrip and JavaScript syntax passed. No official approval, Discord deployment, database or bot. Portable records are untrusted summaries; all promotion confirmations reset on import. Long packages may require text attachments.
+Implementation scope: three audience editions, manual Discord workflow, local member directory, assignments, history, readiness and autosave. No centralized database, authentication, addon or bot.
+
+Checks in this pass: syntax of all three audience scripts, unique Knight HTML IDs, literal Knight DOM ID references, 148 prepared quest IDs. Earlier pure tests and user-confirmed live checks are not a substitute for current browser regression testing.
+
+Leadership acceptance: use leadership/release.html. Official publication requires explicit approval. Local copies are not authoritative; export backups. No guild policy changes.
