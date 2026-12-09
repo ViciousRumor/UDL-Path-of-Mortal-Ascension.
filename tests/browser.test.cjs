@@ -17,6 +17,26 @@ const assert=require('node:assert/strict');
  assert.match(await page.locator('#report [name=output]').inputValue(),/Awaiting Knight review/);
  await page.locator('.udl-editions a').nth(1).click();
  await page.locator('#assign').waitFor();
+ if(viewport.width===1280){
+ await page.waitForFunction(()=>qs.length>0);
+ const backup=await page.evaluate(()=>{
+ const record={rank:'Initiate',character:'BackupTest',knight:'TestKnight',entry:'2026-11-01',asof:'2026-12-01',mentorName:'',refs:'SIMULATED',next:'',mandatoryFavor:10,electiveFavor:0,epic:false,mandatory:false,legacy:false,mentor:false,order:false,conduct:false,approval:false,ceremony:false};
+ const item={record,history:{character:record.character,rank:record.rank,entries:[{quest:'UDL-I-0001',id:'TEST-RECOVERY',ref:'SIMULATED'}]},assignments:[]};
+ validateDirectory([item],qs);
+ return 'UDLD1:'+encodeURIComponent(JSON.stringify([item]));
+ });
+ page.on('dialog',d=>d.accept());
+ await page.locator('#directory-backup').fill(backup);
+ await page.locator('#directory-import').click();
+ await page.waitForFunction(()=>document.querySelector('#directory-status').textContent.includes('Backup restored'));
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#directory-select').textContent.includes('BackupTest'));
+ const result=await page.evaluate(()=>({count:directory.length,favor:historyTotals(directory[0].history,qs).m}));
+ assert.deepEqual(result,{count:1,favor:10});
+ await page.evaluate(()=>{localStorage.removeItem('udl-member-directory-v1')});
+ await page.reload();
+ await page.waitForFunction(()=>qs.length>0);
+ }
  await page.locator('.udl-editions a').nth(2).click();
  await page.locator('.udl-masthead').waitFor();
  await page.locator('.udl-editions a').nth(0).click();
