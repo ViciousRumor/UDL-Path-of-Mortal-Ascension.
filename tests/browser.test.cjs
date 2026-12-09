@@ -69,6 +69,17 @@ const assert=require('node:assert/strict');
  await page.locator('#award-confirm').check();
  await page.locator('#award-record').click();
  assert.match(await page.locator('#award-status').textContent(),/Duplicate/);
+ const dashboard=await page.evaluate(()=>{const d=dashboardData(directory[0],qs,progressionStages);return {total:d.total,target:d.target,done:d.done,next:d.next?.q.id}});
+ assert.deepEqual(dashboard,{total:20,target:180,done:2,next:'UDL-I-0009'});
+ await page.locator('#review-form [name=next]').fill('UDL-I-0009 '+await page.evaluate(()=>qs.find(q=>q.id==='UDL-I-0009').name));
+ const prepare=page.locator('#prepare-next');
+ await prepare.click();
+ assert.equal(await page.locator('#assign [name=quest]').inputValue(),'UDL-I-0009');
+ const nextCode=await page.locator('#generated-code').inputValue();
+ assert.notEqual(nextCode,reviewCode);
+ await page.locator('#mark-issued').click();
+ assert.match(await page.locator('#issued-status').textContent(),/Issued assignment recorded locally/);
+ assert.equal(await page.evaluate(()=>directory[0].assignments.filter(isOpen).length),1);
 
  await page.evaluate(()=>{localStorage.removeItem('udl-member-directory-v1')});
  await page.reload();
