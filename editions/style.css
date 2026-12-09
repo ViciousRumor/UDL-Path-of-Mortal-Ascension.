@@ -28,3 +28,5 @@ body{font-family:"Crimson Pro",Georgia,serif;font-size:20px;line-height:1.55}hea
 
 /* Shared accessibility and readable controls */
 .codex :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #e6c4a2;outline-offset:3px}.codex [hidden]{display:none!important}.codex button:disabled{opacity:.55;cursor:not-allowed}.codex .section-banner{flex-wrap:wrap}.codex textarea{max-width:100%}.codex .workflow-links a{min-height:44px}.codex .section-banner a{white-space:nowrap}
+
+.assignment-row .quest-id{display:block;font-size:.78em;opacity:.8;margin-top:4px}
