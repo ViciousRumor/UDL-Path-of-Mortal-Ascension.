@@ -34,3 +34,5 @@ body{font-family:"Crimson Pro",Georgia,serif;font-size:20px;line-height:1.55}hea
 .review-steps>div+div{margin-top:16px}.review-steps h3{margin:0 0 4px}.review-steps p{margin:0;color:inherit}
 
 .review-steps{margin:16px 0}.review-steps .review-step{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start;padding:12px 0}.review-steps .review-step+.review-step{margin-top:0;border-top:1px solid #503338}.step-number{display:flex;align-items:center;justify-content:center;min-height:44px;background:#641923;color:#fff3e9;border-radius:6px;font-family:Cinzel,Georgia,serif;font-size:.82rem;font-weight:700;white-space:nowrap}.review-steps .review-step h3{color:#f4d4b5}.review-steps .review-step p{color:#f1e9e4}
+
+#quest-assigned-display{margin:0 0 24px}#quest-assigned-display>label{margin-bottom:6px} .assignment-row.assigned-quest-field{box-sizing:border-box;width:100%;background:#21191a;border:1px solid #704047;border-radius:6px;padding:12px;min-height:54px;margin:0;line-height:1.35}.assigned-quest-field strong{font-family:system-ui,sans-serif;font-size:16px;font-weight:600}.assigned-quest-field .quest-id{margin-top:4px}
