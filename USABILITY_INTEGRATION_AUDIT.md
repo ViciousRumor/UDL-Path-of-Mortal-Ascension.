@@ -17,3 +17,6 @@ Mortal’s Path is the primary report interface; Knight’s Codex is the primary
 
 ## Pass V — simplify Knight controls
 Primary assignment package and issue recording grouped together; individual code and preview controls remain available under Advanced. Portable member transfer collapsed. Review steps explicitly ordered. Existing control IDs and scripts retained. Live verification pending.
+
+## Pass VI — terminology and accessibility
+Standardized audience page action labels and stylesheet version; corrected Knight assignment navigation to the enclosing section; added visible keyboard focus, disabled control treatment, hidden attribute enforcement and wrapping section banners. Source-level changes only; browser and accessibility acceptance pending.
