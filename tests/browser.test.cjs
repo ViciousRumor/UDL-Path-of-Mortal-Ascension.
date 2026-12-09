@@ -9,6 +9,11 @@ const assert=require('node:assert/strict');
  const visual=[];
  const inspect=async()=>{
  await page.locator('.udl-masthead').waitFor();
+ await page.locator('.udl-editions a').first().focus();
+ await page.keyboard.press('Tab');
+ assert.equal(await page.locator('.udl-editions a').nth(1).evaluate(a=>a===document.activeElement),true);
+ const focus=await page.locator('.udl-editions a').nth(1).evaluate(a=>{const s=getComputedStyle(a);return s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2});
+ assert.ok(focus,'Keyboard focus must be visible');
  visual.push(await page.evaluate(()=>{
  const body=getComputedStyle(document.body),title=getComputedStyle(document.querySelector('.udl-masthead h1'));
  const nav=document.querySelector('.udl-editions');
