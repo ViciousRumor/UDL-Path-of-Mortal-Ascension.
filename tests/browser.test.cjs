@@ -656,6 +656,15 @@ async function verifyImportedInitiatePromotion(context) {
  await page.goto(base+'/#quest-UDL-C-0001');
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(await campaign.evaluate(card=>card.closest('.handbook-campaign').open),true);
+ assert.equal(await campaign.getByRole('link',{name:/Previous quest/}).count(),0);
+ await campaign.getByRole('link',{name:/Next quest/}).press('Enter');
+ const nextCampaignQuest=page.locator('#quest-UDL-C-0002');
+ await nextCampaignQuest.locator('.handbook-quest-panel').waitFor();
+ assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0002');
+ assert.equal(await campaign.evaluate(card=>card.open),false);
+ assert.equal(await nextCampaignQuest.getByRole('link',{name:/Previous quest/}).getAttribute('href'),'#quest-UDL-C-0001');
+ await page.goBack();
+ await campaign.locator('.handbook-quest-panel').waitFor();
  const parentChapter=campaign.getByRole('link',{name:'Back to chapter'});
  assert.equal(await parentChapter.getAttribute('href'),'#path-12');
  await parentChapter.press('Enter');
