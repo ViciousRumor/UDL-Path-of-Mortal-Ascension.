@@ -32,3 +32,9 @@ test('all editions retain approved Mentor authority and multiple Squire policy',
   assert.match(html,/editions\/unified\.css\?v=13/);
  }
 });
+
+test('official archive name is consistent across editions',()=>{
+ for(const path of ['index.html','mortals/index.html','knights/index.html']){
+  const html=fs.readFileSync(path,'utf8');assert.match(html,/The Sovereign Archive/);assert.doesNotMatch(html,/\bSacred Archive\b/i);
+ }
+});
