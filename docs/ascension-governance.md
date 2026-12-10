@@ -6,7 +6,7 @@
 - Other ranks below Knight require Inner Council approval for progression within this project.
 - Inner Council exclusively assigns and reassigns Mentors. A Knight may mentor multiple Squires.
 - Existing minimum service, mandatory quests, Favor, Legacy, Epic Quest and ceremony requirements remain in force.
-- Knight evidence verification does not constitute final promotion authorization.
+- Inner Council exclusively verifies deeds, quest completion and submitted evidence. Knights and Mentors may provide guidance, witness testimony and recommendations, but cannot officially verify deeds or authorize Favor for them. Mentor approval of a Squire's proposed path remains required before Inner Council approval.
 
 ## Proposed implementation safeguards
 - Draft, submitted, Mentor review (Squire), Council review, approved, returned for revision, rejected, superseded.
@@ -15,4 +15,4 @@
 - Show actionable blockers and distinguish personal completion from verified completion.
 - Existing records must not be silently rewritten; historical decisions retain their original provenance.
 - Static GitHub Pages cannot enforce identity or authorization. Local previews and manual records must not be represented as authenticated approvals. Backend enforcement is required before official shared workflow activation.
-- Scope of individual quest approvals remains distinct from final plan/progression approval; do not require Council review of every evidence submission without further policy direction.
+- Every official deed verification and quest completion decision requires Inner Council authority. Update all editions, catalog verification instructions, ledger workflows, addon and Discord specifications accordingly. Preserve historical provenance without treating prior Knight-only verification as a new Council decision.
