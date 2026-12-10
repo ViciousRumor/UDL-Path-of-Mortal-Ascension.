@@ -122,3 +122,26 @@ test('Squire transition rejects missing authorization or eligibility',()=>{
  assert.throws(()=>transition([prior],finalRecord,completedHistory,false,decision,quests),/Reconcile/);
  assert.throws(()=>transition([],finalRecord,completedHistory,true,decision,quests),/Save Initiate/);
 });
+
+const admissionStart=source.indexOf('function prepareInitiateAdmission(');
+assert.ok(admissionStart>=0&&transitionStart>admissionStart);
+vm.runInContext(source.slice(admissionStart,transitionStart),context);
+const admit=vm.runInContext('prepareInitiateAdmission',context);
+const recruit={...record,rank:'Recruit',entry:'',asof:'',mandatoryFavor:0,electiveFavor:0,mentorName:'',epic:false};
+const recruitRow={record:recruit,history:null,assignments:[]};
+const admission={confirmed:true,knight:'Recorder',ref:'SIMULATED-ADMISSION',date:'2026-12-01'};
+test('Recruit admission has no duration or Favor gate and preserves prior record',()=>{
+ const rows=admit([recruitRow],recruit,admission);
+ assert.equal(rows.length,2);assert.equal(rows[0].record.rank,'Recruit');
+ assert.equal(rows[1].record.rank,'Initiate');assert.equal(rows[1].record.entry,admission.date);
+ assert.equal(rows[1].record.mandatoryFavor,0);assert.equal(rows[1].record.electiveFavor,0);
+ assert.equal(rows[1].record.mentorName,'');assert.equal(rows[1].record.approval,false);
+ assert.equal(rows[1].promotion.ref,admission.ref);
+ assert.throws(()=>admit(rows,recruit,admission),/already exists/);
+});
+test('Recruit admission rejects undocumented or invalid decisions',()=>{
+ for(const k of ['confirmed','knight','ref','date'])assert.throws(()=>admit([recruitRow],recruit,{...admission,[k]:false}));
+ assert.throws(()=>admit([recruitRow],recruit,{...admission,date:'2026-02-30'}));
+ assert.throws(()=>admit([],recruit,admission),/Save Recruit/);
+ assert.throws(()=>admit([recruitRow],record,admission),/Recruit record required/);
+});
