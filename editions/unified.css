@@ -32,6 +32,7 @@ body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-
 
 /* Shared emblem: transparent asset, consistent sizing across editions. */
 .udl-masthead .udl-emblem{display:block;width:clamp(100px,16vw,156px);height:auto;aspect-ratio:640/632;object-fit:contain;margin:10px auto 4px}
+.udl-masthead .udl-emblem{filter:url("./emblem-color.svg?v=1#guild-red")}
 
 body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
 .codex button.udl-action-primary:not(:disabled):hover{background:#702126}
