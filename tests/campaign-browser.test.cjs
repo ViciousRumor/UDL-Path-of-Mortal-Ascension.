@@ -46,10 +46,32 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  await fill('council-path-notes', 'Synthetic Council review');
  await page.locator('#council-path-outcome').selectOption('Approved');
  await page.locator('#council-path-confirm').check();
+ const copyPath = page.locator('#council-path-copy');
+ assert.equal(await copyPath.isDisabled(),true);
  const path = await prepareRejectSave({prefix:'council-path', prepare:'council-path-generate',
   save:'council-path-save', status:'council-path-status', store:'udl-path-decisions-v1'});
  R.validatePath(path.draft,quests);
+ assert.equal(await copyPath.isEnabled(),true);
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async text=>{window.testCopiedPath=text;}
+  }});
+ });
+ await click('council-path-copy');
+ await page.getByText('Copied. Return the decision privately to the member.',{exact:true}).waitFor();
+ assert.deepEqual(JSON.parse(await page.evaluate(()=>window.testCopiedPath)),path);
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async()=>{throw Error('Clipboard blocked');}
+  }});
+ });
+ await click('council-path-copy');
+ await page.getByText('Copy the selected decision manually', {exact:false}).waitFor();
+ const selection=await page.locator('#council-path-output').evaluate(field=>
+  field.value.slice(field.selectionStart,field.selectionEnd));
+ assert.deepEqual(JSON.parse(selection),path);
  await click('council-path-backup');
+ assert.equal(await copyPath.isDisabled(),true);
  assert.deepEqual((await output('council-path-output')).records,[path]);
 
  await open('/', 'deed-chamber');
