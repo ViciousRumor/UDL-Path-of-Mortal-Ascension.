@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="guild-red" color-interpolation-filters="sRGB">
+    <!-- Favor saturated red over the bronze trim and neutral artwork. -->
+    <feColorMatrix in="SourceGraphic" result="redMask" type="matrix" values="
+      0 0 0 0 0
+      0 0 0 0 0
+      0 0 0 0 0
+      12 -24 -2 0 -0.35"/>
+    <feComponentTransfer in="SourceGraphic" result="opaqueArtwork">
+      <feFuncA type="linear" slope="0" intercept="1"/>
+    </feComponentTransfer>
+    <!-- Map the textured shield's midtone red to the sampled #6B0301. -->
+    <feColorMatrix in="opaqueArtwork" result="tintedRed" type="matrix" values="
+      0.758865 0 0 0 0
+      0.021277 0 0 0 0
+      0.007092 0 0 0 0
+      0 0 0 1 0"/>
+    <feComposite in="tintedRed" in2="redMask" operator="in" result="redLayer"/>
+    <feBlend in="redLayer" in2="opaqueArtwork" mode="normal" result="recoloredArtwork"/>
+    <feComposite in="recoloredArtwork" in2="SourceAlpha" operator="in"/>
+  </filter>
+</svg>

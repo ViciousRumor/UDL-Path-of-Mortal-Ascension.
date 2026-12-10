@@ -29,7 +29,7 @@ test('all editions retain approved Mentor authority and multiple Squire policy',
   assert.match(html,/A Knight may mentor multiple Squires simultaneously/);
   assert.match(html,/Inner Council retains exclusive Mentor assignment and reassignment authority/);
   assert.doesNotMatch(html,/The Inner Council/);
-  assert.match(html,/editions\/unified\.css\?v=13/);
+  assert.match(html,/editions\/unified\.css\?v=15/);
  }
 });
 
