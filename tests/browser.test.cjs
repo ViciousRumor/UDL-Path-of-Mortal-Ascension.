@@ -90,6 +90,20 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  await page.waitForFunction(()=>document.querySelector('#directory-select').textContent.includes('BackupTest'));
  const result=await page.evaluate(()=>({count:directory.length,favor:historyTotals(directory[0].history,qs).m}));
  assert.deepEqual(result,{count:1,favor:10});
+ await page.evaluate(()=>{
+ const original=directory[0],q=qs.find(q=>q.id==='UDL-I-0001');
+ const a={v:1,rank:'Initiate',character:'BackupTest',knight:'TestKnight',assignment:'TEST-RECOVERY',quest:q.id+' '+q.name,objectives:'Test only',proof:'Witness',deadline:'',favor:q.favor};
+ const make=(status,changes={},history=original.history)=>({...original,history,assignments:[{status,code:UDLAssignment.encode({...a,...changes})}]});
+ const reject=(item,expected)=>{let error='';try{validateDirectory([item],qs)}catch(e){error=e.message}if(!error.includes(expected))throw Error('Expected '+expected+'; received '+error)};
+ validateDirectory([make('Authorized completion')],qs);
+ validateDirectory([original],qs);
+ reject(make('Authorized completion',{},null),'lacks matching completion');
+ reject(make('Cancelled'),'Cancelled assignment');
+ reject(make('Authorized completion',{favor:q.favor+1}),'contradicts completion');
+ const other=qs.find(q=>q.id==='UDL-I-0008');
+ reject(make('Authorized completion',{quest:other.id+' '+other.name}),'contradicts completion');
+ });
+
  await page.evaluate(()=>{const original=directory[0];const second={...original,record:{...original.record,character:'DuplicateTest'},history:{...original.history,character:'DuplicateTest',entries:original.history.entries.map(e=>({...e,id:'  '+e.id.toLowerCase()+'  '}))},assignments:[]};let rejected=false;try{validateDirectory([original,second],qs)}catch(e){rejected=e.message.includes('belongs to another member or rank')}if(!rejected)throw Error('Cross-member assignment reuse accepted');const distinct={...second,history:{...second.history,entries:second.history.entries.map(e=>({...e,id:'TEST-DISTINCT'}))}};validateDirectory([original,distinct],qs);});
 
  await page.evaluate(()=>localStorage.removeItem('udl-member-directory-v1-recovery'));
