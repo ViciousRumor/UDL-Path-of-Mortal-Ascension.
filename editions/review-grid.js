@@ -1,5 +1,6 @@
 'use strict';
 (()=>{const configs={
+'ascension-mentor-review':[['Path submission','◆','path-review-input','path-review-validate'],['Requirements','☷','path-review-summary'],['Mentor judgment','⚖','path-review-name','path-review-outcome','path-review-ref','path-review-notes','path-review-confirm','path-review-generate'],['Review export','◈','path-review-output']],
 'deed-chamber':[['Path approval','◆','deed-path'],['Evidence','▤','deed-petition','deed-inspect'],['Objectives','☷','deed-summary'],['Judgment','⚖','deed-reviewer','deed-reference','deed-outcome','deed-notes','deed-confirm','deed-prepare'],['Decision export','◈','deed-output','deed-save'],['History','▣','deed-history']],
 'council-path-review':[['Path submission','◆','council-path-input','council-path-validate'],['Requirements','☷','council-path-summary'],['Judgment','⚖','council-path-name','council-path-outcome','council-path-ref','council-path-notes','council-path-confirm','council-path-generate'],['Decision export','◈','council-path-output','council-path-save'],['History','▣','council-path-history','council-path-backup']]
 };
