@@ -11,9 +11,10 @@ Status: proposed release; not authorized for production. v82 identifies the Knig
 ## Verification gates
 - [x] Python and JavaScript regression tests and script syntax at run 195.
 - [x] Existing browser suite at run 195, including administrative restoration and temporary storage failure rollback.
-- [ ] Expanded responsive administrative tests at run 196 or a later equivalent successful run.
-- [ ] Review screenshot artifacts at desktop, tablet and mobile sizes; automated accessibility checks are not a substitute for manual review.
-- [ ] Confirm final branch head and review diff against main.
+- [x] Expanded responsive administrative tests passed at runs 196 and 199.
+- [x] Initial-page and footer screenshots reviewed at desktop, tablet and mobile sizes from run 199. Automated accessibility checks do not establish full manual compliance.
+- [x] Reviewed branch comparison against main before this documentation-only update: 205 commits ahead, 0 behind, 26 changed files.
+- [ ] Confirm checks on final documentation commit before authorized merge.
 - [ ] Obtain explicit production authorization before merge or deployment.
 
 ## Operational precautions
@@ -26,3 +27,7 @@ Record the production commit before any authorized deployment. If a release fail
 - Run 195: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/48452408051
 - Run 196: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/48452611303
 - Compare: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./compare/main...unified-foundation
+
+- Run 199 (corrected Sovereign Archive naming and full automated checks): https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/48453523629
+- Reviewed code revision: `8fbaebe41235ba219caa6b30fe85d293037f6f35`.
+- Visual evidence: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/48453523629/artifacts/16357916985
