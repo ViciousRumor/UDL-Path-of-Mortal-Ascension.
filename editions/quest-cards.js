@@ -37,7 +37,7 @@ const UDLQuestCards = (() => {
     panel.append(element('h4', heading), list);
   }
 
-  function questLinks(quest, cardId) {
+  function questLinks(quest, cardId, chapterId) {
     const actions = element('div');
     actions.className = 'handbook-share';
     const link = element('a', 'Link to this quest');
@@ -54,11 +54,14 @@ const UDLQuestCards = (() => {
     field.setAttribute('aria-label', 'Quest link');
     field.readOnly = true;
     field.hidden = true;
-    actions.append(link, button, status, field);
+    const chapter = element('a', 'Back to chapter');
+    chapter.className = 'handbook-parent-link';
+    chapter.href = '#' + chapterId;
+    actions.append(link, button, status, field, chapter);
     return actions;
   }
 
-  function handbookGroup(quests, groupId) {
+  function handbookGroup(quests, chapterId, groupId = chapterId) {
     const grid = element('div');
     grid.className = 'ascension-nodes handbook-quests';
     for (const quest of quests) {
@@ -86,7 +89,7 @@ const UDLQuestCards = (() => {
       panel.append(element('h4', 'Evidence and verification'), element('p', quest.verification));
       if (quest.instructionStatus) panel.append(element('p', quest.instructionStatus + '.'));
       panel.append(element('p', 'Catalog status: ' + quest.status.replace(/\.$/, '') + '.'));
-      panel.append(questLinks(quest, card.id));
+      panel.append(questLinks(quest, card.id, chapterId));
       card.append(trigger(quest, 'summary'), panel);
       grid.append(card);
     }
