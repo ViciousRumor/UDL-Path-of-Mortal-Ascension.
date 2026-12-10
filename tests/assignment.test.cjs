@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..','editions');
 const context=vm.createContext({});
-for(const file of ['assignment.js','rank-rules.js','form-utils.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+for(const file of ['exchange.js','assignment.js','rank-rules.js','form-utils.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
 const api=vm.runInContext('UDLAssignment',context);
 const a={v:1,rank:'Initiate',character:'TestInitiate',knight:'TestKnight',assignment:'TEST-001',quest:'UDL-I-0001 The Covenant of Bones',objectives:'Test & verify',proof:'Witness',deadline:'2026-12-31',favor:10};
 test('assignment round trip preserves every field',()=>assert.deepEqual(JSON.parse(JSON.stringify(api.decode(api.encode(a)))),a));
