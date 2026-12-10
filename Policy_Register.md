@@ -13,6 +13,7 @@
 | Initiate 180 Favor. Squire 500 Favor. Epic 100 Favor | Existing Path baseline. Preserve unless authorized | Separate from DKP and Legacy. |
 | 13 Initiate and 15 Squire mandatory quests | Existing Path baseline | Counts and explicit objectives reproduced from handbook. |
 | Sacred Orders as specialization, not rank | Existing Path description | Not additional promotion ranks. |
+| Squire Sacred Order title | Established | Assign the Order with the most verified quest completions recorded during the Squire rank. Leave ties pending. The title is a specialization. |
 | Six named Grand Campaigns | Existing Section XII | Expanded details are proposals. |
 | Five Seals and evidence tiers | Proposed | Knight approval required before enforcement. |
 | Campaign targets, 24-week calendar, 49 assignments and Favor | Proposed | Avoid automatic duplicate Favor. |

@@ -80,6 +80,8 @@ const UDLQuestCards = (() => {
       metadata.className = 'handbook-quest-meta';
       metadata.append(element('span', quest.id));
       panel.append(metadata);
+      const order = UDLCatalog.sacredOrder(quest);
+      if (order) panel.append(element('p', 'Sacred Order · ' + order));
       if (narrative && !requirements.includes(narrative)) {
         const flavor = element('p', displayText(narrative));
         flavor.className = 'handbook-quest-narrative';

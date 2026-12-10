@@ -4,6 +4,28 @@ for(const f of ['rank-rules.js','catalog.js'])vm.runInContext(fs.readFileSync('e
 const validate=vm.runInContext('UDLCatalog.validate',ctx);
 const fresh=()=>JSON.parse(fs.readFileSync('editions/data.json','utf8'));
 test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148));
+test('Squire Order titles follow completed quest counts rather than Favor',()=>{
+ const standings=vm.runInContext('UDLCatalog.squireOrderStandings',ctx);
+ const orderFor=vm.runInContext('UDLCatalog.sacredOrder',ctx);
+ const {quests}=fresh();
+ const entries=[
+  {id:'A',quest:'UDL-E-0001'},
+  {id:'B',quest:'UDL-S-0008'},
+  {id:'C',quest:'UDL-SE-0031'},
+  {id:'C',quest:'UDL-SE-0031'},
+  {id:'D',quest:'UDL-S-0001'}
+ ];
+ const history={rank:'Squire',entries};
+ assert.equal(standings(history,quests).title,'The Eyes of Myrkul');
+ assert.equal(standings(history,quests).counts.get('The Eyes of Myrkul'),2);
+ assert.equal(standings(history,quests).counts.get('The Reapers'),1);
+ assert.equal(standings({...history,entries:entries.slice(0,2)},quests).title,null);
+ assert.equal(standings({...history,rank:'Initiate'},quests).leaders.length,0);
+ assert.equal(standings(null,quests).title,null);
+ assert.equal(orderFor(quests.find(q=>q.id==='UDL-S-0005')),'The Black Sentinels');
+ assert.equal(orderFor(quests.find(q=>q.id==='UDL-E-0004')),'The Eyes of Myrkul');
+ assert.equal(orderFor(quests.find(q=>q.id==='UDL-C-0030')),'The Eyes of Myrkul');
+});
 for(const [name,mutate] of [
  ['duplicate ID',d=>d.quests.push({...d.quests[0]})],
  ['negative Favor',d=>d.quests[0].favor=-1],

@@ -549,6 +549,27 @@ async function verifyImportedInitiatePromotion(context) {
  await page.evaluate(()=>{localStorage.removeItem('udl-member-directory-v1')});
  await page.reload();
  await page.waitForFunction(()=>qs.length>0);
+ const squire=await context.newPage();
+ await squire.goto(base+'/knights/');
+ await squire.waitForFunction(()=>qs.length>0);
+ await squire.evaluate(()=>{
+  const record={rank:'Squire',character:'OrderTest',knight:'TestKnight',entry:'2026-08-01',asof:'2026-12-01',mentorName:'TestMentor',refs:'SIMULATED',next:'',mandatoryFavor:0,electiveFavor:20,epic:true,mandatory:false,legacy:false,mentor:false,order:false,conduct:false,approval:false,ceremony:false};
+  const entries=['UDL-E-0001','UDL-SE-0003','UDL-SE-0031'].map((quest,index)=>({quest,id:'ORDER-TEST-'+index,ref:'SIMULATED-'+index}));
+  directoryCommit([{record,history:{character:record.character,rank:record.rank,entries},assignments:[]}]);
+ });
+ await squire.locator('#dash-member').selectOption({label:'OrderTest / Squire'});
+ const orderSummary=squire.locator('#dash-summary');
+ await orderSummary.getByText('The Eyes of Myrkul',{exact:true}).waitFor();
+ await orderSummary.getByText('Completed Order quests',{exact:true}).click();
+ await orderSummary.getByText('The Eyes of Myrkul · 2',{exact:true}).waitFor();
+ await squire.evaluate(()=>{
+  const [item]=directory;
+  directoryCommit([{...item,history:{...item.history,entries:item.history.entries.slice(0,2)}}]);
+  dashboardRender();
+ });
+ await orderSummary.getByText('Pending · tied between The Reapers and The Eyes of Myrkul',{exact:true}).waitFor();
+ await squire.evaluate(()=>directoryCommit([]));
+ await squire.close();
  }
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
