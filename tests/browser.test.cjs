@@ -26,6 +26,36 @@ async function verifyUniformQuestCards(grid) {
  }
 }
 
+async function verifyCenteredGrid(grid) {
+ await grid.waitFor();
+ const layout = await grid.evaluate(element => {
+  const bounds = element.getBoundingClientRect();
+  const rows = new Map();
+  const cards = [...element.children].filter(card => card.getClientRects().length);
+  for (const card of cards) {
+   const rect = card.getBoundingClientRect();
+   const row = rows.get(rect.top);
+   if (row) {
+    row.right = rect.right;
+    row.count++;
+   } else {
+    rows.set(rect.top, {left:rect.left, right:rect.right, count:1});
+   }
+  }
+  const first = cards[0].getBoundingClientRect();
+  return {
+   uniform: cards.every(card => {
+    const rect = card.getBoundingClientRect();
+    return Math.abs(rect.width-first.width)<1 && Math.abs(rect.height-first.height)<1;
+   }),
+   counts: [...rows.values()].map(row => row.count),
+   centered: [...rows.values()].every(row => Math.abs(row.left+row.right-bounds.left-bounds.right)<2)
+  };
+ });
+ assert.ok(layout.uniform && layout.centered, JSON.stringify(layout));
+ assert.ok(Math.max(...layout.counts)-Math.min(...layout.counts)<=1, JSON.stringify(layout));
+}
+
 async function verifyPromotionCreditImport(context, completeKnighthood) {
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
@@ -370,6 +400,7 @@ async function verifyImportedInitiatePromotion(context) {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/mortals/');
  await inspect();
+ await verifyCenteredGrid(page.locator('.workflow-links[data-card-grid]').first());
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
  const plannerCategories = page.locator('.ascension-categories');
@@ -575,6 +606,8 @@ async function verifyImportedInitiatePromotion(context) {
  await inspect();
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
+ await verifyCenteredGrid(page.locator('#handbook-chapters[data-card-grid]'));
+ await verifyCenteredGrid(page.locator('#path-06 .handbook-quests[data-card-grid]'));
  assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
  for(const [id,title,description] of [
   ['path-01','The Harvest','Slay enemies and dedicate their souls to Myrkul through PvP.'],
