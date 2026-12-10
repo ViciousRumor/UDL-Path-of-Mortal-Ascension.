@@ -61,11 +61,40 @@
   margin-bottom: 16px;
 }
 
+.sacred-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  container: sacred-grid / inline-size;
+}
+
+.sacred-grid > * {
+  --sacred-columns: 1;
+  min-inline-size: 0;
+  flex: 0 0 calc((100% - (var(--sacred-columns) - 1) * 6px) / var(--sacred-columns));
+}
+
+@container sacred-grid (min-width: 266px) {
+  .sacred-grid > * { --sacred-columns: 2; }
+}
+
+@container sacred-grid (min-width: 538px) {
+  .sacred-grid > * { --sacred-columns: 4; }
+}
+
+@container sacred-grid (min-width: 946px) {
+  .sacred-grid > * { --sacred-columns: 7; }
+}
+
+.sacred-grid > .sacred-card[open] {
+  flex-basis: 100%;
+}
+
 .handbook-quest {
   scroll-margin-top: 16px;
 }
 
-:is(.handbook-quest, .sacred-card)[open] {
+.handbook-quest[open] {
   grid-column: 1 / -1;
 }
 
@@ -135,6 +164,7 @@
 @media print {
   .sacred-grid {
     display: block;
+    container-type: normal;
   }
 
   .sacred-card {
