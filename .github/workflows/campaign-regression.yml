@@ -15,3 +15,10 @@ jobs:
           node-version: '22'
       - run: node --test tests/campaign-command.test.cjs tests/ascension-review.test.cjs
       - run: find editions -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Campaign browser exchange
+        run: |
+          python3 -m http.server 8765 > /tmp/udl-campaign-server.log 2>&1 &
+          sleep 2
+          node tests/campaign-browser.test.cjs
