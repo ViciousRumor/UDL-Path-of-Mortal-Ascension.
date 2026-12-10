@@ -35,5 +35,13 @@ mentorReview(d,quests,mentor.review);
 }
 return {schema:'udl.ascension-council-review',version:1,draft:d,mentorReview:mentor||null,review:{reviewer:decision.reviewer.trim(),reference:decision.reference.trim(),notes:decision.notes.trim(),outcome:decision.outcome,recordedAt:new Date().toISOString()},status:decision.outcome,authority:'Unverified manual record'};
 }
-const api={validatePath,mentorReview,councilReview};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
+function appendPathDecision(history,record,quests){
+if(!Array.isArray(history)||history.length>=2000)throw Error('Invalid or full decision history');
+if(!record||record.schema!=='udl.ascension-council-review'||record.version!==1||record.authority!=='Unverified manual record')throw Error('Invalid manual Council record');
+const checked=councilReview(record.draft,quests,record.mentorReview,{...record.review,confirmed:true});
+if(checked.status!==record.status||!Number.isFinite(Date.parse(record.review.recordedAt)))throw Error('Invalid decision metadata');
+if(history.some(x=>x.draft.draftId===record.draft.draftId))throw Error('A decision for this draft already exists; preserve it and prepare a new draft for revision');
+return [...history,JSON.parse(JSON.stringify(record))];
+}
+const api={validatePath,mentorReview,councilReview,appendPathDecision};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
