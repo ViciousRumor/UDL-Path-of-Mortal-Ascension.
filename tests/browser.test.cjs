@@ -272,16 +272,17 @@ async function verifyImportedInitiatePromotion(context) {
  await page.waitForSelector('.udl-footer-art',{state:'attached',timeout:30000});
  const footer=await page.locator('.udl-footer-art').evaluate(c=>{
  const {width:w,height:h}=c,p=c.getContext('2d').getImageData(0,0,w,h).data;
- const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0,white=0,red=0,innerWhite=0,holes=0;
+ const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0,white=0,red=0,innerWhite=0,holes=0,emblemCrimson=false;
  const crimson=i=>p[i*4+3]>16&&p[i*4]>p[i*4+1]+30&&p[i*4]>p[i*4+2]+30;
  const visit=i=>{if(!seen[i]&&!crimson(i)){seen[i]=1;q[tail++]=i}};
  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}
  for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
  while(head<tail){const i=q[head++],x=i%w;if(x)visit(i-1);if(x<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<w*(h-1))visit(i+w)}
- for(let i=0;i<w*h;i++){const a=p[i*4+3];if(crimson(i))red++;else if(a>32&&p[i*4]>240&&p[i*4+1]>240&&p[i*4+2]>240){white++;if(!seen[i])innerWhite++}else if(!seen[i]&&a===0)holes++}
- return {white,red,innerWhite,holes,hidden:c.getAttribute('aria-hidden'),label:c.previousElementSibling.textContent,loaded:document.fonts.check('700 24px Cinzel')};
+ for(let i=0;i<w*h;i++){const a=p[i*4+3];if(crimson(i)){red++;emblemCrimson ||= a===255&&p[i*4]===141&&p[i*4+1]===0&&p[i*4+2]===0;}else if(a>32&&p[i*4]>240&&p[i*4+1]>240&&p[i*4+2]>240){white++;if(!seen[i])innerWhite++}else if(!seen[i]&&a===0)holes++}
+ return {white,red,innerWhite,holes,emblemCrimson,hidden:c.getAttribute('aria-hidden'),label:c.previousElementSibling.textContent,loaded:document.fonts.check('700 24px Cinzel')};
  });
  assert.ok(footer.red>0&&footer.white>0&&footer.holes>0,'Footer must contain crimson, exterior white and enclosed counters');
+ assert.equal(footer.emblemCrimson,true,'Footer fill matches the shared emblem crimson');
  assert.equal(footer.innerWhite,0,'No white in enclosed counters');
  assert.equal(footer.hidden,'true');
  assert.equal(footer.label,'BLOOD AND SOULS FOR MYRKUL!');
@@ -309,6 +310,7 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(await page.locator('.udl-editions a').nth(1).evaluate(a=>a===document.activeElement),true);
  const focus=await page.locator('.udl-editions a').nth(1).evaluate(a=>{const s=getComputedStyle(a);return s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2});
  assert.ok(focus,'Keyboard focus must be visible');
+ await page.mouse.move(0,0);
  visual.push(await page.evaluate(()=>{
  const body=getComputedStyle(document.body),title=getComputedStyle(document.querySelector('.udl-masthead h1'));
  const nav=document.querySelector('.udl-editions');
@@ -316,7 +318,13 @@ async function verifyImportedInitiatePromotion(context) {
  const luminance=c=>{const rgb=c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]};
  const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
  const accessibility={bodyContrast:contrast(body.color,body.backgroundColor),navContrast:Math.min(...links.map(a=>{const s=getComputedStyle(a);return contrast(s.color,s.backgroundColor)})),label:nav.getAttribute('aria-label'),current:links.filter(a=>a.getAttribute('aria-current')==='page').length,named:links.every(a=>a.textContent.trim()),touch:links.every(a=>a.getBoundingClientRect().height>=44),keyboard:links.every(a=>a.tabIndex===0),lang:document.documentElement.lang};
- return {accessibility,background:body.backgroundColor,color:body.color,font:body.fontFamily,title:title.fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,links:document.querySelectorAll('.udl-editions a').length};
+ const activeFill=getComputedStyle(nav.querySelector('[aria-current="page"]')).backgroundColor;
+ const banners=[...document.querySelectorAll('.section-banner')];
+ const bannerFills=banners.map(banner=>getComputedStyle(banner).backgroundColor);
+ const bannerContrast=banners.every(banner=>[...banner.children].every(child=>{
+  return contrast(getComputedStyle(child).color,getComputedStyle(banner).backgroundColor)>=4.5;
+ }));
+ return {activeFill,bannerFills,bannerContrast,accessibility,background:body.backgroundColor,color:body.color,font:body.fontFamily,title:title.fontFamily,overflow:document.documentElement.scrollWidth>innerWidth+1,links:document.querySelectorAll('.udl-editions a').length};
  }));
  };
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -501,6 +509,16 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
  assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
+ const archiveHeadings=await page.locator('.udl-archive :is(.section>.document,.document .section)>h2').evaluateAll(headings=>
+  headings.map(heading=>getComputedStyle(heading).backgroundColor));
+ assert.ok(archiveHeadings.length>0,'Archive chapter headings use section styling');
+ assert.ok(archiveHeadings.every(fill=>fill==='rgb(141, 0, 0)'));
+ assert.ok(visual.slice(0,2).every(edition=>edition.bannerFills.length>0));
+ for(const edition of visual){
+  assert.equal(edition.activeFill,'rgb(141, 0, 0)');
+  assert.ok(edition.bannerFills.every(fill=>fill==='rgb(141, 0, 0)'));
+  assert.equal(edition.bannerContrast,true);
+ }
  assert.equal(visual.length,3);
  for(const v of visual){assert.equal(v.links,3);assert.ok(v.accessibility.bodyContrast>=4.5);assert.ok(v.accessibility.navContrast>=4.5);assert.ok(v.accessibility.label);assert.equal(v.accessibility.current,1);assert.ok(v.accessibility.named);assert.ok(v.accessibility.touch);assert.ok(v.accessibility.keyboard);assert.match(v.accessibility.lang,/^en/i);assert.equal(v.background,visual[0].background);assert.equal(v.color,visual[0].color);assert.equal(v.font,visual[0].font);assert.equal(v.title,visual[0].title);assert.equal(v.overflow,false,JSON.stringify({viewport,v}));}
  await page.locator('.udl-editions a').nth(0).click();
