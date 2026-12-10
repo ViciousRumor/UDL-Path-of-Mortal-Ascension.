@@ -5,6 +5,7 @@ if(!d||d.schema!=='udl.ascension-plan'||d.version!==1||!['Initiate','Squire'].in
 for(const k of ['draftId','character','createdAt'])if(typeof d[k]!=='string'||!d[k].trim()||d[k].length>200)throw Error('Invalid '+k);
 if(!Number.isFinite(Date.parse(d.createdAt)))throw Error('Invalid creation date');
 if(d.rank==='Squire'&&(typeof d.mentor!=='string'||!d.mentor.trim()||d.mentor.length>100))throw Error('Assigned Mentor required');
+if(d.previousDraftId!==undefined&&d.previousDraftId!==null&&(typeof d.previousDraftId!=='string'||!d.previousDraftId.trim()||d.previousDraftId.length>200||d.previousDraftId===d.draftId))throw Error('Invalid predecessor draft');
 const rows=quests.filter(q=>q.rank===d.rank), mandatory=rows.filter(q=>q.type==='Mandatory'), elective=rows.filter(q=>q.type==='Elective');
 function ids(v){if(!Array.isArray(v)||v.some(x=>typeof x!=='string')||new Set(v).size!==v.length)throw Error('Invalid or duplicate quest IDs');return v;}
 const m=ids(d.mandatoryQuestIds),e=ids(d.electiveQuestIds);
@@ -41,6 +42,8 @@ if(!record||record.schema!=='udl.ascension-council-review'||record.version!==1||
 const checked=councilReview(record.draft,quests,record.mentorReview,{...record.review,confirmed:true});
 if(checked.status!==record.status||!Number.isFinite(Date.parse(record.review.recordedAt)))throw Error('Invalid decision metadata');
 if(history.some(x=>x.draft.draftId===record.draft.draftId))throw Error('A decision for this draft already exists; preserve it and prepare a new draft for revision');
+const previous=record.draft.previousDraftId;
+if(previous){const parent=history.find(x=>x.draft.draftId===previous);if(!parent)throw Error('Predecessor decision not found; preserve prior record first');if(parent.draft.character.trim().toLowerCase()!==record.draft.character.trim().toLowerCase()||parent.draft.rank!==record.draft.rank)throw Error('Predecessor belongs to another character or rank');}
 return [...history,JSON.parse(JSON.stringify(record))];
 }
 const api={validatePath,mentorReview,councilReview,appendPathDecision};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
