@@ -114,7 +114,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   const record={rank,character,knight:'TestKnight',entry:'2025-01-01',asof:'2025-01-02',
    mentorName:'',refs:'TEST',next:'',mandatoryFavor:0,electiveFavor:0,epic:false,mandatory:false,
    legacy:false,mentor:false,order:false,conduct:false,approval:false,ceremony:false};
-  directoryCommit([{record}]);
+  directoryCommit([{record,history:{character,rank,entries:[]}}]);
   de('select').value='0';
   loadDirectoryMember(directory[0]);
  },{rank,character:path.draft.character});
