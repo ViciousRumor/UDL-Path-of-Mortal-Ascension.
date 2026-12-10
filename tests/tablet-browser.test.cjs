@@ -47,6 +47,11 @@ async function verifyTabletRecordRefresh(browser, base) {
    const refresh = planner.getByRole('button', {name: 'Load saved judgments and Favor', exact: true});
    await planner.getByLabel('Character name', {exact: true}).fill(path.draft.character);
    assert.equal(await refresh.count(), 0);
+   const copyDraft = planner.getByRole('button', {name: 'Copy Path draft', exact: true});
+   assert.equal(await copyDraft.isDisabled(), true);
+   await planner.getByRole('button', {name: 'Generate Path submission draft'}).tap();
+   await planner.getByText('Draft ready. Share it privately with Inner Council for review.', {exact: true}).waitFor();
+   assert.equal(await copyDraft.isEnabled(), true);
    await planner.getByLabel('Council decision JSON', {exact: true}).fill(JSON.stringify(path));
    await planner.getByRole('button', {name: 'Review decision', exact: true}).tap();
    await refresh.tap();
