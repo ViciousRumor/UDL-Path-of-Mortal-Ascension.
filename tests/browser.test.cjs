@@ -555,6 +555,22 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
  assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
+ for(const [id,title,description] of [
+  ['path-01','The Harvest','Slay enemies and dedicate their souls to Myrkul through PvP.'],
+  ['path-09','The Reapers','PvP, soul harvesting, offensive operations, combat and PvP Legacy.']
+ ]){
+  const grid=page.locator('#'+id+' .sacred-grid');
+  assert.equal(await grid.locator('summary').count(),7);
+  await verifyUniformQuestCards(grid);
+  const card=grid.locator('details').filter({has:page.getByText(title,{exact:true})});
+  const text=card.locator('.sacred-card-description');
+  assert.equal(await text.isVisible(),false);
+  await card.locator('summary').press('Enter');
+  assert.equal(await text.innerText(),description);
+  assert.equal(await text.isVisible(),true);
+  await card.locator('summary').press('Enter');
+  assert.equal(await text.isVisible(),false);
+ }
  const questSections={'path-05':13,'path-06':27,'path-07':15,'path-08':35,'path-10':9,'path-12':49};
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
