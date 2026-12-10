@@ -90,6 +90,8 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  await page.waitForFunction(()=>document.querySelector('#directory-select').textContent.includes('BackupTest'));
  const result=await page.evaluate(()=>({count:directory.length,favor:historyTotals(directory[0].history,qs).m}));
  assert.deepEqual(result,{count:1,favor:10});
+ await page.evaluate(()=>{const original=directory[0];const second={...original,record:{...original.record,character:'DuplicateTest'},history:{...original.history,character:'DuplicateTest',entries:original.history.entries.map(e=>({...e,id:'  '+e.id.toLowerCase()+'  '}))},assignments:[]};let rejected=false;try{validateDirectory([original,second],qs)}catch(e){rejected=e.message.includes('belongs to another member or rank')}if(!rejected)throw Error('Cross-member assignment reuse accepted');const distinct={...second,history:{...second.history,entries:second.history.entries.map(e=>({...e,id:'TEST-DISTINCT'}))}};validateDirectory([original,distinct],qs);});
+
  await page.evaluate(()=>localStorage.removeItem('udl-member-directory-v1-recovery'));
  await page.locator('#directory-recover').click();
  assert.match(await page.locator('#directory-status').textContent(),/No previous directory/);
