@@ -712,22 +712,31 @@ async function verifyImportedInitiatePromotion(context) {
   assert.equal(new URL(fresh.url()).hash,'#path-12');
   assert.equal(await chapter.evaluate(el=>el===document.activeElement),true);
   assert.equal(await fresh.getByRole('button',{name:'Copy chapter link'}).count(),0);
+  const chapterShareLinks=fresh.getByRole('link',{name:'Copy chapter link'});
+  assert.equal(await chapterShareLinks.count(),22);
+  assert.ok(await chapterShareLinks.evaluateAll(links=>links.every(link=>
+   link.hash==='#'+link.closest('.section').id&&
+   link.parentElement.previousElementSibling?.tagName==='H1'
+  )));
+  await fresh.evaluate(()=>{
+   Object.defineProperty(navigator,'clipboard',{
+    configurable:true,value:{writeText:async value=>{window.copiedHandbookLink=value;}}
+   });
+  });
+  await chapter.getByRole('link',{name:'Copy chapter link'}).press('Enter');
+  await chapter.getByText('Chapter link copied.').waitFor();
+  assert.equal(await fresh.evaluate(()=>window.copiedHandbookLink),base+'/#path-12');
   await fresh.goto(base+'/?check=resume#path-10');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
   await epic.locator('summary').click();
   await epic.locator('.handbook-quest-panel').waitFor();
   assert.match(await epic.locator('summary').innerText(),/100 Favor/);
-  await fresh.evaluate(()=>{
-   Object.defineProperty(navigator,'clipboard',{
-    configurable:true,value:{writeText:async value=>{window.copiedQuestLink=value;}}
-   });
-  });
   const copyQuest=epic.getByRole('link',{name:'Copy quest link'});
   await copyQuest.press('Enter');
   await epic.getByText('Quest link copied.').waitFor();
   assert.equal(new URL(fresh.url()).hash,'#quest-UDL-E-0001');
   assert.equal(await copyQuest.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await fresh.evaluate(()=>window.copiedQuestLink),base+'/#quest-UDL-E-0001');
+  assert.equal(await fresh.evaluate(()=>window.copiedHandbookLink),base+'/#quest-UDL-E-0001');
   await fresh.evaluate(()=>{
    navigator.clipboard.writeText=async()=>{throw new Error('Clipboard unavailable');};
   });
