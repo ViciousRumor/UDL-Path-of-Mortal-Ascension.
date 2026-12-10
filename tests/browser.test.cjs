@@ -630,8 +630,9 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(await deedReview.evaluate(tool=>tool.open),true);
  await page.locator('#content').getByRole('link',{name:'Favor Credit Register',exact:true}).click();
  assert.equal(await page.locator('#favor-credit-register').evaluate(tool=>tool.open),true);
- await page.locator('#content').getByRole('link',{name:'Codex Member Record'}).click();
- assert.equal(new URL(page.url()).hash,'#records');
+ await page.locator('#content').getByRole('link',{name:'Codex reconciliation'}).click();
+ assert.equal(new URL(page.url()).hash,'#promotion-credit');
+ assert.equal(await page.locator('#promotion-credit').evaluate(panel=>panel.open),true);
  await page.locator('.udl-editions a').nth(2).click();
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
