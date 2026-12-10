@@ -51,7 +51,7 @@ async function verifyPromotionCreditImport(context, completeKnighthood) {
   const status = () => input('status').textContent();
   await page.locator('#promotion-credit > summary').click();
   await input('path').fill(JSON.stringify(path));
-  await input('judgments').fill(JSON.stringify([deed, epic]));
+  await input('judgments').fill(JSON.stringify(deed));
   await input('register').fill(JSON.stringify([credit]));
   await input('preview').click();
   assert.match(await input('summary').textContent(), /TEST-CREDIT/);
@@ -74,6 +74,7 @@ async function verifyPromotionCreditImport(context, completeKnighthood) {
   assert.match(await status(), /Saved 1 reconciled credit/);
   await input('preview').click();
   assert.match(await status(), /already in the saved history/);
+  await input('judgments').fill(JSON.stringify([deed, epic]));
   await input('register').fill(JSON.stringify([credit, epicCredit]));
   await input('preview').click();
   await input('ledger').check();
@@ -436,10 +437,16 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('#review-history-confirm').check();
  await page.locator('#award-ref').fill('SIMULATED-FINAL-2');
  await page.locator('#award-record').click();
- assert.match(await page.locator('#award-status').textContent(),/Confirm final authorization/);
+ assert.match(await page.locator('#award-status').textContent(),/Confirm final Inner Council authorization/);
+ await page.locator('#award-confirm').check();
+ await page.locator('#award-record').click();
+ assert.match(await page.locator('#award-status').textContent(),/Enter the authorizing Inner Council member/);
+ await page.locator('#award-council').fill('TestCouncil');
+ assert.equal(await page.locator('#award-confirm').isChecked(),false);
  await page.locator('#award-confirm').check();
  await page.locator('#award-record').click();
  assert.match(await page.locator('#award-status').textContent(),/Recorded locally/);
+ assert.equal(await page.evaluate(()=>directory[0].history.entries.at(-1).councilMember),'TestCouncil');
  const completed=await page.evaluate(()=>({favor:directory[0].record.mandatoryFavor,count:directory[0].history.entries.length,status:directory[0].assignments[0].status}));
  assert.deepEqual(completed,{favor:20,count:2,status:'Authorized completion'});
  await page.locator('#review-history-confirm').check();

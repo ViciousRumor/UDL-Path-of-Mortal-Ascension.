@@ -7,7 +7,7 @@ const dir=path.join(__dirname,'..','editions');
 const source=fs.readFileSync(path.join(dir,'knight-v61.js'),'utf8');
 const context=vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(dir,'rank-rules.js'),'utf8'),context);
-for(const [start,end] of [['function historyTotals(','\nlet history='],['function recordDraft(','\nconst rec=']]){
+for(const [start,end] of [['function councilCompletionEntry(','\nlet history='],['function recordDraft(','\nconst rec=']]){
  const a=source.indexOf(start),b=source.indexOf(end,a);
  assert.ok(a>=0&&b>a,'Expected function boundaries');
  vm.runInContext(source.slice(a,b),context);
@@ -40,9 +40,9 @@ for(const [start,end] of [['function judgmentReport(','\nconst rf='],['function 
 }
 const complete=vm.runInContext('reviewedCompletion',context);
 const assignment={character:'TestInitiate',rank:'Initiate',quest:mandatory[0].id+' '+mandatory[0].name,assignment:'TEST-REVIEW',knight:'TestKnight',favor:mandatory[0].favor};
-const review={reviewer:'TestReviewer',report:'Simulated report',evidence:'Simulated evidence',reason:'Simulated judgment',decision:'Recommend approval',original:true,objectives:true,duplicate:true,confirmed:true,ref:'SIMULATED-FINAL'};
-test('authorized review adds exactly one catalog completion',()=>{const h=complete(assignment,review,history([]),quests);assert.equal(h.entries.length,1);assert.equal(totals(h,quests).m,assignment.favor);assert.throws(()=>complete(assignment,review,h,quests),/Duplicate/);});
-test('every review confirmation is required',()=>{for(const key of ['original','objectives','duplicate','confirmed'])assert.throws(()=>complete(assignment,{...review,[key]:false},history([]),quests));assert.throws(()=>complete(assignment,{...review,ref:''},history([]),quests));});
+const review={reviewer:'TestReviewer',report:'Simulated report',evidence:'Simulated evidence',reason:'Simulated judgment',decision:'Recommend approval',original:true,objectives:true,duplicate:true,confirmed:true,councilMember:'TestCouncil',ref:'SIMULATED-FINAL'};
+test('authorized review adds exactly one catalog completion',()=>{const h=complete(assignment,review,history([]),quests);assert.equal(h.entries.length,1);assert.equal(h.entries[0].councilMember,'TestCouncil');assert.equal(totals(h,quests).m,assignment.favor);assert.throws(()=>complete(assignment,review,h,quests),/Duplicate/);});
+test('every review confirmation is required',()=>{for(const key of ['original','objectives','duplicate','confirmed'])assert.throws(()=>complete(assignment,{...review,[key]:false},history([]),quests));for(const key of ['ref','councilMember'])assert.throws(()=>complete(assignment,{...review,[key]:''},history([]),quests),/Inner Council member/);});
 test('tampered Favor and wrong member rejected',()=>{assert.throws(()=>complete({...assignment,favor:999},review,history([]),quests),/manual ledger/);assert.throws(()=>complete({...assignment,character:'Other'},review,history([]),quests),/matching member/);});
 test('rejected recommendation cannot award Favor',()=>assert.throws(()=>complete(assignment,{...review,decision:'Rejected'},history([]),quests),/Approval recommendation required/));
 
