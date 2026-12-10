@@ -804,7 +804,14 @@ async function verifyImportedInitiatePromotion(context) {
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(await campaign.evaluate(card=>card.closest('.handbook-campaign').open),true);
  assert.equal(await campaign.getByRole('link',{name:/Previous quest/}).count(),0);
- await campaign.getByRole('link',{name:/Next quest/}).press('Enter');
+ const nextQuestLink=campaign.getByRole('link',{name:/Next quest/});
+ await nextQuestLink.focus();
+ await page.evaluate(()=>new Promise(resolve=>{
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  requestAnimationFrame(resolve);
+ }));
+ assert.equal(await nextQuestLink.evaluate(link=>document.activeElement===link),true);
+ await page.keyboard.press('Enter');
  const nextCampaignQuest=page.locator('#quest-UDL-C-0002');
  await nextCampaignQuest.locator('.handbook-quest-panel').waitFor();
  assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0002');

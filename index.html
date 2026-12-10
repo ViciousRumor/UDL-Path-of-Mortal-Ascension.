@@ -109,6 +109,7 @@ function openLinkedQuest(){
  quest.open=true;
  requestAnimationFrame(()=>{
   if(!quest.isConnected||quest.id!=='quest-'+linkedQuestId)return;
+  if(quest.contains(document.activeElement))return;
   quest.querySelector('summary').focus({preventScroll:true});
   quest.scrollIntoView({block:'start'});
  });
