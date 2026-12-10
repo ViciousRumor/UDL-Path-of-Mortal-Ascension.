@@ -656,6 +656,15 @@ async function verifyImportedInitiatePromotion(context) {
  await page.goto(base+'/#quest-UDL-C-0001');
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(await campaign.evaluate(card=>card.closest('.handbook-campaign').open),true);
+ const parentChapter=campaign.getByRole('link',{name:'Back to chapter'});
+ assert.equal(await parentChapter.getAttribute('href'),'#path-12');
+ await parentChapter.press('Enter');
+ assert.equal(new URL(page.url()).hash,'#path-12');
+ assert.equal(await page.locator('#path-12').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await campaign.evaluate(card=>card.open),true);
+ await page.goBack();
+ await campaign.locator('.handbook-quest-panel').waitFor();
+ assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0001');
  await page.goto(base+'/#quest-UDL-I-9999');
  await page.locator('#handbook-link-status').getByText('Quest UDL-I-9999 was not found in the handbook.').waitFor();
  if(viewport.width===1280){
