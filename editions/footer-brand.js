@@ -29,5 +29,5 @@
   const label=document.createElement('span');label.className='udl-footer-label';label.textContent=phrase;
   el.replaceChildren(label,canvas);el.classList.add('udl-footer-rendered');
  };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>render().catch(()=>{}));else render().catch(()=>{});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>render().catch(error=>console.warn('UDL footer rendering unavailable',error)));else render().catch(error=>console.warn('UDL footer rendering unavailable',error));
 })();
