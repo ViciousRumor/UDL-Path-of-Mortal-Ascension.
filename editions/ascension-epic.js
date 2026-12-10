@@ -11,5 +11,13 @@ if(!Array.isArray(input.chapters)||input.chapters.length!==6)throw Error('All si
 const steps=chapters.map((name,i)=>{const c=input.chapters[i];if(c?.name!==name||typeof c.objective!=='string'||!c.objective.trim()||c.objective.length>4000)throw Error('Objective required for '+name);return {name,objective:c.objective.trim()};});
 return {schema:'udl.epic-customization',version:1,draftId:d.draftId,character:d.character,mentor:d.mentor,questId:q.id,frameworkObjectives:q.objectives||[q.body],chapters:steps,benefit:input.benefit.trim(),evidence:input.evidence.trim(),reference:input.reference.trim(),plannedFavor:100,status:'Awaiting Inner Council',authority:'Unverified manual record',createdAt:new Date().toISOString()};
 }
-const api={chapters,customize};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLEpic=api;
+function review(path,record,quests,decision){
+if(record?.schema!=='udl.epic-customization'||record.version!==1||!Number.isFinite(Date.parse(record.createdAt)))throw Error('Invalid customization record');
+const expected=customize(path,quests,{...record,confirmed:true});expected.createdAt=record.createdAt;
+for(const k of Object.keys(expected))if(JSON.stringify(expected[k])!==JSON.stringify(record[k]))throw Error('Customization mismatch: '+k);
+if(decision?.confirmed!==true||decision.role!=='Inner Council'||!['Approved','Revision required','Rejected'].includes(decision.outcome))throw Error('Independent Council decision required');
+for(const k of ['reviewer','reference','notes'])if(typeof decision[k]!=='string'||!decision[k].trim()||decision[k].length>4000)throw Error('Required: '+k);
+return {schema:'udl.epic-review',version:1,customization:record,status:decision.outcome,review:{role:'Inner Council',reviewer:decision.reviewer.trim(),reference:decision.reference.trim(),notes:decision.notes.trim(),recordedAt:new Date().toISOString()},authority:'Unverified manual record',favorAwarded:false};
+}
+const api={chapters,customize,review};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLEpic=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
