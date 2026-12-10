@@ -38,3 +38,8 @@ test('official archive name is consistent across editions',()=>{
   const html=fs.readFileSync(path,'utf8');assert.match(html,/The Sovereign Archive/);assert.doesNotMatch(html,/\bSacred Archive\b/i);
  }
 });
+
+const {legacyTrees,legacyValid}=require('../editions/legacy-planner.js');
+test('Legacy planner has 21 perks and enforces allocation limits',()=>{assert.equal(legacyTrees.flatMap(t=>t[1]).length,21);assert.equal(legacyValid({}),true);assert.equal(legacyValid({'Working Overtime':6}),false);assert.equal(legacyValid({'Working Overtime':5,'Bountiful Harvest':5,'Master Chef':5,'Bartering':2}),false);assert.equal(legacyValid({'Unknown':1}),false);assert.equal(legacyValid({'Working Overtime':-1}),false);});
+test('Legacy planner enforces tier and named prerequisites',()=>{assert.equal(legacyValid({'Talented':1}),false);assert.equal(legacyValid({'Thrill of Adventure':5,'Talented':1}),false);assert.equal(legacyValid({'Well Rested':5,'Talented':1}),true);assert.equal(legacyValid({'Well Rested':4,'Talented':1}),false);});
+test('Mortal sections follow approved order and native planner is connected',()=>{const html=fs.readFileSync('mortals/index.html','utf8');const sections=[...html.matchAll(/<section id="section-([1-4])"[^>]*><div class="section-banner"><span>[^<]+<\/span><strong>([^<]+)<\/strong>/g)];assert.deepEqual(sections.map(m=>m[2]),['Welcome to The Undead Lords','Getting Started','Rank Requirements','Quest Progress Report']);assert.match(html,/id="native-legacy"/);assert.match(html,/legacy-planner\.js/);});
