@@ -272,5 +272,28 @@ await ready('epic-status');await fill('epic-path',path);await click('epic-inspec
 await ready('ec-status');await fill('ec-path',path);await fill('ec-custom',custom);await click('ec-inspect');await fill('ec-reviewer',input.reviewer);await fill('ec-reference','TEST approval');await fill('ec-notes','TEST notes');await page.locator('#ec-outcome').selectOption('Approved');await page.locator('#ec-confirm').check();await click('ec-generate');const review=await output('ec-output');await followEpicLink('Your Approved Epic Quest','epic-member');
 await ready('em-status');await fill('em-path',path);await fill('em-review',review);await click('em-inspect');for(const box of await page.locator('#em-chapters input').all()){await box.evaluate(e=>e.closest('details').open=true);await box.check();}await fill('em-evidence','TEST completed evidence');await click('em-prepare');const packet=await output('em-output');await followEpicLink('Epic Quest Final Judgment','epic-judgment');
 await ready('ej-status');await fill('ej-path',path);await fill('ej-packet',packet);await click('ej-inspect');await fill('ej-reviewer',input.reviewer);await fill('ej-reference','TEST judgment');await fill('ej-notes','TEST notes');await page.locator('#ej-outcome').selectOption('Verified');await page.locator('#ej-confirm').check();await click('ej-generate');const epic=await output('ej-output');assert.equal(epic.favorAwarded,false);
-await followEpicLink('Favor Credit Register','favor-credit-register',page.locator('#epic-judgment'));
-await fill('credit-path',path);await fill('credit-deed',epic);await fill('credit-reviewer',input.reviewer);await fill('credit-reference','TEST Epic credit');await page.locator('#credit-confirm').check();await click('credit-prepare');const epicCredit=await output('credit-output');assert.equal(epicCredit.favor,100);assert.equal(epicCredit.category,'Epic');await click('credit-save');await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+const epicHandoff=page.locator('#ej-credit-link');
+assert.equal(await epicHandoff.evaluate(link=>link.hidden),true);
+await page.locator('#ej-output').evaluate((field,judgment)=>{
+ field.value=JSON.stringify({...judgment,favorProposed:999});
+},epic);
+await click('ej-save');
+assert.match(await page.locator('#ej-status').textContent(),/Prepared Epic judgment changed/);
+assert.equal(await page.evaluate(()=>localStorage.getItem('udl-epic-judgments-v1')),null);
+await page.locator('#ej-output').evaluate((field,judgment)=>{field.value=JSON.stringify(judgment);},epic);
+await click('ej-save');
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('udl-epic-judgments-v1'))),[epic]);
+await followEpicLink('Open Epic judgment in the Favor Credit Register','favor-credit-register',page.locator('#epic-judgment'));
+assert.deepEqual(await output('credit-path'),path);
+assert.deepEqual(await output('credit-deed'),epic);
+assert.equal(await page.locator('#credit-confirm').isChecked(),false);
+assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('udl-favor-credits-v1'))),[c]);
+
+await fill('credit-reviewer',input.reviewer);await fill('credit-reference','TEST Epic credit');await page.locator('#credit-confirm').check();await click('credit-prepare');const epicCredit=await output('credit-output');assert.equal(epicCredit.favor,100);assert.equal(epicCredit.category,'Epic');await click('credit-save');
+await fill('credit-deed','');
+const favorRegister=page.locator('#favor-credit-register');
+await favorRegister.getByRole('button',{name:'History',exact:true}).click();
+await favorRegister.getByLabel('Saved Path credit').selectOption({label:[epicCredit.character,epicCredit.rank,epicCredit.questId,epicCredit.authorization.reference].join(' · ')});
+await click('credit-recover');
+assert.deepEqual(await output('credit-packet'),{schema:'udl.path-credit-transfer',version:1,path,judgment:epic,credit:epicCredit});
+await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

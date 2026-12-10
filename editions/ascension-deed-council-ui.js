@@ -50,28 +50,8 @@ $('save').onclick=()=>{
  }catch(e){status(e.message)}
 };
 $('credit-link').addEventListener('click', event => {
- if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
- const pathField = document.getElementById('credit-path');
- const judgmentField = document.getElementById('credit-deed');
- const creditStatus = document.getElementById('credit-status');
- if (!savedHandoff) {
-  event.preventDefault();
-  return;
- }
- const fields = [[pathField, savedHandoff.path], [judgmentField, savedHandoff.judgment]];
- if (fields.every(([field, value]) => field.value.trim() === value.trim())) return;
- const authorizationFields = ['credit-reviewer','credit-reference'].map(id => document.getElementById(id));
- const registerHasDraft = fields.some(([field]) => field.value.trim()) ||
-  authorizationFields.some(field => field.value.trim()) || document.getElementById('credit-confirm').checked;
- if (registerHasDraft) {
-  creditStatus.textContent = 'The register already has entries in its form. Clear the existing fields before loading another judgment.';
-  return;
- }
- for (const [field, value] of fields) {
-  field.value = value;
-  field.dispatchEvent(new Event('input', {bubbles:true}));
- }
- creditStatus.textContent = 'Approved Path and verified judgment loaded. Confirm the official record, then open Authorization to prepare a credit.';
+ if (!savedHandoff || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+ document.dispatchEvent(new CustomEvent('udl-credit-handoff', {detail:savedHandoff}));
 });
 $('export').onclick=()=>{
  try{

@@ -6,6 +6,7 @@
  const $ = id => document.getElementById('credit-' + id);
  const key = 'udl-favor-credits-v1';
  const pathCategories = ['Mandatory', 'Elective', 'Epic'];
+ const epicJudgmentHistory = 'udl-epic-judgments-v1';
  const setStatus = message => { $('status').textContent = message; };
  let prepared = null;
  let recoverable = [];
@@ -53,6 +54,21 @@
    setStatus('Copy the selected packet manually and share it with the recording Knight.');
   }
  };
+
+ document.addEventListener('udl-credit-handoff', ({detail}) => {
+  const fields = [[$('path'), detail.path], [$('deed'), detail.judgment]];
+  if (fields.every(([field, value]) => field.value.trim() === value.trim())) return;
+  if (fields.some(([field]) => field.value.trim()) || $('reviewer').value.trim() ||
+      $('reference').value.trim() || $('confirm').checked) {
+   setStatus('The register already has entries in its form. Clear the existing fields before loading another judgment.');
+   return;
+  }
+  for (const [field, value] of fields) {
+   field.value = value;
+   field.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+  setStatus('Approved Path and verified judgment loaded. Confirm the official record, then open Authorization to prepare a credit.');
+ });
 
  function matchesStoredCredit(expected, stored) {
   return Object.keys(expected).every(field => field === 'authorization'
@@ -150,7 +166,8 @@
    );
    if (!path) throw Error('Paste the matching approved Path in the Approved Path section, then recover the packet again.');
 
-   const judgment = sourceRecords('deed', 'udl-deed-reviews-v1').find(record => {
+   const judgmentHistory = credit.category === 'Epic' ? epicJudgmentHistory : 'udl-deed-reviews-v1';
+   const judgment = sourceRecords('deed', judgmentHistory).find(record => {
     const subject = record?.schema === 'udl.epic-judgment' ? record.packet?.review?.customization : record?.petition;
     return record?.status === 'Verified' && record.review?.reference === credit.deedReference &&
      subject?.draftId === credit.draftId && subject.questId === credit.questId;
