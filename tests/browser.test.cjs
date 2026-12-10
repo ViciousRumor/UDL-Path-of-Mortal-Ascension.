@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
-async function verifyPromotionCreditImport(context) {
+async function verifyPromotionCreditImport(context, completeKnighthood) {
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
  const E = require('../editions/ascension-epic.js');
@@ -106,6 +106,67 @@ async function verifyPromotionCreditImport(context) {
   assert.match(await page.locator('#admin-backup-status').textContent(), /restored locally/);
   assert.deepEqual(await page.evaluate(() => directory[0].history.entries), snapshot.entries);
   assert.equal(await page.evaluate(() => historyVerified), false);
+
+  if (completeKnighthood) {
+   await page.locator('#directory-select').selectOption('0');
+   await page.locator('#directory-load').click();
+   const judgments = [deed, epic], credits = [credit, epicCredit];
+   let electiveFavor = quest.favor;
+   for (const q of [...mandatory.slice(1), ...electives.slice(1)]) {
+    if (q.type === 'Elective' && electiveFavor >= 80) break;
+    const added = D.reviewDeed(D.petition(path, q.id, 'Synthetic evidence', quests), path, quests,
+     {...decision, outcome: 'Verified', reference: 'DEED-' + q.id});
+    judgments.push(added);
+    credits.push(D.creditFavor(path, added, quests, {...decision, reference: 'CREDIT-' + q.id}, credits));
+    if (q.type === 'Elective') electiveFavor += q.favor;
+   }
+   await input('judgments').fill(JSON.stringify(judgments));
+   await input('register').fill(JSON.stringify(credits));
+   await input('preview').click();
+   await input('ledger').check();
+   await input('save').click();
+   assert.match(await status(), /Saved .* reconciled credit/);
+   const form = page.locator('#knight-completion-form');
+   const formField = name => form.locator('[name="' + name + '"]');
+   const decisionDate = await page.locator('#record-form [name="asof"]').inputValue();
+   for (const [name, value] of Object.entries({
+    knight: 'TestKnight', ref: 'KNIGHT-TEST', ceremonyRef: 'CEREMONY-TEST', date: decisionDate
+   })) await formField(name).fill(value);
+   await formField('confirmed').check();
+   await form.locator('[type="submit"]').click();
+   const completion = page.locator('#knight-completion-status');
+   assert.match(await completion.textContent(), /Outstanding promotion requirements/);
+   for (const name of ['mandatory', 'legacy', 'mentor', 'order', 'conduct', 'approval', 'ceremony']) {
+    await page.locator('#record-form [name="' + name + '"]').check();
+   }
+   page.once('dialog', dialog => dialog.accept());
+   await form.locator('[type="submit"]').click();
+   assert.match(await completion.textContent(), /Local Knighthood completion recorded/);
+   assert.match(await page.locator('#promotion-audit-output').textContent(), /CEREMONY-TEST/);
+   assert.match(await page.locator('#knight-directory-output').textContent(), /PathCreditTest/);
+   const finalized = await page.evaluate(() => directory[0]);
+   assert.equal(finalized.record.mandatoryFavor, 320);
+   assert.equal(finalized.record.electiveFavor, electiveFavor);
+   assert.equal(finalized.record.epic, true);
+   assert.equal(finalized.record.ceremony, true);
+   assert.equal(finalized.knighthood.ceremonyRef, 'CEREMONY-TEST');
+   assert.equal(finalized.history.entries.length, credits.length + 1);
+
+   await page.locator('#directory-load').click();
+   assert.equal(await page.locator('#record-form [name="ceremony"]').isChecked(), true);
+   assert.equal(await page.locator('#record-form [name="epic"]').isChecked(), true);
+   await page.locator('#record-form [name="refs"]').fill('Unsaved edit after Knighthood');
+   await page.locator('#admin-backup-generate').evaluate(el => el.click());
+   const archived = JSON.parse(await page.locator('#admin-backup-data').inputValue());
+   assert.deepEqual(archived.directory[0], finalized);
+   const blocked = await page.evaluate(() => {
+    try {
+     replaceDirectoryItem(directory[0], {...directory[0], history: {...directory[0].history, entries: []}});
+     return false;
+    } catch (error) { return /read-only/.test(error.message); }
+   });
+   assert.equal(blocked, true);
+  }
  } finally {
   await page.evaluate(() => localStorage.removeItem('udl-member-directory-v1'));
   await page.close();
@@ -185,6 +246,11 @@ async function verifyImportedInitiatePromotion(context) {
   await page.locator('#directory-load').click();
   await page.locator('#promotion-credit-preview').click();
   assert.match(await page.locator('#promotion-credit-status').textContent(), /Select a current Initiate or Squire/);
+  assert.equal(await page.locator('#record-form [name="approval"]').isChecked(), true);
+  await page.locator('#record-form [name="next"]').fill('Unsaved edit after promotion');
+  await page.locator('#record-save').click();
+  assert.match(await page.locator('#record-save-status').textContent(), /read-only/);
+  assert.deepEqual(await page.evaluate(() => directory[0]), prior);
  } finally {
   await page.evaluate(() => localStorage.removeItem('udl-member-directory-v1'));
   await page.close();
@@ -196,7 +262,7 @@ async function verifyImportedInitiatePromotion(context) {
  try{
  for(const viewport of [{width:1280,height:900},{width:800,height:1280},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
- if(viewport.width!==800) await verifyPromotionCreditImport(context);
+ if(viewport.width!==800) await verifyPromotionCreditImport(context, viewport.width===1280);
  if(viewport.width===1280) await verifyImportedInitiatePromotion(context);
  const page=await context.newPage();
  const visual=[];
