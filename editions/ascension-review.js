@@ -16,5 +16,13 @@ const approvals=d.rank==='Squire'?['Assigned Knight Mentor','Inner Council']:['I
 if(JSON.stringify(d.requiredApprovals)!==JSON.stringify(approvals))throw Error('Incorrect approval sequence');
 return {character:d.character,rank:d.rank,mentor:d.rank==='Squire'?d.mentor:null,draftId:d.draftId,mandatoryQuestIds:[...m],electiveQuestIds:[...e],plannedElectiveFavor:favor,requiredApprovals:approvals,status:'Draft'};
 }
-const api={validatePath};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
+function mentorReview(d,quests,decision){
+const plan=validatePath(d,quests);
+if(plan.rank!=='Squire')throw Error('Mentor review applies only to Squires');
+if(!decision||typeof decision.reviewer!=='string'||decision.reviewer.trim().toLowerCase()!==plan.mentor.trim().toLowerCase())throw Error('Reviewer must match the declared assigned Mentor');
+if(!['Approved','Revision required'].includes(decision.outcome))throw Error('Invalid review outcome');
+for(const k of ['reference','notes'])if(typeof decision[k]!=='string'||!decision[k].trim()||decision[k].length>4000)throw Error('Review reference and notes required');
+return {schema:'udl.ascension-mentor-review',version:1,draft:d,review:{reviewer:decision.reviewer.trim(),outcome:decision.outcome,reference:decision.reference.trim(),notes:decision.notes.trim(),recordedAt:new Date().toISOString()},status:decision.outcome==='Approved'?'Awaiting Inner Council':'Revision required',authority:'Unverified manual record'};
+}
+const api={validatePath,mentorReview};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
