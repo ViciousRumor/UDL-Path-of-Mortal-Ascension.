@@ -156,6 +156,31 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  assert.match(await page.locator('#promotion-credit-status').textContent(),/Saved 1 reconciled credit/);
 }
 
+async function verifyMemberEpicProgress(page, path, judgment) {
+ await page.goto(base+'/mortals/#quest-planner');
+ const planner=page.locator('#ascension-path');
+ await planner.getByRole('button',{name:'Squire',exact:true}).click();
+ await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
+ await planner.getByLabel('Council decision JSON',{exact:true}).fill(JSON.stringify(path));
+ await planner.getByRole('button',{name:'Review decision',exact:true}).click();
+ await planner.getByText('Current elective selection matches this draft.').waitFor();
+ await page.evaluate(record=>localStorage.setItem('udl-deed-reviews-v1',JSON.stringify([record])),judgment);
+ const loadJudgments=planner.getByRole('button',{name:'Load local deed judgments'});
+ await loadJudgments.click();
+ await planner.getByText('Verified Epic judgment loaded. Load the matching Favor credit for reconciliation.').waitFor();
+ const display=planner.getByText('Verified · '+judgment.review.reference+' · '+judgment.review.notes,{exact:false});
+ assert.equal(await display.count(),1);
+ await page.evaluate(()=>localStorage.removeItem('udl-deed-reviews-v1'));
+ await loadJudgments.click();
+ await display.waitFor();
+ const loadCredits=planner.getByRole('button',{name:'Load local Favor credits'});
+ await loadCredits.click();
+ await planner.getByText('100 / 100 Epic Favor from imported credits. Confirm against the official Black Ledger.').waitFor();
+ await loadJudgments.click();
+ assert.equal(await planner.getByText('1 matching manual credits reconciled.',{exact:false}).count(),0);
+ await planner.getByText('Verified Epic judgment loaded. Load the matching Favor credit for reconciliation.').waitFor();
+}
+
 async function verifyApprovedElectiveRestore(page, path) {
  const approvedIds = path.draft.electiveQuestIds;
  const extraSquireQuest = quests.find(quest =>
@@ -296,4 +321,4 @@ await favorRegister.getByRole('button',{name:'History',exact:true}).click();
 await favorRegister.getByLabel('Saved Path credit').selectOption({label:[epicCredit.character,epicCredit.rank,epicCredit.questId,epicCredit.authorization.reference].join(' · ')});
 await click('credit-recover');
 assert.deepEqual(await output('credit-packet'),{schema:'udl.path-credit-transfer',version:1,path,judgment:epic,credit:epicCredit});
-await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
