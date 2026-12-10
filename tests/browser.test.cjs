@@ -607,6 +607,25 @@ async function verifyImportedInitiatePromotion(context) {
  }
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
+ await page.locator('.tile[data-jump="ledger"]').click();
+ await page.getByRole('link',{name:'assigned Knight Mentor for review'}).click();
+ assert.equal(new URL(page.url()).hash,'#ascension-mentor-review');
+ await page.getByRole('link',{name:'Inner Council Path Review'}).click();
+ const councilReview=page.locator('#council-path-review');
+ assert.equal(await councilReview.evaluate(tool=>tool.open),true);
+ const deedReview=page.locator('#deed-chamber');
+ await page.locator('#content').getByRole('link',{name:'Deed Review',exact:true}).press('Enter');
+ const deedSummary=deedReview.locator('summary');
+ assert.equal(await deedSummary.evaluate(summary=>summary===document.activeElement),true);
+ assert.equal(new URL(page.url()).hash,'#deed-chamber');
+ assert.equal(await deedReview.evaluate(tool=>tool.open),true);
+ await page.reload();
+ assert.equal(await deedReview.evaluate(tool=>tool.open),true);
+ await page.locator('#content').getByRole('link',{name:'Favor Credit Register',exact:true}).click();
+ assert.equal(await page.locator('#favor-credit-register').evaluate(tool=>tool.open),true);
+ await page.locator('#content').getByRole('link',{name:'Codex Member Record'}).click();
+ assert.equal(new URL(page.url()).hash,'#records');
+ await page.locator('.udl-editions a').nth(2).click();
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
  await verifyCenteredGrid(page.locator('#handbook-chapters[data-card-grid]'));
