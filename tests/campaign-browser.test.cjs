@@ -51,10 +51,40 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await page.locator('#deed-confirm').check();
  const deed = await prepareRejectSave({prefix:'deed', prepare:'deed-prepare', save:'deed-save',
   status:'deed-status', store:'udl-deed-reviews-v1'});
+ const handoff = page.locator('#deed-credit-link');
+ assert.equal(await handoff.evaluate(link=>link.hidden),false);
+ const existingCredits = await page.evaluate(() => localStorage.getItem('udl-favor-credits-v1'));
+ const creditPath = page.locator('#credit-path');
+ await creditPath.evaluate(field => { field.value = 'Another open credit draft'; });
+ await click('deed-credit-link');
+ assert.equal(new URL(page.url()).hash,'#favor-credit-register');
+ await page.getByText('The register already has entries in its form.',{exact:false}).waitFor();
+ assert.equal(await creditPath.inputValue(),'Another open credit draft');
+ assert.equal(await page.locator('#credit-deed').inputValue(),'');
+
+ await fill('credit-path','');
+ await click('deed-credit-link');
+ await page.getByText('Approved Path and verified judgment loaded.',{exact:false}).waitFor();
+ assert.deepEqual(JSON.parse(await creditPath.inputValue()),path);
+ assert.deepEqual(JSON.parse(await page.locator('#credit-deed').inputValue()),deed);
+ assert.equal(await page.locator('#credit-confirm').isChecked(),false);
+ assert.equal(await page.locator('#credit-output').inputValue(),'');
+ assert.equal(await page.evaluate(() => localStorage.getItem('udl-favor-credits-v1')),existingCredits);
+
  await click('deed-export');
  assert.deepEqual(await output('deed-output'),[deed]);
+ assert.equal(await handoff.evaluate(link=>link.hidden),true);
  await click('deed-save');
  assert.match(await page.locator('#deed-status').textContent(),/Prepare the current judgment/);
+
+ await fill('deed-petition',D.petition(path,mandatory[1].id,'Synthetic deed evidence',quests));
+ await fill('deed-notes','Needs additional evidence');
+ await page.locator('#deed-outcome').selectOption('Revision required');
+ await page.locator('#deed-confirm').check();
+ await click('deed-prepare');
+ await click('deed-save');
+ assert.equal(await handoff.evaluate(link=>link.hidden),true);
+ assert.match(await page.locator('#deed-status').textContent(),/Return the decision and feedback/);
 }
 
 async function verifyApprovedElectiveRestore(page, path) {
@@ -172,4 +202,4 @@ await ready('ec-status');await fill('ec-path',path);await fill('ec-custom',custo
 await ready('em-status');await fill('em-path',path);await fill('em-review',review);await click('em-inspect');for(const box of await page.locator('#em-chapters input').all()){await box.evaluate(e=>e.closest('details').open=true);await box.check();}await fill('em-evidence','TEST completed evidence');await click('em-prepare');const packet=await output('em-output');await followEpicLink('Epic Quest Final Judgment','epic-judgment');
 await ready('ej-status');await fill('ej-path',path);await fill('ej-packet',packet);await click('ej-inspect');await fill('ej-reviewer',input.reviewer);await fill('ej-reference','TEST judgment');await fill('ej-notes','TEST notes');await page.locator('#ej-outcome').selectOption('Verified');await page.locator('#ej-confirm').check();await click('ej-generate');const epic=await output('ej-output');assert.equal(epic.favorAwarded,false);
 await followEpicLink('Favor Credit Register','favor-credit-register',page.locator('#epic-judgment'));
-await fill('credit-path',path);await fill('credit-deed',epic);await fill('credit-reviewer',input.reviewer);await fill('credit-reference','TEST Epic credit');await page.locator('#credit-confirm').check();await click('credit-prepare');const epicCredit=await output('credit-output');assert.equal(epicCredit.favor,100);assert.equal(epicCredit.category,'Epic');await click('credit-save');await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);if(width===1280)await verifySavedCouncilRecords(page,{open,fill,click,output});assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+await fill('credit-path',path);await fill('credit-deed',epic);await fill('credit-reviewer',input.reviewer);await fill('credit-reference','TEST Epic credit');await page.locator('#credit-confirm').check();await click('credit-prepare');const epicCredit=await output('credit-output');assert.equal(epicCredit.favor,100);assert.equal(epicCredit.category,'Epic');await click('credit-save');await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
