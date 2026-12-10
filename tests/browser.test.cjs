@@ -689,10 +689,24 @@ async function verifyImportedInitiatePromotion(context) {
   const copyField=chapter.getByRole('textbox',{name:'Chapter link'});
   assert.equal(await copyField.inputValue(),base+'/#path-12');
   assert.ok(await copyField.evaluate(field=>field===document.activeElement&&field.selectionEnd===field.value.length));
-  await fresh.goto(base+'/#quest-UDL-E-0001');
+  await fresh.goto(base+'/?check=resume#quest-UDL-E-0001');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
   await epic.locator('.handbook-quest-panel').waitFor();
   assert.match(await epic.locator('summary').innerText(),/100 Favor/);
+  await fresh.evaluate(()=>{
+   navigator.clipboard.writeText=async value=>{window.copiedQuestLink=value;};
+  });
+  const copyQuest=epic.getByRole('button',{name:'Copy quest link'});
+  await copyQuest.press('Enter');
+  await epic.getByText('Quest link copied.').waitFor();
+  assert.equal(await fresh.evaluate(()=>window.copiedQuestLink),base+'/#quest-UDL-E-0001');
+  await fresh.evaluate(()=>{
+   navigator.clipboard.writeText=async()=>{throw new Error('Clipboard unavailable');};
+  });
+  await copyQuest.click();
+  const questCopyField=epic.getByRole('textbox',{name:'Quest link'});
+  assert.equal(await questCopyField.inputValue(),base+'/#quest-UDL-E-0001');
+  assert.ok(await questCopyField.evaluate(field=>field===document.activeElement&&field.selectionEnd===field.value.length));
   await fresh.close();
  }
 
