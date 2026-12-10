@@ -112,12 +112,92 @@ async function verifyPromotionCreditImport(context) {
  }
 }
 
+async function verifyImportedInitiatePromotion(context) {
+ const R = require('../editions/ascension-review.js');
+ const D = require('../editions/ascension-deeds.js');
+ const {quests} = require('../editions/data.json');
+ const rank = 'Initiate', character = 'ImportPromotionTest';
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const electives = quests.filter(q => q.rank === rank && q.type === 'Elective');
+ const draft = {
+  schema: 'udl.ascension-plan', version: 1, draftId: 'browser-initiate-promotion',
+  createdAt: new Date().toISOString(), character, rank, status: 'Draft', mentor: null,
+  mandatoryQuestIds: mandatory.map(q => q.id), electiveQuestIds: electives.map(q => q.id),
+  plannedElectiveFavor: electives.reduce((sum, q) => sum + q.favor, 0), requiredApprovals: ['Inner Council']
+ };
+ const decision = {role: 'Inner Council', confirmed: true, reviewer: 'TestCouncil',
+  reference: 'TEST-PATH', outcome: 'Approved', notes: 'Synthetic review'};
+ const path = R.councilReview(draft, quests, null, decision);
+ const judgments = [], credits = [];
+ let electiveFavor = 0;
+ for (const q of [...mandatory, ...electives]) {
+  if (q.type === 'Elective' && electiveFavor >= 30) break;
+  const deed = D.reviewDeed(D.petition(path, q.id, 'Synthetic evidence', quests), path, quests,
+   {...decision, outcome: 'Verified', reference: 'DEED-' + q.id});
+  judgments.push(deed);
+  credits.push(D.creditFavor(path, deed, quests, {...decision, reference: 'CREDIT-' + q.id}, credits));
+  if (q.type === 'Elective') electiveFavor += q.favor;
+ }
+ const page = await context.newPage();
+ try {
+  await page.goto(base + '/knights/');
+  await page.waitForFunction(() => qs.length > 0);
+  await page.evaluate(({character, rank}) => {
+   const record = {rank, character, knight: 'TestKnight', entry: '2025-01-01', asof: '2025-02-01',
+    mentorName: '', refs: 'TEST', next: '', mandatoryFavor: 0, electiveFavor: 0,
+    epic: false, mandatory: false, legacy: false, mentor: false, order: false, conduct: false,
+    approval: false, ceremony: false};
+   directoryCommit([{record, history: {character, rank, entries: []}}]);
+   de('select').value = '0';
+   loadDirectoryMember(directory[0]);
+  }, {character, rank});
+  await page.locator('#promotion-credit > summary').click();
+  for (const [field, value] of Object.entries({path, judgments, register: credits})) {
+   await page.locator('#promotion-credit-' + field).fill(JSON.stringify(value));
+  }
+  await page.locator('#promotion-credit-preview').click();
+  await page.locator('#promotion-credit-ledger').check();
+  await page.locator('#promotion-credit-save').click();
+  assert.match(await page.locator('#promotion-credit-status').textContent(), /Saved .* reconciled credit/);
+
+  const transition = page.locator('#promotion-transition-form');
+  for (const [name, value] of Object.entries({
+   knight: 'TestKnight', mentor: 'TestMentor', officer: 'TestCouncil', officerRef: 'MENTOR-TEST', ref: 'PROMOTE-TEST'
+  })) await transition.locator('[name="' + name + '"]').fill(value);
+  await transition.locator('[name="confirmed"]').check();
+  await transition.locator('[type="submit"]').click();
+  assert.match(await page.locator('#promotion-transition-status').textContent(), /Outstanding promotion requirements/);
+  for (const name of ['mandatory', 'legacy', 'approval']) {
+   await page.locator('#record-form [name="' + name + '"]').check();
+  }
+  page.once('dialog', dialog => dialog.accept());
+  await transition.locator('[type="submit"]').click();
+  assert.match(await page.locator('#promotion-transition-status').textContent(), /Local Squire transition recorded/);
+  const [prior, current] = await page.evaluate(() => validateAdministrativeBackup(administrativeBackup(), qs).directory);
+  assert.equal(prior.record.mandatoryFavor, 150);
+  assert.equal(prior.record.electiveFavor, electiveFavor);
+  assert.deepEqual(prior.history.entries.map(entry => entry.ref), credits.map(credit => credit.authorization.reference));
+  assert.equal(current.record.mandatoryFavor + current.record.electiveFavor, 0);
+  assert.deepEqual(current.history.entries, []);
+  assert.equal(current.promotion.officerRef, 'MENTOR-TEST');
+
+  await page.locator('#directory-select').selectOption('0');
+  await page.locator('#directory-load').click();
+  await page.locator('#promotion-credit-preview').click();
+  assert.match(await page.locator('#promotion-credit-status').textContent(), /Select a current Initiate or Squire/);
+ } finally {
+  await page.evaluate(() => localStorage.removeItem('udl-member-directory-v1'));
+  await page.close();
+ }
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
  for(const viewport of [{width:1280,height:900},{width:800,height:1280},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
  if(viewport.width!==800) await verifyPromotionCreditImport(context);
+ if(viewport.width===1280) await verifyImportedInitiatePromotion(context);
  const page=await context.newPage();
  const visual=[];
  const inspect=async()=>{
