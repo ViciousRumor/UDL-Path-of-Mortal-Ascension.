@@ -2593,8 +2593,8 @@
       "id": "UDL-C-0001",
       "name": "The Reaper’s Tribute",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
       "body": "Earn 50 legitimate honorable kill credits during approved campaign activity.",
@@ -2611,15 +2611,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Record starting and ending HK credits, event IDs and independent participant confirmation; exclude arranged kills. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Record starting and ending HK credits, event IDs and independent participant confirmation; exclude arranged kills. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0002",
       "name": "The Crimson Banner",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
       "body": "Participate in five organized battleground matches.",
@@ -2636,15 +2635,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0003",
       "name": "The Debt of the Covenant",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
       "body": "Take part in two defensive operations.",
@@ -2661,15 +2659,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0004",
       "name": "The Shadow of Death",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Month of the Crimson Harvest",
       "body": "Complete three approved reconnaissance patrols.",
@@ -2686,8 +2683,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0005",
@@ -2789,8 +2785,8 @@
       "id": "UDL-C-0009",
       "name": "The Tribute of Earth",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
       "body": "Fulfill two approved gathering requisitions.",
@@ -2807,15 +2803,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0010",
       "name": "The Apprentice of Death",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Legacy",
       "campaign": "The Forging of the Black Arsenal",
       "body": "Complete a new crafting Legacy milestone.",
@@ -2832,15 +2827,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0011",
       "name": "The Mortal’s Labor",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
       "body": "Produce a requested supply order.",
@@ -2857,15 +2851,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0012",
       "name": "The Caravan of Bones",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
       "body": "Join two gathering expeditions.",
@@ -2882,8 +2875,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0013",
@@ -2985,8 +2977,8 @@
       "id": "UDL-C-0017",
       "name": "The Lesser Cryptwalker",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "PvE",
       "campaign": "The Desecration of the Deep",
       "body": "Complete five organized dungeon runs.",
@@ -3003,15 +2995,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0018",
       "name": "The Relic of Another",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "PvE",
       "campaign": "The Desecration of the Deep",
       "body": "Help two members obtain desired equipment.",
@@ -3028,15 +3019,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0019",
       "name": "The Forgotten Passage",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Legacy",
       "campaign": "The Desecration of the Deep",
       "body": "Complete three outstanding dungeon Legacy objectives.",
@@ -3053,15 +3043,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0020",
       "name": "The Prepared Mortal",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Guild service",
       "campaign": "The Desecration of the Deep",
       "body": "Demonstrate class proficiency and approved PvE preparation.",
@@ -3078,8 +3067,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0021",
@@ -3181,8 +3169,8 @@
       "id": "UDL-C-0025",
       "name": "The Lesser Shadow",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Long Shadow",
       "body": "Submit three verified scouting reports.",
@@ -3199,15 +3187,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0026",
       "name": "The Forgotten Road",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
       "body": "Document five useful travel routes.",
@@ -3224,15 +3211,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0027",
       "name": "The Silent Vigil",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Long Shadow",
       "body": "Take part in three reconnaissance patrols.",
@@ -3249,15 +3235,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0028",
       "name": "The Eye of Death",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
       "body": "Identify three useful rally points.",
@@ -3274,8 +3259,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0029",
@@ -3377,8 +3361,8 @@
       "id": "UDL-C-0033",
       "name": "The Mortal’s Testament",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 3,
+      "type": "Campaign",
+      "favor": 5,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
       "body": "Create an approved character biography.",
@@ -3395,15 +3379,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0034",
       "name": "The Voice of the Grave",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Roleplay",
       "campaign": "The Vigil of the Bone Lord",
       "body": "Assist two recruitment activities.",
@@ -3420,15 +3403,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0035",
       "name": "The Covenant’s Servant",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
       "body": "Complete three independently confirmed assistance requests.",
@@ -3445,15 +3427,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0036",
       "name": "The Keeper of Words",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
       "body": "Write approved prayer or historical account.",
@@ -3470,8 +3451,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit the actual deliverable and Knight review; identify sources where applicable. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0037",
@@ -3573,8 +3553,8 @@
       "id": "UDL-C-0041",
       "name": "The Awakening Mortal",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
       "body": "Acquire two new account-wide Legacy Points.",
@@ -3591,15 +3571,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0042",
       "name": "The Apprentice Reliquarian",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
       "body": "Help two members make Legacy progress.",
@@ -3616,15 +3595,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0043",
       "name": "The Forgotten Paths",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
+      "type": "Campaign",
+      "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Great Inheritance",
       "body": "Participate in two organized exploration or leveling events.",
@@ -3641,15 +3619,14 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0044",
       "name": "The Lesser Inheritance",
       "rank": "Initiate",
-      "type": "Elective",
-      "favor": 8,
+      "type": "Campaign",
+      "favor": 15,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
       "body": "Complete new challenges in two categories.",
@@ -3666,8 +3643,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Existing brief objective; measurable scope requires review",
-      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
-      "campaignAssignment": true
+      "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0045",
