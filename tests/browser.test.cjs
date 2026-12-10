@@ -582,6 +582,10 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('#path-06').getByRole('link', {name:'Back to contents'}).press('Enter');
  assert.equal(new URL(page.url()).hash, '#path-contents');
  assert.equal(await page.locator('#path-contents').evaluate(el => el === document.activeElement), true);
+ const resumeLink = page.getByRole('link', {name:/Resume reading/});
+ assert.equal(await resumeLink.getAttribute('href'), '#path-06');
+ await page.keyboard.press('Tab');
+ assert.equal(await resumeLink.evaluate(el => el === document.activeElement), true);
  const chapterFilter = page.getByRole('searchbox', {name:'Filter chapters'});
  await page.keyboard.press('Tab');
  assert.equal(await chapterFilter.evaluate(el => el === document.activeElement), true);
@@ -662,6 +666,12 @@ async function verifyImportedInitiatePromotion(context) {
   assert.equal(await chapter.evaluate(el => el === document.activeElement), true);
   const position=await chapter.evaluate(el => el.getBoundingClientRect().top);
   assert.ok(position >= 0 && position < 150,'A direct chapter link opens with the chapter in view');
+  await fresh.goto(base+'/?check=resume#path-contents');
+  const resume=fresh.getByRole('link',{name:/Resume reading/});
+  assert.equal(await resume.getAttribute('href'),'#path-12');
+  await resume.click();
+  assert.equal(new URL(fresh.url()).hash,'#path-12');
+  assert.equal(await chapter.evaluate(el=>el===document.activeElement),true);
   await fresh.goto(base+'/#quest-UDL-E-0001');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
   await epic.locator('.handbook-quest-panel').waitFor();
