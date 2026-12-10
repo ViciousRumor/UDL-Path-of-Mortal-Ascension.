@@ -1,11 +1,58 @@
-.ascension-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:6px;padding:6px 0}
-.ascension-node{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:68px;padding:5px;border:1px solid #654047;background:#21191b;color:#ead8bd;border-radius:5px;white-space:normal;overflow-wrap:anywhere}
-.ascension-node span{font-size:18px;line-height:1}
-.ascension-node strong{font-size:.78rem;line-height:1.2}
-.ascension-node small{font-size:.7rem;line-height:1.2}@media(max-width:420px){.ascension-nodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ascension-node small{color:#d8bb8b}
-.ascension-node.selected,.ascension-node[aria-expanded=true]{border:2px solid #d8bb8b;background:var(--udl-crimson-muted)}
-.ascension-node:focus-visible{outline:2px solid white;outline-offset:3px}
+.ascension-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.ascension-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 7.5rem;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #654047;
+  border-radius: 5px;
+  background: #21191b;
+  color: #ead8bd;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ascension-node span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.ascension-node strong {
+  font-size: .78rem;
+  line-height: 1.2;
+}
+
+.ascension-node small {
+  color: #d8bb8b;
+  font-size: .7rem;
+  line-height: 1.2;
+}
+
+.ascension-node.selected,
+.ascension-node[aria-expanded=true] {
+  border-color: #d8bb8b;
+  background: var(--udl-crimson-muted);
+  box-shadow: inset 0 0 0 1px #d8bb8b;
+}
+
+.ascension-node:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
 .ascension-inspector>div:not([hidden]){border:1px solid #96734e;padding:14px;margin:8px 0 18px;background:#21191b}
 .ascension-inspector [hidden]{display:none!important}
 

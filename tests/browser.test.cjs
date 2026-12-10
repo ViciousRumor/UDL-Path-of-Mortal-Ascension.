@@ -1,6 +1,31 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
+
+async function verifyUniformQuestCards(grid) {
+ const cards = await grid.locator('.ascension-node').evaluateAll(nodes => nodes.map(node => {
+  const bounds = node.getBoundingClientRect();
+  const fields = [...node.querySelectorAll('strong, small')];
+  return {
+   height: bounds.height,
+   width: bounds.width,
+   centered: fields.every(field => getComputedStyle(field).textAlign === 'center'),
+   fits: fields.every(field => {
+    const text = field.getBoundingClientRect();
+    return text.top >= bounds.top && text.bottom <= bounds.bottom &&
+           text.left >= bounds.left && text.right <= bounds.right;
+   })
+  };
+ }));
+ assert.ok(cards.length > 1);
+ const [first] = cards;
+ for (const card of cards) {
+  assert.equal(card.height, first.height, 'Quest cards have the same height across rows');
+  assert.ok(Math.abs(card.width - first.width) < 1, 'Quest columns have the same width');
+  assert.ok(card.centered && card.fits, 'Quest card text is centered and fits');
+ }
+}
+
 async function verifyPromotionCreditImport(context, completeKnighthood) {
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
@@ -347,6 +372,12 @@ async function verifyImportedInitiatePromotion(context) {
  await inspect();
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
+ const plannerCategories = page.locator('.ascension-categories');
+ await plannerCategories.waitFor();
+ await verifyUniformQuestCards(plannerCategories);
+ await plannerCategories.getByRole('button', {name: /^PvP/}).click();
+ const electiveGrid = page.locator('#ascension-category-0 section').filter({hasText: 'Choose elective quests'}).locator('.ascension-nodes');
+ await verifyUniformQuestCards(electiveGrid);
  const code=await page.evaluate(()=>UDLAssignment.encode({v:1,rank:'Initiate',character:'BrowserTest',knight:'TestKnight',assignment:'TEST-BROWSER-1',quest:'UDL-I-0001 The Covenant of Bones',objectives:'Test only',proof:'Witness',deadline:'2026-12-31',favor:10}));
  await page.locator('#assignment-code').fill(code);
  await page.locator('#report [name=progress]').fill('Simulated completion');
@@ -528,6 +559,7 @@ async function verifyImportedInitiatePromotion(context) {
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }
+ await verifyUniformQuestCards(page.locator('#path-06 .handbook-quests'));
  const covenant=page.locator('[data-quest-id="UDL-I-0001"]');
  const covenantButton=covenant.locator('summary');
  const covenantDetails=covenant.locator('.handbook-quest-panel');
@@ -616,6 +648,16 @@ async function verifyImportedInitiatePromotion(context) {
   assert.match(mark.filter,/emblem-color\.svg\?v=2#guild-red/);
   assert.equal(mark.label,'',route);
  }
+ await page.goto(base + '/preview/#path/UDL-I-0001');
+ const previewQuest = page.locator('#UDL-I-0001');
+ await previewQuest.locator('.handbook-quest-panel').waitFor();
+ await previewQuest.locator('summary').click();
+ const previewLibrary = page.locator('.quest-library').filter({has: previewQuest});
+ await verifyUniformQuestCards(previewLibrary.locator('.handbook-quests'));
+ await previewLibrary.getByRole('searchbox', {name: 'Find a quest'}).fill('UDL-I-0001');
+ assert.equal(await previewLibrary.locator('.handbook-quest:visible').count(), 1);
+ await previewQuest.locator('summary').click();
+ await previewQuest.locator('.handbook-quest-panel').waitFor();
  await context.close();
  console.log('Passed viewport',viewport);
  }
