@@ -1,5 +1,6 @@
 'use strict';
 (()=>{const configs={
+'mentor-progression':[['Approved Path','◆','monitor-mentor','monitor-path'],['Deed judgments','▤','monitor-deeds'],['Favor credits','◈','monitor-credits'],['Progression','☷','monitor-inspect','monitor-result']],
 'favor-credit-register':[['Approved Path','◆','credit-path'],['Verified deed','▤','credit-deed'],['Authorization','⚖','credit-reviewer','credit-reference','credit-confirm','credit-prepare'],['Credit record','◈','credit-output','credit-save'],['History','▣','credit-history','credit-export']],
 'ascension-mentor-review':[['Path submission','◆','path-review-input','path-review-validate'],['Requirements','☷','path-review-summary'],['Mentor judgment','⚖','path-review-name','path-review-outcome','path-review-ref','path-review-notes','path-review-confirm','path-review-generate'],['Review export','◈','path-review-output']],
 'deed-chamber':[['Path approval','◆','deed-path'],['Evidence','▤','deed-petition','deed-inspect'],['Objectives','☷','deed-summary'],['Judgment','⚖','deed-reviewer','deed-reference','deed-outcome','deed-notes','deed-confirm','deed-prepare'],['Decision export','◈','deed-output','deed-save'],['History','▣','deed-history']],
