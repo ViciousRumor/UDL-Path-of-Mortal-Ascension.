@@ -104,7 +104,7 @@ assert.ok(elective);
 const completedHistory=history([...mandatory.map(entry),...Array.from({length:Math.ceil(30/elective.favor)},(_,i)=>entry(elective,100+i))]);
 const finalRecord={...record,electiveFavor:totals(completedHistory,quests).e};
 const prior={record:{...record,mandatoryFavor:0},history:null,assignments:[]};
-const decision={confirmed:true,knight:'TestKnight',ref:'SIMULATED-PROMOTION',mentor:'TestMentor'};
+const decision={confirmed:true,knight:'TestKnight',ref:'SIMULATED-PROMOTION',mentor:'TestMentor',officer:'TestOfficer',officerRef:'SIMULATED-OFFICER'};
 test('Squire transition preserves final Initiate snapshot and resets Favor',()=>{
  const rows=transition([prior],finalRecord,completedHistory,true,decision,quests);
  assert.equal(rows.length,2);assert.equal(rows[0].record.mandatoryFavor,150);
@@ -117,7 +117,7 @@ test('Squire transition preserves final Initiate snapshot and resets Favor',()=>
  assert.throws(()=>transition(rows,finalRecord,completedHistory,true,decision,quests),/already exists/);
 });
 test('Squire transition rejects missing authorization or eligibility',()=>{
- for(const k of ['confirmed','knight','ref','mentor'])assert.throws(()=>transition([prior],finalRecord,completedHistory,true,{...decision,[k]:false},quests));
+ for(const k of ['confirmed','knight','ref','mentor','officer','officerRef'])assert.throws(()=>transition([prior],finalRecord,completedHistory,true,{...decision,[k]:false},quests));
  assert.throws(()=>transition([prior],{...finalRecord,approval:false},completedHistory,true,decision,quests),/Outstanding/);
  assert.throws(()=>transition([prior],finalRecord,completedHistory,false,decision,quests),/Reconcile/);
  assert.throws(()=>transition([],finalRecord,completedHistory,true,decision,quests),/Save Initiate/);
