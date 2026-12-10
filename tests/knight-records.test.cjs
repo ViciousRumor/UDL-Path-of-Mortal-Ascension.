@@ -145,3 +145,26 @@ test('Recruit admission rejects undocumented or invalid decisions',()=>{
  assert.throws(()=>admit([],recruit,admission),/Save Recruit/);
  assert.throws(()=>admit([recruitRow],record,admission),/Recruit record required/);
 });
+
+const knightStart=source.indexOf('function prepareKnightCompletion(');
+assert.ok(knightStart>=0&&admissionStart>knightStart);
+vm.runInContext(source.slice(knightStart,admissionStart),context);
+const finishKnight=vm.runInContext('prepareKnightCompletion',context);
+const sqMandatory=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory');
+const sqElective=quests.find(q=>q.rank==='Squire'&&q.type==='Elective'&&q.favor>0);
+const sqEpic=quests.find(q=>q.rank==='Squire'&&q.type==='Epic');
+const sqHistory={character:squire.character,rank:'Squire',entries:[...sqMandatory.map(entry),...Array.from({length:Math.ceil(80/sqElective.favor)},(_,i)=>entry(sqElective,100+i)),entry(sqEpic,999)]};
+const sqFinal={...squire,electiveFavor:totals(sqHistory,quests).e};
+const sqRow={record:sqFinal,history:sqHistory,assignments:[]};
+const knightDecision={confirmed:true,knight:'Recorder',ref:'SIMULATED-KNIGHT',ceremonyRef:'SIMULATED-CEREMONY',date:sqFinal.asof};
+test('Knighthood records completed ceremony and preserves final Squire history',()=>{
+ const rows=finishKnight([sqRow],sqFinal,sqHistory,true,knightDecision,quests);
+ assert.equal(rows[0].knighthood.to,'Knight');assert.equal(rows[0].knighthood.ceremonyRef,knightDecision.ceremonyRef);
+ assert.equal(rows[0].history.entries.length,sqHistory.entries.length);assert.equal(sqRow.knighthood,undefined);
+ assert.throws(()=>finishKnight(rows,sqFinal,sqHistory,true,knightDecision,quests),/already recorded/);
+});
+test('Knighthood rejects incomplete requirements or undocumented ceremony',()=>{
+ for(const k of ['confirmed','knight','ref','ceremonyRef','date'])assert.throws(()=>finishKnight([sqRow],sqFinal,sqHistory,true,{...knightDecision,[k]:false},quests));
+ assert.throws(()=>finishKnight([sqRow],sqFinal,sqHistory,false,knightDecision,quests),/Reconcile/);
+ assert.throws(()=>finishKnight([sqRow],{...sqFinal,ceremony:false},sqHistory,true,knightDecision,quests),/Outstanding/);
+});
