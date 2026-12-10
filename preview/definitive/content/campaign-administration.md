@@ -4,14 +4,14 @@
 
 | Weeks | Campaign | Primary emphasis |
 |---|---|---|
-| 1–4 | Crimson Harvest | PvP and defense |
-| 5–8 | Black Arsenal | Resources, professions and logistics |
-| 9–12 | Desecration of the Deep | Dungeon and raid preparation |
-| 13–16 | Long Shadow | Reconnaissance and strategic coordination |
-| 17–20 | Vigil of the Bone Lord | Loyalty, roleplay, history and recruitment |
-| 21–24 | Great Inheritance | Legacy and knowledge |
+| 1 to 4 | Crimson Harvest | PvP and defense |
+| 5 to 8 | Black Arsenal | Resources, professions and logistics |
+| 9 to 12 | Desecration of the Deep | Dungeon and raid preparation |
+| 13 to 16 | Long Shadow | Reconnaissance and strategic coordination |
+| 17 to 20 | Vigil of the Bone Lord | Loyalty, roleplay, history and recruitment |
+| 21 to 24 | Great Inheritance | Legacy and knowledge |
 
-**Suggested weekly rhythm:** Monday planning; Tuesday primary event; Wednesday assistance and Legacy; Thursday Squire-led activity; Friday PvP/PvE major event; Saturday main guild operation; Sunday evidence and Mentor review.
+**Suggested weekly rhythm:** Monday planning. Tuesday primary event. Wednesday assistance and Legacy. Thursday Squire-led activity. Friday PvP/PvE major event. Saturday main guild operation. Sunday evidence and Mentor review.
 
 Attendance is flexible.
 
@@ -30,7 +30,7 @@ These are temporary duties, not guild ranks or independent promotion authority.
 
 ## Favor and campaign assignments
 
-Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operations leadership 15–20, multi-stage coordination 20–25, substantial reusable resource 15–25.
+Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operations leadership 15 to 20, multi-stage coordination 20 to 25, substantial reusable resource 15 to 25.
 
 Approved Epic Quests continue to award exactly 100 Favor through the existing Epic Quest procedure.
 
@@ -50,7 +50,7 @@ Matching an activity to multiple quest objectives does not authorize duplicate F
 | Verification and accountability | 10% |
 | Roleplay and traditions | 5% |
 
-Suggested final judgments: 95–100 Legendary Service; 85–94 Glorious Triumph; 70–84 Honorable Accomplishment; 50–69 Incomplete Dominion; below 50 Insufficient Accomplishment. These are optional campaign retrospectives and do **not** nullify individually earned legitimate Favor.
+Suggested final judgments: 95 to 100 Legendary Service, 85 to 94 Glorious Triumph, 70 to 84 Honorable Accomplishment, 50 to 69 Incomplete Dominion. Below 50 Insufficient Accomplishment. These are optional campaign retrospectives and do **not** nullify individually earned legitimate Favor.
 
 ## Standard proclamation
 
@@ -67,7 +67,7 @@ Week 4 Offering: [Events]
 Evidence requirements: [Requirements]  
 **BLOOD AND SOULS FOR MYRKUL!**
 
-## Six honorary campaign seals — proposed
+## Six honorary campaign seals: proposed
 
 Crimson Seal (PvP), Iron Seal (logistics), Obsidian Seal (PvE), Shadow Seal (intelligence), Ivory Seal (traditions) and Azure Seal (Legacy).
 

@@ -1,4 +1,4 @@
-# The Black Ledger — Quest Verification and Accountability
+# The Black Ledger: Quest Verification and Accountability
 
 > The Lord of Bones is not swayed by the claims of mortals. Deeds must be witnessed, offerings accounted for and service proven.
 
@@ -34,17 +34,17 @@ The five-seal system is proposed and cannot silently supersede existing Knight j
 
 1. **Assignment issued:** a Knight defines quest ID, objective, eligibility, evidence, deadline and Favor.
 2. **Quest accepted:** the candidate acknowledges the assignment and records any initial baselines.
-3. **Deed undertaken:** activity occurs under guild standards; candidate collects reasonable proof.
+3. **Deed undertaken:** activity occurs under guild standards. Candidate collects reasonable proof.
 4. **Petition submitted:** candidate posts an account and all evidence in their Black Ledger thread.
 5. **Seals examined:** reviewing Knight checks objectives, witnesses, dates, authenticity and duplicate claims.
-6. **Judgment recorded:** Approved, Rejected or Additional Proof Required; reasons documented.
+6. **Judgment recorded:** Approved, Rejected or Additional Proof Required. Reasons documented.
 7. **Favor entered:** authorized Knight updates the ledger only for approved and verified service.
 
 Squires may witness and lead, but cannot award their own Favor or independently approve guild promotions. Candidates must never have editing authority over official Favor totals.
 
 ## III. Evidence Guide by Activity
 
-### PvP — The Harvest
+### PvP: The Harvest
 
 | Activity | Required supporting evidence |
 |---|---|
@@ -58,12 +58,12 @@ Squires may witness and lead, but cannot award their own Favor or independently 
 
 A screenshot of a lifetime total alone does not prove the requested incremental accomplishment. No arranged enemy kill trading.
 
-### PvE — The Conquest
+### PvE: The Conquest
 
 | Activity | Evidence |
 |---|---|
 | Dungeon completed | Final encounter log/screenshot plus group roster or confirmation |
-| Raid attendance | Raid roster and event log; guild or approved PUG |
+| Raid attendance | Raid roster and event log. Guild or approved PUG |
 | Boss kill | Encounter record corroborated by roster |
 | PvE group leadership | Participants attest to actual command and preparation |
 | Gear assistance | Item result and recipient acknowledgment |
@@ -71,7 +71,7 @@ A screenshot of a lifetime total alone does not prove the requested incremental 
 
 Use existing DKP attendance evidence when appropriate without merging Favor balances with DKP.
 
-### Logistics — The War Effort
+### Logistics: The War Effort
 
 | Activity | Evidence |
 |---|---|
@@ -83,7 +83,7 @@ Use existing DKP attendance evidence when appropriate without merging Favor bala
 
 An inventory screenshot without proof of delivery is insufficient for a guild donation claim.
 
-### Reconnaissance — The Dominion
+### Reconnaissance: The Dominion
 
 | Activity | Evidence |
 |---|---|
@@ -94,7 +94,7 @@ An inventory screenshot without proof of delivery is insufficient for a guild do
 
 In-game intelligence only. No doxxing, real-world tracking or unauthorized account access.
 
-### Loyalty — The Covenant
+### Loyalty: The Covenant
 
 | Activity | Evidence |
 |---|---|
@@ -104,7 +104,7 @@ In-game intelligence only. No doxxing, real-world tracking or unauthorized accou
 | Reliability | Multiple event observations over time |
 | Dispute judgment | Knight-administered scenario or case review |
 
-### Roleplay — The Legacy
+### Roleplay: The Legacy
 
 | Activity | Evidence |
 |---|---|
@@ -115,7 +115,7 @@ In-game intelligence only. No doxxing, real-world tracking or unauthorized accou
 | Recruitment service | Knight or prospective Recruit’s independent confirmation |
 | Historical resource | Submitted work with source/recollection distinctions |
 
-### Legacy — The Inheritance
+### Legacy: The Inheritance
 
 | Activity | Evidence |
 |---|---|
@@ -168,7 +168,7 @@ Previously owned points count toward total requirements when applicable, but do 
 
 ## VI. Discord Structure and Permissions
 
-Recommended category: **THE BLACK LEDGER**. Channels or forums: `questing-regulations`, `board-of-unfinished-deaths`, `initiate-ledgers`, `squire-ledgers`, `witness-testimonies`, `campaign-records`, `guild-requisitions`, `epic-quests`, `favor-of-myrkul`, `chamber-of-judgment` (private), `hall-of-ascension`. Member evidence can be submitted in their own thread; only authorized Knights may change verified Favor.
+Recommended category: **THE BLACK LEDGER**. Channels or forums: `questing-regulations`, `board-of-unfinished-deaths`, `initiate-ledgers`, `squire-ledgers`, `witness-testimonies`, `campaign-records`, `guild-requisitions`, `epic-quests`, `favor-of-myrkul`, `chamber-of-judgment` (private), `hall-of-ascension`. Member evidence can be submitted in their own thread. Only authorized Knights may change verified Favor.
 
 Suggested statuses: Assigned → In Progress → Awaiting Judgment → Verified or Additional Proof Required or Rejected → Archived.
 
@@ -243,20 +243,20 @@ I attest that this reflects personally witnessed activity or assistance personal
 
 Proposed sample audit frequencies: Minor 10%; Standard 15%; mandatory Initiate 25%; mandatory Squire 30%; Grand Decree 50%; Epic Quest 100%; final promotion 100%. These are administrative proposals, not presently approved policy. Knights may request original screenshots, independent witness confirmation, reasonable in-game demonstration or voluntary screen share. Never ask for passwords or account access.
 
-Possible issues and protections: reused screenshots (quest ID and baselines); altered screenshots (independent records); false testimony (interview other witnesses); misleading lifetime HK totals (before/after stats); unsupported donations (recipient receipt); claimed leadership (participant reports); duplicate Favor (event ID ledger); pre-existing Legacy Points (baseline); favoritism (independent Knight review).
+Possible issues and protections: reused screenshots (quest ID and baselines). Altered screenshots (independent records). False testimony (interview other witnesses). Misleading lifetime HK totals (before/after stats). Unsupported donations (recipient receipt). Claimed leadership (participant reports). Duplicate Favor (event ID ledger). Pre-existing Legacy Points (baseline). Favoritism (independent Knight review).
 
-Missing proof does not prove cheating. For innocent errors seek correction or further proof; deliberate evidence fabrication merits Knight review and possible revocation of the associated Favor or promotion eligibility, proportionately and with a recorded explanation.
+Missing proof does not prove cheating. For innocent errors seek correction or further proof. Deliberate evidence fabrication merits Knight review and possible revocation of the associated Favor or promotion eligibility, proportionately and with a recorded explanation.
 
-## IX. Epic Quest — The Six Seals of Final Proof
+## IX. Epic Quest: The Six Seals of Final Proof
 
 Apply the established six Epic Quest chapters: Revelation (approved objectives), Preparation (readiness), Ordeal (witnessed execution), Offering (evidence and lasting guild benefit), Judgment (Mentor plus independent Knights), Ascension (Knight approval and 100 Favor). The Mentor must not be the sole reviewer.
 
-Suggested optional weighted assessment: Objectives 25%, Evidence 20%, Leadership 20%, Lasting UDL Benefit 20%, Judgment 10%, Roleplay 5%. A proposed 85% threshold is not automatically binding; all mandatory Epic objectives and Knight approval must still be completed.
+Suggested optional weighted assessment: Objectives 25%, Evidence 20%, Leadership 20%, Lasting UDL Benefit 20%, Judgment 10%, Roleplay 5%. A proposed 85% threshold is not automatically binding. All mandatory Epic objectives and Knight approval must still be completed.
 
-## X. Future Software — Not Implemented by the Static Site
+## X. Future Software. Not Implemented by the Static Site
 
 **The Black Ledger WoW addon:** Potentially records supported PvP statistics, group attendance, encounter results, profession milestones, Legacy information when APIs permit, timestamps, and a copyable evidence report. Local SavedVariables are user-editable and insufficient for automatic verification. Independently collected guild-client observations may corroborate an event. The current WoW: Forever API must be verified before building.
 
-**The Voice of Myrkul Discord bot:** Proposed commands include `/quest assign`, `/quest accept`, `/quest submit`, `/quest witness`, `/quest verify`, `/quest reject`, `/quest audit`, `/favor balance`, `/event create`, `/event attendance`, `/requisition issue`, `/legacy update`, `/mentor review`, `/epic assign`, `/epic judge`, `/ascension review`. Knight approval remains mandatory. Secure bot hosting, a database, permissions and auditing require a separate backend; GitHub Pages cannot provide these by itself.
+**The Voice of Myrkul Discord bot:** Proposed commands include `/quest assign`, `/quest accept`, `/quest submit`, `/quest witness`, `/quest verify`, `/quest reject`, `/quest audit`, `/favor balance`, `/event create`, `/event attendance`, `/requisition issue`, `/legacy update`, `/mentor review`, `/epic assign`, `/epic judge`, `/ascension review`. Knight approval remains mandatory. Secure bot hosting, a database, permissions and auditing require a separate backend. GitHub Pages cannot provide these by itself.
 
 **A web dashboard built with this package is local-only.** It is not a live Favor or evidence verification service. Its saved progress belongs to the viewer's browser, not the Guild’s official Ledger.

@@ -8,7 +8,7 @@ Squire: Can The Undead Lords depend upon this mortal?
 
 Knight: Can this mortal be entrusted with the future of The Undead Lords?
 
-Favor documents service; it is not a substitute for evaluating character.
+Favor documents service. It is not a substitute for evaluating character.
 
 A mortal may harvest a thousand souls and acquire every Legacy Talent yet remain unworthy if they cannot be trusted to stand beside their fellow Undead Lords.
 

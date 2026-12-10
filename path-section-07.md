@@ -1,6 +1,6 @@
-# VII. Squire Quests — The Trials of Ascension
+# VII. Squire Quests: The Trials of Ascension
 
-## 1. The Master's Burden — 15 Favor
+## 1. The Master's Burden: 15 Favor
 
 > “A Knight shall show thee the path, but thy feet must carry thee.”
 
@@ -15,7 +15,7 @@ Objectives:
 - Complete regular progress reviews throughout the Squire period.
 Purpose: Establish accountability and individual development.
 
-## 2. The Tithe of Souls — 30 Favor
+## 2. The Tithe of Souls: 30 Favor
 
 > “Bring unto Him a harvest worthy of remembrance.”
 
@@ -30,7 +30,7 @@ Objectives:
 - Submit an account of significant battles.
 Purpose: Demonstrate sustained commitment to Myrkul's harvest.
 
-## 3. The Hand of Dominion — 30 Favor
+## 3. The Hand of Dominion: 30 Favor
 
 > “A servant who commands only himself has yet to understand power.”
 
@@ -48,7 +48,7 @@ guild activities.
 
 Purpose: Develop leadership and tactical judgment.
 
-## 4. The Subjugation of Monsters — 25 Favor
+## 4. The Subjugation of Monsters: 25 Favor
 
 > “There are creatures who believe themselves beyond death. Enlighten them.”
 
@@ -64,7 +64,7 @@ Objectives:
 - Approved PUG raids may count when the guild cannot field a complete raid group.
 Purpose: Establish the Squire as a capable PvE contributor.
 
-## 5. Guardian of the Covenant — 20 Favor
+## 5. Guardian of the Covenant: 20 Favor
 
 > “Those who threaten one servant of Myrkul invite the attention of all.”
 
@@ -78,7 +78,7 @@ Objectives:
 - Demonstrate reliability when fellow guild members require support.
 Purpose: Establish the Squire as someone others can depend upon.
 
-## 6. The Arsenal of Death — 20 Favor
+## 6. The Arsenal of Death: 20 Favor
 
 > “The blade that harvests a thousand souls was forged by another's labor.”
 
@@ -93,7 +93,7 @@ Objectives:
 - Consider opportunities for profession Legacy progression.
 Purpose: Develop an understanding of guild sustainability.
 
-## 7. The Shepherd of Mortals — 20 Favor
+## 7. The Shepherd of Mortals: 20 Favor
 
 > “Bring forth those who possess the potential to serve. Leave the unworthy to their fate.”
 
@@ -109,7 +109,7 @@ Objectives:
 - Squires do not possess independent authority to approve membership or promotions.
 Purpose: Prepare the Squire for future mentorship responsibilities.
 
-## 8. The Web of Shadows — 20 Favor
+## 8. The Web of Shadows: 20 Favor
 
 > “Knowledge is a weapon that need not be drawn from a sheath.”
 
@@ -124,7 +124,7 @@ Objectives:
 - Recommend an operation based on gathered intelligence.
 Purpose: Develop strategic thinking and battlefield awareness.
 
-## 9. The Litany of Bones — 20 Favor
+## 9. The Litany of Bones: 20 Favor
 
 > “The traditions of the dead endure only through the devotion of the living.”
 
@@ -138,7 +138,7 @@ Objectives:
 - Demonstrate consistent adherence to the guild's Neutral Evil identity.
 Purpose: Ensure that future Knights preserve the culture of The Undead Lords.
 
-## 10. The Trial of Judgment — 20 Favor
+## 10. The Trial of Judgment: 20 Favor
 
 > “Obedience requires little thought. Judgment is the burden of those entrusted with power.”
 
@@ -153,7 +153,7 @@ Objectives:
 - Demonstrate an understanding of when to act independently and when to seek guidance.
 Purpose: Evaluate maturity and suitability for Knighthood.
 
-## 11. The Greater Inheritance — 20 Favor
+## 11. The Greater Inheritance: 20 Favor
 
 > “A Squire of The Undead Lords must never be content with the power already possessed. Stagnation is a weakness
 
@@ -170,7 +170,7 @@ Objectives:
 - Review the allocation with the assigned Mentor.
 Purpose: Demonstrate sustained character development and understanding of the Legacy System.
 
-## 12. The Conquest of Forgotten Depths — 20 Favor
+## 12. The Conquest of Forgotten Depths: 20 Favor
 
 > “Within the deepest recesses of Azeroth lie powers that have remained unclaimed for generations. Descend into
 
@@ -187,7 +187,7 @@ Objectives:
 - Lead at least one expedition through content unfamiliar to participating members.
 Purpose: Strengthen PvE proficiency while accelerating collective Legacy progression.
 
-## 13. The Bloodline of Conquest — 20 Favor
+## 13. The Bloodline of Conquest: 20 Favor
 
 > “Every battlefield is a temple. Every fallen enemy is an offering. Every victory is a prayer.”
 
@@ -202,7 +202,7 @@ Objectives:
 - Submit an in-character account of the campaign.
 Purpose: Connect Legacy progression directly to the harvesting of souls for Myrkul.
 
-## 14. The Keeper of Ancient Wisdom — 20 Favor
+## 14. The Keeper of Ancient Wisdom: 20 Favor
 
 > “A Knight must possess more than knowledge. A Knight must possess the wisdom to cultivate it in others.”
 
@@ -217,7 +217,7 @@ Objectives:
 - Assist at least one Initiate with their mandatory Inheritance quests.
 Purpose: Develop the Squire's ability to educate, organize and strengthen other members.
 
-## 15. The Vessel of Myrkul — 20 Favor
+## 15. The Vessel of Myrkul: 20 Favor
 
 > “Thou art no longer merely a mortal seeking power. Thou art becoming a vessel through which His will may be
 

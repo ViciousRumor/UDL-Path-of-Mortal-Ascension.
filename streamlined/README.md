@@ -1,2 +1,2 @@
 # Streamlined Edition
-Four member-facing sections. Existing mandatory objectives and Favor preserved. Squire stage assignments are suggested editorial grouping, not policy. Local checklist is not official. activeCampaign is null until a Knight confirms a campaign; edit data.json to set a display string. Full reference links target the existing preview. No backend. Browser testing pending.
+Four member-facing sections. Existing mandatory objectives and Favor preserved. Squire stage assignments are suggested editorial grouping, not policy. Local checklist is not official. activeCampaign is null until a Knight confirms a campaign. Edit data.json to set a display string. Full reference links target the existing preview. No backend. Browser testing pending.

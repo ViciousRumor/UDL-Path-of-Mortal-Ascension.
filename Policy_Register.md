@@ -1,4 +1,4 @@
-# Guild Policy Register — Migration and Approval Status
+# Guild Policy Register: Migration and Approval Status
 
 **Purpose:** preserve the difference between finalized user-specified rank rules, pre-existing handbook descriptions and unapproved proposals. Publishing these documents does not constitute Knight approval.
 
@@ -9,8 +9,8 @@
 | Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. |
 | Squire mandatory personalized Epic Quest | Established | Knighting ceremony follows approval. |
 | Knighthood as full guild membership | Established | Human Knights make the determination. |
-| UDL founding 1994; Neutral Evil; Myrkul; protect guildmates; honor agreements | Established doctrine | In-character rivalry is distinct from treatment of real people. |
-| Initiate 180 Favor; Squire 500 Favor; Epic 100 Favor | Existing Path baseline; preserve unless authorized | Separate from DKP and Legacy. |
+| UDL founding 1994. Neutral Evil. Myrkul. Protect guildmates. Honor agreements | Established doctrine | In-character rivalry is distinct from treatment of real people. |
+| Initiate 180 Favor. Squire 500 Favor. Epic 100 Favor | Existing Path baseline. Preserve unless authorized | Separate from DKP and Legacy. |
 | 13 Initiate and 15 Squire mandatory quests | Existing Path baseline | Counts and explicit objectives reproduced from handbook. |
 | Sacred Orders as specialization, not rank | Existing Path description | Not additional promotion ranks. |
 | Six named Grand Campaigns | Existing Section XII | Expanded details are proposals. |
@@ -27,11 +27,11 @@
 3. Expanded Grand Campaign proposals.
 4. Black Ledger verification proposals and future technical design.
 
-If two proposals conflict, the conflicting part is held for Knight review; publishing the website does not decide it. The original handbook is preserved in the original website and section Markdown files. The PDF is not included in this repository.
+If two proposals conflict, the conflicting part is held for Knight review. Publishing the website does not decide it. The original handbook is preserved in the original website and section Markdown files. The PDF is not included in this repository.
 
 ## Favor accounting
 
-Mandatory totals include traditional and Legacy quests: 120 + 30 = 150 for Initiates; 220 + 100 = 320 for Squires. Elective Favor and the Squire Epic Quest bring the totals to 180 and 500. Do not count Legacy quest Favor twice.
+Mandatory totals include traditional and Legacy quests: 120 + 30 = 150 for Initiates, 220 + 100 = 320 for Squires. Elective Favor and the Squire Epic Quest bring the totals to 180 and 500. Do not count Legacy quest Favor twice.
 
 ## Publication note
 

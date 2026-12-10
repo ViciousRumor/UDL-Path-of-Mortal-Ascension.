@@ -2,17 +2,17 @@
   {
     "rank": "Recruit",
     "title": "The Unbound",
-    "description": "Regularly plays alongside UDL; no minimum duration; not formally pledged. "
+    "description": "Regularly plays alongside UDL. No minimum duration. Not formally pledged. "
   },
   {
     "rank": "Initiate",
     "title": "The Sworn Mortal",
-    "description": "Formally enters service; minimum 30 days. "
+    "description": "Formally enters service. Minimum 30 days. "
   },
   {
     "rank": "Squire",
     "title": "The Instrument of Death",
-    "description": "Assigned a Knight Mentor; minimum three months; mandatory Epic Quest. "
+    "description": "Assigned a Knight Mentor. Minimum three months. Mandatory Epic Quest. "
   },
   {
     "rank": "Knight",

@@ -1,6 +1,6 @@
-# V. Initiate Quests — The Trials of Devotion
+# V. Initiate Quests: The Trials of Devotion
 
-## 1. The Covenant of Bones — 10 Favor
+## 1. The Covenant of Bones: 10 Favor
 
 > “A promise made before the Lord of Bones is not so easily broken.”
 
@@ -15,7 +15,7 @@ Objectives:
 - Explain the responsibilities associated with each guild rank.
 Purpose: Establish the Initiate's understanding of the organization they have pledged to serve.
 
-## 2. The First Harvest — 15 Favor
+## 2. The First Harvest: 15 Favor
 
 > “The living wander Azeroth believing their souls belong to them. Correct this misunderstanding.”
 
@@ -30,7 +30,7 @@ Objectives:
 - Submit an in-character account of the harvest.
 Purpose: Introduce the Initiate to organized PvP and the harvesting of souls for Myrkul.
 
-## 3. Blood of the Covenant — 15 Favor
+## 3. Blood of the Covenant: 15 Favor
 
 > “The souls of our enemies belong to Myrkul. The lives of our brethren are entrusted to us.”
 
@@ -44,7 +44,7 @@ Objectives:
 - Demonstrate that the interests of fellow guild members are not an afterthought.
 Purpose: Establish loyalty and mutual protection.
 
-## 4. Beneath the Earth — 15 Favor
+## 4. Beneath the Earth: 15 Favor
 
 > “Even the horrors that dwell beneath Azeroth shall learn to fear His servants.”
 
@@ -59,7 +59,7 @@ Objectives:
 - Identify opportunities for dungeon Legacy progression.
 Purpose: Develop PvE proficiency and group cooperation.
 
-## 5. Tribute to the Bone Lord — 10 Favor
+## 5. Tribute to the Bone Lord: 10 Favor
 
 > “Wars are not sustained by devotion alone.”
 
@@ -74,7 +74,7 @@ Objectives:
 - Contributions shall be determined according to the Initiate's level, professions and financial means.
 Purpose: Strengthen the guild's logistical capabilities.
 
-## 6. Eyes of the Reaper — 10 Favor
+## 6. Eyes of the Reaper: 10 Favor
 
 > “Before death arrives, its shadow must fall.”
 
@@ -89,7 +89,7 @@ Objectives:
 - Provide a useful in-game intelligence report to a Knight.
 Purpose: Develop reconnaissance and situational awareness.
 
-## 7. The Shadow Spreads — 10 Favor
+## 7. The Shadow Spreads: 10 Favor
 
 > “Let the inhabitants of Azeroth grow familiar with the name of their eventual demise.”
 
@@ -103,7 +103,7 @@ Objectives:
 - Represent The Undead Lords appropriately in public encounters.
 Purpose: Strengthen the guild's reputation and recruitment efforts.
 
-## 8. The Word of the Dead — 10 Favor
+## 8. The Word of the Dead: 10 Favor
 
 > “A servant of Myrkul may be merciless without being dishonorable to his own word.”
 
@@ -117,7 +117,7 @@ Objectives:
 - Complete three hypothetical roleplay scenarios presented by a Knight.
 Purpose: Preserve the guild's identity and ensure that ruthlessness is accompanied by judgment.
 
-## 9. The Chronicle of Mortality — 10 Favor
+## 9. The Chronicle of Mortality: 10 Favor
 
 > “Every mortal has a story. Few are worthy of remembrance.”
 
@@ -131,7 +131,7 @@ Objectives:
 - Record a significant experience from their Initiate period.
 Purpose: Integrate the character into the ongoing story of The Undead Lords.
 
-## 10. The Judgment of the Mortal — 15 Favor
+## 10. The Judgment of the Mortal: 15 Favor
 
 > “Thy deeds have been witnessed. Now they shall be weighed.”
 
@@ -148,7 +148,7 @@ Objectives:
 - This quest is completed last, regardless of its numerical position.
 Purpose: Determine whether the Initiate is worthy of becoming a Squire.
 
-## 11. The Awakening of Ancient Power — 10 Favor
+## 11. The Awakening of Ancient Power: 10 Favor
 
 > “Within every mortal lies the potential for greatness. Most perish before discovering it. Thou shalt not be afforded such an excuse.”
 
@@ -164,7 +164,7 @@ Objectives:
 - Explain how the acquired talents benefit the Initiate or the guild.
 Purpose: Establish a foundation for continued character development.
 
-## 12. The Communion of Forgotten Knowledge — 10 Favor
+## 12. The Communion of Forgotten Knowledge: 10 Favor
 
 > “Knowledge hoarded by a single mortal dies with that mortal. Knowledge shared among His servants becomes eternal.”
 
@@ -179,7 +179,7 @@ Objectives:
 - Record the assistance provided within the Black Ledger.
 Purpose: Encourage collective Legacy progression rather than exclusively personal advancement.
 
-## 13. The First Inheritance — 10 Favor
+## 13. The First Inheritance: 10 Favor
 
 > “Thou hast tasted the power of those who came before thee. Now prove that thou art worthy of inheriting more.”
 

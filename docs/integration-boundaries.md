@@ -4,10 +4,10 @@
 All editions share published rules, quest catalog, design and common utilities. GitHub Pages is public static hosting, not a trusted database or identity provider. Do not store private member data, evidence, tokens or credentials in GitHub. Never expose the Knight directory to Mortal views merely because the sites share an origin.
 
 ## Existing transfer contracts
-UDL1: assignment proposal; editable and unsigned.
-UDLR1: member record draft; editable and unsigned.
-UDLH1: quest history export; requires independent ledger verification.
-UDLD1: directory backup; requires independent ledger verification.
+UDL1: assignment proposal. Editable and unsigned.
+UDLR1: member record draft. Editable and unsigned.
+UDLH1: quest history export. Requires independent ledger verification.
+UDLD1: directory backup. Requires independent ledger verification.
 Preserve these formats and existing local storage keys. A successful decode is structural validation only. Discord ledger references must be checked by authorized Knights. Duplicate detection in one directory is not global duplicate prevention.
 
 ## Future integration

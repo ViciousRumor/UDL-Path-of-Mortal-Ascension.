@@ -4,7 +4,7 @@
     "name": "The Month of the Crimson Harvest",
     "subtitle": "PvP, honorable combat, warbands and the harvesting of souls",
     "primary": "The Reapers",
-    "support": "The Black Sentinels; The Eyes of Myrkul; The Reliquarians",
+    "support": "The Black Sentinels. The Eyes of Myrkul. The Reliquarians",
     "quote": "The living have grown accustomed to the beating of their hearts. Let us remind them that such comforts are temporary.",
     "purpose": "A sustained military campaign dedicated to organized PvP, developing the guild’s battlefield coordination, defending its members, establishing UDL’s reputation on the RP-PvP megaserver and helping members acquire PvP Legacy progress. Victory includes discipline, mutual protection, tactical judgment and leadership rather than kill counts alone.",
     "goals": [
@@ -134,14 +134,14 @@
           ],
           [
             "The Final Reckoning",
-            "Verify Honor progress, operations, leadership and Legacy results; present distinctions."
+            "Verify Honor progress, operations, leadership and Legacy results. Present distinctions."
           ]
         ]
       ]
     ],
     "locations": "Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highlands, Stranglethorn Vale, the Plaguelands, Blackrock Mountain and Silithus. Select actual locations based on player levels and live server activity.",
     "evidence": "Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.",
-    "finale": "The Night of a Thousand Souls — The Offering of Souls",
+    "finale": "The Night of a Thousand Souls: The Offering of Souls",
     "honors": [
       [
         "The Crimson Reaper",
@@ -170,7 +170,7 @@
     "name": "The Forging of the Black Arsenal",
     "subtitle": "Professions, logistics, crafting and the War Effort",
     "primary": "The Boneforged",
-    "support": "The Reliquarians; The Cryptwalkers; The Black Sentinels",
+    "support": "The Reliquarians. The Cryptwalkers. The Black Sentinels",
     "quote": "The sword that harvests a thousand souls begins as nothing more than ore beneath the feet of mortals. Let their labors become the instruments of His will.",
     "purpose": "Build an organized logistical network to support prolonged PvP, dungeons and raids. Identify the needs of members, coordinate acquisition and crafting, supply guild operations and establish sustainable requisitions without unreasonable demands for gold or real money.",
     "goals": [
@@ -317,8 +317,8 @@
         ]
       ]
     ],
-    "evidence": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.",
-    "finale": "The Consecration of the Black Arsenal — The Consecration of Arms",
+    "evidence": "Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery. Usefulness and difficulty matter more than item count.",
+    "finale": "The Consecration of the Black Arsenal: The Consecration of Arms",
     "honors": [
       [
         "Master of the Black Forge",
@@ -347,7 +347,7 @@
     "name": "The Desecration of the Deep",
     "subtitle": "Dungeons, raids, encounter mastery and equipment",
     "primary": "The Cryptwalkers",
-    "support": "The Boneforged; The Reliquarians; The Black Sentinels",
+    "support": "The Boneforged. The Reliquarians. The Black Sentinels",
     "quote": "Beneath the soil of Azeroth dwell creatures who believe themselves ancient, powerful and beyond the reach of death. Their ignorance shall be corrected.",
     "purpose": "Develop organized PvE capability through dungeons, raid readiness, equipment upgrades and Legacy Challenges. Include lower-level guild members and legitimate PUG raid activity when a full guild group is unavailable. Do not assume raids are already happening.",
     "goals": [
@@ -478,9 +478,9 @@
         ]
       ]
     ],
-    "locations": "Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, Scarlet Monastery, Gnomeregan, Zul’Farrak, Maraudon, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackrock Spire. Original Legacy raid examples: Onyxia’s Lair, Hyjal Summit and Barrow Deeps; availability and requirements must be checked in the live Forever client.",
+    "locations": "Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, Scarlet Monastery, Gnomeregan, Zul’Farrak, Maraudon, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackrock Spire. Original Legacy raid examples: Onyxia’s Lair, Hyjal Summit and Barrow Deeps. Availability and requirements must be checked in the live Forever client.",
     "evidence": "Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.",
-    "finale": "The Conquest of the Damned — The Presentation of Relics",
+    "finale": "The Conquest of the Damned: The Presentation of Relics",
     "honors": [
       [
         "Conqueror of the Deep",
@@ -509,7 +509,7 @@
     "name": "The Long Shadow",
     "subtitle": "Reconnaissance, intelligence, exploration and influence",
     "primary": "The Eyes of Myrkul",
-    "support": "The Reapers; The Black Sentinels; The Heralds of the Grave",
+    "support": "The Reapers. The Black Sentinels. The Heralds of the Grave",
     "quote": "Before the blade falls, the shadow arrives. Before kingdoms perish, their inhabitants learn to fear the darkness gathering beyond their walls.",
     "purpose": "Increase the guild’s lawful in-game intelligence, strategic planning, reconnaissance, territorial presence and reputation. Transform useful observation into coordinated operations. No out-of-game surveillance or real-world personal information about rivals.",
     "goals": [
@@ -645,7 +645,7 @@
       ]
     ],
     "evidence": "Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.",
-    "finale": "The March of the Long Shadow — The Unveiling of the Atlas",
+    "finale": "The March of the Long Shadow: The Unveiling of the Atlas",
     "honors": [
       [
         "Eye of Myrkul",
@@ -674,7 +674,7 @@
     "name": "The Vigil of the Bone Lord",
     "subtitle": "Guild history, recruitment, loyalty, roleplay and tradition",
     "primary": "The Heralds of the Grave",
-    "support": "The Black Sentinels; The Reliquarians",
+    "support": "The Black Sentinels. The Reliquarians",
     "quote": "Empires crumble. Kingdoms vanish. Generations pass into oblivion. Yet the name of The Undead Lords endures.",
     "purpose": "Preserve UDL’s history since 1994, reinforce its Neutral Evil roleplay doctrine and loyalty to Myrkul, cultivate responsible recruitment, assist new members and maintain meaningful traditions. Do not lower membership standards to meet campaign targets.",
     "goals": [
@@ -810,7 +810,7 @@
       ]
     ],
     "evidence": "Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.",
-    "finale": "The Night of Eternal Remembrance — The Reaffirmation of the Covenant",
+    "finale": "The Night of Eternal Remembrance: The Reaffirmation of the Covenant",
     "honors": [
       [
         "Voice of Myrkul",
@@ -921,7 +921,7 @@
           ],
           [
             "The Communion of Craftsmen",
-            "Pair donors, gatherers and crafters; do not force profession abandonment."
+            "Pair donors, gatherers and crafters. Do not force profession abandonment."
           ]
         ]
       ],
@@ -994,9 +994,9 @@
         ]
       ]
     ],
-    "locations": "Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Blood 12, Adventure/Discovery 2, Dungeons/Conquest 3, Raids/Dominion 3; total 65. Three talent trees: Creation, Passage and Perseverance. Actual current challenge requirements, availability and character spending cap must be checked against the live Forever client.",
+    "locations": "Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Blood 12, Adventure/Discovery 2, Dungeons/Conquest 3, Raids/Dominion 3. Total 65. Three talent trees: Creation, Passage and Perseverance. Actual current challenge requirements, availability and character spending cap must be checked against the live Forever client.",
     "evidence": "Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.",
-    "finale": "The Ceremony of Inheritance — The Offering of Ancient Knowledge",
+    "finale": "The Ceremony of Inheritance: The Offering of Ancient Knowledge",
     "honors": [
       [
         "Vessel of Ancient Power",

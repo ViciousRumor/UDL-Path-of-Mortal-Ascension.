@@ -1,22 +1,22 @@
-# XII. The Grand Campaigns of Myrkul — Expanded Edition
+# XII. The Grand Campaigns of Myrkul: Expanded Edition
 
 > Let the ambitions of mortals be united beneath a single banner. Let their labors sustain His armies, their victories expand His dominion, their knowledge strengthen His servants, and the souls of their enemies nourish the Lord of Bones.
 
 **Status: proposed expansion for Knight approval.** The six named campaigns already exist in Section XII of the handbook. The four-week format, numerical goals, campaign quests, new Favor awards, honorary distinctions and evaluation criteria below are additions, not replacements for approved policy.
 
-Grand Campaigns are guild-wide organized undertakings. Initiates complete approved assignments; Squires organize and lead; Knights establish targets, witness deeds, approve outcomes and uphold agreements. Recruits may participate without automatically earning formal Initiate Favor. Each campaign follows Muster, Advance, Dominion and Offering over four approximate weeks. The six campaigns form a suggested 24-week rotating cycle, adjustable to attendance, content and available guild resources. Guild rank requirements remain Recruit → Initiate (30 days minimum) → Squire (Knight Mentor; 3 months minimum; mandatory 100-Favor Epic Quest) → Knight (Knight approval and ceremony).
+Grand Campaigns are guild-wide organized undertakings. Initiates complete approved assignments. Squires organize and lead. Knights establish targets, witness deeds, approve outcomes and uphold agreements. Recruits may participate without automatically earning formal Initiate Favor. Each campaign follows Muster, Advance, Dominion and Offering over four approximate weeks. The six campaigns form a suggested 24-week rotating cycle, adjustable to attendance, content and available guild resources. Guild rank requirements remain Recruit → Initiate (30 days minimum) → Squire (Knight Mentor, 3 months minimum. Mandatory 100-Favor Epic Quest) → Knight (Knight approval and ceremony).
 
 Participation is not an automatic Favor grant. Distinct, assigned and verified achievements may contribute to existing objectives. Favor, DKP, raid Soft Reserve and Legacy Points remain separate. No duplicate Favor or retrospective reward inflation.
 # 1. The Month of the Crimson Harvest
 *PvP, honorable combat, warbands and the harvesting of souls*
 > The living have grown accustomed to the beating of their hearts. Let us remind them that such comforts are temporary.
 **Primary Order:** The Reapers  
-**Supporting Orders:** The Black Sentinels; The Eyes of Myrkul; The Reliquarians
+**Supporting Orders:** The Black Sentinels. The Eyes of Myrkul. The Reliquarians
 
 ## Purpose
 A sustained military campaign dedicated to organized PvP, developing the guild’s battlefield coordination, defending its members, establishing UDL’s reputation on the RP-PvP megaserver and helping members acquire PvP Legacy progress. Victory includes discipline, mutual protection, tactical judgment and leadership rather than kill counts alone.
 
-## Collective Targets — Proposed, adjustable before launch
+## Collective Targets: Proposed, adjustable before launch
 | Objective | Target |
 |---|---:|
 | Verified honorable kill credits | 1,000 |
@@ -26,7 +26,7 @@ A sustained military campaign dedicated to organized PvP, developing the guild�
 | New PvP Legacy Points across participating accounts | 10 |
 | Squire-led military operations | 4 |
 
-## Week 1 — The Gathering of Reapers
+## Week 1: The Gathering of Reapers
 Preparation, readiness and training
 
 | Assignment | Measurable objective |
@@ -38,7 +38,7 @@ Preparation, readiness and training
 | The First Offering | Conduct two introductory world PvP operations. |
 | The Trial of Arms | Practice target selection, positioning, healing coordination and group combat. |
 
-## Week 2 — The Bloodletting
+## Week 2: The Bloodletting
 Begin sustained operations
 
 | Assignment | Measurable objective |
@@ -50,7 +50,7 @@ Begin sustained operations
 | The Reaper’s Apprentice | Pair Initiates with experienced PvP leaders. |
 | The Commander’s Trial | Give Squires supervised small-warband command. |
 
-## Week 3 — The Wrath of the Bone Lord
+## Week 3: The Wrath of the Bone Lord
 Peak operations, defense and leadership
 
 | Assignment | Measurable objective |
@@ -62,13 +62,13 @@ Peak operations, defense and leadership
 | The Trial of Command | Allow Squires responsibility for independent approved operations. |
 | The Inheritance of Blood | Pursue available PvP Legacy Challenges. |
 
-## Week 4 — The Feast of Souls
+## Week 4: The Feast of Souls
 Complete objectives and judge accomplishments
 
 | Assignment | Measurable objective |
 |---|---|
 | The Night of a Thousand Souls | Hold the culminating PvP expedition, opening invocation, warband deployment, coordinated encounters and concluding assembly. |
-| The Final Reckoning | Verify Honor progress, operations, leadership and Legacy results; present distinctions. |
+| The Final Reckoning | Verify Honor progress, operations, leadership and Legacy results. Present distinctions. |
 
 ## Theaters and challenge references
 Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highlands, Stranglethorn Vale, the Plaguelands, Blackrock Mountain and Silithus. Select actual locations based on player levels and live server activity.
@@ -89,7 +89,7 @@ Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highl
 Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.
 
 ## Grand Finale
-**The Night of a Thousand Souls — The Offering of Souls**
+**The Night of a Thousand Souls: The Offering of Souls**
 
 ## Proposed Honorary Recognitions
 | Distinction | Service recognized |
@@ -105,12 +105,12 @@ Record Honor baselines, final statistics, battleground scoreboards, event attend
 *Professions, logistics, crafting and the War Effort*
 > The sword that harvests a thousand souls begins as nothing more than ore beneath the feet of mortals. Let their labors become the instruments of His will.
 **Primary Order:** The Boneforged  
-**Supporting Orders:** The Reliquarians; The Cryptwalkers; The Black Sentinels
+**Supporting Orders:** The Reliquarians. The Cryptwalkers. The Black Sentinels
 
 ## Purpose
 Build an organized logistical network to support prolonged PvP, dungeons and raids. Identify the needs of members, coordinate acquisition and crafting, supply guild operations and establish sustainable requisitions without unreasonable demands for gold or real money.
 
-## Collective Targets — Proposed, adjustable before launch
+## Collective Targets: Proposed, adjustable before launch
 | Objective | Target |
 |---|---:|
 | Approved raw materials delivered | 2,000 |
@@ -120,7 +120,7 @@ Build an organized logistical network to support prolonged PvP, dungeons and rai
 | New crafting Legacy Points | 15 |
 | Major guild operations supplied | 6 |
 
-## Week 1 — The Census of Craftsmen
+## Week 1: The Census of Craftsmen
 Inventory existing capabilities and needs
 
 | Assignment | Measurable objective |
@@ -132,7 +132,7 @@ Inventory existing capabilities and needs
 | The Apprentice’s Burden | Identify profession training needs. |
 | The Master’s Knowledge | Pair experienced craftsmen with learners. |
 
-## Week 2 — The Gathering of Tribute
+## Week 2: The Gathering of Tribute
 Gather useful, requested materials
 
 | Assignment | Measurable objective |
@@ -144,7 +144,7 @@ Gather useful, requested materials
 | The Woven Shroud | Gather cloth for supplies. |
 | The Protected Caravan | Escort gatherers in contested territory. |
 
-## Week 3 — The Fires of Creation
+## Week 3: The Fires of Creation
 Turn collected materials into military supply
 
 | Assignment | Measurable objective |
@@ -158,7 +158,7 @@ Turn collected materials into military supply
 | Cooking and Fishing | Contribute food and ingredients. |
 | First Aid | Provide bandages and supplies. |
 
-## Week 4 — The Arming of the Faithful
+## Week 4: The Arming of the Faithful
 Distribute and maintain the stockpile
 
 | Assignment | Measurable objective |
@@ -180,10 +180,10 @@ Distribute and maintain the stockpile
 | The Artisan’s Inheritance | Squire | 20 | Help five members with profession milestones. |
 
 ## Evidence and Verification
-Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery; usefulness and difficulty matter more than item count.
+Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery. Usefulness and difficulty matter more than item count.
 
 ## Grand Finale
-**The Consecration of the Black Arsenal — The Consecration of Arms**
+**The Consecration of the Black Arsenal: The Consecration of Arms**
 
 ## Proposed Honorary Recognitions
 | Distinction | Service recognized |
@@ -199,12 +199,12 @@ Use requisition IDs, requested quantities, donor and recipient confirmations, in
 *Dungeons, raids, encounter mastery and equipment*
 > Beneath the soil of Azeroth dwell creatures who believe themselves ancient, powerful and beyond the reach of death. Their ignorance shall be corrected.
 **Primary Order:** The Cryptwalkers  
-**Supporting Orders:** The Boneforged; The Reliquarians; The Black Sentinels
+**Supporting Orders:** The Boneforged. The Reliquarians. The Black Sentinels
 
 ## Purpose
 Develop organized PvE capability through dungeons, raid readiness, equipment upgrades and Legacy Challenges. Include lower-level guild members and legitimate PUG raid activity when a full guild group is unavailable. Do not assume raids are already happening.
 
-## Collective Targets — Proposed, adjustable before launch
+## Collective Targets: Proposed, adjustable before launch
 | Objective | Target |
 |---|---:|
 | Organized dungeon completions | 40 |
@@ -214,7 +214,7 @@ Develop organized PvE capability through dungeons, raid readiness, equipment upg
 | Squire-led PvE expeditions | 6 |
 | Additional members prepared for raids | 5 |
 
-## Week 1 — The Opening of the Crypts
+## Week 1: The Opening of the Crypts
 Audit needs and build dungeon groups
 
 | Assignment | Measurable objective |
@@ -226,7 +226,7 @@ Audit needs and build dungeon groups
 | The Apprentice Cryptwalker | Teach newcomers group responsibilities. |
 | The Call of the Deep | Create recurring dungeon groups. |
 
-## Week 2 — The Plundering of the Ancient Halls
+## Week 2: The Plundering of the Ancient Halls
 Acquire equipment and complete dungeon brackets
 
 | Assignment | Measurable objective |
@@ -237,7 +237,7 @@ Acquire equipment and complete dungeon brackets
 | The Relic of Another | Prioritize items that benefit guildmates. |
 | The Trial of Preparation | Check role competence and consumables. |
 
-## Week 3 — The Subjugation of Titans
+## Week 3: The Subjugation of Titans
 Raid preparation and progression when eligible
 
 | Assignment | Measurable objective |
@@ -249,7 +249,7 @@ Raid preparation and progression when eligible
 | The Study of Monsters | Develop and share encounter instructions. |
 | The Conqueror’s Inheritance | Pursue verified current raid Legacy objectives. |
 
-## Week 4 — The Offering of Relics
+## Week 4: The Offering of Relics
 Final dungeon and raid progression and audit
 
 | Assignment | Measurable objective |
@@ -258,7 +258,7 @@ Final dungeon and raid progression and audit
 | The Presentation of Relics | Document encounters, equipment, Legacy achievements and raid readiness. |
 
 ## Theaters and challenge references
-Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, Scarlet Monastery, Gnomeregan, Zul’Farrak, Maraudon, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackrock Spire. Original Legacy raid examples: Onyxia’s Lair, Hyjal Summit and Barrow Deeps; availability and requirements must be checked in the live Forever client.
+Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, Scarlet Monastery, Gnomeregan, Zul’Farrak, Maraudon, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackrock Spire. Original Legacy raid examples: Onyxia’s Lair, Hyjal Summit and Barrow Deeps. Availability and requirements must be checked in the live Forever client.
 
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
@@ -276,7 +276,7 @@ Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep,
 Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.
 
 ## Grand Finale
-**The Conquest of the Damned — The Presentation of Relics**
+**The Conquest of the Damned: The Presentation of Relics**
 
 ## Proposed Honorary Recognitions
 | Distinction | Service recognized |
@@ -292,12 +292,12 @@ Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gea
 *Reconnaissance, intelligence, exploration and influence*
 > Before the blade falls, the shadow arrives. Before kingdoms perish, their inhabitants learn to fear the darkness gathering beyond their walls.
 **Primary Order:** The Eyes of Myrkul  
-**Supporting Orders:** The Reapers; The Black Sentinels; The Heralds of the Grave
+**Supporting Orders:** The Reapers. The Black Sentinels. The Heralds of the Grave
 
 ## Purpose
 Increase the guild’s lawful in-game intelligence, strategic planning, reconnaissance, territorial presence and reputation. Transform useful observation into coordinated operations. No out-of-game surveillance or real-world personal information about rivals.
 
-## Collective Targets — Proposed, adjustable before launch
+## Collective Targets: Proposed, adjustable before launch
 | Objective | Target |
 |---|---:|
 | Useful verified intelligence reports | 20 |
@@ -307,7 +307,7 @@ Increase the guild’s lawful in-game intelligence, strategic planning, reconnai
 | Useful rally points documented | 10 |
 | Permanent intelligence repository | 1 |
 
-## Week 1 — The Eyes Open
+## Week 1: The Eyes Open
 Create guild reconnaissance system
 
 | Assignment | Measurable objective |
@@ -319,7 +319,7 @@ Create guild reconnaissance system
 | The Shadow’s Passage | Identify alternate routes. |
 | The Register of Shadows | Standardize report format. |
 
-## Week 2 — The Unseen Advance
+## Week 2: The Unseen Advance
 Survey critical theaters
 
 | Assignment | Measurable objective |
@@ -331,7 +331,7 @@ Survey critical theaters
 | Gathering Territories | Assess gathering risks. |
 | Battleground Doctrine | Record recurring tactical needs. |
 
-## Week 3 — The Dominion of Shadows
+## Week 3: The Dominion of Shadows
 Act on verified intelligence
 
 | Assignment | Measurable objective |
@@ -343,7 +343,7 @@ Act on verified intelligence
 | The Council of Shadows | Conduct planning session. |
 | The Eyes of the Covenant | Produce defensive recommendations. |
 
-## Week 4 — The Shadow Made Manifest
+## Week 4: The Shadow Made Manifest
 Consolidate practical intelligence
 
 | Assignment | Measurable objective |
@@ -367,7 +367,7 @@ Consolidate practical intelligence
 Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.
 
 ## Grand Finale
-**The March of the Long Shadow — The Unveiling of the Atlas**
+**The March of the Long Shadow: The Unveiling of the Atlas**
 
 ## Proposed Honorary Recognitions
 | Distinction | Service recognized |
@@ -383,12 +383,12 @@ Dated in-game screenshots, zone information, useful reports, operational plans, 
 *Guild history, recruitment, loyalty, roleplay and tradition*
 > Empires crumble. Kingdoms vanish. Generations pass into oblivion. Yet the name of The Undead Lords endures.
 **Primary Order:** The Heralds of the Grave  
-**Supporting Orders:** The Black Sentinels; The Reliquarians
+**Supporting Orders:** The Black Sentinels. The Reliquarians
 
 ## Purpose
 Preserve UDL’s history since 1994, reinforce its Neutral Evil roleplay doctrine and loyalty to Myrkul, cultivate responsible recruitment, assist new members and maintain meaningful traditions. Do not lower membership standards to meet campaign targets.
 
-## Collective Targets — Proposed, adjustable before launch
+## Collective Targets: Proposed, adjustable before launch
 | Objective | Target |
 |---|---:|
 | Approved recruitment activities | 8 |
@@ -398,7 +398,7 @@ Preserve UDL’s history since 1994, reinforce its Neutral Evil roleplay doctrin
 | Member assistance activities verified | 20 |
 | Permanent tradition archive | 1 |
 
-## Week 1 — The Remembrance of Ages
+## Week 1: The Remembrance of Ages
 Record UDL history and identity
 
 | Assignment | Measurable objective |
@@ -410,7 +410,7 @@ Record UDL history and identity
 | The Mortal’s Chronicle | Develop character backgrounds. |
 | The Voices of Antiquity | Invite veteran Knight recollections, marked as recollections where unverified. |
 
-## Week 2 — The Calling of Mortals
+## Week 2: The Calling of Mortals
 Recruit and welcome suitable prospective members
 
 | Assignment | Measurable objective |
@@ -422,7 +422,7 @@ Recruit and welcome suitable prospective members
 | The Word of Myrkul | Explain roleplay identity. |
 | The Shepherd’s Duty | Support Initiates on assigned quests. |
 
-## Week 3 — The Covenant Renewed
+## Week 3: The Covenant Renewed
 Reinforce service and mentorship
 
 | Assignment | Measurable objective |
@@ -434,7 +434,7 @@ Reinforce service and mentorship
 | The Litany of Loyalty | Develop ceremonial text. |
 | The Hand of Guidance | Help Initiates complete mandatory objectives. |
 
-## Week 4 — The Eternal Vigil
+## Week 4: The Eternal Vigil
 Celebrate and preserve traditions
 
 | Assignment | Measurable objective |
@@ -458,7 +458,7 @@ Celebrate and preserve traditions
 Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.
 
 ## Grand Finale
-**The Night of Eternal Remembrance — The Reaffirmation of the Covenant**
+**The Night of Eternal Remembrance: The Reaffirmation of the Covenant**
 
 ## Proposed Honorary Recognitions
 | Distinction | Service recognized |
@@ -479,7 +479,7 @@ Attendance, member confirmations, recruitment activity reports, historical sourc
 ## Purpose
 Coordinate members’ Legacy acquisition rather than requiring isolated grinding. Organize class and alt leveling, profession progression, exploration, dungeon and raid challenges and PvP. Support members already capped by offering approved assistance-based equivalents.
 
-## Collective Targets — Proposed, adjustable before launch
+## Collective Targets: Proposed, adjustable before launch
 | Objective | Target |
 |---|---:|
 | New account-wide Legacy Points across participants | 50 |
@@ -489,7 +489,7 @@ Coordinate members’ Legacy acquisition rather than requiring isolated grinding
 | Members reaching current character spending cap | 5 |
 | Permanent Legacy acquisition guide | 1 |
 
-## Week 1 — The Awakening of Mortals
+## Week 1: The Awakening of Mortals
 Classes and exploration
 
 | Assignment | Measurable objective |
@@ -501,7 +501,7 @@ Classes and exploration
 | The Empty Ranks | Identify healer and tank shortages. |
 | The Forgotten Roads | Run exploration expeditions across regions. |
 
-## Week 2 — The Forging of the Inheritance
+## Week 2: The Forging of the Inheritance
 Crafting and professions
 
 | Assignment | Measurable objective |
@@ -510,9 +510,9 @@ Crafting and professions
 | The Apprentice of Bones | Assist with skill 150 milestones. |
 | The Artisan of Death | Assist with skill 225 milestones. |
 | The Master of the Forge | Assist with skill 300 milestones. |
-| The Communion of Craftsmen | Pair donors, gatherers and crafters; do not force profession abandonment. |
+| The Communion of Craftsmen | Pair donors, gatherers and crafters. Do not force profession abandonment. |
 
-## Week 3 — The Conquest of the Forgotten
+## Week 3: The Conquest of the Forgotten
 Dungeons, raids and adventure
 
 | Assignment | Measurable objective |
@@ -526,7 +526,7 @@ Dungeons, raids and adventure
 | The Secrets of Valthalak | Help eligible members with relevant questline. |
 | The Hidden Paths | Finish available adventure challenges. |
 
-## Week 4 — The Inheritance of Blood
+## Week 4: The Inheritance of Blood
 PvP ranks, battleground standing and final accounting
 
 | Assignment | Measurable objective |
@@ -539,7 +539,7 @@ PvP ranks, battleground standing and final accounting
 | The Ceremony of Inheritance | Announce verified gains, new caps, member assistance and the Codex. |
 
 ## Theaters and challenge references
-Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Blood 12, Adventure/Discovery 2, Dungeons/Conquest 3, Raids/Dominion 3; total 65. Three talent trees: Creation, Passage and Perseverance. Actual current challenge requirements, availability and character spending cap must be checked against the live Forever client.
+Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Blood 12, Adventure/Discovery 2, Dungeons/Conquest 3, Raids/Dominion 3. Total 65. Three talent trees: Creation, Passage and Perseverance. Actual current challenge requirements, availability and character spending cap must be checked against the live Forever client.
 
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
@@ -558,7 +558,7 @@ Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Bl
 Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.
 
 ## Grand Finale
-**The Ceremony of Inheritance — The Offering of Ancient Knowledge**
+**The Ceremony of Inheritance: The Offering of Ancient Knowledge**
 
 ## Proposed Honorary Recognitions
 | Distinction | Service recognized |
@@ -575,14 +575,14 @@ Record baseline Legacy statistics on rank entry, compare verified before-and-aft
 
 | Weeks | Campaign | Primary emphasis |
 |---|---|---|
-| 1–4 | Crimson Harvest | PvP and defense |
-| 5–8 | Black Arsenal | Resources, professions and logistics |
-| 9–12 | Desecration of the Deep | Dungeon and raid preparation |
-| 13–16 | Long Shadow | Reconnaissance and strategic coordination |
-| 17–20 | Vigil of the Bone Lord | Loyalty, roleplay, history and recruitment |
-| 21–24 | Great Inheritance | Legacy and knowledge |
+| 1 to 4 | Crimson Harvest | PvP and defense |
+| 5 to 8 | Black Arsenal | Resources, professions and logistics |
+| 9 to 12 | Desecration of the Deep | Dungeon and raid preparation |
+| 13 to 16 | Long Shadow | Reconnaissance and strategic coordination |
+| 17 to 20 | Vigil of the Bone Lord | Loyalty, roleplay, history and recruitment |
+| 21 to 24 | Great Inheritance | Legacy and knowledge |
 
-**Suggested weekly rhythm:** Monday planning; Tuesday primary event; Wednesday assistance and Legacy; Thursday Squire-led activity; Friday PvP/PvE major event; Saturday main guild operation; Sunday evidence and Mentor review. Attendance is flexible. Raid nights and preexisting guild commitments take priority where appropriate.
+**Suggested weekly rhythm:** Monday planning. Tuesday primary event. Wednesday assistance and Legacy. Thursday Squire-led activity. Friday PvP/PvE major event. Saturday main guild operation. Sunday evidence and Mentor review. Attendance is flexible. Raid nights and preexisting guild commitments take priority where appropriate.
 
 ## Temporary campaign command
 
@@ -597,7 +597,7 @@ These are temporary duties, not guild ranks or independent promotion authority.
 
 ## Favor and campaign assignments
 
-Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operations leadership 15–20, multi-stage coordination 20–25, substantial reusable resource 15–25. Approved Epic Quests continue to award exactly 100 Favor through the existing Epic Quest procedure. Knights must announce awards and objective requirements **before** an assignment begins. Matching an activity to multiple quest objectives does not authorize duplicate Favor rewards.
+Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operations leadership 15 to 20, multi-stage coordination 20 to 25, substantial reusable resource 15 to 25. Approved Epic Quests continue to award exactly 100 Favor through the existing Epic Quest procedure. Knights must announce awards and objective requirements **before** an assignment begins. Matching an activity to multiple quest objectives does not authorize duplicate Favor rewards.
 
 ## Suggested campaign evaluation
 
@@ -611,7 +611,7 @@ Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operat
 | Verification and accountability | 10% |
 | Roleplay and traditions | 5% |
 
-Suggested final judgments: 95–100 Legendary Service; 85–94 Glorious Triumph; 70–84 Honorable Accomplishment; 50–69 Incomplete Dominion; below 50 Insufficient Accomplishment. These are optional campaign retrospectives and do **not** nullify individually earned legitimate Favor.
+Suggested final judgments: 95 to 100 Legendary Service, 85 to 94 Glorious Triumph, 70 to 84 Honorable Accomplishment, 50 to 69 Incomplete Dominion. Below 50 Insufficient Accomplishment. These are optional campaign retrospectives and do **not** nullify individually earned legitimate Favor.
 
 ## Standard proclamation
 
@@ -628,7 +628,7 @@ Week 4 Offering: [Events]
 Evidence requirements: [Requirements]  
 **BLOOD AND SOULS FOR MYRKUL!**
 
-## Six honorary campaign seals — proposed
+## Six honorary campaign seals: proposed
 
 Crimson Seal (PvP), Iron Seal (logistics), Obsidian Seal (PvE), Shadow Seal (intelligence), Ivory Seal (traditions) and Azure Seal (Legacy). Earning all six may qualify a member for the **Sixfold Covenant of Myrkul**, an honorary distinction. None of these seals is an official rank, confers authority or replaces any eligibility requirement.
 

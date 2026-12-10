@@ -1,4 +1,4 @@
-# The Undead Lords — The Path of Mortal Ascension
+# The Undead Lords: The Path of Mortal Ascension
 
 **A unified, mobile-friendly, offline-capable reference portal for The Undead Lords (World of Warcraft: Forever).**
 

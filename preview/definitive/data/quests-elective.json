@@ -8,7 +8,7 @@
     "activity": "Guild service",
     "body": "Organized retaliation against enemies of UDL",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0002",
@@ -18,8 +18,8 @@
     "favor": 5,
     "activity": "Logistics",
     "body": "Gather approved supplies",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0003",
@@ -30,7 +30,7 @@
     "activity": "Guild service",
     "body": "Assist a lower-level member",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0004",
@@ -40,8 +40,8 @@
     "favor": 10,
     "activity": "PvP",
     "body": "Five battlegrounds with UDL",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0005",
@@ -51,8 +51,8 @@
     "favor": 5,
     "activity": "PvE",
     "body": "Craft useful equipment or consumables",
-    "verification": "Encounter or completion record and group confirmation; recipient acknowledgment for gear assistance.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0006",
@@ -63,7 +63,7 @@
     "activity": "Guild service",
     "body": "In-character battle account",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0007",
@@ -73,8 +73,8 @@
     "favor": 10,
     "activity": "PvP",
     "body": "Organized enemy territory incursion",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0008",
@@ -84,8 +84,8 @@
     "favor": 10,
     "activity": "PvE",
     "body": "Help a member acquire a dungeon item",
-    "verification": "Encounter or completion record and group confirmation; recipient acknowledgment for gear assistance.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0009",
@@ -95,8 +95,8 @@
     "favor": 5,
     "activity": "PvE",
     "body": "Improve equipment and class preparation",
-    "verification": "Encounter or completion record and group confirmation; recipient acknowledgment for gear assistance.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0010",
@@ -106,8 +106,8 @@
     "favor": 5,
     "activity": "PvP",
     "body": "Scouting or defensive patrol",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0011",
@@ -118,7 +118,7 @@
     "activity": "Roleplay",
     "body": "Recruitment campaign assistance",
     "verification": "Submitted work or event record and Knight or participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0012",
@@ -129,7 +129,7 @@
     "activity": "Roleplay",
     "body": "Organize a roleplay journey",
     "verification": "Submitted work or event record and Knight or participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0013",
@@ -139,8 +139,8 @@
     "favor": 5,
     "activity": "Legacy",
     "body": "Level 25 for new Legacy credit",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0014",
@@ -150,8 +150,8 @@
     "favor": 10,
     "activity": "Legacy",
     "body": "Level 45 for new Legacy credit",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0015",
@@ -161,8 +161,8 @@
     "favor": 15,
     "activity": "Legacy",
     "body": "Level 60 for new Legacy credit",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0016",
@@ -172,8 +172,8 @@
     "favor": 5,
     "activity": "Logistics",
     "body": "Eligible crafting skill 150",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0017",
@@ -183,8 +183,8 @@
     "favor": 10,
     "activity": "Logistics",
     "body": "Eligible crafting skill 225",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0018",
@@ -194,8 +194,8 @@
     "favor": 15,
     "activity": "Logistics",
     "body": "Eligible crafting skill 300",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0019",
@@ -205,8 +205,8 @@
     "favor": 5,
     "activity": "Reconnaissance",
     "body": "Explore five zones",
-    "verification": "Dated in-game observations, route or report; field confirmation where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Dated in-game observations, route or report. Field confirmation where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0020",
@@ -216,8 +216,8 @@
     "favor": 15,
     "activity": "Legacy",
     "body": "World exploration challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0021",
@@ -227,8 +227,8 @@
     "favor": 10,
     "activity": "Legacy",
     "body": "First dungeon challenge bracket",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0022",
@@ -238,8 +238,8 @@
     "favor": 5,
     "activity": "Legacy",
     "body": "PvP rank 3 challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0023",
@@ -249,8 +249,8 @@
     "favor": 10,
     "activity": "Legacy",
     "body": "PvP rank 7 challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0024",
@@ -260,8 +260,8 @@
     "favor": 5,
     "activity": "Legacy",
     "body": "Help a member complete a Legacy Challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0025",
@@ -271,8 +271,8 @@
     "favor": 5,
     "activity": "Legacy",
     "body": "Create approved Legacy guide",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0026",
@@ -282,8 +282,8 @@
     "favor": 5,
     "activity": "Legacy",
     "body": "Join Legacy leveling expedition",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-IE-0027",
@@ -293,8 +293,8 @@
     "favor": 5,
     "activity": "Logistics",
     "body": "Help with profession milestone",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0001",
@@ -304,8 +304,8 @@
     "favor": 20,
     "activity": "PvP",
     "body": "Guild-wide world PvP campaign",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0002",
@@ -316,7 +316,7 @@
     "activity": "Guild service",
     "body": "Lead rival guild operation",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0003",
@@ -326,8 +326,8 @@
     "favor": 15,
     "activity": "Reconnaissance",
     "body": "Lead contested territory expedition",
-    "verification": "Dated in-game observations, route or report; field confirmation where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Dated in-game observations, route or report. Field confirmation where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0004",
@@ -337,8 +337,8 @@
     "favor": 15,
     "activity": "PvE",
     "body": "Organize dungeon equipment runs",
-    "verification": "Encounter or completion record and group confirmation; recipient acknowledgment for gear assistance.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0005",
@@ -348,8 +348,8 @@
     "favor": 15,
     "activity": "Logistics",
     "body": "Develop crafting or resource initiative",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0006",
@@ -359,8 +359,8 @@
     "favor": 15,
     "activity": "PvP",
     "body": "Lead defensive PvP",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0007",
@@ -370,8 +370,8 @@
     "favor": 15,
     "activity": "PvP",
     "body": "Lead battleground group",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0008",
@@ -382,7 +382,7 @@
     "activity": "Guild service",
     "body": "Create guild guide or resource",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0009",
@@ -393,7 +393,7 @@
     "activity": "Roleplay",
     "body": "Organize recruitment campaign",
     "verification": "Submitted work or event record and Knight or participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0010",
@@ -404,7 +404,7 @@
     "activity": "Guild service",
     "body": "Document guild accomplishments",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0011",
@@ -414,8 +414,8 @@
     "favor": 20,
     "activity": "PvP",
     "body": "Organize PvP and roleplay event",
-    "verification": "Event roster and relevant scoreboard, statistics or operation report; independent participant confirmation.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0012",
@@ -426,7 +426,7 @@
     "activity": "Guild service",
     "body": "Help Initiate complete trials",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0013",
@@ -437,7 +437,7 @@
     "activity": "Guild service",
     "body": "Organize tactical planning",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0014",
@@ -448,7 +448,7 @@
     "activity": "Guild service",
     "body": "Execute multi-stage operation",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0015",
@@ -458,8 +458,8 @@
     "favor": 15,
     "activity": "Legacy",
     "body": "Class proficiency challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0016",
@@ -469,8 +469,8 @@
     "favor": 15,
     "activity": "Legacy",
     "body": "Level 25 on three classes",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0017",
@@ -480,8 +480,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Level 45 on three classes",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0018",
@@ -491,8 +491,8 @@
     "favor": 25,
     "activity": "Legacy",
     "body": "Level 60 on three classes",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0019",
@@ -502,8 +502,8 @@
     "favor": 20,
     "activity": "Logistics",
     "body": "Two eligible crafting professions at 300",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0020",
@@ -513,8 +513,8 @@
     "favor": 20,
     "activity": "Logistics",
     "body": "Profession progression campaign",
-    "verification": "Approved requisition or milestone record; delivery receipt where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Approved requisition or milestone record. Delivery receipt where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0021",
@@ -524,8 +524,8 @@
     "favor": 15,
     "activity": "Legacy",
     "body": "PvP rank 10 challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0022",
@@ -535,8 +535,8 @@
     "favor": 25,
     "activity": "Legacy",
     "body": "PvP rank 13 challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0023",
@@ -546,8 +546,8 @@
     "favor": 30,
     "activity": "Legacy",
     "body": "PvP rank 14 challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0024",
@@ -557,8 +557,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Exalted battleground faction",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0025",
@@ -568,8 +568,8 @@
     "favor": 15,
     "activity": "Legacy",
     "body": "Seasonal PvP challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0026",
@@ -579,8 +579,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Highest dungeon challenge bracket",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0027",
@@ -590,8 +590,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Onyxia challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0028",
@@ -601,8 +601,8 @@
     "favor": 25,
     "activity": "Legacy",
     "body": "Hyjal Summit challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0029",
@@ -612,8 +612,8 @@
     "favor": 25,
     "activity": "Legacy",
     "body": "Barrow Deeps challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0030",
@@ -623,8 +623,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Lord Valthalak questline challenge",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0031",
@@ -634,8 +634,8 @@
     "favor": 15,
     "activity": "Reconnaissance",
     "body": "Lead exploration campaign",
-    "verification": "Dated in-game observations, route or report; field confirmation where applicable.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Dated in-game observations, route or report. Field confirmation where applicable.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0032",
@@ -645,8 +645,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Help five members complete challenges",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0033",
@@ -657,7 +657,7 @@
     "activity": "Guild service",
     "body": "Recurring alt leveling group",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0034",
@@ -667,8 +667,8 @@
     "favor": 20,
     "activity": "Legacy",
     "body": "Comprehensive Legacy guide",
-    "verification": "Challenge or milestone interface, baseline and final result; recipient confirmation if assisting.",
-    "status": "Existing Path baseline; verification proposed"
+    "verification": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+    "status": "Existing Path baseline. Verification proposed"
   },
   {
     "id": "UDL-SE-0035",
@@ -679,6 +679,6 @@
     "activity": "Guild service",
     "body": "Campaign spanning three categories",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
-    "status": "Existing Path baseline; verification proposed"
+    "status": "Existing Path baseline. Verification proposed"
   }
 ]

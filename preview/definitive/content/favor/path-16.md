@@ -5,7 +5,7 @@
 3. Repetition requires approval and materially different contributions.
 4. No duplicate Favor.
 5. One activity may satisfy multiple objectives with approval.
-6. Legitimate PvP only; no arranged kills or exploitation.
+6. Legitimate PvP only. No arranged kills or exploitation.
 7. Scale to class, level, content and circumstances.
 8. Losing a battle is not automatically failure.
 9. Favor does not guarantee promotion.

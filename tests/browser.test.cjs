@@ -368,7 +368,7 @@ async function verifyImportedInitiatePromotion(context) {
  await page.waitForFunction(()=>document.querySelector('#directory-select').textContent.includes('BackupTest'));
  const result=await page.evaluate(()=>({count:directory.length,favor:historyTotals(directory[0].history,qs).m}));
  assert.deepEqual(result,{count:1,favor:10});
- await page.evaluate(()=>{const item=directory[0];const check=(record,history,state,message)=>{const result=favorReconciliation({...item,record,history},qs);if(result.state!==state||!result.message.includes(message))throw Error(JSON.stringify(result))};check(item.record,item.history,'matched','independent ledger');check({...item.record,electiveFavor:20},item.history,'mismatch','elective +20');check({...item.record,mandatoryFavor:0},item.history,'mismatch','mandatory -10');check(item.record,null,'unavailable','official ledger');});
+ await page.evaluate(()=>{const item=directory[0];const check=(record,history,state,message)=>{const result=favorReconciliation({...item,record,history},qs);if(result.state!==state||!result.message.toLowerCase().includes(message))throw Error(JSON.stringify(result))};check(item.record,item.history,'matched','independent ledger');check({...item.record,electiveFavor:20},item.history,'mismatch','elective +20');check({...item.record,mandatoryFavor:0},item.history,'mismatch','mandatory -10');check(item.record,null,'unavailable','official ledger');});
 
  await page.evaluate(()=>{
  const original=directory[0],q=qs.find(q=>q.id==='UDL-I-0001');
