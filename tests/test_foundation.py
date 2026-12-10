@@ -41,6 +41,7 @@ class FoundationTests(unittest.TestCase):
                 for target in PAGES:
                     self.assertTrue(any((path.parent / href).resolve() == (ROOT / target).parent.resolve() for href in page.links if href.startswith(("./", "../"))))
                 self.assertTrue(any("editions/unified.css" in href for href in page.styles))
+                self.assertEqual(sum("editions/footer-brand.js" in href for href in page.scripts), 1, "Exactly one shared footer renderer required")
                 for href in page.styles + page.scripts:
                     if not re.match(r"^(https?:|//)", href):
                         self.assertTrue((path.parent / href.split("?")[0]).is_file(), href)
