@@ -190,13 +190,36 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  assert.match(await page.locator('#promotion-credit-status').textContent(),/Saved 1 reconciled credit/);
 }
 
-async function verifyMemberEpicProgress(page, path, judgment) {
+async function verifyMemberEpicProgress(page, path, judgment, revision, activate) {
  await page.goto(base+'/mortals/#quest-planner');
  const planner=page.locator('#ascension-path');
  await planner.getByRole('button',{name:'Squire',exact:true}).click();
  await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
- await planner.getByLabel('Council decision JSON',{exact:true}).fill(JSON.stringify(path));
- await planner.getByRole('button',{name:'Review decision',exact:true}).click();
+ const reviewInput=planner.getByLabel('Path review JSON',{exact:true});
+ const reviewRecord=planner.getByRole('button',{name:'Review Path record',exact:true});
+ const loadRecords=planner.getByRole('button',{name:'Load saved judgments and Favor',exact:true});
+
+ await reviewInput.fill(JSON.stringify(revision));
+ await activate(reviewRecord);
+ await planner.getByRole('heading',{name:'Mentor requests revisions',exact:true}).waitFor();
+ await planner.getByText('Mentor feedback: '+revision.review.notes,{exact:true}).waitFor();
+ await activate(planner.getByRole('button',{name:'Return to your Path draft'}));
+ const draftHeading=planner.getByRole('heading',{name:'Prepare your Path for Ascension',exact:true});
+ await page.waitForFunction(()=>document.activeElement?.textContent==='Prepare your Path for Ascension');
+ assert.equal(await draftHeading.evaluate(heading=>document.activeElement===heading),true);
+
+ await reviewInput.fill(JSON.stringify(path.mentorReview));
+ await activate(reviewRecord);
+ await planner.getByRole('heading',{name:'Mentor approved · Awaiting Inner Council',exact:true}).waitFor();
+ assert.equal(await loadRecords.count(),0);
+
+ await reviewInput.fill(JSON.stringify({...path.mentorReview,status:'Approved'}));
+ await activate(reviewRecord);
+ await planner.getByText('Invalid Mentor review.',{exact:true}).waitFor();
+ assert.equal(await loadRecords.count(),0);
+
+ await reviewInput.fill(JSON.stringify(path));
+ await activate(reviewRecord);
  await planner.getByText('Current elective selection matches this draft.').waitFor();
  await page.evaluate(record=>localStorage.setItem('udl-deed-reviews-v1',JSON.stringify([record])),judgment);
  const loadJudgments=planner.getByRole('button',{name:'Load local deed judgments'});
@@ -335,7 +358,7 @@ async function approveSquirePathThroughReview(page, {open, fill, click, output, 
  const path = await output('council-path-output');
  assert.equal(path.status,'Approved');
  assert.deepEqual(path.mentorReview,approved);
- return path;
+ return {path,revision};
 }
 
 async function verifyApprovedElectiveRestore(page, path) {
@@ -356,8 +379,8 @@ async function verifyApprovedElectiveRestore(page, path) {
  const planner = page.locator('#ascension-path');
  await planner.getByRole('button',{name:'Squire',exact:true}).click();
  const character = planner.getByLabel('Character name',{exact:true});
- const decision = planner.getByLabel('Council decision JSON',{exact:true});
- const review = planner.getByRole('button',{name:'Review decision',exact:true});
+ const decision = planner.getByLabel('Path review JSON',{exact:true});
+ const review = planner.getByRole('button',{name:'Review Path record',exact:true});
  const restore = planner.getByRole('button',{name:'Use approved electives',exact:true});
  await character.fill('Different Squire');
  await decision.fill(JSON.stringify(path));
@@ -448,7 +471,7 @@ const page = await browser.newPage({viewport,hasTouch:useWebKit,isMobile:useWebK
 const errors=[];page.on('pageerror',e=>errors.push(e.message));const open=async(path,id)=>{await page.goto(base+path);await page.locator('#'+id).evaluate(e=>{for(let p=e;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});};const reveal=async(id)=>{const loc=page.locator('#'+id);const panel=await loc.evaluate(e=>e.closest('.udl-review-panel[hidden]')?.id||null);if(panel)await activate(page.locator('button[aria-controls="'+panel+'"]'));};const fill=async(id,v)=>{await reveal(id);await page.locator('#'+id).fill(typeof v==='string'?v:JSON.stringify(v));};const click=async(id)=>{await reveal(id);await activate(page.locator('#'+id));};const output=async(id)=>JSON.parse(await page.locator('#'+id).inputValue());let op=C.prepare(input);op=C.transition(op,{...input,to:'Scheduled'});const a=C.authorizeAssignment(op,quests,{...input,character:'TestMortal',rank:'Initiate',questId:'UDL-C-0001'});op=C.transition(op,{...input,to:'Active'});await open('/mortals/','campaign-member');await fill('cm-character',a.character);await fill('cm-operation',op);await fill('cm-assignment',a);await click('cm-inspect');for(const checkbox of await page.locator('#cm-objectives input').all())await checkbox.check();await fill('cm-evidence','TEST evidence');await click('cm-prepare');const p=await output('cm-output');assert.equal(p.favorAwarded,false);await open('/knights/','campaign-witness');await fill('cw-operation',op);await fill('cw-petition',p);await fill('cw-reviewer',op.leader);await fill('cw-observations','TEST observation');await fill('cw-reference','TEST witness');await page.locator('#cw-confirm').check();await click('cw-prepare');const w=await output('cw-output');await open('/','campaign-judgment');await fill('cj-operation',op);await fill('cj-petition',p);await fill('cj-testimony',w);await fill('cj-reviewer',input.reviewer);await fill('cj-reference','TEST judgment');await fill('cj-notes','TEST review');await page.locator('#cj-confirm').check();await click('cj-prepare');const j=await output('cj-output');assert.equal(j.status,'Verified');assert.equal(j.favorAwarded,false);await open('/','favor-credit-register');await fill('credit-path',op);await fill('credit-deed',j);await fill('credit-reviewer',input.reviewer);await fill('credit-reference','TEST credit');await page.locator('#credit-confirm').check();await click('credit-prepare');const c=await output('credit-output');assert.equal(c.favor,a.potentialFavor);await reveal('credit-output');await page.locator('#credit-output').evaluate((el,value)=>{el.value=JSON.stringify(value);},{...c,authorization:{...c.authorization,recordedAt:'2000-01-01T00:00:00.000Z'}});await click('credit-save');assert.match(await page.locator('#credit-status').innerText(),/edited/);await click('credit-prepare');const valid=await output('credit-output');Object.assign(c,valid);await click('credit-save');
 assert.equal(await page.locator('#credit-packet-panel').evaluate(panel=>panel.hidden),true);
 await click('credit-export');assert.deepEqual(await output('credit-output'),[c]);await open('/mortals/','campaign-reconciliation');await fill('cr-operation',op);await fill('cr-judgments',[j]);await fill('cr-credits',[c]);await fill('cr-character',a.character);await click('cr-inspect');assert.match(await page.locator('#cr-result').innerText(),new RegExp('Initiate campaign Favor: '+c.favor));op=C.transition(op,{...input,to:'Under Review'});op=C.transition(op,{...input,to:'Concluded'});await open('/','campaign-archive');await fill('ca-operation',op);await fill('ca-roster',[a]);await fill('ca-judgments',[j]);await fill('ca-credits',[c]);await fill('ca-reviewer',input.reviewer);await fill('ca-reference','TEST archive');await page.locator('#ca-confirm').check();await click('ca-save');const archive=await output('ca-output');assert.equal(archive.summary.creditedFavor,c.favor);assert.equal(archive.summary.participants,1);const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'),eqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Elective').slice(0,5);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
-const path=await approveSquirePathThroughReview(page,{open,fill,click,output,activate},draft,dec);const ready=async(id)=>page.waitForFunction(id=>document.getElementById(id)?.textContent==='Ready.',id);await verifyApprovedElectiveRestore(page,path);
+const {path,revision}=await approveSquirePathThroughReview(page,{open,fill,click,output,activate},draft,dec);const ready=async(id)=>page.waitForFunction(id=>document.getElementById(id)?.textContent==='Ready.',id);await verifyApprovedElectiveRestore(page,path);
 await page.goto(base+'/#ledger');
 const followEpicLink=async(name,id,scope=page)=>{
  await activate(scope.getByRole('link',{name,exact:true}));
@@ -486,7 +509,7 @@ await favorRegister.getByRole('button',{name:'History',exact:true}).click();
 await favorRegister.getByLabel('Saved Path credit').selectOption({label:[epicCredit.character,epicCredit.rank,epicCredit.questId,epicCredit.authorization.reference].join(' · ')});
 await click('credit-recover');
 assert.deepEqual(await output('credit-packet'),{schema:'udl.path-credit-transfer',version:1,path,judgment:epic,credit:epicCredit});
-await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic);
+await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic,revision,activate);
 if (useWebKit || viewport.width === 1280) {
  if (!useWebKit) await page.setViewportSize(tabletViewports[0]);
  await verifySavedCouncilRecords(page,{open,fill,click,output});

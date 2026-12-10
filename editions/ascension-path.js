@@ -101,7 +101,8 @@ const before=output.children.length;for(const [type,title] of [['Mandatory','Man
 const campaigns=[['The Month of the Crimson Harvest',1,8,'PvP, warbands, honor and Legacy.'],['The Forging of the Black Arsenal',9,16,'Crafting, gathering and logistics.'],['The Desecration of the Deep',17,24,'Dungeons, raids, equipment and Legacy.'],['The Long Shadow',25,32,'Reconnaissance, territory, exploration and recruitment.'],['The Vigil of the Bone Lord',33,40,'History, ceremonies and traditions.'],['The Great Inheritance',41,49,'Four weeks: Awakening of Mortals. Forging of the Inheritance. Conquest of the Forgotten. Inheritance of Blood. Conclude with Ceremony of Inheritance.']];const campaignSection=el('section');campaignSection.append(el('h3','The Grand Campaigns of Myrkul'),el('p','Explore the established campaign assignments for your rank. Catalog entries do not establish that a campaign is active or that participation has been authorized.'));const campaignGrid=el('div');campaignGrid.className='ascension-nodes';const campaignPanel=el('div');campaignPanel.id='grand-campaign-panel';campaignPanel.className='ascension-inspector';const campaignButtons=[];for(const [title,first,last,description] of campaigns){const rows=data.quests.filter(q=>q.type==='Campaign'&&q.rank===name&&Number(q.id.split('-').at(-1))>=first&&Number(q.id.split('-').at(-1))<=last);const b=el('button');b.type='button';b.className='ascension-node';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',campaignPanel.id);b.append(el('strong',title),el('small',rows.length+' assignments'));campaignGrid.append(b);campaignButtons.push(b);b.onclick=()=>{const open=b.getAttribute('aria-expanded')!=='true';for(const x of campaignButtons)x.setAttribute('aria-expanded','false');campaignPanel.replaceChildren();if(!open)return;b.setAttribute('aria-expanded','true');campaignPanel.append(el('h4',title),el('p',description));for(const q of rows){const detail=el('details');detail.append(el('summary',q.name+': '+q.favor+' potential Favor'),el('p',q.body),el('p',q.verification),el('p','Campaign activation, assignment authorization and official Favor treatment must be confirmed by Inner Council.'));campaignPanel.append(detail);}};}campaignSection.append(campaignGrid,campaignPanel);output.append(campaignSection);
 let proposedOrder=null;let proposedEpic=null;const orderNames=['The Reapers','The Black Sentinels','The Cryptwalkers','The Eyes of Myrkul','The Boneforged','The Heralds of the Grave','The Reliquarians'];if(name==='Squire'){const descriptions=['PvP, soul harvesting, offensive operations, combat and PvP Legacy.','Defense, rescue, patrols, reinforcement and member assistance.','Dungeons, raids, equipment, encounter mastery and PvE Legacy.','Reconnaissance, strategy, exploration and intelligence.','Crafting, gathering, consumables and logistics.','Recruitment, ceremonies, history, mentorship and roleplay.','Legacy acquisition, alts, professions, exploration and talent knowledge.'];const section=el('section');section.append(el('h3','The Seven Sacred Orders'),el('p','A Squire earns the title of the Order with the most verified quest completions. Tied totals leave the title pending. You can propose an Order as a planning preference. All Squires must demonstrate fundamental PvP and PvE competence.'));const grid=el('div');grid.className='ascension-nodes sacred-grid';const detail=el('div');detail.className='ascension-inspector';const notice=el('p','No Order proposed.');const buttons=[];for(const [i,order] of orderNames.entries()){const b=el('button');b.type='button';b.className='ascension-node';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','sacred-order-detail');b.append(el('span',['⚔','⛨','☠','◉','⚒','▤','◆'][i]),el('strong',order));grid.append(b);buttons.push(b);b.onclick=()=>{const open=b.getAttribute('aria-expanded')!=='true';for(const x of buttons)x.setAttribute('aria-expanded','false');detail.replaceChildren();if(!open)return;b.setAttribute('aria-expanded','true');const panel=el('div');panel.append(el('h4',order),el('p',descriptions[i]),el('p','Discuss suitable assignments and Order responsibilities with your assigned Mentor. Confirm the proposed specialization with Inner Council.'));const select=el('button',proposedOrder===order?'Remove proposed Order':'Propose this Order');select.type='button';select.onclick=()=>{clearDraft('Order preference updated. Generate a new draft before sharing.');proposedOrder=proposedOrder===order?null:order;notice.textContent=proposedOrder?'Proposed Order: '+proposedOrder:'No Order proposed.';for(const [j,x] of buttons.entries())x.classList.toggle('selected',orderNames[j]===proposedOrder);select.textContent=proposedOrder===order?'Remove proposed Order':'Propose this Order';};const epic=data.quests.find(q=>q.id==='UDL-E-'+String(i+1).padStart(4,'0'));if(epic)panel.append(el('h4','Associated Epic Quest: '+epic.name),el('p',epic.body));panel.append(select);detail.append(panel);};}detail.id='sacred-order-detail';section.append(grid,detail,notice);output.append(section);}
 if(name==='Squire'){const epicSection=el('section');epicSection.append(el('h3','The Epic Quest: The Final Offering'),el('p','Propose a framework for your Mentor to customize. Completion and 100 Favor require Inner Council verification and authorization.'));const choice=el('select');choice.setAttribute('aria-label','Proposed Epic Quest framework');const empty=el('option','Choose a framework');empty.value='';choice.append(empty);for(const q of data.quests.filter(q=>q.type==='Epic'&&q.rank==='Squire')){const option=el('option',q.name);option.value=q.id;choice.append(option);}const details=el('div');choice.onchange=()=>{clearDraft('Epic framework updated. Generate a new draft before sharing.');proposedEpic=choice.value||null;details.replaceChildren();const q=data.quests.find(x=>x.id===proposedEpic);if(q){details.append(el('h4',q.name),el('p',q.body),el('p','Six chapters: Revelation, Preparation, Ordeal, Offering, Judgment, Ascension. Mentor customization and Council approval required.'));}};epicSection.append(choice,details);output.append(epicSection);}
-let previousDraftId=null;const handoff=el('section');handoff.append(el('h3','Prepare your Path for Ascension'),el('p',name==='Squire'?'Generate a draft to share privately with your assigned Knight Mentor.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
+let previousDraftId=null;const handoff=el('section');const draftHeading=el('h3','Prepare your Path for Ascension');
+handoff.append(draftHeading,el('p',name==='Squire'?'Generate a draft to share privately with your assigned Knight Mentor.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
 copyDraft.type = 'button';
 copyDraft.disabled = true;
 handoff.append(generate, report, copyDraft, notice);
@@ -182,8 +183,53 @@ function loadLocalCredits() {
 }
 creditLoad.onclick = loadLocalCredits;
 creditImport.onclick=()=>{try{const v=JSON.parse(creditInput.value);inspectCredits(Array.isArray(v)?v:[v])}catch(e){creditResult.textContent=e.message}};
-const review=el('section');review.append(el('h3','Your Path decision'),el('p','Enter your character above. Paste the decision returned by Inner Council, then select Review decision. If Council saved the decision in this browser, you can find it in local history.'));const decisionInput=el('textarea');decisionInput.rows=5;decisionInput.setAttribute('aria-label','Council decision JSON');const load=el('button','Find local Path decisions');load.type='button';const inspect=el('button','Review decision');inspect.type='button';const result=el('div');result.setAttribute('aria-live','polite');review.append(decisionInput,load,inspect,result);output.append(review,ledger,credits);
-function show(record){clearReviewedPath();creditRecords=[];deedRecords=[];ledgerResult.textContent='Load judgments for this Path again.';creditResult.textContent='';refresh();UDLPathReview.councilReview(record.draft,data.quests,record.mentorReview,{...record.review,confirmed:true});if(record.schema!=='udl.ascension-council-review'||record.status!==record.review.outcome)throw Error('Invalid Council record');if(!member.value.trim()||record.draft.character.trim().toLowerCase()!==member.value.trim().toLowerCase()||record.draft.rank!==name)throw Error('Decision does not match the entered character and explored rank');const selected=elective.filter(q=>plan[q.id]===true).map(q=>q.id).sort();const matches=JSON.stringify(selected)===JSON.stringify([...record.draft.electiveQuestIds].sort());result.replaceChildren(el('h4','Recorded decision: '+record.status),el('p','Reference: '+record.review.reference),el('p','Council feedback: '+record.review.notes),el('p',matches?'Current elective selection matches this draft.':'Your electives in this browser differ from the submitted draft.'),el('p','Manual record only. Confirm with Inner Council. No verified Favor or promotion status inferred.'));if (record.status === 'Approved' && matches) {
+const review=el('section');review.append(el('h3','Your Path decision'),el('p','Enter your character above. Paste a Council decision or a review returned by your Knight Mentor. Council decisions saved in this browser are available in local history.'));const decisionInput=el('textarea');decisionInput.rows=5;decisionInput.setAttribute('aria-label','Path review JSON');const load=el('button','Find local Path decisions');load.type='button';const inspect=el('button','Review Path record');inspect.type='button';const result=el('div');result.setAttribute('aria-live','polite');review.append(decisionInput,load,inspect,result);output.append(review,ledger,credits);
+function resetReviewedRecords() {
+  clearReviewedPath();
+  creditRecords = [];
+  deedRecords = [];
+  ledgerResult.textContent = 'Load judgments for this Path again.';
+  creditResult.textContent = '';
+  refresh();
+}
+
+function requireMatchingMember(draft) {
+  if (!member.value.trim() || draft.character.trim().toLowerCase() !== member.value.trim().toLowerCase() || draft.rank !== name) {
+    throw Error('Decision does not match the entered character and explored rank');
+  }
+}
+
+function showMentorReview(record) {
+  resetReviewedRecords();
+  const expected = UDLPathReview.mentorReview(record.draft, data.quests, record.review);
+  if (record.version !== expected.version || record.status !== expected.status ||
+      record.authority !== expected.authority || !Number.isFinite(Date.parse(record.review.recordedAt))) {
+    throw Error('Invalid Mentor review.');
+  }
+  requireMatchingMember(record.draft);
+  const approved = record.review.outcome === 'Approved';
+  result.replaceChildren(
+    el('h4', approved ? 'Mentor approved · Awaiting Inner Council' : 'Mentor requests revisions'),
+    el('p', 'Assigned Knight Mentor: ' + record.review.reviewer),
+    el('p', 'Reference: ' + record.review.reference),
+    el('p', 'Mentor feedback: ' + record.review.notes),
+    el('p', approved
+      ? 'Your assigned Mentor forwards this review to Inner Council. Load the Council decision here once it arrives.'
+      : 'Update your plan from this feedback, generate a new draft, and send it privately to your assigned Mentor.')
+  );
+  ledgerResult.textContent = 'Load the approved Council decision before loading deed judgments.';
+  if (!approved) {
+    const editDraft = el('button', 'Return to your Path draft');
+    editDraft.type = 'button';
+    editDraft.onclick = () => {
+      draftHeading.tabIndex = -1;
+      draftHeading.focus();
+    };
+    result.append(editDraft);
+  }
+}
+
+function show(record){resetReviewedRecords();UDLPathReview.councilReview(record.draft,data.quests,record.mentorReview,{...record.review,confirmed:true});if(record.schema!=='udl.ascension-council-review'||record.status!==record.review.outcome)throw Error('Invalid Council record');requireMatchingMember(record.draft);const selected=elective.filter(q=>plan[q.id]===true).map(q=>q.id).sort();const matches=JSON.stringify(selected)===JSON.stringify([...record.draft.electiveQuestIds].sort());result.replaceChildren(el('h4','Recorded decision: '+record.status),el('p','Reference: '+record.review.reference),el('p','Council feedback: '+record.review.notes),el('p',matches?'Current elective selection matches this draft.':'Your electives in this browser differ from the submitted draft.'),el('p','Manual record only. Confirm with Inner Council. No verified Favor or promotion status inferred.'));if (record.status === 'Approved' && matches) {
   reviewedPath = record;
   const refreshSaved = el('button', 'Load saved judgments and Favor');
   refreshSaved.type = 'button';
@@ -243,7 +289,15 @@ decisionInput.addEventListener('input', () => {
   result.textContent = 'Decision changed. Review it again.';
   refresh();
 });
-inspect.onclick=()=>{try{show(JSON.parse(decisionInput.value))}catch(e){result.textContent=e.message}};
+inspect.onclick = () => {
+  try {
+    const record = JSON.parse(decisionInput.value);
+    if (record?.schema === 'udl.ascension-mentor-review') showMentorReview(record);
+    else show(record);
+  } catch (error) {
+    result.textContent = error.message;
+  }
+};
 load.onclick=()=>{try{if(!member.value.trim())throw Error('Enter character name first');const rows=JSON.parse(localStorage.getItem('udl-path-decisions-v1')||'[]').filter(x=>x.draft.character.trim().toLowerCase()===member.value.trim().toLowerCase()&&x.draft.rank===name);result.replaceChildren();if(!rows.length){result.textContent='No matching local decisions. Paste an exported Council decision.';return;}for(const row of rows){const b=el('button',row.status+': '+row.review.recordedAt);b.type='button';b.onclick=()=>{decisionInput.value=JSON.stringify(row,null,2);inspect.click()};result.append(b)}}catch(e){result.textContent=e.message}};
 member.addEventListener('input',()=>{clearReviewedPath();deedRecords=[];creditRecords=[];creditResult.textContent='';ledgerResult.textContent='Character changed. Reload judgments.';refresh();previousDraftId=null;clearDraft('Character updated. Generate a new draft before sharing.');result.textContent='Character changed. Review the matching decision again.';decisionInput.value='';});
 }

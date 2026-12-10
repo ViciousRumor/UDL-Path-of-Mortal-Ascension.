@@ -52,8 +52,8 @@ async function verifyTabletRecordRefresh(browser, base) {
    await planner.getByRole('button', {name: 'Generate Path submission draft'}).tap();
    await planner.getByText('Draft ready. Share it privately with Inner Council for review.', {exact: true}).waitFor();
    assert.equal(await copyDraft.isEnabled(), true);
-   await planner.getByLabel('Council decision JSON', {exact: true}).fill(JSON.stringify(path));
-   await planner.getByRole('button', {name: 'Review decision', exact: true}).tap();
+   await planner.getByLabel('Path review JSON', {exact: true}).fill(JSON.stringify(path));
+   await planner.getByRole('button', {name: 'Review Path record', exact: true}).tap();
    await refresh.tap();
    await planner.getByText('Loaded judgments and Favor credits for this Path.', {exact: false}).waitFor();
    await planner.getByText('1 matching manual credits reconciled.', {exact: false}).waitFor();
