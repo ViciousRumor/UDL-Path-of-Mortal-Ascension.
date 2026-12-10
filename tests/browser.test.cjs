@@ -291,7 +291,7 @@ async function verifyImportedInitiatePromotion(context) {
  const emblem=await page.locator('.udl-masthead .udl-emblem').evaluate(i=>({width:i.getBoundingClientRect().width,alt:i.getAttribute('alt'),src:i.getAttribute('src')}));
  assert.ok(emblem.width>=100&&emblem.width<=157,'Responsive emblem size');
  assert.equal(emblem.alt,'');
- assert.ok(emblem.src.endsWith('editions/udl-emblem(1).webp'));
+ assert.ok(emblem.src.endsWith('editions/udl-emblem-black-red.webp'));
  assert.match(await page.locator('.udl-emblem').evaluate(i=>getComputedStyle(i).filter), /emblem-color\.svg\?v=1#guild-red/);
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
  const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
