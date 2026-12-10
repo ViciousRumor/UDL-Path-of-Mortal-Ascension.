@@ -744,6 +744,16 @@ async function verifyImportedInitiatePromotion(context) {
   const questCopyField=epic.getByRole('textbox',{name:'Quest link'});
   assert.equal(await questCopyField.inputValue(),base+'/#quest-UDL-E-0001');
   assert.ok(await questCopyField.evaluate(field=>field===document.activeElement&&field.selectionEnd===field.value.length));
+  const epicChapterCopy=fresh.locator('#path-10').getByRole('link',{name:'Copy chapter link'});
+  for(const link of [epicChapterCopy,copyQuest]){
+   const decoration=await link.evaluate(el=>getComputedStyle(el).textDecorationLine);
+   assert.equal(decoration,'underline');
+  }
+  await fresh.emulateMedia({media:'print'});
+  assert.equal(await epicChapterCopy.isVisible(),false);
+  assert.equal(await copyQuest.isVisible(),false);
+  assert.equal(await questCopyField.isVisible(),false);
+  assert.equal(await epic.locator('.handbook-quest-panel h4').first().isVisible(),true);
   await fresh.close();
  }
 
