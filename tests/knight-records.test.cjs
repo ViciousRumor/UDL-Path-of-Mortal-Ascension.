@@ -168,3 +168,22 @@ test('Knighthood rejects incomplete requirements or undocumented ceremony',()=>{
  assert.throws(()=>finishKnight([sqRow],sqFinal,sqHistory,false,knightDecision,quests),/Reconcile/);
  assert.throws(()=>finishKnight([sqRow],{...sqFinal,ceremony:false},sqHistory,true,knightDecision,quests),/Outstanding/);
 });
+
+const mentorStart=source.indexOf('function validateMentorHistory('),mentorEnd=source.indexOf('function validateDirectory(',mentorStart);
+assert.ok(mentorStart>=0&&mentorEnd>mentorStart);
+vm.runInContext(source.slice(mentorStart,mentorEnd),context);
+const changeMentor=vm.runInContext('prepareMentorChange',context);
+const validateMentor=vm.runInContext('validateMentorHistory',context);
+test('Inner Council reassignment preserves original assignment and resets evaluation',()=>{
+ const rows=transition([prior],finalRecord,completedHistory,true,decision,quests);
+ const key=context.directoryKey(rows[1].record);
+ const d={confirmed:true,mentor:'NewMentor',officer:'CouncilMember',ref:'SIMULATED-REASSIGN',date:rows[1].record.entry};
+ const next=changeMentor(rows,key,d);
+ assert.equal(next[1].record.mentorName,d.mentor);
+ assert.equal(next[1].mentorHistory[0].previous,decision.mentor);
+ assert.equal(next[1].promotion.mentor,decision.mentor);
+ assert.equal(next[1].record.mentor,false);
+ assert.throws(()=>validateMentor({...next[1],record:{...next[1].record,mentorName:'Unauthorized'}}),/documented/);
+ for(const k of ['confirmed','mentor','officer','ref','date'])assert.throws(()=>changeMentor(rows,key,{...d,[k]:false}));
+ assert.throws(()=>changeMentor(rows,key,{...d,date:'1900-01-01'}));
+});
