@@ -583,12 +583,30 @@ async function verifyImportedInitiatePromotion(context) {
   const grid=page.locator('#'+id+' .sacred-grid');
   assert.equal(await grid.locator('summary').count(),7);
   await verifyUniformQuestCards(grid);
+  const layout=await grid.evaluate(el=>{
+   const bounds=el.getBoundingClientRect();
+   const rows=new Map();
+   for(const card of el.children){
+    const rect=card.getBoundingClientRect();
+    const row=rows.get(rect.top);
+    if(row){row.right=rect.right;row.count++;}
+    else rows.set(rect.top,{left:rect.left,right:rect.right,count:1});
+   }
+   return {width:bounds.width,rows:[...rows.values()].map(row=>({
+    count:row.count,
+    centerGap:Math.abs((row.left+row.right-bounds.left-bounds.right)/2)
+   }))};
+  });
+  const expectedRows=layout.width>=946?[7]:layout.width>=538?[4,3]:layout.width>=266?[2,2,2,1]:[1,1,1,1,1,1,1];
+  assert.deepEqual(layout.rows.map(row=>row.count),expectedRows);
+  assert.ok(layout.rows.every(row=>row.centerGap<1),'Each Sacred grid row is centered');
   const card=grid.locator('details').filter({has:page.getByText(title,{exact:true})});
   const text=card.locator('.sacred-card-description');
   assert.equal(await text.isVisible(),false);
   await card.locator('summary').press('Enter');
   assert.equal(await text.innerText(),description);
   assert.equal(await text.isVisible(),true);
+  assert.ok(await card.evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.parentElement.getBoundingClientRect().width)<1));
   await card.locator('summary').press('Enter');
   assert.equal(await text.isVisible(),false);
  }
