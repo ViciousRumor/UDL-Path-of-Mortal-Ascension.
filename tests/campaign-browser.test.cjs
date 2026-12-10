@@ -74,6 +74,40 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  assert.equal(await copyPath.isDisabled(),true);
  assert.deepEqual((await output('council-path-output')).records,[path]);
 
+ await open('/', 'council-path-review');
+ const council = page.locator('#council-path-review');
+ await council.getByText('Ready for review.',{exact:true}).waitFor();
+ const unsavedDraft={...draft,draftId:'archive-unsaved-draft'};
+ await fill('council-path-input',unsavedDraft);
+ await council.getByRole('button',{name:'History',exact:true}).click();
+ const choice=council.getByLabel('Saved Council decision',{exact:true});
+ const copySaved=council.getByRole('button',{name:'Copy selected Council decision'});
+ assert.equal(await copySaved.isDisabled(),true);
+ await choice.selectOption(path.draft.draftId);
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async text=>{window.savedCouncilCopy=text;}
+  }});
+ });
+ await click('council-path-history-copy');
+ await council.getByText('Copied. Return the decision privately to the member.',{exact:true}).waitFor();
+ assert.deepEqual(JSON.parse(await page.evaluate(()=>window.savedCouncilCopy)),path);
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async()=>{throw Error('Clipboard blocked');}
+  }});
+ });
+ await click('council-path-history-copy');
+ await council.getByText('Copy the selected decision manually', {exact:false}).waitFor();
+ const historyOutput=council.getByRole('textbox',{name:'Saved Council decision text'});
+ const copiedHistory=await historyOutput.evaluate(field=>field.value.slice(field.selectionStart,field.selectionEnd));
+ assert.deepEqual(JSON.parse(copiedHistory),path);
+ assert.deepEqual(await output('council-path-input'),unsavedDraft);
+ assert.equal(await page.locator('#council-path-output').inputValue(),'');
+ await choice.selectOption('');
+ assert.equal(await copySaved.isDisabled(),true);
+ assert.equal(await historyOutput.count(),0);
+
  await open('/', 'deed-chamber');
  await page.waitForFunction(() => document.querySelector('#deed-status').textContent === 'Ready for manual review');
  await fill('deed-path',path);
