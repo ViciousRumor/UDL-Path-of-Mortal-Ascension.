@@ -106,5 +106,28 @@ const UDLQuestCards = (() => {
     return grid;
   }
 
-  return Object.freeze({trigger, textParts, handbookGroup});
+  function sacredSection(source, markdown) {
+    const list = /^(?:- [^\r\n]+ \| [^\r\n]+(?:\r?\n|$))+/m.exec(source);
+    if (!list) return markdown(source);
+    const grid = element('div');
+    grid.className = 'ascension-nodes sacred-grid';
+    for (const row of list[0].trimEnd().split(/\r?\n/)) {
+      const delimiter = row.indexOf(' | ');
+      const title = row.slice(2, delimiter);
+      const description = row.slice(delimiter + 3);
+      const card = element('details');
+      card.className = 'sacred-card';
+      const summary = element('summary');
+      summary.className = 'ascension-node';
+      summary.append(element('strong', title));
+      const panel = element('div', description);
+      panel.className = 'sacred-card-description';
+      card.append(summary, panel);
+      grid.append(card);
+    }
+    return markdown(source.slice(0, list.index)) + grid.outerHTML +
+      markdown(source.slice(list.index + list[0].length));
+  }
+
+  return Object.freeze({trigger, textParts, handbookGroup, sacredSection});
 })();
