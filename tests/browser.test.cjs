@@ -74,6 +74,16 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  await page.locator('.udl-editions a').nth(1).click();
  await page.locator('#assign').waitFor();
  await inspect();
+ const adminNav=await page.locator('.admin-jump').evaluate(nav=>[...nav.querySelectorAll('a')].map(a=>({target:!!document.getElementById(a.hash.slice(1)),height:a.getBoundingClientRect().height})));
+ assert.equal(adminNav.length,5);
+ assert.ok(adminNav.every(a=>a.target&&a.height>=44),'Administrative navigation must have valid targets and accessible touch sizes');
+ await page.locator('.admin-jump a').first().focus();
+ assert.ok(await page.locator('.admin-jump a').first().evaluate(a=>getComputedStyle(a).outlineStyle!=='none'),'Administrative keyboard focus must be visible');
+ await page.evaluate(()=>{const out=document.createElement('div');out.id='test-admin-record';document.querySelector('.admin-module').append(out);renderAdminRecords(out,[{name:'<Simulated Knight>',fields:[['Reference','X'.repeat(250)],['Status','Confirmed current']]}],'Empty');});
+ assert.equal(await page.locator('#test-admin-record strong').textContent(),'<Simulated Knight>');
+ assert.equal(await page.locator('#test-admin-record dl dt').count(),2);
+ assert.ok(await page.locator('#test-admin-record').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Long references must wrap inside administrative records');
+ await page.locator('#test-admin-record').evaluate(el=>el.remove());
  if(viewport.width===1280){
  await page.waitForFunction(()=>qs.length>0);
  const backup=await page.evaluate(()=>{
