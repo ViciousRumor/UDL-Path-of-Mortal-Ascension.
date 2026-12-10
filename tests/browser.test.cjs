@@ -567,6 +567,14 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(await page.locator('#path-06').evaluate(el => el === document.activeElement), true);
  await page.keyboard.press('Tab');
  assert.equal(await page.evaluate(() => document.activeElement.closest('#path-06')?.id), 'path-06');
+ assert.equal(await page.getByRole('link', {name:'Back to contents'}).count(), 22);
+ await page.locator('#path-06').getByRole('link', {name:'Back to contents'}).press('Enter');
+ assert.equal(new URL(page.url()).hash, '#path-contents');
+ assert.equal(await page.locator('#path-contents').evaluate(el => el === document.activeElement), true);
+ await page.keyboard.press('Tab');
+ assert.equal(await chapterLinks.first().evaluate(el => el === document.activeElement), true);
+ await page.goBack();
+ await page.waitForFunction(() => location.hash === '#path-06' && document.activeElement.id === 'path-06');
  await page.goBack();
  await page.waitForFunction(() => location.hash === '#path');
  const covenant=page.locator('[data-quest-id="UDL-I-0001"]');
