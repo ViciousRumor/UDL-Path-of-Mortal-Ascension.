@@ -1,0 +1,46 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Crimson+Pro:wght@400;600;700&display=swap");
+:root{--udl-bg:#0D0C0B;--udl-panel:#1C1916;--udl-banner:#521216;--udl-border:#82603C;--udl-text:#E8D9C1;--udl-gold:#D8C5A7;--udl-muted:#C4B398;--udl-link:#B89A6B;--udl-control:#25211C;--udl-hover:#413326;--udl-title:"Cinzel Decorative",Georgia,serif;--udl-heading:"Cinzel",Georgia,serif;--udl-body:"Crimson Pro",Georgia,serif}
+body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);font-size:20px;line-height:1.55}
+.udl-masthead{max-width:none;margin:0 auto;padding:22px 14px;text-align:center;background:var(--udl-bg);border-bottom:1px solid var(--udl-border)}
+.udl-masthead h1{font-family:var(--udl-title);font-size:clamp(1.5rem,4vw,2.5rem);color:var(--udl-gold);line-height:1.3;margin:10px 0}
+.udl-masthead small,.udl-masthead p{color:var(--udl-muted);margin:6px 0}
+.udl-editions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:900px;margin:16px auto 0}
+.udl-editions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px solid var(--udl-border);border-radius:8px;background:var(--udl-control);color:var(--udl-text);font:600 14px/1.35 system-ui,sans-serif;text-decoration:none;overflow-wrap:anywhere}
+.udl-editions a[aria-current=page]{background:var(--udl-banner);border-color:var(--udl-gold)}
+.udl-editions a:hover{background:var(--udl-hover)}
+.udl-editions a:focus-visible{outline:2px solid var(--udl-gold);outline-offset:3px}
+.udl-masthead #menu{margin:12px auto 0;min-height:44px}
+.udl-archive .masthead{position:relative;display:block;backdrop-filter:none}
+.udl-archive .document h1,.udl-archive .hero h2{font-family:var(--udl-title);color:var(--udl-gold)}
+.udl-archive .document h2,.udl-archive .document h3,.udl-archive .hero h3,.udl-archive .campaign-panel h3{font-family:var(--udl-heading);color:var(--udl-gold)}
+.udl-archive .metric,.udl-archive .tile,.udl-archive .campaign-panel{background:var(--udl-panel);border-color:var(--udl-border)}
+.udl-archive .sidebar{background:var(--udl-panel)}
+.udl-archive .navitem,.udl-archive button,.udl-archive input{font-family:system-ui,sans-serif}
+.udl-archive a{color:var(--udl-link)}
+.udl-archive .sidebar{top:0;height:100vh}
+@media(max-width:850px){.udl-archive .sidebar{top:0;height:100dvh}.udl-archive .section{scroll-margin-top:16px}}
+@media(max-width:420px){.udl-editions{grid-template-columns:1fr}.udl-masthead{padding:14px}}
+@media print{.udl-masthead,.udl-editions{display:none!important}.udl-archive{background:#fff;color:#000}.udl-archive .document h1,.udl-archive .document h2,.udl-archive .document h3{color:#7e2424}}
+
+/* Accessible secondary text on the shared dark surfaces. */
+body footer,.udl-archive .navtitle{color:var(--udl-muted)}
+
+/* Approved Myrkul's Blood footer branding; stroke painted behind the fill. */
+:root{--udl-footer-blood:#A82C35;--udl-footer-outline:#fff}
+body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-footer-blood);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0;text-shadow:none}
+@media print{body:not(.udl-archive) footer,.udl-archive footer strong{color:#000;-webkit-text-stroke:0}}
+
+/* Shared emblem: transparent asset, consistent sizing across editions. */
+.udl-masthead .udl-emblem{display:block;width:clamp(100px,16vw,156px);height:auto;aspect-ratio:640/632;object-fit:contain;margin:10px auto 4px}
+
+body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
+.codex button.udl-action-primary:not(:disabled):hover{background:#702126}
+
+.udl-footer-rendered{position:relative}.udl-footer-art{display:block;margin:auto}.udl-footer-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media print{.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal}}
+@media(forced-colors:active){.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal;color:CanvasText}}
+
+/* Keep the shared emblem independent of intrinsic image sizing. */
+.udl-masthead .udl-emblem{min-width:100px;max-width:156px;flex:none}
+/* Readable text if the decorative renderer cannot load. */
+body:not(.udl-archive) footer:not(.udl-footer-rendered),.udl-archive footer strong:not(.udl-footer-rendered){color:var(--udl-gold)}

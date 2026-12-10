@@ -1,0 +1,16 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const root=path.join(__dirname,'..','editions');
+const context=vm.createContext({});
+for(const file of ['exchange.js','assignment.js','rank-rules.js','form-utils.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+const api=vm.runInContext('UDLAssignment',context);
+const a={v:1,rank:'Initiate',character:'TestInitiate',knight:'TestKnight',assignment:'TEST-001',quest:'UDL-I-0001 The Covenant of Bones',objectives:'Test & verify',proof:'Witness',deadline:'2026-12-31',favor:10};
+test('assignment round trip preserves every field',()=>assert.deepEqual(JSON.parse(JSON.stringify(api.decode(api.encode(a)))),a));
+test('assignment embedded in Discord text',()=>assert.equal(api.decode('Assignment below\n'+api.encode(a)+'\nEnd').assignment,a.assignment));
+test('reject malformed, negative, fractional and Recruit Favor',()=>{for(const v of [{...a,favor:-1},{...a,favor:1.5},{...a,rank:'Recruit'},{...a,character:''},{...a,v:2}])assert.throws(()=>api.encode(v));assert.throws(()=>api.decode('UDL1:bad'));});
+test('codes are editable, never authentication',()=>{const changed={...a,favor:99};assert.equal(api.decode(api.encode(changed)).favor,99);});
+test('rank totals and frozen definitions',()=>{for(const rank of ['Recruit','Initiate','Squire'])assert.equal(vm.runInContext('(()=>{const r=UDLRankRules['+JSON.stringify(rank)+'];return Object.isFrozen(r)&&r.totalFavor===r.mandatoryFavor+r.electiveFavor+r.epicFavor})()',context),true);});
+test('escape HTML metacharacters',()=>assert.equal(vm.runInContext('esc("<script>&")',context),'&lt;script&gt;&amp;'));
