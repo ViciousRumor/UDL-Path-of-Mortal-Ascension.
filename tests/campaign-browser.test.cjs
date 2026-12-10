@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const assert=require('node:assert/strict');const C=require('../editions/campaign-command.js');const quests=require('../editions/data.json').quests;const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';const input={campaign:C.names[0],start:'2027-01-01',end:'2027-01-31',leader:'TestKnight',objectives:'Test operation',reviewer:'TestCouncil',reference:'TEST',role:'Inner Council',confirmed:true};async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
+const {chromium}=require('playwright');const {verifyTabletRecordRefresh}=require('./tablet-browser.test.cjs');const assert=require('node:assert/strict');const C=require('../editions/campaign-command.js');const quests=require('../editions/data.json').quests;const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';const input={campaign:C.names[0],start:'2027-01-01',end:'2027-01-31',leader:'TestKnight',objectives:'Test operation',reviewer:'TestCouncil',reference:'TEST',role:'Inner Council',confirmed:true};async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
  const rank = 'Initiate';
@@ -335,4 +335,6 @@ await favorRegister.getByRole('button',{name:'History',exact:true}).click();
 await favorRegister.getByLabel('Saved Path credit').selectOption({label:[epicCredit.character,epicCredit.rank,epicCredit.questId,epicCredit.authorization.reference].join(' · ')});
 await click('credit-recover');
 assert.deepEqual(await output('credit-packet'),{schema:'udl.path-credit-transfer',version:1,path,judgment:epic,credit:epicCredit});
-await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic);if(width===1280){await page.setViewportSize({width:800,height:1024});await verifySavedCouncilRecords(page,{open,fill,click,output});}assert.deepEqual(errors,[]);await page.close();console.log('Campaign browser exchange passed',width);}
+await verifyTabletRecordRefresh(browser,base);
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

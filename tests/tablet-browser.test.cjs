@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict');
+const {quests} = require('../editions/data.json');
+const PathReview = require('../editions/ascension-review.js');
+const Deeds = require('../editions/ascension-deeds.js');
+
+async function verifyTabletRecordRefresh(browser, base) {
+ const rank = 'Initiate';
+ const mandatory = quests.filter(quest => quest.rank === rank && quest.type === 'Mandatory');
+ const electives = quests.filter(quest => quest.rank === rank && quest.type === 'Elective').slice(0, 5);
+ const draft = {
+  schema: 'udl.ascension-plan',
+  version: 1,
+  draftId: 'tablet-touch-test',
+  createdAt: new Date().toISOString(),
+  character: 'TabletTest',
+  rank,
+  status: 'Draft',
+  mandatoryQuestIds: mandatory.map(quest => quest.id),
+  electiveQuestIds: electives.map(quest => quest.id),
+  plannedElectiveFavor: electives.reduce((sum, quest) => sum + quest.favor, 0),
+  requiredApprovals: ['Inner Council']
+ };
+ const approval = {
+  confirmed: true, role: 'Inner Council', reviewer: 'TestCouncil',
+  reference: 'TEST-PATH', notes: 'Tablet test', outcome: 'Approved'
+ };
+ const path = PathReview.councilReview(draft, quests, null, approval);
+ const petition = Deeds.petition(path, mandatory[0].id, 'Synthetic tablet evidence', quests);
+ const judgment = Deeds.reviewDeed(petition, path, quests, {...approval, outcome: 'Verified', reference: 'TEST-TABLET-DEED'});
+ const credit = Deeds.creditFavor(path, judgment, quests, {...approval, reference: 'TEST-TABLET-CREDIT'});
+
+ for (const viewport of [{width: 800, height: 1024}, {width: 1024, height: 800}]) {
+  const page = await browser.newPage({viewport, hasTouch: true, isMobile: true});
+  try {
+   await page.goto(base + '/mortals/#quest-planner');
+   await page.evaluate(({path, judgment, credit}) => {
+    const plan = Object.fromEntries(path.draft.electiveQuestIds.map(id => [id, true]));
+    localStorage.setItem('udl-ascension-plan-v1', JSON.stringify(plan));
+    localStorage.setItem('udl-deed-reviews-v1', JSON.stringify([judgment]));
+    localStorage.setItem('udl-favor-credits-v1', JSON.stringify([credit]));
+   }, {path, judgment, credit});
+   await page.reload();
+
+   const planner = page.locator('#ascension-path');
+   const refresh = planner.getByRole('button', {name: 'Load saved judgments and Favor', exact: true});
+   await planner.getByLabel('Character name', {exact: true}).fill(path.draft.character);
+   assert.equal(await refresh.count(), 0);
+   await planner.getByLabel('Council decision JSON', {exact: true}).fill(JSON.stringify(path));
+   await planner.getByRole('button', {name: 'Review decision', exact: true}).tap();
+   await refresh.tap();
+   await planner.getByText('Loaded judgments and Favor credits for this Path.', {exact: false}).waitFor();
+   await planner.getByText('1 matching manual credits reconciled.', {exact: false}).waitFor();
+   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true,
+    'The tablet planner must fit the viewport horizontally');
+   console.log('Tablet touch passed', viewport);
+  } finally {
+   await page.close();
+  }
+ }
+}
+
+module.exports = {verifyTabletRecordRefresh};
