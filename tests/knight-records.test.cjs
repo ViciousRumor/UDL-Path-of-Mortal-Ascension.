@@ -45,3 +45,39 @@ test('authorized review adds exactly one catalog completion',()=>{const h=comple
 test('every review confirmation is required',()=>{for(const key of ['original','objectives','duplicate','confirmed'])assert.throws(()=>complete(assignment,{...review,[key]:false},history([]),quests));assert.throws(()=>complete(assignment,{...review,ref:''},history([]),quests));});
 test('tampered Favor and wrong member rejected',()=>{assert.throws(()=>complete({...assignment,favor:999},review,history([]),quests),/manual ledger/);assert.throws(()=>complete({...assignment,character:'Other'},review,history([]),quests),/matching member/);});
 test('rejected recommendation cannot award Favor',()=>assert.throws(()=>complete(assignment,{...review,decision:'Rejected'},history([]),quests),/Approval recommendation required/));
+
+ 
+// Promotion reports must distinguish local reconciliation from official approval.
+for(const [start,end] of [['function favorReconciliation(','function dashboardData('],['function promotionReport(','\nfunction renderReadiness(']]){
+ const a=source.indexOf(start),b=source.indexOf(end,a);
+ assert.ok(a>=0&&b>a);
+ vm.runInContext(source.slice(a,b),context);
+}
+context.qs=quests;
+context.directory=[];
+context.history=null;
+context.directoryKey=b=>JSON.stringify([b.character,b.rank]);
+const report=vm.runInContext('promotionReport',context);
+const readiness=vm.runInContext('promotionReadiness',context);
+test('promotion report explicitly flags missing history',()=>{
+ context.directory=[];context.history=null;
+ assert.match(report(record),/history unavailable/i);
+ assert.match(report(record),/reconciliation required before authorized decision/);
+});
+test('promotion report flags mismatched totals',()=>{
+ context.directory=[];context.history=history([]);
+ assert.match(report(record),/Favor discrepancy/);
+ assert.match(report(record),/reconciliation required before authorized decision/);
+});
+test('unrelated member history cannot reconcile promotion',()=>{
+ context.directory=[];context.history={...history([]),character:'Other'};
+ assert.match(report(record),/history unavailable/i);
+});
+test('matching history still requires independent verification',()=>{
+ context.directory=[];context.history=history(mandatory.map(entry));
+ assert.match(report({...record,electiveFavor:0}),/independent ledger verification still required/);
+});
+test('readiness cannot substitute for Knight authorization',()=>{
+ assert.match(readiness(record).status,/authorized decision still required/);
+ assert.match(readiness({...record,approval:false}).status,/Outstanding/);
+});
