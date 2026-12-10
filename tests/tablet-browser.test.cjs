@@ -27,6 +27,9 @@ async function verifyTabletRecordRefresh(browser, base) {
   reference: 'TEST-PATH', notes: 'Tablet test', outcome: 'Approved'
  };
  const path = PathReview.councilReview(draft, quests, null, approval);
+ const revision = PathReview.councilReview({...draft,draftId:'tablet-council-revision'}, quests, null,
+  {...approval,outcome:'Revision required',notes:'Review the elective choices.'});
+ const extra = quests.find(quest=>quest.rank===rank&&quest.type==='Elective'&&!draft.electiveQuestIds.includes(quest.id));
  const petition = Deeds.petition(path, mandatory[0].id, 'Synthetic tablet evidence', quests);
  const judgment = Deeds.reviewDeed(petition, path, quests, {...approval, outcome: 'Verified', reference: 'TEST-TABLET-DEED'});
  const credit = Deeds.creditFavor(path, judgment, quests, {...approval, reference: 'TEST-TABLET-CREDIT'});
@@ -35,12 +38,12 @@ async function verifyTabletRecordRefresh(browser, base) {
   const page = await browser.newPage({viewport, hasTouch: true, isMobile: true});
   try {
    await page.goto(base + '/mortals/#quest-planner');
-   await page.evaluate(({path, judgment, credit}) => {
-    const plan = Object.fromEntries(path.draft.electiveQuestIds.map(id => [id, true]));
+   await page.evaluate(({path, judgment, credit, extraId}) => {
+    const plan = Object.fromEntries([...path.draft.electiveQuestIds,extraId].map(id => [id, true]));
     localStorage.setItem('udl-ascension-plan-v1', JSON.stringify(plan));
     localStorage.setItem('udl-deed-reviews-v1', JSON.stringify([judgment]));
     localStorage.setItem('udl-favor-credits-v1', JSON.stringify([credit]));
-   }, {path, judgment, credit});
+   }, {path, judgment, credit, extraId:extra.id});
    await page.reload();
 
    const planner = page.locator('#ascension-path');
@@ -52,8 +55,22 @@ async function verifyTabletRecordRefresh(browser, base) {
    await planner.getByRole('button', {name: 'Generate Path submission draft'}).tap();
    await planner.getByText('Draft ready. Share it privately with Inner Council for review.', {exact: true}).waitFor();
    assert.equal(await copyDraft.isEnabled(), true);
-   await planner.getByLabel('Path review JSON', {exact: true}).fill(JSON.stringify(path));
-   await planner.getByRole('button', {name: 'Review Path record', exact: true}).tap();
+   const reviewInput = planner.getByLabel('Path review JSON', {exact: true});
+   const review = planner.getByRole('button', {name: 'Review Path record', exact: true});
+   await reviewInput.fill(JSON.stringify(revision));
+   await review.tap();
+   await planner.getByRole('button',{name:'Restore reviewed draft choices',exact:true}).tap();
+   await planner.getByText('Reviewed choices restored.',{exact:false}).waitFor();
+   assert.equal(await copyDraft.isDisabled(),true);
+   assert.equal(await refresh.count(),0);
+   await planner.getByRole('button',{name:'Generate Path submission draft'}).tap();
+   await planner.getByText('Draft ready. Share it privately with Inner Council for review.',{exact:true}).waitFor();
+   const newDraft=JSON.parse(await planner.getByRole('textbox',{name:'Path submission draft'}).inputValue());
+   assert.deepEqual(newDraft.electiveQuestIds,draft.electiveQuestIds);
+   assert.equal(newDraft.previousDraftId,revision.draft.draftId);
+   assert.notEqual(newDraft.draftId,revision.draft.draftId);
+   await reviewInput.fill(JSON.stringify(path));
+   await review.tap();
    await refresh.tap();
    await planner.getByText('Loaded judgments and Favor credits for this Path.', {exact: false}).waitFor();
    await planner.getByText('1 matching manual credits reconciled.', {exact: false}).waitFor();

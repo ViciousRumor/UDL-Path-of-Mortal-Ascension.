@@ -232,6 +232,29 @@ function focusPathDraft() {
   draftHeading.focus();
 }
 
+function appendDraftRestore(draft, predecessorId) {
+  const restore = el('button', 'Restore reviewed draft choices');
+  restore.type = 'button';
+  restore.onclick = () => {
+    setElectiveChoices(draft.electiveQuestIds);
+    if (draft.rank === 'Squire') {
+      setOrderChoice(draft.proposedOrder ?? null);
+      setEpicChoice(draft.proposedEpicQuestId);
+      mentor.value = draft.mentor;
+    }
+    previousDraftId = predecessorId;
+    clearDraft();
+    notice.textContent = 'Reviewed choices restored. Make your changes before generating a new draft.';
+    refresh();
+    saveElectivePlan();
+    focusPathDraft();
+  };
+  const fields = draft.rank === 'Squire'
+    ? 'Squire electives, Mentor name, Sacred Order preference, and Epic Quest framework'
+    : 'Initiate electives';
+  result.append(el('p', 'Restoring replaces this browser’s ' + fields + ' with the choices in the reviewed draft.'), restore);
+}
+
 function showMentorReview(record) {
   resetReviewedRecords();
   const expected = UDLPathReview.mentorReview(record.draft, data.quests, record.review);
@@ -255,22 +278,8 @@ function showMentorReview(record) {
     const editDraft = el('button', 'Return to your Path draft');
     editDraft.type = 'button';
     editDraft.onclick = focusPathDraft;
-    const restoreDraft = el('button', 'Restore reviewed draft choices');
-    restoreDraft.type = 'button';
-    restoreDraft.onclick = () => {
-      const draft = record.draft;
-      setElectiveChoices(draft.electiveQuestIds);
-      setOrderChoice(draft.proposedOrder ?? null);
-      setEpicChoice(draft.proposedEpicQuestId);
-      mentor.value = draft.mentor;
-      previousDraftId = draft.previousDraftId ?? null;
-      clearDraft();
-      notice.textContent = 'Reviewed choices restored. Make your changes before generating a new draft.';
-      refresh();
-      saveElectivePlan();
-      focusPathDraft();
-    };
-    result.append(editDraft, el('p', 'Restoring replaces this browser’s Squire electives, Mentor name, Sacred Order preference, and Epic Quest framework with the choices in the reviewed draft.'), restoreDraft);
+    result.append(editDraft);
+    appendDraftRestore(record.draft, record.draft.previousDraftId ?? null);
   }
 }
 
@@ -319,7 +328,17 @@ if (record.status === 'Approved' && !matches) {
   };
   result.append(originalPlan, el('p', 'Use the approved electives to replace this rank’s local selections, or keep your selections and request review of a revised draft.'), restore);
 }
-const revise=el('button','Prepare revised Path from this decision');revise.type='button';revise.onclick=()=>{previousDraftId=record.draft.draftId;clearDraft();notice.textContent='Revision linked to '+previousDraftId+'. Generate a new draft after making changes. Fresh approvals required.';};result.append(revise);}
+if (record.status === 'Revision required') appendDraftRestore(record.draft, record.draft.draftId);
+const revise = el('button','Prepare revised Path from this decision');
+revise.type = 'button';
+revise.onclick = () => {
+  previousDraftId = record.draft.draftId;
+  clearDraft();
+  notice.textContent = 'Revision linked to ' + previousDraftId + '. Generate a new draft after making changes. Fresh approvals required.';
+  focusPathDraft();
+};
+result.append(revise);
+}
 decisionInput.addEventListener('input', () => {
   clearReviewedPath();
   deedRecords = [];

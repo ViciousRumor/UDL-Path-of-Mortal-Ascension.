@@ -232,6 +232,23 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
   assert.deepEqual(regenerated[key],revision.draft[key]);
  }
 
+ const CouncilReview = require('../editions/ascension-review.js');
+ const councilRevision = CouncilReview.councilReview(path.draft,quests,path.mentorReview,
+  {...path.review,confirmed:true,outcome:'Revision required',notes:'Synthetic Council feedback'});
+ await mentorName.fill('AnotherMentor');
+ await reviewInput.fill(JSON.stringify(councilRevision));
+ await activate(reviewRecord);
+ await planner.getByRole('heading',{name:'Recorded decision: Revision required',exact:true}).waitFor();
+ await activate(planner.getByRole('button',{name:'Restore reviewed draft choices',exact:true}));
+ await planner.getByText('Reviewed choices restored.',{exact:false}).waitFor();
+ assert.equal(await mentorName.inputValue(),councilRevision.draft.mentor);
+ assert.equal(await loadRecords.count(),0);
+ await activate(planner.getByRole('button',{name:'Generate Path submission draft',exact:true}));
+ await planner.getByText('Draft ready. Share it privately with your assigned Knight Mentor for review.',{exact:true}).waitFor();
+ const councilRegenerated=JSON.parse(await planner.getByRole('textbox',{name:'Path submission draft'}).inputValue());
+ assert.equal(councilRegenerated.previousDraftId,councilRevision.draft.draftId);
+ assert.deepEqual(councilRegenerated.electiveQuestIds,councilRevision.draft.electiveQuestIds);
+
  await reviewInput.fill(JSON.stringify(path.mentorReview));
  await activate(reviewRecord);
  await planner.getByRole('heading',{name:'Mentor approved · Awaiting Inner Council',exact:true}).waitFor();
