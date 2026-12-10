@@ -672,6 +672,23 @@ async function verifyImportedInitiatePromotion(context) {
   await resume.click();
   assert.equal(new URL(fresh.url()).hash,'#path-12');
   assert.equal(await chapter.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await fresh.getByRole('button',{name:'Copy chapter link'}).count(),22);
+  await fresh.evaluate(()=>{
+   Object.defineProperty(navigator,'clipboard',{
+    configurable:true,value:{writeText:async value=>{window.copiedChapterLink=value;}}
+   });
+  });
+  const copyChapter=chapter.getByRole('button',{name:'Copy chapter link'});
+  await copyChapter.press('Enter');
+  await chapter.getByText('Chapter link copied.').waitFor();
+  assert.equal(await fresh.evaluate(()=>window.copiedChapterLink),base+'/#path-12');
+  await fresh.evaluate(()=>{
+   navigator.clipboard.writeText=async()=>{throw new Error('Clipboard unavailable');};
+  });
+  await copyChapter.click();
+  const copyField=chapter.getByRole('textbox',{name:'Chapter link'});
+  assert.equal(await copyField.inputValue(),base+'/#path-12');
+  assert.ok(await copyField.evaluate(field=>field===document.activeElement&&field.selectionEnd===field.value.length));
   await fresh.goto(base+'/#quest-UDL-E-0001');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
   await epic.locator('.handbook-quest-panel').waitFor();
