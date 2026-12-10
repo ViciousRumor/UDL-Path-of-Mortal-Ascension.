@@ -93,3 +93,32 @@ test('matching imported history remains unverified until session confirmation',(
  assert.match(report(b),/independent ledger verification still required/);
  context.historyVerified=false;
 });
+
+const transitionStart=source.indexOf('function prepareSquireTransition(');
+const transitionEnd=source.indexOf('function promotionReconciliation(',transitionStart);
+assert.ok(transitionStart>=0&&transitionEnd>transitionStart);
+vm.runInContext(source.slice(transitionStart,transitionEnd),context);
+const transition=vm.runInContext('prepareSquireTransition',context);
+const elective=quests.find(q=>q.rank==='Initiate'&&q.type==='Elective'&&q.favor>0);
+assert.ok(elective);
+const completedHistory=history([...mandatory.map(entry),...Array.from({length:Math.ceil(30/elective.favor)},(_,i)=>entry(elective,100+i))]);
+const finalRecord={...record,electiveFavor:totals(completedHistory,quests).e};
+const prior={record:{...record,mandatoryFavor:0},history:null,assignments:[]};
+const decision={confirmed:true,knight:'TestKnight',ref:'SIMULATED-PROMOTION',mentor:'TestMentor'};
+test('Squire transition preserves final Initiate snapshot and resets Favor',()=>{
+ const rows=transition([prior],finalRecord,completedHistory,true,decision,quests);
+ assert.equal(rows.length,2);assert.equal(rows[0].record.mandatoryFavor,150);
+ assert.equal(rows[0].history.entries.length,completedHistory.entries.length);
+ assert.equal(rows[1].record.rank,'Squire');assert.equal(rows[1].record.entry,finalRecord.asof);
+ assert.equal(rows[1].record.mentorName,decision.mentor);
+ for(const k of ['mandatoryFavor','electiveFavor'])assert.equal(rows[1].record[k],0);
+ for(const k of ['epic','approval','mandatory','legacy','mentor','order','conduct','ceremony'])assert.equal(rows[1].record[k],false);
+ assert.equal(prior.record.mandatoryFavor,0);
+ assert.throws(()=>transition(rows,finalRecord,completedHistory,true,decision,quests),/already exists/);
+});
+test('Squire transition rejects missing authorization or eligibility',()=>{
+ for(const k of ['confirmed','knight','ref','mentor'])assert.throws(()=>transition([prior],finalRecord,completedHistory,true,{...decision,[k]:false},quests));
+ assert.throws(()=>transition([prior],{...finalRecord,approval:false},completedHistory,true,decision,quests),/Outstanding/);
+ assert.throws(()=>transition([prior],finalRecord,completedHistory,false,decision,quests),/Reconcile/);
+ assert.throws(()=>transition([],finalRecord,completedHistory,true,decision,quests),/Save Initiate/);
+});
