@@ -44,9 +44,9 @@ if(!Array.isArray(history)||history.length>=2000)throw Error('Invalid or full de
 if(!record||record.schema!=='udl.ascension-council-review'||record.version!==1||record.authority!=='Unverified manual record')throw Error('Invalid manual Council record');
 const checked=councilReview(record.draft,quests,record.mentorReview,{...record.review,confirmed:true});
 if(checked.status!==record.status||!Number.isFinite(Date.parse(record.review.recordedAt)))throw Error('Invalid decision metadata');
-if(history.some(x=>x.draft.draftId===record.draft.draftId))throw Error('A decision for this draft already exists; preserve it and prepare a new draft for revision');
+if(history.some(x=>x.draft.draftId===record.draft.draftId))throw Error('A decision for this draft already exists. Preserve it and prepare a new draft for revision');
 const previous=record.draft.previousDraftId;
-if(previous){const parent=history.find(x=>x.draft.draftId===previous);if(!parent)throw Error('Predecessor decision not found; preserve prior record first');if(parent.draft.character.trim().toLowerCase()!==record.draft.character.trim().toLowerCase()||parent.draft.rank!==record.draft.rank)throw Error('Predecessor belongs to another character or rank');}
+if(previous){const parent=history.find(x=>x.draft.draftId===previous);if(!parent)throw Error('Predecessor decision not found. Preserve prior record first');if(parent.draft.character.trim().toLowerCase()!==record.draft.character.trim().toLowerCase()||parent.draft.rank!==record.draft.rank)throw Error('Predecessor belongs to another character or rank');}
 return [...history,JSON.parse(JSON.stringify(record))];
 }
 const api={validatePath,mentorReview,councilReview,appendPathDecision};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;

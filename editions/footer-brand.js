@@ -7,6 +7,8 @@
   await document.fonts.ready;
   if(!document.fonts.check('700 24px Cinzel'))return;
   const style=getComputedStyle(el), phrase=el.textContent.trim();
+  const crimson=style.getPropertyValue('--udl-crimson').trim();
+  if(!crimson)return;
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx)return;
   const font='700 24px Cinzel', scale=8;
@@ -14,7 +16,7 @@
   const width=Math.ceil(ctx.measureText(phrase).width)+8,height=40;
   canvas.width=width*scale;canvas.height=height*scale;
   ctx.scale(scale,scale);ctx.font=font;ctx.textBaseline='middle';ctx.textAlign='center';
-  ctx.fillStyle='#A82C35';ctx.fillText(phrase,width/2,height/2);
+  ctx.fillStyle=crimson;ctx.fillText(phrase,width/2,height/2);
   const w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h),p=im.data;
   const outside=new Uint8Array(w*h),queue=new Int32Array(w*h);let head=0,tail=0;
   const visit=i=>{if(!outside[i]&&p[i*4+3]<16){outside[i]=1;queue[tail++]=i}};

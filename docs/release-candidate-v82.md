@@ -1,6 +1,6 @@
-# Unified foundation — v82 release candidate
+# Unified foundation: v82 release candidate
 
-Status: proposed release; not authorized for production. v82 identifies the Knight script cache revision.
+Status: proposed release. Not authorized for production. v82 identifies the Knight script cache revision.
 
 ## Scope
 - Shared emblem, palette, typography, navigation and exterior-only footer outline across Mortal’s Path, Knight’s Codex and Sovereign Archive.
@@ -18,10 +18,10 @@ Status: proposed release; not authorized for production. v82 identifies the Knig
 - [ ] Obtain explicit production authorization before merge or deployment.
 
 ## Operational precautions
-Records are local browser data, not authenticated guild records. Preserve human authorization and independent ledger verification. Never publish member backups in GitHub, Discord public channels or website assets. Export and securely retain existing local records before upgrading; verify restoration with synthetic data first. Permanent storage failures may prevent rollback.
+Records are local browser data, not authenticated guild records. Preserve human authorization and independent ledger verification. Never publish member backups in GitHub, Discord public channels or website assets. Export and securely retain existing local records before upgrading. Verify restoration with synthetic data first. Permanent storage failures may prevent rollback.
 
 ## Rollback
-Record the production commit before any authorized deployment. If a release fails, review and authorize a revert of the release changes rather than rewriting shared history. A code rollback does not restore browser storage; retain private backups separately. Verify all three editions after deployment or rollback.
+Record the production commit before any authorized deployment. If a release fails, review and authorize a revert of the release changes rather than rewriting shared history. A code rollback does not restore browser storage. Retain private backups separately. Verify all three editions after deployment or rollback.
 
 ## Evidence
 - Run 195: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/48452408051

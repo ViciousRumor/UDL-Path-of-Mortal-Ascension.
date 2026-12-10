@@ -5,7 +5,7 @@ fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable
 function history(){const a=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(a)||a.length>2000)throw Error('Invalid local deed history');return a}
 function read(){if(!quests)throw Error('Catalog unavailable');const p=JSON.parse($('petition').value),path=JSON.parse($('path').value);if(path.schema!=='udl.ascension-council-review'||path.status!=='Approved')throw Error('Approved Council Path required');UDLPathReview.councilReview(path.draft,quests,path.mentorReview,{...path.review,confirmed:true});const expected=UDLDeeds.petition(path,p.questId,p.evidence,quests);for(const k of Object.keys(expected))if(p[k]!==expected[k])throw Error('Petition mismatch: '+k);return {p,path,q:quests.find(q=>q.id===p.questId)}}
 function decision(){const {p,path}=read();return UDLDeeds.reviewDeed(p,path,quests,{confirmed:$('confirm').checked,role:'Inner Council',reviewer:$('reviewer').value,reference:$('reference').value,notes:$('notes').value,outcome:$('outcome').value},history())}
-$('inspect').onclick=()=>{try{const {p,q}=read();$('summary').textContent=[p.character+' — '+p.rank,q.name+' — '+q.favor+' Favor',q.body,q.verification,'Submitted evidence: '+p.evidence].join('\n\n');status('Structure validated. Independently verify evidence and authority.')}catch(e){$('summary').textContent='';status(e.message)}};
+$('inspect').onclick=()=>{try{const {p,q}=read();$('summary').textContent=[p.character+': '+p.rank,q.name+': '+q.favor+' Favor',q.body,q.verification,'Submitted evidence: '+p.evidence].join('\n\n');status('Petition ready for review. Check the evidence and confirm who is authorized to rule.')}catch(e){$('summary').textContent='';status(e.message)}};
 function invalidate(){
  prepared=null;
  $('output').value='';
@@ -15,7 +15,7 @@ $('prepare').onclick=()=>{
  try{
   prepared=decision();
   $('output').value=JSON.stringify(prepared,null,2);
-  status('Manual review prepared; no Favor awarded.');
+  status('Manual review prepared. No Favor awarded.');
  }catch(e){invalidate();status(e.message)}
 };
 function render(){try{$('history').textContent=history().map(r=>[r.petition.character,r.petition.questId,r.status,r.review.reference].join(' | ')).join('\n')||'No local deed reviews.'}catch(e){status(e.message)}}
@@ -26,7 +26,7 @@ $('save').onclick=()=>{
   fresh.review.recordedAt=prepared.review.recordedAt;
   const serialized=JSON.stringify(prepared);
   if(JSON.stringify(JSON.parse($('output').value))!==serialized ||
-     JSON.stringify(fresh)!==serialized)throw Error('Prepared judgment changed; prepare it again.');
+     JSON.stringify(fresh)!==serialized)throw Error('Prepared judgment changed. Prepare it again.');
   const rows=history();
   if(rows.length>=2000)throw Error('Local deed history capacity reached.');
   localStorage.setItem(key,JSON.stringify([...rows,prepared]));

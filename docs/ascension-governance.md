@@ -1,4 +1,4 @@
-# Ascension governance — authorized direction
+# Ascension governance: authorized direction
 
 ## Approved policy
 - Inner Council has final say over progression below Knight and final authorization for Knighthood.
@@ -13,6 +13,6 @@
 - Bind approvals to the exact plan revision and member identity. Material revisions require renewed applicable approval.
 - Record reviewer identity, role, decision, timestamp, reference and feedback in Black Ledger.
 - Show actionable blockers and distinguish personal completion from verified completion.
-- Existing records must not be silently rewritten; historical decisions retain their original provenance.
+- Existing records must not be silently rewritten. Historical decisions retain their original provenance.
 - Static GitHub Pages cannot enforce identity or authorization. Local previews and manual records must not be represented as authenticated approvals. Backend enforcement is required before official shared workflow activation.
 - Every official deed verification and quest completion decision requires Inner Council authority. Update all editions, catalog verification instructions, ledger workflows, addon and Discord specifications accordingly. Preserve historical provenance without treating prior Knight-only verification as a new Council decision.

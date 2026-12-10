@@ -29,7 +29,7 @@ test('excess mandatory Favor rejected',()=>assert.throws(()=>draft({...record,ma
 
 const squire={...record,rank:'Squire',entry:'2026-01-31',asof:'2026-04-30',mandatoryFavor:320,electiveFavor:80,epic:true,mentor:true,mentorName:'TestMentor',order:true,conduct:true,ceremony:true};
 test('Squire three calendar months clamp end of month',()=>{assert.match(draft(squire),/\[x\] Minimum duration/);assert.match(draft({...squire,asof:'2026-04-29'}),/\[ \] Minimum duration/);});
-test('Squire 500 Favor is not automatic Knighthood',()=>{assert.match(draft(squire),/Verified Favor: 500/);assert.match(draft(squire),/confirm official decision/);for(const flag of ['approval','mentor','epic','order','conduct','ceremony','legacy','mandatory'])assert.match(draft({...squire,[flag]:false}),/Outstanding requirements remain/);});
+test('Squire 500 Favor is not automatic Knighthood',()=>{assert.match(draft(squire),/Verified Favor: 500/);assert.match(draft(squire),/confirm official decision/i);for(const flag of ['approval','mentor','epic','order','conduct','ceremony','legacy','mandatory'])assert.match(draft({...squire,[flag]:false}),/Outstanding requirements remain/);});
 test('Squire mentor must be named',()=>assert.match(draft({...squire,mentorName:''}),/\[ \] Mentor/));
 test('duplicate Epic completion rejected',()=>{const q=quests.find(q=>q.rank==='Squire'&&q.type==='Epic');assert.ok(q);assert.throws(()=>totals({character:'TestSquire',rank:'Squire',entries:[entry(q,1),entry(q,2)]},quests),/Epic Quest already recorded/);});
 
@@ -76,10 +76,10 @@ test('unrelated member history cannot reconcile promotion',()=>{
 });
 test('matching history still requires independent verification',()=>{
  context.directory=[];context.history=history(mandatory.map(entry));
- assert.match(report({...record,electiveFavor:0}),/independent ledger verification still required/);
+ assert.match(report({...record,electiveFavor:0}),/independent ledger verification still required/i);
 });
 test('readiness cannot substitute for Knight authorization',()=>{
- assert.match(readiness(record).status,/authorized decision still required/);
+ assert.match(readiness(record).status,/authorized decision still required/i);
  assert.match(readiness({...record,approval:false}).status,/Outstanding/);
 });
 
@@ -90,7 +90,7 @@ test('matching imported history remains unverified until session confirmation',(
  assert.match(report(b),/reconciliation required before authorized decision/);
  context.historyVerified=true;
  assert.doesNotMatch(report(b),/reconciliation required before authorized decision/);
- assert.match(report(b),/independent ledger verification still required/);
+ assert.match(report(b),/independent ledger verification still required/i);
  context.historyVerified=false;
 });
 

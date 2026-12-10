@@ -61,7 +61,7 @@
     "sections": [
       {
         "id": "path-05",
-        "title": "V. Initiate Quests — The Trials of Devotion",
+        "title": "V. Initiate Quests: The Trials of Devotion",
         "path": "definitive/content/initiate-quests/path-05.md"
       },
       {
@@ -78,7 +78,7 @@
     "sections": [
       {
         "id": "path-07",
-        "title": "VII. Squire Quests — The Trials of Ascension",
+        "title": "VII. Squire Quests: The Trials of Ascension",
         "path": "definitive/content/squire-quests/path-07.md"
       },
       {
@@ -124,7 +124,7 @@
     "sections": [
       {
         "id": "path-10",
-        "title": "X. The Epic Quest — The Final Offering",
+        "title": "X. The Epic Quest: The Final Offering",
         "path": "definitive/content/epic-quests/path-10.md"
       }
     ],

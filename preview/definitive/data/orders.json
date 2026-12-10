@@ -25,7 +25,7 @@
       "UDL-E-0009"
     ],
     "evidence": "Warband briefing, roster, legitimate PvP evidence and after-action report.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   },
   {
     "id": "sentinels",
@@ -53,7 +53,7 @@
       "UDL-E-0009"
     ],
     "evidence": "Recipient testimony, response roster and defensive plan.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   },
   {
     "id": "cryptwalkers",
@@ -65,7 +65,7 @@
       "Identify member equipment or challenge needs."
     ],
     "duties": [
-      "Organize dungeons and raid readiness; coordinate approved PUGs where appropriate.",
+      "Organize dungeons and raid readiness. Coordinate approved PUGs where appropriate.",
       "Maintain encounter guides and help members prepare for available content."
     ],
     "decrees": [
@@ -82,7 +82,7 @@
       "UDL-E-0009"
     ],
     "evidence": "Group roster, encounter records, recipient confirmation and reusable guide.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   },
   {
     "id": "eyes",
@@ -95,7 +95,7 @@
     ],
     "duties": [
       "Maintain the Atlas of Dominion and coordinate reconnaissance.",
-      "Brief leaders and review intelligence accuracy; keep intelligence in-game."
+      "Brief leaders and review intelligence accuracy. Keep intelligence in-game."
     ],
     "decrees": [
       "Shadow",
@@ -110,7 +110,7 @@
       "UDL-E-0009"
     ],
     "evidence": "Dated in-game observations, route tests and operation reports.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   },
   {
     "id": "boneforged",
@@ -138,7 +138,7 @@
       "UDL-E-0009"
     ],
     "evidence": "Requisition receipts, quantities, recipient confirmation and inventory handoff.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   },
   {
     "id": "heralds",
@@ -167,7 +167,7 @@
       "UDL-E-0009"
     ],
     "evidence": "Event roster, participant confirmation and reviewed historical or orientation resource.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   },
   {
     "id": "reliquarians",
@@ -203,6 +203,6 @@
       "UDL-E-0009"
     ],
     "evidence": "Before-and-after challenge records, member testimony and account-wide point checks.",
-    "status": "Proposed operational expansion; existing specialization scope preserved"
+    "status": "Proposed operational expansion. Existing specialization scope preserved"
   }
 ]

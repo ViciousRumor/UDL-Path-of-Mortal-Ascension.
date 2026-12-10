@@ -37,7 +37,7 @@ for(const k of Object.keys(expected))if(JSON.stringify(expected[k])!==JSON.strin
 if(authorization?.confirmed!==true||authorization.role!=='Inner Council')throw Error('Independent Council credit authorization required');
 for(const k of ['reviewer','reference'])if(typeof authorization[k]!=='string'||!authorization[k].trim()||authorization[k].length>4000)throw Error('Required: '+k);
 if(!Array.isArray(history)||history.length>=2000)throw Error('Valid credit history required');
-const d=path.draft;if(history.some(c=>c.character?.trim().toLowerCase()===d.character.trim().toLowerCase()&&c.rank==='Squire'&&c.category==='Epic'))throw Error('Existing Epic Quest credit; reconcile official ledger before proceeding');
+const d=path.draft;if(history.some(c=>c.character?.trim().toLowerCase()===d.character.trim().toLowerCase()&&c.rank==='Squire'&&c.category==='Epic'))throw Error('Existing Epic Quest credit. Reconcile official ledger before proceeding');
 return {schema:'udl.favor-credit',version:1,character:d.character,rank:'Squire',draftId:d.draftId,questId:judgment.packet.review.customization.questId,category:'Epic',favor:100,deedReference:judgment.review.reference,authorization:{role:'Inner Council',reviewer:authorization.reviewer.trim(),reference:authorization.reference.trim(),recordedAt:new Date().toISOString()},authority:'Unverified manual record'};
 }
 const api={chapters,customize,review,judge,credit};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLEpic=api;

@@ -1,4 +1,4 @@
-# X. The Epic Quest — The Final Offering
+# X. The Epic Quest: The Final Offering
 
 The Mentor designs an individual quest reflecting the Squire's strengths, weaknesses, story and specialization. Each must produce a lasting guild benefit and awards 100 Favor. Six chapters: Revelation, Preparation, Ordeal, Offering, Judgment, Ascension.
 
