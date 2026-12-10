@@ -179,6 +179,20 @@ async function verifyMemberEpicProgress(page, path, judgment) {
  await loadJudgments.click();
  assert.equal(await planner.getByText('1 matching manual credits reconciled.',{exact:false}).count(),0);
  await planner.getByText('Verified Epic judgment loaded. Load the matching Favor credit for reconciliation.').waitFor();
+
+ const refreshSaved=planner.getByRole('button',{name:'Load saved judgments and Favor'});
+ const savedCredits=await page.evaluate(()=>localStorage.getItem('udl-favor-credits-v1'));
+ await refreshSaved.click();
+ await planner.getByText('Loaded judgments and Favor credits for this Path.',{exact:false}).waitFor();
+ await planner.getByText('100 / 100 Epic Favor from imported credits.',{exact:false}).waitFor();
+ await page.evaluate(()=>localStorage.setItem('udl-favor-credits-v1','invalid JSON'));
+ await refreshSaved.click();
+ await planner.getByText('Invalid local Favor credit history.',{exact:true}).waitFor();
+ assert.equal(await planner.getByText('100 / 100 Epic Favor from imported credits.',{exact:false}).count(),0);
+ await page.evaluate(saved=>localStorage.setItem('udl-favor-credits-v1',saved),savedCredits);
+ await refreshSaved.click();
+ await planner.getByText('100 / 100 Epic Favor from imported credits.',{exact:false}).waitFor();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('udl-favor-credits-v1')),savedCredits);
 }
 
 async function verifyApprovedElectiveRestore(page, path) {
