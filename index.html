@@ -108,8 +108,8 @@ function renderHandbookSection(section){
  if(headingEnd<0)return original;
  const bodyStart=headingEnd+'</h1>'.length;
  const share=`<div class="handbook-share handbook-chapter-share">
-  <a class="handbook-copy-link" href="#${section.id}">Copy chapter link</a>
   <span role="status"></span>
+  <a class="handbook-copy-link" href="#${section.id}">Copy chapter link</a>
   <input type="text" aria-label="Chapter link" readonly hidden>
  </div>`;
  const heading=original.slice(0,bodyStart)+share;
