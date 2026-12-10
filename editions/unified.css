@@ -1,4 +1,4 @@
-@import url("./palette.css?v=1");
+@import url("./palette.css?v=2");
 @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Crimson+Pro:wght@400;600;700&display=swap");
 :root{--udl-bg:#0D0C0B;--udl-panel:#1C1916;--udl-banner:var(--udl-crimson);--udl-border:#82603C;--udl-text:#E8D9C1;--udl-gold:#D8C5A7;--udl-muted:#C4B398;--udl-link:#B89A6B;--udl-control:#25211C;--udl-hover:#413326;--udl-title:"Cinzel Decorative",Georgia,serif;--udl-heading:"Cinzel",Georgia,serif;--udl-body:"Crimson Pro",Georgia,serif}
 body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);font-size:20px;line-height:1.55}
@@ -35,9 +35,10 @@ body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-crimson
 
 /* Shared emblem: transparent asset, consistent sizing across editions. */
 .udl-masthead .udl-emblem{display:block;width:clamp(100px,16vw,156px);height:auto;aspect-ratio:640/632;object-fit:contain;margin:10px auto 4px}
+.udl-masthead .udl-emblem{filter:url("./emblem-color.svg?v=1#guild-red")}
 
 body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
-.codex button.udl-action-primary:not(:disabled):hover{background:var(--udl-crimson-hover)}
+.codex button.udl-action-primary:not(:disabled):hover{background:var(--udl-crimson-hover);border-color:var(--udl-gold)}
 
 .udl-footer-rendered{position:relative}.udl-footer-art{display:block;margin:auto}.udl-footer-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media print{.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal}}

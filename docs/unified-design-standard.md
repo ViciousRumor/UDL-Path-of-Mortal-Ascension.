@@ -5,7 +5,7 @@ Baseline: main, Knight's Codex v63.
 Hosting: GitHub Pages for now.
 
 ## Shared visual identity
-Use existing editions/style.css as the starting point. Cinzel Decorative for edition titles, Cinzel for headings, Crimson Pro for prose, system UI for controls. Use emblem crimson (#8D0000) for section banners, active navigation and primary controls. The shared palette defines lighter crimson for text and focus indicators against dark surfaces. Verify WCAG AA contrast. Preserve official guild branding; do not invent a replacement emblem.
+Use existing editions/style.css as the starting point. Cinzel Decorative for edition titles, Cinzel for headings, Crimson Pro for prose, system UI for controls. Use emblem crimson (#6B0301) for section banners, active navigation and primary controls. The shared palette defines lighter crimson for text and focus indicators against dark surfaces. Verify WCAG AA contrast. Preserve official guild branding; do not invent a replacement emblem.
 
 ## Shared interface
 Common masthead, edition switcher, section banners, buttons, forms, status terminology, focus indicators, responsive layouts and footer. Preserve existing URLs, anchors, control IDs and functionality. Archive may retain reference-specific search and navigation. Test touch targets (44px), narrow screens, tablet portrait/landscape and desktop.

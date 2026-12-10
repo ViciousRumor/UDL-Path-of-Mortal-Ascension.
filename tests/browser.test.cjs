@@ -278,7 +278,7 @@ async function verifyImportedInitiatePromotion(context) {
  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}
  for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
  while(head<tail){const i=q[head++],x=i%w;if(x)visit(i-1);if(x<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<w*(h-1))visit(i+w)}
- for(let i=0;i<w*h;i++){const a=p[i*4+3];if(crimson(i)){red++;emblemCrimson ||= a===255&&p[i*4]===141&&p[i*4+1]===0&&p[i*4+2]===0;}else if(a>32&&p[i*4]>240&&p[i*4+1]>240&&p[i*4+2]>240){white++;if(!seen[i])innerWhite++}else if(!seen[i]&&a===0)holes++}
+ for(let i=0;i<w*h;i++){const a=p[i*4+3];if(crimson(i)){red++;emblemCrimson ||= a===255&&p[i*4]===107&&p[i*4+1]===3&&p[i*4+2]===1;}else if(a>32&&p[i*4]>240&&p[i*4+1]>240&&p[i*4+2]>240){white++;if(!seen[i])innerWhite++}else if(!seen[i]&&a===0)holes++}
  return {white,red,innerWhite,holes,emblemCrimson,hidden:c.getAttribute('aria-hidden'),label:c.previousElementSibling.textContent,loaded:document.fonts.check('700 24px Cinzel')};
  });
  assert.ok(footer.red>0&&footer.white>0&&footer.holes>0,'Footer must contain crimson, exterior white and enclosed counters');
@@ -292,6 +292,7 @@ async function verifyImportedInitiatePromotion(context) {
  assert.ok(emblem.width>=100&&emblem.width<=157,'Responsive emblem size');
  assert.equal(emblem.alt,'');
  assert.ok(emblem.src.endsWith('editions/udl-emblem(1).webp'));
+ assert.match(await page.locator('.udl-emblem').evaluate(i=>getComputedStyle(i).filter), /emblem-color\.svg\?v=1#guild-red/);
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
  const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
  console.log('Accessibility audit',page.url(),JSON.stringify(viewport),JSON.stringify(audit));
@@ -512,11 +513,11 @@ async function verifyImportedInitiatePromotion(context) {
  const archiveHeadings=await page.locator('.udl-archive :is(.section>.document,.document .section)>h2').evaluateAll(headings=>
   headings.map(heading=>getComputedStyle(heading).backgroundColor));
  assert.ok(archiveHeadings.length>0,'Archive chapter headings use section styling');
- assert.ok(archiveHeadings.every(fill=>fill==='rgb(141, 0, 0)'));
+ assert.ok(archiveHeadings.every(fill=>fill==='rgb(107, 3, 1)'));
  assert.ok(visual.slice(0,2).every(edition=>edition.bannerFills.length>0));
  for(const edition of visual){
-  assert.equal(edition.activeFill,'rgb(141, 0, 0)');
-  assert.ok(edition.bannerFills.every(fill=>fill==='rgb(141, 0, 0)'));
+  assert.equal(edition.activeFill,'rgb(107, 3, 1)');
+  assert.ok(edition.bannerFills.every(fill=>fill==='rgb(107, 3, 1)'));
   assert.equal(edition.bannerContrast,true);
  }
  assert.equal(visual.length,3);

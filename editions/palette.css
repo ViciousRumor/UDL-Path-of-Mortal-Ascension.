@@ -1,6 +1,6 @@
 :root {
-  --udl-crimson: #8D0000;
-  --udl-crimson-hover: color-mix(in srgb, var(--udl-crimson), white 12%);
-  --udl-crimson-muted: color-mix(in srgb, var(--udl-crimson) 30%, #1C1916);
-  --udl-crimson-text: color-mix(in srgb, var(--udl-crimson), white 54%);
+  --udl-crimson: #6B0301;
+  --udl-crimson-hover: #7A0A08;
+  --udl-crimson-muted: #341210;
+  --udl-crimson-text: #C97370;
 }
