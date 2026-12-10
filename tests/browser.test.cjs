@@ -1,11 +1,123 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
+async function verifyPromotionCreditImport(context) {
+ const R = require('../editions/ascension-review.js');
+ const D = require('../editions/ascension-deeds.js');
+ const E = require('../editions/ascension-epic.js');
+ const {quests} = require('../editions/data.json');
+ const character = 'PathCreditTest', rank = 'Squire';
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const electives = quests.filter(q => q.rank === rank && q.type === 'Elective');
+ const draft = {
+  schema: 'udl.ascension-plan', version: 1, draftId: 'browser-promotion-credit',
+  createdAt: new Date().toISOString(), character, rank, status: 'Draft', mentor: 'TestMentor',
+  mandatoryQuestIds: mandatory.map(q => q.id), electiveQuestIds: electives.map(q => q.id),
+  plannedElectiveFavor: electives.reduce((sum, q) => sum + q.favor, 0),
+  requiredApprovals: ['Assigned Knight Mentor', 'Inner Council'],
+  proposedEpicQuestId: quests.find(q => q.type === 'Epic').id
+ };
+ const decision = {role: 'Inner Council', confirmed: true, reviewer: 'TestCouncil',
+  reference: 'TEST-PATH', outcome: 'Approved', notes: 'Synthetic review'};
+ const path = R.councilReview(draft, quests, R.mentorReview(draft, quests, {...decision, reviewer: draft.mentor}), decision);
+ const quest = electives[0];
+ const deed = D.reviewDeed(D.petition(path, quest.id, 'Synthetic evidence', quests), path, quests,
+  {...decision, outcome: 'Verified', reference: 'TEST-DEED'});
+ const credit = D.creditFavor(path, deed, quests, {...decision, reference: 'TEST-CREDIT'});
+ const customization = E.customize(path, quests, {...decision, mentor: draft.mentor, benefit: 'Test benefit',
+  evidence: 'Test evidence', chapters: E.chapters.map(name => ({name, objective: 'Test objective'}))});
+ const packet = {schema: 'udl.epic-petition', version: 1, status: 'Prepared', authority: 'Unverified manual record',
+  createdAt: new Date().toISOString(), evidence: 'Test evidence', chapters: E.chapters,
+  review: E.review(path, customization, quests, decision)};
+ const epic = E.judge(path, packet, quests, {...decision, outcome: 'Verified', reference: 'TEST-EPIC'});
+ const epicCredit = E.credit(path, epic, quests, {...decision, reference: 'TEST-EPIC-CREDIT'});
+ const page = await context.newPage();
+ try {
+  await page.goto(base + '/knights/');
+  await page.waitForFunction(() => qs.length > 0);
+  const prior = {quest: mandatory[0].id, id: 'TEST-EXISTING', ref: 'TEST-HISTORICAL'};
+  const before = await page.evaluate(({character, rank, prior, favor}) => {
+   const record = {rank, character, knight: 'TestKnight', entry: '2025-01-01', asof: '2025-01-02',
+    mentorName: 'TestMentor', refs: 'TEST', next: '', mandatoryFavor: favor, electiveFavor: 0,
+    epic: false, mandatory: false, legacy: false, mentor: false, order: false, conduct: false,
+    approval: false, ceremony: false};
+   const item = {record, history: {character, rank, entries: [prior]}};
+   directoryCommit([item]);
+   de('select').value = '0';
+   loadDirectoryMember(directory[0]);
+   return localStorage.getItem(directoryStorage);
+  }, {character, rank, prior, favor: mandatory[0].favor});
+  const input = name => page.locator('#promotion-credit-' + name);
+  const status = () => input('status').textContent();
+  await page.locator('#promotion-credit > summary').click();
+  await input('path').fill(JSON.stringify(path));
+  await input('judgments').fill(JSON.stringify([deed, epic]));
+  await input('register').fill(JSON.stringify([credit]));
+  await input('preview').click();
+  assert.match(await input('summary').textContent(), /TEST-CREDIT/);
+  assert.equal(await input('save').isDisabled(), true);
+  await input('ledger').check();
+  const failed = await page.evaluate(() => {
+   const set = Storage.prototype.setItem;
+   try {
+    Storage.prototype.setItem = () => {throw Error('Simulated save failure');};
+    document.querySelector('#promotion-credit-save').click();
+    return localStorage.getItem(directoryStorage);
+   } finally { Storage.prototype.setItem = set; }
+  });
+  assert.equal(failed, before);
+  assert.match(await status(), /Simulated save failure/);
+
+  await input('preview').click();
+  await input('ledger').check();
+  await input('save').click();
+  assert.match(await status(), /Saved 1 reconciled credit/);
+  await input('preview').click();
+  assert.match(await status(), /already in the saved history/);
+  await input('register').fill(JSON.stringify([credit, epicCredit]));
+  await input('preview').click();
+  await input('ledger').check();
+  await input('save').click();
+  assert.match(await status(), /Saved 1 reconciled credit/);
+  const snapshot = await page.evaluate(() => {
+   const after = validateAdministrativeBackup(administrativeBackup(), qs).directory[0];
+   return {record: after.record, entries: after.history.entries, verified: historyVerified};
+  });
+  assert.deepEqual(snapshot.entries[0], prior);
+  assert.equal(snapshot.entries.length, 3);
+  assert.equal(snapshot.entries[2].pathCredit.deedReference, 'TEST-EPIC');
+  assert.equal(snapshot.record.mandatoryFavor, mandatory[0].favor);
+  assert.equal(snapshot.record.electiveFavor, quest.favor);
+  assert.equal(snapshot.record.epic, true);
+  assert.equal(snapshot.record.approval, false);
+  assert.equal(snapshot.verified, true);
+
+  await page.locator('#admin-backup-generate').evaluate(el => el.click());
+  await page.evaluate(() => {
+   const backup = document.querySelector('#admin-backup-data').value;
+   directoryCommit([]);
+   document.querySelector('#admin-backup-data').value = backup;
+   const confirm = window.confirm;
+   try {
+    window.confirm = () => true;
+    document.querySelector('#admin-backup-restore').click();
+   } finally { window.confirm = confirm; }
+  });
+  assert.match(await page.locator('#admin-backup-status').textContent(), /restored locally/);
+  assert.deepEqual(await page.evaluate(() => directory[0].history.entries), snapshot.entries);
+  assert.equal(await page.evaluate(() => historyVerified), false);
+ } finally {
+  await page.evaluate(() => localStorage.removeItem('udl-member-directory-v1'));
+  await page.close();
+ }
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
  for(const viewport of [{width:1280,height:900},{width:800,height:1280},{width:390,height:844}]){
  const context=await browser.newContext({viewport});
+ if(viewport.width!==800) await verifyPromotionCreditImport(context);
  const page=await context.newPage();
  const visual=[];
  const inspect=async()=>{

@@ -19,8 +19,45 @@ let lastRecommendation='';function recommendNext(force=false){if(!reviewAssignme
 function eligibleNext(a,b,quests){if(!a||b.decision!=='Recommend approval'||!b.original||!b.objectives||!b.duplicate||!b.reviewer||!b.report||!b.evidence||!b.reason)return null;return quests.find(q=>q.rank===a.rank&&(q.name===b.next||q.id===b.next||q.id+' '+q.name===b.next)&&!a.quest.startsWith(q.id+' '))||null}
 const nextButton=document.querySelector('#prepare-next'),nextStatus=document.querySelector('#next-status');function nextCandidate(){return eligibleNext(reviewAssignment,{...Object.fromEntries(['reviewer','report','evidence','reason','next','decision'].map(n=>[n,val(rf,n)])),...Object.fromEntries(['original','objectives','duplicate'].map(n=>[n,rf.elements[n].checked]))},qs)}function updateNextButton(){const q=nextCandidate();nextButton.disabled=!q||!rf.checkValidity();nextStatus.textContent=nextButton.disabled?'Complete a valid approval recommendation and select a matching next quest.':'Ready: '+q.name+'. Confirm the ledger before issuing.'}rf.addEventListener('input',updateNextButton);rf.addEventListener('change',updateNextButton);rc.addEventListener('input',updateNextButton);document.querySelector('#review-load').addEventListener('click',updateNextButton);nextButton.onclick=()=>{const q=nextCandidate();if(!q||!rf.checkValidity())return;f.elements.rank.value=reviewAssignment.rank;list();f.elements.quest.value=q.id;select();f.elements.character.value=reviewAssignment.character;refreshRecipients();f.elements.knight.value=val(rf,'reviewer');f.elements.title.value='';f.elements.deadline.value='';f.elements.assignment.value='';autoAssignment();f.scrollIntoView({block:'start'});nextStatus.textContent='Next assignment prepared. Review and copy it when authorized.'};updateNextButton();
 
-function historyTotals(history,quests){if(!history||!['Initiate','Squire'].includes(history.rank)||typeof history.character!=='string'||!history.character.trim()||!Array.isArray(history.entries)||history.entries.length>1000)throw Error('Invalid history.');const ids=new Set(),mandatory=new Set();let m=0,e=0,campaign=0,epic=false;for(const x of history.entries){if(!x||typeof x.id!=='string'||!x.id.trim()||typeof x.ref!=='string'||!x.ref.trim()||ids.has(x.id.trim().toLowerCase()))throw Error('Duplicate or invalid assignment.');ids.add(x.id.trim().toLowerCase());const q=quests.find(q=>q.id===x.quest&&q.rank===history.rank);if(!q)throw Error('Unknown quest or wrong rank.');if(q.type==='Mandatory'){if(mandatory.has(q.id))throw Error('Mandatory quest already recorded.');mandatory.add(q.id);m+=q.favor}else if(q.type==='Epic'){if(epic)throw Error('Epic Quest already recorded.');epic=true}else if(q.type==='Elective')e+=q.favor;else if(q.type==='Campaign')campaign+=q.favor;else throw Error('Unsupported quest category.')}return {m,e,epic,mandatory,campaign}}
-let history=null,historyVerified=false;const he=id=>document.querySelector('#history-'+id);function historyRender(){if(!history)return;const t=historyTotals(history,qs);he('quest').innerHTML=qs.filter(q=>q.rank===history.rank).map(q=>'<option value="'+esc(q.id)+'">'+esc(q.name)+'</option>').join('');he('summary').textContent=[history.character+' / '+history.rank,'Mandatory Favor: '+t.m,'Elective Favor: '+t.e,'Campaign Favor (separate): '+t.campaign,'Epic Favor: '+(t.epic?100:0),...history.entries.map(x=>x.quest+' | '+x.id+' | '+x.ref)].join('\n');he('confirm').checked=false;recordPreview();renderReadiness();if(reviewAssignment){recommendNext(true);updateNextButton()}}function historyAction(fn){try{fn()}catch(e){he('status').textContent=e.message}}he('start').onclick=()=>historyAction(()=>{if(history&&!confirm('Replace current history? Copy it first if needed.'))return;const candidate={character:he('character').value.trim(),rank:he('rank').value,entries:[]};historyTotals(candidate,qs);history=candidate;historyVerified=true;historyRender();he('status').textContent='New empty history.'});he('load').onclick=()=>historyAction(()=>{const code=he('code').value.trim();if(!code.startsWith('UDLH1:')||code.length>500000)throw Error('Invalid history code.');const candidate=UDLExchange.decode('UDLH1',code);historyTotals(candidate,qs);history=candidate;historyVerified=false;he('character').value=history.character;he('rank').value=history.rank;historyRender();he('status').textContent='Imported unverified history. Verify all entries against the ledger before transferring totals.'});he('copy').onclick=async()=>{try{historyTotals(history,qs);const code=UDLExchange.encode('UDLH1',history);if(code.length>500000)throw Error('History too long.');he('code').value=code;try{await navigator.clipboard.writeText(code);he('status').textContent='History copied.'}catch{he('code').select()}}catch(e){he('status').textContent=e.message}};he('add').onclick=()=>historyAction(()=>{if(!history||!he('confirm').checked)throw Error('Load history and confirm authorized award.');const candidate={...history,entries:[...history.entries,{quest:he('quest').value,id:he('id').value.trim(),ref:he('ref').value.trim()}]};historyTotals(candidate,qs);history=candidate;historyVerified=false;historyRender();he('id').value='';he('ref').value='';he('status').textContent='Completion recorded in draft history.';autosaveNow()});he('totals').onclick=()=>historyAction(()=>{if(!history||!confirm('Verify every entry against the ledger. Replace current member record totals with this history?'))return;const t=historyTotals(history,qs);if(val(rec,'character')!==history.character||val(rec,'rank')!==history.rank)throw Error('Set member record to matching character and rank first.');historyVerified=true;rec.elements.mandatoryFavor.value=t.m;rec.elements.electiveFavor.value=t.e;rec.elements.epic.checked=t.epic;for(const n of recordFlags.filter(n=>n!=='epic'))rec.elements[n].checked=false;recordPreview();renderReadiness();autosaveNow();he('status').textContent='Totals transferred; reconfirm promotion requirements.';if(reviewAssignment){recommendNext(true);updateNextButton()}});
+function historyTotals(history, quests) {
+  if (!history || !['Initiate', 'Squire'].includes(history.rank) ||
+      typeof history.character !== 'string' || !history.character.trim() ||
+      !Array.isArray(history.entries) || history.entries.length > 1000) throw Error('Invalid history.');
+  const ids = new Set(), mandatory = new Set(), pathQuests = new Set(), refs = new Map();
+  let m = 0, e = 0, campaign = 0, epic = false;
+  for (const entry of history.entries) {
+    if (!entry || typeof entry.id !== 'string' || !entry.id.trim() ||
+        typeof entry.ref !== 'string' || !entry.ref.trim() ||
+        ids.has(entry.id.trim().toLowerCase())) throw Error('Duplicate or invalid assignment.');
+    ids.add(entry.id.trim().toLowerCase());
+    const quest = quests.find(q => q.id === entry.quest && q.rank === history.rank);
+    if (!quest) throw Error('Unknown quest or wrong rank.');
+    const referenceKey = JSON.stringify([quest.id, entry.ref.trim().toLowerCase()]);
+    const previousPathCredit = refs.get(referenceKey);
+    if (entry.pathCredit !== undefined) {
+      UDLPromotionCredit.validateEntry(entry, quest);
+      if (pathQuests.has(quest.id) || previousPathCredit !== undefined) {
+        throw Error('Quest credit already recorded; reconcile duplicate Favor against the ledger.');
+      }
+      pathQuests.add(quest.id);
+    } else if (previousPathCredit) {
+      throw Error('Ledger reference already recorded through a Path credit.');
+    }
+    refs.set(referenceKey, entry.pathCredit !== undefined);
+    if (quest.type === 'Mandatory') {
+      if (mandatory.has(quest.id)) throw Error('Mandatory quest already recorded.');
+      mandatory.add(quest.id);
+      m += quest.favor;
+    } else if (quest.type === 'Epic') {
+      if (epic) throw Error('Epic Quest already recorded.');
+      epic = true;
+    } else if (quest.type === 'Elective') e += quest.favor;
+    else if (quest.type === 'Campaign') campaign += quest.favor;
+    else throw Error('Unsupported quest category.');
+  }
+  return {m, e, epic, mandatory, campaign};
+}
+let history=null,historyVerified=false;const he=id=>document.querySelector('#history-'+id);function historyRender(){if(!history)return;const t=historyTotals(history,qs);he('quest').innerHTML=qs.filter(q=>q.rank===history.rank).map(q=>'<option value="'+esc(q.id)+'">'+esc(q.name)+'</option>').join('');he('summary').textContent=[history.character+' / '+history.rank,'Mandatory Favor: '+t.m,'Elective Favor: '+t.e,'Campaign Favor (separate): '+t.campaign,'Epic Favor: '+(t.epic?100:0),...history.entries.map(x=>x.quest+' | '+x.id+' | '+x.ref+(x.pathCredit?' | Path: '+x.pathCredit.pathReference+' | Judgment: '+x.pathCredit.deedReference+' | '+x.pathCredit.reviewer+' | '+x.pathCredit.recordedAt:''))].join('\n');he('confirm').checked=false;recordPreview();renderReadiness();if(reviewAssignment){recommendNext(true);updateNextButton()}}function historyAction(fn){try{fn()}catch(e){he('status').textContent=e.message}}he('start').onclick=()=>historyAction(()=>{if(history&&!confirm('Replace current history? Copy it first if needed.'))return;const candidate={character:he('character').value.trim(),rank:he('rank').value,entries:[]};historyTotals(candidate,qs);history=candidate;historyVerified=true;historyRender();he('status').textContent='New empty history.'});he('load').onclick=()=>historyAction(()=>{const code=he('code').value.trim();if(!code.startsWith('UDLH1:')||code.length>500000)throw Error('Invalid history code.');const candidate=UDLExchange.decode('UDLH1',code);historyTotals(candidate,qs);history=candidate;historyVerified=false;he('character').value=history.character;he('rank').value=history.rank;historyRender();he('status').textContent='Imported unverified history. Verify all entries against the ledger before transferring totals.'});he('copy').onclick=async()=>{try{historyTotals(history,qs);const code=UDLExchange.encode('UDLH1',history);if(code.length>500000)throw Error('History too long.');he('code').value=code;try{await navigator.clipboard.writeText(code);he('status').textContent='History copied.'}catch{he('code').select()}}catch(e){he('status').textContent=e.message}};he('add').onclick=()=>historyAction(()=>{if(!history||!he('confirm').checked)throw Error('Load history and confirm authorized award.');const candidate={...history,entries:[...history.entries,{quest:he('quest').value,id:he('id').value.trim(),ref:he('ref').value.trim()}]};historyTotals(candidate,qs);history=candidate;historyVerified=false;historyRender();he('id').value='';he('ref').value='';he('status').textContent='Completion recorded in draft history.';autosaveNow()});he('totals').onclick=()=>historyAction(()=>{if(!history||!confirm('Verify every entry against the ledger. Replace current member record totals with this history?'))return;const t=historyTotals(history,qs);if(val(rec,'character')!==history.character||val(rec,'rank')!==history.rank)throw Error('Set member record to matching character and rank first.');historyVerified=true;rec.elements.mandatoryFavor.value=t.m;rec.elements.electiveFavor.value=t.e;rec.elements.epic.checked=t.epic;for(const n of recordFlags.filter(n=>n!=='epic'))rec.elements[n].checked=false;recordPreview();renderReadiness();autosaveNow();he('status').textContent='Totals transferred; reconfirm promotion requirements.';if(reviewAssignment){recommendNext(true);updateNextButton()}});
 
 function reviewedCompletion(a,b,history,quests){if(!a||!history||history.character!==a.character||history.rank!==a.rank)throw Error('Load matching member history.');if(!b.confirmed||!b.ref.trim())throw Error('Confirm final authorization and enter ledger reference.');judgmentReport(a,b);if(b.decision!=='Recommend approval')throw Error('Approval recommendation required.');const q=quests.find(q=>q.rank===a.rank&&a.quest===q.id+' '+q.name);if(!q||q.favor!==a.favor)throw Error('Custom or adjusted award requires manual ledger handling.');const candidate={...history,entries:[...history.entries,{quest:q.id,id:a.assignment,ref:b.ref.trim()}]};historyTotals(candidate,quests);return candidate}
 const awardRef=document.querySelector('#award-ref'),awardConfirm=document.querySelector('#award-confirm'),awardStatus=document.querySelector('#award-status'),reviewHistoryConfirm=document.querySelector('#review-history-confirm'),reviewHistorySummary=document.querySelector('#review-history-summary');let reviewHistorySnapshot=null;
@@ -110,3 +147,116 @@ const membershipForm=document.querySelector('#knight-membership-form');if(member
 function administrativeBackup(){return {version:1,directory,existingKnights:existingKnightRegistry(),membership:membershipReviews()};}
 function validateAdministrativeBackup(b,quests){if(!b||b.version!==1)throw Error('Unsupported administrative backup version.');validateDirectory(b.directory,quests);validateExistingKnights(b.existingKnights);validateMembershipReviews(b.membership);const names=new Set(knightDirectory(b.directory).map(x=>x.character.trim().toLowerCase()));for(const x of b.existingKnights){const k=x.character.trim().toLowerCase();if(names.has(k))throw Error('Overlapping Knight records.');names.add(k);}if(b.membership.some(x=>!names.has(x.character.trim().toLowerCase())))throw Error('Membership review lacks a recorded Knight.');return b;}
 const unifiedBackupButton=document.querySelector('#admin-backup-generate');if(unifiedBackupButton){const field=document.querySelector('#admin-backup-data'),status=document.querySelector('#admin-backup-status');unifiedBackupButton.addEventListener('click',()=>{try{autosaveNow();if(loadedKey&&document.querySelector('#autosave-status').textContent.startsWith('Not saved:'))throw Error('Resolve unsaved member edits before exporting.');field.value=JSON.stringify(validateAdministrativeBackup(administrativeBackup(),qs),null,2);field.focus();field.select();status.textContent='Backup ready to copy. Keep it private.'}catch(e){status.textContent=e.message}});document.querySelector('#admin-backup-restore').addEventListener('click',()=>{try{const b=validateAdministrativeBackup(JSON.parse(field.value),qs);if(!confirm('Replace all local member directory, Knight registry and membership records?'))return;const keys=[directoryStorage,'udl-existing-knights-v1','udl-knight-membership-v1'],old=keys.map(k=>localStorage.getItem(k));if(JSON.stringify(old[0]===null?[]:JSON.parse(old[0]))!==JSON.stringify(directory))throw Error('Directory changed elsewhere. Reload first.');try{[b.directory,b.existingKnights,b.membership].forEach((v,i)=>localStorage.setItem(keys[i],JSON.stringify(v)))}catch(e){keys.forEach((k,i)=>{if(old[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,old[i])});throw e;}clearTimeout(saveTimer);loadedKey=null;history=null;historyVerified=false;directory=b.directory;he('confirm').checked=false;he('summary').textContent='Load a restored member to review history.';directoryRender(null);dashboardRender();recordPreview();renderReadiness();status.textContent='Administrative backup restored locally. Reconfirm official records before decisions.'}catch(e){status.textContent=e.message}});}
+
+{
+  const panel = document.querySelector('#promotion-credit');
+  const field = name => panel.querySelector('#promotion-credit-' + name);
+  let preview = null;
+
+  function invalidate() {
+    preview = null;
+    field('ledger').checked = false;
+    field('save').disabled = true;
+    field('summary').textContent = '';
+    field('status').textContent = 'Review the credit records before saving.';
+  }
+
+  function prepareImport() {
+    const item = selectedMember();
+    const {record} = item;
+    if (loadedKey !== directoryKey(record) || recordValues().character !== record.character ||
+        recordValues().rank !== record.rank || saveTimer != null || (history && !item.history) ||
+        (history && JSON.stringify(history) !== JSON.stringify(item.history))) {
+      throw Error('Load the selected member and resolve unsaved record or history edits first.');
+    }
+    if (!['Initiate', 'Squire'].includes(record.rank) || item.knighthood ||
+        (record.rank === 'Initiate' && directory.some(x =>
+          x.record.rank === 'Squire' && directoryKey({...x.record, rank: 'Initiate'}) === loadedKey))) {
+      throw Error('Select a current Initiate or Squire record.');
+    }
+    if (item.history ? favorReconciliation(item, qs).state !== 'matched'
+                     : record.mandatoryFavor !== 0 || record.electiveFavor !== 0 || record.epic) {
+      throw Error('Reconcile the saved Favor totals and existing history before importing credits.');
+    }
+    const reconciled = UDLPromotionCredit.reconcile(
+      record, JSON.parse(field('path').value), JSON.parse(field('judgments').value),
+      JSON.parse(field('register').value), qs);
+    const previousEntries = item.history?.entries ?? [];
+    const previousById = new Map(previousEntries.map(entry => [entry.id, entry]));
+    const entries = reconciled.filter(entry => {
+      const saved = previousById.get(entry.id);
+      if (!saved) return true;
+      if (!saved.pathCredit || saved.quest !== entry.quest || saved.ref !== entry.ref ||
+          Object.keys(entry.pathCredit).some(key => entry.pathCredit[key] !== saved.pathCredit[key])) {
+        throw Error('Saved credit conflicts with the register. Reconcile against the official ledger.');
+      }
+      return false;
+    });
+    if (!entries.length) throw Error('All matching credits are already in the saved history.');
+    const active = new Set(validateAssignments(item).filter(isOpen).map(row => UDLAssignment.decode(row.code).quest));
+    const completed = new Set(previousEntries.map(entry => entry.quest));
+    for (const entry of entries) {
+      if (completed.has(entry.quest)) {
+        throw Error('Quest already appears in history. Reconcile it against the ledger before importing its credit.');
+      }
+      const quest = qs.find(q => q.id === entry.quest && q.rank === record.rank);
+      if (active.has(quest.id + ' ' + quest.name)) {
+        throw Error('Resolve the active Codex assignment for ' + quest.name + ' before importing its credit.');
+      }
+    }
+    const candidate = {
+      character: record.character,
+      rank: record.rank,
+      entries: [...previousEntries, ...entries]
+    };
+    const totals = historyTotals(candidate, qs);
+    const updatedRecord = {...record, mandatoryFavor: totals.m, electiveFavor: totals.e, epic: totals.epic};
+    for (const flag of recordFlags.filter(n => n !== 'epic')) updatedRecord[flag] = false;
+    recordDraft(updatedRecord);
+    return {item, next: {...item, record: updatedRecord, history: candidate}, entries, totals};
+  }
+
+  for (const name of ['path', 'judgments', 'register']) field(name).addEventListener('input', invalidate);
+  for (const target of [de('select'), da('member')]) target.addEventListener('change', invalidate);
+  de('load').addEventListener('click', invalidate);
+  field('preview').onclick = () => {
+    invalidate();
+    try {
+      const result = prepareImport();
+      preview = JSON.stringify(result);
+      const {record} = result.item;
+      const {m, e, epic} = result.totals;
+      field('summary').textContent = [
+        record.character + ' / ' + record.rank,
+        ...result.entries.map(entry => [entry.quest, entry.pathCredit.category, entry.pathCredit.favor + ' Favor',
+          'Judgment ' + entry.pathCredit.deedReference, 'Authorization ' + entry.ref].join(' · ')),
+        'Updated totals: ' + m + ' Mandatory / ' + e + ' Elective / ' + (epic ? 100 : 0) + ' Epic Favor'
+      ].join('\n');
+      field('status').textContent = 'Compare the existing history and each proposed credit with the official ledger.';
+    } catch (error) {
+      field('status').textContent = error.message;
+    }
+  };
+  field('ledger').onchange = () => {
+    field('save').disabled = !preview || !field('ledger').checked;
+  };
+  field('save').onclick = () => {
+    try {
+      if (!preview || !field('ledger').checked) throw Error('Review and confirm the ledger first.');
+      const result = prepareImport();
+      if (JSON.stringify(result) !== preview) throw Error('Member or credits changed. Preview and confirm again.');
+      replaceDirectoryItem(result.item, result.next);
+      history = result.next.history;
+      historyVerified = true;
+      for (const n of recordNumbers) rec.elements[n].value = result.next.record[n];
+      for (const n of recordFlags) rec.elements[n].checked = result.next.record[n];
+      historyRender();
+      showReviewHistory();
+      invalidate();
+      field('status').textContent = 'Saved ' + result.entries.length + ' reconciled credit(s) to local member history. Reconfirm the promotion checks.';
+    } catch (error) {
+      invalidate();
+      field('status').textContent = error.message;
+    }
+  };
+}
