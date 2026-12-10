@@ -24,5 +24,16 @@ if(!['Approved','Revision required'].includes(decision.outcome))throw Error('Inv
 for(const k of ['reference','notes'])if(typeof decision[k]!=='string'||!decision[k].trim()||decision[k].length>4000)throw Error('Review reference and notes required');
 return {schema:'udl.ascension-mentor-review',version:1,draft:d,review:{reviewer:decision.reviewer.trim(),outcome:decision.outcome,reference:decision.reference.trim(),notes:decision.notes.trim(),recordedAt:new Date().toISOString()},status:decision.outcome==='Approved'?'Awaiting Inner Council':'Revision required',authority:'Unverified manual record'};
 }
-const api={validatePath,mentorReview};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
+function councilReview(d,quests,mentor,decision){
+const p=validatePath(d,quests);
+if(!decision||decision.confirmed!==true)throw Error('Independent Council authorization confirmation required');
+if(!['Approved','Revision required','Rejected'].includes(decision.outcome))throw Error('Invalid Council decision');
+for(const k of ['reviewer','reference','notes'])if(typeof decision[k]!=='string'||!decision[k].trim()||decision[k].length>4000)throw Error('Council reviewer, reference and notes required');
+if(p.rank==='Squire'&&decision.outcome==='Approved'){
+if(!mentor||mentor.schema!=='udl.ascension-mentor-review'||mentor.version!==1||mentor.status!=='Awaiting Inner Council'||JSON.stringify(mentor.draft)!==JSON.stringify(d)||mentor.review?.outcome!=='Approved')throw Error('Matching Mentor approval required for this exact draft');
+mentorReview(d,quests,mentor.review);
+}
+return {schema:'udl.ascension-council-review',version:1,draft:d,mentorReview:mentor||null,review:{reviewer:decision.reviewer.trim(),reference:decision.reference.trim(),notes:decision.notes.trim(),outcome:decision.outcome,recordedAt:new Date().toISOString()},status:decision.outcome,authority:'Unverified manual record'};
+}
+const api={validatePath,mentorReview,councilReview};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
