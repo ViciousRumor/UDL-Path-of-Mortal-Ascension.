@@ -10,7 +10,7 @@ const input = {
  reviewer: 'TestCouncil', reference: 'TEST', role: 'Inner Council', confirmed: true
 };
 
-async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
+async function verifySavedCouncilRecords(page, {open, fill, click, output, activate}) {
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
  const rank = 'Initiate';
@@ -261,6 +261,48 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  await judgmentChoice.selectOption('');
  assert.equal(await copyJudgment.isDisabled(),true);
  assert.equal(await historyText.count(),0);
+
+ const plan = Object.fromEntries(path.draft.electiveQuestIds.map(id => [id,true]));
+ await page.evaluate(plan => localStorage.setItem('udl-ascension-plan-v1',JSON.stringify(plan)),plan);
+ await open('/mortals/#quest-planner','quest-planner');
+ const planner = page.locator('#ascension-path');
+ await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
+ await planner.getByLabel('Path review JSON',{exact:true}).fill(JSON.stringify(path));
+ await planner.getByRole('button',{name:'Review Path record',exact:true}).click();
+ await planner.getByRole('button',{name:'Load local deed judgments',exact:true}).click();
+ const updateEvidence = planner.getByRole('button',{name:'Update evidence for '+mandatory[1].name,exact:true});
+ await updateEvidence.waitFor();
+ assert.equal(await planner.getByRole('button',{name:'Update evidence for ',exact:false}).count(),1);
+
+ const judgmentInput = planner.getByLabel('Deed judgment JSON or array',{exact:true});
+ const inspectJudgments = planner.getByRole('button',{name:'Inspect exported judgments',exact:true});
+ const laterJudgment = D.reviewDeed(needsRevision.petition,path,quests,{
+  ...needsRevision.review,outcome:'Rejected',confirmed:true
+ });
+ await judgmentInput.fill(JSON.stringify([needsRevision,laterJudgment]));
+ await activate(inspectJudgments);
+ await planner.getByText(mandatory[1].name+': Rejected',{exact:false}).waitFor();
+ assert.equal(await updateEvidence.count(),0);
+
+ await judgmentInput.fill(selectedJudgment);
+ await activate(inspectJudgments);
+ const evidence = planner.getByLabel('Evidence for '+mandatory[1].name,{exact:true});
+ assert.equal(await evidence.isVisible(),false);
+ await activate(updateEvidence);
+ await evidence.waitFor();
+ assert.equal(await evidence.evaluate(field=>document.activeElement===field),true);
+ const questPanel = page.locator('#ascension-quest-'+mandatory[1].id);
+ for (const checkbox of await questPanel.locator('ul input[type=checkbox]').all()) await checkbox.check();
+ const revisedEvidence = 'Additional evidence addressing Inner Council feedback';
+ await evidence.fill(revisedEvidence);
+ await activate(updateEvidence);
+ await page.waitForFunction(label=>document.activeElement?.getAttribute('aria-label')===label,'Evidence for '+mandatory[1].name);
+ assert.equal(await evidence.inputValue(),revisedEvidence);
+ await questPanel.getByRole('button',{name:'Prepare deed evidence'}).click();
+ const revisedPetition = JSON.parse(await questPanel.getByLabel('Deed petition for '+mandatory[1].name).inputValue());
+ assert.deepEqual(revisedPetition,{...needsRevision.petition,evidence:revisedEvidence});
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('udl-ascension-plan-v1'))),plan);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('udl-deed-reviews-v1')),storedJudgments);
 }
 
 async function verifyMemberEpicProgress(page, path, judgment, revision, activate) {
@@ -629,7 +671,7 @@ assert.deepEqual(await output('credit-packet'),{schema:'udl.path-credit-transfer
 await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic,revision,activate);
 if (useWebKit || viewport.width === 1280) {
  if (!useWebKit) await page.setViewportSize(tabletViewports[0]);
- await verifySavedCouncilRecords(page,{open,fill,click,output});
+ await verifySavedCouncilRecords(page,{open,fill,click,output,activate});
 }
 assert.deepEqual(errors,[]);
 await page.close();
