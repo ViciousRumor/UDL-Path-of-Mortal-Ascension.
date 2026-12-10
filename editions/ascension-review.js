@@ -1,0 +1,20 @@
+'use strict';
+(function(root){
+function validatePath(d,quests){
+if(!d||d.schema!=='udl.ascension-plan'||d.version!==1||!['Initiate','Squire'].includes(d.rank)||d.status!=='Draft')throw Error('Invalid draft format');
+for(const k of ['draftId','character','createdAt'])if(typeof d[k]!=='string'||!d[k].trim()||d[k].length>200)throw Error('Invalid '+k);
+if(!Number.isFinite(Date.parse(d.createdAt)))throw Error('Invalid creation date');
+if(d.rank==='Squire'&&(typeof d.mentor!=='string'||!d.mentor.trim()||d.mentor.length>100))throw Error('Assigned Mentor required');
+const rows=quests.filter(q=>q.rank===d.rank), mandatory=rows.filter(q=>q.type==='Mandatory'), elective=rows.filter(q=>q.type==='Elective');
+function ids(v){if(!Array.isArray(v)||v.some(x=>typeof x!=='string')||new Set(v).size!==v.length)throw Error('Invalid or duplicate quest IDs');return v;}
+const m=ids(d.mandatoryQuestIds),e=ids(d.electiveQuestIds);
+if(m.length!==mandatory.length||mandatory.some(q=>!m.includes(q.id)))throw Error('Mandatory assignments cannot be omitted or substituted');
+if(e.some(id=>!elective.some(q=>q.id===id)))throw Error('Invalid elective assignment');
+const favor=elective.filter(q=>e.includes(q.id)).reduce((n,q)=>n+q.favor,0);
+if(favor!==d.plannedElectiveFavor||favor<(d.rank==='Initiate'?30:80))throw Error('Elective Favor mismatch or insufficient selection');
+const approvals=d.rank==='Squire'?['Assigned Knight Mentor','Inner Council']:['Inner Council'];
+if(JSON.stringify(d.requiredApprovals)!==JSON.stringify(approvals))throw Error('Incorrect approval sequence');
+return {character:d.character,rank:d.rank,mentor:d.rank==='Squire'?d.mentor:null,draftId:d.draftId,mandatoryQuestIds:[...m],electiveQuestIds:[...e],plannedElectiveFavor:favor,requiredApprovals:approvals,status:'Draft'};
+}
+const api={validatePath};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLPathReview=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
