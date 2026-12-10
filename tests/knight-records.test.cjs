@@ -187,3 +187,19 @@ test('Inner Council reassignment preserves original assignment and resets evalua
  for(const k of ['confirmed','mentor','officer','ref','date'])assert.throws(()=>changeMentor(rows,key,{...d,[k]:false}));
  assert.throws(()=>changeMentor(rows,key,{...d,date:'1900-01-01'}));
 });
+
+const dashStart=source.indexOf('function mentorshipDashboard('),dashEnd=source.indexOf('function renderMentorshipDashboard(',dashStart);
+assert.ok(dashStart>=0&&dashEnd>dashStart);
+vm.runInContext(source.slice(dashStart,dashEnd),context);
+const mentorDash=vm.runInContext('mentorshipDashboard',context);
+test('one Knight may mentor multiple Squires without an assignment limit',()=>{
+ const rows=transition([prior],finalRecord,completedHistory,true,decision,quests);
+ const a=rows[1],b={...a,record:{...a.record,character:'SecondSquire'}},c={...a,record:{...a.record,character:'ThirdSquire'}};
+ const groups=mentorDash([a,b,c]);
+ assert.equal(groups.length,1);assert.equal(groups[0].mentor,decision.mentor);assert.equal(groups[0].squires.length,3);
+ assert.equal(mentorDash([a,{...b,knighthood:{to:'Knight'}}])[0].squires.length,1);
+});
+test('mentorship dashboard distinguishes undocumented assignments',()=>{
+ const rows=transition([prior],finalRecord,completedHistory,true,decision,quests);
+ const a=rows[1];assert.equal(mentorDash([{...a,promotion:undefined}])[0].mentor,'Unverified assignment');
+});
