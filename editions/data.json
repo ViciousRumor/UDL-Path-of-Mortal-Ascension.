@@ -279,7 +279,7 @@
       "favor": 15,
       "activity": "Guild service",
       "body": "> “Thy deeds have been witnessed. Now they shall be weighed.”\n\nSacred objectives: All seven\n\nObjectives:\n\n- Complete all other mandatory Initiate quests.\n- Accumulate the required elective Favor.\n- Satisfy the minimum 30-day Initiate period.\n- Receive evaluations from Knights who have played alongside the Initiate.\n- Attend an in-character review of their service.\n- Demonstrate readiness to accept a Knight Mentor.\n- This quest is completed last, regardless of its numerical position.\nPurpose: Determine whether the Initiate is worthy of becoming a Squire.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Complete ledger audit, 30 days and final Knight judgment",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Complete ledger audit, 30 days and Knight recommendation for final Inner Council judgment",
       "status": "Existing Path baseline; verification proposed",
       "objectives": [
         "Complete all other mandatory Initiate quests.",
@@ -304,7 +304,7 @@
         "Await Inner Council judgment; address any requested corrections."
       ],
       "instructionStatus": "Structured from existing objectives; detailed guidance pending",
-      "evidenceGuidance": "Complete ledger audit, 30 days and final Knight judgment"
+      "evidenceGuidance": "Complete ledger audit, 30 days and Knight recommendation for final Inner Council judgment"
     },
     {
       "id": "UDL-I-0011",
