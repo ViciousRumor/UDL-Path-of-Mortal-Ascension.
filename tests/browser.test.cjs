@@ -560,6 +560,15 @@ async function verifyImportedInitiatePromotion(context) {
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }
  await verifyUniformQuestCards(page.locator('#path-06 .handbook-quests'));
+ const chapterLinks = page.getByRole('navigation', {name:'Handbook chapters'}).getByRole('link');
+ assert.equal(await chapterLinks.count(), 22);
+ await chapterLinks.filter({hasText:'Initiate Elective Quests'}).press('Enter');
+ assert.equal(new URL(page.url()).hash, '#path-06');
+ assert.equal(await page.locator('#path-06').evaluate(el => el === document.activeElement), true);
+ await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(() => document.activeElement.closest('#path-06')?.id), 'path-06');
+ await page.goBack();
+ await page.waitForFunction(() => location.hash === '#path');
  const covenant=page.locator('[data-quest-id="UDL-I-0001"]');
  const covenantButton=covenant.locator('summary');
  const covenantDetails=covenant.locator('.handbook-quest-panel');
@@ -615,6 +624,12 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('#handbook-link-status').getByText('Quest UDL-I-9999 was not found in the handbook.').waitFor();
  if(viewport.width===1280){
   const fresh=await context.newPage();
+  await fresh.goto(base+'/#path-12');
+  const chapter=fresh.locator('#path-12');
+  await chapter.locator('.handbook-campaign').first().waitFor();
+  assert.equal(await chapter.evaluate(el => el === document.activeElement), true);
+  const position=await chapter.evaluate(el => el.getBoundingClientRect().top);
+  assert.ok(position >= 0 && position < 150,'A direct chapter link opens with the chapter in view');
   await fresh.goto(base+'/#quest-UDL-E-0001');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
   await epic.locator('.handbook-quest-panel').waitFor();
