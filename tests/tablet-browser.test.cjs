@@ -60,3 +60,20 @@ async function verifyTabletRecordRefresh(browser, base) {
 }
 
 module.exports = {verifyTabletRecordRefresh};
+
+if (require.main === module) {
+ const {webkit} = require('playwright');
+ const base = process.env.UDL_BASE_URL || 'http://127.0.0.1:8765';
+
+ (async () => {
+  const browser = await webkit.launch();
+  try {
+   await verifyTabletRecordRefresh(browser, base);
+  } finally {
+   await browser.close();
+  }
+ })().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+ });
+}
