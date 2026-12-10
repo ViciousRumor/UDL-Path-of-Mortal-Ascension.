@@ -214,6 +214,8 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  assert.equal(await page.evaluate(()=>existingKnightRegistry()[0].character),'BackupVeteran');
  assert.equal(await page.evaluate(()=>membershipReviews()[0].status),'Confirmed current');
  assert.equal(await page.evaluate(()=>historyVerified),false);
+ const rollback=await page.evaluate(()=>{const keys=['udl-member-directory-v1','udl-existing-knights-v1','udl-knight-membership-v1'];const before=keys.map(k=>localStorage.getItem(k));const field=document.querySelector('#admin-backup-data');const b=JSON.parse(field.value);b.directory[0].record.next='Simulated interrupted restore';field.value=JSON.stringify(b);const set=Storage.prototype.setItem,confirm=window.confirm;let failed=false;try{window.confirm=()=>true;Storage.prototype.setItem=function(k,v){if(k===keys[1]&&!failed){failed=true;throw Error('Simulated storage failure')}return set.call(this,k,v)};document.querySelector('#admin-backup-restore').click();return {failed,unchanged:keys.every((k,i)=>localStorage.getItem(k)===before[i]),status:document.querySelector('#admin-backup-status').textContent};}finally{Storage.prototype.setItem=set;window.confirm=confirm;}});
+ assert.equal(rollback.failed,true);assert.equal(rollback.unchanged,true);assert.match(rollback.status,/Simulated storage failure/);
  await page.evaluate(()=>{localStorage.removeItem('udl-existing-knights-v1');localStorage.removeItem('udl-knight-membership-v1');});
  await page.evaluate(()=>{localStorage.removeItem('udl-member-directory-v1')});
  await page.reload();
