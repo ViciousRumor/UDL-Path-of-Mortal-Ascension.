@@ -1,0 +1,60 @@
+'use strict';
+(()=>{const $=id=>document.getElementById(id);if(!$('council-path-review'))return;let quests,prepared;
+fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;$('council-path-status').textContent='Ready for review.'}).catch(e=>$('council-path-status').textContent=e.message);
+function read(){if(!quests)throw Error('Catalog unavailable');const x=JSON.parse($('council-path-input').value),m=x.schema==='udl.ascension-mentor-review'?x:null,d=m?m.draft:x;return {d,m,p:UDLPathReview.validatePath(d,quests)}}
+$('council-path-validate').onclick=()=>{try{const {p,m}=read();$('council-path-summary').textContent=[p.character+' — '+p.rank,'Draft: '+p.draftId,'Planned elective Favor: '+p.plannedElectiveFavor,'Mentor record: '+(m?m.status:'None'),...p.electiveQuestIds.map(id=>quests.find(q=>q.id===id).name)].join('\n');$('council-path-status').textContent='Draft valid; independently confirm all official records.'}catch(e){$('council-path-summary').textContent='';$('council-path-status').textContent=e.message}};
+function decision(){
+ const {d,m}=read();
+ return UDLPathReview.councilReview(d,quests,m,{
+  confirmed:$('council-path-confirm').checked,
+  reviewer:$('council-path-name').value,
+  reference:$('council-path-ref').value,
+  notes:$('council-path-notes').value,
+  outcome:$('council-path-outcome').value
+ });
+}
+function invalidate(){
+ prepared=null;
+ $('council-path-output').value='';
+ $('council-path-confirm').checked=false;
+}
+$('council-path-generate').onclick=()=>{
+ try{
+  prepared=decision();
+  $('council-path-output').value=JSON.stringify(prepared,null,2);
+  $('council-path-status').textContent='Manual decision record prepared. Preserve in official ledger; no Favor awarded.';
+ }catch(e){
+  invalidate();
+  $('council-path-status').textContent=e.message;
+ }
+};
+$('council-path-input').oninput=()=>{invalidate();$('council-path-summary').textContent=''};
+const key='udl-path-decisions-v1';
+function history(){const rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))throw Error('Invalid stored history');return rows}
+function render(){try{$('council-path-history').textContent=history().map(x=>[x.draft.character,x.draft.rank,x.status,x.review.reference,x.review.recordedAt].join(' | ')).join('\n')||'No local decisions recorded.'}catch(e){$('council-path-history').textContent=e.message}}
+$('council-path-save').onclick=()=>{
+ try{
+  if(!prepared)throw Error('Prepare the current decision before saving.');
+  const fresh=decision();
+  fresh.review.recordedAt=prepared.review.recordedAt;
+  const serialized=JSON.stringify(prepared);
+  if(JSON.stringify(JSON.parse($('council-path-output').value))!==serialized ||
+     JSON.stringify(fresh)!==serialized)throw Error('Prepared decision changed; prepare it again.');
+  const rows=UDLPathReview.appendPathDecision(history(),prepared,quests);
+  localStorage.setItem(key,JSON.stringify(rows));
+  prepared=null;
+  $('council-path-confirm').checked=false;
+  render();
+  $('council-path-status').textContent='Manual decision saved locally. Official Black Ledger remains authoritative.';
+ }catch(e){$('council-path-status').textContent=e.message}
+};
+$('council-path-backup').onclick=()=>{
+ try{
+  invalidate();
+  $('council-path-output').value=JSON.stringify({schema:'udl.path-history',version:1,records:history()},null,2);
+  $('council-path-status').textContent='Local decision history ready to copy.';
+ }catch(e){$('council-path-status').textContent=e.message}
+};
+for(const id of ['council-path-name','council-path-ref','council-path-notes','council-path-outcome'])$(id).addEventListener('input',invalidate);
+render();
+})();

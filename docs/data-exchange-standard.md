@@ -17,7 +17,7 @@ Assignment fields: v, favor, rank, character, knight, assignment, quest, objecti
 
 Member record fields: rank, character, knight, entry, asof, mentorName, refs, next, mandatoryFavor, electiveFavor, epic, mandatory, legacy, mentor, order, conduct, approval, ceremony. Imported summary flags are not trusted approval.
 
-History: character, rank, entries; each entry has quest (catalog ID), id (assignment ID), ref (ledger reference). Totals are recalculated against the catalog; repeated assignment IDs and repeated mandatory quests are rejected within a history.
+History: character, rank, entries; each entry has quest (catalog ID), id (assignment ID), ref (ledger reference). Totals are recalculated against the catalog; repeated assignment IDs and repeated mandatory quests are rejected within a history. A newly recorded manual completion also includes `councilMember`. A reconciled Path credit instead carries a versioned `pathCredit` object with the draft ID, category, catalog Favor, Path and deed references, authorizing reviewer and recorded time. Older entries may lack these fields. Authorization references and reviewer names must be checked against the official ledger.
 
 Directory: array of items with record, history (or null), and optional assignments array. Assignment rows contain code and status. Directory backups require ledger verification after restoration.
 
