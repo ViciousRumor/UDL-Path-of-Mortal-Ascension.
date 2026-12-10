@@ -1,0 +1,14 @@
+'use strict';
+(()=>{const $=s=>document.getElementById('deed-'+s);if(!$('chamber'))return;let quests;const key='udl-deed-reviews-v1';
+const status=s=>$('status').textContent=s;
+fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;status('Ready for manual review')}).catch(e=>status(e.message));
+function history(){const a=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(a))throw Error('Invalid local history');return a}
+function read(){if(!quests)throw Error('Catalog unavailable');const p=JSON.parse($('petition').value),path=JSON.parse($('path').value);if(path.schema!=='udl.ascension-council-review'||path.status!=='Approved')throw Error('Approved Council Path required');UDLPathReview.councilReview(path.draft,quests,path.mentorReview,{...path.review,confirmed:true});const expected=UDLDeeds.petition(path,p.questId,p.evidence,quests);for(const k of Object.keys(expected))if(p[k]!==expected[k])throw Error('Petition mismatch: '+k);return {p,path,q:quests.find(q=>q.id===p.questId)}}
+function decision(){const {p,path}=read();return UDLDeeds.reviewDeed(p,path,quests,{confirmed:$('confirm').checked,role:'Inner Council',reviewer:$('reviewer').value,reference:$('reference').value,notes:$('notes').value,outcome:$('outcome').value},history())}
+$('inspect').onclick=()=>{try{const {p,q}=read();$('summary').textContent=[p.character+' — '+p.rank,q.name+' — '+q.favor+' Favor',q.body,q.verification,'Submitted evidence: '+p.evidence].join('\n\n');status('Structure validated. Independently verify evidence and authority.')}catch(e){$('summary').textContent='';status(e.message)}};
+$('prepare').onclick=()=>{try{$('output').value=JSON.stringify(decision(),null,2);status('Manual review prepared; no Favor awarded.')}catch(e){$('output').value='';status(e.message)}};
+function render(){try{$('history').textContent=history().map(r=>[r.petition.character,r.petition.questId,r.status,r.review.reference].join(' | ')).join('\n')||'No local deed reviews.'}catch(e){status(e.message)}}
+$('save').onclick=()=>{try{const r=decision(),old=JSON.parse($('output').value);r.review.recordedAt=old.review.recordedAt;if(JSON.stringify(r)!==JSON.stringify(old))throw Error('Prepare current decision before saving');localStorage.setItem(key,JSON.stringify([...history(),r]));render();$('confirm').checked=false;status('Saved locally. Reconcile with official Black Ledger before recording Favor.')}catch(e){status(e.message)}};
+for(const id of ['petition','path','reviewer','reference','notes','outcome'])$(id).addEventListener('input',()=>{$('output').value='';$('confirm').checked=false;if(id==='petition'||id==='path')$('summary').textContent=''});
+render();
+})();
