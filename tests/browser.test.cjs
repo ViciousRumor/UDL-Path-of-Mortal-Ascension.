@@ -406,6 +406,13 @@ async function verifyImportedInitiatePromotion(context) {
  await page.getByRole('region',{name:'Build Your Path to Knighthood'}).waitFor();
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
+ await page.getByRole('heading',{name:'Your Path decision',exact:true}).waitFor();
+ const plannerReviewHeadings=await page.locator('#ascension-path > div > section > h3').allTextContents();
+ const pathDecisionIndex=plannerReviewHeadings.indexOf('Your Path decision');
+ assert.ok(pathDecisionIndex>plannerReviewHeadings.indexOf('Prepare your Path for Ascension'));
+ assert.deepEqual(plannerReviewHeadings.slice(pathDecisionIndex,pathDecisionIndex+3),[
+  'Your Path decision','The Black Ledger: Your deed judgments','The Black Ledger: Recorded Favor credits'
+ ]);
  const plannerCategories = page.locator('.ascension-categories');
  await plannerCategories.waitFor();
  await verifyUniformQuestCards(plannerCategories);
@@ -607,6 +614,26 @@ async function verifyImportedInitiatePromotion(context) {
  }
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
+ await page.locator('.tile[data-jump="ledger"]').click();
+ await page.getByRole('link',{name:'assigned Knight Mentor for review'}).click();
+ assert.equal(new URL(page.url()).hash,'#ascension-mentor-review');
+ await page.getByRole('link',{name:'Inner Council Path Review'}).click();
+ const councilReview=page.locator('#council-path-review');
+ assert.equal(await councilReview.evaluate(tool=>tool.open),true);
+ const deedReview=page.locator('#deed-chamber');
+ await page.locator('#content').getByRole('link',{name:'Deed Review',exact:true}).press('Enter');
+ const deedSummary=deedReview.locator('summary');
+ assert.equal(await deedSummary.evaluate(summary=>summary===document.activeElement),true);
+ assert.equal(new URL(page.url()).hash,'#deed-chamber');
+ assert.equal(await deedReview.evaluate(tool=>tool.open),true);
+ await page.reload();
+ assert.equal(await deedReview.evaluate(tool=>tool.open),true);
+ await page.locator('#content').getByRole('link',{name:'Favor Credit Register',exact:true}).click();
+ assert.equal(await page.locator('#favor-credit-register').evaluate(tool=>tool.open),true);
+ await page.locator('#content').getByRole('link',{name:'Codex reconciliation'}).click();
+ assert.equal(new URL(page.url()).hash,'#promotion-credit');
+ assert.equal(await page.locator('#promotion-credit').evaluate(panel=>panel.open),true);
+ await page.locator('.udl-editions a').nth(2).click();
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
  await verifyCenteredGrid(page.locator('#handbook-chapters[data-card-grid]'));
@@ -777,7 +804,14 @@ async function verifyImportedInitiatePromotion(context) {
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(await campaign.evaluate(card=>card.closest('.handbook-campaign').open),true);
  assert.equal(await campaign.getByRole('link',{name:/Previous quest/}).count(),0);
- await campaign.getByRole('link',{name:/Next quest/}).press('Enter');
+ const nextQuestLink=campaign.getByRole('link',{name:/Next quest/});
+ await nextQuestLink.focus();
+ await page.evaluate(()=>new Promise(resolve=>{
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  requestAnimationFrame(resolve);
+ }));
+ assert.equal(await nextQuestLink.evaluate(link=>document.activeElement===link),true);
+ await page.keyboard.press('Enter');
  const nextCampaignQuest=page.locator('#quest-UDL-C-0002');
  await nextCampaignQuest.locator('.handbook-quest-panel').waitFor();
  assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0002');

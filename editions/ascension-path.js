@@ -12,26 +12,353 @@ output.append(el('p','Draft path only. Inner Council must approve the path and v
 if(!required){output.append(el('p',name==='Recruit'?'Play alongside UDL. Formal admission starts Initiate service. No mandatory Favor or minimum time.':'Continue service as a Knight. Mentor assignments are made by Inner Council.'));return;}
 output.append(el('h3','Promotion requirements'),el('p',name==='Initiate'?'Serve for 30 days. Complete 13 mandatory quests for 150 Favor and earn 30 elective Favor. Earn five Legacy Points across three categories. An authorized decision is required.':'Serve for three calendar months. Complete 15 mandatory quests for 320 Favor, earn 80 elective Favor, and earn 100 Favor from your Epic Quest. Meet the Legacy requirement, serve your Sacred Order, and complete your Mentor evaluation and conduct review. Inner Council approval and the ceremony are also required.'));
 let reviewedPath=null;let deedRecords=[];let creditRecords=[];const status=el('p');status.setAttribute('aria-live','polite');output.append(status);const blockers=el('section');blockers.className='ascension-blockers';output.append(blockers);const chosenPath=el('section');chosenPath.className='ascension-chosen-path';
-function refresh(){const selected=elective.filter(q=>plan[q.id]===true);const favor=selected.reduce((n,q)=>n+q.favor,0);const recorded=reviewedPath?deedRecords.filter(r=>r.status==='Verified'&&r.petition?.draftId===reviewedPath.draft.draftId):[];const verifiedIds=new Set(recorded.map(r=>r.petition?.questId));const mandatoryRecorded=mandatory.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);const electiveRecorded=selected.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);status.textContent='Planned elective Favor: '+favor+' / '+required+'. Official credited Favor: not connected.';const complete=q=>{const objectives=Array.isArray(q.objectives)&&q.objectives.length?q.objectives:[q.body];return Array.isArray(progress[q.id])&&objectives.every(x=>progress[q.id].includes(x));};const credits=reviewedPath?creditRecords.filter(c=>c.draftId===reviewedPath.draft.draftId):[];const total=category=>credits.filter(c=>c.category===category).reduce((n,c)=>n+c.favor,0);const pending=mandatory.filter(q=>!complete(q));const electivePending=selected.filter(q=>!complete(q));blockers.replaceChildren(el('h3','What must I do to continue down the Path?'),el('p','Use this checklist to plan your work. Inner Council confirms when you are eligible for promotion.'));const list=el('ul');const add=(label,detail)=>{const li=el('li');li.append(el('strong',label),el('p',detail));list.append(li);};add('Elective plan',favor>=required?'You have planned enough Favor. Inner Council still needs to verify your work.':(required-favor)+' more elective Favor must be planned.');add('Mandatory objectives',pending.length?pending.length+' assignments with outstanding personal objectives: '+pending.map(q=>q.name).join(', '):'All mandatory objectives personally marked complete. Verification pending.');add('Selected elective objectives',electivePending.length?electivePending.length+' selected assignments with outstanding objectives: '+electivePending.map(q=>q.name).join(', '):'No outstanding objectives in selected electives.');for(const [category,target] of [['Mandatory',name==='Initiate'?150:320],['Elective',required],...(name==='Squire'?[['Epic',100]]:[])]){const amount=total(category);add(category+' Favor reconciliation',reviewedPath&&credits.length?amount+' / '+target+' imported credits. '+(amount>=target?'recorded target reached, official confirmation required':(target-amount)+' additional Favor not represented in imported credits'):'Official credit unknown. Import matching judgments and credits.');}add('Minimum service',name==='Initiate'?'30 days. Official entry date not connected.':'Three calendar months. Official entry date not connected.');add('Legacy progression',name==='Initiate'?'Five Legacy Points across three categories. Official record not connected.':'Current Legacy spending cap across four categories or approved equivalent. Official record not connected.');if(name==='Squire'){add('Mentorship and plan',reviewedPath?'Matching manual Mentor and Council approvals loaded. Confirm current authority independently.':'Assigned Knight Mentor approval and final Inner Council approval not connected.');add('Epic Quest','100 verified Epic Quest Favor required. Official record not connected.');add('Additional requirements','Sacred Order service, Mentor evaluation, conduct review and ceremony require official records.');}else add('Plan approval',reviewedPath?'Matching manual Council approval loaded. Official confirmation required.':'Inner Council approval not connected.');add('Deed verification and final judgment',reviewedPath?'Imported judgments cover '+mandatory.filter(q=>verifiedIds.has(q.id)).length+' / '+mandatory.length+' mandatory assignments and '+electiveRecorded+' / '+required+' elective Favor proposed. Official credit and final judgment remain unconfirmed.':'Inner Council decisions and credited Favor not connected. Personal checkmarks cannot satisfy these gates.');blockers.append(list);chosenPath.replaceChildren(el('h3','Your Chosen Path'),el('p',mandatory.length+' required assignments · '+selected.length+' selected electives · '+favor+' / '+required+' planned elective Favor'));const requiredList=el('details');requiredList.append(el('summary','Mandatory assignments ('+mandatory.length+')'));const electiveList=el('details');electiveList.open=true;electiveList.append(el('summary','Your elective selections ('+selected.length+')'));for(const [rows,host] of [[mandatory,requiredList],[selected,electiveList]]){const ul=el('ul');for(const q of rows){const li=el('li');li.append(el('strong',q.name),el('p',q.activity+' · '+q.favor+' Favor · '+(complete(q)?'Objectives reported by the member complete':'Objectives outstanding')+(reviewedPath&&deedRecords.some(r=>r.petition?.draftId===reviewedPath.draft.draftId&&r.petition?.questId===q.id)?' · Recorded judgment: '+deedRecords.filter(r=>r.petition?.draftId===reviewedPath.draft.draftId&&r.petition?.questId===q.id).at(-1).status:'')));ul.append(li);}host.append(ul);}if(!selected.length)electiveList.append(el('p','Choose electives from any category above.'));const accounting=el('section');accounting.append(el('h4','Favor reconciliation'),el('p','Planned elective Favor: '+favor+' / '+required),el('p',reviewedPath?'Imported verified mandatory deeds: '+mandatoryRecorded+' / '+mandatory.reduce((n,q)=>n+q.favor,0)+' proposed Favor':'Imported verified mandatory deeds: unknown'),el('p',reviewedPath?'Imported verified elective deeds: '+electiveRecorded+' / '+required+' proposed Favor':'Imported verified elective deeds: unknown'),el('p',reviewedPath&&creditRecords.length?'Imported manual credits: '+creditRecords.filter(c=>c.category==='Mandatory').reduce((n,c)=>n+c.favor,0)+' mandatory / '+creditRecords.filter(c=>c.category==='Elective').reduce((n,c)=>n+c.favor,0)+' elective / '+creditRecords.filter(c=>c.category==='Epic').reduce((n,c)=>n+c.favor,0)+' Epic Favor. Official ledger confirmation still required.':'Official credited Favor: unknown. Reconcile against the authorized Black Ledger. Imported judgments are not credits.'));chosenPath.append(requiredList,electiveList,accounting);}
+const questOpeners = new Map();
+const preparedPetitions = new Map();
+function clearReviewedPath() {
+  reviewedPath = null;
+  for (const clear of preparedPetitions.values()) clear('Path changed. Review the Council decision and prepare a new petition.');
+}
+function refresh(){const selected=elective.filter(q=>plan[q.id]===true);const favor=selected.reduce((n,q)=>n+q.favor,0);const recorded=reviewedPath?deedRecords.filter(r=>r.status==='Verified'&&r.petition?.draftId===reviewedPath.draft.draftId):[];const verifiedIds=new Set(recorded.map(r=>r.petition?.questId));const mandatoryRecorded=mandatory.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);const electiveRecorded=selected.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);status.textContent='Planned elective Favor: '+favor+' / '+required+'. Official credited Favor: not connected.';const complete=q=>{const objectives=Array.isArray(q.objectives)&&q.objectives.length?q.objectives:[q.body];return Array.isArray(progress[q.id])&&objectives.every(x=>progress[q.id].includes(x));};const credits=reviewedPath?creditRecords.filter(c=>c.draftId===reviewedPath.draft.draftId):[];const total=category=>credits.filter(c=>c.category===category).reduce((n,c)=>n+c.favor,0);const pending=mandatory.filter(q=>!complete(q));const electivePending=selected.filter(q=>!complete(q));blockers.replaceChildren(el('h3','What must I do to continue down the Path?'),el('p','Use this checklist to plan your work. Inner Council confirms when you are eligible for promotion.'));const list=el('ul');const add=(label,detail)=>{const li=el('li');li.append(el('strong',label),el('p',detail));list.append(li);};add('Elective plan',favor>=required?'You have planned enough Favor. Inner Council still needs to verify your work.':(required-favor)+' more elective Favor must be planned.');add('Mandatory objectives',pending.length?pending.length+' assignments with outstanding personal objectives: '+pending.map(q=>q.name).join(', '):'All mandatory objectives personally marked complete. Verification pending.');add('Selected elective objectives',electivePending.length?electivePending.length+' selected assignments with outstanding objectives: '+electivePending.map(q=>q.name).join(', '):'No outstanding objectives in selected electives.');for(const [category,target] of [['Mandatory',name==='Initiate'?150:320],['Elective',required],...(name==='Squire'?[['Epic',100]]:[])]){const amount=total(category);add(category+' Favor reconciliation',reviewedPath&&credits.length?amount+' / '+target+' imported credits. '+(amount>=target?'recorded target reached, official confirmation required':(target-amount)+' additional Favor not represented in imported credits'):'Official credit unknown. Import matching judgments and credits.');}add('Minimum service',name==='Initiate'?'30 days. Official entry date not connected.':'Three calendar months. Official entry date not connected.');add('Legacy progression',name==='Initiate'?'Five Legacy Points across three categories. Official record not connected.':'Current Legacy spending cap across four categories or approved equivalent. Official record not connected.');if(name==='Squire'){add('Mentorship and plan',reviewedPath?'Matching manual Mentor and Council approvals loaded. Confirm current authority independently.':'Assigned Knight Mentor approval and final Inner Council approval not connected.');const epicCredit = total('Epic');
+const epicJudgment = reviewedPath && deedRecords.some(record => record.schema === 'udl.epic-judgment' && record.status === 'Verified');
+add('Epic Quest', epicCredit
+  ? epicCredit + ' / 100 Epic Favor from imported credits. Confirm against the official Black Ledger.'
+  : epicJudgment
+    ? 'Verified Epic judgment loaded. Load the matching Favor credit for reconciliation.'
+    : '100 verified Epic Quest Favor required. Load the judgment and credit when available.');add('Additional requirements','Sacred Order service, Mentor evaluation, conduct review and ceremony require official records.');}else add('Plan approval',reviewedPath?'Matching manual Council approval loaded. Official confirmation required.':'Inner Council approval not connected.');add('Deed verification and final judgment',reviewedPath?'Imported judgments cover '+mandatory.filter(q=>verifiedIds.has(q.id)).length+' / '+mandatory.length+' mandatory assignments and '+electiveRecorded+' / '+required+' elective Favor proposed. Official credit and final judgment remain unconfirmed.':'Inner Council decisions and credited Favor not connected. Personal checkmarks cannot satisfy these gates.');blockers.append(list);chosenPath.replaceChildren(el('h3','Your Chosen Path'),el('p',mandatory.length+' required assignments · '+selected.length+' selected electives · '+favor+' / '+required+' planned elective Favor'));const requiredList=el('details');requiredList.append(el('summary','Mandatory assignments ('+mandatory.length+')'));const electiveList=el('details');electiveList.open=true;electiveList.append(el('summary','Your elective selections ('+selected.length+')'));for(const [rows,host] of [[mandatory,requiredList],[selected,electiveList]]){const ul=el('ul');for(const q of rows){const li=el('li');const openQuest = el('button', q.name);
+openQuest.type = 'button';
+openQuest.setAttribute('aria-controls', 'ascension-quest-' + q.id);
+openQuest.onclick = questOpeners.get(q.id);
+li.append(openQuest,el('p',q.activity+' · '+q.favor+' Favor · '+(complete(q)?'Objectives reported by the member complete':'Objectives outstanding')+(reviewedPath&&deedRecords.some(r=>r.petition?.draftId===reviewedPath.draft.draftId&&r.petition?.questId===q.id)?' · Recorded judgment: '+deedRecords.filter(r=>r.petition?.draftId===reviewedPath.draft.draftId&&r.petition?.questId===q.id).at(-1).status:'')));ul.append(li);}host.append(ul);}if(!selected.length)electiveList.append(el('p','Choose electives from any category above.'));const accounting=el('section');accounting.append(el('h4','Favor reconciliation'),el('p','Planned elective Favor: '+favor+' / '+required),el('p',reviewedPath?'Imported verified mandatory deeds: '+mandatoryRecorded+' / '+mandatory.reduce((n,q)=>n+q.favor,0)+' proposed Favor':'Imported verified mandatory deeds: unknown'),el('p',reviewedPath?'Imported verified elective deeds: '+electiveRecorded+' / '+required+' proposed Favor':'Imported verified elective deeds: unknown'),el('p',reviewedPath&&creditRecords.length?'Imported manual credits: '+creditRecords.filter(c=>c.category==='Mandatory').reduce((n,c)=>n+c.favor,0)+' mandatory / '+creditRecords.filter(c=>c.category==='Elective').reduce((n,c)=>n+c.favor,0)+' elective / '+creditRecords.filter(c=>c.category==='Epic').reduce((n,c)=>n+c.favor,0)+' Epic Favor. Official ledger confirmation still required.':'Official credited Favor: unknown. Reconcile against the authorized Black Ledger. Imported judgments are not credits.'));chosenPath.append(requiredList,electiveList,accounting);}
 
 
-function group(title,rows,optional){const section=el('section');section.append(el('h3',title));const grid=el('div');grid.className='ascension-nodes';const panel=el('div');panel.className='ascension-inspector';section.append(grid,panel);for(const q of rows){const details=el('div');details.hidden=true;const node=UDLQuestCards.trigger(q);node.setAttribute('aria-expanded','false');details.id='ascension-quest-'+q.id;node.setAttribute('aria-controls',details.id);node.classList.toggle('selected',optional&&plan[q.id]===true);node.onclick=()=>{const wasOpen=!details.hidden;for(const child of panel.children)child.hidden=true;for(const b of grid.children)b.setAttribute('aria-expanded','false');details.hidden=wasOpen;node.setAttribute('aria-expanded',String(!wasOpen));};grid.append(node);details.append(el('h4',q.name+': '+q.favor+' Favor'),el('p',['Quest ID: '+q.id,q.activity,UDLCatalog.sacredOrder(q)].filter(Boolean).join(' · ')),el('h4','What this task is'),el('p',q.name+': '+q.type+' '+q.activity+' assignment.'));const {narrative,objectives}=UDLQuestCards.textParts(q);const body=el('div',narrative);body.style.whiteSpace='pre-wrap';details.append(body,el('h4','What you must do'));const list=el('ul');const taskObjectives=objectives.length?objectives:[q.body];const count=el('p');count.setAttribute('aria-live','polite');const nodeCount=el('small');node.append(nodeCount);const done=()=>Array.isArray(progress[q.id])?progress[q.id]:[];function updateCount(){const n=taskObjectives.filter(x=>done().includes(x)).length;count.textContent=n+' / '+taskObjectives.length+' personally marked complete. '+(n===taskObjectives.length?'Prepare evidence for Inner Council.':'Objectives remain outstanding.');nodeCount.textContent=n+'/'+taskObjectives.length+' reported by the member';}for(const objective of taskObjectives){const li=el('li'),label=el('label'),check=el('input');check.type='checkbox';check.checked=done().includes(objective);label.append(check,document.createTextNode(' '+objective));li.append(label);list.append(li);check.onchange=()=>{progress[q.id]=check.checked?[...new Set([...done(),objective])]:done().filter(x=>x!==objective);updateCount();refresh();try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{count.textContent+=' Local save unavailable.';}};}updateCount();details.append(list,count,el('h4','How to complete it'));const steps=el('ol');for(const step of (Array.isArray(q.completionSteps)&&q.completionSteps.length?q.completionSteps:['Confirm the assignment scope and approved path before starting.',...objectives,'Collect the evidence listed below and submit it to the Black Ledger.','Await Inner Council verification. Respond to any request for corrections.']))steps.append(el('li',step));details.append(steps);if(q.instructionStatus||(!q.completionSteps&&!objectives.length))details.append(el('p','Detailed task-specific guidance is pending review. Confirm any unclear measurable completion criteria with Inner Council before undertaking this assignment.'));details.append(el('h4','Evidence and verification'),el('p',q.verification),el('p','Inner Council alone verifies deeds and authorizes Favor. Knight or Mentor testimony is supporting evidence only.'),el('p','Official status: not verified in this planner.'));if(q.type==='Mandatory'||q.type==='Elective'){const evidence=el('textarea');evidence.rows=4;evidence.maxLength=12000;evidence.setAttribute('aria-label','Evidence for '+q.name);const submit=el('button','Prepare deed evidence');submit.type='button';const petitionOut=el('textarea');petitionOut.readOnly=true;petitionOut.rows=5;petitionOut.setAttribute('aria-label','Deed petition for '+q.name);const feedback=el('p');feedback.setAttribute('role','status');details.append(el('h4','Submit your deed'),el('p','Load your approved Path decision below before preparing evidence. Include official evidence references and descriptions.'),evidence,submit,petitionOut,feedback);submit.onclick=()=>{try{if(!reviewedPath)throw Error('Load a matching Council-approved Path first');if(!taskObjectives.every(x=>done().includes(x)))throw Error('Complete and mark the required objectives first');const petition=UDLDeeds.petition(reviewedPath,q.id,evidence.value,data.quests);petitionOut.value=JSON.stringify(petition,null,2);feedback.textContent='Petition prepared for manual submission to Inner Council. No evidence has been transmitted or verified.'}catch(e){petitionOut.value='';feedback.textContent=e.message}};evidence.oninput=()=>{petitionOut.value='';feedback.textContent='Evidence changed. Prepare a new petition.'};}if(optional){const l=el('label'),b=el('input');b.type='checkbox';b.checked=plan[q.id]===true;l.append(b,document.createTextNode(' Include in my planned path'));b.onchange=()=>{reviewedPath=null;plan[q.id]=b.checked;node.classList.toggle('selected',b.checked);refresh();try{localStorage.setItem(key,JSON.stringify(plan));}catch{status.textContent+=' Local save unavailable.';}};details.append(l);}panel.append(details);}output.append(section);}
+const electiveControls = new Map();
+function saveElectivePlan() {
+  try {
+    localStorage.setItem(key, JSON.stringify(plan));
+  } catch {
+    status.textContent += ' Local save unavailable.';
+  }
+}
+function group(title,rows,optional,showCategory){const section=el('section');section.append(el('h3',title));const grid=el('div');grid.className='ascension-nodes';const panel=el('div');panel.className='ascension-inspector';section.append(grid,panel);for(const q of rows){const details=el('div');details.hidden=true;const node=UDLQuestCards.trigger(q);node.setAttribute('aria-expanded','false');details.id='ascension-quest-'+q.id;node.setAttribute('aria-controls',details.id);node.classList.toggle('selected',optional&&plan[q.id]===true);function setQuestOpen(open) {
+  for (const child of panel.children) child.hidden = true;
+  for (const button of grid.children) button.setAttribute('aria-expanded', 'false');
+  details.hidden = !open;
+  node.setAttribute('aria-expanded', String(open));
+}
+node.onclick = () => setQuestOpen(details.hidden);
+questOpeners.set(q.id, () => {
+  showCategory(true);
+  setQuestOpen(true);
+  const heading = details.querySelector('h4');
+  heading.tabIndex = -1;
+  heading.focus();
+});
+grid.append(node);details.append(el('h4',q.name+': '+q.favor+' Favor'),el('p',['Quest ID: '+q.id,q.activity,UDLCatalog.sacredOrder(q)].filter(Boolean).join(' · ')),el('h4','What this task is'),el('p',q.name+': '+q.type+' '+q.activity+' assignment.'));const {narrative,objectives}=UDLQuestCards.textParts(q);const body=el('div',narrative);body.style.whiteSpace='pre-wrap';details.append(body,el('h4','What you must do'));const list=el('ul');const taskObjectives=objectives.length?objectives:[q.body];const count=el('p');count.setAttribute('aria-live','polite');const nodeCount=el('small');node.append(nodeCount);const done=()=>Array.isArray(progress[q.id])?progress[q.id]:[];function updateCount(){const n=taskObjectives.filter(x=>done().includes(x)).length;count.textContent=n+' / '+taskObjectives.length+' personally marked complete. '+(n===taskObjectives.length?'Prepare evidence for Inner Council.':'Objectives remain outstanding.');nodeCount.textContent=n+'/'+taskObjectives.length+' reported by the member';}for(const objective of taskObjectives){const li=el('li'),label=el('label'),check=el('input');check.type='checkbox';check.checked=done().includes(objective);label.append(check,document.createTextNode(' '+objective));li.append(label);list.append(li);check.onchange=()=>{progress[q.id]=check.checked?[...new Set([...done(),objective])]:done().filter(x=>x!==objective);updateCount();preparedPetitions.get(q.id)?.('Objectives changed. Prepare a new petition.');refresh();try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{count.textContent+=' Local save unavailable.';}};}updateCount();details.append(list,count,el('h4','How to complete it'));const steps=el('ol');for(const step of (Array.isArray(q.completionSteps)&&q.completionSteps.length?q.completionSteps:['Confirm the assignment scope and approved path before starting.',...objectives,'Collect the evidence listed below and submit it to the Black Ledger.','Await Inner Council verification. Respond to any request for corrections.']))steps.append(el('li',step));details.append(steps);if(q.instructionStatus||(!q.completionSteps&&!objectives.length))details.append(el('p','Detailed task-specific guidance is pending review. Confirm any unclear measurable completion criteria with Inner Council before undertaking this assignment.'));details.append(el('h4','Evidence and verification'),el('p',q.verification),el('p','Inner Council alone verifies deeds and authorizes Favor. Knight or Mentor testimony is supporting evidence only.'),el('p','Official status: not verified in this planner.'));if(q.type==='Mandatory'||q.type==='Elective'){const evidence=el('textarea');evidence.rows=4;evidence.maxLength=12000;evidence.setAttribute('aria-label','Evidence for '+q.name);const submit=el('button','Prepare deed evidence');submit.type='button';const petitionOut=el('textarea');petitionOut.readOnly=true;petitionOut.rows=5;petitionOut.setAttribute('aria-label','Deed petition for '+q.name);const feedback=el('p');feedback.setAttribute('role','status');details.append(el('h4','Submit your deed'),el('p','Load your approved Path decision below before preparing evidence. Include official evidence references and descriptions.'),evidence,submit,petitionOut);
+const copyPetition = el('button', 'Copy evidence petition');
+copyPetition.type = 'button';
+copyPetition.disabled = true;
+details.append(copyPetition, feedback);
+
+function clearPetition(message) {
+  petitionOut.value = '';
+  copyPetition.disabled = true;
+  feedback.textContent = message;
+  preparedPetitions.delete(q.id);
+}
+copyPetition.onclick = async () => {
+  const packet = petitionOut.value;
+  try {
+    await navigator.clipboard.writeText(packet);
+    if (petitionOut.value === packet) feedback.textContent = 'Copied. Share the petition and proof in your private Black Ledger thread.';
+  } catch {
+    if (petitionOut.value === packet) {
+      petitionOut.focus();
+      petitionOut.select();
+      feedback.textContent = 'Copy the selected petition manually, then share it and your proof in your private Black Ledger thread.';
+    }
+  }
+};
+submit.onclick=()=>{try{if(!reviewedPath)throw Error('Load a matching Council-approved Path first');if(!taskObjectives.every(x=>done().includes(x)))throw Error('Complete and mark the required objectives first');const petition=UDLDeeds.petition(reviewedPath,q.id,evidence.value,data.quests);petitionOut.value=JSON.stringify(petition,null,2);
+copyPetition.disabled = false;
+preparedPetitions.set(q.id, clearPetition);
+feedback.textContent = 'Share the prepared petition and supporting proof in your private Black Ledger thread for Inner Council review.';
+}catch(e){clearPetition(e.message)}};
+evidence.oninput=()=>clearPetition('Evidence changed. Prepare a new petition.');}if(optional){const l=el('label'),b=el('input');b.type='checkbox';b.checked=plan[q.id]===true;electiveControls.set(q.id,{input:b,node});l.append(b,document.createTextNode(' Include in my planned path'));b.onchange=()=>{clearDraft('Electives updated. Generate a new draft before sharing.');clearReviewedPath();plan[q.id]=b.checked;node.classList.toggle('selected',b.checked);refresh();saveElectivePlan();};details.append(l);}panel.append(details);}output.append(section);}
 const categoryFor=q=>q.type==='Epic'?'Epic Quests':q.type==='Campaign'?'Grand Campaigns':q.activity;
 const categories=['PvP','PvE','Guild service','Logistics','Legacy','Roleplay','Reconnaissance','Epic Quests','Grand Campaigns'];
 const symbols=['⚔','⛨','☠','⚒','◆','▤','◉','♛','⚑'];
 output.append(el('h3','Choose your own Path'),el('p','Explore categories and select eligible elective assignments across them. Mandatory assignments remain required. Epic and campaign frameworks are displayed separately. They do not count toward the elective target here.'));
-output.append(rankChoices);const tabs=el('div');tabs.className='ascension-nodes ascension-categories';output.append(tabs);const panels=[];for(const [i,category] of categories.entries()){const rows=quests.filter(q=>categoryFor(q)===category);if(!rows.length)continue;const tab=el('button');tab.type='button';tab.className='ascension-node';tab.setAttribute('aria-expanded','false');const symbol=el('span',symbols[i]);symbol.setAttribute('aria-hidden','true');tab.append(symbol,el('strong',category),el('small',rows.length+' assignments · '+rows.filter(q=>q.type==='Elective').length+' elective'));tabs.append(tab);const container=el('div');container.id='ascension-category-'+i;container.hidden=true;tab.setAttribute('aria-controls',container.id);output.append(container);container.append(el('h3',category));const before=output.children.length;for(const [type,title] of [['Mandatory','Mandatory quests'],['Elective','Choose elective quests'],['Epic','Epic Quest frameworks'],['Campaign','Campaign assignments']]){const subset=rows.filter(q=>q.type===type);if(subset.length)group(title+': '+subset.length,subset,type==='Elective');}while(output.children.length>before)container.append(output.children[before]);panels.push([tab,container]);tab.onclick=()=>{const open=container.hidden;for(const [b,p] of panels){p.hidden=true;b.setAttribute('aria-expanded','false')}container.hidden=!open;tab.setAttribute('aria-expanded',String(open));};}output.append(chosenPath);refresh();
+output.append(rankChoices);const tabs=el('div');tabs.className='ascension-nodes ascension-categories';output.append(tabs);const panels=[];for(const [i,category] of categories.entries()){const rows=quests.filter(q=>categoryFor(q)===category);if(!rows.length)continue;const tab=el('button');tab.type='button';tab.className='ascension-node';tab.setAttribute('aria-expanded','false');const symbol=el('span',symbols[i]);symbol.setAttribute('aria-hidden','true');tab.append(symbol,el('strong',category),el('small',rows.length+' assignments · '+rows.filter(q=>q.type==='Elective').length+' elective'));tabs.append(tab);const container=el('div');container.id='ascension-category-'+i;container.hidden=true;tab.setAttribute('aria-controls',container.id);output.append(container);container.append(el('h3',category));
+function showCategory(open) {
+  for (const [button, panel] of panels) {
+    panel.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+  }
+  container.hidden = !open;
+  tab.setAttribute('aria-expanded', String(open));
+}
+const before=output.children.length;for(const [type,title] of [['Mandatory','Mandatory quests'],['Elective','Choose elective quests'],['Epic','Epic Quest frameworks'],['Campaign','Campaign assignments']]){const subset=rows.filter(q=>q.type===type);if(subset.length)group(title+': '+subset.length,subset,type==='Elective',showCategory);}while(output.children.length>before)container.append(output.children[before]);panels.push([tab,container]);tab.onclick=()=>showCategory(container.hidden);}output.append(chosenPath);refresh();
 const campaigns=[['The Month of the Crimson Harvest',1,8,'PvP, warbands, honor and Legacy.'],['The Forging of the Black Arsenal',9,16,'Crafting, gathering and logistics.'],['The Desecration of the Deep',17,24,'Dungeons, raids, equipment and Legacy.'],['The Long Shadow',25,32,'Reconnaissance, territory, exploration and recruitment.'],['The Vigil of the Bone Lord',33,40,'History, ceremonies and traditions.'],['The Great Inheritance',41,49,'Four weeks: Awakening of Mortals. Forging of the Inheritance. Conquest of the Forgotten. Inheritance of Blood. Conclude with Ceremony of Inheritance.']];const campaignSection=el('section');campaignSection.append(el('h3','The Grand Campaigns of Myrkul'),el('p','Explore the established campaign assignments for your rank. Catalog entries do not establish that a campaign is active or that participation has been authorized.'));const campaignGrid=el('div');campaignGrid.className='ascension-nodes';const campaignPanel=el('div');campaignPanel.id='grand-campaign-panel';campaignPanel.className='ascension-inspector';const campaignButtons=[];for(const [title,first,last,description] of campaigns){const rows=data.quests.filter(q=>q.type==='Campaign'&&q.rank===name&&Number(q.id.split('-').at(-1))>=first&&Number(q.id.split('-').at(-1))<=last);const b=el('button');b.type='button';b.className='ascension-node';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',campaignPanel.id);b.append(el('strong',title),el('small',rows.length+' assignments'));campaignGrid.append(b);campaignButtons.push(b);b.onclick=()=>{const open=b.getAttribute('aria-expanded')!=='true';for(const x of campaignButtons)x.setAttribute('aria-expanded','false');campaignPanel.replaceChildren();if(!open)return;b.setAttribute('aria-expanded','true');campaignPanel.append(el('h4',title),el('p',description));for(const q of rows){const detail=el('details');detail.append(el('summary',q.name+': '+q.favor+' potential Favor'),el('p',q.body),el('p',q.verification),el('p','Campaign activation, assignment authorization and official Favor treatment must be confirmed by Inner Council.'));campaignPanel.append(detail);}};}campaignSection.append(campaignGrid,campaignPanel);output.append(campaignSection);
-let proposedOrder=null;let proposedEpic=null;const orderNames=['The Reapers','The Black Sentinels','The Cryptwalkers','The Eyes of Myrkul','The Boneforged','The Heralds of the Grave','The Reliquarians'];if(name==='Squire'){const descriptions=['PvP, soul harvesting, offensive operations, combat and PvP Legacy.','Defense, rescue, patrols, reinforcement and member assistance.','Dungeons, raids, equipment, encounter mastery and PvE Legacy.','Reconnaissance, strategy, exploration and intelligence.','Crafting, gathering, consumables and logistics.','Recruitment, ceremonies, history, mentorship and roleplay.','Legacy acquisition, alts, professions, exploration and talent knowledge.'];const section=el('section');section.append(el('h3','The Seven Sacred Orders'),el('p','A Squire earns the title of the Order with the most verified quest completions. Tied totals leave the title pending. You can propose an Order as a planning preference. All Squires must demonstrate fundamental PvP and PvE competence.'));const grid=el('div');grid.className='ascension-nodes sacred-grid';const detail=el('div');detail.className='ascension-inspector';const notice=el('p','No Order proposed.');const buttons=[];for(const [i,order] of orderNames.entries()){const b=el('button');b.type='button';b.className='ascension-node';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','sacred-order-detail');b.append(el('span',['⚔','⛨','☠','◉','⚒','▤','◆'][i]),el('strong',order));grid.append(b);buttons.push(b);b.onclick=()=>{const open=b.getAttribute('aria-expanded')!=='true';for(const x of buttons)x.setAttribute('aria-expanded','false');detail.replaceChildren();if(!open)return;b.setAttribute('aria-expanded','true');const panel=el('div');panel.append(el('h4',order),el('p',descriptions[i]),el('p','Discuss suitable assignments and Order responsibilities with your assigned Mentor. Confirm the proposed specialization with Inner Council.'));const select=el('button',proposedOrder===order?'Remove proposed Order':'Propose this Order');select.type='button';select.onclick=()=>{proposedOrder=proposedOrder===order?null:order;notice.textContent=proposedOrder?'Proposed Order: '+proposedOrder:'No Order proposed.';for(const [j,x] of buttons.entries())x.classList.toggle('selected',orderNames[j]===proposedOrder);select.textContent=proposedOrder===order?'Remove proposed Order':'Propose this Order';};const epic=data.quests.find(q=>q.id==='UDL-E-'+String(i+1).padStart(4,'0'));if(epic)panel.append(el('h4','Associated Epic Quest: '+epic.name),el('p',epic.body));panel.append(select);detail.append(panel);};}detail.id='sacred-order-detail';section.append(grid,detail,notice);output.append(section);}
-if(name==='Squire'){const epicSection=el('section');epicSection.append(el('h3','The Epic Quest: The Final Offering'),el('p','Propose a framework for your Mentor to customize. Completion and 100 Favor require Inner Council verification and authorization.'));const choice=el('select');choice.setAttribute('aria-label','Proposed Epic Quest framework');const empty=el('option','Choose a framework');empty.value='';choice.append(empty);for(const q of data.quests.filter(q=>q.type==='Epic'&&q.rank==='Squire')){const option=el('option',q.name);option.value=q.id;choice.append(option);}const details=el('div');choice.onchange=()=>{proposedEpic=choice.value||null;details.replaceChildren();const q=data.quests.find(x=>x.id===proposedEpic);if(q){details.append(el('h4',q.name),el('p',q.body),el('p','Six chapters: Revelation, Preparation, Ordeal, Offering, Judgment, Ascension. Mentor customization and Council approval required.'));}};epicSection.append(choice,details);output.append(epicSection);}
-let previousDraftId=null;const handoff=el('section');handoff.append(el('h3','Prepare your Path for Ascension'),el('p','Create a versioned draft for manual submission. This does not submit or approve your Path.'));const member=el('input');member.type='text';member.maxLength=100;const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');handoff.append(generate,report,notice);generate.onclick=()=>{if(!member.value.trim()||(name==='Squire'&&!mentor.value.trim())){notice.textContent='Enter your character name and, for Squires, assigned Mentor.';return;}const selected=elective.filter(q=>plan[q.id]===true);if(selected.reduce((n,q)=>n+q.favor,0)<required){notice.textContent='Select enough elective Favor before preparing your draft.';return;}const snapshot={schema:'udl.ascension-plan',version:1,draftId:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36),createdAt:new Date().toISOString(),previousDraftId,proposedOrder:name==='Squire'?proposedOrder:null,proposedEpicQuestId:name==='Squire'?proposedEpic:null,character:member.value.trim(),rank:name,mentor:name==='Squire'?mentor.value.trim():null,mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:selected.map(q=>q.id),plannedElectiveFavor:selected.reduce((n,q)=>n+q.favor,0),status:'Draft',requiredApprovals:name==='Squire'?['Assigned Knight Mentor','Inner Council']:['Inner Council']};report.value=JSON.stringify(snapshot,null,2);notice.textContent='Draft generated. Copy and send through the established guild review channel. Changes require a new draft. No approval or Favor has been recorded.';};output.append(handoff);
-const ledger=el('section');ledger.append(el('h3','The Black Ledger: Your deed judgments'),el('p','Load local manual judgments for the matching approved Path. These are not authenticated and do not credit Favor.'));const ledgerInput=el('textarea');ledgerInput.rows=5;ledgerInput.setAttribute('aria-label','Deed judgment JSON or array');const ledgerLoad=el('button','Load local deed judgments');ledgerLoad.type='button';const ledgerImport=el('button','Inspect exported judgments');ledgerImport.type='button';const ledgerResult=el('div');ledgerResult.setAttribute('aria-live','polite');ledger.append(ledgerInput,ledgerLoad,ledgerImport,ledgerResult);output.append(ledger);function inspectDeeds(rows){creditRecords=[];deedRecords=[];ledgerResult.replaceChildren();try{if(!reviewedPath)throw Error('Review a matching approved Path first.');if(!Array.isArray(rows)||rows.length>2000)throw Error('Expected a judgment array of at most 2000 records.');const accepted=[];for(const row of rows){if(row?.schema==='udl.epic-judgment'){if(row.packet?.review?.customization?.draftId===reviewedPath.draft.draftId){const v=UDLEpic.judge(reviewedPath,row.packet,data.quests,{...row.review,outcome:row.status,confirmed:true});v.review.recordedAt=row.review.recordedAt;if(!Number.isFinite(Date.parse(row.review.recordedAt))||JSON.stringify(v)!==JSON.stringify(row))throw Error('Invalid Epic judgment');accepted.push(row);}continue;}if(row?.petition?.draftId!==reviewedPath.draft.draftId)continue;const check=UDLDeeds.reviewDeed(row.petition,reviewedPath,data.quests,{...row.review,outcome:row.status,confirmed:true},accepted);if(row.schema!==check.schema||row.version!==1||row.favorProposed!==check.favorProposed||row.favorAwarded!==false||!Number.isFinite(Date.parse(row.review.recordedAt)))throw Error('Invalid deed judgment record');accepted.push(row);}deedRecords=accepted;for(const row of accepted){const q=data.quests.find(x=>x.id===(row.petition?.questId||row.packet?.review?.customization?.questId));ledgerResult.append(el('p',q.name+': '+row.status+' · '+row.review.reference+' · '+row.review.notes));}if(!accepted.length)ledgerResult.textContent='No matching deed judgments.';}catch(e){ledgerResult.textContent=e.message;}refresh();}ledgerLoad.onclick=()=>{try{inspectDeeds(JSON.parse(localStorage.getItem('udl-deed-reviews-v1')||'[]'))}catch(e){ledgerResult.textContent=e.message}};ledgerImport.onclick=()=>{try{const v=JSON.parse(ledgerInput.value);inspectDeeds(Array.isArray(v)?v:[v])}catch(e){ledgerResult.textContent=e.message}};
-const credits=el('section');credits.append(el('h3','The Black Ledger: Recorded Favor credits'),el('p','Import the manual register after loading matching approved Path and deed judgments. Official confirmation remains necessary.'));const creditInput=el('textarea');creditInput.rows=5;creditInput.setAttribute('aria-label','Favor credit register JSON');const creditLoad=el('button','Load local Favor credits');creditLoad.type='button';const creditImport=el('button','Inspect exported credits');creditImport.type='button';const creditResult=el('p');creditResult.setAttribute('role','status');credits.append(creditInput,creditLoad,creditImport,creditResult);output.append(credits);function inspectCredits(rows){creditRecords=[];try{if(!reviewedPath)throw Error('Load a matching approved Path first');if(!Array.isArray(rows)||rows.length>2000)throw Error('Expected credit register array');const accepted=[];for(const c of rows){if(c?.draftId!==reviewedPath.draft.draftId)continue;const deed=deedRecords.find(d=>d.status==='Verified'&&(d.petition?.questId||d.packet?.review?.customization?.questId)===c.questId&&d.review.reference===c.deedReference);if(!deed)throw Error('Matching verified deed missing for '+c.questId);const expected=(c.category==='Epic'?UDLEpic.credit:UDLDeeds.creditFavor)(reviewedPath,deed,data.quests,{...c.authorization,confirmed:true},accepted);if(!Number.isFinite(Date.parse(c.authorization.recordedAt)))throw Error('Invalid credit date');expected.authorization.recordedAt=c.authorization.recordedAt;for(const k of Object.keys(expected)){if(k==='authorization'){for(const a of Object.keys(expected.authorization))if(expected.authorization[a]!==c.authorization[a])throw Error('Invalid authorization');}else if(expected[k]!==c[k])throw Error('Credit mismatch: '+k);}accepted.push(c);}creditRecords=accepted;creditResult.textContent=accepted.length+' matching manual credits reconciled. Confirm against official ledger.';}catch(e){creditResult.textContent=e.message;}refresh();}creditLoad.onclick=()=>{try{inspectCredits(JSON.parse(localStorage.getItem('udl-favor-credits-v1')||'[]'))}catch(e){creditResult.textContent=e.message}};creditImport.onclick=()=>{try{const v=JSON.parse(creditInput.value);inspectCredits(Array.isArray(v)?v:[v])}catch(e){creditResult.textContent=e.message}};
-const review=el('section');review.append(el('h3','Your Path decision'),el('p','Enter your character above, then load a manual Council decision from the local history or paste an exported decision. These records are not authenticated.'));const decisionInput=el('textarea');decisionInput.rows=5;decisionInput.setAttribute('aria-label','Council decision JSON');const load=el('button','Find local Path decisions');load.type='button';const inspect=el('button','Review decision');inspect.type='button';const result=el('div');result.setAttribute('aria-live','polite');review.append(decisionInput,load,inspect,result);output.append(review);
-function show(record){reviewedPath=null;creditRecords=[];deedRecords=[];ledgerResult.textContent='Load judgments for this Path again.';refresh();UDLPathReview.councilReview(record.draft,data.quests,record.mentorReview,{...record.review,confirmed:true});if(record.schema!=='udl.ascension-council-review'||record.status!==record.review.outcome)throw Error('Invalid Council record');if(!member.value.trim()||record.draft.character.trim().toLowerCase()!==member.value.trim().toLowerCase()||record.draft.rank!==name)throw Error('Decision does not match the entered character and explored rank');const selected=elective.filter(q=>plan[q.id]===true).map(q=>q.id).sort();const matches=JSON.stringify(selected)===JSON.stringify([...record.draft.electiveQuestIds].sort());result.replaceChildren(el('h4','Recorded decision: '+record.status),el('p','Reference: '+record.review.reference),el('p','Council feedback: '+record.review.notes),el('p',matches?'Current elective selection matches this draft.':'Current elective selection differs from this draft. Obtain review of changes.'),el('p','Manual record only. Confirm with Inner Council. No verified Favor or promotion status inferred.'));if(record.status==='Approved'&&matches)reviewedPath=record;refresh();const revise=el('button','Prepare revised Path from this decision');revise.type='button';revise.onclick=()=>{previousDraftId=record.draft.draftId;notice.textContent='Revision linked to '+previousDraftId+'. Generate a new draft after making changes. Fresh approvals required.';report.value='';};result.append(revise);}
-inspect.onclick=()=>{try{show(JSON.parse(decisionInput.value))}catch(e){result.textContent=e.message}};
+let proposedOrder=null;let proposedEpic=null;
+let setOrderChoice, setEpicChoice;
+const orderNames=['The Reapers','The Black Sentinels','The Cryptwalkers','The Eyes of Myrkul','The Boneforged','The Heralds of the Grave','The Reliquarians'];if(name==='Squire'){const descriptions=['PvP, soul harvesting, offensive operations, combat and PvP Legacy.','Defense, rescue, patrols, reinforcement and member assistance.','Dungeons, raids, equipment, encounter mastery and PvE Legacy.','Reconnaissance, strategy, exploration and intelligence.','Crafting, gathering, consumables and logistics.','Recruitment, ceremonies, history, mentorship and roleplay.','Legacy acquisition, alts, professions, exploration and talent knowledge.'];const section=el('section');section.append(el('h3','The Seven Sacred Orders'),el('p','A Squire earns the title of the Order with the most verified quest completions. Tied totals leave the title pending. You can propose an Order as a planning preference. All Squires must demonstrate fundamental PvP and PvE competence.'));const grid=el('div');grid.className='ascension-nodes sacred-grid';const detail=el('div');detail.className='ascension-inspector';const notice=el('p','No Order proposed.');const buttons=[];
+setOrderChoice = order => {
+  proposedOrder = order;
+  notice.textContent = proposedOrder ? 'Proposed Order: ' + proposedOrder : 'No Order proposed.';
+  for (const [index, button] of buttons.entries()) button.classList.toggle('selected', orderNames[index] === proposedOrder);
+  const control = detail.querySelector('[data-order-choice]');
+  if (control) control.textContent = control.dataset.orderChoice === proposedOrder ? 'Remove proposed Order' : 'Propose this Order';
+};
+for(const [i,order] of orderNames.entries()){const b=el('button');b.type='button';b.className='ascension-node';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','sacred-order-detail');b.append(el('span',['⚔','⛨','☠','◉','⚒','▤','◆'][i]),el('strong',order));grid.append(b);buttons.push(b);b.onclick=()=>{const open=b.getAttribute('aria-expanded')!=='true';for(const x of buttons)x.setAttribute('aria-expanded','false');detail.replaceChildren();if(!open)return;b.setAttribute('aria-expanded','true');const panel=el('div');panel.append(el('h4',order),el('p',descriptions[i]),el('p','Discuss suitable assignments and Order responsibilities with your assigned Mentor. Confirm the proposed specialization with Inner Council.'));const select=el('button',proposedOrder===order?'Remove proposed Order':'Propose this Order');select.type='button';select.dataset.orderChoice=order;select.onclick=()=>{clearDraft('Order preference updated. Generate a new draft before sharing.');setOrderChoice(proposedOrder===order?null:order);};const epic=data.quests.find(q=>q.id==='UDL-E-'+String(i+1).padStart(4,'0'));if(epic)panel.append(el('h4','Associated Epic Quest: '+epic.name),el('p',epic.body));panel.append(select);detail.append(panel);};}detail.id='sacred-order-detail';section.append(grid,detail,notice);output.append(section);}
+if(name==='Squire'){const epicSection=el('section');epicSection.append(el('h3','The Epic Quest: The Final Offering'),el('p','Propose a framework for your Mentor to customize. Completion and 100 Favor require Inner Council verification and authorization.'));const choice=el('select');choice.setAttribute('aria-label','Proposed Epic Quest framework');const empty=el('option','Choose a framework');empty.value='';choice.append(empty);for(const q of data.quests.filter(q=>q.type==='Epic'&&q.rank==='Squire')){const option=el('option',q.name);option.value=q.id;choice.append(option);}const details=el('div');
+setEpicChoice = questId => {
+choice.value = questId ?? '';
+proposedEpic=choice.value||null;details.replaceChildren();const q=data.quests.find(x=>x.id===proposedEpic);if(q){details.append(el('h4',q.name),el('p',q.body),el('p','Six chapters: Revelation, Preparation, Ordeal, Offering, Judgment, Ascension. Mentor customization and Council approval required.'));}};
+choice.onchange = () => {
+  clearDraft('Epic framework updated. Generate a new draft before sharing.');
+  setEpicChoice(choice.value);
+};
+epicSection.append(choice,details);output.append(epicSection);}
+let previousDraftId=null;const handoff=el('section');const draftHeading=el('h3','Prepare your Path for Ascension');
+handoff.append(draftHeading,el('p',name==='Squire'?'Generate a draft to share privately with your assigned Knight Mentor.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
+copyDraft.type = 'button';
+copyDraft.disabled = true;
+handoff.append(generate, report, copyDraft, notice);
+const recipient = name === 'Squire' ? 'your assigned Knight Mentor' : 'Inner Council';
+
+function clearDraft(message = '') {
+  const hadDraft = Boolean(report.value);
+  report.value = '';
+  copyDraft.disabled = true;
+  if (hadDraft || !message) notice.textContent = message;
+}
+
+copyDraft.onclick = async () => {
+  const draft = report.value;
+  if (!draft) return;
+  const direction = 'Share it privately with ' + recipient + ' for review.';
+  try {
+    await navigator.clipboard.writeText(draft);
+    if (report.value === draft) notice.textContent = 'Copied. ' + direction;
+  } catch {
+    if (report.value !== draft) return;
+    report.focus();
+    report.select();
+    notice.textContent = 'Copy the selected draft manually. ' + direction;
+  }
+};
+mentor.addEventListener('input', () => clearDraft('Mentor name updated. Generate a new draft before sharing.'));
+generate.onclick=()=>{clearDraft();if(!member.value.trim()||(name==='Squire'&&!mentor.value.trim())){notice.textContent='Enter your character name and, for Squires, assigned Mentor.';return;}const selected=elective.filter(q=>plan[q.id]===true);if(selected.reduce((n,q)=>n+q.favor,0)<required){notice.textContent='Select enough elective Favor before preparing your draft.';return;}const snapshot={schema:'udl.ascension-plan',version:1,draftId:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36),createdAt:new Date().toISOString(),previousDraftId,proposedOrder:name==='Squire'?proposedOrder:null,proposedEpicQuestId:name==='Squire'?proposedEpic:null,character:member.value.trim(),rank:name,mentor:name==='Squire'?mentor.value.trim():null,mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:selected.map(q=>q.id),plannedElectiveFavor:selected.reduce((n,q)=>n+q.favor,0),status:'Draft',requiredApprovals:name==='Squire'?['Assigned Knight Mentor','Inner Council']:['Inner Council']};report.value=JSON.stringify(snapshot,null,2);
+copyDraft.disabled = false;
+notice.textContent = 'Draft ready. Share it privately with ' + recipient + ' for review.';};output.append(handoff);
+const ledger=el('section');ledger.append(el('h3','The Black Ledger: Your deed judgments'),el('p','Load saved deed and Epic Quest judgments for the approved Path, or paste an export from Inner Council. Confirm decisions in the official Black Ledger.'));const ledgerInput=el('textarea');ledgerInput.rows=5;ledgerInput.setAttribute('aria-label','Deed judgment JSON or array');const ledgerLoad=el('button','Load local deed judgments');ledgerLoad.type='button';const ledgerImport=el('button','Inspect exported judgments');ledgerImport.type='button';const ledgerResult=el('div');ledgerResult.setAttribute('aria-live','polite');ledger.append(ledgerInput,ledgerLoad,ledgerImport,ledgerResult);function inspectDeeds(rows){creditRecords=[];deedRecords=[];ledgerResult.replaceChildren();creditResult.textContent='';try{if(!reviewedPath)throw Error('Review a matching approved Path first.');if(!Array.isArray(rows)||rows.length>2000)throw Error('Expected a judgment array of at most 2000 records.');const accepted=[];for(const row of rows){if(row?.schema==='udl.epic-judgment'){if(row.packet?.review?.customization?.draftId===reviewedPath.draft.draftId){const v=UDLEpic.judge(reviewedPath,row.packet,data.quests,{...row.review,outcome:row.status,confirmed:true});v.review.recordedAt=row.review.recordedAt;if(!Number.isFinite(Date.parse(row.review.recordedAt))||JSON.stringify(v)!==JSON.stringify(row))throw Error('Invalid Epic judgment');accepted.push(row);}continue;}if(row?.petition?.draftId!==reviewedPath.draft.draftId)continue;const check=UDLDeeds.reviewDeed(row.petition,reviewedPath,data.quests,{...row.review,outcome:row.status,confirmed:true},accepted);if(row.schema!==check.schema||row.version!==1||row.favorProposed!==check.favorProposed||row.favorAwarded!==false||!Number.isFinite(Date.parse(row.review.recordedAt)))throw Error('Invalid deed judgment record');accepted.push(row);}deedRecords=accepted;for(const row of accepted){const q=data.quests.find(x=>x.id===(row.petition?.questId||row.packet?.review?.customization?.questId));ledgerResult.append(el('p',q.name+': '+row.status+' · '+row.review.reference+' · '+row.review.notes));}if(!accepted.length)ledgerResult.textContent='No matching deed judgments.';
+    return true;
+  } catch (error) {
+    ledgerResult.textContent = error.message;
+    return false;
+  } finally {
+    refresh();
+  }
+}
+function loadLocalJudgments() {
+  try {
+    const read = key => {
+      const records = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!Array.isArray(records) || records.length > 2000) throw Error('Invalid local judgment history.');
+      return records;
+    };
+    if (!reviewedPath) return inspectDeeds([]);
+    const matchesPath = row => (row?.petition?.draftId ?? row?.packet?.review?.customization?.draftId) === reviewedPath.draft.draftId;
+    const deeds = read('udl-deed-reviews-v1').filter(matchesPath);
+    const epicJudgments = name === 'Squire' ? read('udl-epic-judgments-v1').filter(matchesPath) : [];
+    const olderEpicRecords = new Set(deeds.filter(row => row?.schema === 'udl.epic-judgment').map(row => JSON.stringify(row)));
+    return inspectDeeds([...deeds, ...epicJudgments.filter(row => !olderEpicRecords.has(JSON.stringify(row)))]);
+  } catch (error) {
+    inspectDeeds([]);
+    ledgerResult.textContent = error.message;
+    return false;
+  }
+}
+ledgerLoad.onclick = loadLocalJudgments;
+ledgerImport.onclick=()=>{try{const v=JSON.parse(ledgerInput.value);inspectDeeds(Array.isArray(v)?v:[v])}catch(e){ledgerResult.textContent=e.message}};
+const credits=el('section');credits.append(el('h3','The Black Ledger: Recorded Favor credits'),el('p','Import the manual register after loading matching approved Path and deed judgments. Official confirmation remains necessary.'));const creditInput=el('textarea');creditInput.rows=5;creditInput.setAttribute('aria-label','Favor credit register JSON');const creditLoad=el('button','Load local Favor credits');creditLoad.type='button';const creditImport=el('button','Inspect exported credits');creditImport.type='button';const creditResult=el('p');creditResult.setAttribute('role','status');credits.append(creditInput,creditLoad,creditImport,creditResult);function inspectCredits(rows){creditRecords=[];try{if(!reviewedPath)throw Error('Load a matching approved Path first');if(!Array.isArray(rows)||rows.length>2000)throw Error('Expected credit register array');const accepted=[];for(const c of rows){if(c?.draftId!==reviewedPath.draft.draftId)continue;const deed=deedRecords.find(d=>d.status==='Verified'&&(d.petition?.questId||d.packet?.review?.customization?.questId)===c.questId&&d.review.reference===c.deedReference);if(!deed)throw Error('Matching verified deed missing for '+c.questId);const expected=(c.category==='Epic'?UDLEpic.credit:UDLDeeds.creditFavor)(reviewedPath,deed,data.quests,{...c.authorization,confirmed:true},accepted);if(!Number.isFinite(Date.parse(c.authorization.recordedAt)))throw Error('Invalid credit date');expected.authorization.recordedAt=c.authorization.recordedAt;for(const k of Object.keys(expected)){if(k==='authorization'){for(const a of Object.keys(expected.authorization))if(expected.authorization[a]!==c.authorization[a])throw Error('Invalid authorization');}else if(expected[k]!==c[k])throw Error('Credit mismatch: '+k);}accepted.push(c);}creditRecords=accepted;creditResult.textContent=accepted.length+' matching manual credits reconciled. Confirm against official ledger.';
+    return true;
+  } catch (error) {
+    creditResult.textContent = error.message;
+    return false;
+  } finally {
+    refresh();
+  }
+}
+function loadLocalCredits() {
+  try {
+    return inspectCredits(JSON.parse(localStorage.getItem('udl-favor-credits-v1') || '[]'));
+  } catch {
+    inspectCredits([]);
+    creditResult.textContent = 'Invalid local Favor credit history.';
+    return false;
+  }
+}
+creditLoad.onclick = loadLocalCredits;
+creditImport.onclick=()=>{try{const v=JSON.parse(creditInput.value);inspectCredits(Array.isArray(v)?v:[v])}catch(e){creditResult.textContent=e.message}};
+const review=el('section');review.append(el('h3','Your Path decision'),el('p','Enter your character above. Paste a Council decision or a review returned by your Knight Mentor. Council decisions saved in this browser are available in local history.'));const decisionInput=el('textarea');decisionInput.rows=5;decisionInput.setAttribute('aria-label','Path review JSON');const load=el('button','Find local Path decisions');load.type='button';const inspect=el('button','Review Path record');inspect.type='button';const result=el('div');result.setAttribute('aria-live','polite');review.append(decisionInput,load,inspect,result);output.append(review,ledger,credits);
+function resetReviewedRecords() {
+  clearReviewedPath();
+  creditRecords = [];
+  deedRecords = [];
+  ledgerResult.textContent = 'Load judgments for this Path again.';
+  creditResult.textContent = '';
+  refresh();
+}
+
+function requireMatchingMember(draft) {
+  if (!member.value.trim() || draft.character.trim().toLowerCase() !== member.value.trim().toLowerCase() || draft.rank !== name) {
+    throw Error('Decision does not match the entered character and explored rank');
+  }
+}
+
+function setElectiveChoices(ids) {
+  const selected = new Set(ids);
+  for (const [questId, {input, node}] of electiveControls) {
+    const checked = selected.has(questId);
+    plan[questId] = checked;
+    input.checked = checked;
+    node.classList.toggle('selected', checked);
+  }
+}
+
+function focusPathDraft() {
+  draftHeading.tabIndex = -1;
+  draftHeading.focus();
+}
+
+function appendDraftRestore(draft, predecessorId) {
+  const restore = el('button', 'Restore reviewed draft choices');
+  restore.type = 'button';
+  restore.onclick = () => {
+    setElectiveChoices(draft.electiveQuestIds);
+    if (draft.rank === 'Squire') {
+      setOrderChoice(draft.proposedOrder ?? null);
+      setEpicChoice(draft.proposedEpicQuestId);
+      mentor.value = draft.mentor;
+    }
+    previousDraftId = predecessorId;
+    clearDraft();
+    notice.textContent = 'Reviewed choices restored. Make your changes before generating a new draft.';
+    refresh();
+    saveElectivePlan();
+    focusPathDraft();
+  };
+  const fields = draft.rank === 'Squire'
+    ? 'Squire electives, Mentor name, Sacred Order preference, and Epic Quest framework'
+    : 'Initiate electives';
+  result.append(el('p', 'Restoring replaces this browser’s ' + fields + ' with the choices in the reviewed draft.'), restore);
+}
+
+function showMentorReview(record) {
+  resetReviewedRecords();
+  const expected = UDLPathReview.mentorReview(record.draft, data.quests, record.review);
+  if (record.version !== expected.version || record.status !== expected.status ||
+      record.authority !== expected.authority || !Number.isFinite(Date.parse(record.review.recordedAt))) {
+    throw Error('Invalid Mentor review.');
+  }
+  requireMatchingMember(record.draft);
+  const approved = record.review.outcome === 'Approved';
+  result.replaceChildren(
+    el('h4', approved ? 'Mentor approved · Awaiting Inner Council' : 'Mentor requests revisions'),
+    el('p', 'Assigned Knight Mentor: ' + record.review.reviewer),
+    el('p', 'Reference: ' + record.review.reference),
+    el('p', 'Mentor feedback: ' + record.review.notes),
+    el('p', approved
+      ? 'Your assigned Mentor forwards this review to Inner Council. Load the Council decision here once it arrives.'
+      : 'Update your plan from this feedback, generate a new draft, and send it privately to your assigned Mentor.')
+  );
+  ledgerResult.textContent = 'Load the approved Council decision before loading deed judgments.';
+  if (!approved) {
+    const editDraft = el('button', 'Return to your Path draft');
+    editDraft.type = 'button';
+    editDraft.onclick = focusPathDraft;
+    result.append(editDraft);
+    appendDraftRestore(record.draft, record.draft.previousDraftId ?? null);
+  }
+}
+
+function show(record){resetReviewedRecords();UDLPathReview.councilReview(record.draft,data.quests,record.mentorReview,{...record.review,confirmed:true});if(record.schema!=='udl.ascension-council-review'||record.status!==record.review.outcome)throw Error('Invalid Council record');requireMatchingMember(record.draft);const selected=elective.filter(q=>plan[q.id]===true).map(q=>q.id).sort();const matches=JSON.stringify(selected)===JSON.stringify([...record.draft.electiveQuestIds].sort());result.replaceChildren(el('h4','Recorded decision: '+record.status),el('p','Reference: '+record.review.reference),el('p','Council feedback: '+record.review.notes),el('p',matches?'Current elective selection matches this draft.':'Your electives in this browser differ from the submitted draft.'),el('p','Manual record only. Confirm with Inner Council. No verified Favor or promotion status inferred.'));if (record.status === 'Approved' && matches) {
+  reviewedPath = record;
+  const refreshSaved = el('button', 'Load saved judgments and Favor');
+  refreshSaved.type = 'button';
+  const refreshResult = el('p');
+  refreshSaved.onclick = () => {
+    if (!reviewedPath) {
+      refreshResult.textContent = 'Review the matching approved Path before loading saved records.';
+      return;
+    }
+    if (!loadLocalJudgments()) {
+      refreshResult.textContent = 'Check the message under Your deed judgments.';
+      return;
+    }
+    if (!loadLocalCredits()) {
+      refreshResult.textContent = 'Check the message under Recorded Favor credits.';
+      return;
+    }
+    refreshResult.textContent = deedRecords.length || creditRecords.length
+      ? 'Loaded judgments and Favor credits for this Path. Check the record sections below.'
+      : 'No saved judgments or Favor credits match this Path in this browser.';
+  };
+  result.append(refreshSaved, refreshResult);
+}
+refresh();
+if (record.status === 'Approved' && !matches) {
+  const approvedIds = new Set(record.draft.electiveQuestIds);
+  const approvedElectives = elective.filter(quest => approvedIds.has(quest.id));
+  const originalPlan = el('details');
+  const list = el('ul');
+  for (const quest of approvedElectives) list.append(el('li', quest.id + ' · ' + quest.name));
+  originalPlan.append(el('summary', 'Electives in the approved Path (' + approvedElectives.length + ')'), list);
+  const restore = el('button', 'Use approved electives');
+  restore.type = 'button';
+  restore.onclick = () => {
+    setElectiveChoices(record.draft.electiveQuestIds);
+    clearDraft('Electives updated. Generate a new draft before sharing.');
+    show(record);
+    saveElectivePlan();
+    const heading = result.querySelector('h4');
+    heading.tabIndex = -1;
+    heading.focus();
+  };
+  result.append(originalPlan, el('p', 'Use the approved electives to replace this rank’s local selections, or keep your selections and request review of a revised draft.'), restore);
+}
+if (record.status === 'Revision required') appendDraftRestore(record.draft, record.draft.draftId);
+const revise = el('button','Prepare revised Path from this decision');
+revise.type = 'button';
+revise.onclick = () => {
+  previousDraftId = record.draft.draftId;
+  clearDraft();
+  notice.textContent = 'Revision linked to ' + previousDraftId + '. Generate a new draft after making changes. Fresh approvals required.';
+  focusPathDraft();
+};
+result.append(revise);
+}
+decisionInput.addEventListener('input', () => {
+  clearReviewedPath();
+  deedRecords = [];
+  creditRecords = [];
+  ledgerResult.textContent = '';
+  creditResult.textContent = '';
+  result.textContent = 'Decision changed. Review it again.';
+  refresh();
+});
+inspect.onclick = () => {
+  try {
+    const record = JSON.parse(decisionInput.value);
+    if (record?.schema === 'udl.ascension-mentor-review') showMentorReview(record);
+    else show(record);
+  } catch (error) {
+    result.textContent = error.message;
+  }
+};
 load.onclick=()=>{try{if(!member.value.trim())throw Error('Enter character name first');const rows=JSON.parse(localStorage.getItem('udl-path-decisions-v1')||'[]').filter(x=>x.draft.character.trim().toLowerCase()===member.value.trim().toLowerCase()&&x.draft.rank===name);result.replaceChildren();if(!rows.length){result.textContent='No matching local decisions. Paste an exported Council decision.';return;}for(const row of rows){const b=el('button',row.status+': '+row.review.recordedAt);b.type='button';b.onclick=()=>{decisionInput.value=JSON.stringify(row,null,2);inspect.click()};result.append(b)}}catch(e){result.textContent=e.message}};
-member.addEventListener('input',()=>{reviewedPath=null;deedRecords=[];ledgerResult.textContent='Character changed. Reload judgments.';refresh();previousDraftId=null;report.value='';result.textContent='Character changed. Review the matching decision again.';decisionInput.value='';});
+member.addEventListener('input',()=>{clearReviewedPath();deedRecords=[];creditRecords=[];creditResult.textContent='';ledgerResult.textContent='Character changed. Reload judgments.';refresh();previousDraftId=null;clearDraft('Character updated. Generate a new draft before sharing.');result.textContent='Character changed. Review the matching decision again.';decisionInput.value='';});
 }
 rank.onchange=render;render();
 }).catch(()=>{output.textContent='Quest catalog unavailable. Use the rank requirements and contact a Knight.';});

@@ -203,7 +203,7 @@ function autosaveCandidate(item,b,h,verified){if(!item||item.record.character!==
 let loadedKey=null,saveTimer=null;const autoStatus=s=>document.querySelector('#autosave-status').textContent=s;function autosaveNow(){clearTimeout(saveTimer);saveTimer=null;if(!loadedKey)return;try{const b=recordValues(),item=directory.find(x=>directoryKey(x.record)===loadedKey);if(closedRank(item,directory)){autoStatus('Finalized rank history is read-only.');return;}const next=autosaveCandidate(item,b,history,historyVerified);if(JSON.stringify(next)===JSON.stringify(item))return;replaceDirectoryItem(item,next);autoStatus('Saved locally.')}catch(e){autoStatus('Not saved: '+e.message)}}function scheduleAutosave(){if(loadedKey&&closedRank(directory.find(x=>directoryKey(x.record)===loadedKey),directory))return;clearTimeout(saveTimer);saveTimer=setTimeout(autosaveNow,400);autoStatus('Unsaved edits…')}rec.addEventListener('input',e=>{if(e.target!==rec.elements.output)scheduleAutosave()});rec.addEventListener('change',autosaveNow);window.addEventListener('pagehide',autosaveNow);let administrativeSession=false;document.addEventListener('input',e=>{if(e.isTrusted&&e.target.matches('input,textarea,select'))administrativeSession=true});document.addEventListener('change',e=>{if(e.isTrusted&&e.target.matches('input,textarea,select'))administrativeSession=true});window.addEventListener('storage',e=>{if(e.key===directoryStorage||e.key===null){if(!administrativeSession&&!loadedKey&&!saveTimer&&!reviewAssignment&&de('select').value===''){loadDirectoryStorage();return;}clearTimeout(saveTimer);saveTimer=null;loadedKey=null;autoStatus('Directory changed in another tab. Reload before saving.');directoryStatus('External directory change detected. Reload before editing or saving.');da('status').textContent='Saved snapshot may be outdated. Reload to view current records.'}});
 
 // Open collapsed reference sections when reached by a navigation link.
-function openReference(){const id=location.hash.slice(1);const target=document.getElementById(id);if(target){const detail=target.querySelector('details');if(detail&&['packages','electives','templates','quick'].includes(id))detail.open=true}}window.addEventListener('hashchange',openReference);openReference();
+function openReference(){const id=location.hash.slice(1);const target=document.getElementById(id);if(target){if(id==='promotion-credit')target.open=true;const detail=target.querySelector('details');if(detail&&['packages','electives','templates','quick'].includes(id))detail.open=true}}window.addEventListener('hashchange',openReference);openReference();
 
 document.querySelector('#record-save').onclick=()=>{de('status').textContent='';de('save').click();document.querySelector('#record-save-status').textContent=de('status').textContent||'Save cancelled.'};
 
@@ -308,6 +308,26 @@ const unifiedBackupButton=document.querySelector('#admin-backup-generate');if(un
     recordDraft(updatedRecord);
     return {item, next: {...item, record: updatedRecord, history: candidate}, entries, totals};
   }
+
+  field('load-packet').onclick = () => {
+    try {
+      const packet = JSON.parse(field('packet').value);
+      if (packet?.schema !== 'udl.path-credit-transfer' || packet.version !== 1 ||
+          packet.path?.schema !== 'udl.ascension-council-review' ||
+          !['udl.deed-review', 'udl.epic-judgment'].includes(packet.judgment?.schema) ||
+          packet.credit?.schema !== 'udl.favor-credit' ||
+          !['Mandatory', 'Elective', 'Epic'].includes(packet.credit.category)) {
+        throw Error('Use a Codex reconciliation packet from a saved Path credit.');
+      }
+      field('path').value = JSON.stringify(packet.path, null, 2);
+      field('judgments').value = JSON.stringify(packet.judgment, null, 2);
+      field('register').value = JSON.stringify([packet.credit], null, 2);
+      invalidate();
+      field('status').textContent = 'Packet loaded. Select the matching member, then preview the credit.';
+    } catch (error) {
+      field('status').textContent = error instanceof SyntaxError ? 'Paste the complete Codex reconciliation packet.' : error.message;
+    }
+  };
 
   for (const name of ['path', 'judgments', 'register']) field(name).addEventListener('input', invalidate);
   for (const target of [de('select'), da('member')]) target.addEventListener('change', invalidate);

@@ -22,3 +22,33 @@ jobs:
           python3 -m http.server 8765 > /tmp/udl-campaign-server.log 2>&1 &
           sleep 2
           node tests/campaign-browser.test.cjs
+
+  tablet-webkit:
+    name: Tablet workflow (WebKit)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.66.0
+      - run: npx playwright install --with-deps webkit
+      - name: Portrait and landscape browser exchange
+        env:
+          UDL_BROWSER: webkit
+          UDL_BASE_URL: http://127.0.0.1:8765/UDL-Path-of-Mortal-Ascension.
+        run: |
+          pages_root=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE" "$pages_root/UDL-Path-of-Mortal-Ascension."
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$pages_root" > /tmp/udl-webkit-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS "$UDL_BASE_URL/mortals/" >/dev/null; then
+              node tests/campaign-browser.test.cjs
+              exit
+            fi
+            sleep 1
+          done
+          cat /tmp/udl-webkit-server.log
+          exit 1

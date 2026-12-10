@@ -4,6 +4,21 @@
 
 **Status: proposed verification expansion.** The original handbook Section XIII establishes personal Discord threads and records of rank, time, Mentor, quests, Favor, Legacy, exceptions and evaluations. The following procedures provide a practical operating framework pending Knight approval.
 
+## Website handoff for approved Paths
+
+| Step | Who acts | Where and what to bring |
+|---|---|---|
+| Draft | Initiate or Squire | [Mortal’s Path quest planner](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./mortals/#quest-planner). Send the draft to Inner Council as an Initiate or to your assigned Knight Mentor as a Squire. |
+| Mentor review | Assigned Knight Mentor | [Knight’s Codex Mentor Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./knights/#ascension-mentor-review). Review the Squire’s draft and send the approved Mentor review export to Inner Council. |
+| Path approval | Inner Council | [Sovereign Archive Path Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#council-path-review). Review the Initiate draft or approved Squire Mentor review, then return the decision to the member. |
+| Evidence and judgment | Member, then Inner Council | Use the approved Path to prepare the petition in the [Mortal’s Path quest planner](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./mortals/#quest-planner). Submit the petition and proof in the private Black Ledger thread. Inner Council reviews them in [Deed Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#deed-chamber). |
+| Favor authorization | Inner Council | Open the saved verified judgment in the [Favor Credit Register](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#favor-credit-register). Confirm the official record, authorize and save the credit, then send the Codex packet privately to the recording Knight. |
+| Member history | Recording Knight | In [Codex reconciliation](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./knights/#promotion-credit), load the matching saved member and paste the packet. Preview the credit and compare it with the official Black Ledger before saving. |
+
+To recover a packet, open **History** in the Favor Credit Register, select the saved Path credit, and choose **Recover Codex packet**. The register will ask for a matching approved Path or judgment if it cannot find the record locally.
+
+Use the same approved Path and quest ID across each handoff. Keep official references in the private Black Ledger. Website records are exchanged manually. The proposed verification standards below still require guild approval.
+
 ## I. The Five Seals of Verification
 
 | Seal | Verification type | Examples |

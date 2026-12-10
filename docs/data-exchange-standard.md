@@ -21,6 +21,22 @@ History: character, rank, entries. Each entry has quest (catalog ID), id (assign
 
 Directory: array of items with record, history (or null), and optional assignments array. Assignment rows contain code and status. Directory backups require ledger verification after restoration.
 
+## Codex reconciliation packet
+
+The `udl.path-credit-transfer` version 1 packet uses plain JSON with five fields.
+
+| Field | Value |
+| --- | --- |
+| `schema` | `udl.path-credit-transfer` |
+| `version` | `1` |
+| `path` | The approved `udl.ascension-council-review` record |
+| `judgment` | The verified `udl.deed-review` or `udl.epic-judgment` record |
+| `credit` | The saved `udl.favor-credit` record for the same Path and quest |
+
+The register produces the packet on save for Mandatory, Elective, and Epic credits. Recovery matches a saved credit with the approved Path and verified judgment from browser history or pasted source records. The Codex loads the packet into the existing reconciliation form and validates the member, rank, credit, and record chronology at preview. The recording Knight confirms the official ledger before saving.
+
+Share this packet privately because its judgment can contain member evidence and reviewer notes.
+
 ## Future interoperability (proposed technical contract)
 
 Future addon and bot adapters should preserve catalog quest ID, assignment ID, character and rank, and independent ledger reference. Evidence submissions must be separate from authorization decisions. Addon observations are untrusted claims. An imported status or reference does not prove a Knight approved anything.

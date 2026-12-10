@@ -1,5 +1,5 @@
 'use strict';
-(()=>{const $=id=>document.getElementById(id);if(!$('council-path-review'))return;let quests,prepared;
+(()=>{const $=id=>document.getElementById(id);if(!$('council-path-review'))return;let quests,prepared,savedDecision;
 fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;$('council-path-status').textContent='Ready for review.'}).catch(e=>$('council-path-status').textContent=e.message);
 function read(){if(!quests)throw Error('Catalog unavailable');const x=JSON.parse($('council-path-input').value),m=x.schema==='udl.ascension-mentor-review'?x:null,d=m?m.draft:x;return {d,m,p:UDLPathReview.validatePath(d,quests)}}
 $('council-path-validate').onclick=()=>{try{const {p,m}=read();$('council-path-summary').textContent=[p.character+': '+p.rank,'Draft: '+p.draftId,'Planned elective Favor: '+p.plannedElectiveFavor,'Mentor record: '+(m?m.status:'None'),...p.electiveQuestIds.map(id=>quests.find(q=>q.id===id).name)].join('\n');$('council-path-status').textContent='The draft is ready to review. Check it against the official ledger.'}catch(e){$('council-path-summary').textContent='';$('council-path-status').textContent=e.message}};
@@ -13,12 +13,18 @@ function decision(){
   outcome:$('council-path-outcome').value
  });
 }
+function resetCopy() {
+ savedDecision = null;
+ $('council-path-copy').disabled = true;
+}
 function invalidate(){
+ resetCopy();
  prepared=null;
  $('council-path-output').value='';
  $('council-path-confirm').checked=false;
 }
 $('council-path-generate').onclick=()=>{
+ resetCopy();
  try{
   prepared=decision();
   $('council-path-output').value=JSON.stringify(prepared,null,2);
@@ -31,7 +37,30 @@ $('council-path-generate').onclick=()=>{
 $('council-path-input').oninput=()=>{invalidate();$('council-path-summary').textContent=''};
 const key='udl-path-decisions-v1';
 function history(){const rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))throw Error('Invalid stored history');return rows}
-function render(){try{$('council-path-history').textContent=history().map(x=>[x.draft.character,x.draft.rank,x.status,x.review.reference,x.review.recordedAt].join(' | ')).join('\n')||'No local decisions recorded.'}catch(e){$('council-path-history').textContent=e.message}}
+function clearHistoryCopy() {
+ const field = $('council-path-history-output');
+ field.value = '';
+ field.hidden = true;
+ $('council-path-history-copy').disabled = !$('council-path-history-choice').value;
+}
+function render() {
+ const choice = $('council-path-history-choice');
+ const selected = choice.value;
+ choice.replaceChildren(new Option('Select a decision',''));
+ try {
+  const rows = history();
+  const labels = rows.map(record => [
+   record.draft.character, record.draft.rank, record.status, record.review.reference, record.review.recordedAt
+  ].join(' | '));
+  $('council-path-history').textContent = labels.join('\n') || 'No local decisions recorded.';
+  rows.forEach((record,index) => choice.add(new Option(labels[index],record.draft.draftId)));
+  if (rows.some(record => record.draft.draftId === selected)) choice.value = selected;
+ } catch (error) {
+  $('council-path-history').textContent = error.message;
+ }
+ clearHistoryCopy();
+}
+$('council-path-history-choice').onchange = clearHistoryCopy;
 $('council-path-save').onclick=()=>{
  try{
   if(!prepared)throw Error('Prepare the current decision before saving.');
@@ -42,11 +71,45 @@ $('council-path-save').onclick=()=>{
      JSON.stringify(fresh)!==serialized)throw Error('Prepared decision changed. Prepare it again.');
   const rows=UDLPathReview.appendPathDecision(history(),prepared,quests);
   localStorage.setItem(key,JSON.stringify(rows));
+  savedDecision = $('council-path-output').value;
+  $('council-path-copy').disabled = false;
   prepared=null;
   $('council-path-confirm').checked=false;
   render();
-  $('council-path-status').textContent='Manual decision saved locally. Official Black Ledger remains authoritative.';
+  $('council-path-status').textContent='Decision saved locally. Confirm the official Black Ledger reference, then return the decision privately to the member.';
  }catch(e){$('council-path-status').textContent=e.message}
+};
+async function copyDecision(text, field, isCurrent) {
+ try {
+  await navigator.clipboard.writeText(text);
+  if (isCurrent()) $('council-path-status').textContent = 'Copied. Return the decision privately to the member.';
+ } catch {
+  if (!isCurrent()) return;
+  field.value = text;
+  field.hidden = false;
+  field.focus();
+  field.select();
+  $('council-path-status').textContent = 'Copy the selected decision manually and return it privately to the member.';
+ }
+}
+$('council-path-copy').onclick = () => {
+ const current = savedDecision;
+ if (current) copyDecision(current, $('council-path-output'), () => savedDecision === current);
+};
+$('council-path-history-copy').onclick = () => {
+ const choice = $('council-path-history-choice');
+ const selected = choice.value;
+ try {
+  const matches = history().filter(record=>record?.draft?.draftId === selected);
+  const [record] = matches;
+  if (!selected || matches.length !== 1 || record.schema !== 'udl.ascension-council-review' ||
+      record.version !== 1 || record.status !== record.review?.outcome) {
+   throw Error('Choose a valid saved Council decision.');
+  }
+  copyDecision(JSON.stringify(record,null,2), $('council-path-history-output'), () => choice.value === selected);
+ } catch (error) {
+  $('council-path-status').textContent = error.message;
+ }
 };
 $('council-path-backup').onclick=()=>{
  try{
