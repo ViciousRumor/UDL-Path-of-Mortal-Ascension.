@@ -1,0 +1,74 @@
+const UDLQuestCards = (() => {
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function trigger(quest, tag = 'button') {
+    const node = element(tag);
+    if (tag === 'button') node.type = 'button';
+    node.className = 'ascension-node';
+    const symbol = element('span',
+      {PvP: '⚔', PvE: '⛨', Legacy: '◆', Professions: '⚒', Logistics: '⚒'}[quest.activity] || '☠');
+    symbol.setAttribute('aria-hidden', 'true');
+    const reward = quest.favor + (quest.type === 'Campaign' ? ' potential Favor' : ' Favor');
+    node.append(symbol, element('strong', quest.name), element('small', reward));
+    return node;
+  }
+
+  function textParts(quest) {
+    const lines = quest.body.split(/\r?\n/);
+    const objectives = Array.isArray(quest.objectives) && quest.objectives.length
+      ? quest.objectives
+      : lines.filter(line => /^\s*-\s+/.test(line)).map(line => line.replace(/^\s*-\s+/, ''));
+    const narrative = lines.filter(line => !/^\s*-\s+/.test(line) && line.trim() !== 'Objectives:').join('\n').trim();
+    return {narrative, objectives};
+  }
+
+  function displayText(value) {
+    return value.trim().replace(/;$/, '.').replace(/^>\s*/gm, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\n{3,}/g, '\n\n');
+  }
+
+  function appendList(panel, heading, items, listTag) {
+    if (!items.length) return;
+    const list = element(listTag);
+    for (const item of items) list.append(element('li', displayText(item)));
+    panel.append(element('h4', heading), list);
+  }
+
+  function handbookGroup(quests, groupId) {
+    const grid = element('div');
+    grid.className = 'ascension-nodes handbook-quests';
+    for (const quest of quests) {
+      const card = element('details');
+      card.className = 'handbook-quest';
+      card.name = groupId;
+      card.dataset.questId = quest.id;
+      const panel = element('div');
+      panel.className = 'handbook-quest-panel';
+      const {narrative, objectives} = textParts(quest);
+      const requirements = objectives.length ? objectives : [quest.body];
+      const extraSteps = (quest.completionSteps || []).filter(step => !requirements.includes(step));
+      const metadata = element('p', [quest.rank, quest.type, quest.activity].join(' · ') + ' · ');
+      metadata.className = 'handbook-quest-meta';
+      metadata.append(element('span', quest.id));
+      panel.append(metadata);
+      if (narrative && !requirements.includes(narrative)) {
+        const flavor = element('p', displayText(narrative));
+        flavor.className = 'handbook-quest-narrative';
+        panel.append(flavor);
+      }
+      appendList(panel, 'Objectives', requirements, 'ul');
+      appendList(panel, 'Before and after the quest', extraSteps, 'ol');
+      panel.append(element('h4', 'Evidence and verification'), element('p', quest.verification));
+      if (quest.instructionStatus) panel.append(element('p', quest.instructionStatus + '.'));
+      panel.append(element('p', 'Catalog status: ' + quest.status.replace(/\.$/, '') + '.'));
+      card.append(trigger(quest, 'summary'), panel);
+      grid.append(card);
+    }
+    return grid;
+  }
+
+  return Object.freeze({trigger, textParts, handbookGroup});
+})();

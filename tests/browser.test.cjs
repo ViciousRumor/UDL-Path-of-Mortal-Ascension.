@@ -524,6 +524,38 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
  assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
+ const questSections={'path-05':13,'path-06':27,'path-07':15,'path-08':35,'path-10':9,'path-12':49};
+ for(const [id,count] of Object.entries(questSections)){
+  assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
+ }
+ const covenant=page.locator('[data-quest-id="UDL-I-0001"]');
+ const covenantButton=covenant.locator('summary');
+ const covenantDetails=covenant.locator('.handbook-quest-panel');
+ assert.equal(await covenantDetails.isVisible(),false);
+ await covenantButton.focus();
+ await covenantButton.press('Enter');
+ assert.equal(await covenantDetails.isVisible(),true);
+ const questDetails=await covenantDetails.innerText();
+ assert.match(await covenantButton.innerText(),/The Covenant of Bones.*10 Favor/s);
+ assert.match(questDetails,/Attend an in-character meeting with a Knight/);
+ assert.match(questDetails,/Evidence and verification/);
+ assert.match(questDetails,/Knight examination and witness statement/);
+ await page.locator('[data-quest-id="UDL-I-0002"] summary').click();
+ assert.equal(await covenantDetails.isVisible(),false,'Opening another quest closes the first');
+ await page.locator('#path-12 .handbook-campaign > summary').first().click();
+ const campaign=page.locator('[data-quest-id="UDL-C-0001"]');
+ await campaign.locator('summary').click();
+ assert.match(await campaign.locator('summary').innerText(),/10 potential Favor/);
+ assert.match(await campaign.locator('.handbook-quest-panel').innerText(),/Proposed campaign assignment/);
+ if(viewport.width===1280){
+  const fallback=await context.newPage();
+  await fallback.route('**/editions/data.json',route=>route.abort());
+  await fallback.goto(base+'/#path');
+  await fallback.locator('#path-05 [data-handbook-quests]').getByText('The quest catalog could not load.',{exact:false}).waitFor();
+  assert.equal(await fallback.locator('#path-05 .handbook-reference').getAttribute('open'),'');
+  await fallback.close();
+ }
+
  const archiveHeadings=await page.locator('.udl-archive :is(.section>.document,.document .section)>h2').evaluateAll(headings=>
   headings.map(heading=>getComputedStyle(heading).backgroundColor));
  assert.ok(archiveHeadings.length>0,'Archive chapter headings use section styling');
