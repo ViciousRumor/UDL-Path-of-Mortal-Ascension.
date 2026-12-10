@@ -97,6 +97,24 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await packetPanel.waitFor();
  const packet = await page.locator('#credit-packet').inputValue();
  assert.deepEqual(JSON.parse(packet),{schema:'udl.path-credit-transfer',version:1,path,judgment:deed,credit});
+
+ const storedRegister = await page.evaluate(()=>localStorage.getItem('udl-favor-credits-v1'));
+ const storedJudgments = await page.evaluate(()=>localStorage.getItem('udl-deed-reviews-v1'));
+ await page.reload();
+ const register = page.locator('#favor-credit-register');
+ await register.getByRole('button',{name:'History',exact:true}).click();
+ const recoveryChoice = register.getByLabel('Saved Path credit');
+ await recoveryChoice.selectOption({label:[credit.character,credit.rank,credit.questId,credit.authorization.reference].join(' · ')});
+ const recover = register.getByRole('button',{name:'Recover Codex packet'});
+ await page.evaluate(()=>localStorage.removeItem('udl-deed-reviews-v1'));
+ await recover.click();
+ await register.getByText('Paste the matching judgment', {exact:false}).waitFor();
+ assert.equal(await packetPanel.evaluate(panel=>panel.hidden),true);
+ await page.evaluate(saved=>localStorage.setItem('udl-deed-reviews-v1',saved),storedJudgments);
+ await recover.click();
+ await packetPanel.waitFor();
+ assert.equal(await page.locator('#credit-packet').inputValue(),packet);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('udl-favor-credits-v1')),storedRegister);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:async()=>{throw Error('Clipboard unavailable');}
