@@ -668,7 +668,14 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(new URL(page.url()).hash,'#quest-UDL-I-0001');
  await covenantDetails.waitFor();
  assert.equal(await covenant.evaluate(card=>card.open),true);
- assert.equal(await covenantDetails.getByRole('link',{name:'Link to The Covenant of Bones'}).getAttribute('href'),'#quest-UDL-I-0001');
+ assert.equal(await covenantDetails.getByRole('link',{name:'Copy quest link'}).getAttribute('href'),'#quest-UDL-I-0001');
+ const questActions=await page.locator('.handbook-quest-panel .handbook-share').evaluateAll(actions=>actions.map(action=>{
+  const card=action.closest('.handbook-quest');
+  const [link,...other]=action.querySelectorAll('a,button');
+  return link?.hash==='#'+card.id&&other.length===0;
+ }));
+ assert.equal(questActions.length,148);
+ assert.ok(questActions.every(Boolean));
  await archiveSearch.fill('the covenant of bones');
  await questResult.waitFor();
  assert.match(await questResult.first().innerText(),/10 Favor/);
@@ -685,14 +692,6 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0002');
  assert.equal(await campaign.evaluate(card=>card.open),false);
  assert.equal(await nextCampaignQuest.getByRole('link',{name:/Previous quest/}).getAttribute('href'),'#quest-UDL-C-0001');
- await page.goBack();
- await campaign.locator('.handbook-quest-panel').waitFor();
- const parentChapter=campaign.getByRole('link',{name:'Back to chapter'});
- assert.equal(await parentChapter.getAttribute('href'),'#path-12');
- await parentChapter.press('Enter');
- assert.equal(new URL(page.url()).hash,'#path-12');
- assert.equal(await page.locator('#path-12').evaluate(el=>el===document.activeElement),true);
- assert.equal(await campaign.evaluate(card=>card.open),true);
  await page.goBack();
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0001');
@@ -729,16 +728,19 @@ async function verifyImportedInitiatePromotion(context) {
   const copyField=chapter.getByRole('textbox',{name:'Chapter link'});
   assert.equal(await copyField.inputValue(),base+'/#path-12');
   assert.ok(await copyField.evaluate(field=>field===document.activeElement&&field.selectionEnd===field.value.length));
-  await fresh.goto(base+'/?check=resume#quest-UDL-E-0001');
+  await fresh.goto(base+'/?check=resume#path-10');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
+  await epic.locator('summary').click();
   await epic.locator('.handbook-quest-panel').waitFor();
   assert.match(await epic.locator('summary').innerText(),/100 Favor/);
   await fresh.evaluate(()=>{
    navigator.clipboard.writeText=async value=>{window.copiedQuestLink=value;};
   });
-  const copyQuest=epic.getByRole('button',{name:'Copy quest link'});
+  const copyQuest=epic.getByRole('link',{name:'Copy quest link'});
   await copyQuest.press('Enter');
   await epic.getByText('Quest link copied.').waitFor();
+  assert.equal(new URL(fresh.url()).hash,'#quest-UDL-E-0001');
+  assert.equal(await copyQuest.evaluate(el=>el===document.activeElement),true);
   assert.equal(await fresh.evaluate(()=>window.copiedQuestLink),base+'/#quest-UDL-E-0001');
   await fresh.evaluate(()=>{
    navigator.clipboard.writeText=async()=>{throw new Error('Clipboard unavailable');};

@@ -37,16 +37,12 @@ const UDLQuestCards = (() => {
     panel.append(element('h4', heading), list);
   }
 
-  function questLinks(quest, cardId, chapterId) {
+  function questLink(cardId) {
     const actions = element('div');
     actions.className = 'handbook-share';
-    const link = element('a', 'Link to this quest');
+    const link = element('a', 'Copy quest link');
     link.href = '#' + cardId;
-    link.setAttribute('aria-label', 'Link to ' + quest.name);
-    const button = element('button', 'Copy quest link');
-    button.type = 'button';
-    button.className = 'handbook-copy-link';
-    button.dataset.copyFragment = cardId;
+    link.className = 'handbook-copy-link';
     const status = element('span');
     status.setAttribute('role', 'status');
     const field = element('input');
@@ -54,10 +50,7 @@ const UDLQuestCards = (() => {
     field.setAttribute('aria-label', 'Quest link');
     field.readOnly = true;
     field.hidden = true;
-    const chapter = element('a', 'Back to chapter');
-    chapter.className = 'handbook-parent-link';
-    chapter.href = '#' + chapterId;
-    actions.append(link, button, status, field, chapter);
+    actions.append(link, status, field);
     return actions;
   }
 
@@ -69,7 +62,7 @@ const UDLQuestCards = (() => {
     return link;
   }
 
-  function handbookGroup(quests, chapterId, groupId = chapterId) {
+  function handbookGroup(quests, groupId) {
     const grid = element('div');
     grid.className = 'ascension-nodes handbook-quests';
     for (const [index, quest] of quests.entries()) {
@@ -97,7 +90,7 @@ const UDLQuestCards = (() => {
       panel.append(element('h4', 'Evidence and verification'), element('p', quest.verification));
       if (quest.instructionStatus) panel.append(element('p', quest.instructionStatus + '.'));
       panel.append(element('p', 'Catalog status: ' + quest.status.replace(/\.$/, '') + '.'));
-      panel.append(questLinks(quest, card.id, chapterId));
+      panel.append(questLink(card.id));
       const previous = quests[index - 1];
       const next = quests[index + 1];
       if (previous || next) {
