@@ -149,7 +149,6 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  }
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
- await page.waitForFunction(()=>sharedCatalog?.quests.length===148);
  await page.locator('.tile[data-jump="path"]').click();
  await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
  assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
