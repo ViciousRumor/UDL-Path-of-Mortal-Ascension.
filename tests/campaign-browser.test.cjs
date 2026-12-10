@@ -69,7 +69,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  const creditPath = page.locator('#credit-path');
  await creditPath.evaluate(field => { field.value = 'Another open credit draft'; });
  await click('deed-credit-link');
- assert.equal(new URL(page.url()).hash,'#favor-credit-register');
+ await page.waitForURL(url=>url.hash==='#favor-credit-register');
  await page.getByText('The register already has entries in its form.',{exact:false}).waitFor();
  assert.equal(await creditPath.inputValue(),'Another open credit draft');
  assert.equal(await page.locator('#credit-deed').inputValue(),'');
@@ -136,7 +136,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  await page.getByText('Copy the selected packet manually', {exact:false}).waitFor();
  assert.deepEqual(await page.locator('#credit-packet').evaluate(field=>[field.selectionStart,field.selectionEnd]),[0,packet.length]);
  await packetPanel.getByRole('link',{name:'Open Codex reconciliation'}).click();
- assert.equal(new URL(page.url()).hash,'#promotion-credit');
+ await page.waitForURL(url=>url.hash==='#promotion-credit');
  const codex = page.locator('#promotion-credit');
  assert.equal(await codex.evaluate(panel=>panel.open),true);
  await page.waitForFunction(()=>qs.length>0);
@@ -320,7 +320,7 @@ await click('credit-export');assert.deepEqual(await output('credit-output'),[c])
 await page.goto(base+'/#ledger');
 const followEpicLink=async(name,id,scope=page)=>{
  await activate(scope.getByRole('link',{name,exact:true}));
- assert.equal(new URL(page.url()).hash,'#'+id);
+ await page.waitForURL(url=>url.hash==='#'+id);
  const panel=page.locator('#'+id);
  await panel.waitFor();
  assert.equal(await panel.evaluate(element=>element.tagName!=='DETAILS'||element.open),true);
