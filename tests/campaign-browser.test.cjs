@@ -222,6 +222,45 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
  await codex.getByRole('checkbox').check();
  await saveCredits.click();
  assert.match(await page.locator('#promotion-credit-status').textContent(),/Saved 1 reconciled credit/);
+
+ await open('/#deed-chamber','deed-chamber');
+ const archiveDeeds=page.locator('#deed-chamber');
+ await archiveDeeds.getByText('Ready for manual review',{exact:true}).waitFor();
+ const unsavedPetition=D.petition(path,mandatory[2].id,'Synthetic unsaved petition',quests);
+ await fill('deed-petition',unsavedPetition);
+ await archiveDeeds.getByRole('button',{name:'History',exact:true}).click();
+ const judgmentChoice=archiveDeeds.getByLabel('Saved deed judgment',{exact:true});
+ const copyJudgment=archiveDeeds.getByRole('button',{name:'Copy selected deed judgment'});
+ const [verified,needsRevision]=JSON.parse(storedJudgments);
+ assert.equal(needsRevision.status,'Revision required');
+ assert.equal(await copyJudgment.isDisabled(),true);
+
+ await judgmentChoice.selectOption('0');
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async text=>{window.testSavedDeedCopy=text;}
+  }});
+ });
+ await click('deed-history-copy');
+ await archiveDeeds.getByText('Copied. Share the judgment privately with the member.',{exact:true}).waitFor();
+ assert.deepEqual(JSON.parse(await page.evaluate(()=>window.testSavedDeedCopy)),verified);
+
+ await judgmentChoice.selectOption('1');
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async()=>{throw Error('Clipboard blocked');}
+  }});
+ });
+ await click('deed-history-copy');
+ await archiveDeeds.getByText('Copy the selected judgment manually',{exact:false}).waitFor();
+ const historyText=archiveDeeds.getByRole('textbox',{name:'Saved deed judgment text',exact:true});
+ const selectedJudgment=await historyText.evaluate(field=>field.value.slice(field.selectionStart,field.selectionEnd));
+ assert.deepEqual(JSON.parse(selectedJudgment),needsRevision);
+ assert.deepEqual(await output('deed-petition'),unsavedPetition);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('udl-deed-reviews-v1')),storedJudgments);
+ await judgmentChoice.selectOption('');
+ assert.equal(await copyJudgment.isDisabled(),true);
+ assert.equal(await historyText.count(),0);
 }
 
 async function verifyMemberEpicProgress(page, path, judgment, revision, activate) {

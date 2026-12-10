@@ -24,7 +24,61 @@ $('prepare').onclick=()=>{
   status('Manual review prepared. No Favor awarded.');
  }catch(e){invalidate();status(e.message)}
 };
-function render(){try{$('history').textContent=history().map(r=>[r.petition.character,r.petition.questId,r.status,r.review.reference].join(' | ')).join('\n')||'No local deed reviews.'}catch(e){status(e.message)}}
+let historyChoices = [];
+function resetHistoryCopy() {
+ const output = $('history-output');
+ output.value = '';
+ output.hidden = true;
+ $('history-copy').disabled = !$('history-choice').value;
+}
+function render() {
+ const choice = $('history-choice');
+ choice.replaceChildren(new Option('Select a judgment',''));
+ historyChoices = [];
+ try {
+  const rows = history();
+  const labels = rows.map(record=>[
+   record.petition.character, record.petition.questId, record.status, record.review.reference, record.review.recordedAt
+  ].join(' | '));
+  $('history').textContent = labels.join('\n') || 'No local deed reviews.';
+  historyChoices = rows;
+  labels.forEach((label,index)=>choice.add(new Option(label,String(index))));
+ } catch (error) {
+  status(error.message);
+ }
+ resetHistoryCopy();
+}
+$('history-choice').onchange = resetHistoryCopy;
+$('history-copy').onclick = async () => {
+ const choice = $('history-choice');
+ const selected = choice.value;
+ const record = historyChoices[selected];
+ try {
+  if (!record || record.schema !== 'udl.deed-review' || record.version !== 1) {
+   throw Error('Choose a valid saved deed judgment.');
+  }
+  const text = JSON.stringify(record,null,2);
+  if (!history().some(item=>JSON.stringify(item,null,2)===text)) {
+   render();
+   throw Error('The saved history changed. Select the judgment again.');
+  }
+  const isCurrent = () => choice.value === selected && historyChoices[selected] === record;
+  try {
+   await navigator.clipboard.writeText(text);
+   if (isCurrent()) status('Copied. Share the judgment privately with the member.');
+  } catch {
+   if (!isCurrent()) return;
+   const output = $('history-output');
+   output.value = text;
+   output.hidden = false;
+   output.focus();
+   output.select();
+   status('Copy the selected judgment manually and share it privately with the member.');
+  }
+ } catch (error) {
+  status(error.message);
+ }
+};
 $('save').onclick=()=>{
  try{
   if(!prepared)throw Error('Prepare the current judgment before saving.');
