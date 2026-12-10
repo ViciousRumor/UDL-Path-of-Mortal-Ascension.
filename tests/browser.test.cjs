@@ -406,6 +406,13 @@ async function verifyImportedInitiatePromotion(context) {
  await page.getByRole('region',{name:'Build Your Path to Knighthood'}).waitFor();
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
+ await page.getByRole('heading',{name:'Your Path decision',exact:true}).waitFor();
+ const plannerReviewHeadings=await page.locator('#ascension-path > div > section > h3').allTextContents();
+ const pathDecisionIndex=plannerReviewHeadings.indexOf('Your Path decision');
+ assert.ok(pathDecisionIndex>plannerReviewHeadings.indexOf('Prepare your Path for Ascension'));
+ assert.deepEqual(plannerReviewHeadings.slice(pathDecisionIndex,pathDecisionIndex+3),[
+  'Your Path decision','The Black Ledger: Your deed judgments','The Black Ledger: Recorded Favor credits'
+ ]);
  const plannerCategories = page.locator('.ascension-categories');
  await plannerCategories.waitFor();
  await verifyUniformQuestCards(plannerCategories);
