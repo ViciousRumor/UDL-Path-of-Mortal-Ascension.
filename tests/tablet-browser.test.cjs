@@ -3,6 +3,8 @@ const {quests} = require('../editions/data.json');
 const PathReview = require('../editions/ascension-review.js');
 const Deeds = require('../editions/ascension-deeds.js');
 
+const tabletViewports = [{width: 800, height: 1024}, {width: 1024, height: 800}];
+
 async function verifyTabletRecordRefresh(browser, base) {
  const rank = 'Initiate';
  const mandatory = quests.filter(quest => quest.rank === rank && quest.type === 'Mandatory');
@@ -29,7 +31,7 @@ async function verifyTabletRecordRefresh(browser, base) {
  const judgment = Deeds.reviewDeed(petition, path, quests, {...approval, outcome: 'Verified', reference: 'TEST-TABLET-DEED'});
  const credit = Deeds.creditFavor(path, judgment, quests, {...approval, reference: 'TEST-TABLET-CREDIT'});
 
- for (const viewport of [{width: 800, height: 1024}, {width: 1024, height: 800}]) {
+ for (const viewport of tabletViewports) {
   const page = await browser.newPage({viewport, hasTouch: true, isMobile: true});
   try {
    await page.goto(base + '/mortals/#quest-planner');
@@ -59,7 +61,7 @@ async function verifyTabletRecordRefresh(browser, base) {
  }
 }
 
-module.exports = {verifyTabletRecordRefresh};
+module.exports = {tabletViewports, verifyTabletRecordRefresh};
 
 if (require.main === module) {
  const {webkit} = require('playwright');

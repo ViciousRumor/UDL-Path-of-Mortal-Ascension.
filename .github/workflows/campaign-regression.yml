@@ -24,7 +24,7 @@ jobs:
           node tests/campaign-browser.test.cjs
 
   tablet-webkit:
-    name: Tablet touch (WebKit)
+    name: Tablet workflow (WebKit)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -33,8 +33,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.66.0
       - run: npx playwright install --with-deps webkit
-      - name: Portrait and landscape touch checks
+      - name: Portrait and landscape browser exchange
         env:
+          UDL_BROWSER: webkit
           UDL_BASE_URL: http://127.0.0.1:8765/UDL-Path-of-Mortal-Ascension.
         run: |
           pages_root=$(mktemp -d)
@@ -44,7 +45,7 @@ jobs:
           trap 'kill "$server_pid"' EXIT
           for attempt in $(seq 1 20); do
             if curl -fsS "$UDL_BASE_URL/mortals/" >/dev/null; then
-              node tests/tablet-browser.test.cjs
+              node tests/campaign-browser.test.cjs
               exit
             fi
             sleep 1
