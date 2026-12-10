@@ -149,6 +149,10 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
  }
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
+ await page.waitForFunction(()=>sharedCatalog?.quests.length===148);
+ await page.locator('.tile[data-jump="path"]').click();
+ await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
+ assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
  assert.equal(visual.length,3);
  for(const v of visual){assert.equal(v.links,3);assert.ok(v.accessibility.bodyContrast>=4.5);assert.ok(v.accessibility.navContrast>=4.5);assert.ok(v.accessibility.label);assert.equal(v.accessibility.current,1);assert.ok(v.accessibility.named);assert.ok(v.accessibility.touch);assert.ok(v.accessibility.keyboard);assert.match(v.accessibility.lang,/^en/i);assert.equal(v.background,visual[0].background);assert.equal(v.color,visual[0].color);assert.equal(v.font,visual[0].font);assert.equal(v.title,visual[0].title);assert.equal(v.overflow,false,JSON.stringify({viewport,v}));}
  await page.locator('.udl-editions a').nth(0).click();
