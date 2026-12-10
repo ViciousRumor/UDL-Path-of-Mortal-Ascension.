@@ -1,3 +1,4 @@
+@import url("./emblem.css?v=1");
 @import url("./palette.css?v=2");
 @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Crimson+Pro:wght@400;600;700&display=swap");
 :root{--udl-bg:#0D0C0B;--udl-panel:#1C1916;--udl-banner:var(--udl-crimson);--udl-border:#82603C;--udl-text:#E8D9C1;--udl-gold:#D8C5A7;--udl-muted:#C4B398;--udl-link:#B89A6B;--udl-control:#25211C;--udl-hover:#413326;--udl-title:"Cinzel Decorative",Georgia,serif;--udl-heading:"Cinzel",Georgia,serif;--udl-body:"Crimson Pro",Georgia,serif}
@@ -33,10 +34,6 @@ body footer,.udl-archive .navtitle{color:var(--udl-muted)}
 body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-crimson);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0;text-shadow:none}
 @media print{body:not(.udl-archive) footer,.udl-archive footer strong{color:#000;-webkit-text-stroke:0}}
 
-/* Shared emblem: transparent asset, consistent sizing across editions. */
-.udl-masthead .udl-emblem{display:block;width:clamp(100px,16vw,156px);height:auto;aspect-ratio:640/632;object-fit:contain;margin:10px auto 4px}
-.udl-masthead .udl-emblem{filter:url("./emblem-color.svg?v=2#guild-red")}
-
 body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
 .codex button.udl-action-primary:not(:disabled):hover{background:var(--udl-crimson-hover);border-color:var(--udl-gold)}
 
@@ -44,7 +41,5 @@ body:not(.udl-archive) h1,body:not(.udl-archive) h2{color:var(--udl-gold)}
 @media print{.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal}}
 @media(forced-colors:active){.udl-footer-art{display:none}.udl-footer-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal;color:CanvasText}}
 
-/* Keep the shared emblem independent of intrinsic image sizing. */
-.udl-masthead .udl-emblem{min-width:100px;max-width:156px;flex:none}
 /* Readable text if the decorative renderer cannot load. */
 body:not(.udl-archive) footer:not(.udl-footer-rendered),.udl-archive footer strong:not(.udl-footer-rendered){color:var(--udl-gold)}
