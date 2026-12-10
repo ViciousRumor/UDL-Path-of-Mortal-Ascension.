@@ -25,7 +25,7 @@ for(const k of ['reviewer','reference'])if(typeof authorization[k]!=='string'||!
 if(!Array.isArray(history)||history.length>=2000)throw Error('Valid credit history required');
 if(deed?.schema!=='udl.deed-review'||deed.version!==1||deed.status!=='Verified'||deed.favorAwarded!==false||!Number.isFinite(Date.parse(deed.review?.recordedAt)))throw Error('Verified deed record required');
 const checked=reviewDeed(deed.petition,path,quests,{...deed.review,outcome:'Verified',confirmed:true});
-if(checked.favorProposed!==deed.favorProposed)throw Error('Favor does not match catalog');
+checked.review.recordedAt=deed.review.recordedAt;for(const k of Object.keys(checked))if(JSON.stringify(checked[k])!==JSON.stringify(deed[k]))throw Error('Deed judgment does not match validated record');
 const p=checked.petition;const q=quests.find(x=>x.id===p.questId);
 if(!['Mandatory','Elective'].includes(q.type))throw Error('Unsupported credit category');
 if(history.some(x=>x.character?.trim().toLowerCase()===p.character.trim().toLowerCase()&&x.rank===p.rank&&x.questId===p.questId))throw Error('Existing credit for this assignment; reconcile before proceeding');
