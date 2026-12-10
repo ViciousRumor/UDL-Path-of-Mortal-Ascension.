@@ -192,6 +192,11 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output}) {
 
 async function verifyMemberEpicProgress(page, path, judgment, revision, activate) {
  await page.goto(base+'/mortals/#quest-planner');
+ const alternate=quests.find(quest=>quest.rank==='Squire'&&quest.type==='Elective'&&!path.draft.electiveQuestIds.includes(quest.id));
+ const initiate=quests.find(quest=>quest.rank==='Initiate'&&quest.type==='Elective');
+ const priorSelections={[alternate.id]:true,[initiate.id]:true};
+ await page.evaluate(plan=>localStorage.setItem('udl-ascension-plan-v1',JSON.stringify(plan)),priorSelections);
+ await page.reload();
  const planner=page.locator('#ascension-path');
  await planner.getByRole('button',{name:'Squire',exact:true}).click();
  await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
@@ -203,10 +208,29 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  await activate(reviewRecord);
  await planner.getByRole('heading',{name:'Mentor requests revisions',exact:true}).waitFor();
  await planner.getByText('Mentor feedback: '+revision.review.notes,{exact:true}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('udl-ascension-plan-v1'))),priorSelections);
  await activate(planner.getByRole('button',{name:'Return to your Path draft'}));
  const draftHeading=planner.getByRole('heading',{name:'Prepare your Path for Ascension',exact:true});
  await page.waitForFunction(()=>document.activeElement?.textContent==='Prepare your Path for Ascension');
  assert.equal(await draftHeading.evaluate(heading=>document.activeElement===heading),true);
+ const mentorName=planner.getByLabel('Assigned Knight Mentor',{exact:true});
+ await mentorName.fill('AlternateMentor');
+ await activate(planner.getByRole('button',{name:'Restore reviewed draft choices',exact:true}));
+ await planner.getByText('Reviewed choices restored.',{exact:false}).waitFor();
+ assert.equal(await mentorName.inputValue(),revision.draft.mentor);
+ assert.equal(await planner.getByLabel('Proposed Epic Quest framework',{exact:true}).inputValue(),revision.draft.proposedEpicQuestId);
+ await planner.getByText('Proposed Order: '+revision.draft.proposedOrder,{exact:true}).waitFor();
+ const selected=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('udl-ascension-plan-v1')))
+  .filter(([,checked])=>checked).map(([id])=>id).sort());
+ assert.deepEqual(selected,[...revision.draft.electiveQuestIds,initiate.id].sort());
+ assert.equal(await loadRecords.count(),0);
+ await activate(planner.getByRole('button',{name:'Generate Path submission draft',exact:true}));
+ await planner.getByText('Draft ready. Share it privately with your assigned Knight Mentor for review.',{exact:true}).waitFor();
+ const regenerated=JSON.parse(await planner.getByRole('textbox',{name:'Path submission draft'}).inputValue());
+ assert.notEqual(regenerated.draftId,revision.draft.draftId);
+ for (const key of ['electiveQuestIds','mentor','proposedOrder','proposedEpicQuestId','previousDraftId']) {
+  assert.deepEqual(regenerated[key],revision.draft[key]);
+ }
 
  await reviewInput.fill(JSON.stringify(path.mentorReview));
  await activate(reviewRecord);
@@ -265,6 +289,8 @@ async function prepareSquireDraft(page, template, activate) {
  await mentor.fill(template.mentor);
  const epic = planner.getByLabel('Proposed Epic Quest framework',{exact:true});
  await epic.selectOption(template.proposedEpicQuestId);
+ await activate(planner.locator('.sacred-grid').getByRole('button',{name:/The Reapers/}));
+ await activate(planner.getByRole('button',{name:'Propose this Order',exact:true}));
  const generate = planner.getByRole('button',{name:'Generate Path submission draft'});
  const copy = planner.getByRole('button',{name:'Copy Path draft'});
  const draftField = planner.getByRole('textbox',{name:'Path submission draft'});
@@ -286,6 +312,7 @@ async function prepareSquireDraft(page, template, activate) {
  const draft = JSON.parse(await draftField.inputValue());
  assert.equal(draft.mentor,template.mentor);
  assert.equal(draft.proposedEpicQuestId,template.proposedEpicQuestId);
+ assert.equal(draft.proposedOrder,'The Reapers');
  assert.deepEqual(draft.electiveQuestIds,template.electiveQuestIds);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
