@@ -291,7 +291,21 @@ async function verifyImportedInitiatePromotion(context) {
  const emblem=await page.locator('.udl-masthead .udl-emblem').evaluate(i=>({width:i.getBoundingClientRect().width,alt:i.getAttribute('alt'),src:i.getAttribute('src')}));
  assert.ok(emblem.width>=100&&emblem.width<=157,'Responsive emblem size');
  assert.equal(emblem.alt,'');
- assert.ok(emblem.src.endsWith('editions/udl-emblem-black-red.webp'));
+ assert.ok(emblem.src.endsWith('editions/udl-emblem-shield.svg'));
+ const symmetric=await page.locator('.udl-emblem').evaluate(async image=>{
+  await image.decode();
+  const canvas=document.createElement('canvas');
+  const width=canvas.width=image.naturalWidth,height=canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const {data}=ctx.getImageData(0,0,width,height);
+  for(let y=0;y<height;y++)for(let x=0;x<width/2;x++){
+   const left=(y*width+x)*4,right=(y*width+width-1-x)*4;
+   for(let channel=0;channel<4;channel++)if(data[left+channel]!==data[right+channel])return false;
+  }
+  return true;
+ });
+ assert.equal(symmetric,true,'The shared shield mirrors exactly across its center');
  assert.match(await page.locator('.udl-emblem').evaluate(i=>getComputedStyle(i).filter), /emblem-color\.svg\?v=2#guild-red/);
  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
  const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
