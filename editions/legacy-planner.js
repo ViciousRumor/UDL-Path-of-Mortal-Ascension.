@@ -19,12 +19,16 @@ const root=document.getElementById('native-legacy');if(root){
  const el=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e;};
  const status=el('p');status.setAttribute('aria-live','polite');root.append(status);
  const grid=el('div');grid.className='legacy-grid';root.append(grid);
+ const detail=el('div');detail.className='legacy-detail';detail.setAttribute('aria-live','polite');root.append(detail);
  const reset=el('button','Reset Legacy build');reset.type='button';root.append(reset);
+ let selected=legacyTrees[0][1][0][0];
+ const symbols=['⚒','✿','♨','¤','★','♓','▤','☾','⚔','◉','✦','▣','✚','➶','♨','☠','⛨','⚑','⌛','♜','✧'];
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(build));return true;}catch{return false;}};
- function render(){status.textContent=Object.values(build).reduce((a,b)=>a+b,0)+' / 16 points allocated';grid.replaceChildren();
+ function change(name,delta){const next={...build,[name]:(build[name]||0)+delta};if(!legacyValid(next))return;build=next;selected=name;const saved=save();render();if(!saved)status.textContent+=' — local save unavailable';}
+ function inspect(){detail.replaceChildren();const p=legacyTrees.flatMap(t=>t[1]).find(p=>p[0]===selected);const [name,max,gate,pre,desc]=p;const n=build[name]||0;detail.append(el('h3',name+' — '+n+'/'+max),el('p',desc),el('p',gate?'Requires '+gate+' earlier-tier points'+(pre?' and full '+pre:''):'No prerequisite'));for(const delta of [-1,1]){const b=el('button',delta===1?'Allocate point':'Remove point');b.type='button';b.disabled=!legacyValid({...build,[name]:n+delta});b.onclick=()=>{change(name,delta);const buttons=detail.querySelectorAll('button');const target=buttons[delta===1?1:0];if(!target.disabled)target.focus();};detail.append(b);}}
+ function render(){status.textContent=Object.values(build).reduce((a,b)=>a+b,0)+' / 16 points allocated';grid.replaceChildren();let i=0;
  for(const [tree,perks] of legacyTrees){const panel=el('section');panel.append(el('h3',tree+' — '+perks.reduce((a,p)=>a+(build[p[0]]||0),0)));grid.append(panel);
- for(const [name,max,gate,pre,desc] of perks){const row=el('div');row.className='legacy-perk';const n=build[name]||0;row.append(el('strong',name+' '+n+'/'+max),el('p',desc),el('small',gate?'Requires '+gate+' earlier-tier points'+(pre?' and full '+pre:''):'No prerequisite'));
- const controls=el('div');for(const delta of [-1,1]){const button=el('button',delta===1?'+':'−');button.type='button';button.setAttribute('aria-label',(delta===1?'Add ':'Remove ')+name);const next={...build,[name]:n+delta};button.disabled=!legacyValid(next);button.onclick=()=>{build=next;const saved=save();render();if(!saved)status.textContent+=' — local save unavailable';const target=[...grid.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===button.getAttribute('aria-label'));if(target&&!target.disabled)target.focus();};controls.append(button);}row.append(controls);panel.append(row);}
- }}
+ for(const tier of [0,5,10]){const row=el('div');row.className='legacy-tier';row.append(el('small',tier+' points'));const nodes=el('div');nodes.className='legacy-nodes';row.append(nodes);for(const [name,max,gate,pre,desc] of perks.filter(p=>p[2]===tier)){const n=build[name]||0;const b=el('button');b.type='button';b.className='legacy-node'+(n?' allocated':'')+(!legacyValid({...build,[name]:n+1})&&!n?' locked':'');b.setAttribute('aria-label',name+' '+n+' of '+max);b.setAttribute('aria-pressed',String(selected===name));b.title=name+' — '+desc;const symbol=el('span',symbols[i++]);symbol.setAttribute('aria-hidden','true');b.append(symbol,el('small',n+'/'+max));b.onclick=()=>{selected=name;for(const node of grid.querySelectorAll('.legacy-node'))node.setAttribute('aria-pressed',String(node===b));inspect();};b.oncontextmenu=e=>{e.preventDefault();change(name,-1);};nodes.append(b);}panel.append(row);}
+ }inspect();}
  reset.onclick=()=>{if(confirm('Reset this Legacy build?')){build={};save();render();}};render();
 }}
