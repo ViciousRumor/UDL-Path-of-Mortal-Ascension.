@@ -48,7 +48,7 @@ test('rejected recommendation cannot award Favor',()=>assert.throws(()=>complete
 
  
 // Promotion reports must distinguish local reconciliation from official approval.
-for(const [start,end] of [['function favorReconciliation(','function dashboardData('],['function promotionReport(','\nfunction renderReadiness(']]){
+for(const [start,end] of [['function favorReconciliation(','function dashboardData('],['function promotionReconciliation(','\nfunction renderReadiness(']]){
  const a=source.indexOf(start),b=source.indexOf(end,a);
  assert.ok(a>=0&&b>a);
  vm.runInContext(source.slice(a,b),context);
@@ -56,6 +56,7 @@ for(const [start,end] of [['function favorReconciliation(','function dashboardDa
 context.qs=quests;
 context.directory=[];
 context.history=null;
+context.historyVerified=false;
 context.directoryKey=b=>JSON.stringify([b.character,b.rank]);
 const report=vm.runInContext('promotionReport',context);
 const readiness=vm.runInContext('promotionReadiness',context);
@@ -80,4 +81,15 @@ test('matching history still requires independent verification',()=>{
 test('readiness cannot substitute for Knight authorization',()=>{
  assert.match(readiness(record).status,/authorized decision still required/);
  assert.match(readiness({...record,approval:false}).status,/Outstanding/);
+});
+
+test('matching imported history remains unverified until session confirmation',()=>{
+ context.directory=[];context.history=history(mandatory.map(entry));context.historyVerified=false;
+ const b={...record,electiveFavor:0};
+ assert.match(report(b),/not been confirmed against the ledger in this session/);
+ assert.match(report(b),/reconciliation required before authorized decision/);
+ context.historyVerified=true;
+ assert.doesNotMatch(report(b),/reconciliation required before authorized decision/);
+ assert.match(report(b),/independent ledger verification still required/);
+ context.historyVerified=false;
 });
