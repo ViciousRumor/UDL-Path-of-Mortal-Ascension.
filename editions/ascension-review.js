@@ -6,6 +6,9 @@ for(const k of ['draftId','character','createdAt'])if(typeof d[k]!=='string'||!d
 if(!Number.isFinite(Date.parse(d.createdAt)))throw Error('Invalid creation date');
 if(d.rank==='Squire'&&(typeof d.mentor!=='string'||!d.mentor.trim()||d.mentor.length>100))throw Error('Assigned Mentor required');
 if(d.previousDraftId!==undefined&&d.previousDraftId!==null&&(typeof d.previousDraftId!=='string'||!d.previousDraftId.trim()||d.previousDraftId.length>200||d.previousDraftId===d.draftId))throw Error('Invalid predecessor draft');
+const orders=['The Reapers','The Black Sentinels','The Cryptwalkers','The Eyes of Myrkul','The Boneforged','The Heralds of the Grave','The Reliquarians'];
+if(d.proposedOrder!=null&&(d.rank!=='Squire'||!orders.includes(d.proposedOrder)))throw Error('Invalid proposed Sacred Order');
+if(d.proposedEpicQuestId!=null&&(d.rank!=='Squire'||!quests.some(q=>q.id===d.proposedEpicQuestId&&q.rank==='Squire'&&q.type==='Epic')))throw Error('Invalid proposed Epic Quest');
 const rows=quests.filter(q=>q.rank===d.rank), mandatory=rows.filter(q=>q.type==='Mandatory'), elective=rows.filter(q=>q.type==='Elective');
 function ids(v){if(!Array.isArray(v)||v.some(x=>typeof x!=='string')||new Set(v).size!==v.length)throw Error('Invalid or duplicate quest IDs');return v;}
 const m=ids(d.mandatoryQuestIds),e=ids(d.electiveQuestIds);
