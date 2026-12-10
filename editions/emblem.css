@@ -1,0 +1,26 @@
+.udl-emblem {
+  display: block;
+  width: clamp(100px, 16vw, 156px);
+  height: auto;
+  aspect-ratio: 640 / 632;
+  object-fit: contain;
+  margin: 10px auto 4px;
+  filter: url("./emblem-color.svg?v=2#guild-red");
+}
+
+.udl-resource-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.udl-resource-title h1 {
+  margin: 0;
+}
+
+.udl-resource-title .udl-emblem {
+  width: clamp(36px, 8vw, 54px);
+  flex: none;
+  margin: 0;
+}

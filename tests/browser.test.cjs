@@ -539,6 +539,21 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('.udl-editions a').nth(0).click();
  await page.locator('#report').waitFor();
  assert.deepEqual(errors,[],JSON.stringify(viewport));
+ for(const route of ['/leadership/','/leadership/mechanics.html','/leadership/operations.html',
+     '/leadership/release.html','/leadership/workflow.html','/streamlined/','/preview/']){
+  await page.goto(base+route);
+  const logo=page.locator('img.udl-emblem');
+  assert.equal(await logo.count(),1,route);
+  const mark=await logo.evaluate(async image=>{
+   await image.decode();
+   return {width:image.getBoundingClientRect().width,src:image.currentSrc,
+    filter:getComputedStyle(image).filter,label:image.getAttribute('alt')};
+  });
+  assert.ok(mark.width>=36&&mark.width<=156,route);
+  assert.equal(mark.src,base+'/editions/udl-emblem-shield.svg');
+  assert.match(mark.filter,/emblem-color\.svg\?v=2#guild-red/);
+  assert.equal(mark.label,'',route);
+ }
  await context.close();
  console.log('Passed viewport',viewport);
  }
