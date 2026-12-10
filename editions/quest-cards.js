@@ -61,10 +61,18 @@ const UDLQuestCards = (() => {
     return actions;
   }
 
+  function questNeighbor(quest, relation, label) {
+    const link = element('a');
+    link.href = '#quest-' + quest.id;
+    link.rel = relation;
+    link.append(element('small', label), element('span', quest.name));
+    return link;
+  }
+
   function handbookGroup(quests, chapterId, groupId = chapterId) {
     const grid = element('div');
     grid.className = 'ascension-nodes handbook-quests';
-    for (const quest of quests) {
+    for (const [index, quest] of quests.entries()) {
       const card = element('details');
       card.className = 'handbook-quest';
       card.name = groupId;
@@ -90,6 +98,15 @@ const UDLQuestCards = (() => {
       if (quest.instructionStatus) panel.append(element('p', quest.instructionStatus + '.'));
       panel.append(element('p', 'Catalog status: ' + quest.status.replace(/\.$/, '') + '.'));
       panel.append(questLinks(quest, card.id, chapterId));
+      const previous = quests[index - 1];
+      const next = quests[index + 1];
+      if (previous || next) {
+        const navigation = element('div');
+        navigation.className = 'handbook-sequence handbook-quest-navigation';
+        if (previous) navigation.append(questNeighbor(previous, 'prev', 'Previous quest'));
+        if (next) navigation.append(questNeighbor(next, 'next', 'Next quest'));
+        panel.append(navigation);
+      }
       card.append(trigger(quest, 'summary'), panel);
       grid.append(card);
     }
