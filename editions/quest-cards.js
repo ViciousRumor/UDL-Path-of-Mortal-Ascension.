@@ -45,6 +45,7 @@ const UDLQuestCards = (() => {
       card.className = 'handbook-quest';
       card.name = groupId;
       card.dataset.questId = quest.id;
+      card.id = 'quest-' + quest.id;
       const panel = element('div');
       panel.className = 'handbook-quest-panel';
       const {narrative, objectives} = textParts(quest);
@@ -64,6 +65,10 @@ const UDLQuestCards = (() => {
       panel.append(element('h4', 'Evidence and verification'), element('p', quest.verification));
       if (quest.instructionStatus) panel.append(element('p', quest.instructionStatus + '.'));
       panel.append(element('p', 'Catalog status: ' + quest.status.replace(/\.$/, '') + '.'));
+      const link = element('a', 'Link to this quest');
+      link.href = '#' + card.id;
+      link.setAttribute('aria-label', 'Link to ' + quest.name);
+      panel.append(link);
       card.append(trigger(quest, 'summary'), panel);
       grid.append(card);
     }

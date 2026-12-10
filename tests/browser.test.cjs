@@ -560,6 +560,36 @@ async function verifyImportedInitiatePromotion(context) {
   headings.map(heading=>getComputedStyle(heading).backgroundColor));
  assert.ok(archiveHeadings.length>0,'Archive chapter headings use section styling');
  assert.ok(archiveHeadings.every(fill=>fill==='rgb(107, 3, 1)'));
+ const archiveSearch=page.locator('#search');
+ await archiveSearch.fill('udl-i-0001');
+ const questResult=page.locator('.search-results a[href="#quest-UDL-I-0001"]');
+ await questResult.waitFor();
+ assert.match(await questResult.innerText(),/The Covenant of Bones/);
+ await questResult.click();
+ assert.equal(new URL(page.url()).hash,'#quest-UDL-I-0001');
+ await covenantDetails.waitFor();
+ assert.equal(await covenant.evaluate(card=>card.open),true);
+ assert.equal(await covenantDetails.getByRole('link',{name:'Link to The Covenant of Bones'}).getAttribute('href'),'#quest-UDL-I-0001');
+ await archiveSearch.fill('the covenant of bones');
+ await questResult.waitFor();
+ assert.match(await questResult.first().innerText(),/10 Favor/);
+ await page.goBack({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>location.hash==='#path'&&document.querySelector('.handbook-quest'));
+ assert.equal(await covenant.evaluate(card=>card.open),false);
+ await page.goto(base+'/#quest-UDL-C-0001');
+ await campaign.locator('.handbook-quest-panel').waitFor();
+ assert.equal(await campaign.evaluate(card=>card.closest('.handbook-campaign').open),true);
+ await page.goto(base+'/#quest-UDL-I-9999');
+ await page.locator('#handbook-link-status').getByText('Quest UDL-I-9999 was not found in the handbook.').waitFor();
+ if(viewport.width===1280){
+  const fresh=await context.newPage();
+  await fresh.goto(base+'/#quest-UDL-E-0001');
+  const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
+  await epic.locator('.handbook-quest-panel').waitFor();
+  assert.match(await epic.locator('summary').innerText(),/100 Favor/);
+  await fresh.close();
+ }
+
  assert.ok(visual.slice(0,2).every(edition=>edition.bannerFills.length>0));
  for(const edition of visual){
   assert.equal(edition.activeFill,'rgb(107, 3, 1)');
