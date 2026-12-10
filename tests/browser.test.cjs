@@ -401,6 +401,9 @@ async function verifyImportedInitiatePromotion(context) {
  await page.goto(base+'/mortals/');
  await inspect();
  await verifyCenteredGrid(page.locator('.workflow-links[data-card-grid]').first());
+ await page.getByRole('link',{name:/Build my path/}).press('Enter');
+ assert.equal(new URL(page.url()).hash,'#quest-planner');
+ await page.getByRole('region',{name:'Build Your Path to Knighthood'}).waitFor();
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
  const plannerCategories = page.locator('.ascension-categories');
