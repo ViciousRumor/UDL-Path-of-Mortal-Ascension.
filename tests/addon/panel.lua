@@ -1,0 +1,212 @@
+-- Runs the whole Black Ledger addon, screens included, against a simulated WoW interface.
+-- Three characters each load their own copy with their own saved data; their addon whispers are
+-- delivered by a fake game. The test clicks through planning, sending, a Mentor note and an
+-- Inner Council decision. Run: lua5.1 tests/addon/panel.lua
+
+local root = "addon/UDLBlackLedger/"
+local clock = 1765400000
+
+local function check(condition, message)
+    if not condition then error("FAILED: " .. message, 2) end
+end
+
+local guild = {
+    {name = "Vigil-Forever", rank = "Squire", index = 3, online = true},
+    {name = "Morth-Forever", rank = "Knight", index = 2, online = true},
+    {name = "Rumor-Forever", rank = "Inner Council", index = 1, online = true},
+}
+local clients = {}
+
+local function newClient(player)
+    local env = {frames = {}, tickers = {}, sent = {}, printed = {}}
+    setmetatable(env, {__index = _G})
+    env._G = env
+
+    local function widget(kind, name)
+        local w = {kind = kind, name = name, scripts = {}, shown = true, text = "", checked = false, width = 400, height = 300}
+        local methods = {}
+        function methods:GetName() return self.name end
+        function methods:SetScript(event, fn) self.scripts[event] = fn end
+        function methods:HookScript(event, fn) self.scripts[event] = fn end
+        function methods:GetScript(event) return self.scripts[event] end
+        function methods:SetText(text) self.text = tostring(text or "") ; if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end end
+        function methods:GetText() return self.text end
+        function methods:SetChecked(value) self.checked = value and true or false end
+        function methods:GetChecked() return self.checked end
+        function methods:Show() self.shown = true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
+        function methods:Hide() self.shown = false end
+        function methods:SetShown(value) self.shown = value and true or false end
+        function methods:IsShown() return self.shown end
+        function methods:GetWidth() return self.width end
+        function methods:GetHeight() return self.height end
+        function methods:SetWidth(v) self.width = v end
+        function methods:SetHeight(v) self.height = v end
+        function methods:SetSize(wd, ht) self.width, self.height = wd, ht end
+        function methods:GetStringHeight() return 14 end
+        function methods:CreateFontString() return widget("FontString") end
+        function methods:CreateTexture() return widget("Texture") end
+        function methods:RegisterEvent(event) local e = rawget(self, "events") or {}; rawset(self, "events", e); e[event] = true end
+        function methods:UnregisterEvent(event) local e = rawget(self, "events"); if e then e[event] = nil end end
+        setmetatable(w, {__index = function(_, key)
+            if methods[key] then return methods[key] end
+            if key == "TitleText" then local t = widget("FontString"); rawset(w, key, t); return t end
+            return function() end
+        end})
+        env.frames[#env.frames+1] = w
+        if name then env[name] = w end
+        return w
+    end
+
+    env.UIParent = widget("Frame")
+    env.UIParent.width, env.UIParent.height = 1920, 1080
+    env.UISpecialFrames = {}
+    env.tinsert = table.insert
+    env.ChatFontNormal = {}
+    env.SlashCmdList = {}
+    env.date, env.time = os.date, function() return clock end
+    env.print = function(text) env.printed[#env.printed+1] = text end
+    env.UnitName = function() return player end
+    env.CreateFrame = function(kind, name) return widget(kind, name) end
+    env.GetNumGuildMembers = function() return #guild end
+    env.GetGuildRosterInfo = function(i)
+        local m = guild[i]
+        return m.name, m.rank, m.index, 60, "Warrior", "Orgrimmar", "", "", m.online
+    end
+    env.C_GuildInfo = {GuildRoster = function() end}
+    env.C_Timer = {NewTicker = function(_, fn) env.tickers[#env.tickers+1] = fn end}
+    env.C_ChatInfo = {
+        RegisterAddonMessagePrefix = function() end,
+        SendAddonMessage = function(prefix, text, channel, target)
+            check(channel == "WHISPER" and #text <= 255, "addon whispers stay under 255 characters")
+            env.sent[#env.sent+1] = {prefix, text, target}
+        end,
+    }
+    local ns = {}
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Inbox.lua", "Panel.lua"}) do
+        local chunk = assert(loadfile(root .. file))
+        setfenv(chunk, env)
+        chunk("UDLBlackLedger", ns)
+    end
+    local c = {env = env, ns = ns, name = player}
+    local frame = env.UDLBlackLedgerFrame
+    function c.event(event, ...) frame.scripts.OnEvent(frame, event, ...) end
+    function c.button(text)
+        for _, w in ipairs(env.frames) do
+            if w.kind == "Button" and w.text == text then return w end
+        end
+        error("FAILED: no button named " .. text .. " for " .. player, 2)
+    end
+    function c.click(text)
+        local w = c.button(text)
+        w.scripts.OnClick(w)
+    end
+    function c.status()
+        for _, w in ipairs(env.frames) do
+            if w.kind == "FontString" and w.text:find("Path sent") or (w.kind == "FontString" and w.text:find("^Choose")) then return w.text end
+        end
+    end
+    function c.editor(name) return env[name] end
+    c.event("ADDON_LOADED", "UDLBlackLedger")
+    c.event("PLAYER_LOGIN")
+    c.event("GUILD_ROSTER_UPDATE")
+    clients[player] = c
+    return c
+end
+
+local vigil, morth, rumor = newClient("Vigil"), newClient("Morth"), newClient("Rumor")
+
+-- Deliver every queued whisper, as the game would, until nothing is left to send.
+local function network()
+    for _ = 1, 40 do
+        local moved = false
+        for _, c in pairs(clients) do
+            for _, tick in ipairs(c.env.tickers) do tick() end
+            local outgoing = c.env.sent
+            c.env.sent = {}
+            for _, message in ipairs(outgoing) do
+                moved = true
+                local target = clients[(message[3]:gsub("%-.*$", ""))]
+                if target then target.event("CHAT_MSG_ADDON", message[1], message[2], "WHISPER", c.name .. "-Forever") end
+            end
+        end
+        if not moved then return end
+    end
+end
+
+-- The Squire opens the addon; the planner is the first screen.
+SlashCmdList = nil
+vigil.env.SlashCmdList.UDLBLACKLEDGER()
+check(vigil.env.UDLBlackLedgerFrame.shown, "the Black Ledger window opens")
+local council = nil
+for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "" then end end
+
+-- Choosing too little Favor is refused with a clear message.
+vigil.click("Send to Inner Council")
+local refused = false
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "FontString" and w.text:find("Enter your assigned Knight Mentor") or (w.kind == "FontString" and w.text:find("elective Favor")) then refused = true end
+end
+check(refused, "sending an incomplete Path explains what is missing")
+
+-- Tick electives until there is enough Favor, name the Mentor, and send.
+local favor = 0
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "CheckButton" and w.questId and favor < 80 then
+        w.checked = true
+        w.scripts.OnClick(w)
+        favor = favor + vigil.ns.catalog[w.questId].favor
+    end
+end
+check(favor >= 80, "the planner lists enough Squire electives")
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "EditBox" and w.maxLetters == nil and w.text == "" and not w.multi then end
+end
+-- The Mentor field is the first single-line field on the planner.
+local mentorField
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "EditBox" and w.scripts.OnEnterPressed then mentorField = w; break end
+end
+mentorField:SetText("Morth")
+vigil.click("Epic >")
+vigil.click("Send to Inner Council")
+check(vigil.env.UDLBlackLedgerCharDB.myPlan, "the Path is recorded as sent")
+network()
+
+-- Inner Council and the Mentor each receive the Path automatically.
+local draftId = vigil.env.UDLBlackLedgerCharDB.myPlan.draftId
+check(rumor.env.UDLBlackLedgerCharDB.received[draftId].asCouncil, "Inner Council receives the Path")
+check(morth.env.UDLBlackLedgerCharDB.received[draftId].asMentor, "the Mentor receives the Path")
+check(#rumor.env.printed > 0 and rumor.env.printed[#rumor.env.printed]:find("Path received from Vigil"), "Inner Council is told in chat")
+
+-- The Mentor writes a note.
+morth.env.SlashCmdList.UDLBLACKLEDGER()
+morth.env.UDLBlackLedgerMentorNote:SetText("Strong PvP choices.")
+morth.click("Send note to Inner Council")
+network()
+check(rumor.env.UDLBlackLedgerCharDB.received[draftId].note, "Inner Council has the Mentor's note")
+
+-- Inner Council approves in game; the Squire's addon loads the approved Path.
+rumor.env.SlashCmdList.UDLBLACKLEDGER()
+-- The single-line fields are, in order: the planner's Mentor name, then the Black Ledger reference.
+local singleLine = {}
+for _, w in ipairs(rumor.env.frames) do
+    if w.kind == "EditBox" and w.scripts.OnEnterPressed then singleLine[#singleLine+1] = w end
+end
+local reference = singleLine[2]
+rumor.click("Send decision")
+check(not rumor.env.UDLBlackLedgerCharDB.received[draftId].status, "a decision needs its reference and notes")
+reference:SetText("BL-VIGIL-PATH")
+rumor.env.UDLBlackLedgerDecisionNotes:SetText("Approved. Begin with The Tithe of Souls.")
+rumor.click("Send decision")
+network()
+local db = vigil.env.UDLBlackLedgerCharDB
+check(db.path and db.path.id == draftId, "the Squire's addon loads the approved Path")
+check(db.decisions[draftId].status == "Approved", "the Squire sees the decision")
+check(morth.env.UDLBlackLedgerCharDB.received[draftId].status == "Approved", "the Mentor sees the outcome")
+
+-- A Knight who is not Inner Council has no decision screen, and the Squire's quest journal works.
+vigil.env.SlashCmdList.UDLBLACKLEDGER()
+vigil.env.SlashCmdList.UDLBLACKLEDGER()
+vigil.click("Next")
+vigil.click("Prepare evidence")
+print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

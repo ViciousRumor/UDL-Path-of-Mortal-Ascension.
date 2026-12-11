@@ -14,9 +14,9 @@ Every JSON record carries `schema` and `version` (currently `1`). A reader must 
 | --- | --- | --- | --- |
 | `udl.admission` | Inner Council, Sovereign Archive (Admit a Recruit) | The new Initiate (Mortal's Path) and their Knight (Knight's Codex) | character, previousRank, rank, admittedOn, minimumServiceMet, review, status, authority |
 | `udl.ascension-plan` | Initiate or Squire, Mortal's Path (Draft your Path) or the Black Ledger addon | Inner Council (Archive Path review). A Squire's assigned Knight Mentor also sees it (Codex Mentor view) | draftId, character, rank, mentor, mandatoryQuestIds, electiveQuestIds, plannedElectiveFavor, proposedOrder, proposedEpicQuestId, status, requiredApprovals |
-| `udl.ascension-mentor-note` | Assigned Knight Mentor, Knight's Codex (Mentor view) | Inner Council. Non-binding: it approves nothing | draft, note (mentor, text, recordedAt), authority |
+| `udl.ascension-mentor-note` | Assigned Knight Mentor, Knight's Codex (Mentor view) or the Black Ledger addon | Inner Council. Non-binding: it approves nothing | draft, note (mentor, text, recordedAt), authority |
 | `udl.ascension-mentor-review` | Earlier records only: the Knight Mentor's approval step, retired December 11, 2026. Still read so older Paths stay valid | Inner Council, or back to the Squire | draft, review, status, authority |
-| `udl.ascension-council-review` | Inner Council, Sovereign Archive (Path review) | The member (Mortal's Path). Knights and Council tools also read it as the approved Path | draft, mentorReview (the Mentor note or earlier review, or null), review, status, authority |
+| `udl.ascension-council-review` | Inner Council, Sovereign Archive (Path review) or the Black Ledger addon | The member (Mortal's Path). Knights and Council tools also read it as the approved Path | draft, mentorReview (the Mentor note or earlier review, or null), review, status, authority |
 | `udl.path-history` | Inner Council, Sovereign Archive (Path review history) | Kept by Inner Council as its own copy. Not routed to another rank | records |
 
 ### Deeds and Favor
@@ -114,7 +114,17 @@ The routing table is `ROUTES` in `editions/record-box.js`. `tests/record-box.tes
 
 ## The Black Ledger addon
 
-The addon in `addon/UDLBlackLedger/` (0.3.1) imports an approved `udl.ascension-council-review` Path and `udl.deed-review` judgments signed by Inner Council, and exports `udl.deed-petition` records in the same shape as the Mortal's Path. Its exports can be pasted into the Receive a record box. Its quest catalog must match `editions/data.json`; `tests/addon.test.cjs` checks this, and the Unified Foundation workflow compiles every Lua file with Lua 5.1.
+The addon in `addon/UDLBlackLedger/` (0.4.0) makes and checks Path drafts, Mentor notes and Inner Council Path decisions in exactly the formats above (`Records.lua`). A record that contains another (a note or decision containing the Path) embeds the original JSON text unchanged, so every copy compares equal. It still imports approved Paths and deed judgments, and exports `udl.deed-petition` records in the Mortal's Path's shape.
+
+**In-game delivery** (`Courier.lua`). Records travel between guild members' addons as hidden addon whispers, prefix `UDLBL1`:
+
+| Message | Meaning |
+| --- | --- |
+| `D:<id>:<part>:<parts>:<text>` | One part of a record, up to 200 characters, at most 64 parts |
+| `A:<id>` | Received and kept |
+| `R:<id>:<reason>` | Received and refused |
+
+A record is sent only to online recipients and sent again every two minutes until each confirms or refuses, for up to two weeks. Recipients come from the guild roster: every member whose guild rank is named Inner Council (or the Guild Master), plus the Mentor a Squire Path names. The game supplies each sender's name. A Path is kept only from its own character, a Mentor note only from the Mentor its Path names, and a decision only from an Inner Council rank. `tests/addon/simulate.lua` and `tests/addon/panel.lua` run this in a simulated guild, and `tests/addon-courier.test.cjs` checks every record against the sites' rules. Its quest catalog is generated from `editions/data.json` by `tools/build-addon-catalog.py`.
 
 ## Admission record
 

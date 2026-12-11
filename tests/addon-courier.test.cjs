@@ -1,0 +1,72 @@
+'use strict';
+// The Black Ledger addon's in-game Path exchange, run in a simulated guild (tests/addon/simulate.lua),
+// and every record it makes checked by the websites' own rules.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const root=path.join(__dirname,'..');
+const R=require('../editions/ascension-review.js');
+const D=require('../editions/ascension-deeds.js');
+const box=require('../editions/record-box.js');
+const {quests}=require('../editions/data.json');
+
+const out=fs.mkdtempSync(path.join(os.tmpdir(),'udl-addon-'));
+let log;
+test('The simulated guild exchanges Paths, notes and decisions in game',()=>{
+ log=execFileSync('lua5.1',['tests/addon/simulate.lua',out],{cwd:root,encoding:'utf8'});
+ assert.match(log,/Simulated guild passed/);
+});
+
+const read=name=>{const text=fs.readFileSync(path.join(out,name),'utf8');return {text,record:JSON.parse(text)};};
+
+test('A Path planned in game is a valid site draft that only Inner Council approves',()=>{
+ for(const name of ['squire-plan.json','initiate-plan.json']){
+  const {record}=read(name);
+  const plan=R.validatePath(record,quests);
+  assert.deepEqual(plan.requiredApprovals,['Inner Council']);
+  assert.equal(box.identify(JSON.stringify(record)).home,'leadership');
+ }
+});
+
+test('The Mentor note made in game is accepted by the Sovereign Archive and approves nothing',()=>{
+ const plan=read('squire-plan.json').record,note=read('mentor-note.json').record;
+ assert.equal(note.authority,'Non-binding Mentor note');
+ const decision={confirmed:true,reviewer:'Rumor',reference:'X',notes:'Y',outcome:'Approved'};
+ assert.equal(R.councilReview(plan,quests,note,decision).mentorReview.note.mentor,'Morth');
+ assert.equal(box.identify(JSON.stringify(note)).home,'leadership');
+});
+
+test('The Inner Council decision made in game is accepted everywhere on the sites',()=>{
+ const {record}=read('council-decision.json');
+ const history=R.appendPathDecision([],record,quests);
+ assert.equal(history.length,1);
+ assert.equal(record.status,'Approved');
+ assert.equal(record.mentorReview.schema,'udl.ascension-mentor-note');
+ // The approved Path supports deed petitions on the Mortal's Path.
+ const quest=record.draft.mandatoryQuestIds[0];
+ assert.equal(D.petition(record,quest,'Evidence BL-1',quests).questId,quest);
+ assert.equal(box.identify(JSON.stringify(record)).home,'mortals');
+ const revision=read('initiate-revision.json').record;
+ assert.equal(R.appendPathDecision([],revision,quests)[0].status,'Revision required');
+});
+
+test('The addon screens work for a Squire, a Mentor and Inner Council in a simulated client',()=>{
+ const log=execFileSync('lua5.1',['tests/addon/panel.lua'],{cwd:root,encoding:'utf8'});
+ assert.match(log,/Black Ledger screens passed/);
+});
+
+test('The addon catalog is generated from the site catalog',()=>{
+ const before=fs.readFileSync(path.join(root,'addon/UDLBlackLedger/Catalog.lua'),'utf8');
+ execFileSync('python3',['tools/build-addon-catalog.py'],{cwd:root});
+ assert.equal(fs.readFileSync(path.join(root,'addon/UDLBlackLedger/Catalog.lua'),'utf8'),before,'Run python3 tools/build-addon-catalog.py');
+});
+
+test('The addon loads the Path and courier files in order',()=>{
+ const toc=fs.readFileSync(path.join(root,'addon/UDLBlackLedger/UDLBlackLedger.toc'),'utf8');
+ const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
+ for(const f of ['Records.lua','Courier.lua'])assert.ok(files.indexOf(f)>files.indexOf('Catalog.lua'),f+' loads after the catalog');
+ assert.ok(files.indexOf('Panel.lua')===files.length-1,'the panel loads last');
+});

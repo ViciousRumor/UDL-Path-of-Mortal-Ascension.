@@ -90,8 +90,10 @@ function ns.storeJudgment(db, id, judgment)
     return true
 end
 
+-- Records saved to the inbox from the websites. Approved Paths and judgments load here. Path
+-- drafts and Mentor notes written by this character are returned to be sent in game.
 function ns.importInbox(db, character, records)
-    local paths, judgments = {}, {}
+    local paths, judgments, outgoing = {}, {}, {}
     local unreadable = 0
     for _, raw in ipairs(records) do
         local ok, row = pcall(ns.decode, raw)
@@ -100,6 +102,12 @@ function ns.importInbox(db, character, records)
                 paths[#paths+1] = row
             elseif row.schema == "udl.deed-review" then
                 judgments[#judgments+1] = row
+            elseif row.schema == "udl.ascension-plan" and ns.checkPlan
+                and pcall(ns.checkPlan, row) and ns.sameName(row.character, character) then
+                outgoing[#outgoing+1] = ns.minify(raw)
+            elseif row.schema == "udl.ascension-mentor-note" and type(row.note) == "table"
+                and ns.sameName(row.note.mentor, character) then
+                outgoing[#outgoing+1] = ns.minify(raw)
             end
         else
             unreadable = unreadable + 1
@@ -140,5 +148,5 @@ function ns.importInbox(db, character, records)
             end
         end
     end
-    return imported, unreadable
+    return imported, unreadable, outgoing
 end

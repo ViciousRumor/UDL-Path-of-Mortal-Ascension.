@@ -3,7 +3,7 @@ $inbox = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Black Ledger I
 $target = Join-Path $PSScriptRoot 'Inbox.lua'
 $encoding = New-Object System.Text.UTF8Encoding -ArgumentList @($false, $true)
 [void][IO.Directory]::CreateDirectory($inbox)
-Write-Host "Save approved Path and deed judgment JSON files in:"
+Write-Host "Save Path drafts, Mentor notes, approved Paths and deed judgment JSON files in:"
 Write-Host $inbox
 Write-Host "Leave this window open while saving files. Press Ctrl+C to stop."
 Invoke-Item -LiteralPath $inbox
@@ -25,7 +25,7 @@ function Update-LedgerInbox {
             Write-Warning "Skipped invalid JSON: $($file.Name)"
             continue
         }
-        if ($record.schema -notin 'udl.ascension-council-review', 'udl.deed-review') { continue }
+        if ($record.schema -notin 'udl.ascension-council-review', 'udl.deed-review', 'udl.ascension-plan', 'udl.ascension-mentor-note') { continue }
 
         # Encode every input byte as a Lua decimal escape. JSON stays data.
         $literal = New-Object System.Text.StringBuilder
