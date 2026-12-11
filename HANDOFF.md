@@ -1,0 +1,1008 @@
+# **The Path of Mortal Ascension**
+
+## **Developer Handoff — Conversation History, Decisions and Intent**
+
+**Project owner:** Vicious Rumor\
+**Organization:** The Undead Lords (UDL)\
+**Repository:** `ViciousRumor/UDL-Path-of-Mortal-Ascension.` (the name ends with a period)\
+**Game:** World of Warcraft: Forever\
+**Handoff date:** December 10, 2026
+
+## **Checked against the repository: December 10, 2026**
+
+The handoff below was written by the previous assistant from its conversations alone. Claude then checked it against `main` at PR #48. Confirmed: PR #48 is the latest merge. There are ten pages. Guild chat integration was removed in PR #35, keeping the invite link. The guild chat service is deliberately not named in this file, because `tests/test_foundation.py` keeps its name off every page except the invite. Character Planning Tools were removed, and a test keeps them out. The v86 review notes are in `docs/release-candidate-v86.md`. The catalog holds 148 quests, including 13 mandatory Initiate quests and 15 mandatory Squire quests.
+
+**Differences found between the handoff and the repository:**
+
+1. **Working branch.** Work now lands on `main` through small pull requests. `unified-foundation` is fully merged and 85 commits behind `main`. On December 10 the owner authorized Claude to merge its own pull requests into `main` once the tests pass.
+2. **Black Ledger addon source.** This repository has no addon files (`.toc` or `.lua`). Where the v0.3.0 addon source is kept must be confirmed.
+3. **Favor categories.** `editions/rank-rules.js` stores Initiate requirements as 150 mandatory + 30 elective Favor, and Squire requirements as 320 mandatory + 80 elective + 100 Epic Quest Favor. The totals match Section 3, but the sites do not store Traditional and Legacy Favor (120/30 and 220/100) as separate categories. How those categories are enforced needs confirming.
+4. **Footer color.** The footer is drawn by `editions/footer-brand.js` in `--udl-crimson`, which is `#6B0301`, not Myrkul's Blood `#A82C35` as Section 8.5 states. Do not change it until the owner confirms which is approved.
+5. **Original handbook PDF.** `PROJECT_README.md` says the original PDF is included, but it is not in the repository. The original text is kept as `path-section-01.md` to `path-section-22.md`.
+6. **Definitive Edition.** The `definitive-edition` branch was never merged. Its last commit is from December 9 (v61 work). It has 84 commits that are not on `main` and is 560 commits behind. The Definitive Edition handbook itself is on `main` in `preview/definitive/`. Keep the branch as an archive only.
+7. **Black Ledger authority.** The Seven Steps in `Black_Ledger_Verification.md` have a Knight examine the evidence and enter Favor. `docs/ascension-governance.md` gives verification to the Inner Council alone. This is the same open question as Section 4.1.
+
+**Owner decisions made on December 10, after this handoff:**
+
+- The Black Ledger is the verification system for every quest.
+- The planned WoW: Forever addon will import and export data to and from the project sites.
+- Ranks below Knight should be able to plan their Path to Knighthood like a World of Warcraft talent calculator. This is a guild quest Path planner. It does not restore the removed character talent calculator.
+
+### **Scope of this handoff**
+
+This handoff documents the project's intent, guild policies, design decisions, development history, operational expectations, and outstanding work established through conversations. It deliberately avoids explaining repository files or source code that the incoming developer can inspect independently.
+
+The following distinctions are important throughout this handoff:
+
+- **Approved by owner:** An established guild rule or a decision attributable to Vicious Rumor.
+- **Proposed by assistant:** A recommendation, expansion, or implementation concept that should not automatically be treated as guild law.
+- **Reported implemented:** Functionality that the previous assistant reported implementing or testing.
+- **Not confirmed:** Information for which explicit approval, implementation, or successful testing cannot be established.
+
+An implemented feature does not automatically constitute an approved guild policy.
+
+# **1. Purpose and vision**
+
+## **1.1 Ultimate purpose**
+
+The Path of Mortal Ascension is intended to become the unified Guild Management System for The Undead Lords, a guild founded in October 1994.
+
+It is not simply a guild website, recruitment page, character planner, or collection of administrative utilities. Its central purpose is to digitize and operationalize the guild's established hierarchy, advancement process, mentorship, assignments, Epic Quests, Favor of Myrkul, evidence verification, and institutional recordkeeping.
+
+The system should allow members to understand exactly what is expected of them while giving the Knights and Inner Council the tools necessary to administer those expectations consistently.
+
+The system must support the guild's authority structure rather than replace it.
+
+The thematic identity is rooted in Myrkul, death, discipline, loyalty, excellence, and mortal ascension. The application should feel like an institution belonging to The Undead Lords, not a generic guild-management dashboard with a fantasy theme applied afterward.
+
+## **1.2 Intended audiences**
+
+| Site or system        | Intended audience                                     | Purpose                                                                                                                      |
+| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The Mortal’s Path     | Initiates, Squires and progressing members            | Understand requirements, prepare their Path, complete assignments, submit evidence and monitor progression.                  |
+| The Knight’s Codex    | Knights, Mentors and authorized officers              | Administer assignments, supervise members, evaluate evidence, record testimony and manage progression workflows.             |
+| The Sovereign Archive | Inner Council and authorized leadership               | Exercise final authority, review decisions, authorize progression and maintain institutional records.                        |
+| The Black Ledger      | Members, witnesses, Knights and authorized leadership | Capture, organize, verify and preserve evidence supporting completed deeds and Favor.                                        |
+| Public Showcase       | Prospective members and the wider community           | Present the guild's accomplishments and capabilities without exposing internal development problems or confidential records. |
+
+The three principal website editions should operate as parts of one coherent system, not as independent products with competing records and policies.
+
+## **1.3 What finished looks like**
+
+The intended finished product should allow a member to proceed through the entire guild advancement process without requiring leadership to maintain disconnected records or manually reconstruct the member's history.
+
+Intended progression workflow:
+
+1. **Member prepares their Path:** requirements, assignments and planned deeds.
+2. **Appropriate authority reviews the Path:** Mentor or Inner Council, depending on rank.
+3. **Member completes deeds and submits evidence.**
+4. **Knight reviews evidence and records testimony.**
+5. **Inner Council records judgment and authorizes Favor.**
+6. **Progression is evaluated and authorized.**
+7. **Permanent institutional history is preserved.**
+
+The finished system should provide consistent records across all editions, prevent duplicate Favor awards, preserve evidence and decision history, support authorized corrections, and enforce appropriate permissions.
+
+It should be usable on desktop computers, phones and tablets, including iPads. Routine tasks should not require editing JSON, understanding application internals, or repeatedly entering information already known to the system.
+
+The addon should reduce the burden of gathering evidence, but it must never become the authority that determines whether a member deserves Favor or promotion.
+
+A final production acceptance checklist was not conclusively ratified in the retrieved conversations.
+
+# **2. Significant decisions and reasons**
+
+## **2.1 Official project name**
+
+**Decision: Approved by owner.**
+
+The official name is **The Path of Mortal Ascension**.
+
+The owner explicitly corrected the naming:
+
+> I meant call it The Path of Mortal Ascension
+
+The entire Guild Management System operates under this name. Do not introduce another umbrella product name simply because the project has expanded beyond its original handbook or website.
+
+The Mortal’s Path, The Knight’s Codex and The Sovereign Archive are editions of that system.
+
+## **2.2 Transition to a unified Guild Management System**
+
+**Decision: Approved direction; individual implementation proposals originated with the assistant.**
+
+Development shifted away from building a collection of general-purpose World of Warcraft utilities toward building a system specifically serving The Undead Lords.
+
+The reasoning was to concentrate development on functionality directly supporting guild operations:
+
+- Member advancement and assignments.
+- Knight and Mentor responsibilities.
+- Inner Council authority.
+- Evidence and verification.
+- Favor of Myrkul.
+- Epic Quests and Grand Campaigns.
+- Historical records and accountability.
+
+Features that do not materially contribute to those objectives should not consume development time without the owner's approval.
+
+## **2.3 Character talent calculator — removed**
+
+**Decision: Approved by owner.**
+
+The owner instructed the assistant to scrap the calculator **“for now.”**
+
+The original scope included native class and Legacy talent calculators within The Mortal’s Path.
+
+The removal occurred in stages:
+
+| Stage                    | Decision                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Initial removal          | Remove native class and Legacy calculators from the active website.                                      |
+| Temporary compromise     | Retain external calculator links and a collapsible Legacy guide and tracker.                             |
+| Subsequent removal       | Remove the entire Character Planning Tools section, including calculator links and the Legacy checklist. |
+| Preservation             | The original calculator source was reportedly retained when the native functionality was first removed.  |
+| Unaffected functionality | The guild quest planner remained functional.                                                             |
+
+**Reason:** Redirect development toward the actual Guild Management System instead of duplicating general character-planning utilities.
+
+The calculator was suspended, not necessarily permanently prohibited. Nevertheless, the incoming developer should not independently restore it or treat its presence in historical source material as evidence that it belongs in the current product.
+
+The final removal of Character Planning Tools was reported live on December 10.
+
+## **2.4 Legacy planning tools — removed**
+
+**Decision: Approved removal from the active member interface.**
+
+The Legacy guide, checklist, calculator links and related character-planning functionality were initially retained after removing the native calculator.
+
+That compromise was subsequently abandoned, and the Character Planning Tools section was removed.
+
+**Important distinction:** Removing Legacy planning tools does not remove Legacy-related guild progression requirements.
+
+Legacy quests and their associated Favor allocations remain part of the advancement system. Legacy Points and Favor of Myrkul are separate concepts.
+
+Do not delete guild-required Legacy quests merely because the general-purpose Legacy planner was removed.
+
+## **2.5 Guild chat bot and Voice of Myrkul — removed**
+
+**Decision: Explicitly approved by owner.**
+
+The original proposal included a guild chat bot named **Voice of Myrkul**, which would integrate with The Black Ledger and assist with evidence submission, verification and guild workflows.
+
+The owner subsequently removed guild chat integration from the project scope, with the exception:
+
+> aside from a link to our [guild chat]
+
+The bot proposal and associated guild chat channel plan were reportedly removed. The guild chat invitation link remained.
+
+The current instruction is therefore:
+
+- No guild chat bot development.
+- No guild-chat-based evidence-processing dependency.
+- No guild chat channel architecture required by the application.
+- Retain the link to the guild's chat server.
+
+Earlier technical specifications referencing Voice of Myrkul are historical and should not be treated as active requirements.
+
+The precise reason the owner chose to remove guild chat integration was not recovered. Do not invent a technical, financial or organizational justification.
+
+## **2.6 Definitive Edition branch**
+
+**Decision history: Not confirmed.**
+
+The Definitive Edition branch is specifically identified by the owner as a decision requiring explanation in this handoff.
+
+However, the retrieved conversation history did not establish its original purpose, the precise decision to abandon or supersede it, the owner's exact instructions, or whether anything unique to that branch was intended to survive.
+
+The unified-foundation development direction is established, but its exact relationship to Definitive Edition cannot be stated reliably.
+
+The incoming developer should obtain clarification before reviving, merging, deleting or otherwise treating Definitive Edition as an active development target.
+
+## **2.7 Unified Foundation**
+
+**Decision: Established development direction.**
+
+The three website editions were brought under a shared architecture and visual identity.
+
+The objective was to eliminate inconsistent behavior, fragmented records, and differences in presentation between pages that belong to the same institution.
+
+The Unified Foundation reached a reported v86 review milestone on December 10. At that point, the live version was reported as v82. Later conversation reports indicated that v86 was deployed and that the approved emblem was subsequently rolled out across all ten pages.
+
+These are historical development milestones, not a claim that v86 remains the current production version.
+
+## **2.8 Interface redesign and reducing administrative friction**
+
+**Decision: Approved by owner.**
+
+The owner wanted The Knight’s Codex, The Sovereign Archive and remaining interfaces redesigned using the grid-based organization of The Mortal’s Path.
+
+The objective was to make the application easier to understand and operate, especially by reducing unnecessary manual typing and confusing fields.
+
+Assistant-proposed solutions included member workspaces, next-action panels and an Inner Council review queue.
+
+Related changes were reported accepted and live through pull requests #34, #37 and #39.
+
+A later improvement introduced:
+
+> Reconcile this saved campaign credit
+
+This was intended to eliminate the need for administrators to manually manipulate JSON when reconciling saved Grand Campaign Favor credit. It was reported live through PR #44.
+
+The underlying principle is that guild officers should perform guild administration, not application maintenance.
+
+## **2.9 Human authority over automation**
+
+**Decision: Established governance direction.**
+
+The following wording was recorded as accepted:
+
+> Mortals choose their path. Knights verify their deeds. Mentors guide their ascension. Inner Council renders the final judgment.
+
+This is a fundamental architectural principle.
+
+Automation can collect evidence, validate data, detect inconsistencies, prepare records, calculate totals and present recommendations.
+
+It must not independently decide that a member deserves Favor, has satisfied a discretionary requirement or should be promoted.
+
+# **3. Guild rules and authority**
+
+## **3.1 Established rank hierarchy**
+
+**Approved by owner — recorded as established guild policy.**
+
+**Recruit → Initiate → Squire → Knight → Inner Council** (final governing authority)
+
+Mentor and Gatekeeper responsibilities exist alongside this advancement hierarchy. They should not automatically be treated as additional progression ranks.
+
+The original guild rules must remain distinguishable from proposed expansions written during development.
+
+## **3.2 Recruit**
+
+| Rule                                           | Approval status                     |
+| ---------------------------------------------- | ----------------------------------- |
+| Recruit is the entry rank preceding Initiate.  | **Approved by owner**               |
+| Minimum time as Recruit.                       | Not discussed in retrieved history. |
+| Required Recruit Favor.                        | Not discussed.                      |
+| Mandatory Recruit quests.                      | Not discussed.                      |
+| Exact authority approving Recruit → Initiate.  | Not confirmed.                      |
+| Recruit access permissions within the website. | Not confirmed as guild policy.      |
+
+Do not introduce a Recruit Favor threshold or mandatory probation period without authorization.
+
+## **3.3 Initiate**
+
+| Rule                                           | Approval status                                            |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| Minimum 30 days as an Initiate.                | **Approved by owner**                                      |
+| Earn 180 Favor before advancement.             | **Approved by owner**                                      |
+| Complete 13 mandatory quests.                  | **Approved by owner**                                      |
+| Fulfill the prescribed Favor categories.       | **Approved by owner**                                      |
+| Submit the proposed Path to the Inner Council. | **Approved direction**, recorded in the accepted workflow. |
+| Receive final advancement approval.            | **Approved by owner**                                      |
+| Five Seals and additional evaluation systems.  | **Proposed by assistant**                                  |
+
+### **Required Favor distribution**
+
+Initiate → Squire: **180 Favor**
+
+| Requirement | Value |
+| --- | --- |
+| Traditional Favor | 120 |
+| Legacy Favor | 30 |
+| Elective Favor | 30 |
+| Minimum service | 30 days |
+| Mandatory quests | 13 |
+
+Meeting the Favor total alone is insufficient. Required service time, mandatory quests and approval must also be satisfied.
+
+Upon promotion to Squire, Initiate Favor is archived and the new rank's Favor progression begins at zero.
+
+## **3.4 Squire**
+
+| Rule                                                            | Approval status                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| Minimum three months as a Squire.                               | **Approved by owner**                                      |
+| Earn 500 Favor.                                                 | **Approved by owner**                                      |
+| Complete 15 mandatory quests.                                   | **Approved by owner**                                      |
+| Complete an approved Epic Quest.                                | **Approved by owner**                                      |
+| Receive guidance from a Knight Mentor.                          | **Approved by owner**                                      |
+| Submit the proposed Path to the Mentor before Council approval. | **Approved direction**, recorded in the accepted workflow. |
+| Receive final promotion approval and ceremony.                  | **Approved by owner**                                      |
+| Cannot award Favor or approve promotions.                       | **Approved by owner**                                      |
+| Cannot issue binding assignments in the capacity of a Knight.   | **Approved by owner**                                      |
+| Expanded mentorship scoring and assessment frameworks.          | **Proposed by assistant**                                  |
+
+### **Required Favor distribution**
+
+Squire → Knight: **500 Favor**
+
+| Requirement | Value |
+| --- | --- |
+| Traditional Favor | 220 |
+| Legacy Favor | 100 |
+| Elective Favor | 80 |
+| Epic Quest Favor | 100 |
+| Minimum service | 3 months |
+| Mandatory quests | 15 |
+
+A Squire's Mentor approval does not replace the Inner Council's final approval.
+
+Excess elective Favor cannot be used to compensate for missing mandatory or Epic Quest requirements.
+
+## **3.5 Knight**
+
+| Rule                                                                                 | Approval status                   |
+| ------------------------------------------------------------------------------------ | --------------------------------- |
+| Knights supervise and guide progressing members.                                     | **Approved by owner**             |
+| Knights verify deeds and supporting evidence.                                        | **Approved by owner**             |
+| Authorized Knights may approve equivalent qualifying deeds under the original rules. | **Approved by owner**             |
+| Knights may serve as Mentors.                                                        | **Approved by owner**             |
+| Knights provide testimony and recommendations.                                       | **Approved direction**            |
+| Every Knight can independently post final Favor under the newest workflow.           | **Not confirmed; see Section 4.** |
+| Expanded Knight honors, evaluation scores and formal assessment systems.             | **Proposed by assistant**         |
+| Additional Knight advancement thresholds.                                            | Not discussed.                    |
+
+A Knight is not automatically equivalent to the Inner Council.
+
+The application must distinguish a Knight's ability to verify a deed from the authority to render a final institutional judgment.
+
+## **3.6 Inner Council**
+
+| Rule                                                                           | Approval status                                                               |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Retains final governing authority.                                             | **Approved by owner**                                                         |
+| Renders final judgment on advancement.                                         | **Approved by owner**                                                         |
+| Approves promotions.                                                           | **Approved by owner**                                                         |
+| Retains authority over Mentor appointments.                                    | Recorded as established governance direction.                                 |
+| Reviews Initiate Paths.                                                        | **Approved direction**                                                        |
+| Reviews Squire Paths following Mentor approval.                                | **Approved direction**                                                        |
+| Separately authorizes Favor under the latest reported Grand Campaign workflow. | **Reported implemented**; universal guild-policy scope requires confirmation. |
+| May delegate unrestricted promotion authority to automation.                   | Not approved.                                                                 |
+
+The system should preserve the Council's ability to review, defer or decline an advancement request even where numerical requirements have been satisfied.
+
+## **3.7 Mentors**
+
+**Established responsibilities:**
+
+| Rule                                                                            | Approval status           |
+| ------------------------------------------------------------------------------- | ------------------------- |
+| Guide Squires through advancement.                                              | **Approved by owner**     |
+| Review a Squire's proposed Path before Council consideration.                   | **Approved direction**    |
+| Provide guidance, supervision and recommendations.                              | **Approved direction**    |
+| Mentor approval is not final promotion approval.                                | **Approved by owner**     |
+| Compile formal advancement packets.                                             | **Proposed by assistant** |
+| Require independent verifier signatures under an expanded mentorship framework. | **Proposed by assistant** |
+| Apply additional formal assessment criteria or scoring.                         | **Proposed by assistant** |
+
+The expanded Knight Mentorship Framework was explicitly identified as **“Proposed for guild adoption”** on December 8.
+
+Its presence in documentation or application functionality must not be interpreted as blanket owner approval of every proposed rule.
+
+## **3.8 Gatekeeper**
+
+The established direction is that members should contact the Gatekeeper regarding problems encountered during progression.
+
+| Rule                                                     | Approval status                    |
+| -------------------------------------------------------- | ---------------------------------- |
+| Serves as a contact for members encountering problems.   | Recorded as established direction. |
+| Independently waives mandatory advancement requirements. | Not discussed.                     |
+| Independently awards Favor.                              | Not discussed.                     |
+| Approves promotions.                                     | Not discussed.                     |
+| Exact appointment procedure and jurisdiction.            | Not confirmed.                     |
+
+Do not expand Gatekeeper authority based solely on the title.
+
+## **3.9 Favor accounting rules**
+
+**Approved by owner — recorded as established policy.**
+
+Favor of Myrkul, Legacy Points, DKP and Soft Reserve are distinct systems.
+
+Favor is a guild advancement and recognition mechanism. It must not be conflated with game progression currencies or loot distribution.
+
+The Initiate and Squire thresholds are fixed at 180 and 500 respectively. Category requirements must remain independently enforceable.
+
+The following expansions were proposed by the assistant and must not be silently promoted to approved guild policy: Five Seals, additional campaign targets and awards, evaluation scores, expanded honors, and new discretionary advancement requirements.
+
+# **4. The Black Ledger**
+
+## **4.1 Who verifies quests and enters Favor?**
+
+This distinction is particularly important because the original guild rules and the newer application workflows do not use identical authorization language.
+
+**Original guild policy:** Authorized Knights verify deeds and Favor. Squires cannot award Favor, approve promotions or exercise Knight authority.
+
+**Latest reported application workflow:** Knights verify evidence and record testimony. The Inner Council renders judgment and separately authorizes Favor.
+
+| Action                               | Responsible party under latest workflow |
+| ------------------------------------ | --------------------------------------- |
+| Prepare a Path                       | Initiate or Squire                      |
+| Submit evidence                      | Member completing the deed              |
+| Witness a deed                       | Eligible witness                        |
+| Examine evidence                     | Assigned or authorized Knight           |
+| Record Knight testimony              | Knight                                  |
+| Review Squire's Path                 | Assigned Knight Mentor                  |
+| Approve the Path                     | Inner Council                           |
+| Render final judgment                | Inner Council                           |
+| Authorize final Grand Campaign Favor | Inner Council                           |
+| Approve promotion                    | Inner Council                           |
+
+The latest Grand Campaign witness workflow explicitly separates Knight testimony from Council judgment and Favor authorization.
+
+**Unresolved policy distinction:** I could not recover an explicit owner instruction conclusively revoking every ordinary Knight's original authority to enter Favor across all quest types. The latest implementation clearly reserves Grand Campaign Favor authorization for the Inner Council, but that alone does not establish a universal policy change.
+
+The incoming developer must not silently broaden or narrow Knight authority until this distinction is confirmed.
+
+## **4.2 Black Ledger doctrine**
+
+The guiding verification principle is:
+
+> No evidence. No verification. No Favor.
+
+The Black Ledger exists to establish an accountable record of deeds, not merely a checklist that members mark complete.
+
+The intended record should establish who performed the deed, what requirement it satisfies, what evidence supports it, who witnessed or reviewed it, what judgment was rendered and whether Favor was authorized.
+
+A member claiming completion is not equivalent to a verified completion. A verified completion is not necessarily equivalent to posted Favor.
+
+## **4.3 Workflow**
+
+The recorded workflow terminology is:
+
+1. Draft your Path.
+2. Approve the Path.
+3. Submit and verify the deed.
+4. Record authorized Favor.
+
+A more detailed Favor lifecycle was previously expressed as:
+
+**Assigned → Submitted → Verified and posted**
+
+Later development introduced more explicit separation between testimony, judgment and authorization.
+
+These should remain distinguishable events in the institutional record, even if the interface simplifies their presentation.
+
+## **4.4 Corrections and historical integrity**
+
+The Black Ledger should support legitimate corrections without destroying the original record of what occurred.
+
+The development direction includes duplicate prevention, finalized rank-history protection, reconciliation of authorized Favor, evidence revision and preservation of previous judgments.
+
+A correction should not silently award Favor a second time.
+
+The assistant previously proposed additional evidence thresholds, attachment limits, retention rules and independent-verifier requirements. Final owner approval of those policies was not established.
+
+## **4.5 Grand Campaigns of Myrkul**
+
+The owner requested an expansion of Section XII into Grand Campaigns.
+
+Six campaign concepts were developed:
+
+| Campaign                         |
+| -------------------------------- |
+| The Month of the Crimson Harvest |
+| The Forging of the Black Arsenal |
+| The Desecration of the Deep      |
+| The Long Shadow                  |
+| The Vigil of the Bone Lord       |
+| The Great Inheritance            |
+
+The assistant proposed four-week campaign cycles, a six-month rotation, Black Ledger verification and Favor integration.
+
+The existence of the Grand Campaign system is an established project direction. Specific campaign targets, reward amounts, schedules and discretionary requirements should be treated as proposals unless separately approved.
+
+The latest reported Grand Campaign workflow allows a member to privately provide an evidence packet to an appointed Knight. The Knight records testimony, the Inner Council reviews that testimony and Favor requires separate Council authorization.
+
+# **5. World of Warcraft: Forever — The Black Ledger addon**
+
+## **5.1 Owner's intended vision**
+
+The owner wants **one integrated Black Ledger addon**, rather than numerous disconnected addons serving different parts of the guild.
+
+On December 10, the owner described a substantially broader vision for the addon, including the following capabilities.
+
+| Capability                | Intended purpose                                       | Status                                    |
+| ------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Path integration          | Bring approved advancement requirements into the game. | Pilot implemented                         |
+| Quest Journal             | Track requirements and qualifying deeds.               | Pilot implemented                         |
+| Deed Evidence             | Collect and prepare evidence for submission.           | Pilot implemented                         |
+| Judgments                 | Receive and display authorized decisions.              | Pilot implemented                         |
+| Rank-gated access         | Restrict information according to guild authority.     | Requested; secure enforcement unconfirmed |
+| Group finder              | Help guild members organize groups.                    | Requested                                 |
+| Guides                    | Provide relevant guidance within the game.             | Requested                                 |
+| Bounties                  | Support guild bounty activities.                       | Requested                                 |
+| Gathering routes          | Assist with gathering activities.                      | Requested                                 |
+| Best-in-slot information  | Provide equipment guidance.                            | Requested                                 |
+| Guild and member tracking | Support awareness of guild membership and activity.    | Requested                                 |
+| Alt tracking              | Organize information about alternate characters.       | Requested                                 |
+| Inventory tracking        | Track relevant character inventory information.        | Requested                                 |
+| Professions               | Support profession-related information and activities. | Requested                                 |
+
+The broader capabilities are an intended direction, not a representation that all have been implemented.
+
+## **5.2 Identity and access**
+
+The owner explicitly did not want conventional account registration or guild-chat-based authentication.
+
+The preferred direction is access through the game and character identity.
+
+The owner also required rank-based restrictions so that lower-ranking members cannot access higher-level archives, while the Inner Council can access everything.
+
+The intended access hierarchy is:
+
+| Rank          | Intended access                                                         |
+| ------------- | ----------------------------------------------------------------------- |
+| Recruit       | Appropriate Recruit information only                                    |
+| Initiate      | Appropriate Initiate information and lower-level material               |
+| Squire        | Appropriate Squire information and lower-level material                 |
+| Knight        | Knight-level operational information and permitted lower-level material |
+| Inner Council | All authorized system information                                       |
+
+The exact exceptions, shared records and cross-rank visibility rules were not fully ratified.
+
+**Critical technical issue:** Character identity reported by a local addon does not, by itself, establish secure website authentication. The owner approved the desired experience, not an insecure implementation that merely hides restricted pages.
+
+A secure solution satisfying the no-registration preference remains unresolved.
+
+## **5.3 Known client information**
+
+The December 8 technical investigation recorded the following:
+
+| Item                                       | Recorded value |
+| ------------------------------------------ | -------------- |
+| Publicly listed client build               | `1.60.1.71309` |
+| Locally identified client build            | `1.60.1.71139` |
+| Addon interface number                     | `16001`        |
+| Lua environment                            | Lua 5.1        |
+| Latest reported Black Ledger addon version | `v0.3.0`       |
+
+The publicly listed build and locally identified build were different.
+
+These are historical observations, not confirmation that either remains the current installed client build.
+
+The technical specification was initially revision 0.1, dated December 8, 2026. That specification revision is separate from the subsequently developed addon version.
+
+## **5.4 What was actually confirmed about the addon interface**
+
+The client investigation established a preliminary compatibility target, but it did not establish successful live execution of every required addon interface.
+
+The assistant explicitly identified the need to validate:
+
+| Interface or behavior                            | Live verification status |
+| ------------------------------------------------ | ------------------------ |
+| Addon loading and lifecycle events               | Outstanding              |
+| Slash-command registration                       | Outstanding              |
+| SavedVariables persistence                       | Outstanding              |
+| Quest events and quest information               | Outstanding              |
+| Combat events                                    | Outstanding              |
+| Group and attendance information                 | Outstanding              |
+| Guild roster and rank information                | Outstanding              |
+| Character identity                               | Outstanding              |
+| Profession information                           | Outstanding              |
+| Legacy-specific interfaces                       | Outstanding              |
+| Inventory and alternate-character information    | Outstanding              |
+| Windows inbox behavior with the installed client | Outstanding              |
+
+Do not assume that modern Retail WoW, Classic WoW or another private server's addon API is interchangeable with WoW: Forever.
+
+The technical direction was to enable each automatic observation field only after reproducing the relevant behavior on the actual client.
+
+## **5.5 Addon development milestones**
+
+**v0.1.0 — Initial pilot**
+
+Reported functionality included importing an approved Path, exporting petitions for the Inner Council and importing judgments.
+
+This established the intended exchange of information between the game and the wider Guild Management System.
+
+**v0.2.0 — Inbox integration**
+
+Reported functionality added Windows inbox handling and automatic import on `/reload`.
+
+Live testing with the installed Windows client remained outstanding.
+
+The term automatic import must not be interpreted as evidence that arbitrary external file access from Lua was confirmed.
+
+**v0.3.0 — Member workspace and evidence revisions**
+
+The interface was organized around four principal cards:
+
+- **My Path:** approved progression requirements.
+- **Quest Journal:** requirements and qualifying deeds.
+- **Deed Evidence:** evidence preparation and revision.
+- **Judgments:** authorized decisions and outcomes.
+
+The evidence-revision workflow introduced **“Update evidence”**, which reportedly restores previously typed evidence for editing.
+
+Inbox behavior, character records and Archive petition exports were reportedly tested in a simulated environment.
+
+**No successful live WoW: Forever test was established.**
+
+The latest retrieved conversation still identified the addon as v0.3.0.
+
+## **5.6 Explicit automation boundaries**
+
+The Black Ledger addon must not automatically:
+
+- Award or authorize Favor.
+- Promote or demote members.
+- Alter DKP.
+- Assign loot.
+- Substitute an automated judgment for authorized guild leadership.
+- Perform game actions on behalf of members.
+
+Its role is observation, assistance, evidence preparation, information exchange and presentation of authorized decisions.
+
+# **6. In progress and next steps**
+
+## **6.1 Most recent development**
+
+The most recent work focused on making Grand Campaign administration usable through the normal website interfaces without requiring officers to manipulate technical data manually.
+
+The last retrieved development reports identify the following milestones:
+
+| Pull request  | Reported work                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| #34, #37, #39 | Shared interface redesign and usability improvements across the Codex, Archive and related interfaces. |
+| #44           | Reconcile saved Grand Campaign Favor credit without manually editing JSON.                             |
+| #45           | Archive-side Grand Campaign workflow improvements.                                                     |
+| #46           | Grand Campaign command workflow improvements.                                                          |
+| #47           | Unified campaign assignment packet, with separate imports retained.                                    |
+| #48           | Grand Campaign witness handoff between member, appointed Knight and Inner Council.                     |
+
+The last reported merged and live milestone was **PR #48**.
+
+Its workflow was described as follows:
+
+1. **Member:** prepares the Grand Campaign evidence packet and shares it privately with the appointed Knight.
+2. **Appointed Knight:** loads the operation, examines evidence and records testimony.
+3. **Inner Council:** reviews the testimony and renders judgment.
+4. **Separate Favor authorization:** campaign judgment does not automatically post Favor.
+
+Phone, desktop, tablet and WebKit testing were reported successful for the latest work.
+
+Physical iPad testing remained outstanding.
+
+These implementation claims originate from previous development conversations and have not been independently reverified for this handoff.
+
+## **6.2 Outstanding commitments**
+
+The following items were previously discussed as required, planned or outstanding. I could not establish their complete delivery.
+
+| Commitment                                                      | Status                                      |
+| --------------------------------------------------------------- | ------------------------------------------- |
+| Secure rank-based authentication                                | Unresolved                                  |
+| Game-character-based identity without conventional registration | Unresolved                                  |
+| Centralized authoritative storage                               | Not confirmed complete                      |
+| Automatic synchronization across website editions               | Not confirmed complete                      |
+| Complete Black Ledger addon integration                         | In progress                                 |
+| Live WoW: Forever compatibility testing                         | Outstanding                                 |
+| Live Windows inbox testing                                      | Outstanding                                 |
+| Physical iPad testing                                           | Outstanding                                 |
+| Complete deed-integrity verification                            | Partially addressed; completion unconfirmed |
+| Authorized Favor imports                                        | Partially addressed; completion unconfirmed |
+| Duplicate prevention across all workflows                       | Completion unconfirmed                      |
+| Comprehensive revision history                                  | Completion unconfirmed                      |
+| Initiate-to-Squire promotion validation                         | Completion unconfirmed                      |
+| Squire-to-Knight promotion validation                           | Completion unconfirmed                      |
+| Backup and restoration testing                                  | Completion unconfirmed                      |
+| Detailed member and officer operating instructions              | Completion unconfirmed                      |
+| Full cross-site integration testing                             | Partial testing reported                    |
+| Production readiness review                                     | Ongoing                                     |
+
+guild chat bot development and general-purpose character planning are no longer outstanding commitments. They were removed from the active scope.
+
+## **6.3 Recommended continuation order**
+
+The following priority order consolidates the previously discussed development priorities. It is not a newly approved owner roadmap.
+
+1. **Resolve the authority model.** Confirm precisely which Knights may verify deeds, who may enter Favor, and whether Council-only authorization applies to all deeds or specifically to Grand Campaigns.
+2. **Secure identity and rank permissions.** Determine how the game-character identity can be validated and how restricted records can be protected without conventional account registration or guild chat login.
+3. **Complete authoritative record integrity.** Finish deed verification, authorized imports, duplicate prevention, reconciliation, corrections and audit history.
+4. **Validate the complete advancement lifecycle.** Exercise Recruit, Initiate, Squire, Knight and Inner Council workflows. Confirm the approved Favor distributions, service requirements, Epic Quest and promotion restrictions.
+5. **Test Black Ledger v0.3.0 in the real client.** Establish the actual installed build, addon loading, slash commands, persistence, available APIs and Windows import/export behavior.
+6. **Complete website–addon integration.** Make approved Paths, evidence packets, petitions, judgments and authorized records reliably exchangeable.
+7. **Validate backup and recovery.** Demonstrate that member records, Favor, judgments and finalized advancement history can be restored without duplication or corruption.
+8. **Complete real-device and end-to-end testing.** Include physical iPad testing, restricted-role access tests and actual guild-user workflows.
+9. **Expand the addon beyond its core responsibilities.** Implement group finder, guides, bounties, gathering routes, BiS, professions, inventory and other requested capabilities once the foundation is reliable.
+10. **Finalize production acceptance.** Review remaining risks, documentation and deployment authorization with the owner.
+
+Do not prioritize restoring removed calculators, guild chat integrations or abandoned development directions over completing the core Guild Management System.
+
+# **7. Known problems, limitations and untested functionality**
+
+## **7.1 Authentication and confidentiality**
+
+This is the most consequential unresolved architectural problem.
+
+Static GitHub Pages hosting cannot independently provide secure server-side authentication, centralized authoritative records or enforceable role-based access.
+
+A client-side interface can hide information, but hiding information is not the same as preventing unauthorized access.
+
+The owner requires genuine separation between Recruit, Initiate, Squire, Knight and Inner Council information.
+
+No completed secure solution satisfying that requirement and the owner's no-registration preference was established in the retrieved conversations.
+
+## **7.2 Local records and synchronization**
+
+Earlier versions relied on local or manually exchanged records.
+
+That creates potential problems involving divergent records, multiple devices, outdated judgments, repeated imports, duplicate Favor and incomplete advancement histories.
+
+Subsequent reconciliation and packet workflows addressed portions of this problem.
+
+However, a fully authoritative synchronized record system was not confirmed.
+
+## **7.3 Live addon compatibility**
+
+The Black Ledger addon was developed against preliminary information about the WoW: Forever client.
+
+Simulated testing is not equivalent to successful execution in the game.
+
+The following remain particularly important:
+
+- Whether the installed client loads the addon successfully.
+- Whether its interface number matches the current client.
+- Whether the required events and functions exist.
+- Whether SavedVariables persist and reload correctly.
+- Whether the intended Windows inbox integration actually works.
+- Whether guild rank and character identity can be reliably determined.
+- Whether the required Legacy, profession and quest information is exposed.
+
+Do not advertise live automatic tracking as complete until these tests have been performed.
+
+## **7.4 Physical iPad testing**
+
+Tablet viewport and WebKit testing were reported successful.
+
+Testing on a physical iPad remained outstanding.
+
+Browser emulation does not establish that touch interactions, scrolling, file imports, clipboard operations, responsive layouts and other device-specific behaviors work correctly on actual hardware.
+
+## **7.5 Administrative usability**
+
+The owner previously identified problems with excessive manual typing, confusing fields and inconsistent layouts between The Mortal’s Path and the administrative editions.
+
+These were reasons for the redesign.
+
+The reported changes addressed several of these issues, including manual JSON handling during campaign reconciliation.
+
+It was not established that every remaining administrative workflow had undergone the same usability review.
+
+## **7.6 Authorization ambiguity**
+
+There is a meaningful distinction between the original guild rules permitting authorized Knights to verify Favor and the latest workflows requiring separate Inner Council authorization.
+
+This must be resolved as a policy matter rather than guessed at during implementation.
+
+Otherwise, the application could incorrectly prevent legitimate Knight actions or grant authority the owner did not intend.
+
+## **7.7 Proposed policies appearing alongside established rules**
+
+The project contains historical assistant-generated proposals for additional progression requirements, campaign rules, mentorship assessments and verification mechanisms.
+
+Their existence is not evidence of owner approval.
+
+A developer implementing validation directly from every historical specification risks enforcing rules that were never adopted.
+
+## **7.8 Historical specifications that are no longer current**
+
+Earlier documents and plans may still refer to the following:
+
+| Historical feature                  | Current direction                     |
+| ----------------------------------- | ------------------------------------- |
+| Voice of Myrkul chat bot               | Removed                               |
+| guild chat channel architecture        | Removed                               |
+| Native character talent calculator  | Removed for now                       |
+| Native Legacy talent calculator     | Removed for now                       |
+| External character calculator links | Removed from Character Planning Tools |
+| Legacy planning guide and checklist | Removed from active interface         |
+| Guild Legacy quest requirements     | Retained                              |
+| Guild quest planner                 | Retained                              |
+
+The status and reasoning surrounding the Definitive Edition branch remain unconfirmed.
+
+## **7.9 Specific unresolved bugs**
+
+No reliable, complete list of currently reproducible bugs, error messages or failing test cases was recovered from the conversations.
+
+It would be inaccurate to invent one or to describe previously resolved issues as still active.
+
+The known problems above distinguish confirmed historical usability issues, architectural limitations and functionality that has not been conclusively tested.
+
+# **8. Owner preferences and development instructions**
+
+## **8.1 Development autonomy**
+
+The owner prefers continuous development and testing without unnecessary interruptions for routine approval.
+
+The owner has explicitly authorized continuation during development, including:
+
+> Authorized to continue
+
+The developer should proceed independently with routine implementation, testing, corrections and improvements within the approved scope.
+
+Do not interpret this autonomy as unlimited authority to change guild policy, restore removed features, alter branding or deploy consequential changes without authorization.
+
+## **8.2 Production and deployment**
+
+The established development practice was to preserve production while working on significant changes until deployment was authorized.
+
+Earlier instructions prohibited merging into main or deploying without owner authorization.
+
+Later conversations reported authorized merges and live deployments.
+
+These are not necessarily contradictory: authorization was granted for particular development milestones.
+
+The developer should distinguish:
+
+| Routine work                     | Consequential work                               |
+| -------------------------------- | ------------------------------------------------ |
+| Implement approved functionality | Change guild law                                 |
+| Test existing workflows          | Change Favor requirements                        |
+| Correct defects                  | Expand rank authority                            |
+| Improve approved interfaces      | Restore removed features                         |
+| Reduce unnecessary manual entry  | Replace approved branding                        |
+| Improve documentation            | Merge or deploy without applicable authorization |
+
+The first category is appropriate for autonomous development. The second requires an applicable owner decision.
+
+## **8.3 Approved visual identity**
+
+The project should retain the established dark medieval visual identity of The Undead Lords.
+
+| Color | Use |
+| --- | --- |
+| Near-black | Backgrounds |
+| Deep crimson | Banners |
+| Antique gold | Headings |
+| Myrkul’s Blood (`#A82C35`) | Footer |
+
+Illustrative palette. Only Myrkul’s Blood has an exact hexadecimal value confirmed in the retrieved context; preserve the existing approved values for the remaining colors.
+
+**Approved typography:** Cinzel, Cinzel Decorative and Crimson Pro.
+
+The visual direction includes near-black backgrounds, deep-crimson banners, antique-gold headings, formal typography, Roman numeral section numbering, bordered forms, readable status indicators and compact information cards.
+
+Initially, The Knight’s Codex established the shared visual identity. The owner subsequently preferred the grid-based organization of The Mortal’s Path for the Codex, Archive and other interfaces.
+
+These decisions should be combined: preserve the approved visual identity while using the clearer grid-based layout.
+
+## **8.4 The official emblem**
+
+Use the exact approved emblem of The Undead Lords.
+
+The emblem is not a generic skull graphic. It is the guild's established skull-and-spiked-ring identity.
+
+Do not redraw, reinterpret, replace or introduce stylistic variations without authorization.
+
+Maintain consistent use across the website editions, related interfaces and public presentations.
+
+## **8.5 Footer styling**
+
+The approved universal footer treatment includes:
+
+| Property    | Requirement    |
+| ----------- | -------------- |
+| Color       | Myrkul’s Blood |
+| Hexadecimal | `#A82C35`      |
+| Outline     | White          |
+| Thickness   | `0.15px`       |
+| Placement   | Exterior only  |
+
+Do not substitute a conventional full text stroke if it alters the interior appearance of the lettering.
+
+This is a specific approved design decision, not an invitation to choose a visually similar alternative.
+
+## **8.6 Interface wording**
+
+The owner prefers thematic wording that belongs naturally within The Undead Lords.
+
+Specific recorded wording:
+
+| Use                                       | Avoid                                  |
+| ----------------------------------------- | -------------------------------------- |
+| What must I do to continue down the Path? | Generic progression-dashboard headings |
+| Prepare your Path for Ascension           | Prepare your Path for Approval         |
+| Favor of Myrkul                           | Generic points terminology             |
+| The Path of Mortal Ascension              | An alternative umbrella project name   |
+| The Mortal’s Path                         | Unapproved replacement names           |
+| The Knight’s Codex                        | Unapproved replacement names           |
+| The Sovereign Archive                     | Unapproved replacement names           |
+| The Black Ledger                          | Generic evidence tracker branding      |
+
+The word Ascension is intentional. It reinforces the guild's identity and the significance of advancement.
+
+## **8.7 Ease of use**
+
+The owner does not want officers or members burdened with unnecessary technical tasks.
+
+Interfaces should minimize manual typing, repeated information entry, confusing fields, JSON manipulation and the need to understand underlying data structures.
+
+Where the system already knows a member's identity, assignment, approved Path or relevant operation, the interface should reuse that information appropriately.
+
+The owner prefers clear, organized grids and cards over sprawling administrative forms.
+
+## **8.8 Accessibility**
+
+Accessibility applies both to interface usability and to appropriate information access.
+
+The system should be readable, usable across supported devices and appropriately restricted according to guild rank.
+
+Aesthetic consistency must not come at the expense of legibility or practical operation.
+
+## **8.9 Public-facing presentations**
+
+The public showcase should present the accomplishments of The Undead Lords and the capabilities of the Guild Management System.
+
+The owner does not want internal troubleshooting, development errors, simulated member records or development conversations presented as part of the guild's public identity.
+
+Completed functionality and planned functionality should be clearly distinguished.
+
+Do not represent simulated tests as successful live-client validation.
+
+## **8.10 Guild tone and identity**
+
+The established creative direction is dark, sinister, intelligent, disciplined, militaristic, cold, arrogant and devoted to Myrkul.
+
+Humor, where appropriate, should reinforce the guild's identity rather than undermine its seriousness.
+
+The Undead Lords emphasize excellence, loyalty, hierarchy, discipline and historical continuity.
+
+The project should retain the guild's October 1994 founding date where historically relevant.
+
+## **8.11 Things not to change without authorization**
+
+The following should be treated as protected project decisions:
+
+- Official project and edition names.
+- Approved guild emblem.
+- Approved typography and visual identity.
+- Exact footer treatment.
+- Established guild advancement requirements.
+- The 180 and 500 Favor thresholds and their category distributions.
+- Human authority over verification, Favor and promotions.
+- Inner Council final authority.
+- Separation of Favor, Legacy Points, DKP and Soft Reserve.
+- Removal of guild chat integration, except the guild link.
+- Removal of character-planning tools from the active member interface.
+- Preservation of the original unabridged guild handbook.
+- Distinction between established guild policy and assistant-generated proposals.
+- Applicable production deployment authorization requirements.
+
+# **9. Questions requiring owner confirmation**
+
+The incoming developer should obtain answers to these unresolved questions before making consequential decisions.
+
+| Priority | Question                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Critical | Can an ordinary authorized Knight enter and post Favor for regular quests, or is all final Favor entry now exclusively an Inner Council responsibility? |
+| Critical | What secure mechanism should establish game-character identity and website rank permissions without account registration or guild chat login?                    |
+| High     | What was the exact reason for abandoning or superseding the Definitive Edition branch, and must anything unique to it be preserved?                     |
+| High     | What exact requirements govern Recruit-to-Initiate advancement?                                                                                         |
+| High     | Which expanded mentorship, campaign, Five Seals and assessment proposals have been formally adopted?                                                    |
+| High     | What is the currently installed WoW: Forever client build, and when can the addon undergo live testing?                                                 |
+| Medium   | What are the final approved evidence retention, attachment and verification requirements?                                                               |
+| Medium   | Which of the broader requested addon capabilities should follow completion of the core integration?                                                     |
+| Medium   | What constitutes final owner acceptance of the production system?                                                                                       |
+
+These questions should not prevent routine development that does not depend on their answers.
+
+# **10. Final direction to the incoming developer**
+
+The Path of Mortal Ascension is a guild institution expressed through software.
+
+Its purpose is not to invent a new hierarchy for The Undead Lords, but to faithfully implement the hierarchy, traditions, standards and advancement procedures established by its leadership.
+
+Build around the member's progression, the Knight's responsibilities, the Mentor's guidance and the Inner Council's judgment.
+
+Keep the application coherent, accessible, immersive and easy to operate. Reduce administrative friction without sacrificing accountability. Preserve historical records. Protect restricted information. Test the actual game client before claiming compatibility.
+
+Continue development autonomously within the approved scope, but never mistake technical implementation authority for authority over the guild itself.
+
+> Mortals choose their path. Knights verify their deeds. Mentors guide their ascension. Inner Council renders the final judgment.
+
+**Handoff completeness and limitations:** This handoff was reconstructed from retrieved prior conversations, recorded project decisions and previously discussed policy material, without inspecting the GitHub repository. The latest retrieved development milestone was PR #48, with Black Ledger addon v0.3.0.
+
+I could not recover the exact Definitive Edition decision, a definitive universal change to Knight Favor-entry authority, every direct owner approval, or a complete current bug inventory. Where approval was supported by established policy material rather than a verbatim owner message, I identified that distinction where possible. The proposed continuation order is my consolidation of outstanding priorities, not a separately authorized roadmap.
+
+Those limitations should remain in the handoff so the incoming developer does not mistake reconstructed history for confirmed instructions.
