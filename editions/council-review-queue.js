@@ -34,9 +34,29 @@
    first.evidence===second.evidence;
  }
 
- function reviewed(item, paths, deeds) {
+ function epicSubject(packet) {
+  const trial = packet?.review?.customization;
+  if (!text(trial?.character) || !text(trial.draftId) || !text(trial.questId)) return null;
+  return {character:trial.character, rank:'Squire', draftId:trial.draftId, questId:trial.questId};
+ }
+
+ function sameEpic(first, second) {
+  const firstSubject = epicSubject(first);
+  const secondSubject = epicSubject(second);
+  return firstSubject && secondSubject && pathId(firstSubject)===pathId(secondSubject) &&
+   firstSubject.questId===secondSubject.questId && first.evidence===second.evidence &&
+   first.review.review?.recordedAt===second.review.review?.recordedAt;
+ }
+
+ function reviewed(item, paths, deeds, epics) {
   const subject = item.subject;
   if (item.kind==='path') return paths.some(record=>pathId(record.draft)===pathId(subject));
+  if (item.kind==='epic') return epics.some(record=>{
+   const judged = epicSubject(record?.packet);
+   if (record?.schema!=='udl.epic-judgment' || !validReview(record) || !judged ||
+       record.review.role!=='Inner Council' || !['Verified','Revision required','Rejected'].includes(record.status)) return false;
+   return record.status==='Verified' ? pathId(judged)===pathId(subject) : sameEpic(item.packet,record.packet);
+  });
   return deeds.some(record=>{
    const petition = record?.petition;
    if (record?.schema!=='udl.deed-review' || !validReview(record) || !text(petition?.character) ||
@@ -46,15 +66,18 @@
   });
  }
 
- function awaiting(paths, deeds) {
+ function awaiting(paths, deeds, epics) {
   return read(keys.submissions).filter(item=>{
    const subject = item?.subject;
    if (!text(item?.id) || !text(subject?.character) || !ranks.includes(subject.rank) ||
        !text(subject.draftId) || !Number.isFinite(Date.parse(item.queuedAt))) return false;
-   const wellFormed = item.kind==='path' ? item.submission :
-    item.kind==='deed' && item.path && item.petition && text(item.petition.character) &&
-    ranks.includes(item.petition.rank) && text(item.petition.draftId) && text(subject.questId);
-   return wellFormed && !reviewed(item,paths,deeds);
+   const wellFormed = {
+    path:item.submission,
+    deed:item.path && text(item.petition?.character) && ranks.includes(item.petition.rank) &&
+     text(item.petition.draftId) && text(subject.questId),
+    epic:item.path && epicSubject(item.packet) && subject.rank==='Squire' && text(subject.questId)
+   };
+   return wellFormed[item.kind] && ['path','deed','epic'].includes(item.kind) && !reviewed(item,paths,deeds,epics);
   });
  }
 
@@ -75,19 +98,26 @@
   const candidate = {...item,id,queuedAt:new Date().toISOString()};
   const paths = validPaths();
   const deeds = read(keys.deeds);
-  const current = awaiting(paths,deeds);
-  if (current.some(saved=>saved.kind===item.kind && (item.kind==='path'
-   ? pathId(saved.subject)===pathId(item.subject)
-   : samePetition(saved.petition,item.petition)))) throw Error('This submission is already awaiting review.');
+  const epics = read(keys.epics);
+  const current = awaiting(paths,deeds,epics);
+  const matches = {
+   path:saved=>pathId(saved.subject)===pathId(item.subject),
+   deed:saved=>samePetition(saved.petition,item.petition),
+   epic:saved=>sameEpic(saved.packet,item.packet)
+  };
+  if (current.some(saved=>saved.kind===item.kind && matches[item.kind](saved))) {
+   throw Error('This submission is already awaiting review.');
+  }
   if (current.length>=100) throw Error('The local queue is full. Review or remove a submission first.');
   if (JSON.stringify(candidate).length>200000) throw Error('This submission is too large for the local queue.');
-  if (reviewed(item,paths,deeds)) throw Error('A matching decision is already saved in this browser.');
+  if (reviewed(item,paths,deeds,epics)) throw Error('A matching decision is already saved in this browser.');
   persistSubmissions([...current,candidate]);
  }
 
  function buildQueue() {
   const paths = validPaths();
   const deeds = read(keys.deeds);
+  const epics = read(keys.epics);
   const superseded = new Map();
   const approvals = new Map();
   for (const record of paths) {
@@ -98,7 +128,7 @@
    const time = Date.parse(record.review.recordedAt);
    if (!superseded.has(previous) || superseded.get(previous)<time) superseded.set(previous,time);
   }
-  const queue = {awaiting:awaiting(paths,deeds),revision:[],favor:[]};
+  const queue = {awaiting:awaiting(paths,deeds,epics),revision:[],favor:[]};
   for (const record of paths) {
    if (record.status==='Revision required' && !(superseded.get(pathId(record.draft))>=Date.parse(record.review.recordedAt))) {
     queue.revision.push({subject:record.draft, record, type:'Path decision'});
@@ -110,13 +140,13 @@
    text(record.character) && ranks.includes(record.rank) && text(record.questId) &&
    text(record.authorization?.reference)).map(record=>creditId(record,record.category==='Epic')));
   const latest = new Map();
-  for (const record of [...deeds,...read(keys.epics)]) {
+  for (const record of [...deeds,...epics]) {
    if (!validReview(record) || record.favorAwarded!==false || record.review.role!=='Inner Council' ||
        !['Verified','Revision required','Rejected'].includes(record.status)) continue;
    const epic = record.schema==='udl.epic-judgment';
    if (!epic && record.schema!=='udl.deed-review') continue;
    const subject = epic
-    ? {...record.packet?.review?.customization,rank:'Squire'}
+    ? epicSubject(record.packet)
     : record.petition;
    if (!text(subject?.character) || !text(subject.draftId) || !text(subject.questId) || !ranks.includes(subject.rank)) continue;
    const key = JSON.stringify([pathId(subject),epic?'Epic':subject.questId]);
@@ -170,7 +200,7 @@
 
    const items = queue[selected];
    if (!items.length) {
-    const empty = {awaiting:'No submissions set aside. Use Save for later from Path Review or Deed Review.',
+    const empty = {awaiting:'No submissions set aside. Use Save for later from Path Review, Deed Review, or Epic Final Judgment.',
      revision:'No current revision requests in this browser.',favor:'No saved verified judgments awaiting a local Favor credit.'};
     result.append(node('p',empty[selected]));
     return;
@@ -181,8 +211,13 @@
     const {subject,record} = item;
     const row = node('li');
     if (selected==='awaiting') {
-     const open = node('a',item.kind==='path'?'Open Path review':'Open deed review');
-     open.href = item.kind==='path'?'#council-path-review':'#deed-chamber';
+     const [label, target, description] = {
+      path:['Open Path review','#council-path-review','Path draft · '+subject.draftId],
+      deed:['Open deed review','#deed-chamber','Deed petition · '+subject.questId],
+      epic:['Open Epic Final Judgment','#epic-judgment','Epic evidence · '+subject.questId]
+     }[item.kind];
+     const open = node('a',label);
+     open.href = target;
      open.addEventListener('click',event=>{
       if (event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       document.dispatchEvent(new CustomEvent('udl-queued-review-open',{detail:item}));
@@ -195,7 +230,7 @@
       catch (error) { status.textContent = error.message; }
      };
      row.append(node('strong',subject.character+' / '+subject.rank),
-      node('p',item.kind==='path'?'Path draft · '+subject.draftId:'Deed petition · '+subject.questId),
+      node('p',description),
       open,document.createTextNode(' '),remove);
      list.append(row);
      continue;

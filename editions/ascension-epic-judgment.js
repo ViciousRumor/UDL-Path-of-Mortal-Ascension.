@@ -54,7 +54,7 @@
 
   $('inspect').onclick = () => run(() => {
    const {path, packet} = read();
-   const trial = packet.review.customization;
+   const trial = UDLEpic.inspectPetition(path, packet, quests);
    $('summary').textContent = [
     path.draft.character, trial.questId, ...trial.frameworkObjectives,
     ...trial.chapters.map(chapter => chapter.name + ': ' + chapter.objective),
@@ -62,6 +62,22 @@
     'Submitted evidence: ' + packet.evidence
    ].join('\n');
    setStatus('Inspect original evidence independently. Preview is not verification.');
+  });
+
+  $('queue').onclick = () => run(() => {
+   const {path, packet} = read();
+   const {character, draftId, questId} = UDLEpic.inspectPetition(path, packet, quests);
+   UDLCouncilQueue.saveSubmission({kind:'epic', subject:{character, rank:'Squire', draftId, questId}, path, packet});
+   setStatus('Epic evidence packet saved in Awaiting review.');
+  });
+
+  document.addEventListener('udl-queued-review-open', ({detail}) => {
+   if (detail.kind !== 'epic') return;
+   run(() => {
+    const occupied = ['reviewer','reference','notes'].some(id => $(id).value.trim()) || $('confirm').checked;
+    UDLCouncilQueue.loadSubmission([[$('path'),detail.path],[$('packet'),detail.packet]], occupied);
+    $('inspect').click();
+   });
   });
 
   $('generate').onclick = () => run(() => {
@@ -110,6 +126,7 @@
    if (event.target === $('path') || event.target === $('packet')) $('summary').textContent = 'Inspect updated evidence.';
    setStatus('Inputs changed. Prepare the current judgment.');
   });
+  $('queue').disabled = false;
   setStatus('Ready.');
  }).catch(error => setStatus(error.message));
 })();
