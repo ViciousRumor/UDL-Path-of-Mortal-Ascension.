@@ -9,6 +9,7 @@
  const epicJudgmentHistory = 'udl-epic-judgments-v1';
  const setStatus = message => { $('status').textContent = message; };
  let prepared = null;
+ let campaignReconciliation = null;
  let recoverable = [];
 
  function readHistory(storageKey) {
@@ -34,12 +35,19 @@
  function clearPacket() {
   $('packet').value = '';
   $('packet-panel').hidden = true;
+  campaignReconciliation = null;
+  $('campaign-reconciliation-link').hidden = true;
  }
 
  function showPacket(path, judgment, credit) {
   $('packet').value = JSON.stringify({schema: 'udl.path-credit-transfer', version: 1, path, judgment, credit}, null, 2);
   $('packet-panel').hidden = false;
  }
+
+ $('campaign-reconciliation-link').addEventListener('click', event => {
+  if (!campaignReconciliation || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  document.dispatchEvent(new CustomEvent('udl-campaign-reconciliation-open',{detail:campaignReconciliation}));
+ });
 
  $('copy-packet').onclick = async () => {
   const packet = $('packet').value;
@@ -148,7 +156,9 @@
     showPacket(JSON.parse($('path').value), JSON.parse($('deed').value), fresh);
     setStatus('Credit saved locally. Copy the Codex packet for reconciliation against the official Black Ledger.');
    } else {
-    setStatus('Campaign credit saved locally. Reconcile it with the official campaign ledger.');
+    campaignReconciliation = {operation:JSON.parse($('path').value),judgment:JSON.parse($('deed').value),credit:fresh};
+    $('campaign-reconciliation-link').hidden = false;
+    setStatus('Campaign credit saved locally. Open it in Campaign Favor Reconciliation.');
    }
   });
 
