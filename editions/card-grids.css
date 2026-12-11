@@ -45,3 +45,54 @@
     grid-area: auto;
   }
 }
+
+.codex > .codex-tools {
+  display: block;
+  position: static;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.codex-tools .codex-tool-grid {
+  margin: 0;
+  gap: 8px;
+}
+
+:is(.codex-tool-grid, .archive-tool-grid):not([data-card-grid]) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+:is(.codex-tools .codex-tool-grid, .udl-archive .archive-tool-grid) > .ascension-node {
+  flex-direction: column;
+  justify-content: center;
+  min-block-size: 5.5rem;
+  block-size: auto;
+  padding: 8px;
+  border-color: #654047;
+  border-radius: 5px;
+  background: #21191b;
+  color: #ead8bd;
+  font-family: system-ui, sans-serif;
+  text-decoration: none;
+}
+
+:is(.codex-tools .codex-tool-grid, .udl-archive .archive-tool-grid) > .ascension-node:hover {
+  border-color: #d8bb8b;
+  background: var(--udl-crimson-muted);
+}
+
+.codex .codex-tools ~ :is(section, details),
+.codex:has(.codex-tools) :is(form, .codex-subpanel) {
+  scroll-margin-top: 16px;
+}
+
+.codex-tool-directory {
+  margin-block: .75rem 1rem;
+}
+
+.udl-archive .archive-tool-grid {
+  gap: 8px;
+  margin-block: .75rem 1.25rem;
+}
