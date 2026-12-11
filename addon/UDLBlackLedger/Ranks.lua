@@ -193,7 +193,7 @@ function ns.receiveRank(db, record, sender, me, roster)
             db.history[#db.history+1] = {rank = record.previousRank, path = db.path, judgments = db.judgments,
                 credits = db.credits, promotedOn = record.effectiveOn}
             db.path, db.judgments, db.credits, db.myPlan, db.planChoices, db.sentPetitions = nil, {}, {}, nil, nil, nil
-            db.epicVerified = nil
+            db.epicVerified, db.epicCredit = nil, nil
             db.mentor = member.mentor
         end
         db.rankEntry, db.udlRank = entryDay, rank

@@ -72,6 +72,27 @@ test('Deeds judged and credited in game are accepted by the sites, Favor counted
  for(const record of [petition,judgment,credit])assert.ok(box.identify(JSON.stringify(record)).ok,record.schema);
 });
 
+test('The Epic Quest made in game passes the sites’ own checks, through to its 100 Favor',()=>{
+ const E=require('../editions/ascension-epic.js');
+ const path=read('council-decision.json').record;
+ const customization=read('epic-customization.json').record,review=read('epic-review.json').record;
+ const petition=read('epic-petition.json').record,judgment=read('epic-judgment.json').record,credit=read('epic-credit.json').record;
+ const decision={confirmed:true,role:'Inner Council',reviewer:review.review.reviewer,reference:review.review.reference,notes:review.review.notes,outcome:'Approved'};
+ const siteReview=E.review(path,customization,quests,decision);
+ for(const k of ['schema','version','customization','status','authority','favorAwarded'])assert.deepEqual(review[k],siteReview[k],k);
+ assert.deepEqual({...review.review,recordedAt:''},{...siteReview.review,recordedAt:''});
+ assert.equal(E.inspectPetition(path,petition,quests).questId,'UDL-E-0004','the final offering passes the Archive check');
+ const auth={confirmed:true,role:'Inner Council',reviewer:credit.authorization.reviewer,reference:credit.authorization.reference};
+ const siteCredit=E.credit(path,judgment,quests,auth,[]);
+ for(const k of ['schema','character','rank','draftId','questId','category','favor','deedReference'])assert.deepEqual(credit[k],siteCredit[k],k);
+ assert.throws(()=>E.credit(path,judgment,quests,auth,[credit]),/Existing Epic Quest credit/);
+ const readiness=require('../editions/promotion-readiness.js');
+ const r=readiness.assess({path,judgments:[judgment],credits:[credit],entryDate:'2026-01-01',asOf:'2026-12-11'},quests);
+ assert.ok(r.gates.find(g=>/Epic Quest verified/.test(g.name)).ok);
+ assert.equal(r.favor.epic.authorized,100);
+ for(const record of [customization,review,petition,judgment,credit])assert.ok(box.identify(JSON.stringify(record)).ok,record.schema);
+});
+
 test('Admissions made in game are accepted by the sites; promotions name the next rank',()=>{
  const A=require('../editions/admission.js');
  const admission=read('admission.json').record;

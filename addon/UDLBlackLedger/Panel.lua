@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "council", "deeds", "ranks", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "council", "deeds", "ranks", "trials", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -282,6 +282,92 @@ local function rankRows()
     return rows
 end
 
+-- Epic Quest (Squire and Mentor) and Epic Trials (Inner Council) ----------------------------------
+local epicIndexSel, trialIndex, trialOutcome = 1, 1, 1
+local epicHeading = label(views.epic, 0, "GameFontNormalLarge")
+local epicDetails = scrollText(views.epic, "UDLBlackLedgerEpicScroll", -26, -170, "TOPRIGHT")
+local epicRefLabel = views.epic:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+epicRefLabel:SetPoint("TOPLEFT", 0, -186)
+epicRefLabel:SetText("Customization reference")
+local epicReference = field(views.epic, 170, -182, 200, 200)
+local epicPrompt = label(views.epic, -212)
+local epicEditor = editor(views.epic, "UDLBlackLedgerEpicEditor", -232, 48)
+local trialsHeading = label(views.trials, 0, "GameFontNormalLarge")
+local trialsDetails = scrollText(views.trials, "UDLBlackLedgerTrialsScroll", -26, -180, "TOPRIGHT")
+local trialRefLabel = views.trials:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+trialRefLabel:SetPoint("TOPLEFT", 0, -196)
+trialRefLabel:SetText("Black Ledger reference")
+local trialReference = field(views.trials, 170, -192, 200, 200)
+label(views.trials, -222):SetText("Notes for the Squire")
+local trialNotes = editor(views.trials, "UDLBlackLedgerTrialNotes", -242, 48)
+
+-- The Mentor writes all six chapters in one box, one line each.
+local function epicTemplate()
+    local lines = {}
+    for _, name in ipairs(ns.EPIC_CHAPTERS) do lines[#lines+1] = name .. ": " end
+    lines[#lines+1] = "Benefit: "
+    lines[#lines+1] = "Evidence: "
+    return table.concat(lines, "\n")
+end
+local function parseEpicText(value)
+    local fields = {}
+    for line in (tostring(value) .. "\n"):gmatch("([^\n]*)\n") do
+        local key, rest = line:match("^%s*(%a+):%s*(.-)%s*$")
+        if key then fields[key:lower()] = rest end
+    end
+    local chapters = {}
+    for i, name in ipairs(ns.EPIC_CHAPTERS) do chapters[i] = fields[name:lower()] end
+    return chapters, fields.benefit, fields.evidence
+end
+
+-- Epic Quests this character takes part in: its own as a Squire, and its Squires' as their Mentor.
+local function epicRows()
+    local rows = {}
+    if db.path and db.path.rank == "Squire" then
+        rows[#rows+1] = {draftId = db.path.id, own = true, character = me}
+    end
+    for key, entry in pairs(db.received or {}) do
+        if entry.asMentor and entry.status == "Approved" then rows[#rows+1] = {draftId = key, own = false, character = entry.character} end
+    end
+    return rows
+end
+
+local function describeEpic(row)
+    local epic = db.epics and db.epics[row.draftId] or {}
+    local lines = {}
+    local okC, c = pcall(ns.decode, epic.customization or "")
+    if okC and c.chapters then
+        local quest = ns.catalog[c.questId]
+        lines[#lines+1] = safeText(quest and quest.name or c.questId) .. " · status: " .. safeText(epic.status or "")
+        for i, chapter in ipairs(c.chapters) do
+            local mark = row.own and ((db.epicDone or {})[i] and "[x] " or "[  ] ") or "  • "
+            lines[#lines+1] = mark .. safeText(chapter.name) .. ": " .. safeText(chapter.objective)
+        end
+        lines[#lines+1] = "Benefit: " .. safeText(c.benefit)
+        lines[#lines+1] = "Evidence Inner Council needs: " .. safeText(c.evidence)
+    else
+        lines[#lines+1] = row.own and "Your Mentor customizes your Epic Quest; Inner Council then approves it."
+            or "Write each chapter's objective below, one line per chapter, then send it to Inner Council."
+    end
+    if epic.judgment then
+        local okJ, j = pcall(ns.decode, epic.judgment)
+        if okJ then lines[#lines+1] = "\nInner Council judgment: " .. safeText(j.status) .. " · " .. safeText(j.review.notes) end
+    elseif epic.review then
+        local okR, r = pcall(ns.decode, epic.review)
+        if okR then lines[#lines+1] = "\nInner Council decision: " .. safeText(r.status) .. " · " .. safeText(r.review.notes) end
+    end
+    return table.concat(lines, "\n")
+end
+
+local function trialRows()
+    local rows = {}
+    for key, entry in pairs(db.epics or {}) do
+        if entry.customization then rows[#rows+1] = {draftId = key, entry = entry} end
+    end
+    table.sort(rows, function(a, b) return tostring(a.entry.character) < tostring(b.entry.character) end)
+    return rows
+end
+
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
@@ -445,7 +531,10 @@ local function refreshFavor()
         ("Mandatory quests verified: %d of %d"):format(summary.mandatoryVerified, summary.mandatoryCount),
         ("Sworn Oaths verified: %d of %d"):format(summary.oathVerified, summary.oathCount),
     }
-    if t.epic > 0 then rows[#rows+1] = ("Epic Quest: 100 Favor, recorded on the websites for now. Oath Favor %d + Epic 100 = %d."):format(t.oathFavor, t.total) end
+    if t.epic > 0 then
+        local epic = db.epicCredit and 100 or 0
+        rows[#rows+1] = ("Epic Quest Favor: %d / 100 · Path total: %d / %d"):format(epic, summary.oathFavor + epic, t.total)
+    end
     rows[#rows+1] = "\nOnly Favor that Inner Council authorized counts."
     for _, id in ipairs(db.path.quests) do
         local quest = ns.catalog[id]
@@ -507,9 +596,60 @@ local function refreshRanks()
     end
 end
 
+local function refreshEpic()
+    local rows = epicRows()
+    epicIndexSel = math.max(1, math.min(epicIndexSel, #rows))
+    local row = rows[epicIndexSel]
+    local epic = row and db.epics and db.epics[row.draftId] or {}
+    local mentorMode = row and not row.own
+    local squireMode = row and row.own and epic.status == "Approved" or (row and row.own and epic.status == "Revision required" and epic.petition)
+    epicRefLabel:SetShown(mentorMode or false)
+    epicReference:SetShown(mentorMode or false)
+    views.epic.send:SetShown(mentorMode or false)
+    views.epic.mark:SetShown(squireMode or false)
+    views.epic.offer:SetShown(squireMode or false)
+    epicPrompt:SetText(mentorMode and "Chapters (one line each: \"Revelation: ...\"), then Benefit and Evidence"
+        or squireMode and "Your evidence for the final offering" or "")
+    epicEditor:SetShown((mentorMode or squireMode) and true or false)
+    if mentorMode and epicEditor:GetText() == "" then epicEditor:SetText(epicTemplate()) end
+    if not row then
+        epicHeading:SetText("No Epic Quest")
+        epicDetails("Squires see their Epic Quest here once their Path is approved; Mentors see their Squires'.")
+        return
+    end
+    epicHeading:SetText((row.own and "Your Epic Quest" or (safeText(row.character) .. "'s Epic Quest (as Mentor)"))
+        .. (#rows > 1 and (" (%d of %d)"):format(epicIndexSel, #rows) or ""))
+    epicDetails(describeEpic(row))
+end
+
+local function refreshTrials()
+    local rows = trialRows()
+    trialIndex = math.max(1, math.min(trialIndex, #rows))
+    local row = rows[trialIndex]
+    local offered = row and (row.entry.status == "Offered" or row.entry.status == "Verified")
+    local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
+    trialOutcome = math.max(1, math.min(trialOutcome, #choices))
+    views.trials.outcome:SetText((offered and "Judgment: " or "Decision: ") .. choices[trialOutcome])
+    views.trials.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit or false)
+    if not row then
+        trialsHeading:SetText("No Epic Quests")
+        trialsDetails("Customized Epic Quests from Mentors, and Squires' final offerings, arrive here automatically.")
+        return
+    end
+    trialsHeading:SetText(safeText(row.entry.character) .. "'s Epic Quest" .. (" (%d of %d)"):format(trialIndex, #rows))
+    local text = describeEpic({draftId = row.draftId, own = false})
+    if row.entry.petition then
+        local okP, p = pcall(ns.decode, row.entry.petition)
+        if okP then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
+    end
+    trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text)
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
+    refreshEpic()
+    refreshTrials()
     refreshReadiness()
     refreshRanks()
     refreshFavor()
@@ -519,6 +659,8 @@ function refresh()
     cards.council:SetShown(myRank() == "Inner Council")
     cards.deeds:SetShown(myRank() == "Inner Council")
     cards.ranks:SetShown(myRank() == "Inner Council")
+    cards.trials:SetShown(myRank() == "Inner Council")
+    cards.epic:SetShown(#epicRows() > 0)
     local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council")
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(#entries("asMentor") > 0)
@@ -605,9 +747,11 @@ card("evidence", "Deed evidence", "Prepare a petition")
 card("judgments", "Judgments", "Read Council feedback")
 card("favor", "Favor ledger", "Your authorized Favor")
 card("readiness", "Readiness", "Your Path to the next rank")
+card("epic", "Epic Quest", "The Squire's capstone")
 card("council", "Inner Council", "Review Paths")
 card("deeds", "Deeds", "Judge evidence")
 card("ranks", "Ranks", "Admit and promote")
+card("trials", "Epic Trials", "Approve and judge")
 card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
@@ -843,6 +987,89 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
     return safeText(row.name) .. " promoted to " .. ns.NEXT_RANK[row.rank] .. ". Now change their guild rank in the roster."
 end)
 
+-- Epic Quest actions (Mentor and Squire)
+action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; epicEditor:SetText(""); refresh() end)
+action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
+views.epic.send = action(views.epic, 124, 190, "Send chapters to Inner Council", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = epicRows()[epicIndexSel]
+    assert(row and not row.own, "Choose a Squire you mentor")
+    local entry = db.received[row.draftId]
+    local chapters, benefit, evidence = parseEpicText(epicEditor:GetText())
+    local json = ns.buildEpicCustomization(entry.decision, {mentor = me, chapters = chapters, benefit = benefit,
+        evidence = evidence, reference = epicReference:GetText()})
+    local record = ns.decode(json)
+    local epic = ns.epicEntry(db, row.draftId, record)
+    epic.customization, epic.status = json, "Customized"
+    courier.post(json, ns.recipientsFor({schema = "udl.epic-customization"}, roster), "Epic Quest")
+    epicReference:SetText("")
+    refresh()
+    return "Epic Quest sent to Inner Council for approval."
+end)
+views.epic.mark = action(views.epic, 124, 190, "Mark next chapter done", function()
+    db.epicDone = db.epicDone or {}
+    for i = 1, #ns.EPIC_CHAPTERS do
+        if not db.epicDone[i] then db.epicDone[i] = true; refresh(); return ns.EPIC_CHAPTERS[i] .. " marked complete." end
+    end
+    return "All six chapters are marked complete."
+end)
+views.epic.offer = action(views.epic, 318, 150, "Send offering", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = epicRows()[epicIndexSel]
+    assert(row and row.own, "This is not your Epic Quest")
+    local epic = db.epics and db.epics[row.draftId]
+    assert(epic and epic.review, "Inner Council has not approved your trial yet")
+    local json = ns.buildEpicPetition(epic.review, {done = db.epicDone or {}, evidence = epicEditor:GetText()})
+    epic.petition = json
+    courier.post(json, ns.recipientsFor({schema = "udl.epic-petition"}, roster), "Epic offering")
+    refresh()
+    return "Final offering sent to Inner Council."
+end)
+
+-- Epic Trials actions (Inner Council)
+action(views.trials, 0, 64, "Previous", function() trialIndex = trialIndex - 1; refresh() end)
+action(views.trials, 68, 52, "Next", function() trialIndex = trialIndex + 1; refresh() end)
+views.trials.outcome = action(views.trials, 124, 168, "Decision: Approved", function()
+    trialOutcome = trialOutcome % 3 + 1
+    refresh()
+end)
+action(views.trials, 296, 118, "Send to Squire", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
+    local row = trialRows()[trialIndex]
+    assert(row, "No Epic Quest selected")
+    local offered = row.entry.status == "Offered"
+    assert(row.entry.status ~= "Verified", "This Epic Quest is already verified")
+    local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
+    local input = {outcome = choices[trialOutcome], reviewer = me, reference = trialReference:GetText(), notes = trialNotes:GetText()}
+    local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
+    ns.receiveEpic(db, json, ns.decode(json), me, me, roster)
+    local to = councilOthers()
+    to[ns.shortName(row.entry.character)] = true
+    if row.entry.mentor then to[row.entry.mentor] = true end
+    courier.post(json, to, "Epic Quest")
+    trialNotes:SetText("")
+    refresh()
+    return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
+end)
+views.trials.credit = action(views.trials, 418, 126, "Authorize 100 Favor", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
+    local row = trialRows()[trialIndex]
+    assert(row and row.entry.status == "Verified", "Verify the Epic Quest first")
+    db.creditsIssued = db.creditsIssued or {}
+    assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
+    local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = trialReference:GetText()})
+    row.entry.credit = json
+    db.creditsIssued["epic|" .. row.draftId] = true
+    local to = councilOthers()
+    to[ns.shortName(row.entry.character)] = true
+    courier.post(json, to, "Epic Favor")
+    trialReference:SetText("")
+    refresh()
+    return "100 Favor authorized for " .. safeText(row.entry.character) .. "'s Epic Quest. It counts once."
+end)
+
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
@@ -962,6 +1189,7 @@ local function startCourier()
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
         elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
+        elseif kind == "epic" then print("Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
         elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".")
         elseif kind == "admission" and reason == me:lower() then print("Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
         elseif kind == "promotion" and reason == me:lower() then print("Black Ledger: Inner Council promoted you to " .. tostring(db.udlRank) .. ". Plan your new Path with /blackledger.") end

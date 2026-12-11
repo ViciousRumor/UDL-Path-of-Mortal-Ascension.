@@ -428,6 +428,27 @@ function ns.receive(db, json, sender, me, roster)
             return "judgment", key
         end
         return nil, "not for this character"
+    elseif record.schema == "udl.favor-credit" and record.category == "Epic" then
+        if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+        local auth = record.authorization
+        if not (record.favor == 100 and record.rank == "Squire" and ns.catalog[record.questId]
+            and ns.catalog[record.questId].category == "Epic" and type(auth) == "table" and auth.role == "Inner Council"
+            and ns.sameName(auth.reviewer, sender)) then
+            return nil, "invalid Epic Favor credit"
+        end
+        if ns.sameName(record.character, me) then
+            if not (db.epicVerified and db.path and db.path.id == record.draftId) then return nil, "Epic Quest not yet verified here" end
+            db.epicCredit = db.epicCredit or {favor = 100, reference = auth.reference, json = ns.minify(json)}
+            return "credit", record.questId
+        end
+        if myRank == "Inner Council" then
+            local entry = ns.epicEntry(db, record.draftId)
+            entry.credit = ns.minify(json)
+            db.creditsIssued = db.creditsIssued or {}
+            db.creditsIssued["epic|" .. record.draftId] = true
+            return "credit", record.draftId
+        end
+        return nil, "not for this character"
     elseif record.schema == "udl.favor-credit" then
         if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
         local quest = ns.catalog[record.questId]
@@ -477,6 +498,10 @@ function ns.receive(db, json, sender, me, roster)
         db.witness[key] = db.witness[key] or {}
         db.witness[key][sender] = record.confirmed
         return "witness-answer", key
+    elseif record.schema == "udl.epic-customization" or record.schema == "udl.epic-review" or record.schema == "udl.epic-judgment" then
+        return ns.receiveEpic(db, json, record, sender, me, roster)
+    elseif record.schema == "udl.epic-petition" then
+        return ns.receiveEpicPetition(db, json, record, sender, me, roster)
     elseif record.schema == "udl.admission" or record.schema == "udl.promotion" then
         return ns.receiveRank(db, record, sender, me, roster)
     end

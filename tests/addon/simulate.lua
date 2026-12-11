@@ -29,7 +29,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -313,6 +313,72 @@ settle()
 check(refusedFrom(morth, "Liar", "sender is not Inner Council"), "only Inner Council can ask a witness")
 check(refusedFrom(rumor, "Liar", "not the witness's own answer"), "only the witness can answer")
 check(rumor.db.witness["vigil|" .. fake.id].Ashen == false, "the forged confirmation changed nothing")
+
+-- 18b. The Epic Quest. Morth, Vigil's Mentor, customizes the six chapters from the approved Path.
+local mentorPath = morth.db.received[draftId].decision
+check(mentorPath, "the Mentor's addon holds the approved Path decision")
+local chapterText = {}
+for i, name in ipairs(ns.EPIC_CHAPTERS) do chapterText[i] = name .. " objective for the Unseen Hand" end
+check(not pcall(liar.ns.buildEpicCustomization, mentorPath, {mentor = "Liar", chapters = chapterText, benefit = "b", evidence = "e", reference = "r"}),
+    "only the assigned Mentor can customize the Epic Quest")
+local customization = morth.ns.buildEpicCustomization(mentorPath, {mentor = "Morth", chapters = chapterText,
+    benefit = "A network of scouts for the guild", evidence = "Reports and Knight witnesses for each chapter", reference = "BL-VIGIL-EPIC-PLAN"})
+write("epic-customization.json", customization)
+morth.courier.post(customization, morth.ns.recipientsFor({schema = "udl.epic-customization"}, roster), "Epic Quest")
+liar.courier.post(customization, {Rumor = true}, "Stolen customization")
+settle()
+check(rumor.db.epics[draftId] and rumor.db.epics[draftId].status == "Customized", "Inner Council receives the customized trial")
+check(refusedFrom(rumor, "Liar", "not from the assigned Mentor"), "a customization sent by someone else is refused")
+
+-- Inner Council approves the trial; the Squire and Mentor receive it.
+local epicReview = rumor.ns.buildEpicReview(rumor.db.epics[draftId].customization, {outcome = "Approved", reviewer = "Rumor",
+    reference = "BL-VIGIL-EPIC-DECISION", notes = "Approved. Report after each chapter."})
+write("epic-review.json", epicReview)
+rumor.ns.receiveEpic(rumor.db, epicReview, rumor.ns.decode(epicReview), "Rumor", "Rumor", roster)
+rumor.courier.post(epicReview, {Vigil = true, Morth = true, Grave = true}, "Epic decision")
+settle()
+check(vigil.db.epics[draftId].status == "Approved" and morth.db.epics[draftId].status == "Approved", "the Squire and Mentor see the approved trial")
+
+-- The Squire completes all six chapters and sends the final offering.
+check(not pcall(vigil.ns.buildEpicPetition, vigil.db.epics[draftId].review, {done = {true, true}, evidence = "x"}),
+    "the offering needs all six chapters")
+local offering = vigil.ns.buildEpicPetition(vigil.db.epics[draftId].review, {done = {true, true, true, true, true, true},
+    evidence = "Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth."})
+write("epic-petition.json", offering)
+vigil.courier.post(offering, vigil.ns.recipientsFor({schema = "udl.epic-petition"}, roster), "Epic offering")
+settle()
+check(rumor.db.epics[draftId].status == "Offered", "Inner Council receives the final offering")
+
+-- Inner Council verifies it and authorizes the 100 Favor once.
+local epicJudgment = rumor.ns.buildEpicJudgment(rumor.db.epics[draftId].petition, {outcome = "Verified", reviewer = "Rumor",
+    reference = "BL-VIGIL-EPIC-JUDGMENT", notes = "Verified."})
+write("epic-judgment.json", epicJudgment)
+rumor.ns.receiveEpic(rumor.db, epicJudgment, rumor.ns.decode(epicJudgment), "Rumor", "Rumor", roster)
+rumor.courier.post(epicJudgment, {Vigil = true, Morth = true, Grave = true}, "Epic judgment")
+settle()
+check(vigil.db.epicVerified, "the Squire's addon records the verified Epic Quest")
+check(rumor.db.members.vigil.epicVerified and grave.db.members.vigil.epicVerified, "every Inner Council addon knows it")
+local epicCredit = rumor.ns.buildEpicCredit(epicJudgment, {reviewer = "Rumor", reference = "BL-VIGIL-EPIC-FAVOR"})
+write("epic-credit.json", epicCredit)
+rumor.courier.post(epicCredit, {Vigil = true, Grave = true}, "Epic Favor")
+local fakeEpic = epicCredit:gsub('"reviewer":"Rumor"', '"reviewer":"Liar"')
+liar.courier.post(fakeEpic, {Vigil = true}, "Fake Epic Favor")
+settle()
+check(vigil.db.epicCredit and vigil.db.epicCredit.favor == 100, "the Squire's addon holds the Epic Quest's 100 Favor")
+check(refusedFrom(vigil, "Liar", "sender is not Inner Council"), "Epic Favor from someone else is refused")
+check(grave.db.creditsIssued["epic|" .. draftId], "every Inner Council addon knows the Epic Favor was issued")
+local squireReadiness = vigil.ns.myReadiness(vigil.db, "Squire")
+local epicGate
+for _, gate in ipairs(squireReadiness.gates) do if gate.name:find("Epic Quest") then epicGate = gate end end
+check(epicGate and epicGate.ok, "readiness counts the verified Epic Quest")
+
+-- 18c. Promotion to Knight is a promotion like any other once Inner Council records it.
+local knighting = rumor.ns.buildPromotion({character = "Vigil", from = "Squire", reviewer = "Rumor", reference = "BL-VIGIL-KNIGHT"})
+check(rumor.ns.decode(knighting).rank == "Knight", "a Squire's promotion names Knight")
+rumor.courier.post(knighting, {Vigil = true}, "Knighting")
+settle()
+check(vigil.db.udlRank == "Knight" and vigil.db.history[#vigil.db.history].rank == "Squire" and not vigil.db.epicCredit,
+    "the new Knight's Squire Path, Epic Quest and Favor move to history")
 
 -- 19. Admission. Inner Council admits the Recruit Bone; the record is the websites' format.
 local bone = clients.Bone
