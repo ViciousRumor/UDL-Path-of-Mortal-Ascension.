@@ -5,9 +5,4 @@
 - `Grand_Campaigns_of_Myrkul.md`: the six Grand Campaigns.
 - `Policy_Register.md`: established rules, owner decisions and open proposals.
 
-Two sites show this material in their own form:
-
-- The **Definitive Edition** (`preview/definitive/content/`) is the reorganized 13-chapter handbook members read. It has its own copies of these three documents (`ledger.md`, `campaigns.md`, `policy.md`).
-- The **Sovereign Archive** (`leadership/index.html`) shows the original 22 sections and carries a built-in copy of the three documents.
-
-When a rule changes, update all three places.
+These three files are the only copy. The Sovereign Archive (`leadership/`) and the Definitive Edition (`preview/`) both read them from here, so a change made here appears on both sites.

@@ -156,7 +156,7 @@ Previously owned points count toward total requirements when applicable, but do 
 | The Shadow Spreads | Three activity attendance records, recruit assistance and RP |
 | The Word of the Dead | Knight-administered alignment scenarios |
 | The Chronicle of Mortality | Biography and reviewed in-character experience |
-| The Judgment of the Mortal | Complete ledger audit, 30 days and final Knight judgment |
+| The Judgment of the Mortal | Complete ledger audit, 30 days and Knight recommendation for final Inner Council judgment |
 | The Awakening of Ancient Power | Legacy baseline, three points, two categories and talent interview |
 | The Communion of Forgotten Knowledge | Two member confirmations, group event and shared information |
 | The First Inheritance | Five account points, three categories and expedition record |
@@ -256,9 +256,29 @@ I attest that this reflects personally witnessed activity or assistance personal
 
 ## VIII. Auditing and Misconduct
 
-Proposed sample audit frequencies: Minor 10%; Standard 15%; mandatory Initiate 25%; mandatory Squire 30%; Grand Decree 50%; Epic Quest 100%; final promotion 100%. These are administrative proposals, not presently approved policy. Knights may request original screenshots, independent witness confirmation, reasonable in-game demonstration or voluntary screen share. Never ask for passwords or account access.
+### Proposed sample audit frequencies
 
-Possible issues and protections: reused screenshots (quest ID and baselines). Altered screenshots (independent records). False testimony (interview other witnesses). Misleading lifetime HK totals (before/after stats). Unsupported donations (recipient receipt). Claimed leadership (participant reports). Duplicate Favor (event ID ledger). Pre-existing Legacy Points (baseline). Favoritism (independent Knight review).
+- Minor 10%
+- Standard 15%
+- Mandatory Initiate 25%
+- Mandatory Squire 30%
+- Grand Decree 50%
+- Epic Quest 100%
+- Final promotion 100%
+
+These are administrative proposals, not presently approved policy. Knights may request original screenshots, independent witness confirmation, reasonable in-game demonstration or voluntary screen share. Never ask for passwords or account access.
+
+### Issues and protections
+
+- Reused screenshots: quest ID and baselines
+- Altered screenshots: independent records
+- False testimony: interview other witnesses
+- Misleading lifetime HK totals: before and after stats
+- Unsupported donations: recipient receipt
+- Claimed leadership: participant reports
+- Duplicate Favor: event ID ledger
+- Pre-existing Legacy Points: baseline
+- Favoritism: independent Knight review
 
 Missing proof does not prove cheating. For innocent errors seek correction or further proof. Deliberate evidence fabrication merits Knight review and possible revocation of the associated Favor or promotion eligibility, proportionately and with a recorded explanation.
 
@@ -270,6 +290,8 @@ Suggested optional weighted assessment: Objectives 25%, Evidence 20%, Leadership
 
 ## X. Future Software. Not Implemented by the Static Site
 
-**The Black Ledger WoW addon:** Potentially records supported PvP statistics, group attendance, encounter results, profession milestones, Legacy information when APIs permit, timestamps, and a copyable evidence report. Local SavedVariables are user-editable and insufficient for automatic verification. Independently collected guild-client observations may corroborate an event. The current WoW: Forever API must be verified before building.
+**The Black Ledger WoW addon:** Potentially records supported PvP statistics, group attendance, encounter results, profession milestones, Legacy information when APIs permit, timestamps, and a copyable evidence report.
+
+Local SavedVariables are user-editable and insufficient for automatic verification. Independently collected guild-client observations may corroborate an event. The current WoW: Forever API must be verified before building. Inner Council approval remains mandatory.
 
 **A web dashboard built with this package is local-only.** It is not a live Favor or evidence verification service. Its saved progress belongs to the viewer's browser, not the Guild’s official Ledger.

@@ -39,7 +39,7 @@ GitHub Pages publishes everything in this repository. Never commit member record
 - `editions/ascension-*.js`, `editions/campaign-*.js`: Path, deed, Epic Quest and Grand Campaign workflows.
 - `editions/unified.css`, `editions/style.css`, `editions/palette.css`, `editions/emblem.css`: the shared visual identity. See [`docs/unified-design-standard.md`](docs/unified-design-standard.md).
 - `handbook/original/path-section-01.md` to `path-section-22.md`: the original handbook text. Preserve its wording.
-- `handbook/Grand_Campaigns_of_Myrkul.md`, `handbook/Black_Ledger_Verification.md`, `handbook/Policy_Register.md`: campaigns, verification and the register separating established policy from proposals.
+- `handbook/Grand_Campaigns_of_Myrkul.md`, `handbook/Black_Ledger_Verification.md`, `handbook/Policy_Register.md`: campaigns, verification and the register separating established policy from proposals. These are the only copies: the Sovereign Archive and the Definitive Edition both read them, so edit them here.
 
 ## Development
 
