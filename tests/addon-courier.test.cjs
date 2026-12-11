@@ -93,6 +93,25 @@ test('The Epic Quest made in game passes the sites’ own checks, through to its
  for(const record of [customization,review,petition,judgment,credit])assert.ok(box.identify(JSON.stringify(record)).ok,record.schema);
 });
 
+test('A Grand Campaign run in game passes the sites’ own campaign checks, through to reconciliation',()=>{
+ const C=require('../editions/campaign-command.js');
+ const active=read('campaign-operation-active.json').record,concluded=read('campaign-operation-concluded.json').record;
+ assert.equal(C.validate(active).status,'Active');
+ assert.equal(C.validate(concluded).status,'Concluded');
+ const assignment=read('campaign-assignment.json').record,petition=read('campaign-petition.json').record;
+ const testimony=read('campaign-witness.json').record,judgment=read('campaign-judgment.json').record,credit=read('campaign-credit.json').record;
+ assert.equal(C.inspectAssignment(active,quests,assignment).questId,assignment.questId);
+ assert.equal(C.inspectPetition(active,quests,petition).assignment.character,'Bone');
+ // The appointed Knight's testimony is compared whole with what the site would make.
+ assert.equal(C.inspectJudgmentEvidence(active,quests,petition,testimony).assignment.questId,assignment.questId);
+ // Reconciliation re-derives the judgment and the credit and compares them whole.
+ const accepted=C.reconcile(concluded,quests,[judgment],[credit]);
+ assert.equal(accepted.length,1);
+ assert.equal(accepted[0].favor,assignment.potentialFavor);
+ assert.throws(()=>C.reconcile(concluded,quests,[judgment],[credit,credit]),/Duplicate campaign credit/);
+ for(const record of [active,assignment,petition,testimony,judgment,credit])assert.ok(box.identify(JSON.stringify(record)).ok,record.schema);
+});
+
 test('Admissions made in game are accepted by the sites; promotions name the next rank',()=>{
  const A=require('../editions/admission.js');
  const admission=read('admission.json').record;

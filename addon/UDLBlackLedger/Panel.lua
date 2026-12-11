@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "council", "deeds", "ranks", "trials", "chronicles", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -142,8 +142,8 @@ local planRank, epicIndex, councilIndex, mentorIndex = nil, 1, 1, 1
 local outcomes = {"Approved", "Revision required", "Rejected"}
 local outcomeIndex = 1
 
-local function field(parent, x, y, width, letters)
-    local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+local function field(parent, x, y, width, letters, name)
+    local box = CreateFrame("EditBox", name, parent, "InputBoxTemplate")
     box:SetSize(width, 20)
     box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     box:SetAutoFocus(false)
@@ -398,6 +398,85 @@ local function commentLines(c)
     local lines = {}
     for _, comment in ipairs(list) do lines[#lines+1] = "  • " .. safeText(comment.author) .. ": " .. safeText(comment.text) end
     return lines
+end
+
+-- Grand Campaigns ------------------------------------------------------------------------------
+local opIndex, newCampaign, campaignQuestIndex, cdeedIndex, cdeedOutcome, witnessIndex, witnessOutcome, myCampaignIndex = 1, 1, 1, 1, 1, 1, 1, 1
+local function small(view, x, y, textValue)
+    local f = view:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f:SetPoint("TOPLEFT", x, y)
+    f:SetText(textValue)
+    return f
+end
+-- Inner Council: prepare, advance and assign.
+local opsHeading = label(views.operations, 0, "GameFontNormalLarge")
+local opsDetails = scrollText(views.operations, "UDLBlackLedgerOpsScroll", -26, -132, "TOPRIGHT")
+small(views.operations, 0, -142, "Reference")
+local opReference = field(views.operations, 70, -138, 160, 200, "UDLBlackLedgerOpReference")
+small(views.operations, 240, -142, "Leader")
+local opLeader = field(views.operations, 290, -138, 140, 100, "UDLBlackLedgerOpLeader")
+small(views.operations, 0, -168, "Start")
+local opStart = field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
+small(views.operations, 180, -168, "End")
+local opEnd = field(views.operations, 210, -164, 100, 10, "UDLBlackLedgerOpEnd")
+small(views.operations, 320, -168, "Member")
+local opMember = field(views.operations, 370, -164, 140, 100, "UDLBlackLedgerOpMember")
+label(views.operations, -192):SetText("Campaign objectives (new campaigns)")
+local opObjectives = editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
+-- Inner Council: campaign deeds.
+local cdeedsHeading = label(views.cdeeds, 0, "GameFontNormalLarge")
+local cdeedsDetails = scrollText(views.cdeeds, "UDLBlackLedgerCDeedsScroll", -26, -180, "TOPRIGHT")
+small(views.cdeeds, 0, -196, "Black Ledger reference")
+local cdeedReference = field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
+label(views.cdeeds, -222):SetText("Judgment notes")
+local cdeedNotes = editor(views.cdeeds, "UDLBlackLedgerCDeedNotes", -242, 48)
+-- Appointed Knight: testimony.
+local witnessHeading = label(views.witness, 0, "GameFontNormalLarge")
+local witnessDetails = scrollText(views.witness, "UDLBlackLedgerWitnessScroll", -26, -180, "TOPRIGHT")
+small(views.witness, 0, -196, "Testimony reference")
+local witnessReference = field(views.witness, 150, -192, 200, 200, "UDLBlackLedgerWitnessReference")
+label(views.witness, -222):SetText("What you observed")
+local witnessNotes = editor(views.witness, "UDLBlackLedgerWitnessNotes", -242, 48)
+-- Member: campaign quests.
+local myCampaignHeading = label(views.campaign, 0, "GameFontNormalLarge")
+local myCampaignDetails = scrollText(views.campaign, "UDLBlackLedgerMyCampaignScroll", -26, -180, "TOPRIGHT")
+label(views.campaign, -192):SetText("Evidence for this campaign quest")
+local campaignEvidence = editor(views.campaign, "UDLBlackLedgerCampaignEvidence", -212, 48)
+
+local function operationRows()
+    local rows = {}
+    for key, op in pairs(db.campaigns or {}) do rows[#rows+1] = {key = key, op = op} end
+    table.sort(rows, function(a, b) return a.key > b.key end)
+    return rows
+end
+
+local function deedRowsWhere(test)
+    local rows = {}
+    for key, deed in pairs(db.campaignDeeds or {}) do
+        if test(deed) then rows[#rows+1] = {key = key, deed = deed} end
+    end
+    table.sort(rows, function(a, b) return a.key < b.key end)
+    return rows
+end
+
+local function memberRank(name)
+    local member = db.members and db.members[tostring(name):lower()]
+    local guild = roster[ns.shortName(name)]
+    if member and (member.rank == "Initiate" or member.rank == "Squire") then return member.rank end
+    return guild and guild.rank
+end
+
+local function describeCampaignDeed(deed)
+    local quest = ns.catalog[deed.questId]
+    local lines = {safeText(deed.character) .. " · " .. safeText(quest and quest.name or deed.questId) .. " · "
+        .. (quest and quest.favor or 0) .. " Campaign Favor", safeText(deed.campaign) .. " · appointed Knight " .. safeText(deed.leader)}
+    if quest then for _, o in ipairs(quest.objectives) do lines[#lines+1] = "  • " .. safeText(o) end end
+    local okP, p = pcall(ns.decode, deed.petition or "")
+    if okP and p.evidence then lines[#lines+1] = "\nEvidence: " .. safeText(p.evidence) end
+    local okT, t = pcall(ns.decode, deed.testimony or "")
+    if okT and t.outcome then lines[#lines+1] = "\nTestimony (" .. safeText(t.reviewer) .. "): " .. safeText(t.outcome) .. " · " .. safeText(t.observations) end
+    if deed.status then lines[#lines+1] = "\nStatus: " .. safeText(deed.status) .. (deed.credit and " · Favor authorized" or "") end
+    return table.concat(lines, "\n")
 end
 
 -- Mentor -----------------------------------------------------------------------------------------
@@ -719,9 +798,80 @@ local function refreshChronicles()
     chroniclesDetails(table.concat(lines, "\n"))
 end
 
+local function refreshOperations()
+    local rows = operationRows()
+    local total = #rows + 1
+    opIndex = math.max(1, math.min(opIndex, total))
+    local row = rows[opIndex]
+    local isNew = row == nil
+    views.operations.prepare:SetShown(isNew)
+    views.operations.campaignName:SetShown(isNew)
+    views.operations.advance:SetShown(not isNew)
+    views.operations.assign:SetShown(not isNew)
+    views.operations.quest:SetShown(not isNew)
+    if isNew then
+        opsHeading:SetText("New Grand Campaign" .. (" (%d of %d)"):format(opIndex, total))
+        views.operations.campaignName:SetText(ns.CAMPAIGNS[newCampaign])
+        opsDetails("Choose the campaign, its dates (YYYY-MM-DD) and appointed Knight leader, describe its objectives and enter a reference, then Prepare campaign. It is sent to the whole guild.")
+        return
+    end
+    local op = row.op
+    local nextState = ns.CAMPAIGN_STATES[({Prepared = 2, Scheduled = 3, Active = 4, ["Under Review"] = 5})[op.status] or 6]
+    views.operations.advance:SetText(nextState and ("Advance to " .. nextState) or "Concluded")
+    local rank = memberRank(opMember:GetText())
+    local quests = (rank == "Initiate" or rank == "Squire") and ns.campaignQuests(op.campaign, rank) or {}
+    campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
+    local quest = ns.catalog[quests[campaignQuestIndex] or ""]
+    views.operations.quest:SetText(quest and ("Quest: " .. quest.name) or "Quest: enter a member")
+    local assigned = 0
+    for _, deed in pairs(db.campaignDeeds or {}) do if deed.operationCreatedAt == row.key then assigned = assigned + 1 end end
+    opsHeading:SetText(safeText(op.campaign) .. (" (%d of %d)"):format(opIndex, total))
+    opsDetails(("Status: %s · %s to %s · appointed Knight %s\n%d quest(s) assigned.\n\n%s"):format(op.status, op.start or "?",
+        op["end"] or "?", safeText(op.leader), assigned, safeText(op.objectives or ""))
+        .. (quest and ("\n\nTo assign: " .. safeText(quest.name) .. " · " .. quest.favor .. " Campaign Favor") or ""))
+end
+
+local function refreshCampaignDeeds()
+    local rows = deedRowsWhere(function(d) return d.petition ~= nil end)
+    cdeedIndex = math.max(1, math.min(cdeedIndex, #rows))
+    local row = rows[cdeedIndex]
+    local outcomes = {"Verified", "Revision required", "Rejected"}
+    views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
+    views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit or false)
+    cdeedsHeading:SetText(row and ("Campaign deed" .. (" (%d of %d)"):format(cdeedIndex, #rows)) or "No campaign deeds")
+    cdeedsDetails(row and describeCampaignDeed(row.deed) or "Members' campaign petitions, with the appointed Knight's testimony, arrive here automatically.")
+end
+
+local function refreshWitness()
+    local rows = deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)
+    witnessIndex = math.max(1, math.min(witnessIndex, #rows))
+    local row = rows[witnessIndex]
+    views.witness.outcome:SetText("Testimony: " .. ns.TESTIMONY[witnessOutcome])
+    witnessHeading:SetText(row and ("Testify" .. (" (%d of %d)"):format(witnessIndex, #rows)) or "No petitions to witness")
+    witnessDetails(row and describeCampaignDeed(row.deed) or "Petitions from members in campaigns you lead arrive here.")
+end
+
+local function refreshMyCampaign()
+    local rows = deedRowsWhere(function(d) return ns.sameName(d.character, me) and d.assignment ~= nil end)
+    myCampaignIndex = math.max(1, math.min(myCampaignIndex, #rows))
+    local row = rows[myCampaignIndex]
+    local lines = {}
+    for _, op in pairs(db.campaigns or {}) do
+        if op.status ~= "Concluded" then lines[#lines+1] = safeText(op.campaign) .. ": " .. op.status .. " · " .. (op.start or "") .. " to " .. (op["end"] or "") .. " · led by " .. safeText(op.leader) end
+    end
+    lines[#lines+1] = ("\nCampaign Favor (separate from Oath Favor): %d"):format(ns.campaignFavor(db, me))
+    if row then lines[#lines+1] = "\n" .. describeCampaignDeed(row.deed) end
+    myCampaignHeading:SetText(row and ("Your campaign quest" .. (" (%d of %d)"):format(myCampaignIndex, #rows)) or "Grand Campaigns")
+    myCampaignDetails(table.concat(lines, "\n"))
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
+    refreshOperations()
+    refreshCampaignDeeds()
+    refreshWitness()
+    refreshMyCampaign()
     refreshChronicle()
     refreshChronicles()
     refreshEpic()
@@ -739,6 +889,11 @@ function refresh()
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     cards.chronicle:SetShown(rankNow == "Recruit" or rankNow == "Initiate" or rankNow == "Squire" or rankNow == nil)
     cards.chronicles:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.operations:SetShown(myRank() == "Inner Council")
+    cards.cdeeds:SetShown(myRank() == "Inner Council")
+    cards.witness:SetShown(#deedRowsWhere(function(d) return ns.sameName(d.leader, me) end) > 0)
+    local hasCampaign = next(db.campaigns or {}) ~= nil
+    cards.campaign:SetShown((rankNow == "Initiate" or rankNow == "Squire") and (hasCampaign or #deedRowsWhere(function(d) return ns.sameName(d.character, me) end) > 0))
     cards.epic:SetShown(#epicRows() > 0)
     local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council")
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
@@ -828,11 +983,15 @@ card("favor", "Favor ledger", "Your authorized Favor")
 card("readiness", "Readiness", "Your Path to the next rank")
 card("epic", "Epic Quest", "The Squire's capstone")
 card("chronicle", "Progress Report", "Your weekly report")
+card("campaign", "Grand Campaign", "Your campaign quests")
 card("council", "Inner Council", "Review Paths")
 card("deeds", "Deeds", "Judge evidence")
 card("ranks", "Ranks", "Admit and promote")
 card("trials", "Epic Trials", "Approve and judge")
 card("chronicles", "Progress Reports", "Read and comment")
+card("operations", "Campaigns", "Prepare and assign")
+card("cdeeds", "Campaign Deeds", "Judge campaign evidence")
+card("witness", "Campaign Witness", "Testify as leader")
 card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
@@ -1218,6 +1377,151 @@ views.chronicles.share = action(views.chronicles, 258, 150, "Share feedback", fu
         or ("Feedback no longer shared with " .. safeText(row.entry.character) .. " for new comments.")
 end)
 
+-- Grand Campaign actions
+local function opRow() return operationRows()[opIndex] end
+action(views.operations, 0, 64, "Previous", function() opIndex = opIndex - 1; refresh() end)
+action(views.operations, 68, 52, "Next", function() opIndex = opIndex + 1; refresh() end)
+views.operations.campaignName = action(views.operations, 124, 220, "Campaign", function()
+    newCampaign = newCampaign % #ns.CAMPAIGNS + 1
+    refresh()
+end)
+views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council prepares campaigns")
+    local json = ns.buildOperation({campaign = ns.CAMPAIGNS[newCampaign], start = opStart:GetText(), ["end"] = opEnd:GetText(),
+        leader = opLeader:GetText(), objectives = opObjectives:GetText(), reviewer = me, reference = opReference:GetText()})
+    ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
+    local everyone = {}
+    for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
+    courier.post(json, everyone, "Campaign")
+    opObjectives:SetText(""); opReference:SetText("")
+    refresh()
+    return "Campaign prepared and sent to the guild. Advance it to Scheduled when ready."
+end)
+views.operations.quest = action(views.operations, 124, 220, "Quest", function()
+    campaignQuestIndex = campaignQuestIndex + 1
+    local row = opRow()
+    local rank = memberRank(opMember:GetText())
+    local count = row and (rank == "Initiate" or rank == "Squire") and #ns.campaignQuests(row.op.campaign, rank) or 1
+    if campaignQuestIndex > count then campaignQuestIndex = 1 end
+    refresh()
+end)
+views.operations.advance = action(views.operations, 348, 136, "Advance", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council advances campaigns")
+    local row = opRow()
+    assert(row, "Choose a campaign")
+    local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = opReference:GetText()})
+    ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
+    local everyone = {}
+    for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
+    courier.post(json, everyone, "Campaign")
+    opReference:SetText("")
+    refresh()
+    return safeText(row.op.campaign) .. " is now " .. state .. "."
+end)
+views.operations.assign = action(views.operations, 488, 100, "Assign", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council assigns campaign quests")
+    local row = opRow()
+    assert(row, "Choose a campaign")
+    local member = (opMember:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    local rank = memberRank(member)
+    assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
+    local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]
+    local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = opReference:GetText()})
+    local record = ns.decode(json)
+    ns.receiveCampaign(db, json, record, me, me, roster)
+    local to = councilOthers()
+    to[ns.shortName(member)] = true
+    to[record.leader] = true
+    courier.post(json, to, "Assignment")
+    refresh()
+    return safeText(ns.catalog[questId].name) .. " assigned to " .. safeText(member) .. "."
+end)
+
+local function cdeedRow() return deedRowsWhere(function(d) return d.petition ~= nil end)[cdeedIndex] end
+action(views.cdeeds, 0, 64, "Previous", function() cdeedIndex = cdeedIndex - 1; refresh() end)
+action(views.cdeeds, 68, 52, "Next", function() cdeedIndex = cdeedIndex + 1; refresh() end)
+views.cdeeds.outcome = action(views.cdeeds, 124, 168, "Judgment: Verified", function() cdeedOutcome = cdeedOutcome % 3 + 1; refresh() end)
+action(views.cdeeds, 296, 118, "Send campaign judgment", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
+    local row = cdeedRow()
+    assert(row, "No campaign deed selected")
+    assert(row.deed.status ~= "Verified", "This campaign deed is already verified")
+    local outcomes = {"Verified", "Revision required", "Rejected"}
+    local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
+        reference = cdeedReference:GetText(), notes = cdeedNotes:GetText()})
+    ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
+    local to = councilOthers()
+    to[ns.shortName(row.deed.character)] = true
+    to[row.deed.leader] = true
+    courier.post(json, to, "Campaign judgment")
+    cdeedNotes:SetText("")
+    refresh()
+    return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."
+end)
+views.cdeeds.credit = action(views.cdeeds, 418, 170, "Authorize Campaign Favor", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
+    local row = cdeedRow()
+    assert(row and row.deed.status == "Verified", "Verify the campaign deed first")
+    db.creditsIssued = db.creditsIssued or {}
+    assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
+    local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = cdeedReference:GetText()})
+    row.deed.credit = json
+    db.creditsIssued["campaign|" .. row.key] = true
+    local to = councilOthers()
+    to[ns.shortName(row.deed.character)] = true
+    courier.post(json, to, "Campaign Favor")
+    cdeedReference:SetText("")
+    refresh()
+    return "Campaign Favor authorized for " .. safeText(row.deed.character) .. ". It counts once."
+end)
+
+local function witnessRow() return deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)[witnessIndex] end
+action(views.witness, 0, 64, "Previous", function() witnessIndex = witnessIndex - 1; refresh() end)
+action(views.witness, 68, 52, "Next", function() witnessIndex = witnessIndex + 1; refresh() end)
+views.witness.outcome = action(views.witness, 124, 220, "Testimony", function() witnessOutcome = witnessOutcome % 3 + 1; refresh() end)
+action(views.witness, 348, 140, "Send testimony", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = witnessRow()
+    assert(row, "No petition selected")
+    local json = ns.buildCampaignWitness(row.deed.petition, {reviewer = me, outcome = ns.TESTIMONY[witnessOutcome],
+        observations = witnessNotes:GetText(), reference = witnessReference:GetText()})
+    row.deed.testimony = json
+    courier.post(json, ns.recipientsFor({schema = "udl.campaign-witness"}, roster), "Testimony")
+    witnessNotes:SetText(""); witnessReference:SetText("")
+    refresh()
+    return "Testimony sent to Inner Council."
+end)
+
+local function myCampaignRow() return deedRowsWhere(function(d) return ns.sameName(d.character, me) and d.assignment ~= nil end)[myCampaignIndex] end
+action(views.campaign, 0, 64, "Previous", function() myCampaignIndex = myCampaignIndex - 1; refresh() end)
+action(views.campaign, 68, 52, "Next", function() myCampaignIndex = myCampaignIndex + 1; refresh() end)
+action(views.campaign, 124, 150, "Attach game log", function()
+    local row = myCampaignRow()
+    assert(row, "You have no campaign quest")
+    local lines = ns.logLines(db, row.deed.questId, 0)
+    assert(#lines > 0, "Your game log has nothing for this quest")
+    local textValue = campaignEvidence:GetText():gsub("%s+$", "")
+    campaignEvidence:SetText(textValue .. (textValue ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n"))
+    return #lines .. " log entries attached."
+end)
+action(views.campaign, 278, 190, "Send campaign evidence", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = myCampaignRow()
+    assert(row, "You have no campaign quest")
+    local json = ns.buildCampaignPetition(row.deed.assignment, {evidence = campaignEvidence:GetText()})
+    row.deed.petition = json
+    local to = ns.recipientsFor({schema = "udl.campaign-petition"}, roster)
+    to[row.deed.leader] = true
+    courier.post(json, to, "Campaign deed")
+    refresh()
+    return "Evidence sent to Inner Council and the appointed Knight."
+end)
+
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
@@ -1337,6 +1641,8 @@ local function startCourier()
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
         elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
+        elseif kind == "campaign-assignment" and reason and reason:find("|" .. me:lower() .. "|", 1, true) then print("Black Ledger: you have a Grand Campaign quest from " .. sender .. ". Open /blackledger.")
+        elseif kind == "campaign-petition" then print("Black Ledger: campaign evidence received from " .. sender .. ".")
         elseif kind == "chronicle" then print("Black Ledger: weekly Progress Report received from " .. sender .. ". Open /blackledger.")
         elseif kind == "epic" then print("Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
         elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".")

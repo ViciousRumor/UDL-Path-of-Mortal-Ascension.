@@ -29,7 +29,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -513,6 +513,85 @@ ashen.courier.post(revised, readers, "Chronicle")
 settle()
 check(rumor.db.chronicles[ckey].text:find("Revised", 1, true) and count(rumor.db.chronicles[ckey].comments) == 2,
     "a second publish that week replaces the report and keeps the comments")
+
+-- 23. Grand Campaigns. Inner Council prepares the Crimson Harvest with Morth as appointed Knight.
+local everyone = {}
+for name in pairs(roster) do if name ~= "Rumor" then everyone[name] = true end end
+local operation = rumor.ns.buildOperation({campaign = "The Month of the Crimson Harvest", start = "2026-12-01", ["end"] = "2026-12-31",
+    leader = "Morth", objectives = "Raid the Barrens crossroads twice a week.", reviewer = "Rumor", reference = "BL-CAMP-1"})
+for _, step in ipairs({"Scheduled", "Active"}) do
+    local nextOp, state = rumor.ns.advanceOperation(operation, {reviewer = "Rumor", reference = "BL-CAMP-1-" .. step})
+    check(state == step, "the campaign moves to " .. step)
+    operation = nextOp
+end
+write("campaign-operation-active.json", operation)
+rumor.ns.receiveCampaign(rumor.db, operation, ns.decode(operation), "Rumor", "Rumor", roster)
+rumor.courier.post(operation, everyone, "Campaign")
+local fakeOp = liar.ns.buildOperation({campaign = "The Long Shadow", start = "2026-12-01", ["end"] = "2026-12-31",
+    leader = "Liar", objectives = "x", reviewer = "Liar", reference = "x"})
+liar.courier.post(fakeOp, {Bone = true}, "Fake campaign")
+settle()
+local opKey = ns.decode(operation).createdAt
+check(bone.db.campaigns[opKey].status == "Active" and morth.db.campaigns[opKey].leader == "Morth", "the whole guild sees the active campaign")
+check(refusedFrom(bone, "Liar", "only Inner Council runs campaigns"), "a campaign from someone else is refused")
+
+-- Bone, an Initiate, is assigned a Crimson Harvest quest and petitions with evidence.
+local questIds = ns.campaignQuests("The Month of the Crimson Harvest", "Initiate")
+check(#questIds == 4, "the Crimson Harvest has four Initiate quests")
+local assignment = rumor.ns.buildAssignment(operation, {character = "Bone", rank = "Initiate", questId = questIds[1],
+    reviewer = "Rumor", reference = "BL-CAMP-1-BONE"})
+check(not pcall(rumor.ns.buildAssignment, operation, {character = "Bone", rank = "Initiate", questId = "UDL-C-0049",
+    reviewer = "Rumor", reference = "x"}), "a quest from another campaign or rank cannot be assigned")
+write("campaign-assignment.json", assignment)
+rumor.ns.receiveCampaign(rumor.db, assignment, ns.decode(assignment), "Rumor", "Rumor", roster)
+rumor.courier.post(assignment, {Bone = true, Morth = true, Grave = true}, "Assignment")
+settle()
+local akey = ns.assignmentKey(ns.decode(assignment))
+check(bone.db.campaignDeeds[akey] and morth.db.campaignDeeds[akey], "the member and the appointed Knight receive the assignment")
+local cpetition = bone.ns.buildCampaignPetition(bone.db.campaignDeeds[akey].assignment, {evidence = "52 honorable kills at the crossroads, HK log BL-BONE-HK."})
+write("campaign-petition.json", cpetition)
+bone.courier.post(cpetition, {Morth = true, Rumor = true, Grave = true}, "Campaign deed")
+liar.courier.post(cpetition, {Rumor = true}, "Forged campaign deed")
+settle()
+check(rumor.db.campaignDeeds[akey].status == "Petitioned" and morth.db.campaignDeeds[akey].petition, "Inner Council and the appointed Knight receive the petition")
+check(refusedFrom(rumor, "Liar", "not the member's own campaign deed"), "a campaign petition sent by someone else is refused")
+
+-- Morth testifies; testimony from anyone else is refused.
+local testimony = morth.ns.buildCampaignWitness(morth.db.campaignDeeds[akey].petition, {reviewer = "Morth", outcome = "Supports completion",
+    observations = "Fought beside Bone at the crossroads both nights.", reference = "BL-CAMP-1-WIT"})
+write("campaign-witness.json", testimony)
+morth.courier.post(testimony, {Rumor = true, Grave = true}, "Testimony")
+local fakeTestimony = grave.ns.buildCampaignWitness(cpetition, {reviewer = "Grave", outcome = "Supports completion", observations = "x", reference = "x"})
+grave.courier.post(fakeTestimony, {Rumor = true}, "Not the leader")
+settle()
+check(rumor.db.campaignDeeds[akey].testimony == testimony, "Inner Council holds the appointed Knight's testimony")
+check(refusedFrom(rumor, "Grave", "only the appointed Knight testifies"), "only the appointed Knight testifies")
+
+-- Inner Council verifies the deed and authorizes the Campaign Favor once; Path Favor is unchanged.
+local deed = rumor.db.campaignDeeds[akey]
+local cjudgment = rumor.ns.buildCampaignJudgment(deed.petition, deed.testimony, {outcome = "Verified", reviewer = "Rumor",
+    reference = "BL-CAMP-1-JUDG", notes = "Verified with Morth's testimony."})
+write("campaign-judgment.json", cjudgment)
+rumor.ns.receiveCampaign(rumor.db, cjudgment, ns.decode(cjudgment), "Rumor", "Rumor", roster)
+rumor.courier.post(cjudgment, {Bone = true, Morth = true, Grave = true}, "Campaign judgment")
+settle()
+check(bone.db.campaignDeeds[akey].status == "Verified", "the member's addon records the verified campaign deed")
+local ccredit = rumor.ns.buildCampaignCredit(cjudgment, {reviewer = "Rumor", reference = "BL-CAMP-1-FAVOR"})
+write("campaign-credit.json", ccredit)
+rumor.courier.post(ccredit, {Bone = true, Grave = true}, "Campaign Favor")
+settle()
+rumor.courier.post(ccredit, {Bone = true}, "Campaign Favor again")
+settle()
+local favor = ns.catalog[questIds[1]].favor
+check(bone.ns.campaignFavor(bone.db, "Bone") == favor, "the member's Campaign Favor counts once")
+check(not bone.db.credits or next(bone.db.credits) == nil, "Campaign Favor is separate from Path Favor")
+check(grave.db.creditsIssued["campaign|" .. akey], "every Inner Council addon knows the Campaign Favor was issued")
+-- The campaign concludes.
+for _, step in ipairs({"Under Review", "Concluded"}) do operation = rumor.ns.advanceOperation(operation, {reviewer = "Rumor", reference = "BL-CAMP-1-" .. step}) end
+write("campaign-operation-concluded.json", operation)
+rumor.courier.post(operation, everyone, "Campaign")
+settle()
+check(bone.db.campaigns[opKey].status == "Concluded", "the guild sees the campaign concluded")
 
 -- 12. Each character's saved file, written the way the game writes SavedVariables.
 local function serialize(value, indent)

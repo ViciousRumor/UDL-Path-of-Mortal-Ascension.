@@ -96,7 +96,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -460,10 +460,67 @@ check(not anyText(bone, "A good start"), "shared feedback stays hidden until Bon
 bone.click("Feedback: hidden")
 check(anyText(bone, "Morth: A good start"), "Bone sees the shared feedback once Feedback is shown")
 
+-- Grand Campaigns: Inner Council prepares the Crimson Harvest led by Morth, makes it active and assigns Bone.
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Campaigns")
+rumor.env.UDLBlackLedgerOpStart:SetText("2026-12-01")
+rumor.env.UDLBlackLedgerOpEnd:SetText("2026-12-31")
+rumor.env.UDLBlackLedgerOpLeader:SetText("Morth")
+rumor.env.UDLBlackLedgerOpObjectives:SetText("Raid the crossroads twice a week.")
+rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1")
+rumor.click("Prepare campaign")
+check(next(council.campaigns), "the campaign is prepared")
+for _, step in ipairs({"Scheduled", "Active"}) do
+    rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1-" .. step)
+    rumor.click("Advance to " .. step)
+end
+local opKey, op = next(council.campaigns)
+check(op.status == "Active", "the campaign is active")
+rumor.env.UDLBlackLedgerOpMember:SetText("Bone")
+rumor.env.UDLBlackLedgerOpReference:SetText("BL-CAMP-1-BONE")
+rumor.click("Assign")
+network()
+check(bone.env.UDLBlackLedgerCharDB.campaigns[opKey].status == "Active", "Bone's addon sees the active campaign")
+
+-- Bone sends evidence for the campaign quest.
+if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
+bone.click("Grand Campaign")
+bone.env.UDLBlackLedgerCampaignEvidence:SetText("52 honorable kills at the crossroads.")
+bone.click("Send campaign evidence")
+network()
+local akey = next(council.campaignDeeds)
+check(council.campaignDeeds[akey].status == "Petitioned", "Inner Council receives Bone's campaign evidence")
+
+-- Morth, the appointed Knight, testifies.
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.click("Campaign Witness")
+morth.env.UDLBlackLedgerWitnessNotes:SetText("Fought beside Bone both nights.")
+morth.env.UDLBlackLedgerWitnessReference:SetText("BL-CAMP-1-WIT")
+morth.click("Send testimony")
+network()
+check(council.campaignDeeds[akey].testimony, "Inner Council holds the appointed Knight's testimony")
+
+-- Inner Council verifies it and authorizes the Campaign Favor; Bone sees it apart from Oath Favor.
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Campaign Deeds")
+rumor.env.UDLBlackLedgerCDeedReference:SetText("BL-CAMP-1-JUDG")
+rumor.env.UDLBlackLedgerCDeedNotes:SetText("Verified with Morth's testimony.")
+rumor.click("Send campaign judgment")
+network()
+rumor.env.UDLBlackLedgerCDeedReference:SetText("BL-CAMP-1-FAVOR")
+rumor.click("Authorize Campaign Favor")
+network()
+local campaignFavor = bone.ns.campaignFavor(bone.env.UDLBlackLedgerCharDB, "Bone")
+check(campaignFavor == 10, "Bone holds the Campaign Favor")
+if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
+bone.click("Grand Campaign")
+check(anyText(bone, "Campaign Favor (separate from Oath Favor): 10"), "Bone's campaign screen shows the Campaign Favor")
+
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()
 morth.env.SlashCmdList.UDLBLACKLEDGER()
-check(not morth.button("Deeds").shown and not morth.button("Inner Council").shown and not morth.button("Ranks").shown,
+check(not morth.button("Deeds").shown and not morth.button("Inner Council").shown and not morth.button("Ranks").shown
+    and not morth.button("Campaigns").shown and not morth.button("Campaign Deeds").shown,
     "a Knight has no Deeds, Inner Council or Ranks screen")
 check(rumor.button("Deeds").shown, "Inner Council has the Deeds screen")
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
