@@ -74,19 +74,19 @@ copyPetition.onclick = async () => {
   const packet = petitionOut.value;
   try {
     await navigator.clipboard.writeText(packet);
-    if (petitionOut.value === packet) feedback.textContent = 'Copied. Share the petition and proof in your private Black Ledger thread.';
+    if (petitionOut.value === packet) feedback.textContent = 'Copied. Send the petition and proof privately to Inner Council.';
   } catch {
     if (petitionOut.value === packet) {
       petitionOut.focus();
       petitionOut.select();
-      feedback.textContent = 'Copy the selected petition manually, then share it and your proof in your private Black Ledger thread.';
+      feedback.textContent = 'Copy the selected petition manually, then send it and your proof privately to Inner Council.';
     }
   }
 };
 submit.onclick=()=>{try{if(!reviewedPath)throw Error('Load a matching Council-approved Path first');if(!taskObjectives.every(x=>done().includes(x)))throw Error('Complete and mark the required objectives first');const petition=UDLDeeds.petition(reviewedPath,q.id,evidence.value,data.quests);petitionOut.value=JSON.stringify(petition,null,2);
 copyPetition.disabled = false;
 preparedPetitions.set(q.id, clearPetition);
-feedback.textContent = 'Share the prepared petition and supporting proof in your private Black Ledger thread for Inner Council review.';
+feedback.textContent = 'Send the prepared petition and supporting proof privately to Inner Council.';
 }catch(e){clearPetition(e.message)}};
 evidence.oninput=()=>clearPetition('Evidence changed. Prepare a new petition.');}if(optional){const l=el('label'),b=el('input');b.type='checkbox';b.checked=plan[q.id]===true;electiveControls.set(q.id,{input:b,node});l.append(b,document.createTextNode(' Include in my planned path'));b.onchange=()=>{clearDraft('Electives updated. Generate a new draft before sharing.');plan[q.id]=b.checked;node.classList.toggle('selected',b.checked);resetReviewedRecords();saveElectivePlan();};details.append(l);}panel.append(details);}output.append(section);}
 const categoryFor=q=>q.type==='Epic'?'Epic Quests':q.type==='Campaign'?'Grand Campaigns':q.activity;

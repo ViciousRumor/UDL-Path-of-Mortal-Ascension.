@@ -149,7 +149,7 @@ $('save').onclick=()=>{
    $('credit-link').hidden = false;
    status('Verified judgment saved locally. Reconcile it with the official Black Ledger, then open the Favor Credit Register for separate authorization.');
   } else {
-   status('Judgment saved locally. Return the decision and feedback to the member through the private Black Ledger thread.');
+   status('Judgment saved locally. Return the decision and feedback to the member privately.');
   }
  }catch(e){status(e.message)}
 };

@@ -2,7 +2,7 @@
 
 > The Lord of Bones is not swayed by the claims of mortals. Deeds must be witnessed, offerings accounted for and service proven.
 
-**Status: proposed verification expansion.** The original handbook Section XIII establishes personal Discord threads and records of rank, time, Mentor, quests, Favor, Legacy, exceptions and evaluations. The following procedures provide a practical operating framework pending Knight approval.
+**Status: proposed verification expansion.** The original handbook Section XIII establishes individual Black Ledger records for rank, time, Mentor, quests, Favor, Legacy, exceptions and evaluations. The following procedures provide a practical operating framework pending Knight approval.
 
 ## I. The Five Seals of Verification
 
@@ -35,7 +35,7 @@ The five-seal system is proposed and cannot silently supersede existing Knight j
 1. **Assignment issued:** a Knight defines quest ID, objective, eligibility, evidence, deadline and Favor.
 2. **Quest accepted:** the candidate acknowledges the assignment and records any initial baselines.
 3. **Deed undertaken:** activity occurs under guild standards. Candidate collects reasonable proof.
-4. **Petition submitted:** candidate posts an account and all evidence in their Black Ledger thread.
+4. **Petition submitted:** candidate sends the account and evidence privately to the reviewer.
 5. **Seals examined:** reviewing Knight checks objectives, witnesses, dates, authenticity and duplicate claims.
 6. **Judgment recorded:** Approved, Rejected or Additional Proof Required. Reasons documented.
 7. **Favor entered:** authorized Knight updates the ledger only for approved and verified service.
@@ -166,25 +166,9 @@ Previously owned points count toward total requirements when applicable, but do 
 | The Keeper of Ancient Wisdom | Five assisted members, events and guide |
 | The Vessel of Myrkul | Spending cap or approved equivalent, plan and Mentor review |
 
-## VI. Discord Structure and Permissions
+## VI. Black Ledger Records
 
-Recommended category: **THE BLACK LEDGER**.
-
-### Channels and forums
-
-- `questing-regulations`
-- `board-of-unfinished-deaths`
-- `initiate-ledgers`
-- `squire-ledgers`
-- `witness-testimonies`
-- `campaign-records`
-- `guild-requisitions`
-- `epic-quests`
-- `favor-of-myrkul`
-- `chamber-of-judgment` (private)
-- `hall-of-ascension`
-
-Member evidence can be submitted in their own thread. Only authorized Knights may change verified Favor.
+Keep member records and evidence private. Send copies of assignments, evidence and judgments directly to the person responsible for the next step. Authorized reviewers record decisions in the official Black Ledger.
 
 Suggested statuses: Assigned → In Progress → Awaiting Judgment → Verified or Additional Proof Required or Rejected → Archived.
 
@@ -298,10 +282,6 @@ Independently collected guild-client observations may corroborate an event.
 
 The current WoW: Forever API must be verified before building.
 
-**The Voice of Myrkul Discord bot:** Proposed commands include `/quest assign`, `/quest accept`, `/quest submit`, `/quest witness`, `/quest verify`, `/quest reject`, `/quest audit`, `/favor balance`, `/event create`, `/event attendance`, `/requisition issue`, `/legacy update`, `/mentor review`, `/epic assign`, `/epic judge`, `/ascension review`.
-
 Knight approval remains mandatory.
-
-Secure bot hosting, a database, permissions and auditing require a separate backend. GitHub Pages cannot provide these by itself.
 
 **A web dashboard built with this package is local-only.** It is not a live Favor or evidence verification service. Its saved progress belongs to the viewer's browser, not the Guild’s official Ledger.

@@ -18,7 +18,7 @@
 | Five Seals and evidence tiers | Proposed | Knight approval required before enforcement. |
 | Campaign targets, 24-week calendar, 49 assignments and Favor | Proposed | Avoid automatic duplicate Favor. |
 | Campaign honors and evaluation scores | Proposed | No new ranks or special authority. |
-| WoW addon/Discord bot and live tracking | Roadmap only | Neither is implemented by this static website. |
+| WoW addon and live tracking | Roadmap only | The static website handles manual records. |
 | Current WoW Forever game mechanics | Needs live validation | Do not treat original launch counts as verified for the current patch. |
 
 ## Source precedence

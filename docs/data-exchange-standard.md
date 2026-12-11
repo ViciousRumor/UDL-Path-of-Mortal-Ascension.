@@ -39,8 +39,8 @@ Share this packet privately because its judgment can contain member evidence and
 
 ## Future interoperability (proposed technical contract)
 
-Future addon and bot adapters should preserve catalog quest ID, assignment ID, character and rank, and independent ledger reference. Evidence submissions must be separate from authorization decisions. Addon observations are untrusted claims. An imported status or reference does not prove a Knight approved anything.
+Future addon adapters should preserve catalog quest ID, assignment ID, character and rank, and independent ledger reference. Evidence submissions must be separate from authorization decisions. Addon observations are untrusted claims. An imported status or reference does not prove a Knight approved anything.
 
 New incompatible formats must receive a new prefix/version and explicit migration tests. Never silently reinterpret an existing version. Reject unknown versions. Do not embed credentials, private evidence, or member directories in public GitHub files.
 
-GitHub Pages can distribute public definitions and run local validation. It cannot authenticate Knights, guarantee cross-device synchronization, or enforce global duplicate prevention. Discord ledger verification remains required. No automatic Favor or promotion authority is granted by this specification.
+GitHub Pages can distribute public definitions and run local validation. It cannot authenticate Knights, guarantee cross-device synchronization, or enforce global duplicate prevention. Official Black Ledger verification remains required. No automatic Favor or promotion authority is granted by this specification.

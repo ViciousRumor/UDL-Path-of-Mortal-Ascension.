@@ -8,10 +8,10 @@ UDL1: assignment proposal. Editable and unsigned.
 UDLR1: member record draft. Editable and unsigned.
 UDLH1: quest history export. Requires independent ledger verification.
 UDLD1: directory backup. Requires independent ledger verification.
-Preserve these formats and existing local storage keys. A successful decode is structural validation only. Discord ledger references must be checked by authorized Knights. Duplicate detection in one directory is not global duplicate prevention.
+Preserve these formats and existing local storage keys. A successful decode is structural validation only. Official Black Ledger references must be checked by authorized Knights. Duplicate detection in one directory is not global duplicate prevention.
 
-## Future integration
-Black Ledger exports observations, not authoritative completion or Favor. Voice of Myrkul may accept petitions and coordinate review, but must authenticate actors, check permissions and enforce unique assignment IDs in a trusted datastore before official accounting. Final promotion remains human judgment. Do not publish a bot token in browser code or use GitHub Actions as an always-on bot host.
+## Addon and website handoff
+The addon can prepare an evidence petition for manual transfer. Authorized reviewers confirm evidence and record decisions in the official Black Ledger. Keep private records and credentials out of public repository files.
 
 ## Release gates
 Static checks, JavaScript unit checks, browser workflow tests, backup recovery, multi-tab conflict tests, responsive layouts and manual verification of approved policy. No claim of secure cross-device synchronization until a trusted service exists.

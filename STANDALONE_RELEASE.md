@@ -1,6 +1,6 @@
 # Standalone release candidate v26
 
-Implementation scope: three audience editions, manual Discord workflow, local member directory, assignments, history, readiness and autosave. No centralized database, authentication, addon or bot.
+Implementation scope: three audience editions, manual exchange of guild records, local member directory, assignments, history, readiness and autosave. This release is a static website with browser-local records.
 
 Checks in this pass: syntax of all three audience scripts, unique Knight HTML IDs, literal Knight DOM ID references, 148 prepared quest IDs. Earlier pure tests and user-confirmed live checks are not a substitute for current browser regression testing.
 

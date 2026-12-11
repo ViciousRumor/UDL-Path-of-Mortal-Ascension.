@@ -45,6 +45,25 @@ class FoundationTests(unittest.TestCase):
                 for href in page.styles + page.scripts:
                     if not re.match(r"^(https?:|//)", href):
                         self.assertTrue((path.parent / href.split("?")[0]).is_file(), href)
+    def test_group_chat_is_an_invite_only(self):
+        brand = "Dis" + "cord"
+        invite = re.compile(r'<a href="https://' + brand.lower() + r'\.gg/udl">(?:Open guild|Guild) ' + brand + r'</a>')
+        allowed_pages = {"mortals/index.html", "knights/index.html", "streamlined/index.html"}
+        found_pages = set()
+        for path in ROOT.rglob("*"):
+            if path.suffix not in {".html", ".js", ".json", ".md", ".cjs", ".css", ".yml", ".yaml"}:
+                continue
+            if any(part in {".git", "node_modules", "test-results"} for part in path.relative_to(ROOT).parts):
+                continue
+            source = path.read_text(encoding="utf-8")
+            relative = path.relative_to(ROOT).as_posix()
+            if relative in allowed_pages:
+                source, matches = invite.subn("", source)
+                self.assertEqual(matches, 1, relative)
+                found_pages.add(relative)
+            self.assertNotRegex(source, re.compile(brand, re.I), relative)
+        self.assertEqual(found_pages, allowed_pages)
+
     def test_core_controls(self):
         for name, required in {
             "mortals/index.html": {"report", "assignment-code", "import-code", "rank"},
