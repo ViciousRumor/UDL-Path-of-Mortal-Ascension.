@@ -31,6 +31,11 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
     assert.equal(url.pathname+url.search+url.hash,new URL(base).pathname.replace(/\/$/,'')+to,from);
    }
    await page.locator('#content').waitFor();
+   await page.goto(base+'/guides/');
+   await page.getByRole('heading',{name:'Inner Council: The Sovereign Archive',exact:true}).waitFor();
+   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+   const guideAudit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));});
+   assert.deepEqual(guideAudit,[],'No automated WCAG A/AA violations on the guides');
    await page.goto(base+'/streamlined/');
    await page.waitForURL(url=>url.pathname.endsWith('/mortals/'));
    await page.locator('#ascension-path').waitFor();

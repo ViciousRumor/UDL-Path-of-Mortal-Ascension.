@@ -14,6 +14,7 @@ For the project's purpose, guild rules, decisions and open questions, read [`HAN
 | The Mortal's Path | `mortals/` | Recruit activities, Initiates and Squires: rank requirements, the Tree of Ascension Path planner, Path drafts, deed evidence and campaign packets |
 | The Knight's Codex | `knights/` | Knights and Mentors: member directory, assignments, records, witness testimony, Mentor review and Grand Campaign command |
 | The Sovereign Archive | `leadership/` | Inner Council: Path review, deed and Epic Quest judgments, the Favor register and the Grand Campaign archive, plus the original unabridged handbook and leadership pages (mechanics, operations, workflow, release readiness) |
+| Guides | `guides/` | How to use the sites at each rank: Recruits, Initiates and Squires, Knights and Mentors, Inner Council |
 | Definitive Edition | `preview/` | The handbook every member-facing page links to: 13 chapters and the quest catalog, rendered from `preview/definitive/`. The original unabridged 22-section text stays in the Sovereign Archive as the record |
 
 `streamlined/` (One Path) forwards to The Mortal's Path.
@@ -48,7 +49,7 @@ Run the fast checks locally:
 
 ```
 python -m unittest discover -s tests
-node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/admission.test.cjs tests/promotion-readiness.test.cjs tests/preserve.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
+node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/admission.test.cjs tests/promotion-readiness.test.cjs tests/preserve.test.cjs tests/guides.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
 find editions -name '*.js' -print0 | xargs -0 -n1 node --check
 ```
 
