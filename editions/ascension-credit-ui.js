@@ -67,7 +67,8 @@
    field.value = value;
    field.dispatchEvent(new Event('input', {bubbles:true}));
   }
-  setStatus('Approved Path and verified judgment loaded. Confirm the official record, then open Authorization to prepare a credit.');
+  const source = detail.source === 'campaign' ? 'Campaign operation' : 'Approved Path';
+  setStatus(source+' and verified judgment loaded. Confirm the official record, then open Authorization to prepare a credit.');
  });
 
  function matchesStoredCredit(expected, stored) {
