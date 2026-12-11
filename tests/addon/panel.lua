@@ -148,7 +148,7 @@ for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "" t
 vigil.click("Send to Inner Council")
 local refused = false
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Enter your assigned Knight Mentor") or (w.kind == "FontString" and w.text:find("Swear Oaths worth")) then refused = true end
+    if w.kind == "FontString" and w.text:find("Enter your assigned Knight Mentor") or (w.kind == "FontString" and w.text:find("Your Path needs 400 Oath Favor")) then refused = true end
 end
 check(refused, "sending an incomplete Path explains what is missing")
 
@@ -243,7 +243,7 @@ check(vigil.ns.favorSummary(db).mandatory == favor, "a second authorization is r
 vigil.click("Favor ledger")
 local shown = false
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Mandatory Favor: " .. favor .. " / 320") then shown = true end
+    if w.kind == "FontString" and w.text:find("Oath Favor: " .. favor .. " / 400") then shown = true end
 end
 check(shown, "the Favor ledger shows authorized Favor against the Path")
 

@@ -82,7 +82,7 @@ local ns = vigil.ns
 local electives = ns.questsFor("Squire", "Elective")
 local ok, err = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = {electives[1]}, now = now()})
-check(not ok and tostring(err):find("at least 80 Favor"), "a Path with too little Favor is refused")
+check(not ok and tostring(err):find("Your Path needs 400 Oath Favor"), "a Path with too little Favor is refused")
 local chosen, favor = {}, 0
 for _, id in ipairs(electives) do
     if favor >= 80 then break end
@@ -223,7 +223,8 @@ settle()
 local quest = ns.catalog[questId]
 check(vigil.db.credits[questId] and vigil.db.credits[questId].favor == quest.favor, "the member's ledger holds the Favor")
 local summary = vigil.ns.favorSummary(vigil.db)
-check(summary.mandatory == quest.favor and summary.mandatoryVerified == 1 and summary.target.total == 500, "the ledger counts it against 500")
+check(summary.oathFavor == quest.favor and summary.target.oathFavor == 400 and summary.mandatoryVerified == 1
+    and summary.target.total == 500, "the ledger counts it as Oath Favor against 400, 500 with the Epic Quest")
 rumor.courier.post(credit, {Vigil = true}, "Favor again")
 settle()
 check(vigil.ns.favorSummary(vigil.db).mandatory == quest.favor, "the same Favor never counts twice")
