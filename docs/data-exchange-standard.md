@@ -55,3 +55,7 @@ The Mortal's Path, the Knight's Codex and the Sovereign Archive each have one **
 
 The routing table is `ROUTES` in `editions/record-box.js`. `tests/record-box.test.cjs` fails if a route names a box that does not exist or if a site produces a record type with no route. Identification is not validation: each tool still checks the record, and official decisions remain in the Black Ledger. The planned Black Ledger addon should export and import these same formats so its records can be pasted here.
 
+## The Black Ledger addon
+
+The addon in `addon/UDLBlackLedger/` (0.3.1) imports an approved `udl.ascension-council-review` Path and `udl.deed-review` judgments signed by Inner Council, and exports `udl.deed-petition` records in the same shape as the Mortal's Path. Its exports can be pasted into the Receive a record box. Its quest catalog must match `editions/data.json`; `tests/addon.test.cjs` checks this, and the Unified Foundation workflow compiles every Lua file with Lua 5.1.
+

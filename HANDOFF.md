@@ -15,7 +15,7 @@ The handoff below was written by the previous assistant from its conversations a
 **Differences found between the handoff and the repository:**
 
 1. **Working branch.** Work now lands on `main` through small pull requests. `unified-foundation` is fully merged and 85 commits behind `main`. On December 10 the owner authorized Claude to merge its own pull requests into `main` once the tests pass.
-2. **Black Ledger addon source.** This repository has no addon files (`.toc` or `.lua`). Where the v0.3.0 addon source is kept must be confirmed.
+2. **Black Ledger addon source (resolved December 11).** The v0.3.0 addon had never been committed. It was recovered from the December 10 development conversation and now lives in `addon/` as 0.3.1, with one objective updated to the site's wording. The earlier 0.1.0-alpha remains on the `definitive-edition` branch.
 3. **Favor categories.** `editions/rank-rules.js` stores Initiate requirements as 150 mandatory + 30 elective Favor, and Squire requirements as 320 mandatory + 80 elective + 100 Epic Quest Favor. The totals match Section 3, but the sites do not store Traditional and Legacy Favor (120/30 and 220/100) as separate categories. How those categories are enforced needs confirming.
 4. **Footer color.** The footer is drawn by `editions/footer-brand.js` in `--udl-crimson`, which is `#6B0301`, not Myrkul's Blood `#A82C35` as Section 8.5 states. Do not change it until the owner confirms which is approved.
 5. **Original handbook PDF.** `PROJECT_README.md` says the original PDF is included, but it is not in the repository. The original text is kept as `path-section-01.md` to `path-section-22.md`.

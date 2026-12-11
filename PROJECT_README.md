@@ -34,6 +34,7 @@ GitHub Pages publishes everything in this repository. Never commit member record
 - `editions/rank-rules.js`: published rank thresholds.
 - `editions/path-tree.js` and `editions/path-tree.css`: the Tree of Ascension Path planner.
 - `editions/record-box.js`: the Receive a record box and its routing table.
+- `addon/`: The Black Ledger World of Warcraft: Forever addon (`UDLBlackLedger/`), its Windows inbox helper and install guide ([`addon/INSTALL.md`](addon/INSTALL.md)). Not yet tested in the live client.
 - `editions/ascension-*.js`, `editions/campaign-*.js`: Path, deed, Epic Quest and Grand Campaign workflows.
 - `editions/unified.css`, `editions/style.css`, `editions/palette.css`, `editions/emblem.css`: the shared visual identity. See [`docs/unified-design-standard.md`](docs/unified-design-standard.md).
 - `path-section-01.md` to `path-section-22.md`: the original handbook text. Preserve its wording.
@@ -47,7 +48,7 @@ Run the fast checks locally:
 
 ```
 python -m unittest discover -s tests
-node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
+node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
 find editions -name '*.js' -print0 | xargs -0 -n1 node --check
 ```
 

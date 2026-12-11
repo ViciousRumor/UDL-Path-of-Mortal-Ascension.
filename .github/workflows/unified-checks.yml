@@ -19,9 +19,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs
+      - run: node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs
       - run: |
           for file in editions/*.js; do node --check "$file"; done
+      - name: Black Ledger addon compiles under Lua 5.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+          for file in addon/UDLBlackLedger/*.lua; do luac5.1 -p "$file"; done
       - run: npm install --no-save --package-lock=false playwright@1.51.1 axe-core@4.10.3
       - run: npx playwright install --with-deps chromium
       - name: Browser smoke tests
