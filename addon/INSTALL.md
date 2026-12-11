@@ -1,4 +1,4 @@
-# The Black Ledger 0.9.0
+# The Black Ledger 0.9.1
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -38,14 +38,14 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 3. **The Squire** opens **Epic Quest**, selects **Mark next chapter done** as each chapter is completed, describes the evidence and selects **Send offering** once all six are done.
 4. **Inner Council** sends the final judgment (**Verified**, **Revision required** or **Rejected**) and, for a verified Epic Quest, **Authorize 100 Favor**, once. The Squire's **Favor ledger** shows it, and **Readiness** shows the Epic Quest verified.
 
-## The weekly Chronicle
+## The weekly Progress Report
 
 Separate from the Path, Recruits, Initiates and Squires can publish a weekly report of what they accomplished.
 
-1. Open **Chronicle**, write the week's report, and optionally select **Add week's log** to include a summary of this week's game log (dungeons, bosses, battlegrounds, honorable kills, new zones, levels, skills and quests). Select **Publish**. One Chronicle per week (Monday to Sunday); publishing again that week replaces it, keeping any comments.
-2. Every Knight, Officer and Arch Lich receives it under **Chronicles**, while online, and can **Add comment**. Every Knight and Inner Council member sees the whole thread.
-3. Feedback reaches the member only when both agree: an Officer or Arch Lich selects **Share feedback** for that week's Chronicle, and the member sets **Feedback: shown** on their Chronicle screen. **Stop sharing** stops new comments reaching the member.
-4. Each addon keeps the most recent 12 weeks for each member. A Chronicle never awards Favor.
+1. Open **Progress Report**, write the week's report, and optionally select **Add week's log** to include a summary of this week's game log (dungeons, bosses, battlegrounds, honorable kills, new zones, levels, skills and quests). Select **Publish**. One Progress Report per week (Monday to Sunday); publishing again that week replaces it, keeping any comments.
+2. Every Knight, Officer and Arch Lich receives it under **Progress Reports**, while online, and can **Add comment**. Every Knight and Inner Council member sees the whole thread.
+3. Feedback reaches the member only when both agree: an Officer or Arch Lich selects **Share feedback** for that week's Progress Report, and the member sets **Feedback: shown** on their Progress Report screen. **Stop sharing** stops new comments reaching the member.
+4. Each addon keeps the most recent 12 weeks for each member. A Progress Report never awards Favor.
 
 ## The game log and witnesses
 
