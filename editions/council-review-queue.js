@@ -8,7 +8,8 @@
   paths:'udl-path-decisions-v1',
   deeds:'udl-deed-reviews-v1',
   epics:'udl-epic-judgments-v1',
-  credits:'udl-favor-credits-v1'
+  credits:'udl-favor-credits-v1',
+  submissions:'udl-council-review-queue-v1'
  };
  const ranks = ['Initiate','Squire'];
  const text = value => typeof value === 'string' && value.trim();
@@ -16,7 +17,7 @@
  const pathId = draft => JSON.stringify([...identity(draft.character,draft.rank),draft.draftId]);
  const validReview = record => record?.version===1 && text(record.review?.reference) &&
   Number.isFinite(Date.parse(record.review?.recordedAt));
- let selected = 'revision';
+ let selected = 'awaiting';
 
  function read(key) {
   const records = JSON.parse(localStorage.getItem(key) || '[]');
@@ -28,11 +29,65 @@
   return JSON.stringify([...identity(subject.character,subject.rank),epic?'Epic':subject.questId]);
  }
 
- function buildQueue() {
-  const paths = read(keys.paths).filter(record=>validReview(record) &&
+ function samePetition(first, second) {
+  return second && pathId(first)===pathId(second) && first.questId===second.questId &&
+   first.evidence===second.evidence;
+ }
+
+ function reviewed(item, paths, deeds) {
+  const subject = item.subject;
+  if (item.kind==='path') return paths.some(record=>pathId(record.draft)===pathId(subject));
+  return deeds.some(record=>{
+   const petition = record?.petition;
+   if (record?.schema!=='udl.deed-review' || !validReview(record) || !text(petition?.character) ||
+       !ranks.includes(petition.rank) || !text(petition.draftId) || !text(petition.questId)) return false;
+   return samePetition(item.petition,petition) ||
+    (record.status==='Verified' && creditId(subject,false)===creditId(petition,false));
+  });
+ }
+
+ function awaiting(paths, deeds) {
+  return read(keys.submissions).filter(item=>{
+   const subject = item?.subject;
+   if (!text(item?.id) || !text(subject?.character) || !ranks.includes(subject.rank) ||
+       !text(subject.draftId) || !Number.isFinite(Date.parse(item.queuedAt))) return false;
+   const wellFormed = item.kind==='path' ? item.submission :
+    item.kind==='deed' && item.path && item.petition && text(item.petition.character) &&
+    ranks.includes(item.petition.rank) && text(item.petition.draftId) && text(subject.questId);
+   return wellFormed && !reviewed(item,paths,deeds);
+  });
+ }
+
+ function validPaths() {
+  return read(keys.paths).filter(record=>validReview(record) &&
    record.schema==='udl.ascension-council-review' && text(record.draft?.draftId) &&
    text(record.draft.character) && ranks.includes(record.draft.rank) &&
    ['Approved','Revision required','Rejected'].includes(record.status) && record.status===record.review.outcome);
+ }
+
+ function persistSubmissions(rows) {
+  localStorage.setItem(keys.submissions,JSON.stringify(rows));
+  document.dispatchEvent(new Event('udl-ledger-saved'));
+ }
+
+ function saveSubmission(item) {
+  const id = typeof crypto.randomUUID==='function' ? crypto.randomUUID() : String(Date.now())+'-'+Math.random();
+  const candidate = {...item,id,queuedAt:new Date().toISOString()};
+  const paths = validPaths();
+  const deeds = read(keys.deeds);
+  const current = awaiting(paths,deeds);
+  if (current.some(saved=>saved.kind===item.kind && (item.kind==='path'
+   ? pathId(saved.subject)===pathId(item.subject)
+   : samePetition(saved.petition,item.petition)))) throw Error('This submission is already awaiting review.');
+  if (current.length>=100) throw Error('The local queue is full. Review or remove a submission first.');
+  if (JSON.stringify(candidate).length>200000) throw Error('This submission is too large for the local queue.');
+  if (reviewed(item,paths,deeds)) throw Error('A matching decision is already saved in this browser.');
+  persistSubmissions([...current,candidate]);
+ }
+
+ function buildQueue() {
+  const paths = validPaths();
+  const deeds = read(keys.deeds);
   const superseded = new Map();
   const approvals = new Map();
   for (const record of paths) {
@@ -43,7 +98,7 @@
    const time = Date.parse(record.review.recordedAt);
    if (!superseded.has(previous) || superseded.get(previous)<time) superseded.set(previous,time);
   }
-  const queue = {revision:[],favor:[]};
+  const queue = {awaiting:awaiting(paths,deeds),revision:[],favor:[]};
   for (const record of paths) {
    if (record.status==='Revision required' && !(superseded.get(pathId(record.draft))>=Date.parse(record.review.recordedAt))) {
     queue.revision.push({subject:record.draft, record, type:'Path decision'});
@@ -55,7 +110,7 @@
    text(record.character) && ranks.includes(record.rank) && text(record.questId) &&
    text(record.authorization?.reference)).map(record=>creditId(record,record.category==='Epic')));
   const latest = new Map();
-  for (const record of [...read(keys.deeds),...read(keys.epics)]) {
+  for (const record of [...deeds,...read(keys.epics)]) {
    if (!validReview(record) || record.favorAwarded!==false || record.review.role!=='Inner Council' ||
        !['Verified','Revision required','Rejected'].includes(record.status)) continue;
    const epic = record.schema==='udl.epic-judgment';
@@ -75,7 +130,7 @@
     queue.favor.push({...item,path:approvals.get(pathId(item.subject))});
    }
   }
-  for (const items of Object.values(queue)) {
+  for (const items of [queue.revision,queue.favor]) {
    items.sort((a,b)=>Date.parse(a.record.review.recordedAt)-Date.parse(b.record.review.recordedAt));
   }
   return queue;
@@ -105,7 +160,8 @@
    const queue = buildQueue();
    for (const button of buttons) {
     const view = button.dataset.councilQueueView;
-    button.textContent = (view==='revision'?'Needs revision':'Favor to review')+' ('+queue[view].length+')';
+    const labels = {awaiting:'Awaiting review',revision:'Needs revision',favor:'Favor to review'};
+    button.textContent = labels[view]+' ('+queue[view].length+')';
     button.setAttribute('aria-pressed',String(view===selected));
     button.classList.toggle('selected',view===selected);
     button.disabled = false;
@@ -114,7 +170,9 @@
 
    const items = queue[selected];
    if (!items.length) {
-    result.append(node('p',selected==='revision'?'No current revision requests in this browser.':'No saved verified judgments awaiting a local Favor credit.'));
+    const empty = {awaiting:'No submissions set aside. Use Save for later from Path Review or Deed Review.',
+     revision:'No current revision requests in this browser.',favor:'No saved verified judgments awaiting a local Favor credit.'};
+    result.append(node('p',empty[selected]));
     return;
    }
 
@@ -122,6 +180,26 @@
    for (const item of items) {
     const {subject,record} = item;
     const row = node('li');
+    if (selected==='awaiting') {
+     const open = node('a',item.kind==='path'?'Open Path review':'Open deed review');
+     open.href = item.kind==='path'?'#council-path-review':'#deed-chamber';
+     open.addEventListener('click',event=>{
+      if (event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      document.dispatchEvent(new CustomEvent('udl-queued-review-open',{detail:item}));
+     });
+     const remove = node('button','Remove from queue');
+     remove.type = 'button';
+     remove.onclick = () => {
+      if (!confirm('Remove this submission from the local queue?')) return;
+      try { persistSubmissions(read(keys.submissions).filter(saved=>saved?.id!==item.id)); }
+      catch (error) { status.textContent = error.message; }
+     };
+     row.append(node('strong',subject.character+' / '+subject.rank),
+      node('p',item.kind==='path'?'Path draft · '+subject.draftId:'Deed petition · '+subject.questId),
+      open,document.createTextNode(' '),remove);
+     list.append(row);
+     continue;
+    }
     const work = item.type==='Path decision' ? 'Path revision' : item.type+' · '+subject.questId;
     row.append(node('strong',subject.character+' / '+subject.rank),node('p',work+' · '+record.review.reference));
     if (selected==='revision') {
@@ -169,6 +247,25 @@
   }
  }
 
+ function loadSubmission(fields, occupied) {
+  const preparedFields = fields.map(([field,value])=>{
+   const json = JSON.stringify(value,null,2);
+   // Formatting differences alone do not turn the same submission into a conflicting draft.
+   let matches = false;
+   try { matches = JSON.stringify(JSON.parse(field.value))===JSON.stringify(value); } catch {}
+   return {field,json,matches};
+  });
+  if (preparedFields.every(({matches})=>matches)) return;
+  if (occupied || preparedFields.some(({field,matches})=>field.value.trim() && !matches)) {
+   throw Error('A different review is already open in this form. Clear its fields before reopening this submission.');
+  }
+  for (const {field,json,matches} of preparedFields) {
+   if (matches) continue;
+   field.value = json;
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+ }
+ window.UDLCouncilQueue = {saveSubmission,loadSubmission};
  content.addEventListener('udl-archive-view',render);
  document.addEventListener('udl-ledger-saved',render);
  window.addEventListener('storage',event=>{
