@@ -17,7 +17,7 @@ The handoff below was written by the previous assistant from its conversations a
 1. **Working branch.** Work now lands on `main` through small pull requests. `unified-foundation` is fully merged and 85 commits behind `main`. On December 10 the owner authorized Claude to merge its own pull requests into `main` once the tests pass.
 2. **Black Ledger addon source (resolved December 11).** The v0.3.0 addon had never been committed. It was recovered from the December 10 development conversation and now lives in `addon/` as 0.3.1, with one objective updated to the site's wording. The earlier 0.1.0-alpha remains on the `definitive-edition` branch.
 3. **Favor categories.** `editions/rank-rules.js` stores Initiate requirements as 150 mandatory + 30 elective Favor, and Squire requirements as 320 mandatory + 80 elective + 100 Epic Quest Favor. The totals match Section 3, but the sites do not store Traditional and Legacy Favor (120/30 and 220/100) as separate categories. How those categories are enforced needs confirming.
-4. **Footer color.** The footer is drawn by `editions/footer-brand.js` in `--udl-crimson`, which is `#6B0301`, not Myrkul's Blood `#A82C35` as Section 8.5 states. Do not change it until the owner confirms which is approved.
+4. **Footer color (resolved December 11).** The footer is drawn by `editions/footer-brand.js` in `--udl-crimson`, `#6B0301`. Section 8.5 listed Myrkul's Blood `#A82C35`. The owner confirmed the darker `#6B0301` is approved; Sections 8.3 and 8.5 are updated.
 5. **Original handbook PDF.** `PROJECT_README.md` says the original PDF is included, but it is not in the repository. The original text is kept as `path-section-01.md` to `path-section-22.md`.
 6. **Definitive Edition.** The `definitive-edition` branch was never merged. Its last commit is from December 9 (v61 work). It has 84 commits that are not on `main` and is 560 commits behind. The Definitive Edition handbook itself is on `main` in `preview/definitive/`. Keep the branch as an archive only.
 7. **Black Ledger authority (resolved December 11).** The Seven Steps in `Black_Ledger_Verification.md` had a Knight examine the evidence and enter Favor, while `docs/ascension-governance.md` gave verification to the Inner Council alone. The owner ruled for the Inner Council; see below.
@@ -865,9 +865,9 @@ The project should retain the established dark medieval visual identity of The U
 | Near-black | Backgrounds |
 | Deep crimson | Banners |
 | Antique gold | Headings |
-| Myrkul’s Blood (`#A82C35`) | Footer |
+| Guild crimson (`#6B0301`, `--udl-crimson`) | Footer |
 
-Illustrative palette. Only Myrkul’s Blood has an exact hexadecimal value confirmed in the retrieved context; preserve the existing approved values for the remaining colors.
+Illustrative palette. The footer crimson `#6B0301` was confirmed by the owner on December 11 (replacing the earlier `#A82C35` note); preserve the existing approved values in `editions/palette.css` for the remaining colors.
 
 **Approved typography:** Cinzel, Cinzel Decorative and Crimson Pro.
 
@@ -893,8 +893,8 @@ The approved universal footer treatment includes:
 
 | Property    | Requirement    |
 | ----------- | -------------- |
-| Color       | Myrkul’s Blood |
-| Hexadecimal | `#A82C35`      |
+| Color       | Guild crimson, `--udl-crimson` |
+| Hexadecimal | `#6B0301` (confirmed December 11) |
 | Outline     | White          |
 | Thickness   | `0.15px`       |
 | Placement   | Exterior only  |
