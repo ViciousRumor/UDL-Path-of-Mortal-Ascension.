@@ -1,0 +1,72 @@
+
+UDLBlackLedgerCharDB = {
+	["decisions"] = {
+		["bl-1765400000-Vigil"] = {
+			["from"] = "Rumor",
+			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-11T19:32:09.000Z\"},\"authority\":\"Non-binding Mentor note\"},\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["notes"] = "Approved. Begin with The Tithe of Souls.",
+			["receivedAt"] = 1797017529,
+			["reference"] = "BL-VIGIL-PATH",
+			["status"] = "Approved",
+		},
+	},
+	["judgments"] = {
+	},
+	["outbox"] = {
+		["6939ddc0d716"] = {
+			["created"] = 1765400000,
+			["json"] = "{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]}",
+			["label"] = "Path",
+			["to"] = {
+				["Grave"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765400272,
+				},
+				["Morth"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765400151,
+				},
+				["Rumor"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765400000,
+				},
+			},
+		},
+	},
+	["path"] = {
+		["character"] = "Vigil",
+		["id"] = "bl-1765400000-Vigil",
+		["quests"] = {
+			[1] = "UDL-S-0001",
+			[10] = "UDL-S-0010",
+			[11] = "UDL-S-0011",
+			[12] = "UDL-S-0012",
+			[13] = "UDL-S-0013",
+			[14] = "UDL-S-0014",
+			[15] = "UDL-S-0015",
+			[16] = "UDL-SE-0001",
+			[17] = "UDL-SE-0002",
+			[18] = "UDL-SE-0003",
+			[19] = "UDL-SE-0004",
+			[2] = "UDL-S-0002",
+			[20] = "UDL-SE-0005",
+			[3] = "UDL-S-0003",
+			[4] = "UDL-S-0004",
+			[5] = "UDL-S-0005",
+			[6] = "UDL-S-0006",
+			[7] = "UDL-S-0007",
+			[8] = "UDL-S-0008",
+			[9] = "UDL-S-0009",
+		},
+		["rank"] = "Squire",
+		["recordedAt"] = "2025-12-10T20:55:51.000Z",
+	},
+	["received"] = {
+	},
+	["seen"] = {
+		["Rumor:6939de573293"] = 1765400151,
+	},
+}

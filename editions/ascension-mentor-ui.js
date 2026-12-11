@@ -11,10 +11,17 @@ function clearOutput() {
  preparedReview = null;
  $('path-review-output').value = '';
  $('path-review-copy').disabled = true;
+ $('path-review-save').disabled = true;
 }
+$('path-review-save').onclick = () => {
+ if (!preparedReview || !window.UDLRecordBox) return;
+ UDLRecordBox.saveForAddon(JSON.stringify(preparedReview, null, 2), 'Mentor note ' + preparedReview.draft.character);
+ $('path-review-status').textContent = 'Saved. Put the file in your Black Ledger Inbox folder and type /reload in game; the addon sends it to Inner Council.';
+};
 $('path-review-generate').onclick=()=>{clearOutput();try{const {d}=read();if(!$('path-review-confirm').checked)throw Error('Confirm you are the assigned Mentor first');const record=UDLPathReview.mentorNote(d,quests,{mentor:$('path-review-name').value,note:$('path-review-notes').value});preparedReview = record;
  $('path-review-output').value = JSON.stringify(record,null,2);
  $('path-review-copy').disabled = false;
+ $('path-review-save').disabled = !window.UDLRecordBox;
  $('path-review-status').textContent = 'Note ready. Send it to Inner Council with the Black Ledger addon, or copy it.';
 }catch(e){$('path-review-status').textContent=e.message}};
 $('path-review-copy').onclick = async () => {

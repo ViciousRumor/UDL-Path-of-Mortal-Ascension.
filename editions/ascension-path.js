@@ -149,8 +149,17 @@ let previousDraftId=null;const handoff=el('section');const draftHeading=el('h3',
 handoff.append(draftHeading,el('p',name==='Squire'?'Generate a draft for Inner Council. Your assigned Knight Mentor sees it too and may add a note.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;try{const admitted=JSON.parse(localStorage.getItem('udl-admission-v1')||'null');if(admitted&&admitted.schema==='udl.admission'&&typeof admitted.character==='string')member.value=admitted.character.slice(0,100);}catch{}const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
 copyDraft.type = 'button';
 copyDraft.disabled = true;
+// Save the draft as a file for the Black Ledger addon's inbox; the addon sends it to Inner Council in game.
+const saveDraft = el('button', 'Save for the Black Ledger addon');
+saveDraft.type = 'button';
+saveDraft.disabled = true;
+saveDraft.onclick = () => {
+  if (!report.value || !window.UDLRecordBox) return;
+  UDLRecordBox.saveForAddon(report.value, 'Path draft ' + member.value.trim());
+  notice.textContent = 'Saved. Put the file in your Black Ledger Inbox folder and type /reload in game; the addon sends it to Inner Council.';
+};
 report.hidden = true;
-handoff.append(generate, report, copyDraft, notice);
+handoff.append(generate, report, copyDraft, saveDraft, notice);
 const recipient = 'Inner Council';
 
 function clearDraft(message = '') {
@@ -158,6 +167,7 @@ function clearDraft(message = '') {
   report.value = '';
   report.hidden = true;
   copyDraft.disabled = true;
+  saveDraft.disabled = true;
   if (hadDraft || !message) notice.textContent = message;
   if (nextReady) renderNextAction();
 }
@@ -180,6 +190,7 @@ mentor.addEventListener('input', () => clearDraft('Mentor name updated. Generate
 generate.onclick=()=>{clearDraft();if(!member.value.trim()||(name==='Squire'&&!mentor.value.trim())){notice.textContent='Enter your character name and, for Squires, assigned Mentor.';return;}const selected=elective.filter(q=>plan[q.id]===true);if(selected.reduce((n,q)=>n+q.favor,0)<required){notice.textContent='Select enough elective Favor before preparing your draft.';return;}const snapshot={schema:'udl.ascension-plan',version:1,draftId:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36),createdAt:new Date().toISOString(),previousDraftId,proposedOrder:name==='Squire'?proposedOrder:null,proposedEpicQuestId:name==='Squire'?proposedEpic:null,character:member.value.trim(),rank:name,mentor:name==='Squire'?mentor.value.trim():null,mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:selected.map(q=>q.id),plannedElectiveFavor:selected.reduce((n,q)=>n+q.favor,0),status:'Draft',requiredApprovals:['Inner Council']};report.value=JSON.stringify(snapshot,null,2);
 report.hidden = false;
 copyDraft.disabled = false;
+saveDraft.disabled = !window.UDLRecordBox;
 notice.textContent = 'Draft ready. Share it privately with ' + recipient + ' for review.';
 renderNextAction();};appendPlannerPanel(handoff,'Draft your Path');
 const ledger=el('section');ledger.append(el('h3','The Black Ledger: Your deed judgments'),el('p','Load saved deed and Epic Quest judgments for the approved Path, or paste an export from Inner Council. Confirm decisions in the official Black Ledger.'));const ledgerInput=el('textarea');ledgerInput.rows=5;ledgerInput.setAttribute('aria-label','Deed judgment JSON or array');const ledgerLoad=el('button','Load local deed judgments');ledgerLoad.type='button';const ledgerImport=el('button','Inspect exported judgments');ledgerImport.type='button';const ledgerResult=el('div');ledgerResult.setAttribute('aria-live','polite');ledger.append(ledgerInput,ledgerLoad,ledgerImport,ledgerResult);function inspectDeeds(rows){judgmentsLoaded=false;creditRecords=[];deedRecords=[];ledgerResult.replaceChildren();creditResult.textContent='';try{if(!reviewedPath)throw Error('Review a matching approved Path first.');if(!Array.isArray(rows)||rows.length>2000)throw Error('Expected a judgment array of at most 2000 records.');const accepted=[];for(const row of rows){if(row?.schema==='udl.epic-judgment'){if(row.packet?.review?.customization?.draftId===reviewedPath.draft.draftId){const v=UDLEpic.judge(reviewedPath,row.packet,data.quests,{...row.review,outcome:row.status,confirmed:true});v.review.recordedAt=row.review.recordedAt;if(!Number.isFinite(Date.parse(row.review.recordedAt))||JSON.stringify(v)!==JSON.stringify(row))throw Error('Invalid Epic judgment');accepted.push(row);}continue;}if(row?.petition?.draftId!==reviewedPath.draft.draftId)continue;const check=UDLDeeds.reviewDeed(row.petition,reviewedPath,data.quests,{...row.review,outcome:row.status,confirmed:true},accepted);if(row.schema!==check.schema||row.version!==1||row.favorProposed!==check.favorProposed||row.favorAwarded!==false||!Number.isFinite(Date.parse(row.review.recordedAt)))throw Error('Invalid deed judgment record');accepted.push(row);}deedRecords=accepted;

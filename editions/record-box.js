@@ -72,6 +72,51 @@ function identify(text){
 
 function siteOf(path){const m=/\/(mortals|knights|leadership)\/?[^/]*$/.exec(path||'');return m?m[1]:null;}
 
+// Every UDL record in the Black Ledger addon's saved file (WTF/Account/<account>/<realm>/<character>/
+// SavedVariables/UDLBlackLedger.lua). The game writes text as quoted Lua strings; each one that holds
+// a recognised record is returned once.
+function addonRecords(source){
+ const found=[],seen=new Set();
+ if(typeof source!=='string')return found;
+ const simple={n:'\n',t:'\t',r:'\r','\\':'\\','"':'"',"'":"'",a:'\x07',b:'\b',f:'\f',v:'\v','\n':'\n'};
+ const decoder=new TextDecoder();
+ for(let i=0;i<source.length;i++){
+  const quote=source[i];
+  if(quote!=='"'&&quote!=="'")continue;
+  let text='',j=i+1,ok=false;
+  const bytes=[];
+  const flush=()=>{if(bytes.length)text+=decoder.decode(new Uint8Array(bytes.splice(0)));};
+  for(;j<source.length;j++){
+   const ch=source[j];
+   if(ch===quote){ok=true;break;}
+   if(ch==='\\'){
+    const digits=/^\d{1,3}/.exec(source.slice(j+1,j+4));
+    if(digits){bytes.push(Number(digits[0])&255);j+=digits[0].length;continue;}
+    flush();const next=source[j+1];text+=simple[next]??next;j++;continue;
+   }
+   flush();text+=ch;
+  }
+  flush();
+  if(!ok)break;
+  i=j;
+  const trimmed=text.trim();
+  if(trimmed[0]!=='{'||!trimmed.includes('"schema"')||seen.has(trimmed))continue;
+  const info=identify(trimmed);
+  if(info.ok){seen.add(trimmed);found.push({text:trimmed,info});}
+ }
+ return found;
+}
+
+// Save a record as a file for the Black Ledger addon's inbox folder.
+function saveForAddon(text,name){
+ const blob=new Blob([text],{type:'application/json'});
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(blob);
+ link.download=String(name||'Black Ledger record').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.json';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
 function mount(host){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
  const site=siteOf(location.pathname);
@@ -82,7 +127,13 @@ function mount(host){
  const label=el('label','Record');const input=el('textarea');input.id='record-box-input';input.rows=4;input.spellcheck=false;label.append(input);
  const read=el('button','Read record');read.type='button';
  const result=el('div',null,'record-box-result');result.setAttribute('aria-live','polite');
- box.append(summary,intro,label,read,result);host.replaceChildren(box);
+ const addon=el('div',null,'record-box-addon');
+ const addonLabel=el('label','Load from the Black Ledger addon');
+ const file=el('input');file.type='file';file.id='record-box-addon-file';file.accept='.lua,text/plain';addonLabel.append(file);
+ const addonHelp=el('p','Choose UDLBlackLedger.lua from World of Warcraft’s WTF\\Account\\(account)\\(realm)\\(character)\\SavedVariables folder. The game saves it when you log out or type /reload.');
+ const addonList=el('div',null,'record-box-addon-list');addonList.setAttribute('aria-live','polite');
+ addon.append(addonLabel,addonHelp,addonList);
+ box.append(summary,intro,label,read,result,addon);host.replaceChildren(box);
 
  function control(spec){
   if(spec.id)return document.getElementById(spec.id);
@@ -141,6 +192,23 @@ function mount(host){
   return info;
  }
  read.onclick=()=>run(input.value);
+ file.onchange=async()=>{
+  addonList.replaceChildren();
+  const chosen=file.files&&file.files[0];
+  if(!chosen)return;
+  let records=[];
+  try{records=addonRecords(await chosen.text());}catch{records=[];}
+  if(!records.length){addonList.append(el('p','No UDL records were found in that file.','record-box-error'));return;}
+  addonList.append(el('p',records.length+(records.length===1?' record':' records')+' found. Use one to place it in the right tool.'));
+  const list=el('ul');
+  for(const {text,info} of records){
+   const item=el('li');item.append(describe(info));
+   const use=el('button','Use this record');use.type='button';
+   use.onclick=()=>{input.value=text;run(text);};
+   item.append(use);list.append(item);
+  }
+  addonList.append(list);
+ };
  // A record carried here from another site in this tab.
  let pending=null;
  try{const raw=sessionStorage.getItem('udl-record-handoff');sessionStorage.removeItem('udl-record-handoff');const v=raw&&JSON.parse(raw);if(v&&typeof v.text==='string'&&Date.now()-v.at<10*60*1000)pending=v.text;}catch{}
@@ -153,7 +221,7 @@ function mount(host){
  return {identify,run};
 }
 
-const api={ROUTES,SITES,identify,siteOf,mount};
+const api={ROUTES,SITES,identify,siteOf,mount,addonRecords,saveForAddon};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else{root.UDLRecordBox=api;const start=()=>mount(document.getElementById('record-box-host'));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();}
 })(typeof globalThis!=='undefined'?globalThis:this);

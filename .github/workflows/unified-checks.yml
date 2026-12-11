@@ -46,6 +46,7 @@ jobs:
           node tests/preserve-browser.test.cjs
           node tests/journey-browser.test.cjs
           node tests/squire-journey-browser.test.cjs
+          node tests/addon-files-browser.test.cjs
           mkdir -p /tmp/udl-pages
           ln -s "$GITHUB_WORKSPACE" /tmp/udl-pages/UDL-Path-of-Mortal-Ascension.
           python -m http.server 8766 --directory /tmp/udl-pages > /tmp/udl-pages.log 2>&1 &
@@ -61,6 +62,7 @@ jobs:
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/preserve-browser.test.cjs
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/journey-browser.test.cjs
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/squire-journey-browser.test.cjs
+          UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/addon-files-browser.test.cjs
 
       - uses: actions/upload-artifact@v4
         if: always()
