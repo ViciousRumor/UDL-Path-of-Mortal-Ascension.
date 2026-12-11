@@ -30,7 +30,7 @@ body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);
 /* Accessible secondary text on the shared dark surfaces. */
 body footer,.udl-archive .navtitle{color:var(--udl-muted)}
 
-/* Approved Myrkul's Blood footer branding; stroke painted behind the fill. */
+/* Approved footer branding in --udl-crimson (#6B0301, confirmed December 11, 2026); stroke painted behind the fill. */
 body:not(.udl-archive) footer,.udl-archive footer strong{color:var(--udl-crimson);font-family:var(--udl-heading);font-size:24px;font-weight:700;line-height:1.4;-webkit-text-stroke:0;text-shadow:none}
 @media print{body:not(.udl-archive) footer,.udl-archive footer strong{color:#000;-webkit-text-stroke:0}}
 
