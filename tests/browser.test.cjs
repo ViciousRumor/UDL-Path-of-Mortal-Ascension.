@@ -428,6 +428,20 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('.udl-editions a').nth(1).click();
  await page.locator('#assign').waitFor();
  await inspect();
+ const codexTools = page.getByRole('navigation',{name:'Codex tools',exact:true});
+ await verifyCenteredGrid(codexTools.locator('.workflow-links[data-card-grid]'));
+ const campaignTool = codexTools.getByRole('link',{name:/Lead a Grand Campaign/});
+ await campaignTool.press('Enter');
+ await page.waitForURL(url=>url.hash==='#campaign-leadership');
+ await page.waitForFunction(()=>document.getElementById('campaign-leadership').open);
+ const epicTool = codexTools.getByRole('link',{name:/Customize an Epic Quest/});
+ await epicTool.press('Enter');
+ await page.waitForURL(url=>url.hash==='#epic-customization');
+ const epicPanel = page.locator('#epic-customization');
+ assert.equal(await epicPanel.locator('#epic-path').isVisible(),false);
+ await epicPanel.getByRole('button',{name:'Approved Path',exact:true}).press('Enter');
+ await epicPanel.locator('#epic-path').waitFor();
+
  const adminNav=await page.locator('.admin-jump').evaluate(nav=>[...nav.querySelectorAll('a')].map(a=>({target:!!document.getElementById(a.hash.slice(1)),height:a.getBoundingClientRect().height})));
  assert.equal(adminNav.length,5);
  assert.ok(adminNav.every(a=>a.target&&a.height>=44),'Administrative navigation must have valid targets and accessible touch sizes');
@@ -447,6 +461,8 @@ async function verifyImportedInitiatePromotion(context) {
  return 'UDLD1:'+encodeURIComponent(JSON.stringify([item]));
  });
  page.on('dialog',d=>d.accept());
+ const backupOptions = page.locator('#directory').getByText('Back up or restore the directory',{exact:true});
+ await backupOptions.click();
  await page.locator('#directory-backup').fill(backup);
  await page.locator('#directory-import').click();
  await page.waitForFunction(()=>document.querySelector('#directory-status').textContent.includes('Backup restored'));
@@ -473,6 +489,7 @@ async function verifyImportedInitiatePromotion(context) {
  await page.evaluate(()=>{const original=directory[0];const second={...original,record:{...original.record,character:'DuplicateTest'},history:{...original.history,character:'DuplicateTest',entries:original.history.entries.map(e=>({...e,id:'  '+e.id.toLowerCase()+'  '}))},assignments:[]};let rejected=false;try{validateDirectory([original,second],qs)}catch(e){rejected=e.message.includes('belongs to another member or rank')}if(!rejected)throw Error('Cross-member assignment reuse accepted');const distinct={...second,history:{...second.history,entries:second.history.entries.map(e=>({...e,id:'TEST-DISTINCT'}))}};validateDirectory([original,distinct],qs);});
 
  await page.evaluate(()=>localStorage.removeItem('udl-member-directory-v1-recovery'));
+ await backupOptions.click();
  await page.locator('#directory-recover').click();
  assert.match(await page.locator('#directory-status').textContent(),/No previous directory/);
  await page.locator('#directory-backup').fill('UDLD1:%ZZ');

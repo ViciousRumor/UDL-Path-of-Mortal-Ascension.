@@ -4,9 +4,10 @@
   if (!('ResizeObserver' in window)) return;
 
   const layouts = [
+    {selector: '.codex-tool-grid', minimum: 150, maximum: 4},
     {selector: '.ascension-nodes:not(.sacred-grid), .udl-review-grid', minimum: 130},
     {selector: '.chapter-tabs', minimum: 155},
-    {selector: '#codex-nav, .admin-jump, .udl-editions, .handbook-sequence', minimum: 160, maximum: 3},
+    {selector: '.admin-jump, .udl-editions, .handbook-sequence', minimum: 160, maximum: 3},
     {selector: '.metrics, .tiles, .workflow-links', minimum: 180},
     {selector: '.codex-metrics, .codex div.links', minimum: 180, maximum: 2},
     {selector: '.legacy-grid', minimum: 180, maximum: 3},

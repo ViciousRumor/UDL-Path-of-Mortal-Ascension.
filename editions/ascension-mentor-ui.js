@@ -6,7 +6,7 @@ let quests=null;
 let preparedReview=null;
 fetch('../editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json();}).then(d=>{quests=d.quests; $('path-review-status').textContent='Ready to validate a Squire draft.';}).catch(()=>{$('path-review-status').textContent='Catalog unavailable. Review disabled.';});
 function read(){if(!quests)throw Error('Catalog unavailable');const d=JSON.parse($('path-review-input').value);const p=UDLPathReview.validatePath(d,quests);if(p.rank!=='Squire')throw Error('Only Squire drafts require Mentor review');return {d,p};}
-$('path-review-validate').onclick=()=>{try{const {p}=read();$('path-review-summary').textContent=[p.character+': '+p.rank,'Declared Mentor: '+p.mentor,'Mandatory assignments: '+p.mandatoryQuestIds.length,'Planned elective Favor: '+p.plannedElectiveFavor,...p.electiveQuestIds.map(id=>{const q=quests.find(x=>x.id===id);return q.name+': '+q.favor+' Favor';})].join('\n');$('path-review-status').textContent='Draft contents valid. Confirm the actual Mentor assignment independently.';}catch(e){$('path-review-summary').textContent='';$('path-review-status').textContent=e.message;}};
+$('path-review-validate').onclick=()=>{try{const {p}=read();if(!$('path-review-name').value.trim())$('path-review-name').value=p.mentor;$('path-review-summary').textContent=[p.character+': '+p.rank,'Declared Mentor: '+p.mentor,'Mandatory assignments: '+p.mandatoryQuestIds.length,'Planned elective Favor: '+p.plannedElectiveFavor,...p.electiveQuestIds.map(id=>{const q=quests.find(x=>x.id===id);return q.name+': '+q.favor+' Favor';})].join('\n');$('path-review-status').textContent='Draft contents valid. Confirm the actual Mentor assignment independently.';}catch(e){$('path-review-summary').textContent='';$('path-review-status').textContent=e.message;}};
 function clearOutput() {
  preparedReview = null;
  $('path-review-output').value = '';
@@ -43,7 +43,10 @@ root.addEventListener('input', event => {
  if (id === 'path-review-output') return;
  clearOutput();
  if (id !== 'path-review-confirm') $('path-review-confirm').checked = false;
- if (id === 'path-review-input') $('path-review-summary').textContent = '';
+ if (id === 'path-review-input') {
+  $('path-review-summary').textContent = '';
+  $('path-review-name').value = '';
+ }
  $('path-review-status').textContent = 'Inputs updated. Prepare the current Mentor review.';
 });
 })();
