@@ -3,6 +3,31 @@
 fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;$('council-path-status').textContent='Ready for review.'}).catch(e=>$('council-path-status').textContent=e.message);
 function read(){if(!quests)throw Error('Catalog unavailable');const x=JSON.parse($('council-path-input').value),m=x.schema==='udl.ascension-mentor-review'?x:null,d=m?m.draft:x;return {d,m,p:UDLPathReview.validatePath(d,quests)}}
 $('council-path-validate').onclick=()=>{try{const {p,m}=read();$('council-path-summary').textContent=[p.character+': '+p.rank,'Draft: '+p.draftId,'Planned elective Favor: '+p.plannedElectiveFavor,'Mentor record: '+(m?m.status:'None'),...p.electiveQuestIds.map(id=>quests.find(q=>q.id===id).name)].join('\n');$('council-path-status').textContent='The draft is ready to review. Check it against the official ledger.'}catch(e){$('council-path-summary').textContent='';$('council-path-status').textContent=e.message}};
+$('council-path-queue').onclick = () => {
+ try {
+  const {d,m,p} = read();
+  if (p.rank==='Squire') {
+   if (m?.version!==1 || m.status!=='Awaiting Inner Council' ||
+       m.review?.outcome!=='Approved' || !Number.isFinite(Date.parse(m.review.recordedAt))) {
+    throw Error('Include the assigned Mentor’s approved review for this Squire draft.');
+   }
+   UDLPathReview.mentorReview(d,quests,m.review);
+  }
+  UDLCouncilQueue.saveSubmission({kind:'path',subject:p,submission:m||d});
+  $('council-path-status').textContent = 'Path submission saved in Awaiting review.';
+ } catch (error) { $('council-path-status').textContent = error.message; }
+};
+document.addEventListener('udl-queued-review-open',({detail})=>{
+ if (detail.kind!=='path') return;
+ try {
+  const occupied = ['name','ref','notes'].some(id=>$('council-path-'+id).value.trim()) ||
+   $('council-path-confirm').checked;
+  UDLCouncilQueue.loadSubmission([[$('council-path-input'),detail.submission]],occupied);
+  const panel = $('council-path-input').closest('.udl-review-panel');
+  if (panel?.hidden) document.querySelector('[aria-controls="'+panel.id+'"]').click();
+  $('council-path-validate').click();
+ } catch (error) { $('council-path-status').textContent = error.message; }
+});
 function decision(){
  const {d,m}=read();
  return UDLPathReview.councilReview(d,quests,m,{

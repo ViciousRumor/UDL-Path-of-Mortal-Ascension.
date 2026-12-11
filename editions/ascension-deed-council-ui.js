@@ -30,6 +30,23 @@ $('inspect').onclick = () => {
   status(error.message);
  }
 };
+$('queue').onclick = () => {
+ try {
+  const {p,path} = read();
+  UDLCouncilQueue.saveSubmission({kind:'deed',subject:p,petition:p,path});
+  status('Deed petition saved in Awaiting review.');
+ } catch (error) { status(error.message); }
+};
+document.addEventListener('udl-queued-review-open',({detail})=>{
+ if (detail.kind!=='deed') return;
+ try {
+  const occupied = ['reviewer','reference','notes'].some(id=>$(id).value.trim()) || $('confirm').checked;
+  UDLCouncilQueue.loadSubmission([[$('path'),detail.path],[$('petition'),detail.petition]],occupied);
+  const panel = $('petition').closest('.udl-review-panel');
+  if (panel?.hidden) document.querySelector('[aria-controls="'+panel.id+'"]').click();
+  $('inspect').click();
+ } catch (error) { status(error.message); }
+});
 $('load-approval').onclick = () => {
  try {
   const field = $('path');

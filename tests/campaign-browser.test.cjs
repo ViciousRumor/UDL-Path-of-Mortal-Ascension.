@@ -46,6 +46,25 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await open('/', 'council-path-review');
  await page.waitForFunction(() => document.querySelector('#council-path-status').textContent === 'Ready for review.');
  await fill('council-path-input', draft);
+ await click('council-path-queue');
+ await page.getByText('Path submission saved in Awaiting review.',{exact:true}).waitFor();
+ await click('council-path-queue');
+ await page.getByText('This submission is already awaiting review.',{exact:true}).waitFor();
+ const queue = page.getByRole('region',{name:'Council review queue',exact:true});
+ const queueLink = page.getByRole('navigation',{name:'Council tools'}).getByRole('link',{name:/Council review queue/});
+ await click('council-path-queue-link');
+ await page.waitForURL(url=>url.hash==='#council-review-queue');
+ await queue.getByRole('button',{name:'Awaiting review (1)',exact:true}).waitFor();
+ await fill('council-path-input',{...draft,draftId:'unsaved-different-path'});
+ const openPendingPath = queue.getByRole('link',{name:'Open Path review',exact:true});
+ await activate(openPendingPath);
+ await page.getByText('A different review is already open in this form.',{exact:false}).waitFor();
+ assert.equal((await output('council-path-input')).draftId,'unsaved-different-path');
+ await fill('council-path-input','');
+ await activate(openPendingPath);
+ await page.getByText('The draft is ready to review.',{exact:false}).waitFor();
+ assert.deepEqual(await output('council-path-input'),draft);
+ assert.equal(await page.locator('#council-path-confirm').isChecked(),false);
  await fill('council-path-name', 'ArchiveCouncil');
  await fill('council-path-ref', 'TEST-PATH-AUTHORIZATION');
  await fill('council-path-notes', 'Synthetic Council review');
@@ -56,6 +75,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  const path = await prepareRejectSave({prefix:'council-path', prepare:'council-path-generate',
   save:'council-path-save', status:'council-path-status', store:'udl-path-decisions-v1'});
  R.validatePath(path.draft,quests);
+ await queue.getByRole('button',{name:'Awaiting review (0)',exact:true}).waitFor();
  assert.equal(await copyPath.isEnabled(),true);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
@@ -133,6 +153,17 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await page.getByText('Saved Path approval loaded.',{exact:false}).waitFor();
  assert.deepEqual(await output('deed-path'),path);
  assert.equal(await page.locator('#deed-confirm').isChecked(),false);
+ await click('deed-queue');
+ await page.getByText('Deed petition saved in Awaiting review.',{exact:true}).waitFor();
+ await click('deed-queue-link');
+ await queue.getByRole('button',{name:'Awaiting review (1)',exact:true}).waitFor();
+ await fill('deed-path','');
+ await fill('deed-petition','');
+ await activate(queue.getByRole('link',{name:'Open deed review',exact:true}));
+ await page.getByText('Petition ready for review.',{exact:false}).waitFor();
+ assert.deepEqual(await output('deed-petition'),submitted);
+ assert.deepEqual(await output('deed-path'),path);
+ assert.equal(await page.locator('#deed-confirm').isChecked(),false);
  await fill('deed-reviewer','ArchiveCouncil');
  await fill('deed-reference','TEST-DEED-AUTHORIZATION');
  await fill('deed-notes','Synthetic deed review');
@@ -140,6 +171,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await page.locator('#deed-confirm').check();
  const deed = await prepareRejectSave({prefix:'deed', prepare:'deed-prepare', save:'deed-save',
   status:'deed-status', store:'udl-deed-reviews-v1'});
+ await queue.getByRole('button',{name:'Awaiting review (0)',exact:true}).waitFor();
  const handoff = page.locator('#deed-credit-link');
  assert.equal(await handoff.evaluate(link=>link.hidden),false);
  const existingCredits = await page.evaluate(() => localStorage.getItem('udl-favor-credits-v1'));
@@ -175,11 +207,9 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  assert.equal(await handoff.evaluate(link=>link.hidden),true);
  assert.match(await page.locator('#deed-status').textContent(),/Return the decision and feedback/);
 
- const queue = page.getByRole('region',{name:'Council review queue',exact:true});
- const queueLink = page.getByRole('navigation',{name:'Council tools'}).getByRole('link',{name:/Council review queue/});
  await activate(queueLink);
  await page.waitForURL(url=>url.hash==='#council-review-queue');
- await queue.getByRole('button',{name:'Needs revision (1)',exact:true}).waitFor();
+ await activate(queue.getByRole('button',{name:'Needs revision (1)',exact:true}));
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:async()=>{throw Error('Clipboard unavailable');}
