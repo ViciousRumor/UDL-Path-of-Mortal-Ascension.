@@ -19,13 +19,17 @@ if(decision?.confirmed!==true||decision.role!=='Inner Council'||!['Approved','Re
 for(const k of ['reviewer','reference','notes'])if(typeof decision[k]!=='string'||!decision[k].trim()||decision[k].length>4000)throw Error('Required: '+k);
 return {schema:'udl.epic-review',version:1,customization:record,status:decision.outcome,review:{role:'Inner Council',reviewer:decision.reviewer.trim(),reference:decision.reference.trim(),notes:decision.notes.trim(),recordedAt:new Date().toISOString()},authority:'Unverified manual record',favorAwarded:false};
 }
-function judge(path,packet,quests,decision){
+function inspectPetition(path,packet,quests){
 if(packet?.schema!=='udl.epic-petition'||packet.version!==1||packet.status!=='Prepared'||packet.authority!=='Unverified manual record'||!Number.isFinite(Date.parse(packet.createdAt)))throw Error('Invalid evidence packet');
 const r=packet.review;
 if(r?.status!=='Approved'||!Number.isFinite(Date.parse(r.review?.recordedAt)))throw Error('Approved trial required');
 const expected=review(path,r.customization,quests,{...r.review,outcome:r.status,confirmed:true});expected.review.recordedAt=r.review.recordedAt;
 for(const k of Object.keys(expected))if(JSON.stringify(expected[k])!==JSON.stringify(r[k]))throw Error('Trial decision mismatch: '+k);
 if(JSON.stringify(packet.chapters)!==JSON.stringify(chapters)||typeof packet.evidence!=='string'||!packet.evidence.trim()||packet.evidence.length>12000)throw Error('Six chapter declarations and evidence required');
+return r.customization;
+}
+function judge(path,packet,quests,decision){
+inspectPetition(path,packet,quests);
 if(decision?.confirmed!==true||decision.role!=='Inner Council'||!['Verified','Revision required','Rejected'].includes(decision.outcome))throw Error('Independent Council judgment required');
 for(const k of ['reviewer','reference','notes'])if(typeof decision[k]!=='string'||!decision[k].trim()||decision[k].length>4000)throw Error('Required: '+k);
 return {schema:'udl.epic-judgment',version:1,packet,status:decision.outcome,review:{role:'Inner Council',reviewer:decision.reviewer.trim(),reference:decision.reference.trim(),notes:decision.notes.trim(),recordedAt:new Date().toISOString()},favorProposed:decision.outcome==='Verified'?100:0,favorAwarded:false,authority:'Unverified manual record'};
@@ -40,5 +44,5 @@ if(!Array.isArray(history)||history.length>=2000)throw Error('Valid credit histo
 const d=path.draft;if(history.some(c=>c.character?.trim().toLowerCase()===d.character.trim().toLowerCase()&&c.rank==='Squire'&&c.category==='Epic'))throw Error('Existing Epic Quest credit. Reconcile official ledger before proceeding');
 return {schema:'udl.favor-credit',version:1,character:d.character,rank:'Squire',draftId:d.draftId,questId:judgment.packet.review.customization.questId,category:'Epic',favor:100,deedReference:judgment.review.reference,authorization:{role:'Inner Council',reviewer:authorization.reviewer.trim(),reference:authorization.reference.trim(),recordedAt:new Date().toISOString()},authority:'Unverified manual record'};
 }
-const api={chapters,customize,review,judge,credit};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLEpic=api;
+const api={chapters,customize,review,inspectPetition,judge,credit};if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLEpic=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
