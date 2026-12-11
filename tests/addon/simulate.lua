@@ -22,13 +22,14 @@ local roster = {
     Rumor = {rank = "Inner Council", online = true},  -- guild rank Officer
     Grave = {rank = "Inner Council", online = false}, -- guild rank Arch Lich
     Liar = {rank = "Initiate", online = true},
+    Bone = {rank = "Recruit", online = true},
 }
 for name, member in pairs(roster) do member.full = name .. "-Forever" end
 
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -68,7 +69,7 @@ local function client(name)
     clients[name] = c
     return c
 end
-for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Grave", "Liar"}) do client(name) end
+for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Grave", "Liar", "Bone"}) do client(name) end
 
 local function settle()
     for _ = 1, 50 do
@@ -312,6 +313,84 @@ settle()
 check(refusedFrom(morth, "Liar", "sender is not Inner Council"), "only Inner Council can ask a witness")
 check(refusedFrom(rumor, "Liar", "not the witness's own answer"), "only the witness can answer")
 check(rumor.db.witness["vigil|" .. fake.id].Ashen == false, "the forged confirmation changed nothing")
+
+-- 19. Admission. Inner Council admits the Recruit Bone; the record is the websites' format.
+local bone = clients.Bone
+local admission = rumor.ns.buildAdmission({character = "Bone", reviewer = "Rumor", reference = "BL-BONE-ADM"})
+write("admission.json", admission)
+rumor.ns.receiveRank(rumor.db, rumor.ns.decode(admission), "Rumor", "Rumor", roster)
+rumor.courier.post(admission, {Bone = true, Grave = true}, "Admission")
+settle()
+check(bone.db.rankEntry == ns.today() and bone.db.udlRank == "Initiate", "the new Initiate's addon records the admission date")
+check(grave.db.members.bone.entry == ns.today(), "other Inner Council members record it too")
+local early = bone.ns.myReadiness(bone.db, "Initiate")
+check(not early.ready and not early.gates[2].ok, "a new Initiate has not yet served 30 days")
+
+-- 20. Ashen, admitted 40 days ago, completes an approved Path and every deed is verified and credited.
+local admittedOn = os.date("!%Y-%m-%d", os.time() - 40 * 86400)
+local ashenAdmission = rumor.ns.buildAdmission({character = "Ashen", reviewer = "Rumor", reference = "BL-ASHEN-ADM", admittedOn = admittedOn})
+rumor.ns.receiveRank(rumor.db, rumor.ns.decode(ashenAdmission), "Rumor", "Rumor", roster)
+rumor.courier.post(ashenAdmission, {Ashen = true}, "Admission")
+local ashenPlan = ns.buildPlan({rank = "Initiate", character = "Ashen", electives = picks, now = now() + 60, previousDraftId = initiateId})
+ashen.courier.post(ashenPlan, ns.recipientsFor(ns.decode(ashenPlan), roster), "Path")
+settle()
+local ashenId = ns.decode(ashenPlan).draftId
+local approval = rumor.ns.buildDecision(rumor.db.received[ashenId].plan, nil, {outcome = "Approved", reference = "BL-ASHEN-PATH-2",
+    notes = "Approved.", reviewer = "Rumor"})
+rumor.ns.recordDecision(rumor.db, approval)
+rumor.courier.post(approval, {Ashen = true}, "Decision")
+settle()
+check(ashen.db.path and ashen.db.path.id == ashenId, "Ashen's revised Path is approved")
+for _, id in ipairs(ashen.db.path.quests) do
+    local p = ashen.ns.exportPetition(ashen.ns.petition(ashen.db.path, id, "Evidence for " .. id))
+    ashen.courier.post(p, {Rumor = true}, "Deed")
+end
+settle()
+for _, id in ipairs(ashen.db.path.quests) do
+    local k = ns.petitionKey({character = "Ashen", rank = "Initiate", draftId = ashenId, questId = id})
+    local j = rumor.ns.buildJudgment(rumor.db.petitions[k].json, {outcome = "Verified", reference = "BL-" .. id, notes = "Verified.", reviewer = "Rumor"})
+    rumor.db.petitions[k].judgment, rumor.db.petitions[k].status = j, "Verified"
+    rumor.courier.post(j, {Ashen = true}, "Judgment")
+end
+settle()
+for _, id in ipairs(ashen.db.path.quests) do
+    local k = ns.petitionKey({character = "Ashen", rank = "Initiate", draftId = ashenId, questId = id})
+    local c = rumor.ns.buildCredit(rumor.db.petitions[k].judgment, {reference = "BL-F-" .. id, reviewer = "Rumor"})
+    rumor.db.petitions[k].credit = c
+    rumor.courier.post(c, {Ashen = true}, "Favor")
+end
+settle()
+local mine = ashen.ns.myReadiness(ashen.db, "Initiate")
+check(mine.ready, "Ashen's own readiness: every recorded requirement is met")
+check(ashen.ns.favorSummary(ashen.db).oathFavor >= 180, "Ashen has at least 180 Oath Favor")
+local theirs = rumor.ns.councilReadiness(rumor.db, "Ashen", "Initiate")
+check(theirs.ready, "Inner Council's view of Ashen agrees")
+check(#theirs.confirm == 2, "Inner Council still confirms the Legacy and conduct items")
+
+-- 21. Promotions. A forged promotion and a skipped rank are refused; Inner Council's is kept.
+local fakePromotion = liar.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Liar", reference = "FAKE"})
+liar.courier.post(fakePromotion, {Ashen = true}, "Fake promotion")
+local skipped = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Rumor", reference = "X"})
+    :gsub('"rank":"Squire"', '"rank":"Knight"')
+rumor.courier.post(skipped, {Ashen = true}, "Skipped rank")
+settle()
+check(refusedFrom(ashen, "Liar", "sender is not Inner Council"), "a promotion from someone else is refused")
+check(refusedFrom(ashen, "Rumor", "invalid promotion"), "a promotion that skips a rank is refused")
+check(not pcall(rumor.ns.buildPromotion, {character = "Ashen", from = "Initiate", reviewer = "Rumor", reference = "X"}),
+    "a new Squire needs a Mentor")
+local promotion = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Rumor",
+    reference = "BL-ASHEN-SQUIRE"})
+write("promotion.json", promotion)
+rumor.ns.receiveRank(rumor.db, rumor.ns.decode(promotion), "Rumor", "Rumor", roster)
+rumor.courier.post(promotion, {Ashen = true, Morth = true, Grave = true}, "Promotion")
+settle()
+check(ashen.db.udlRank == "Squire" and ashen.db.mentor == "Morth" and not ashen.db.path, "Ashen is a Squire with Mentor Morth, ready to plan anew")
+check(ashen.db.history[#ashen.db.history].rank == "Initiate" and ashen.db.history[#ashen.db.history].path.id == ashenId,
+    "the Initiate Path and its Favor are kept in history")
+check(next(ashen.db.credits) == nil, "Favor starts again at the new rank")
+check(morth.db.members.ashen.mentor == "Morth", "the Mentor's addon learns of the new Squire")
+local squireReady = ashen.ns.myReadiness(ashen.db, "Squire")
+check(not squireReady.ready and squireReady.gates[1].ok == false, "the new Squire starts with no Path")
 
 -- 12. Each character's saved file, written the way the game writes SavedVariables.
 local function serialize(value, indent)

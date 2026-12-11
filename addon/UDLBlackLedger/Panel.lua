@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "council", "deeds", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "council", "deeds", "ranks", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -242,6 +242,44 @@ local deedReference = field(views.deeds, 170, -192, 200, 200)
 label(views.deeds, -222):SetText("Judgment notes for the member")
 local deedNotes = editor(views.deeds, "UDLBlackLedgerDeedNotes", -242, 48)
 
+-- Readiness (member) and Ranks (Inner Council) --------------------------------------------------
+local readinessHeading = label(views.readiness, 0, "GameFontNormalLarge")
+local readinessDetails = scrollText(views.readiness, "UDLBlackLedgerReadinessScroll", -26, 48)
+local rankIndex, rankConfirmed = 1, false
+local ranksHeading = label(views.ranks, 0, "GameFontNormalLarge")
+local ranksDetails = scrollText(views.ranks, "UDLBlackLedgerRanksScroll", -26, -150, "TOPRIGHT")
+local rankRefLabel = views.ranks:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+rankRefLabel:SetPoint("TOPLEFT", 0, -166)
+rankRefLabel:SetText("Black Ledger reference")
+local rankReference = field(views.ranks, 170, -162, 200, 200)
+local rankMentorLabel = views.ranks:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+rankMentorLabel:SetPoint("TOPLEFT", 0, -196)
+rankMentorLabel:SetText("Knight Mentor for the new Squire")
+local rankMentor = field(views.ranks, 220, -192, 150)
+
+local function describeReadiness(result, entry)
+    local rows = {}
+    for _, gate in ipairs(result.gates) do
+        rows[#rows+1] = (gate.ok and "[x] " or "[  ] ") .. safeText(gate.name) .. (gate.detail and (" · " .. safeText(gate.detail)) or "")
+    end
+    rows[#rows+1] = "\nInner Council confirms in the Black Ledger:"
+    for _, item in ipairs(result.confirm) do rows[#rows+1] = "  • " .. safeText(item) end
+    rows[#rows+1] = result.ready and "\nEvery recorded requirement is met. Inner Council renders the final judgment."
+        or "\nNot ready for promotion yet."
+    return table.concat(rows, "\n")
+end
+
+local function rankRows()
+    local rows = {}
+    for name, member in pairs(roster) do
+        if member.rank == "Recruit" or member.rank == "Initiate" or member.rank == "Squire" then
+            rows[#rows+1] = {name = name, rank = member.rank}
+        end
+    end
+    table.sort(rows, function(a, b) return a.name < b.name end)
+    return rows
+end
+
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
@@ -352,8 +390,10 @@ local function current()
 end
 
 local function refreshPlan()
-    local rank = myRank()
+    -- A recorded admission or promotion counts even before an officer changes the guild rank.
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     if rank == "Initiate" or rank == "Squire" then planRank = rank end
+    if planRank == "Squire" and db.mentor and mentorInput:GetText() == "" then mentorInput:SetText(db.mentor) end
     planRank = planRank or "Initiate"
     planHeading:SetText("Plan your Path · " .. planRank)
     local latest = db.myPlan
@@ -428,17 +468,57 @@ local function refreshDeeds()
     views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
 end
 
+local function refreshReadiness()
+    local rank = (db.path and db.path.rank) or db.udlRank or myRank()
+    if rank ~= "Initiate" and rank ~= "Squire" then
+        readinessHeading:SetText("Promotion Readiness")
+        readinessDetails("Readiness applies to Initiates and Squires.")
+        return
+    end
+    readinessHeading:SetText("Promotion Readiness · " .. rank .. " to " .. ns.NEXT_RANK[rank])
+    local entry = db.rankEntry and ("Rank entry: " .. db.rankEntry .. "\n\n") or ""
+    readinessDetails(entry .. describeReadiness(ns.myReadiness(db, rank)))
+end
+
+local function refreshRanks()
+    local rows = rankRows()
+    rankIndex = math.max(1, math.min(rankIndex, #rows))
+    local row = rows[rankIndex]
+    views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
+    views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
+    views.ranks.confirm:SetShown(row and row.rank ~= "Recruit" or false)
+    views.ranks.confirm:SetText(rankConfirmed and "Confirmed: yes" or "Confirmed: no")
+    rankMentorLabel:SetShown(row and row.rank == "Initiate" or false)
+    rankMentor:SetShown(row and row.rank == "Initiate" or false)
+    if not row then
+        ranksHeading:SetText("No Recruits, Initiates or Squires")
+        ranksDetails("Members with those guild ranks appear here.")
+        return
+    end
+    ranksHeading:SetText(safeText(row.name) .. " · " .. row.rank .. (" (%d of %d)"):format(rankIndex, #rows))
+    if row.rank == "Recruit" then
+        ranksDetails("A Recruit. Inner Council admits Recruits as Initiates with no requirements. Admitting records today as the Initiate's entry date; then change their guild rank to Initiate.")
+    else
+        local member = db.members and db.members[row.name:lower()]
+        local entry = member and member.entry and ("Rank entry: " .. member.entry .. "\n\n") or "Rank entry not recorded in this addon.\n\n"
+        ranksDetails(entry .. describeReadiness(ns.councilReadiness(db, row.name, row.rank)))
+    end
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
+    refreshReadiness()
+    refreshRanks()
     refreshFavor()
     refreshDeeds()
     refreshCouncil()
     refreshMentor()
     cards.council:SetShown(myRank() == "Inner Council")
     cards.deeds:SetShown(myRank() == "Inner Council")
+    cards.ranks:SetShown(myRank() == "Inner Council")
     local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council")
-    for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor"}) do cards[key]:SetShown(member) end
+    for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(#entries("asMentor") > 0)
     cards.plan:SetShown(myRank() ~= "Knight" and myRank() ~= "Inner Council")
     local path = db and db.path
@@ -522,8 +602,10 @@ card("quests", "Quest journal", "Browse assigned quests")
 card("evidence", "Deed evidence", "Prepare a petition")
 card("judgments", "Judgments", "Read Council feedback")
 card("favor", "Favor ledger", "Your authorized Favor")
+card("readiness", "Readiness", "Your Path to the next rank")
 card("council", "Inner Council", "Review Paths")
 card("deeds", "Deeds", "Judge evidence")
+card("ranks", "Ranks", "Admit and promote")
 card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
@@ -719,6 +801,46 @@ views.deeds.credit = action(views.deeds, 418, 126, "Authorize Favor", function()
     return "Favor authorized for " .. safeText(row.entry.character) .. ". It counts once."
 end)
 
+-- Inner Council rank actions
+local function sendRankRecord(json, name, extra)
+    ns.receiveRank(db, ns.decode(json), me, me, roster)
+    local to = councilOthers()
+    to[name] = true
+    if extra then to[extra] = true end
+    courier.post(json, to, "Rank")
+    rankReference:SetText("")
+    rankMentor:SetText("")
+    rankConfirmed = false
+    refresh()
+end
+action(views.ranks, 0, 64, "Previous", function() rankIndex = rankIndex - 1; rankConfirmed = false; refresh() end)
+action(views.ranks, 68, 52, "Next", function() rankIndex = rankIndex + 1; rankConfirmed = false; refresh() end)
+views.ranks.confirm = action(views.ranks, 124, 160, "Confirmed: no", function()
+    rankConfirmed = not rankConfirmed
+    refresh()
+    return rankConfirmed and "You confirmed the listed items in the Black Ledger." or ""
+end)
+views.ranks.admit = action(views.ranks, 288, 160, "Admit as Initiate", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council admits Recruits")
+    local row = rankRows()[rankIndex]
+    assert(row and row.rank == "Recruit", "Choose a Recruit")
+    sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = rankReference:GetText()}), row.name)
+    return safeText(row.name) .. " admitted. Now change their guild rank to Initiate."
+end)
+views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council promotes")
+    local row = rankRows()[rankIndex]
+    assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
+    assert(ns.councilReadiness(db, row.name, row.rank).ready, "Not every recorded requirement is met")
+    assert(rankConfirmed, "Confirm the listed items in the Black Ledger first")
+    local mentor = row.rank == "Initiate" and rankMentor:GetText() or nil
+    sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
+        reference = rankReference:GetText()}), row.name, mentor)
+    return safeText(row.name) .. " promoted to " .. ns.NEXT_RANK[row.rank] .. ". Now change their guild rank in the roster."
+end)
+
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
@@ -838,7 +960,9 @@ local function startCourier()
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
         elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
-        elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".") end
+        elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".")
+        elseif kind == "admission" and reason == me:lower() then print("Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
+        elseif kind == "promotion" and reason == me:lower() then print("Black Ledger: Inner Council promoted you to " .. tostring(db.udlRank) .. ". Plan your new Path with /blackledger.") end
         if frame:IsShown() then refresh() end
         return kind, reason
     end)

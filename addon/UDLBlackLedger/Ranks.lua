@@ -1,0 +1,201 @@
+local _, ns = ...
+
+-- Admission, Promotion Readiness and promotions. Inner Council admits Recruits and records every
+-- promotion; the addon only checks the recorded requirements and carries the records. Changing a
+-- member's rank in the guild roster stays a step an Officer or Arch Lich takes in the game.
+
+local NEXT = {Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"}
+ns.NEXT_RANK = NEXT
+
+local function trim(value)
+    return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function parseDay(day)
+    local y, m, d = tostring(day or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    if not y then return nil end
+    return tonumber(y), tonumber(m), tonumber(d)
+end
+
+function ns.today(seconds)
+    return date("!%Y-%m-%d", seconds or time())
+end
+
+-- The day a rank's minimum service is met: 30 days for an Initiate, three calendar months for a
+-- Squire (clamped to the end of a shorter month), the same rule as the websites.
+function ns.serviceMet(rank, entry)
+    local y, m, d = parseDay(entry)
+    if not y then return nil end
+    if rank == "Initiate" then
+        local noon = time({year = y, month = m, day = d, hour = 12})
+        return date("%Y-%m-%d", noon + 30 * 86400)
+    elseif rank == "Squire" then
+        m = m + 3
+        while m > 12 do m = m - 12; y = y + 1 end
+        local last = tonumber(date("%d", time({year = m == 12 and y + 1 or y, month = m == 12 and 1 or m + 1, day = 1, hour = 12}) - 86400))
+        return ("%04d-%02d-%02d"):format(y, m, math.min(d, last))
+    end
+end
+
+-- Inner Council's admission of a Recruit as an Initiate, in the websites' format.
+function ns.buildAdmission(input)
+    local character, reviewer, reference = trim(input.character), trim(input.reviewer), trim(input.reference)
+    assert(character ~= "", "Choose the Recruit to admit")
+    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
+    assert(reviewer ~= "", "Reviewer name missing")
+    local admittedOn = input.admittedOn or ns.today(input.now)
+    return "{" .. table.concat({
+        '"schema":"udl.admission"', '"version":1',
+        '"character":' .. ns.quote(character), '"previousRank":"Recruit"', '"rank":"Initiate"',
+        '"admittedOn":' .. ns.quote(admittedOn), '"minimumServiceMet":' .. ns.quote(ns.serviceMet("Initiate", admittedOn)),
+        '"review":{"role":"Inner Council","reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
+            .. ',"notes":' .. ns.quote(trim(input.notes)) .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"status":"Admitted"', '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+-- Inner Council's record of a promotion. A new Squire is assigned a Knight Mentor.
+function ns.buildPromotion(input)
+    local character, reviewer, reference = trim(input.character), trim(input.reviewer), trim(input.reference)
+    local from, to = input.from, NEXT[input.from]
+    assert(character ~= "", "Choose the member to promote")
+    assert(from == "Initiate" or from == "Squire", "Only Initiates and Squires are promoted here")
+    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
+    assert(reviewer ~= "", "Reviewer name missing")
+    local mentor = trim(input.mentor)
+    if to == "Squire" then assert(mentor ~= "", "Assign the new Squire's Knight Mentor") end
+    return "{" .. table.concat({
+        '"schema":"udl.promotion"', '"version":1',
+        '"character":' .. ns.quote(character), '"previousRank":' .. ns.quote(from), '"rank":' .. ns.quote(to),
+        '"effectiveOn":' .. ns.quote(input.effectiveOn or ns.today(input.now)),
+        '"mentor":' .. (to == "Squire" and ns.quote(mentor) or "null"),
+        '"review":{"role":"Inner Council","reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
+            .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+local CONFIRM = {
+    Initiate = {"5 Legacy Points across 3 categories", "Conduct in good standing"},
+    Squire = {"Legacy spending cap across 4 categories", "Sacred Order duties", "Mentor evaluation completed",
+        "Conduct in good standing", "Knighting ceremony arranged"},
+}
+
+-- Promotion Readiness. input: rank, entry (rank entry day), quests (the approved Path's quest ids),
+-- verified {questId = true}, credited {questId = favor}, epicVerified, today.
+-- It never promotes anyone; Inner Council confirms the listed items and decides.
+function ns.readiness(input)
+    local rank = input.rank
+    local target = ns.PATH_TARGETS[rank]
+    assert(target, "Readiness is for Initiates and Squires")
+    local gates = {}
+    local function add(name, ok, detail) gates[#gates+1] = {name = name, ok = ok and true or false, detail = detail} end
+    local today = input.today or ns.today()
+    add("Path approved by Inner Council", input.quests ~= nil, input.quests and "Approved Path on file" or "No approved Path")
+    local met = ns.serviceMet(rank, input.entry)
+    add("Minimum service: " .. (rank == "Initiate" and "30 days" or "three months"), met and met <= today,
+        met and ((met <= today and "Met on " or "Met on ") .. met .. (met <= today and "" or " (not yet)")) or "Rank entry date unknown")
+    local mandatory, oaths, mv, ov, favor = 0, 0, 0, 0, 0
+    for _, id in ipairs(input.quests or {}) do
+        local quest = ns.catalog[id]
+        local ok = input.verified and input.verified[id]
+        if quest.category == "Mandatory" then
+            mandatory = mandatory + 1; if ok then mv = mv + 1 end
+        else
+            oaths = oaths + 1; if ok then ov = ov + 1 end
+        end
+        favor = favor + ((input.credited and input.credited[id]) or 0)
+    end
+    add(("Mandatory quests verified: %d / %d"):format(mv, mandatory), input.quests and mv == mandatory)
+    add(("Sworn Oaths verified: %d / %d"):format(ov, oaths), input.quests and ov == oaths)
+    add(("Oath Favor authorized: %d / %d"):format(favor, target.oathFavor), favor >= target.oathFavor)
+    if rank == "Squire" then
+        add("Epic Quest verified by Inner Council", input.epicVerified, input.epicVerified and "Verified" or "Not yet verified")
+    end
+    local ready = true
+    for _, gate in ipairs(gates) do ready = ready and gate.ok end
+    return {rank = rank, next = NEXT[rank], gates = gates, ready = ready, confirm = CONFIRM[rank]}
+end
+
+-- What this character's own addon knows, for its own readiness.
+function ns.myReadiness(db, rank)
+    local path = db.path
+    local verified, credited = {}, {}
+    for id, judgment in pairs(db.judgments or {}) do if judgment.status == "Verified" then verified[id] = true end end
+    for id, credit in pairs(db.credits or {}) do credited[id] = credit.favor end
+    return ns.readiness({rank = path and path.rank or rank, entry = db.rankEntry, quests = path and path.quests,
+        verified = verified, credited = credited, epicVerified = db.epicVerified})
+end
+
+-- What an Inner Council member's addon knows about another member.
+function ns.councilReadiness(db, character, rank)
+    local member = db.members and db.members[character:lower()] or {}
+    local quests, draftId
+    for key, entry in pairs(db.received or {}) do
+        if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
+            local ok, draft = pcall(ns.decode, entry.plan)
+            if ok then
+                quests, draftId = {}, key
+                for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
+                    for _, id in ipairs(list) do quests[#quests+1] = id end
+                end
+            end
+        end
+    end
+    local verified, credited = {}, {}
+    for _, entry in pairs(db.petitions or {}) do
+        if ns.sameName(entry.character, character) and entry.draftId == draftId then
+            if entry.status == "Verified" then verified[entry.questId] = true end
+            if entry.credit then credited[entry.questId] = ns.catalog[entry.questId].favor end
+        end
+    end
+    return ns.readiness({rank = rank, entry = member.entry, quests = quests, verified = verified, credited = credited,
+        epicVerified = member.epicVerified})
+end
+
+-- Keep an admission or promotion. Returns kind, key, or nil and the reason.
+function ns.receiveRank(db, record, sender, me, roster)
+    local senderRank = roster[sender] and roster[sender].rank
+    if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+    local review = record.review
+    if not (type(review) == "table" and review.role == "Inner Council" and ns.sameName(review.reviewer, sender)
+        and trim(review.reference) ~= "" and type(record.character) == "string") then
+        return nil, "invalid rank record"
+    end
+    local entryDay, rank
+    if record.schema == "udl.admission" then
+        if not (record.previousRank == "Recruit" and record.rank == "Initiate" and parseDay(record.admittedOn)
+            and record.minimumServiceMet == ns.serviceMet("Initiate", record.admittedOn)) then
+            return nil, "invalid admission"
+        end
+        entryDay, rank = record.admittedOn, "Initiate"
+    else
+        if not (NEXT[record.previousRank] == record.rank and record.previousRank ~= "Recruit" and parseDay(record.effectiveOn)) then
+            return nil, "invalid promotion"
+        end
+        if record.rank == "Squire" and not (type(record.mentor) == "string" and trim(record.mentor) ~= "") then
+            return nil, "a new Squire needs a Mentor"
+        end
+        entryDay, rank = record.effectiveOn, record.rank
+    end
+    db.members = db.members or {}
+    local key = record.character:lower()
+    local member = db.members[key] or {}
+    member.rank, member.entry = rank, entryDay
+    member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
+    db.members[key] = member
+    if ns.sameName(record.character, me) then
+        if record.schema == "udl.promotion" then
+            -- The finished rank's Path and Favor are kept in history; Favor starts again at the new rank.
+            db.history = db.history or {}
+            db.history[#db.history+1] = {rank = record.previousRank, path = db.path, judgments = db.judgments,
+                credits = db.credits, promotedOn = record.effectiveOn}
+            db.path, db.judgments, db.credits, db.myPlan, db.planChoices, db.sentPetitions = nil, {}, {}, nil, nil, nil
+            db.epicVerified = nil
+            db.mentor = member.mentor
+        end
+        db.rankEntry, db.udlRank = entryDay, rank
+        return record.schema == "udl.admission" and "admission" or "promotion", key
+    end
+    return record.schema == "udl.admission" and "admission" or "promotion", key
+end
