@@ -555,7 +555,7 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
 
  await reviewInput.fill(JSON.stringify(path));
  await activate(reviewRecord);
- await planner.getByText('Current elective selection matches this draft.').waitFor();
+ await planner.getByText('Your current choices match this draft.').waitFor();
  await page.evaluate(record=>localStorage.setItem('udl-deed-reviews-v1',JSON.stringify([record])),judgment);
  await openPlannerPanel(planner,'Deed judgments',activate);
  await openPlannerPanel(planner,'Promotion checklist',activate);
@@ -728,7 +728,7 @@ async function verifyApprovedElectiveRestore(page, path) {
  const character = planner.getByLabel('Character name',{exact:true});
  const decision = planner.getByLabel('Path review JSON',{exact:true});
  const review = planner.getByRole('button',{name:'Review Path record',exact:true});
- const restore = planner.getByRole('button',{name:'Use approved electives',exact:true});
+ const restore = planner.getByRole('button',{name:'Use approved chosen quests',exact:true});
  await character.fill('Different Squire');
  await decision.fill(JSON.stringify(path));
  await review.click();
@@ -750,7 +750,7 @@ async function verifyApprovedElectiveRestore(page, path) {
  assert.deepEqual(Object.keys(restored).filter(id=>restored[id]).sort(),[...approvedIds,initiateQuest.id].sort());
  const marks = await page.evaluate(() => JSON.parse(localStorage.getItem('udl-ascension-objectives-v1')));
  assert.deepEqual(marks,personalProgress);
- await planner.getByText('Current elective selection matches this draft.').waitFor();
+ await planner.getByText('Your current choices match this draft.').waitFor();
  const chosenPath=planner.locator('.ascension-chosen-path');
  await chosenPath.getByText(/^Mandatory assignments/).click();
  const mandatory = quests.find(quest=>quest.id===path.draft.mandatoryQuestIds[0]);

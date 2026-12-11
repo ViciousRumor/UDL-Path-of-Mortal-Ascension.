@@ -82,7 +82,7 @@ local ns = vigil.ns
 local electives = ns.questsFor("Squire", "Elective")
 local ok, err = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = {electives[1]}, now = now()})
-check(not ok and tostring(err):find("elective Favor"), "a Path with too little Favor is refused")
+check(not ok and tostring(err):find("at least 80 Favor"), "a Path with too little Favor is refused")
 local chosen, favor = {}, 0
 for _, id in ipairs(electives) do
     if favor >= 80 then break end
@@ -178,7 +178,7 @@ ashen.courier.post(initiatePlan, initiateRecipients, "Path")
 settle()
 local initiateId = ns.decode(initiatePlan).draftId
 local revision = rumor.ns.buildDecision(rumor.db.received[initiateId].plan, nil, {outcome = "Revision required",
-    reference = "BL-ASHEN-PATH", notes = "Add a Legacy elective.", reviewer = "Rumor", now = now()})
+    reference = "BL-ASHEN-PATH", notes = "Add a Legacy quest.", reviewer = "Rumor", now = now()})
 write("initiate-revision.json", revision)
 rumor.courier.post(revision, {Ashen = true}, "Decision")
 settle()
