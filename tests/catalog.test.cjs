@@ -46,7 +46,7 @@ test('approved rank thresholds remain fixed independently of catalog validation'
  }
 });
 test('all editions retain approved Mentor authority and multiple Squire policy',()=>{
- for(const path of ['index.html','mortals/index.html','knights/index.html']){
+ for(const path of ['leadership/index.html','mortals/index.html','knights/index.html']){
   const html=fs.readFileSync(path,'utf8');
   assert.match(html,/A Knight may mentor multiple Squires simultaneously/);
   assert.match(html,/Inner Council retains exclusive Mentor assignment and reassignment authority/);
@@ -56,7 +56,7 @@ test('all editions retain approved Mentor authority and multiple Squire policy',
 });
 
 test('official archive name is consistent across editions',()=>{
- for(const path of ['index.html','mortals/index.html','knights/index.html']){
+ for(const path of ['leadership/index.html','mortals/index.html','knights/index.html']){
   const html=fs.readFileSync(path,'utf8');assert.match(html,/The Sovereign Archive/);assert.doesNotMatch(html,/\bSacred Archive\b/i);
  }
 });

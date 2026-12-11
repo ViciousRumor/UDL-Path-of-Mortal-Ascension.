@@ -4,7 +4,7 @@ import unittest
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ["index.html", "mortals/index.html", "knights/index.html"]
+PAGES = ["index.html", "mortals/index.html", "knights/index.html", "leadership/index.html"]
 
 class Page(HTMLParser):
     def __init__(self, source):
@@ -68,7 +68,8 @@ class FoundationTests(unittest.TestCase):
         for name, required in {
             "mortals/index.html": {"report", "assignment-code", "import-code", "rank"},
             "knights/index.html": {"dashboard", "directory", "assign", "active-update", "active-review", "readiness-list"},
-            "index.html": {"menu"},
+            "leadership/index.html": {"menu"},
+            "index.html": {"section-2", "section-3"},
         }.items():
             with self.subTest(page=name):
                 page = Page((ROOT / name).read_text(encoding="utf-8"))

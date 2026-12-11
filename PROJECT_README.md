@@ -10,14 +10,14 @@ For the project's purpose, guild rules, decisions and open questions, read [`HAN
 
 | Site | Folder | Who it serves |
 | --- | --- | --- |
-| Front page and Sovereign Archive tools | `index.html` | The full handbook, plus Inner Council review of Paths, deed and Epic Quest judgments, the Favor register and the Grand Campaign archive |
+| The Gate | `index.html` | The public front page: who UDL is, the five ranks and where each one works, how a Recruit begins, and the handbook. Old archive links (`/#path`, `/#council-path-review`) forward to the Sovereign Archive |
 | The Mortal's Path | `mortals/` | Recruit activities, Initiates and Squires: rank requirements, the Tree of Ascension Path planner, Path drafts, deed evidence and campaign packets |
 | The Knight's Codex | `knights/` | Knights and Mentors: member directory, assignments, records, witness testimony, Mentor review and Grand Campaign command |
-| Sovereign Archive hub | `leadership/` | Leadership links, Forever mechanics, prepared operations, the manual record workflow and release readiness |
+| The Sovereign Archive | `leadership/` | Inner Council: Path review, deed and Epic Quest judgments, the Favor register and the Grand Campaign archive, plus the handbook and leadership pages (mechanics, operations, workflow, release readiness) |
 | Definitive Edition | `preview/` | The complete handbook and quest catalog, rendered from `preview/definitive/` |
 | One Path | `streamlined/` | A four-section member summary with a 28-quest subset |
 
-Every site is static. Open `index.html` in a browser or publish the repository with GitHub Pages; there is no build step.
+Every site is static. Serve the folder (for example `python -m http.server`) or publish the repository with GitHub Pages; there is no build step.
 
 ## How records move
 

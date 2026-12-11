@@ -18,7 +18,7 @@ class RankRulesTests(unittest.TestCase):
             line = next(l for l in rules.splitlines() if l.strip().startswith(rank+":"))
             fields = ["days","months","mandatoryCount","mandatoryFavor","electiveFavor","epicFavor","totalFavor"]
             self.assertEqual(tuple(int(re.search(r"\b"+f+r":(\d+)",line).group(1)) for f in fields),values)
-        for path in ["index.html","mortals/index.html","knights/index.html"]:
+        for path in ["leadership/index.html","mortals/index.html","knights/index.html"]:
             self.assertIn("editions/rank-rules.js", (ROOT/path).read_text(encoding="utf-8"))
 if __name__ == "__main__":
     unittest.main()

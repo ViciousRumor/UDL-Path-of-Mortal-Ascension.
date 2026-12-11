@@ -43,7 +43,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
   return pending;
  };
 
- await open('/', 'council-path-review');
+ await open('/leadership/', 'council-path-review');
  await page.waitForFunction(() => document.querySelector('#council-path-status').textContent === 'Ready for review.');
  await fill('council-path-input', draft);
  await click('council-path-queue');
@@ -99,7 +99,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  assert.equal(await copyPath.isDisabled(),true);
  assert.deepEqual((await output('council-path-output')).records,[path]);
 
- await open('/', 'council-path-review');
+ await open('/leadership/', 'council-path-review');
  const council = page.locator('#council-path-review');
  await council.getByText('Ready for review.',{exact:true}).waitFor();
  const unsavedDraft={...draft,draftId:'archive-unsaved-draft'};
@@ -133,7 +133,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  assert.equal(await copySaved.isDisabled(),true);
  assert.equal(await historyOutput.count(),0);
 
- await open('/', 'deed-chamber');
+ await open('/leadership/', 'deed-chamber');
  await page.waitForFunction(() => document.querySelector('#deed-status').textContent === 'Ready for manual review');
  const submitted = D.petition(path,mandatory[0].id,'Synthetic deed evidence',quests);
  await fill('deed-petition',submitted);
@@ -814,7 +814,7 @@ try {
 for (const viewport of viewports) {
 const page = await browser.newPage({viewport,hasTouch:useWebKit,isMobile:useWebKit});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));const open=async(path,id)=>{await page.goto(base+path);await page.locator('#'+id).evaluate(e=>{for(let p=e;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});};const reveal=async(id)=>{const loc=page.locator('#'+id);const panel=await loc.evaluate(e=>e.closest('.udl-review-panel[hidden]')?.id||null);if(panel)await activate(page.locator('button[aria-controls="'+panel+'"]'));};const fill=async(id,v)=>{await reveal(id);await page.locator('#'+id).fill(typeof v==='string'?v:JSON.stringify(v));};const click=async(id)=>{await reveal(id);await activate(page.locator('#'+id));};const output=async(id)=>JSON.parse(await page.locator('#'+id).inputValue());
-await page.goto(base+'/#campaign-command');
+await page.goto(base+'/leadership/#campaign-command');
 const campaignCommand=page.locator('#campaign-command');
 assert.equal(await campaignCommand.evaluate(panel=>panel.open),true);
 for(const id of ['start','end','leader','objectives','reviewer','reference']) await fill('cc-'+id,input[id]);
@@ -911,7 +911,7 @@ await fill('cw-reference','Edited witness reference');
 assert.equal(await page.locator('#cw-confirm').isChecked(),false);
 assert.equal(await page.locator('#cw-output').inputValue(),'');
 assert.equal(await page.locator('#cw-copy').isVisible(),false);
-await page.goto(base+'/#campaign-judgment');
+await page.goto(base+'/leadership/#campaign-judgment');
 const campaignJudgment=page.locator('#campaign-judgment');
 assert.equal(await campaignJudgment.evaluate(panel=>panel.open),true);
 const previousRegistry=await page.evaluate(operation=>{
@@ -975,7 +975,7 @@ assert.equal(await reconciliationLink.evaluate(link=>link.hidden),true);assert.d
 const activeOperation=op;
 op=C.transition(op,{...input,to:'Under Review'});
 op=C.transition(op,{...input,to:'Concluded'});
-await page.goto(base+'/#campaign-archive');
+await page.goto(base+'/leadership/#campaign-archive');
 const archivePanel=page.locator('#campaign-archive');
 assert.equal(await archivePanel.evaluate(panel=>panel.open),true);
 const archiveSourceKeys=await page.evaluate(({op,activeOperation,assignment})=>{
@@ -1012,7 +1012,7 @@ const {path,revision}=await approveSquirePathThroughReview(page,{open,fill,click
 const originalPathHistory = await page.evaluate(()=>localStorage.getItem('udl-path-decisions-v1'));
 await click('council-path-save');
 const ready=async(id)=>page.waitForFunction(id=>document.getElementById(id)?.textContent==='Ready.',id);await verifyApprovedElectiveRestore(page,path);
-await page.goto(base+'/#ledger');
+await page.goto(base+'/leadership/#ledger');
 const followEpicLink=async(name,id,scope=page)=>{
  await activate(scope.getByRole('link',{name,exact:true}));
  await page.waitForURL(url=>url.hash==='#'+id);
