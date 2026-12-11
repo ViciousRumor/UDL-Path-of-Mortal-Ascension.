@@ -49,7 +49,7 @@
    for (const record of records) {
     choice.add(new Option([record.character,record.rank,record.questId].join(' · '),assignmentId(record)));
    }
-   if (Array.from(choice.options).some(option=>option.value===previous)) choice.value = previous;
+   if (previous && Array.from(choice.options).some(option=>option.value===previous)) choice.value = previous;
    else if (records.length===1) choice.selectedIndex = 1;
   }
   choice.disabled = choice.options.length===1;
