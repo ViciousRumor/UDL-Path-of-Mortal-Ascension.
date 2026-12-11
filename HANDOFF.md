@@ -10,7 +10,7 @@
 
 ## **Checked against the repository: December 10, 2026**
 
-The handoff below was written by the previous assistant from its conversations alone. Claude then checked it against `main` at PR #48. Confirmed: PR #48 is the latest merge. There are ten pages. Guild chat integration was removed in PR #35, keeping the invite link. The guild chat service is deliberately not named in this file, because `tests/test_foundation.py` keeps its name off every page except the invite. Character Planning Tools were removed, and a test keeps them out. The v86 review notes are in `docs/release-candidate-v86.md`. The catalog holds 148 quests, including 13 mandatory Initiate quests and 15 mandatory Squire quests.
+The handoff below was written by the previous assistant from its conversations alone. Claude then checked it against `main` at PR #48. Confirmed: PR #48 is the latest merge. There are ten pages. Guild chat integration was removed in PR #35, keeping the invite link. The guild chat service is deliberately not named in this file, because `tests/test_foundation.py` keeps its name off every page except the invite. Character Planning Tools were removed, and a test keeps them out. The v86 review notes were in `docs/release-candidate-v86.md` (removed December 11; still in the project history). The catalog holds 148 quests, including 13 mandatory Initiate quests and 15 mandatory Squire quests.
 
 **Differences found between the handoff and the repository:**
 
@@ -18,9 +18,9 @@ The handoff below was written by the previous assistant from its conversations a
 2. **Black Ledger addon source (resolved December 11).** The v0.3.0 addon had never been committed. It was recovered from the December 10 development conversation and now lives in `addon/` as 0.3.1, with one objective updated to the site's wording. The earlier 0.1.0-alpha remains on the `definitive-edition` branch.
 3. **Favor categories.** `editions/rank-rules.js` stores Initiate requirements as 150 mandatory + 30 elective Favor, and Squire requirements as 320 mandatory + 80 elective + 100 Epic Quest Favor. The totals match Section 3, but the sites do not store Traditional and Legacy Favor (120/30 and 220/100) as separate categories. How those categories are enforced needs confirming.
 4. **Footer color (resolved December 11).** The footer is drawn by `editions/footer-brand.js` in `--udl-crimson`, `#6B0301`. Section 8.5 listed Myrkul's Blood `#A82C35`. The owner confirmed the darker `#6B0301` is approved; Sections 8.3 and 8.5 are updated.
-5. **Original handbook PDF.** `PROJECT_README.md` says the original PDF is included, but it is not in the repository. The original text is kept as `path-section-01.md` to `path-section-22.md`.
+5. **Original handbook PDF.** The old `PROJECT_README.md` said the original PDF is included, but it is not in the repository. The original text is kept as `handbook/original/path-section-01.md` to `path-section-22.md`.
 6. **Definitive Edition.** The `definitive-edition` branch was never merged. Its last commit is from December 9 (v61 work). It has 84 commits that are not on `main` and is 560 commits behind. The Definitive Edition handbook itself is on `main` in `preview/definitive/`. Keep the branch as an archive only.
-7. **Black Ledger authority (resolved December 11).** The Seven Steps in `Black_Ledger_Verification.md` had a Knight examine the evidence and enter Favor, while `docs/ascension-governance.md` gave verification to the Inner Council alone. The owner ruled for the Inner Council; see below.
+7. **Black Ledger authority (resolved December 11).** The Seven Steps in `handbook/Black_Ledger_Verification.md` had a Knight examine the evidence and enter Favor, while `docs/ascension-governance.md` gave verification to the Inner Council alone. The owner ruled for the Inner Council; see below.
 
 **Owner decisions made on December 10, after this handoff:**
 
@@ -39,10 +39,11 @@ The handoff below was written by the previous assistant from its conversations a
 - Admission of Recruits: Inner Council prepares a `udl.admission` record in the Sovereign Archive; the new Initiate loads it on the Mortal's Path, and a Knight turns it into a Codex member record through the existing import.
 - Promotion Readiness in the Sovereign Archive checks an approved Path against verified judgments, authorized Favor by category and minimum service, for Initiate to Squire and Squire to Knight. It lists what Inner Council still confirms by hand and never promotes anyone.
 - `guides/` holds the guides for Recruits, Initiates and Squires, Knights and Mentors, and Inner Council, linked from the Gate and each working site. `tests/guides.test.cjs` fails if a guide names a tool or button that does not exist.
+- The repository root was simplified: the original handbook sections moved to `handbook/original/`, the Black Ledger, Grand Campaigns and Policy Register documents to `handbook/`, `PROJECT_README.md` became `README.md`, and the December 10 audit and release-candidate reports and the retired character-planning scripts (Forever talents, Legacy planner and challenges) were removed. All remain in the project history.
 - `tests/journey-browser.test.cjs` follows one Initiate across all three sites through the real interfaces, from admission to Promotion Readiness, and checks Favor is never counted twice. It led to two fixes: the Path builder fills the character name from the admission record, and remembers the member's last approved Path per rank so it is re-checked on each visit instead of pasted again.
 - Each working site has Preserve my records: one backup file and one confirmed restore covering every record that site writes, and nothing from other sites. A restore saves a copy of the current records first and replaces whole records, so nothing is duplicated. `tests/preserve.test.cjs` fails if a site starts storing a record the backup does not cover.
 - Each working site has a Receive a record box that identifies any record, places it in the matching tool or carries it to the right site in the same tab. Its formats are the ones the Black Ledger addon should use.
-- The four unused Knight's Codex scripts (`knight.js`, `knight-v58.js` to `knight-v60.js`) were removed, and `PROJECT_README.md` was rewritten to match the repository.
+- The four unused Knight's Codex scripts (`knight.js`, `knight-v58.js` to `knight-v60.js`) were removed, and the old `PROJECT_README.md` was rewritten to match the repository.
 
 ### **Scope of this handoff**
 
