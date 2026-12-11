@@ -72,6 +72,17 @@ test('Deeds judged and credited in game are accepted by the sites, Favor counted
  for(const record of [petition,judgment,credit])assert.ok(box.identify(JSON.stringify(record)).ok,record.schema);
 });
 
+test('Admissions made in game are accepted by the sites; promotions name the next rank',()=>{
+ const A=require('../editions/admission.js');
+ const admission=read('admission.json').record;
+ assert.equal(A.validate(admission).rank,'Initiate');
+ assert.equal(A.memberRecord(admission,'Morth').entry,admission.admittedOn,'the Codex can still import it');
+ assert.equal(box.identify(JSON.stringify(admission)).home,'mortals');
+ const promotion=read('promotion.json').record;
+ assert.deepEqual([promotion.previousRank,promotion.rank,promotion.mentor],['Initiate','Squire','Morth']);
+ assert.equal(promotion.review.role,'Inner Council');
+});
+
 test('The addon screens work for a Squire, a Mentor and Inner Council in a simulated client',()=>{
  const log=execFileSync('lua5.1',['tests/addon/panel.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Black Ledger screens passed/);

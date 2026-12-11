@@ -14,6 +14,7 @@ local guild = {
     {name = "Vigil-Forever", rank = "Squire", index = 3, online = true},
     {name = "Morth-Forever", rank = "Knight", index = 2, online = true},
     {name = "Rumor-Forever", rank = "Officer", index = 1, online = true},
+    {name = "Bone-Forever", rank = "Recruit", index = 5, online = true},
 }
 local clients = {}
 
@@ -95,7 +96,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -131,6 +132,7 @@ local function newClient(player)
 end
 
 local vigil, morth, rumor = newClient("Vigil"), newClient("Morth"), newClient("Rumor")
+local bone = newClient("Bone")
 
 -- Deliver every queued whisper, as the game would, until nothing is left to send.
 local function network()
@@ -314,10 +316,58 @@ for _, w in ipairs(rumor.env.frames) do
 end
 check(note, "Inner Council's deed screen shows the confirmation")
 
+-- Ranks: Inner Council admits the Recruit Bone in game.
+rumor.click("Ranks")
+for i = 1, 5 do
+    local heading
+    for _, w in ipairs(rumor.env.frames) do
+        if w.kind == "FontString" and w.text:find("^Bone · Recruit") then heading = true end
+    end
+    if heading then break end
+    rumor.click("Next")
+end
+check(rumor.button("Admit as Initiate").shown and not rumor.button("Record promotion").shown, "a Recruit can be admitted, not promoted")
+singleLine = {}
+for _, w in ipairs(rumor.env.frames) do
+    if w.kind == "EditBox" and w.scripts.OnEnterPressed then singleLine[#singleLine+1] = w end
+end
+singleLine[4]:SetText("BL-BONE-ADM")
+rumor.click("Admit as Initiate")
+network()
+check(bone.env.UDLBlackLedgerCharDB.udlRank == "Initiate" and bone.env.UDLBlackLedgerCharDB.rankEntry, "Bone's addon records the admission")
+check(bone.env.printed[#bone.env.printed]:find("admitted you as an Initiate"), "Bone is told in chat")
+
+-- Bone's planner follows the recorded admission even before the guild rank changes; readiness shows the 30 days.
+bone.env.SlashCmdList.UDLBLACKLEDGER()
+local planner, waiting = false, false
+for _, w in ipairs(bone.env.frames) do
+    if w.kind == "FontString" and w.text == "Plan your Path · Initiate" then planner = true end
+end
+check(planner, "Bone plans an Initiate Path")
+bone.click("Readiness")
+for _, w in ipairs(bone.env.frames) do
+    if w.kind == "FontString" and w.text:find("[  ] Minimum service: 30 days", 1, true) then waiting = true end
+end
+check(waiting, "Bone's readiness shows the 30 days not yet served")
+
+-- Vigil is far from ready: Inner Council cannot record the promotion yet.
+for i = 1, 5 do
+    local heading
+    for _, w in ipairs(rumor.env.frames) do
+        if w.kind == "FontString" and w.text:find("^Vigil · Squire") then heading = true end
+    end
+    if heading then break end
+    rumor.click("Next")
+end
+rumor.click("Confirmed: no")
+rumor.click("Record promotion")
+check(not (vigil.env.UDLBlackLedgerCharDB.udlRank == "Knight"), "no promotion while requirements are outstanding")
+
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()
 morth.env.SlashCmdList.UDLBLACKLEDGER()
-check(not morth.button("Deeds").shown and not morth.button("Inner Council").shown, "a Knight has no Deeds or Inner Council screen")
+check(not morth.button("Deeds").shown and not morth.button("Inner Council").shown and not morth.button("Ranks").shown,
+    "a Knight has no Deeds, Inner Council or Ranks screen")
 check(rumor.button("Deeds").shown, "Inner Council has the Deeds screen")
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank

@@ -477,6 +477,8 @@ function ns.receive(db, json, sender, me, roster)
         db.witness[key] = db.witness[key] or {}
         db.witness[key][sender] = record.confirmed
         return "witness-answer", key
+    elseif record.schema == "udl.admission" or record.schema == "udl.promotion" then
+        return ns.receiveRank(db, record, sender, me, roster)
     end
     return nil, "unsupported record"
 end
