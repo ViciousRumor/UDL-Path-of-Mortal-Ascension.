@@ -28,7 +28,8 @@ const ROUTES=Object.freeze({
  'udl.campaign-petition':{label:'Campaign evidence petition',who:'the appointed Knight',home:'knights',fields:{knights:[id('cw-petition')],leadership:[id('cj-petition')]}},
  'udl.campaign-witness':{label:'Knight testimony',who:'Inner Council',home:'leadership',fields:{leadership:[id('cj-testimony')]}},
  'udl.campaign-judgment':{label:'Campaign judgment',who:'Inner Council, for Favor authorization',home:'leadership',fields:{leadership:[id('credit-deed')],mortals:[id('cr-judgments')],knights:[id('cr-judgments')]}},
- 'udl.campaign-archive':{label:'Concluded campaign record',who:'Inner Council',home:'leadership',fields:{}}
+ 'udl.campaign-archive':{label:'Concluded campaign record',who:'Inner Council',home:'leadership',fields:{}},
+ 'udl.admission':{label:'Inner Council admission',who:'the new Initiate and their Knight',home:'mortals',fields:{mortals:[id('admission-input')],knights:[id('admission-codex-input')]}}
 });
 const CODES=['UDLD1','UDLH1','UDLR1','UDL1'];
 const pick=(v,r)=>typeof v==='function'?v(r):v;
