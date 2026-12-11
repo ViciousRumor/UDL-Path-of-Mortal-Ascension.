@@ -873,7 +873,43 @@ assert.equal(await page.locator('#cr-operation').inputValue(),'Unsaved reconcili
 assert.match(await page.locator('#cr-status').innerText(),/different review is already open/);
 assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('udl-favor-credits-v1'))),[c]);
 await click('credit-export');
-assert.equal(await reconciliationLink.evaluate(link=>link.hidden),true);assert.deepEqual(await output('credit-output'),[c]);await open('/mortals/','campaign-reconciliation');await fill('cr-operation',op);await fill('cr-judgments',[j]);await fill('cr-credits',[c]);await fill('cr-character',a.character);await click('cr-inspect');assert.match(await page.locator('#cr-result').innerText(),new RegExp('Initiate campaign Favor: '+c.favor));op=C.transition(op,{...input,to:'Under Review'});op=C.transition(op,{...input,to:'Concluded'});await open('/','campaign-archive');await fill('ca-operation',op);await fill('ca-roster',[a]);await fill('ca-judgments',[j]);await fill('ca-credits',[c]);await fill('ca-reviewer',input.reviewer);await fill('ca-reference','TEST archive');await page.locator('#ca-confirm').check();await click('ca-save');const archive=await output('ca-output');assert.equal(archive.summary.creditedFavor,c.favor);assert.equal(archive.summary.participants,1);const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'),eqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Elective').slice(0,5);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
+assert.equal(await reconciliationLink.evaluate(link=>link.hidden),true);assert.deepEqual(await output('credit-output'),[c]);await open('/mortals/','campaign-reconciliation');await fill('cr-operation',op);await fill('cr-judgments',[j]);await fill('cr-credits',[c]);await fill('cr-character',a.character);await click('cr-inspect');assert.match(await page.locator('#cr-result').innerText(),new RegExp('Initiate campaign Favor: '+c.favor));
+const activeOperation=op;
+op=C.transition(op,{...input,to:'Under Review'});
+op=C.transition(op,{...input,to:'Concluded'});
+await page.goto(base+'/#campaign-archive');
+const archivePanel=page.locator('#campaign-archive');
+assert.equal(await archivePanel.evaluate(panel=>panel.open),true);
+const archiveSourceKeys=await page.evaluate(({op,activeOperation,assignment})=>{
+ const registry='udl-campaign-registry-v1', roster='udl-campaign-assignments-v1';
+ const original=[registry,roster].map(key=>[key,localStorage.getItem(key)]);
+ localStorage.setItem(registry,JSON.stringify([activeOperation,op]));
+ localStorage.setItem(roster,JSON.stringify([{...assignment,operationCreatedAt:'2000-01-01T00:00:00Z'},assignment]));
+ window.dispatchEvent(new StorageEvent('storage',{key:registry}));
+ return original;
+},{op,activeOperation,assignment:a});
+await reveal('ca-saved-operation');
+const savedOperationChoice=page.locator('#ca-saved-operation');
+assert.equal(await savedOperationChoice.locator('option').count(),2);
+await savedOperationChoice.selectOption(JSON.stringify([op.campaign,op.createdAt]));
+await fill('ca-roster','Unsaved roster');
+await click('ca-load-operation');
+assert.equal(await page.locator('#ca-roster').inputValue(),'Unsaved roster');
+assert.equal(await page.locator('#ca-operation').inputValue(),'');
+await fill('ca-roster','');
+await click('ca-load-operation');
+assert.deepEqual(await output('ca-operation'),op);
+assert.deepEqual(await output('ca-roster'),[a]);
+assert.equal(await page.locator('#ca-confirm').isChecked(),false);
+await page.evaluate(entries=>{
+ for(const [key,value] of entries){
+  if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+ }
+},archiveSourceKeys);
+await fill('ca-judgments',[j]);await fill('ca-credits',[c]);await fill('ca-reviewer',input.reviewer);await fill('ca-reference','TEST archive');await page.locator('#ca-confirm').check();await click('ca-save');const archive=await output('ca-output');assert.equal(archive.summary.creditedFavor,c.favor);assert.equal(archive.summary.participants,1);
+await click('ca-export');
+assert.deepEqual(await output('ca-output'),[archive]);
+const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'),eqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Elective').slice(0,5);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
 const {path,revision}=await approveSquirePathThroughReview(page,{open,fill,click,output,activate},draft,dec);
 const originalPathHistory = await page.evaluate(()=>localStorage.getItem('udl-path-decisions-v1'));
 await click('council-path-save');
