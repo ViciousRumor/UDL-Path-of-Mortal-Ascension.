@@ -87,7 +87,7 @@ function ns.checkPlan(draft)
     local favor = 0
     for _, id in ipairs(draft.electiveQuestIds) do favor = favor + ns.catalog[id].favor end
     assert(favor == draft.plannedElectiveFavor and favor >= MIN_ELECTIVE[draft.rank],
-        "Chosen-quest Favor does not match or is too low")
+        "Oath Favor does not match or is too low")
     if type(draft.proposedEpicQuestId) == "string" then
         local epic = ns.catalog[draft.proposedEpicQuestId]
         assert(draft.rank == "Squire" and epic and epic.category == "Epic", "Invalid Epic Quest")
@@ -107,10 +107,10 @@ function ns.buildPlan(input)
     local favor = 0
     for _, id in ipairs(electives) do
         local quest = ns.catalog[id]
-        assert(quest and quest.rank == rank and quest.category == "Elective", "Choose quests from your rank")
+        assert(quest and quest.rank == rank and quest.category == "Elective", "Swear Oaths from your rank")
         favor = favor + quest.favor
     end
-    assert(favor >= MIN_ELECTIVE[rank], ("Choose quests worth at least %d Favor (now %d)"):format(MIN_ELECTIVE[rank], favor))
+    assert(favor >= MIN_ELECTIVE[rank], ("Swear Oaths worth at least %d Favor (now %d)"):format(MIN_ELECTIVE[rank], favor))
     local mentor = trim(input.mentor)
     if rank == "Squire" then
         assert(mentor ~= "", "Enter your assigned Knight Mentor")
