@@ -322,6 +322,82 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  assert.equal(await page.evaluate(()=>localStorage.getItem('udl-deed-reviews-v1')),storedJudgments);
 }
 
+async function verifyCodexMemberWorkspace(page, {open, activate}) {
+ await open('/knights/#dashboard','dashboard');
+ await page.waitForFunction(()=>qs.length>0);
+ const workspace = page.locator('#member-workspace');
+ assert.equal(await workspace.isVisible(),false);
+ const members = ['WorkspaceOne','WorkspaceTwo'];
+ const mentor = 'WorkspaceMentor';
+ const codes = await page.evaluate(({members,mentor})=>{
+  const records = members.map((character,index)=>{
+   const record = {character,rank:'Squire',knight:'TestKnight',entry:'2025-01-01',asof:'2025-02-01',
+    mentorName:mentor,refs:'TEST',next:'',mandatoryFavor:0,electiveFavor:0,epic:false,mandatory:false,
+    legacy:false,mentor:false,order:false,conduct:false,approval:false,ceremony:false};
+   const code = UDLAssignment.encode({v:1,rank:record.rank,character,knight:record.knight,
+    assignment:'TEST-WORKSPACE-'+index,quest:'Workspace task '+index,objectives:'Test objective',
+    proof:'Test evidence',deadline:'',favor:0});
+   return {record,history:null,assignments:[{code,status:'Awaiting review'}],
+    mentorHistory:[{previous:'',mentor,officer:'Council',ref:'MENTOR-TEST',date:record.entry}]};
+  });
+  directoryCommit(records);
+  return records.map(item=>item.assignments[0].code);
+ },{members,mentor});
+ const member = page.locator('#dash-member');
+ const choose = async character => member.selectOption({label:character+' / Squire'});
+ await choose(members[0]);
+ await workspace.locator('[data-card-grid]').waitFor();
+ const tool = name => workspace.getByRole('button',{name:new RegExp(name)});
+
+ await activate(tool('Issue an assignment'));
+ const assignment = page.locator('#assign');
+ assert.equal(await assignment.locator('[name=rank]').inputValue(),'Squire');
+ assert.equal(await assignment.locator('[name=character]').inputValue(),members[0]);
+ await assignment.locator('[name=objectives]').fill('Unsaved assignment details');
+ await activate(tool('Issue an assignment'));
+ assert.equal(await assignment.locator('[name=objectives]').inputValue(),'Unsaved assignment details');
+ await choose(members[1]);
+ page.once('dialog',dialog=>dialog.dismiss());
+ await activate(tool('Issue an assignment'));
+ assert.equal(await assignment.locator('[name=character]').inputValue(),members[0]);
+
+ await choose(members[0]);
+ await activate(tool('Review an active assignment'));
+ const review = page.locator('#review-form');
+ await page.locator('#review-summary').getByText('Workspace task 0',{exact:true}).waitFor();
+ assert.equal(await page.locator('#review-code').inputValue(),codes[0]);
+ await review.locator('[name=report]').fill('Unsaved report review');
+ await choose(members[1]);
+ page.once('dialog',dialog=>dialog.dismiss());
+ await activate(tool('Review an active assignment'));
+ assert.equal(await review.locator('[name=report]').inputValue(),'Unsaved report review');
+ assert.equal(await page.locator('#review-code').inputValue(),codes[0]);
+
+ await choose(members[0]);
+ await activate(tool('Record mentorship'));
+ const form = page.locator('#mentor-review-form');
+ await form.waitFor();
+ assert.equal(await form.locator('[name=mentor]').inputValue(),mentor);
+ await form.locator('[name=date]').fill('2025-02-02');
+ await form.locator('[name=ref]').fill('REVIEW-TEST');
+ await form.locator('[name=notes]').fill('Mentorship draft for the first Squire');
+ await form.locator('[name=confirmed]').check();
+
+ await choose(members[1]);
+ await activate(tool('Record mentorship'));
+ assert.equal(await form.locator('[name=notes]').inputValue(),'Mentorship draft for the first Squire');
+ await form.getByText('Draft for '+members[0],{exact:false}).waitFor();
+ await activate(form.getByRole('button',{name:'Save mentorship record'}));
+ await form.getByText('Return to the member for this mentorship draft or clear it first.',{exact:true}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>directory.map(item=>item.mentorReviews?.length||0)),[0,0]);
+
+ await choose(members[0]);
+ await activate(tool('Record mentorship'));
+ await activate(form.getByRole('button',{name:'Save mentorship record'}));
+ await form.getByText('Mentorship record saved locally.',{exact:false}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>directory.map(item=>item.mentorReviews?.length||0)),[1,0]);
+}
+
 async function verifyMemberEpicProgress(page, path, judgment, revision, activate) {
  await page.goto(base+'/mortals/#quest-planner');
  const alternate=quests.find(quest=>quest.rank==='Squire'&&quest.type==='Elective'&&!path.draft.electiveQuestIds.includes(quest.id));
@@ -711,6 +787,7 @@ await click('credit-export');assert.deepEqual(await output('credit-output'),[c,e
 if (useWebKit || viewport.width === 1280) {
  if (!useWebKit) await page.setViewportSize(tabletViewports[0]);
  await verifySavedCouncilRecords(page,{open,fill,click,output,activate});
+ await verifyCodexMemberWorkspace(page,{open,activate});
 }
 assert.deepEqual(errors,[]);
 await page.close();
