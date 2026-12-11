@@ -5,11 +5,11 @@
 (function(root){
 const SCHEMA='udl.records-backup';
 const SITES=Object.freeze({
- mortals:{name:'The Mortal’s Path',keys:['udl-ascension-plan-v1','udl-ascension-objectives-v1','udl-admission-v1'],prefixes:[]},
+ mortals:{name:'The Mortal’s Path',keys:['udl-ascension-plan-v1','udl-ascension-objectives-v1','udl-admission-v1','udl-reviewed-path-v1'],prefixes:[]},
  knights:{name:'The Knight’s Codex',keys:['udl-member-directory-v1','udl-member-directory-v1-recovery','udl-existing-knights-v1','udl-knight-membership-v1','udl-issuing-knight'],prefixes:[]},
  leadership:{name:'The Sovereign Archive',keys:['udl-path-decisions-v1','udl-deed-reviews-v1','udl-epic-judgments-v1','udl-favor-credits-v1','udl-campaign-registry-v1','udl-campaign-assignments-v1','udl-campaign-archives-v1','udl-council-review-queue-v1'],prefixes:['udl-v1-campaign-']}
 });
-const LABELS={'udl-ascension-plan-v1':'Path plan','udl-ascension-objectives-v1':'Objectives you marked complete','udl-admission-v1':'Admission record',
+const LABELS={'udl-ascension-plan-v1':'Path plan','udl-ascension-objectives-v1':'Objectives you marked complete','udl-admission-v1':'Admission record','udl-reviewed-path-v1':'Approved Path decision',
  'udl-member-directory-v1':'Member directory','udl-member-directory-v1-recovery':'Member directory recovery copy','udl-existing-knights-v1':'Knight registry','udl-knight-membership-v1':'Membership checks','udl-issuing-knight':'Your Knight name',
  'udl-path-decisions-v1':'Path decisions','udl-deed-reviews-v1':'Deed judgments','udl-epic-judgments-v1':'Epic Quest judgments','udl-favor-credits-v1':'Favor Credit Register','udl-campaign-registry-v1':'Grand Campaign operations','udl-campaign-assignments-v1':'Campaign assignments','udl-campaign-archives-v1':'Campaign Archive','udl-council-review-queue-v1':'Council review queue'};
 const LIMIT=20*1024*1024;
