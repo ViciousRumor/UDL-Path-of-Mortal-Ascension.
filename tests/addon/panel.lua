@@ -96,7 +96,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -425,6 +425,40 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "FontString" and w.text:find("Epic Quest Favor: 100 / 100", 1, true) then epicShown = true end
 end
 check(epicShown, "the Favor ledger shows the Epic Quest's Favor")
+
+-- The weekly Chronicle: Bone publishes; Morth and Inner Council read it.
+if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
+bone.click("Chronicle")
+bone.env.UDLBlackLedgerChronicleEditor:SetText("Joined my first PvP outing and helped gather herbs.")
+bone.click("Publish")
+network()
+local week = bone.ns.chronicleWeek()
+local ckey = bone.ns.chronicleKey("Bone", week)
+check(morth.env.UDLBlackLedgerCharDB.chronicles[ckey] and council.chronicles[ckey], "Knights and Inner Council receive the Chronicle")
+
+-- Morth comments; Bone sees nothing until Inner Council shares it and Bone chooses to see feedback.
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.click("Chronicles")
+morth.env.UDLBlackLedgerCommentEditor:SetText("A good start; join Thursday's raid.")
+morth.click("Add comment")
+network()
+local function anyText(c, needle)
+    for _, w in ipairs(c.env.frames) do
+        if w.kind == "FontString" and w.text:find(needle, 1, true) then return true end
+    end
+end
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Chronicles")
+check(anyText(rumor, "Morth: A good start"), "Inner Council sees the Knight's comment")
+check(not morth.button("Share feedback").shown, "a Knight has no Share feedback button")
+bone.click("Chronicle")
+check(not anyText(bone, "A good start"), "Bone does not see unshared feedback")
+rumor.click("Share feedback")
+network()
+bone.click("Chronicle")
+check(not anyText(bone, "A good start"), "shared feedback stays hidden until Bone chooses to see it")
+bone.click("Feedback: hidden")
+check(anyText(bone, "Morth: A good start"), "Bone sees the shared feedback once Feedback is shown")
 
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()

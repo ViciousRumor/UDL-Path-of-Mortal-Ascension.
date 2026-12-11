@@ -502,6 +502,8 @@ function ns.receive(db, json, sender, me, roster)
         return ns.receiveEpic(db, json, record, sender, me, roster)
     elseif record.schema == "udl.epic-petition" then
         return ns.receiveEpicPetition(db, json, record, sender, me, roster)
+    elseif record.schema == "udl.chronicle" or record.schema == "udl.chronicle-comment" or record.schema == "udl.chronicle-share" then
+        return ns.receiveChronicle(db, json, record, sender, me, roster)
     elseif record.schema == "udl.admission" or record.schema == "udl.promotion" then
         return ns.receiveRank(db, record, sender, me, roster)
     end

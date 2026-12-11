@@ -29,7 +29,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -457,6 +457,62 @@ check(next(ashen.db.credits) == nil, "Favor starts again at the new rank")
 check(morth.db.members.ashen.mentor == "Morth", "the Mentor's addon learns of the new Squire")
 local squireReady = ashen.ns.myReadiness(ashen.db, "Squire")
 check(not squireReady.ready and squireReady.gates[1].ok == false, "the new Squire starts with no Path")
+
+-- 22. The weekly Chronicle. Ashen runs Shadowfang Keep, then publishes the week's report with the log summary.
+ashen.game.group = {"Ashen-Forever", "Morth-Forever"}
+ashen.game.zone, ashen.game.instance = "Shadowfang Keep", {true, "party", "Shadowfang Keep"}
+ashen.observer.onEvent("ZONE_CHANGED_NEW_AREA")
+ashen.observer.onEvent("ENCOUNTER_END", 1, "Archmage Arugal", 1, 5, 1)
+local summary = ashen.ns.weekLogSummary(ashen.db, clock)
+check(summary:find("Bosses defeated: 1 (Archmage Arugal)", 1, true), "the week's log summary lists the boss")
+local week = ns.chronicleWeek()
+local chronicle = ashen.ns.buildChronicle({character = "Ashen", rank = "Initiate", text = "Ran Shadowfang Keep with Morth; scouted the Barrens.", log = summary})
+local readers = ns.chronicleReaders(roster, "Ashen")
+check(readers.Morth and readers.Rumor and readers.Grave and not readers.Vigil and not readers.Liar, "Knights and Inner Council read Chronicles")
+ashen.courier.post(chronicle, readers, "Chronicle")
+liar.courier.post(chronicle, {Rumor = true}, "Forged Chronicle")
+settle()
+local ckey = ns.chronicleKey("Ashen", week)
+check(morth.db.chronicles[ckey] and rumor.db.chronicles[ckey] and grave.db.chronicles[ckey], "every Knight and Inner Council member receives it")
+check(refusedFrom(rumor, "Liar", "not the member's own Chronicle"), "a Chronicle sent by someone else is refused")
+
+-- Morth comments; the thread stays among Knights and Inner Council until it is shared.
+local comment = morth.ns.buildChronicleComment({character = "Ashen", week = week, author = "Morth", text = "Good scouting; lead the next run."})
+morth.courier.post(comment, ns.chronicleReaders(roster, "Morth"), "Comment")
+morth.ns.receiveChronicle(morth.db, comment, ns.decode(comment), "Morth", "Morth", roster)
+local fakeComment = liar.ns.buildChronicleComment({character = "Ashen", week = week, author = "Liar", text = "Lazy."})
+liar.courier.post(fakeComment, {Rumor = true}, "Fake comment")
+settle()
+local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
+check(count(rumor.db.chronicles[ckey].comments) == 1, "Inner Council sees the Knight's comment")
+check(refusedFrom(rumor, "Liar", "not a Knight's or Inner Council member's own comment"), "a comment from a non-Knight is refused")
+check(not (ashen.db.chronicles and ashen.db.chronicles[ckey] and count(ashen.db.chronicles[ckey].comments) > 0), "the member does not see unshared feedback")
+morth.courier.post(comment, {Ashen = true}, "Comment sent early")
+settle()
+check(refusedFrom(ashen, "Morth", "feedback not shared"), "a member's addon refuses feedback Inner Council has not shared")
+
+-- Only Inner Council shares feedback; once shared, existing and later comments reach the member.
+local knightShare = morth.ns.buildChronicleShare({character = "Ashen", week = week, shared = true, by = "Morth"})
+morth.courier.post(knightShare, {Ashen = true}, "Knight share")
+settle()
+check(refusedFrom(ashen, "Morth", "only Inner Council shares feedback"), "a Knight cannot share feedback")
+local share = rumor.ns.buildChronicleShare({character = "Ashen", week = week, shared = true, by = "Rumor"})
+rumor.ns.receiveChronicle(rumor.db, share, ns.decode(share), "Rumor", "Rumor", roster)
+local shareTo = ns.chronicleReaders(roster, "Rumor"); shareTo.Ashen = true
+rumor.courier.post(share, shareTo, "Share")
+settle()
+rumor.courier.post(comment, {Ashen = true}, "Shared comment")
+local later = grave.ns.buildChronicleComment({character = "Ashen", week = week, author = "Grave", text = "Well done."})
+local laterTo = ns.chronicleReaders(roster, "Grave"); laterTo.Ashen = true
+grave.courier.post(later, laterTo, "Comment")
+settle()
+check(ashen.db.chronicles[ckey].shared and count(ashen.db.chronicles[ckey].comments) == 2, "the member receives the shared feedback")
+-- Publishing again that week replaces the Chronicle.
+local revised = ashen.ns.buildChronicle({character = "Ashen", rank = "Initiate", text = "Revised: also helped Bone with a quest.", log = summary})
+ashen.courier.post(revised, readers, "Chronicle")
+settle()
+check(rumor.db.chronicles[ckey].text:find("Revised", 1, true) and count(rumor.db.chronicles[ckey].comments) == 2,
+    "a second publish that week replaces the report and keeps the comments")
 
 -- 12. Each character's saved file, written the way the game writes SavedVariables.
 local function serialize(value, indent)
