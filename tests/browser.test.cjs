@@ -28,29 +28,39 @@ async function verifyUniformQuestCards(grid) {
 
 async function verifyCenteredGrid(grid) {
  await grid.waitFor();
- const layout = await grid.evaluate(element => {
-  const bounds = element.getBoundingClientRect();
-  const rows = new Map();
-  const cards = [...element.children].filter(card => card.getClientRects().length);
-  for (const card of cards) {
-   const rect = card.getBoundingClientRect();
-   const row = rows.get(rect.top);
-   if (row) {
-    row.right = rect.right;
-    row.count++;
-   } else {
-    rows.set(rect.top, {left:rect.left, right:rect.right, count:1});
-   }
+ const layout = await grid.evaluate(async element => {
+  function measure() {
+    const bounds = element.getBoundingClientRect();
+    const rows = new Map();
+    const cards = [...element.children].filter(card => card.getClientRects().length);
+    for (const card of cards) {
+     const rect = card.getBoundingClientRect();
+     const row = rows.get(rect.top);
+     if (row) {
+      row.right = rect.right;
+      row.count++;
+     } else {
+      rows.set(rect.top, {left:rect.left, right:rect.right, count:1});
+     }
+    }
+    const first = cards[0].getBoundingClientRect();
+    return {
+     uniform: cards.every(card => {
+      const rect = card.getBoundingClientRect();
+      return Math.abs(rect.width-first.width)<1 && Math.abs(rect.height-first.height)<1;
+     }),
+     counts: [...rows.values()].map(row => row.count),
+     centered: [...rows.values()].every(row => Math.abs(row.left+row.right-bounds.left-bounds.right)<2)
+    };
   }
-  const first = cards[0].getBoundingClientRect();
-  return {
-   uniform: cards.every(card => {
-    const rect = card.getBoundingClientRect();
-    return Math.abs(rect.width-first.width)<1 && Math.abs(rect.height-first.height)<1;
-   }),
-   counts: [...rows.values()].map(row => row.count),
-   centered: [...rows.values()].every(row => Math.abs(row.left+row.right-bounds.left-bounds.right)<2)
-  };
+  // The shared grid recalculates the rows on the next frame after a size change.
+  let result = measure();
+  for (let attempt = 0; attempt < 30; attempt++) {
+   if (result.uniform && result.centered && Math.max(...result.counts)-Math.min(...result.counts)<=1) break;
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   result = measure();
+  }
+  return result;
  });
  assert.ok(layout.uniform && layout.centered, JSON.stringify(layout));
  assert.ok(Math.max(...layout.counts)-Math.min(...layout.counts)<=1, JSON.stringify(layout));
