@@ -175,6 +175,35 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  assert.equal(await handoff.evaluate(link=>link.hidden),true);
  assert.match(await page.locator('#deed-status').textContent(),/Return the decision and feedback/);
 
+ const queue = page.getByRole('region',{name:'Council review queue',exact:true});
+ const queueLink = page.getByRole('navigation',{name:'Council tools'}).getByRole('link',{name:/Council review queue/});
+ await activate(queueLink);
+ await page.waitForURL(url=>url.hash==='#council-review-queue');
+ await queue.getByRole('button',{name:'Needs revision (1)',exact:true}).waitFor();
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async()=>{throw Error('Clipboard unavailable');}
+  }});
+ });
+ await activate(queue.getByRole('button',{name:'Copy feedback record',exact:true}));
+ await queue.getByText('Copy the selected feedback and return it privately to the member.').waitFor();
+ const copiedFeedback = await queue.getByLabel('Selected feedback JSON',{exact:true}).inputValue();
+ assert.equal(JSON.parse(copiedFeedback).petition.questId,mandatory[1].id);
+ assert.equal(JSON.parse(copiedFeedback).status,'Revision required');
+
+ await activate(queue.getByRole('button',{name:'Favor to review (1)',exact:true}));
+ await creditPath.evaluate(field=>{field.value='Another open credit draft';});
+ await activate(queue.getByRole('link',{name:'Open in Favor Credit Register',exact:true}));
+ await page.waitForURL(url=>url.hash==='#favor-credit-register');
+ assert.equal(await creditPath.inputValue(),'Another open credit draft');
+ await fill('credit-path','');
+ await fill('credit-deed','');
+ await activate(queue.getByRole('link',{name:'Open in Favor Credit Register',exact:true}));
+ await page.getByText('Approved Path and verified judgment loaded.',{exact:false}).waitFor();
+ assert.deepEqual(await output('credit-path'),path);
+ assert.deepEqual(await output('credit-deed'),deed);
+ assert.equal(await page.locator('#credit-confirm').isChecked(),false);
+
  await fill('credit-reviewer','ArchiveCouncil');
  await fill('credit-reference','TEST-CODEX-HANDOFF');
  await page.locator('#credit-confirm').check();
@@ -183,6 +212,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  const packetPanel = page.locator('#credit-packet-panel');
  assert.equal(await packetPanel.evaluate(panel=>panel.hidden),true);
  await click('credit-save');
+ await queue.getByRole('button',{name:'Favor to review (0)',exact:true}).waitFor();
  await packetPanel.waitFor();
  const packet = await page.locator('#credit-packet').inputValue();
  assert.deepEqual(JSON.parse(packet),{schema:'udl.path-credit-transfer',version:1,path,judgment:deed,credit});

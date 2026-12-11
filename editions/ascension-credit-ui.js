@@ -137,6 +137,7 @@
    const rows = readHistory(key);
    if (rows.length >= 2000) throw Error('Credit register capacity reached');
    localStorage.setItem(key, JSON.stringify([...rows, fresh]));
+   document.dispatchEvent(new Event('udl-ledger-saved'));
    prepared = null;
    $('confirm').checked = false;
    $('output').value = '';

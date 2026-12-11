@@ -140,6 +140,7 @@ $('save').onclick=()=>{
   const rows=history();
   if(rows.length>=2000)throw Error('Local deed history capacity reached.');
   localStorage.setItem(key,JSON.stringify([...rows,prepared]));
+  document.dispatchEvent(new Event('udl-ledger-saved'));
   const saved = prepared;
   prepared=null;
   render();

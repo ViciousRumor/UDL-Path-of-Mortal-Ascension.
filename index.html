@@ -185,7 +185,20 @@ function renderLedger(){return page('THE BLACK LEDGER',`
  <a href="#favor-credit-register" class="ascension-node"><span aria-hidden="true">◈</span><strong>Authorize Favor credit</strong><small>Record credit and send it to the Codex</small></a>
  <a href="#epic-council" class="ascension-node"><span aria-hidden="true">♛</span><strong>Approve an Epic Quest</strong><small>Review the Mentor’s proposed trial</small></a>
  <a href="#epic-judgment" class="ascension-node"><span aria-hidden="true">⚖</span><strong>Judge an Epic Quest</strong><small>Review the Squire’s final evidence</small></a>
+ <a href="#council-review-queue" class="ascension-node"><span aria-hidden="true">☷</span><strong>Council review queue</strong><small>Find follow-ups in saved records</small></a>
 </nav>
+<section class="document" id="council-review-queue" aria-labelledby="council-queue-heading">
+ <h3 id="council-queue-heading" tabindex="-1">Council review queue</h3>
+ <p>Use records saved in this browser to find returned revisions and verified judgments without a matching local Favor credit. Check the official Black Ledger before acting.</p>
+ <div class="ascension-nodes archive-tool-grid" aria-label="Review queue views" role="group">
+  <button type="button" class="ascension-node" data-council-queue-view="revision" aria-pressed="true" aria-controls="council-queue-items">Needs revision</button>
+  <button type="button" class="ascension-node" data-council-queue-view="favor" aria-pressed="false" aria-controls="council-queue-items">Favor to review</button>
+ </div>
+ <div id="council-queue-items"></div>
+ <label for="council-queue-copy" hidden>Selected feedback JSON</label>
+ <textarea id="council-queue-copy" rows="5" readonly hidden></textarea>
+ <p id="council-queue-status" role="status"></p>
+</section>
 <section class="document" aria-labelledby="ledger-handoff">
  <h3 id="ledger-handoff">From Path draft to Favor credit</h3>
  <ol>
@@ -212,6 +225,7 @@ function updateResumeLink(){
 function rerender(){
  const pages={home:renderHome,path:renderPath,campaigns:renderCampaigns,ledger:renderLedger,policy:renderPolicy};
  root.innerHTML=pages[view]();
+ root.dispatchEvent(new Event('udl-archive-view'));
  crumbs.textContent='The Sovereign Archive / '+({home:'Command Index',path:'The Path',campaigns:'Grand Campaigns',ledger:'Black Ledger',policy:'Policy Register'}[view]);
  nav.forEach(item=>item.classList.toggle('selected',item.dataset.view===view));
  restore();
@@ -235,6 +249,7 @@ function openHandbookLocation(target){
 function displayLocation(){
  const fragment=location.hash.slice(1);
  const ledgerTool=ledgerToolIds.includes(fragment)?document.getElementById(fragment):null;
+ const queueRequested=fragment==='council-review-queue';
  const questId=/^quest-(UDL-[A-Z]+-[0-9]{4})$/i.exec(fragment)?.[1];
  const chapter=handbookChapter(fragment);
  const targetId=fragment==='path-contents'?fragment:chapter?.id;
@@ -245,7 +260,7 @@ function displayLocation(){
  linkedQuestId=questId?.toUpperCase()||null;
  const currentId=linkedQuestId?'quest-'+linkedQuestId:targetId;
  const currentTarget=currentId&&!search.value.trim()&&document.getElementById(currentId);
- view=ledgerTool?'ledger':linkedQuestId||targetId?'path':views.includes(fragment)?fragment:'home';
+ view=ledgerTool||queueRequested?'ledger':linkedQuestId||targetId?'path':views.includes(fragment)?fragment:'home';
  clearTimeout(searchTimer);
  search.value='';
  sidebar.classList.remove('open');
@@ -255,6 +270,11 @@ function displayLocation(){
  else if(linkedQuestId)openLinkedQuest();
  const target=targetId&&document.getElementById(targetId);
  if(target)openHandbookLocation(target);
+ if(queueRequested){
+  const heading=document.getElementById('council-queue-heading');
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'start',behavior:'instant'});
+ }
  if(ledgerTool){
   ledgerTool.open=true;
   const summary=ledgerTool.querySelector('summary');
@@ -417,7 +437,7 @@ document.querySelector('main').addEventListener('click',event=>{
   return;
  }
  const ledgerLink=event.target.closest('a[href^="#"]');
- if(ledgerLink&&plainClick&&ledgerToolIds.includes(ledgerLink.hash.slice(1))){
+ if(ledgerLink&&plainClick&&(ledgerToolIds.includes(ledgerLink.hash.slice(1))||ledgerLink.hash==='#council-review-queue')){
   event.preventDefault();
   choose(ledgerLink.hash.slice(1));
   return;
@@ -434,4 +454,4 @@ window.addEventListener('storage',event=>{
  updateResumeLink();
 });
 const header=document.querySelector('.masthead');const measureHeader=()=>document.documentElement.style.setProperty('--header-height',header.offsetHeight+'px');measureHeader();if(typeof ResizeObserver!=='undefined')new ResizeObserver(measureHeader).observe(header);displayLocation();
-})();</script><script src="./editions/footer-brand.js?v=3" defer></script><script src="./editions/ascension-review.js?v=6"></script><script src="./editions/ascension-council-ui.js?v=6"></script><script src="./editions/ascension-deeds.js?v=4"></script><script src="./editions/ascension-deed-council-ui.js?v=8"></script><script src="./editions/review-grid.js?v=12"></script><script src="./editions/ascension-credit-ui.js?v=8"></script><script src="./editions/ascension-epic.js?v=5"></script><script src="./editions/ascension-epic-council.js?v=1"></script><script src="./editions/ascension-epic-judgment.js?v=3"></script><script src="./editions/campaign-command.js?v=9"></script><script src="./editions/campaign-command-ui.js?v=4"></script><script src="./editions/campaign-judgment.js?v=1"></script><script src="./editions/campaign-reconciliation.js?v=2"></script><script src="./editions/campaign-archive.js?v=1"></script></body></html>
+})();</script><script src="./editions/footer-brand.js?v=3" defer></script><script src="./editions/ascension-review.js?v=6"></script><script src="./editions/ascension-council-ui.js?v=7"></script><script src="./editions/ascension-deeds.js?v=4"></script><script src="./editions/ascension-deed-council-ui.js?v=9"></script><script src="./editions/review-grid.js?v=12"></script><script src="./editions/ascension-credit-ui.js?v=9"></script><script src="./editions/ascension-epic.js?v=5"></script><script src="./editions/ascension-epic-council.js?v=1"></script><script src="./editions/ascension-epic-judgment.js?v=4"></script><script src="./editions/campaign-command.js?v=9"></script><script src="./editions/campaign-command-ui.js?v=4"></script><script src="./editions/campaign-judgment.js?v=1"></script><script src="./editions/campaign-reconciliation.js?v=2"></script><script src="./editions/campaign-archive.js?v=1"></script><script src="./editions/council-review-queue.js?v=1"></script></body></html>

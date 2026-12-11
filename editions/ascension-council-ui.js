@@ -71,6 +71,7 @@ $('council-path-save').onclick=()=>{
      JSON.stringify(fresh)!==serialized)throw Error('Prepared decision changed. Prepare it again.');
   const rows=UDLPathReview.appendPathDecision(history(),prepared,quests);
   localStorage.setItem(key,JSON.stringify(rows));
+  document.dispatchEvent(new Event('udl-ledger-saved'));
   savedDecision = $('council-path-output').value;
   $('council-path-copy').disabled = false;
   prepared=null;
