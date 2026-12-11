@@ -103,8 +103,8 @@ function mount(host,ctx){
   section.replaceChildren();
   const title=el('h3','The Tree of Ascension');title.id='path-tree-title';
   section.append(title,el('p',squire
-   ?'Plan your Path to Knighthood. The spine holds the 15 quests every Squire completes. Spend your Elective Favor across the seven branches, then claim one Epic Quest as your capstone.'
-   :'Plan your Path to Squire. The spine holds the 13 quests every Initiate completes. Spend your Elective Favor across the seven branches to shape your own Path.'),
+   ?'Plan your Path to Knighthood. The spine holds the 15 quests every Squire completes. Choose quests across the seven branches, then claim one Epic Quest as your capstone.'
+   :'Plan your Path to Squire. The spine holds the 13 quests every Initiate completes. Choose quests across the seven branches to shape your own Path.'),
    el('p','Planning awards no Favor. A deed is sealed only when its judgment is verified in the Black Ledger.','path-tree-note'));
   const counters=el('div',null,'path-counters');
   counters.append(counter('Traditional',s.categories.traditional,'Held by the spine'),counter('Legacy',s.categories.legacy,'Held by the spine'),counter('Elective',s.categories.elective,s.surplus?'+'+s.surplus+' beyond the requirement':null));
@@ -114,7 +114,7 @@ function mount(host,ctx){
   const status=el('p',s.ready?'Your Path holds every Favor requirement. Prepare it for Ascension below.':s.gaps.join(' '),'path-tree-status'+(s.ready?' ready':''));
   status.setAttribute('aria-live','polite');section.append(status);
   if(s.sealedFavor)section.append(el('p',s.sealedFavor+' planned Favor already sealed by verified judgments.','path-tree-note'));
-  if(s.surplus)section.append(el('p','Extra Elective Favor never replaces a mandatory quest'+(squire?' or the Epic Quest':'')+'.','path-tree-note'));
+  if(s.surplus)section.append(el('p','Extra chosen-quest Favor never replaces a mandatory quest'+(squire?' or the Epic Quest':'')+'.','path-tree-note'));
 
   const spine=el('div',null,'path-spine');
   spine.append(el('h4','The Spine'));
@@ -132,7 +132,7 @@ function mount(host,ctx){
   const branches=el('div',null,'path-branches');
   for(const b of s.branches){
    const col=el('section',null,'path-branch'+(b.planned?' active':''));
-   col.setAttribute('aria-label',b.name+', '+b.planned+' Elective Favor planned');
+   col.setAttribute('aria-label',b.name+', '+b.planned+' Chosen-quest Favor planned');
    const head=el('header');const sym=el('span',b.symbol,'path-branch-symbol');sym.setAttribute('aria-hidden','true');
    head.append(sym,el('strong',b.name),el('small',b.activity+' · '+b.planned+' Favor'));
    col.append(head);
@@ -154,7 +154,7 @@ function mount(host,ctx){
   const q=ctx.quests.find(x=>x.id===inspected);
   if(q){
    const st=state(q,s),b=q.type==='Elective'?branchFor(q):null;
-   inspector.append(el('h4',q.name),el('p',[q.type==='Mandatory'?(spineCategory(q)==='legacy'?'Legacy':'Traditional')+' · mandatory':q.type==='Epic'?'Epic Quest':b?b.name+' · elective':'Elective',q.favor+' Favor',stateWords[st]].join(' · '),'path-inspector-meta'));
+   inspector.append(el('h4',q.name),el('p',[q.type==='Mandatory'?(spineCategory(q)==='legacy'?'Legacy':'Traditional')+' · mandatory':q.type==='Epic'?'Epic Quest':b?b.name+' · chosen':'Elective',q.favor+' Favor',stateWords[st]].join(' · '),'path-inspector-meta'));
    const text=String(q.body||'').replace(/\s+/g,' ').trim();
    if(text)inspector.append(el('p',text.length>260?text.slice(0,257).trimEnd()+'…':text));
    const read=el('button','Read the full quest');read.type='button';read.dataset.action='read';read.onclick=()=>ctx.openQuest(q.id);inspector.append(read);
@@ -162,7 +162,7 @@ function mount(host,ctx){
   section.append(inspector);
 
   const actions=el('div',null,'path-tree-actions');
-  const clear=el('button','Clear my elective choices');clear.type='button';clear.dataset.action='clear';
+  const clear=el('button','Clear my chosen quests');clear.type='button';clear.dataset.action='clear';
   clear.disabled=!s.branches.some(b=>b.quests.some(q=>s.chosen.has(q.id)&&!s.sealed.has(q.id)));
   clear.onclick=()=>{for(const b of s.branches)for(const q of b.quests)if(s.chosen.has(q.id)&&!s.sealed.has(q.id))ctx.setSelected(q.id,false);render();};
   actions.append(clear);section.append(actions);

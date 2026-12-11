@@ -144,7 +144,7 @@ for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "" t
 vigil.click("Send to Inner Council")
 local refused = false
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Enter your assigned Knight Mentor") or (w.kind == "FontString" and w.text:find("elective Favor")) then refused = true end
+    if w.kind == "FontString" and w.text:find("Enter your assigned Knight Mentor") or (w.kind == "FontString" and w.text:find("Choose quests worth")) then refused = true end
 end
 check(refused, "sending an incomplete Path explains what is missing")
 

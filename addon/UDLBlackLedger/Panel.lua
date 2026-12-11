@@ -244,12 +244,12 @@ end
 local function describePlan(entry)
     local ok, draft = pcall(ns.decode, entry.plan)
     if not ok then return "This Path could not be read." end
-    local rows = {("%d mandatory quests"):format(#draft.mandatoryQuestIds), "Electives:"}
+    local rows = {("%d mandatory quests"):format(#draft.mandatoryQuestIds), "Chosen quests:"}
     for _, id in ipairs(draft.electiveQuestIds) do
         local quest = ns.catalog[id]
         rows[#rows+1] = "  • " .. safeText(quest and quest.name or id) .. (quest and (" · " .. quest.favor .. " Favor") or "")
     end
-    rows[#rows+1] = "Planned elective Favor: " .. tostring(draft.plannedElectiveFavor)
+    rows[#rows+1] = "Planned chosen-quest Favor: " .. tostring(draft.plannedElectiveFavor)
     if type(draft.proposedEpicQuestId) == "string" then
         local epic = ns.catalog[draft.proposedEpicQuestId]
         rows[#rows+1] = "Epic Quest: " .. safeText(epic and epic.name or draft.proposedEpicQuestId)
@@ -289,7 +289,7 @@ local function refreshPlan()
     local required = planRank == "Squire" and 80 or 30
     planHeading:SetText("Plan your Path · " .. planRank)
     local latest = db.myPlan
-    local summary = ("All %d mandatory quests are included. Elective Favor: %d / %d.")
+    local summary = ("All %d mandatory quests are included. Chosen-quest Favor: %d / %d. Every quest you choose is required once approved.")
         :format(#ns.questsFor(planRank, "Mandatory"), electiveFavor(planRank), required)
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
