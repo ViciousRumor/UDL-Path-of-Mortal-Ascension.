@@ -53,6 +53,25 @@ test('The Inner Council decision made in game is accepted everywhere on the site
  assert.equal(R.appendPathDecision([],revision,quests)[0].status,'Revision required');
 });
 
+test('Deeds judged and credited in game are accepted by the sites, Favor counted once',()=>{
+ const path=read('council-decision.json').record;
+ const petition=read('deed-petition.json').record,judgment=read('deed-judgment.json').record,credit=read('favor-credit.json').record;
+ // The petition matches what the Mortal's Path would make for the same quest and evidence.
+ assert.deepEqual(D.petition(path,petition.questId,petition.evidence,quests),petition);
+ // The judgment is exactly what the Sovereign Archive would accept for crediting.
+ const decision={role:'Inner Council',confirmed:true,reviewer:credit.authorization.reviewer,reference:credit.authorization.reference};
+ const siteCredit=D.creditFavor(path,judgment,quests,decision,[]);
+ for(const k of ['schema','version','character','rank','draftId','questId','category','favor','deedReference'])assert.deepEqual(credit[k],siteCredit[k],k);
+ assert.deepEqual({...credit.authorization,recordedAt:''},{...siteCredit.authorization,recordedAt:''});
+ assert.throws(()=>D.creditFavor(path,judgment,quests,decision,[credit]),/Existing credit/,'the sites refuse a second credit too');
+ // Promotion Readiness counts the deed and its Favor.
+ const readiness=require('../editions/promotion-readiness.js');
+ const r=readiness.assess({path,judgments:[judgment],credits:[credit],entryDate:'2026-09-01',asOf:'2026-12-11'},quests);
+ assert.ok(r.gates.some(g=>/^Mandatory quests verified: 1 \//.test(g.name)));
+ assert.equal(r.favor.traditional.authorized+r.favor.legacy.authorized,credit.favor);
+ for(const record of [petition,judgment,credit])assert.ok(box.identify(JSON.stringify(record)).ok,record.schema);
+});
+
 test('The addon screens work for a Squire, a Mentor and Inner Council in a simulated client',()=>{
  const log=execFileSync('lua5.1',['tests/addon/panel.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Black Ledger screens passed/);

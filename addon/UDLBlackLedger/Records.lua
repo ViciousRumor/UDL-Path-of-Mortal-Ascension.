@@ -181,6 +181,108 @@ function ns.buildDecision(planJson, noteJson, input)
     }, ",") .. "}"
 end
 
+-- Deeds -----------------------------------------------------------------------------------------
+local JUDGMENTS = {Verified=true, ["Revision required"]=true, Rejected=true}
+ns.PATH_TARGETS = {Initiate = {mandatory = 150, oath = 30, epic = 0, total = 180},
+    Squire = {mandatory = 320, oath = 80, epic = 100, total = 500}}
+
+local function petitionKey(p)
+    return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
+end
+ns.petitionKey = petitionKey
+
+-- Checks the shape of a deed petition. Returns it decoded.
+function ns.checkPetition(p)
+    assert(type(p) == "table" and p.schema == "udl.deed-petition" and p.version == 1 and p.status == "Submitted"
+        and p.authority == "Unverified manual record", "Not a deed petition")
+    assert(nonempty(p.character, 200) and (p.rank == "Initiate" or p.rank == "Squire") and nonempty(p.draftId, 200),
+        "Petition is missing its character, rank or Path")
+    local quest = ns.catalog[p.questId]
+    assert(quest and quest.rank == p.rank and (quest.category == "Mandatory" or quest.category == "Elective"),
+        "Petition names an unknown quest")
+    assert(nonempty(p.evidence, 12000), "Petition has no evidence")
+    return p
+end
+
+-- Inner Council's judgment of a deed, in the websites' format (field order of "review" matters to them).
+function ns.buildJudgment(petitionJson, input)
+    local p = ns.checkPetition(ns.decode(petitionJson))
+    assert(JUDGMENTS[input.outcome], "Choose a judgment")
+    local reference, notes, reviewer = trim(input.reference), trim(input.notes), trim(input.reviewer)
+    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
+    assert(notes ~= "" and #notes <= 4000, "Write the judgment notes for the member")
+    assert(reviewer ~= "", "Reviewer name missing")
+    local favor = input.outcome == "Verified" and ns.catalog[p.questId].favor or 0
+    return "{" .. table.concat({
+        '"schema":"udl.deed-review"', '"version":1',
+        '"petition":' .. ns.minify(petitionJson),
+        '"status":' .. ns.quote(input.outcome),
+        '"review":{"role":"Inner Council","reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
+            .. ',"notes":' .. ns.quote(notes) .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"favorProposed":' .. favor,
+        '"authority":"Unverified manual record"',
+        '"favorAwarded":false',
+    }, ",") .. "}"
+end
+
+-- Inner Council's authorization of the Favor for a verified deed.
+function ns.buildCredit(judgmentJson, input)
+    local deed = ns.decode(judgmentJson)
+    assert(deed.schema == "udl.deed-review" and deed.status == "Verified" and deed.favorAwarded == false,
+        "Only a verified deed can be credited")
+    local p = ns.checkPetition(deed.petition)
+    local quest = ns.catalog[p.questId]
+    local reference, reviewer = trim(input.reference), trim(input.reviewer)
+    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference for the Favor")
+    assert(reviewer ~= "", "Reviewer name missing")
+    return "{" .. table.concat({
+        '"schema":"udl.favor-credit"', '"version":1',
+        '"character":' .. ns.quote(p.character), '"rank":' .. ns.quote(p.rank),
+        '"draftId":' .. ns.quote(p.draftId), '"questId":' .. ns.quote(p.questId),
+        '"category":' .. ns.quote(quest.category), '"favor":' .. quest.favor,
+        '"deedReference":' .. ns.quote(deed.review.reference),
+        '"authorization":{"role":"Inner Council","reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
+            .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+-- The member's Favor against the Path targets: only Favor Inner Council authorized counts.
+function ns.favorSummary(db)
+    local path = db.path
+    if not path then return nil end
+    local target = ns.PATH_TARGETS[path.rank]
+    local s = {rank = path.rank, target = target, mandatory = 0, oath = 0, mandatoryCount = 0, oathCount = 0,
+        mandatoryVerified = 0, oathVerified = 0}
+    for _, id in ipairs(path.quests) do
+        local quest = ns.catalog[id]
+        local mandatory = quest.category == "Mandatory"
+        if mandatory then s.mandatoryCount = s.mandatoryCount + 1 else s.oathCount = s.oathCount + 1 end
+        local judgment = db.judgments and db.judgments[id]
+        if judgment and judgment.status == "Verified" then
+            if mandatory then s.mandatoryVerified = s.mandatoryVerified + 1 else s.oathVerified = s.oathVerified + 1 end
+        end
+        local credit = db.credits and db.credits[id]
+        if credit then
+            if mandatory then s.mandatory = s.mandatory + credit.favor else s.oath = s.oath + credit.favor end
+        end
+    end
+    s.total = math.min(s.mandatory, target.mandatory) + math.min(s.oath, target.oath)
+    return s
+end
+
+-- Keep this Inner Council member's own Path decision, so later deed petitions check against it.
+function ns.recordDecision(db, json)
+    local record = ns.decode(json)
+    local key = record.draft.draftId
+    db.received = db.received or {}
+    local entry = db.received[key] or {plan = ns.minify(json):match('"draft":(%b{})'), character = record.draft.character,
+        rank = record.draft.rank, receivedAt = time(), asCouncil = true}
+    entry.decision, entry.status = ns.minify(json), record.status
+    db.received[key] = entry
+    return entry
+end
+
 -- Who a record goes to: Inner Council, plus the assigned Mentor for a Squire Path.
 function ns.recipientsFor(record, roster)
     local names = {}
@@ -251,9 +353,98 @@ function ns.receive(db, json, sender, me, roster)
             return "decision", key
         end
         local entry = db.received[key]
+        if not entry and myRank == "Inner Council" then
+            entry = {plan = ns.minify(json):match('"draft":(%b{})'), character = draft.character, rank = draft.rank,
+                receivedAt = time(), asCouncil = true}
+            db.received[key] = entry
+        end
         if entry and (entry.asMentor or myRank == "Inner Council") then
             entry.decision, entry.status = ns.minify(json), record.status
             return "decision", key
+        end
+        return nil, "not for this character"
+    elseif record.schema == "udl.deed-petition" then
+        if not pcall(ns.checkPetition, record) then return nil, "invalid petition" end
+        if not ns.sameName(record.character, sender) then return nil, "not the sender's own deed" end
+        if myRank ~= "Inner Council" then return nil, "not for this character" end
+        db.petitions = db.petitions or {}
+        local key = petitionKey(record)
+        local entry = db.petitions[key] or {}
+        if entry.status == "Verified" then return "petition", key end
+        entry.json, entry.from, entry.receivedAt = ns.minify(json), sender, time()
+        entry.character, entry.rank, entry.questId, entry.draftId = record.character, record.rank, record.questId, record.draftId
+        entry.status, entry.judgment = nil, nil
+        local path = db.received and db.received[record.draftId]
+        entry.pathApproved = path and path.status == "Approved" or false
+        if entry.pathApproved then
+            local okPlan, draft = pcall(ns.decode, path.plan)
+            local onPath = false
+            if okPlan then
+                for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
+                    for _, id in ipairs(list) do if id == record.questId then onPath = true end end
+                end
+            end
+            if not onPath then return nil, "quest is not on the approved Path" end
+        end
+        db.petitions[key] = entry
+        return "petition", key
+    elseif record.schema == "udl.deed-review" then
+        if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+        local p = record.petition
+        if not (pcall(ns.checkPetition, p) and JUDGMENTS[record.status] and record.review
+            and record.review.role == "Inner Council" and ns.sameName(record.review.reviewer, sender)
+            and record.favorAwarded == false) then
+            return nil, "invalid judgment"
+        end
+        if ns.sameName(p.character, me) then
+            if not (db.path and db.path.id == p.draftId) then return nil, "no matching approved Path" end
+            local ok, id, judgment = pcall(ns.judgment, db.path, record)
+            if not ok then return nil, "judgment does not match the Path" end
+            ns.storeJudgment(db, id, judgment)
+            db.judgmentRecords = db.judgmentRecords or {}
+            db.judgmentRecords[id] = ns.minify(json)
+            return "judgment", id
+        end
+        if myRank == "Inner Council" then
+            db.petitions = db.petitions or {}
+            local key = petitionKey(p)
+            local entry = db.petitions[key] or {json = ns.minify(json):match('"petition":(%b{})'), character = p.character,
+                rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
+            entry.judgment, entry.status = ns.minify(json), record.status
+            db.petitions[key] = entry
+            return "judgment", key
+        end
+        return nil, "not for this character"
+    elseif record.schema == "udl.favor-credit" then
+        if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+        local quest = ns.catalog[record.questId]
+        local auth = record.authorization
+        if not (quest and record.favor == quest.favor and record.category == quest.category
+            and (quest.category == "Mandatory" or quest.category == "Elective")
+            and type(auth) == "table" and auth.role == "Inner Council" and ns.sameName(auth.reviewer, sender)
+            and nonempty(record.deedReference, 4000)) then
+            return nil, "invalid Favor credit"
+        end
+        if ns.sameName(record.character, me) then
+            if not (db.path and db.path.id == record.draftId and db.path.rank == record.rank) then
+                return nil, "no matching approved Path"
+            end
+            local judgment = db.judgments and db.judgments[record.questId]
+            if not (judgment and judgment.status == "Verified") then return nil, "deed not yet verified here" end
+            db.credits = db.credits or {}
+            if db.credits[record.questId] then return "credit", record.questId end
+            db.credits[record.questId] = {favor = record.favor, category = record.category,
+                reference = auth.reference, json = ns.minify(json)}
+            return "credit", record.questId
+        end
+        if myRank == "Inner Council" then
+            db.petitions = db.petitions or {}
+            local key = petitionKey(record)
+            local entry = db.petitions[key]
+            if entry then entry.credit = ns.minify(json) end
+            db.creditsIssued = db.creditsIssued or {}
+            db.creditsIssued[key] = true
+            return "credit", key
         end
         return nil, "not for this character"
     end

@@ -1,16 +1,33 @@
 
 UDLBlackLedgerCharDB = {
+	["credits"] = {
+		["UDL-S-0001"] = {
+			["category"] = "Mandatory",
+			["favor"] = 15,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-S-0001\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-VIGIL-DEED-1\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-FAVOR-1\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["reference"] = "BL-VIGIL-FAVOR-1",
+		},
+	},
 	["decisions"] = {
 		["bl-1765400000-Vigil"] = {
 			["from"] = "Rumor",
-			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-11T19:32:09.000Z\"},\"authority\":\"Non-binding Mentor note\"},\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-11T21:15:36.000Z\"},\"authority\":\"Non-binding Mentor note\"},\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
 			["notes"] = "Approved. Begin with The Tithe of Souls.",
-			["receivedAt"] = 1797017529,
+			["receivedAt"] = 1797023736,
 			["reference"] = "BL-VIGIL-PATH",
 			["status"] = "Approved",
 		},
 	},
+	["judgmentRecords"] = {
+		["UDL-S-0001"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-DEED-1\",\"notes\":\"Verified against the PvP log.\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+	},
 	["judgments"] = {
+		["UDL-S-0001"] = {
+			["notes"] = "Verified against the PvP log.",
+			["recordedAt"] = "2025-12-10T20:57:52.000Z",
+			["reference"] = "BL-VIGIL-DEED-1",
+			["status"] = "Verified",
+		},
 	},
 	["outbox"] = {
 		["6939ddc0d716"] = {
@@ -32,6 +49,23 @@ UDLBlackLedgerCharDB = {
 					["attempts"] = 1,
 					["done"] = true,
 					["last"] = 1765400000,
+				},
+			},
+		},
+		["6939ded0471c"] = {
+			["created"] = 1765400272,
+			["json"] = "{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"}",
+			["label"] = "Deed",
+			["to"] = {
+				["Grave"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765400272,
+				},
+				["Rumor"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765400272,
 				},
 			},
 		},
@@ -68,5 +102,9 @@ UDLBlackLedgerCharDB = {
 	},
 	["seen"] = {
 		["Rumor:6939de573293"] = 1765400151,
+		["Rumor:6939ded05d63"] = 1765400272,
+		["Rumor:6939ded07a37"] = 1765400272,
+		["Rumor:6939ded0836e"] = 1765400272,
+		["Rumor:6939ded0f3c5"] = 1765400272,
 	},
 }

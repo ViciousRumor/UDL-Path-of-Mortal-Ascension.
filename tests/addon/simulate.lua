@@ -150,7 +150,8 @@ local entry = rumor.db.received[draftId]
 local decision = rumor.ns.buildDecision(entry.plan, entry.note, {outcome = "Approved", reference = "BL-VIGIL-PATH",
     notes = "Approved. Begin with The Tithe of Souls.", reviewer = "Rumor", now = now()})
 write("council-decision.json", decision)
-rumor.courier.post(decision, {Vigil = true, Morth = true}, "Decision")
+rumor.ns.recordDecision(rumor.db, decision)
+rumor.courier.post(decision, {Vigil = true, Morth = true, Grave = true}, "Decision")
 settle()
 check(vigil.db.path and vigil.db.path.id == draftId and #vigil.db.path.quests > 15, "the member's addon loads the approved Path")
 check(vigil.db.decisions[draftId].status == "Approved", "the member sees the decision")
@@ -186,6 +187,54 @@ check(ashen.db.decisions[initiateId].status == "Revision required" and not ashen
 
 -- 11. Records survive a long Path being split across messages.
 check(#plan > 400, "the test Path is long enough to need several messages")
+-- 12. Deeds. The Squire sends evidence for a quest on the approved Path to Inner Council.
+local questId = vigil.db.path.quests[1]
+local petition = vigil.ns.exportPetition(vigil.ns.petition(vigil.db.path, questId, "Tithe evidence BL-VIGIL-EV-1"))
+write("deed-petition.json", petition)
+vigil.courier.post(petition, vigil.ns.recipientsFor({schema = "udl.deed-petition"}, roster), "Deed")
+-- A petition for a quest that is not on the Path, sent by someone else, is refused.
+local forgedPetition = petition:gsub('"character":"Vigil"', '"character":"Vigil"')
+liar.courier.post(forgedPetition, {Rumor = true}, "Forged deed")
+settle()
+local key = ns.petitionKey(ns.decode(petition))
+check(rumor.db.petitions[key] and rumor.db.petitions[key].pathApproved, "Inner Council receives the petition against the approved Path")
+check(refusedFrom(rumor, "Liar", "not the sender's own deed"), "a petition sent by someone else is refused")
+check(grave.db.petitions and grave.db.petitions[key], "every Inner Council member receives the petition")
+
+-- 13. Inner Council verifies the deed. The judgment goes to the member and the other Inner Council members.
+local judgment = rumor.ns.buildJudgment(rumor.db.petitions[key].json, {outcome = "Verified", reference = "BL-VIGIL-DEED-1",
+    notes = "Verified against the PvP log.", reviewer = "Rumor", now = now()})
+write("deed-judgment.json", judgment)
+rumor.courier.post(judgment, {Vigil = true, Grave = true}, "Judgment")
+settle()
+check(vigil.db.judgments[questId] and vigil.db.judgments[questId].status == "Verified", "the member's addon records the verified deed")
+check(grave.db.petitions[key].status == "Verified", "other Inner Council members see the judgment")
+-- A judgment from a Knight is refused.
+local fakeJudgment = morth.ns.buildJudgment(petition, {outcome = "Verified", reference = "FAKE", notes = "x", reviewer = "Morth"})
+morth.courier.post(fakeJudgment, {Vigil = true}, "Fake judgment")
+settle()
+check(refusedFrom(vigil, "Morth", "sender is not Inner Council"), "a judgment from a Knight is refused")
+
+-- 14. Inner Council authorizes the Favor once. The member's ledger counts it once.
+local credit = rumor.ns.buildCredit(judgment, {reference = "BL-VIGIL-FAVOR-1", reviewer = "Rumor", now = now()})
+write("favor-credit.json", credit)
+rumor.courier.post(credit, {Vigil = true, Grave = true}, "Favor")
+settle()
+local quest = ns.catalog[questId]
+check(vigil.db.credits[questId] and vigil.db.credits[questId].favor == quest.favor, "the member's ledger holds the Favor")
+local summary = vigil.ns.favorSummary(vigil.db)
+check(summary.mandatory == quest.favor and summary.mandatoryVerified == 1 and summary.target.total == 500, "the ledger counts it against 500")
+rumor.courier.post(credit, {Vigil = true}, "Favor again")
+settle()
+check(vigil.ns.favorSummary(vigil.db).mandatory == quest.favor, "the same Favor never counts twice")
+check(grave.db.creditsIssued[key], "other Inner Council members know the Favor was issued")
+-- Favor for a deed this member has not had verified is refused.
+local otherQuest = vigil.db.path.quests[2]
+local unverified = credit:gsub(questId, otherQuest)
+rumor.courier.post(unverified, {Vigil = true}, "Unverified Favor")
+settle()
+check(not vigil.db.credits[otherQuest], "Favor without a verified deed is refused")
+
 -- 12. Each character's saved file, written the way the game writes SavedVariables.
 local function serialize(value, indent)
     indent = indent or ""
