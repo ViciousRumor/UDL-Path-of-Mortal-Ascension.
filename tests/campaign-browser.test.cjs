@@ -362,10 +362,13 @@ async function verifyCodexMemberWorkspace(page, {open, activate}) {
  assert.equal(await assignment.locator('[name=character]').inputValue(),members[0]);
 
  await choose(members[0]);
+ assert.equal(await page.locator('#review-form').isVisible(),false);
  await activate(tool('Review an active assignment'));
  const review = page.locator('#review-form');
  await page.locator('#review-summary').getByText('Workspace task 0',{exact:true}).waitFor();
  assert.equal(await page.locator('#review-code').inputValue(),codes[0]);
+ assert.equal(await page.locator('#review-code').isVisible(),false);
+ assert.equal(await review.isVisible(),true);
  await review.locator('[name=report]').fill('Unsaved report review');
  await choose(members[1]);
  page.once('dialog',dialog=>dialog.dismiss());
@@ -377,6 +380,7 @@ async function verifyCodexMemberWorkspace(page, {open, activate}) {
  await activate(tool('Record mentorship'));
  const form = page.locator('#mentor-review-form');
  await form.waitFor();
+ assert.equal(await page.locator('#promotion-transition-form').isVisible(),false);
  assert.equal(await form.locator('[name=mentor]').inputValue(),mentor);
  await form.locator('[name=date]').fill('2025-02-02');
  await form.locator('[name=ref]').fill('REVIEW-TEST');

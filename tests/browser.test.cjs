@@ -28,29 +28,39 @@ async function verifyUniformQuestCards(grid) {
 
 async function verifyCenteredGrid(grid) {
  await grid.waitFor();
- const layout = await grid.evaluate(element => {
-  const bounds = element.getBoundingClientRect();
-  const rows = new Map();
-  const cards = [...element.children].filter(card => card.getClientRects().length);
-  for (const card of cards) {
-   const rect = card.getBoundingClientRect();
-   const row = rows.get(rect.top);
-   if (row) {
-    row.right = rect.right;
-    row.count++;
-   } else {
-    rows.set(rect.top, {left:rect.left, right:rect.right, count:1});
-   }
+ const layout = await grid.evaluate(async element => {
+  function measure() {
+    const bounds = element.getBoundingClientRect();
+    const rows = new Map();
+    const cards = [...element.children].filter(card => card.getClientRects().length);
+    for (const card of cards) {
+     const rect = card.getBoundingClientRect();
+     const row = rows.get(rect.top);
+     if (row) {
+      row.right = rect.right;
+      row.count++;
+     } else {
+      rows.set(rect.top, {left:rect.left, right:rect.right, count:1});
+     }
+    }
+    const first = cards[0].getBoundingClientRect();
+    return {
+     uniform: cards.every(card => {
+      const rect = card.getBoundingClientRect();
+      return Math.abs(rect.width-first.width)<1 && Math.abs(rect.height-first.height)<1;
+     }),
+     counts: [...rows.values()].map(row => row.count),
+     centered: [...rows.values()].every(row => Math.abs(row.left+row.right-bounds.left-bounds.right)<2)
+    };
   }
-  const first = cards[0].getBoundingClientRect();
-  return {
-   uniform: cards.every(card => {
-    const rect = card.getBoundingClientRect();
-    return Math.abs(rect.width-first.width)<1 && Math.abs(rect.height-first.height)<1;
-   }),
-   counts: [...rows.values()].map(row => row.count),
-   centered: [...rows.values()].every(row => Math.abs(row.left+row.right-bounds.left-bounds.right)<2)
-  };
+  // The shared grid recalculates the rows on the next frame after a size change.
+  let result = measure();
+  for (let attempt = 0; attempt < 30; attempt++) {
+   if (result.uniform && result.centered && Math.max(...result.counts)-Math.min(...result.counts)<=1) break;
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   result = measure();
+  }
+  return result;
  });
  assert.ok(layout.uniform && layout.centered, JSON.stringify(layout));
  assert.ok(Math.max(...layout.counts)-Math.min(...layout.counts)<=1, JSON.stringify(layout));
@@ -183,6 +193,9 @@ async function verifyPromotionCreditImport(context, completeKnighthood) {
    await input('ledger').check();
    await input('save').click();
    assert.match(await status(), /Saved .* reconciled credit/);
+   await page.locator('summary').filter({hasText:/^Record completed Knighthood$/}).click();
+   await page.locator('#record-details > summary').click();
+   await page.locator('#record-readiness > summary').click();
    const form = page.locator('#knight-completion-form');
    const formField = name => form.locator('[name="' + name + '"]');
    const decisionDate = await page.locator('#record-form [name="asof"]').inputValue();
@@ -279,6 +292,9 @@ async function verifyImportedInitiatePromotion(context) {
   await page.locator('#promotion-credit-save').click();
   assert.match(await page.locator('#promotion-credit-status').textContent(), /Saved .* reconciled credit/);
 
+  await page.locator('summary').filter({hasText:/^Record a Squire promotion$/}).click();
+  await page.locator('#record-details > summary').click();
+  await page.locator('#record-readiness > summary').click();
   const transition = page.locator('#promotion-transition-form');
   for (const [name, value] of Object.entries({
    knight: 'TestKnight', mentor: 'TestMentor', officer: 'TestCouncil', officerRef: 'MENTOR-TEST', ref: 'PROMOTE-TEST'
@@ -429,6 +445,12 @@ async function verifyImportedInitiatePromotion(context) {
  assert.match(await page.locator('#report [name=output]').inputValue(),/Awaiting Knight review/);
  await page.locator('.udl-editions a').nth(1).click();
  await page.locator('#assign').waitFor();
+ assert.equal(await page.locator('#review-form').isVisible(),false);
+ assert.equal(await page.locator('#review-code').isVisible(),true);
+ assert.equal(await page.locator('#history-character').isVisible(),false);
+ assert.equal(await page.locator('#record-form').isVisible(),false);
+ assert.equal(await page.locator('#promotion-transition-form').isVisible(),false);
+ assert.equal(await page.locator('#recipient-name').isVisible(),false);
  await inspect();
  const codexTools = page.getByRole('navigation',{name:'Codex tools',exact:true});
  await verifyCenteredGrid(codexTools.locator('.workflow-links[data-card-grid]'));
@@ -543,11 +565,13 @@ async function verifyImportedInitiatePromotion(context) {
  assert.match(await page.locator('#issued-status').textContent(),/Issued assignment recorded locally/);
  const reviewCode=await page.locator('#generated-code').inputValue();
  await page.locator('#review-code').fill(reviewCode);
- await page.locator('#review-load').click();
+ await page.locator('#review-form').waitFor();
+ assert.equal(await page.locator('#review-code').isVisible(),false);
+ assert.equal(await page.locator('#assign [name=title]').isVisible(),false);
  for(const [name,value] of Object.entries({reviewer:'TestReviewer',report:'Simulated completion',evidence:'Simulated witness',reason:'Simulated judgment'}))await page.locator('#review-form [name='+name+']').fill(value);
  await page.locator('#review-form [name=decision]').selectOption('Recommend approval');
  for(const name of ['original','objectives','duplicate'])await page.locator('#review-form [name='+name+']').check();
- await page.getByText('Step 3. Record authorized completion',{exact:true}).click();
+ await page.locator('#review-authorized > summary').click();
  await page.locator('#review-history-confirm').check();
  await page.locator('#award-ref').fill('SIMULATED-FINAL-2');
  await page.locator('#award-record').click();
