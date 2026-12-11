@@ -1,6 +1,6 @@
-# The Black Ledger 0.7.1
+# The Black Ledger 0.8.0
 
-The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.5 adds deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
+The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
 Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
 
@@ -29,7 +29,14 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 - **Readiness** (Initiates and Squires) shows what Inner Council's records show so far: the approved Path, minimum service (30 days for an Initiate, three months for a Squire, from your admission or promotion date), mandatory quests and Sworn Oaths verified, Oath Favor authorized (180 or 400) and, for a Squire, the Epic Quest. It also lists what Inner Council confirms in the Black Ledger, such as Legacy Points and conduct. It never promotes anyone. **The minimum time in a rank is the earliest a member could be promoted, not a promotion date:** promotion comes only when every requirement is met and Inner Council decides, which may take longer depending on the member's progress.
 - **Ranks** (Officers and Arch Liches) lists every Recruit, Initiate and Squire in the guild. For a Recruit, enter a reference and select **Admit as Initiate**: there are no requirements before admission, and the date becomes the Initiate's entry date. For an Initiate or Squire it shows the same readiness from Inner Council's records; once every requirement is met, confirm the listed items (**Confirmed: yes**), enter a reference (and, for a new Squire, their Knight Mentor) and select **Record promotion**.
 - The member's addon receives the admission or promotion. On promotion the finished rank's Path and Favor move to history and Favor starts again; a new Squire's Mentor is filled in for planning. **Change the member's guild rank in the guild roster yourself**; the addon does not change guild ranks.
-- Promotion to Knight needs the Epic Quest, which arrives in the addon in a later version; until then it stays on the websites.
+- Promotion to Knight works the same way once the Squire's Epic Quest is verified.
+
+## The Epic Quest (Squires)
+
+1. **The Mentor** opens **Epic Quest**, which lists each Squire they mentor whose Path is approved. Write one line per chapter (Revelation, Preparation, Ordeal, Offering, Judgment, Ascension), then Benefit and Evidence, enter a customization reference and select **Send chapters to Inner Council**.
+2. **Inner Council** opens **Epic Trials** and sends **Approved**, **Revision required** or **Rejected** with a reference and notes. The Squire and the Mentor receive it.
+3. **The Squire** opens **Epic Quest**, selects **Mark next chapter done** as each chapter is completed, describes the evidence and selects **Send offering** once all six are done.
+4. **Inner Council** sends the final judgment (**Verified**, **Revision required** or **Rejected**) and, for a verified Epic Quest, **Authorize 100 Favor**, once. The Squire's **Favor ledger** shows it, and **Readiness** shows the Epic Quest verified.
 
 ## The game log and witnesses
 

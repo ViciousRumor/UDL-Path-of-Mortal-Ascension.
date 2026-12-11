@@ -1,0 +1,201 @@
+local _, ns = ...
+
+-- The Squire's Epic Quest, in the websites' formats: the assigned Mentor customizes six chapters,
+-- Inner Council approves the trial, the Squire submits the final offering, Inner Council judges it
+-- and authorizes its 100 Favor once. Each record embeds the previous one's original text, so the
+-- websites' field-by-field checks accept it.
+
+ns.EPIC_CHAPTERS = {"Revelation", "Preparation", "Ordeal", "Offering", "Judgment", "Ascension"}
+local OUTCOMES = {Approved = true, ["Revision required"] = true, Rejected = true}
+local JUDGMENTS = {Verified = true, ["Revision required"] = true, Rejected = true}
+
+local function trim(value)
+    return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function text(value, limit, message)
+    value = trim(value)
+    assert(value ~= "" and #value <= limit, message)
+    return value
+end
+
+local function approvedSquirePath(decisionJson)
+    local path = ns.decode(decisionJson)
+    assert(path.schema == "udl.ascension-council-review" and path.status == "Approved"
+        and path.review and path.review.outcome == "Approved" and path.draft and path.draft.rank == "Squire",
+        "An approved Squire Path is needed")
+    local quest = ns.catalog[path.draft.proposedEpicQuestId]
+    assert(quest and quest.category == "Epic", "The approved Path names no Epic Quest")
+    return path, quest
+end
+
+local function review(role, reviewer, reference, notes, now)
+    return '{"role":' .. ns.quote(role) .. ',"reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
+        .. ',"notes":' .. ns.quote(notes) .. ',"recordedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+local function list(values)
+    local parts = {}
+    for _, value in ipairs(values) do parts[#parts+1] = ns.quote(value) end
+    return "[" .. table.concat(parts, ",") .. "]"
+end
+
+-- 1. The assigned Mentor's six chapters.
+function ns.buildEpicCustomization(decisionJson, input)
+    local path, quest = approvedSquirePath(decisionJson)
+    local draft = path.draft
+    assert(ns.sameName(input.mentor, draft.mentor), "Only the Squire's assigned Mentor customizes the Epic Quest")
+    local chapters = {}
+    for i, name in ipairs(ns.EPIC_CHAPTERS) do
+        local objective = text(input.chapters and input.chapters[i], 1000, "Write the objective for " .. name)
+        chapters[#chapters+1] = '{"name":' .. ns.quote(name) .. ',"objective":' .. ns.quote(objective) .. "}"
+    end
+    return "{" .. table.concat({
+        '"schema":"udl.epic-customization"', '"version":1',
+        '"draftId":' .. ns.quote(draft.draftId), '"character":' .. ns.quote(draft.character),
+        '"mentor":' .. ns.quote(draft.mentor), '"questId":' .. ns.quote(quest and draft.proposedEpicQuestId),
+        '"frameworkObjectives":' .. list(quest.objectives),
+        '"chapters":[' .. table.concat(chapters, ",") .. "]",
+        '"benefit":' .. ns.quote(text(input.benefit, 1000, "Describe the lasting guild benefit")),
+        '"evidence":' .. ns.quote(text(input.evidence, 1000, "Describe the evidence Inner Council will need")),
+        '"reference":' .. ns.quote(text(input.reference, 200, "Enter the customization reference")),
+        '"plannedFavor":100', '"status":"Awaiting Inner Council"', '"authority":"Unverified manual record"',
+        '"createdAt":' .. ns.quote(ns.timestamp(input.now)),
+    }, ",") .. "}"
+end
+
+-- 2. Inner Council's decision on the customized trial.
+function ns.buildEpicReview(customizationJson, input)
+    assert(OUTCOMES[input.outcome], "Choose a decision")
+    return "{" .. table.concat({
+        '"schema":"udl.epic-review"', '"version":1',
+        '"customization":' .. ns.minify(customizationJson),
+        '"status":' .. ns.quote(input.outcome),
+        '"review":' .. review("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
+            text(input.reference, 4000, "Enter the Black Ledger reference"), text(input.notes, 4000, "Write the decision notes"), input.now),
+        '"authority":"Unverified manual record"', '"favorAwarded":false',
+    }, ",") .. "}"
+end
+
+-- 3. The Squire's final offering, once all six chapters are complete.
+function ns.buildEpicPetition(reviewJson, input)
+    local record = ns.decode(reviewJson)
+    assert(record.schema == "udl.epic-review" and record.status == "Approved", "Inner Council has not approved this trial")
+    for i = 1, #ns.EPIC_CHAPTERS do assert(input.done and input.done[i], "Complete all six chapters first") end
+    return "{" .. table.concat({
+        '"schema":"udl.epic-petition"', '"version":1',
+        '"review":' .. ns.minify(reviewJson),
+        '"chapters":' .. list(ns.EPIC_CHAPTERS),
+        '"evidence":' .. ns.quote(text(input.evidence, 4000, "Describe your evidence (up to 4,000 characters)")),
+        '"createdAt":' .. ns.quote(ns.timestamp(input.now)),
+        '"authority":"Unverified manual record"', '"status":"Prepared"',
+    }, ",") .. "}"
+end
+
+-- 4. Inner Council's final judgment.
+function ns.buildEpicJudgment(petitionJson, input)
+    assert(JUDGMENTS[input.outcome], "Choose a judgment")
+    return "{" .. table.concat({
+        '"schema":"udl.epic-judgment"', '"version":1',
+        '"packet":' .. ns.minify(petitionJson),
+        '"status":' .. ns.quote(input.outcome),
+        '"review":' .. review("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
+            text(input.reference, 4000, "Enter the Black Ledger reference"), text(input.notes, 4000, "Write the judgment notes"), input.now),
+        '"favorProposed":' .. (input.outcome == "Verified" and 100 or 0), '"favorAwarded":false',
+        '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+-- 5. The Epic Quest's 100 Favor, once.
+function ns.buildEpicCredit(judgmentJson, input)
+    local judgment = ns.decode(judgmentJson)
+    assert(judgment.schema == "udl.epic-judgment" and judgment.status == "Verified", "Only a verified Epic Quest can be credited")
+    local c = judgment.packet.review.customization
+    return "{" .. table.concat({
+        '"schema":"udl.favor-credit"', '"version":1',
+        '"character":' .. ns.quote(c.character), '"rank":"Squire"', '"draftId":' .. ns.quote(c.draftId),
+        '"questId":' .. ns.quote(c.questId), '"category":"Epic"', '"favor":100',
+        '"deedReference":' .. ns.quote(judgment.review.reference),
+        '"authorization":{"role":"Inner Council","reviewer":' .. ns.quote(text(input.reviewer, 200, "Reviewer name missing"))
+            .. ',"reference":' .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference for the Favor"))
+            .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+-- Where a Squire's Epic Quest stands, kept per Path in db.epics[draftId].
+local function epicEntry(db, draftId, c)
+    db.epics = db.epics or {}
+    local entry = db.epics[draftId] or {}
+    if c then entry.character, entry.mentor, entry.questId = c.character, c.mentor, c.questId end
+    db.epics[draftId] = entry
+    return entry
+end
+ns.epicEntry = epicEntry
+
+-- Keep an Epic Quest record another character sent. Returns kind, key, or nil and the reason.
+function ns.receiveEpic(db, json, record, sender, me, roster)
+    local senderRank = roster[sender] and roster[sender].rank
+    local myRank = roster[me] and roster[me].rank
+    local minified = ns.minify(json)
+    if record.schema == "udl.epic-customization" then
+        if not (type(record.chapters) == "table" and #record.chapters == 6 and ns.sameName(record.mentor, sender)) then
+            return nil, "not from the assigned Mentor"
+        end
+        local plan = db.received and db.received[record.draftId]
+        if myRank ~= "Inner Council" then return nil, "not for this character" end
+        if not (plan and plan.status == "Approved") then return nil, "no approved Squire Path on file" end
+        local entry = epicEntry(db, record.draftId, record)
+        entry.customization, entry.status, entry.review, entry.petition, entry.judgment = minified, "Customized", nil, nil, nil
+        return "epic", record.draftId
+    end
+    if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+    local r = record.review
+    if not (type(r) == "table" and r.role == "Inner Council" and ns.sameName(r.reviewer, sender)) then
+        return nil, "invalid Inner Council record"
+    end
+    if record.schema == "udl.epic-review" then
+        local c = record.customization
+        if not (type(c) == "table" and OUTCOMES[record.status]) then return nil, "invalid decision" end
+        if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
+            return nil, "not for this character"
+        end
+        local entry = epicEntry(db, c.draftId, c)
+        entry.customization = minified:match('"customization":(%b{})')
+        entry.review, entry.status = minified, record.status
+        return "epic", c.draftId
+    elseif record.schema == "udl.epic-judgment" then
+        local c = record.packet and record.packet.review and record.packet.review.customization
+        if not (type(c) == "table" and JUDGMENTS[record.status] and record.favorAwarded == false) then return nil, "invalid judgment" end
+        if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
+            return nil, "not for this character"
+        end
+        local entry = epicEntry(db, c.draftId, c)
+        entry.judgment, entry.status = minified, record.status
+        if record.status == "Verified" then
+            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = true end
+            db.members = db.members or {}
+            local key = c.character:lower()
+            db.members[key] = db.members[key] or {}
+            db.members[key].epicVerified = true
+        end
+        return "epic", c.draftId
+    end
+    return nil, "unsupported record"
+end
+
+-- The Squire's own Epic Quest petition reaching Inner Council.
+function ns.receiveEpicPetition(db, json, record, sender, me, roster)
+    local myRank = roster[me] and roster[me].rank
+    local r = record.review
+    local c = r and r.customization
+    if not (type(c) == "table" and r.status == "Approved" and ns.sameName(c.character, sender)) then
+        return nil, "not the Squire's own Epic Quest"
+    end
+    if myRank ~= "Inner Council" then return nil, "not for this character" end
+    local entry = epicEntry(db, c.draftId, c)
+    if entry.status == "Verified" then return "epic", c.draftId end
+    entry.petition, entry.status = ns.minify(json), "Offered"
+    entry.review = entry.review or ns.minify(json):match('"review":(%b{})')
+    return "epic", c.draftId
+end

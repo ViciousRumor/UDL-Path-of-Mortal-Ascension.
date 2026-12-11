@@ -96,7 +96,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -367,6 +367,64 @@ end
 rumor.click("Confirmed: no")
 rumor.click("Record promotion")
 check(not (vigil.env.UDLBlackLedgerCharDB.udlRank == "Knight"), "no promotion while requirements are outstanding")
+
+-- The Epic Quest. Morth, the Mentor, writes the six chapters and sends them.
+local function fields(c)
+    local list = {}
+    for _, w in ipairs(c.env.frames) do
+        if w.kind == "EditBox" and w.scripts.OnEnterPressed then list[#list+1] = w end
+    end
+    return list
+end
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.click("Epic Quest")
+local lines = {}
+for _, name in ipairs(morth.ns.EPIC_CHAPTERS) do lines[#lines+1] = name .. ": " .. name .. " objective" end
+lines[#lines+1] = "Benefit: Scouts for the guild"
+lines[#lines+1] = "Evidence: Reports with Knight witnesses"
+morth.env.UDLBlackLedgerEpicEditor:SetText(table.concat(lines, "\n"))
+fields(morth)[6]:SetText("BL-VIGIL-EPIC-PLAN")
+morth.click("Send chapters to Inner Council")
+network()
+check(council.epics and council.epics[draftId] and council.epics[draftId].status == "Customized", "Inner Council receives the Epic Quest")
+
+-- Inner Council approves the trial in Epic Trials.
+rumor.click("Epic Trials")
+fields(rumor)[7]:SetText("BL-VIGIL-EPIC-DECISION")
+rumor.env.UDLBlackLedgerTrialNotes:SetText("Approved.")
+rumor.click("Send to Squire")
+network()
+check(db.epics[draftId].status == "Approved", "the Squire's addon has the approved trial")
+
+-- The Squire completes all six chapters and sends the final offering.
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.click("Epic Quest")
+vigil.click("Send offering")
+check(not council.epics[draftId].petition, "no offering before all six chapters are done")
+for i = 1, 6 do vigil.click("Mark next chapter done") end
+vigil.env.UDLBlackLedgerEpicEditor:SetText("Six chapter reports, witnessed by Morth.")
+vigil.click("Send offering")
+network()
+check(council.epics[draftId].status == "Offered", "Inner Council receives the final offering")
+
+-- Inner Council verifies it and authorizes the 100 Favor; the Squire's ledger shows it.
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Epic Trials")
+fields(rumor)[7]:SetText("BL-VIGIL-EPIC-JUDGMENT")
+rumor.env.UDLBlackLedgerTrialNotes:SetText("Verified.")
+rumor.click("Send to Squire")
+network()
+check(db.epicVerified, "the Squire's addon records the verified Epic Quest")
+fields(rumor)[7]:SetText("BL-VIGIL-EPIC-FAVOR")
+rumor.click("Authorize 100 Favor")
+network()
+check(db.epicCredit and db.epicCredit.favor == 100, "the Squire's addon holds the 100 Favor")
+vigil.click("Favor ledger")
+local epicShown = false
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "FontString" and w.text:find("Epic Quest Favor: 100 / 100", 1, true) then epicShown = true end
+end
+check(epicShown, "the Favor ledger shows the Epic Quest's Favor")
 
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()

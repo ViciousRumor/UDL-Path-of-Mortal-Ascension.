@@ -11,7 +11,7 @@ local _, ns = ...
 
 ns.PREFIX = "UDLBL1"
 local CHUNK = 200          -- characters of record per message, under the 255-character limit
-local MAX_PARTS = 64       -- about 12 KB per record
+local MAX_PARTS = 160      -- about 32 KB per record; Epic Quest records carry the earlier ones
 local RETRY = 120          -- seconds before sending again to a recipient who has not confirmed
 local EXPIRE = 14 * 86400  -- give up after two weeks
 local PARTIAL = 600        -- forget an incomplete record after ten minutes

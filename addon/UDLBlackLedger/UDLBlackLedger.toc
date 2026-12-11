@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: The Black Ledger
 ## Notes: The Undead Lords quest and evidence journal
-## Version: 0.7.1
+## Version: 0.8.0
 ## SavedVariablesPerCharacter: UDLBlackLedgerCharDB
 Json.lua
 Ledger.lua
@@ -10,5 +10,6 @@ Records.lua
 Courier.lua
 Observer.lua
 Ranks.lua
+Epic.lua
 Inbox.lua
 Panel.lua
