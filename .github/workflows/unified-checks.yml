@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs
+      - run: node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/admission.test.cjs
       - run: |
           for file in editions/*.js; do node --check "$file"; done
       - name: Black Ledger addon compiles under Lua 5.1
@@ -38,6 +38,7 @@ jobs:
           node tests/browser.test.cjs
           node tests/gate-browser.test.cjs
           node tests/record-box-browser.test.cjs
+          node tests/admission-browser.test.cjs
           mkdir -p /tmp/udl-pages
           ln -s "$GITHUB_WORKSPACE" /tmp/udl-pages/UDL-Path-of-Mortal-Ascension.
           python -m http.server 8766 --directory /tmp/udl-pages > /tmp/udl-pages.log 2>&1 &
@@ -47,6 +48,7 @@ jobs:
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/browser.test.cjs
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/gate-browser.test.cjs
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/record-box-browser.test.cjs
+          UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/admission-browser.test.cjs
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -59,3 +59,7 @@ The routing table is `ROUTES` in `editions/record-box.js`. `tests/record-box.tes
 
 The addon in `addon/UDLBlackLedger/` (0.3.1) imports an approved `udl.ascension-council-review` Path and `udl.deed-review` judgments signed by Inner Council, and exports `udl.deed-petition` records in the same shape as the Mortal's Path. Its exports can be pasted into the Receive a record box. Its quest catalog must match `editions/data.json`; `tests/addon.test.cjs` checks this, and the Unified Foundation workflow compiles every Lua file with Lua 5.1.
 
+## Admission record
+
+`udl.admission` version 1 records Inner Council's admission of a Recruit as an Initiate: `character`, `previousRank` (`Recruit`), `rank` (`Initiate`), `admittedOn` and `minimumServiceMet` (dates, 30 days apart), `review` (`role` `Inner Council`, `reviewer`, `reference`, `notes`, `recordedAt`), `status` `Admitted` and `authority` `Unverified manual record`. It is prepared in the Sovereign Archive, loaded by the new Initiate on the Mortal's Path, and converted by a Knight into a `UDLR1:` member record for the Codex's existing import. See `editions/admission.js`.
+
