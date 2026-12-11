@@ -60,11 +60,11 @@
   gap: 8px;
 }
 
-.codex-tools .codex-tool-grid:not([data-card-grid]) {
+:is(.codex-tool-grid, .archive-tool-grid):not([data-card-grid]) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 }
 
-.codex-tools .codex-tool-grid .ascension-node {
+:is(.codex-tools .codex-tool-grid, .udl-archive .archive-tool-grid) > .ascension-node {
   flex-direction: column;
   justify-content: center;
   min-block-size: 5.5rem;
@@ -77,7 +77,7 @@
   text-decoration: none;
 }
 
-.codex-tools .codex-tool-grid .ascension-node:hover {
+:is(.codex-tools .codex-tool-grid, .udl-archive .archive-tool-grid) > .ascension-node:hover {
   border-color: #d8bb8b;
   background: var(--udl-crimson-muted);
 }
@@ -89,4 +89,9 @@
 
 .codex-tool-directory {
   margin-block: .75rem 1rem;
+}
+
+.udl-archive .archive-tool-grid {
+  gap: 8px;
+  margin-block: .75rem 1.25rem;
 }

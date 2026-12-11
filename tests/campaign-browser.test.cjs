@@ -110,8 +110,24 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
 
  await open('/', 'deed-chamber');
  await page.waitForFunction(() => document.querySelector('#deed-status').textContent === 'Ready for manual review');
- await fill('deed-path',path);
- await fill('deed-petition',D.petition(path,mandatory[0].id,'Synthetic deed evidence',quests));
+ const submitted = D.petition(path,mandatory[0].id,'Synthetic deed evidence',quests);
+ await fill('deed-petition',submitted);
+ await fill('deed-path','Unsubmitted Path text');
+ await click('deed-load-approval');
+ await page.getByText('This review already has a Path in its form.',{exact:false}).waitFor();
+ assert.equal(await page.locator('#deed-path').inputValue(),'Unsubmitted Path text');
+
+ await fill('deed-path','');
+ await fill('deed-petition',{...submitted, draftId:'missing-approval'});
+ await click('deed-load-approval');
+ await page.getByText('No unique matching approval was found in this browser.',{exact:false}).waitFor();
+ assert.equal(await page.locator('#deed-path').inputValue(),'');
+
+ await fill('deed-petition',submitted);
+ await click('deed-load-approval');
+ await page.getByText('Saved Path approval loaded.',{exact:false}).waitFor();
+ assert.deepEqual(await output('deed-path'),path);
+ assert.equal(await page.locator('#deed-confirm').isChecked(),false);
  await fill('deed-reviewer','ArchiveCouncil');
  await fill('deed-reference','TEST-DEED-AUTHORIZATION');
  await fill('deed-notes','Synthetic deed review');

@@ -4,7 +4,7 @@
   if (!('ResizeObserver' in window)) return;
 
   const layouts = [
-    {selector: '.codex-tool-grid', minimum: 150, maximum: 4},
+    {selector: '.codex-tool-grid, .archive-tool-grid', minimum: 150, maximum: 4},
     {selector: '.ascension-nodes:not(.sacred-grid), .udl-review-grid', minimum: 130},
     {selector: '.chapter-tabs', minimum: 155},
     {selector: '.admin-jump, .udl-editions, .handbook-sequence', minimum: 160, maximum: 3},

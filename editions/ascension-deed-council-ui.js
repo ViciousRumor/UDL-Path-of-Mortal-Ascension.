@@ -3,9 +3,59 @@
 const status=s=>$('status').textContent=s;
 fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;status('Ready for manual review')}).catch(e=>status(e.message));
 function history(){const a=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(a)||a.length>2000)throw Error('Invalid local deed history');return a}
-function read(){if(!quests)throw Error('Catalog unavailable');const p=JSON.parse($('petition').value),path=JSON.parse($('path').value);if(path.schema!=='udl.ascension-council-review'||path.status!=='Approved')throw Error('Approved Council Path required');UDLPathReview.councilReview(path.draft,quests,path.mentorReview,{...path.review,confirmed:true});const expected=UDLDeeds.petition(path,p.questId,p.evidence,quests);for(const k of Object.keys(expected))if(p[k]!==expected[k])throw Error('Petition mismatch: '+k);return {p,path,q:quests.find(q=>q.id===p.questId)}}
+function read(p = JSON.parse($('petition').value), path = JSON.parse($('path').value)) {
+ if (!quests) throw Error('Catalog unavailable');
+ if (path?.schema !== 'udl.ascension-council-review' || path.status !== 'Approved' ||
+     path.review?.outcome !== 'Approved') throw Error('Approved Council Path required');
+ UDLPathReview.councilReview(path.draft, quests, path.mentorReview, {...path.review, confirmed:true});
+ const expected = UDLDeeds.petition(path, p.questId, p.evidence, quests);
+ for (const key of Object.keys(expected)) {
+  if (p[key] !== expected[key]) throw Error('Petition mismatch: ' + key);
+ }
+ return {p, path, q:quests.find(q => q.id === p.questId)};
+}
 function decision(){const {p,path}=read();return UDLDeeds.reviewDeed(p,path,quests,{confirmed:$('confirm').checked,role:'Inner Council',reviewer:$('reviewer').value,reference:$('reference').value,notes:$('notes').value,outcome:$('outcome').value},history())}
-$('inspect').onclick=()=>{try{const {p,q}=read();$('summary').textContent=[p.character+': '+p.rank,q.name+': '+q.favor+' Favor',q.body,q.verification,'Submitted evidence: '+p.evidence].join('\n\n');status('Petition ready for review. Check the evidence and confirm who is authorized to rule.')}catch(e){$('summary').textContent='';status(e.message)}};
+function showPetition({p, q}) {
+ $('summary').textContent = [
+  p.character + ': ' + p.rank, q.name + ': ' + q.favor + ' Favor',
+  q.body, q.verification, 'Submitted evidence: ' + p.evidence
+ ].join('\n\n');
+ status('Petition ready for review. Check the evidence and confirm who is authorized to rule.');
+}
+$('inspect').onclick = () => {
+ try {
+  showPetition(read());
+ } catch (error) {
+  $('summary').textContent = '';
+  status(error.message);
+ }
+};
+$('load-approval').onclick = () => {
+ try {
+  const field = $('path');
+  if (field.value.trim()) {
+   throw Error('This review already has a Path in its form. Clear it before loading a saved approval.');
+  }
+  const petition = JSON.parse($('petition').value || 'null');
+  if (petition?.schema !== 'udl.deed-petition' || typeof petition.draftId !== 'string' || !petition.draftId.trim()) {
+   throw Error('Paste the deed petition first.');
+  }
+  const rows = JSON.parse(localStorage.getItem('udl-path-decisions-v1') || '[]');
+  if (!Array.isArray(rows) || rows.length > 2000) throw Error('Invalid local Path history.');
+  const matches = rows.filter(row => row?.schema === 'udl.ascension-council-review' &&
+   row.version === 1 && row.status === 'Approved' && row.draft?.draftId === petition.draftId);
+  if (matches.length !== 1) {
+   throw Error('No unique matching approval was found in this browser. Paste the approved Path manually.');
+  }
+  const record = read(petition, matches[0]);
+  field.value = JSON.stringify(record.path, null, 2);
+  field.dispatchEvent(new Event('input', {bubbles:true}));
+  showPetition(record);
+  status('Saved Path approval loaded. Check the evidence and confirm who is authorized to rule.');
+ } catch (error) {
+  status(error.message);
+ }
+};
 function resetHandoff() {
  savedHandoff = null;
  $('credit-link').hidden = true;

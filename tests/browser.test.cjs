@@ -633,7 +633,13 @@ async function verifyImportedInitiatePromotion(context) {
  }
  await page.locator('.udl-editions a').nth(2).click();
  await inspect();
+ await verifyCenteredGrid(page.getByRole('navigation',{name:'Archive sections',exact:true}).and(page.locator('[data-card-grid]')));
  await page.locator('.tile[data-jump="ledger"]').click();
+ const councilTools = page.getByRole('navigation',{name:'Council tools',exact:true});
+ await verifyCenteredGrid(councilTools.and(page.locator('[data-card-grid]')));
+ await councilTools.getByRole('link',{name:/Review deed evidence/}).press('Enter');
+ assert.equal(await page.locator('#deed-chamber').evaluate(tool=>tool.open),true);
+ assert.equal(new URL(page.url()).hash,'#deed-chamber');
  await page.getByRole('link',{name:'assigned Knight Mentor for review'}).click();
  assert.equal(new URL(page.url()).hash,'#ascension-mentor-review');
  await page.getByRole('link',{name:'Inner Council Path Review'}).click();
