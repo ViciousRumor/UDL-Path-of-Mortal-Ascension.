@@ -1,0 +1,104 @@
+local _, ns = ...
+local escapes = {['"']='"', ['\\']='\\', ['/']='/', b='\b', f='\f', n='\n', r='\r', t='\t'}
+
+local function utf8(n)
+    if n < 128 then return string.char(n) end
+    if n < 2048 then return string.char(192 + math.floor(n/64), 128 + n%64) end
+    if n < 65536 then return string.char(224 + math.floor(n/4096), 128 + math.floor(n/64)%64, 128 + n%64) end
+    return string.char(240 + math.floor(n/262144), 128 + math.floor(n/4096)%64,
+        128 + math.floor(n/64)%64, 128 + n%64)
+end
+
+function ns.decode(source)
+    assert(#source <= 262144, "Record exceeds 256 KiB")
+    local pos = 1
+    local function skip()
+        pos = source:find("[^ \t\n\r]", pos) or #source + 1
+        return source:sub(pos,pos)
+    end
+    local function hex()
+        local digits = source:sub(pos,pos+3)
+        assert(digits:match("^%x%x%x%x$"), "Invalid Unicode escape")
+        pos = pos + 4
+        return tonumber(digits,16)
+    end
+    local function readString()
+        local pieces = {}
+        pos = pos + 1
+        while pos <= #source do
+            local ch = source:sub(pos,pos)
+            pos = pos + 1
+            if ch == '"' then return table.concat(pieces) end
+            if ch == '\\' then
+                ch = source:sub(pos,pos)
+                pos = pos + 1
+                if ch == 'u' then
+                    local n = hex()
+                    if n >= 0xd800 and n <= 0xdbff then
+                        assert(source:sub(pos,pos+1) == '\\u', "Incomplete Unicode pair")
+                        pos = pos + 2
+                        local low = hex()
+                        assert(low >= 0xdc00 and low <= 0xdfff, "Invalid Unicode pair")
+                        n = 65536 + (n-0xd800)*1024 + low-0xdc00
+                    end
+                    assert(n < 0xd800 or n > 0xdfff, "Invalid Unicode escape")
+                    ch = utf8(n)
+                else
+                    ch = assert(escapes[ch], "Invalid string escape")
+                end
+            else
+                assert(ch:byte() >= 32, "Invalid control character")
+            end
+            pieces[#pieces+1] = ch
+        end
+        error("Unterminated string")
+    end
+    local null = {}
+    local function value(depth)
+        assert(depth <= 24, "Record nesting exceeds limit")
+        local ch = skip()
+        if ch == '"' then return readString() end
+        if ch == '{' or ch == '[' then
+            local object = ch == '{'
+            local closing = object and '}' or ']'
+            local result = {}
+            pos = pos + 1
+            if skip() == closing then pos = pos + 1; return result end
+            repeat
+                local key = #result + 1
+                if object then
+                    assert(skip() == '"', "Expected field name")
+                    key = readString()
+                    assert(skip() == ':' and result[key] == nil, "Invalid or duplicate field")
+                    pos = pos + 1
+                end
+                result[key] = value(depth+1)
+                ch = skip()
+                assert(ch == ',' or ch == closing, "Expected separator")
+                pos = pos + 1
+            until ch == closing
+            return result
+        end
+        for word, literal in pairs({['true']=true, ['false']=false, ['null']=null}) do
+            if source:sub(pos,pos+#word-1) == word then pos = pos+#word; return literal end
+        end
+        local number = source:sub(pos):match("^-?%d+")
+        assert(number and not number:match("^-?0%d"), "Expected JSON value")
+        pos = pos + #number
+        local fraction = source:sub(pos):match("^%.%d+")
+        if fraction then pos = pos + #fraction; number = number .. fraction end
+        local exponent = source:sub(pos):match("^[eE][+-]?%d+")
+        if exponent then pos = pos + #exponent; number = number .. exponent end
+        return tonumber(number)
+    end
+    local result = value(0)
+    assert(skip() == "", "Unexpected data after record")
+    return result
+end
+
+function ns.quote(value)
+    return '"' .. value:gsub('[%z\1-\31"\\]', function(ch)
+        if ch == '"' or ch == '\\' then return '\\' .. ch end
+        return string.format('\\u%04x', ch:byte())
+    end) .. '"'
+end

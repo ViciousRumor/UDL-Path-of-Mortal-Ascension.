@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Ledger Inbox</title>
+<style>
+body { max-width: 46rem; margin: 3rem auto; padding: 0 1.2rem; color: #eee; background: #171416; font: 1rem/1.5 system-ui, sans-serif; }
+textarea { display: block; width: 100%; min-height: 12rem; margin: .5rem 0 1rem; box-sizing: border-box; background: #241f22; color: inherit; border: 1px solid #947782; padding: .6rem; }
+button { padding: .5rem 1rem; color: #fff; background: #802838; border: 1px solid #bf737f; border-radius: .25rem; font: inherit; }
+</style>
+</head>
+<body>
+<h1>Black Ledger Inbox</h1>
+<p>Paste an approved Council Path or a single deed judgment. Save it to <strong>Documents → Black Ledger Inbox</strong>.</p>
+<form>
+<label for="record">Council JSON</label>
+<textarea id="record" required spellcheck="false"></textarea>
+<button>Save JSON</button>
+</form>
+<p id="status" role="status"></p>
+<script>
+'use strict';
+const field = document.querySelector('#record');
+const status = document.querySelector('#status');
+
+document.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+        const text = field.value.trim();
+        const blob = new Blob([text], {type:'application/json'});
+        if (blob.size > 262144) throw Error('The record exceeds 256 KiB.');
+        const record = JSON.parse(text);
+        const path = record?.schema === 'udl.ascension-council-review' && record.status === 'Approved';
+        if (!path && record?.schema !== 'udl.deed-review') {
+            throw Error('Paste an approved Path or one deed judgment.');
+        }
+        const name = (path ? 'approved-path-' : 'deed-judgment-') + Date.now() + '.json';
+        if (window.showSaveFilePicker) {
+            const file = await window.showSaveFilePicker({
+                suggestedName:name, id:'black-ledger-inbox',
+                types:[{description:'Council JSON', accept:{'application/json':['.json']}}]
+            });
+            const output = await file.createWritable();
+            await output.write(blob);
+            await output.close();
+            status.textContent = 'Saved. Once the watcher reports Ready, type /reload in Forever.';
+        } else {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            status.textContent = 'Move the downloaded JSON into Black Ledger Inbox if your browser saved it to Downloads.';
+        }
+    } catch (error) {
+        status.textContent = error.name === 'AbortError' ? 'Save canceled.' : error.message;
+    }
+});
+</script>
+</body>
+</html>

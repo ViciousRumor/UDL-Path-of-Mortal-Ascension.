@@ -1,0 +1,144 @@
+local _, ns = ...
+
+local function nonempty(value, limit)
+    return type(value) == "string" and #value <= limit and value:find("%S") ~= nil
+end
+
+function ns.approvedPath(row, character)
+    local draft = row.draft
+    assert(row.schema == "udl.ascension-council-review" and row.version == 1
+        and row.status == "Approved" and row.review.outcome == "Approved", "Approved Council Path required")
+    assert(draft.schema == "udl.ascension-plan" and draft.version == 1
+        and (draft.rank == "Initiate" or draft.rank == "Squire")
+        and nonempty(draft.draftId, 200), "Invalid Path draft")
+    assert(nonempty(draft.character, 200) and draft.character:lower() == character:lower(),
+        "Path character must match your current character")
+    assert(type(row.review.recordedAt) == "string"
+        and row.review.recordedAt:match("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d%.%d%d%dZ$"),
+        "Missing Council approval timestamp")
+    local path = {character=draft.character, rank=draft.rank, id=draft.draftId,
+        quests={}, recordedAt=row.review.recordedAt}
+    local seen = {}
+    local function add(ids, category)
+        assert(type(ids) == "table", "Missing quest list")
+        for index, id in pairs(ids) do
+            local quest = ns.catalog[id]
+            assert(type(index) == "number" and quest and quest.rank == draft.rank
+                and quest.category == category and not seen[id], "Invalid or duplicate assigned quest")
+            seen[id] = true
+            path.quests[#path.quests+1] = id
+        end
+    end
+    add(draft.mandatoryQuestIds, "Mandatory")
+    add(draft.electiveQuestIds, "Elective")
+    assert(#path.quests > 0, "Path has no supported quests")
+    table.sort(path.quests)
+    return path
+end
+
+function ns.petition(path, id, evidence)
+    local assigned
+    for _, questId in ipairs(path.quests) do
+        if questId == id then assigned = true; break end
+    end
+    assert(assigned, "Select an assigned quest")
+    evidence = evidence:gsub("^%s+", ""):gsub("%s+$", "")
+    assert(nonempty(evidence, 12000), "Enter an evidence reference and description (up to 12,000 bytes)")
+    return {
+        schema="udl.deed-petition", character=path.character, rank=path.rank,
+        draftId=path.id, questId=id, evidence=evidence, status="Submitted",
+        authority="Unverified manual record", version=1
+    }
+end
+
+function ns.exportPetition(petition)
+    local parts = {'"version":1'}
+    for key, value in pairs(petition) do
+        if key ~= "version" then parts[#parts+1] = ns.quote(key) .. ":" .. ns.quote(value) end
+    end
+    return "{" .. table.concat(parts,",") .. "}"
+end
+
+function ns.judgment(path, row)
+    local p, review = row.petition, row.review
+    assert(row.schema == "udl.deed-review" and row.version == 1 and row.favorAwarded == false
+        and row.authority == "Unverified manual record", "Expected a manual deed judgment")
+    assert(row.status == "Verified" or row.status == "Revision required" or row.status == "Rejected",
+        "Invalid judgment outcome")
+    assert(review.role == "Inner Council" and nonempty(review.reference, 4000)
+        and nonempty(review.reviewer, 4000) and nonempty(review.notes, 4000)
+        and nonempty(review.recordedAt, 40), "Missing Council judgment details")
+    for key, value in pairs(ns.petition(path, p.questId, p.evidence)) do
+        assert(p[key] == value, "Judgment belongs to a different petition or Path")
+    end
+    return p.questId, {status=row.status, reference=review.reference, notes=review.notes, recordedAt=review.recordedAt}
+end
+
+function ns.storePath(db, path)
+    if not db.path or db.path.id ~= path.id or db.path.rank ~= path.rank then
+        db.judgments = {}
+    end
+    db.path = path
+end
+
+function ns.storeJudgment(db, id, judgment)
+    local previous = db.judgments[id]
+    if previous and previous.recordedAt >= judgment.recordedAt then
+        return false
+    end
+    db.judgments[id] = judgment
+    return true
+end
+
+function ns.importInbox(db, character, records)
+    local paths, judgments = {}, {}
+    local unreadable = 0
+    for _, raw in ipairs(records) do
+        local ok, row = pcall(ns.decode, raw)
+        if ok and type(row) == "table" then
+            if row.schema == "udl.ascension-council-review" then
+                paths[#paths+1] = row
+            elseif row.schema == "udl.deed-review" then
+                judgments[#judgments+1] = row
+            end
+        else
+            unreadable = unreadable + 1
+        end
+    end
+
+    local imported = 0
+    local newest = db.path
+    for _, row in ipairs(paths) do
+        local draft = row.draft
+        if type(draft) == "table" and type(draft.character) == "string"
+            and draft.character:lower() == character:lower() then
+            local ok, path = pcall(ns.approvedPath, row, character)
+            if ok then
+                if not newest or (newest.recordedAt or "") < path.recordedAt then
+                    newest = path
+                end
+            else
+                unreadable = unreadable + 1
+            end
+        end
+    end
+    if newest ~= db.path then
+        ns.storePath(db, newest)
+        imported = imported + 1
+    end
+    if db.path then
+        for _, row in ipairs(judgments) do
+            local petition = row.petition
+            if type(petition) == "table" and petition.character == db.path.character
+                and petition.draftId == db.path.id then
+                local ok, id, judgment = pcall(ns.judgment, db.path, row)
+                if ok then
+                    if ns.storeJudgment(db, id, judgment) then imported = imported + 1 end
+                else
+                    unreadable = unreadable + 1
+                end
+            end
+        end
+    end
+    return imported, unreadable
+end

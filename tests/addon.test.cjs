@@ -1,0 +1,53 @@
+'use strict';
+// The Black Ledger addon must stay in step with the sites' quest catalog and record formats.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('fs');
+const path=require('path');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const addon='addon/UDLBlackLedger/';
+
+function luaStrings(src){const out=[];const re=/"((?:[^"\\]|\\.)*)"/g;let m;while((m=re.exec(src)))out.push(m[1].replace(/\\(.)/g,'$1'));return out;}
+function catalog(){
+ const src=read(addon+'Catalog.lua'),rows={};
+ const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="/g;
+ let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5])};
+ return rows;
+}
+
+test('The TOC loads files that exist, for the Forever interface',()=>{
+ const toc=read(addon+'UDLBlackLedger.toc');
+ assert.match(toc,/^## Interface: 16001$/m);
+ assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
+ const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
+ assert.deepEqual(files,['Json.lua','Ledger.lua','Catalog.lua','Inbox.lua','Panel.lua']);
+ for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,f)),f);
+});
+
+test('The addon catalog matches the site catalog quest for quest',()=>{
+ const rows=catalog();
+ const {quests}=JSON.parse(read('editions/data.json'));
+ const site=quests.filter(q=>q.type==='Mandatory'||q.type==='Elective');
+ assert.equal(Object.keys(rows).length,site.length);
+ for(const q of site){
+  const a=rows[q.id];
+  assert.ok(a,q.id+' missing from the addon');
+  assert.deepEqual([a.name,a.rank,a.category],[q.name,q.rank,q.type],q.id);
+  assert.deepEqual(a.objectives,q.objectives||[],q.id+' objectives');
+ }
+});
+
+test('Petitions and judgments use the site record formats',()=>{
+ const ledger=read(addon+'Ledger.lua'),deeds=read('editions/ascension-deeds.js');
+ for(const key of ['character','rank','draftId','questId','evidence','status','authority'])
+  assert.match(ledger,new RegExp('\\b'+key+'='),'addon petition field '+key);
+ assert.match(deeds,/schema:'udl\.deed-petition',version:1,character:d\.character,rank:d\.rank,draftId:d\.draftId,questId,evidence:evidence\.trim\(\),status:'Submitted',authority:'Unverified manual record'/);
+ assert.match(ledger,/review\.role == "Inner Council"/,'only Inner Council judgments are accepted');
+ assert.match(deeds,/review:\{role:'Inner Council'/);
+ assert.match(ledger,/row\.favorAwarded == false/,'the addon never treats a judgment as a Favor award');
+});
+
+test('The inbox stub stays empty in the repository',()=>{
+ assert.equal(read(addon+'Inbox.lua').trim(),'local _, ns = ...\nns.inbox = {}');
+});
