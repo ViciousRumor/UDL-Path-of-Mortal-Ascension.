@@ -13,7 +13,7 @@ end
 local guild = {
     {name = "Vigil-Forever", rank = "Squire", index = 3, online = true},
     {name = "Morth-Forever", rank = "Knight", index = 2, online = true},
-    {name = "Rumor-Forever", rank = "Inner Council", index = 1, online = true},
+    {name = "Rumor-Forever", rank = "Officer", index = 1, online = true},
 }
 local clients = {}
 
@@ -209,4 +209,12 @@ vigil.env.SlashCmdList.UDLBLACKLEDGER()
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
 vigil.click("Next")
 vigil.click("Prepare evidence")
+-- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
+local udlRank = vigil.ns.udlRank
+check(udlRank("Officer", 1) == "Inner Council" and udlRank("Arch Lich", 0) == "Inner Council"
+    and udlRank("arch lich ", 2) == "Inner Council", "Officer and Arch Lich are Inner Council")
+check(udlRank("Knight", 2) == "Knight" and udlRank("Squire", 3) == "Squire" and udlRank("Initiate", 4) == "Initiate"
+    and udlRank("Recruit", 5) == "Recruit", "the lower ranks keep their names")
+check(udlRank("Inner Council", 1) == nil and udlRank("Member", 3) == nil, "other rank names give no UDL role")
+check(udlRank("Anything", 0) == "Inner Council", "the Guild Master's rank always counts as Inner Council")
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

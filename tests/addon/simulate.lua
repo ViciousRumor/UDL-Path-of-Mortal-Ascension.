@@ -19,8 +19,8 @@ local roster = {
     Vigil = {rank = "Squire", online = true},
     Ashen = {rank = "Initiate", online = true},
     Morth = {rank = "Knight", online = false},
-    Rumor = {rank = "Inner Council", online = true},
-    Grave = {rank = "Inner Council", online = false},
+    Rumor = {rank = "Inner Council", online = true},  -- guild rank Officer
+    Grave = {rank = "Inner Council", online = false}, -- guild rank Arch Lich
     Liar = {rank = "Initiate", online = true},
 }
 for name, member in pairs(roster) do member.full = name .. "-Forever" end
