@@ -179,7 +179,7 @@ Objectives:
 - Assist two members of UDL with Legacy Challenge progression.
 - Participate in a guild activity contributing toward Legacy Point acquisition.
 - Identify three Legacy Challenges that could be pursued collectively.
-- Share useful information regarding Legacy acquisition in Discord.
+- Share useful information about Legacy acquisition with guild members.
 - Record the assistance provided within the Black Ledger.
 Purpose: Encourage collective Legacy progression rather than exclusively personal advancement.
 

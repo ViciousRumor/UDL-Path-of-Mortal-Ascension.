@@ -31,7 +31,7 @@ GitHub Pages publishes public content. Do not put private member information, wi
 
 ## Important scope and security
 
-Campaign trackers run only in your browser and optionally persist through `localStorage`. They do **not** update GitHub, a Discord bot or another member's view. There is no authentication or server-side Knight verification. A public GitHub Pages repository should only hold **rules and templates**, not actual personnel records or evidence.
+Campaign trackers run only in your browser and optionally persist through `localStorage`. They do **not** update GitHub or another member's view. There is no authentication or server-side Knight verification. A public GitHub Pages repository should only hold **rules and templates**, not actual personnel records or evidence.
 
 The original source PDF is the best reference for exact original wording. Website content is a normalized text extraction with layout optimized for web reading. Review all proposed campaign rewards, numerical thresholds and Black Ledger procedures before treating them as binding.
 

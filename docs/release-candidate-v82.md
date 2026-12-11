@@ -18,7 +18,7 @@ Status: proposed release. Not authorized for production. v82 identifies the Knig
 - [ ] Obtain explicit production authorization before merge or deployment.
 
 ## Operational precautions
-Records are local browser data, not authenticated guild records. Preserve human authorization and independent ledger verification. Never publish member backups in GitHub, Discord public channels or website assets. Export and securely retain existing local records before upgrading. Verify restoration with synthetic data first. Permanent storage failures may prevent rollback.
+Records are local browser data, not authenticated guild records. Preserve human authorization and independent ledger verification. Never publish member backups in GitHub or other public website assets. Export and securely retain existing local records before upgrading. Verify restoration with synthetic data first. Permanent storage failures may prevent rollback.
 
 ## Rollback
 Record the production commit before any authorized deployment. If a release fails, review and authorize a revert of the release changes rather than rewriting shared history. A code rollback does not restore browser storage. Retain private backups separately. Verify all three editions after deployment or rollback.

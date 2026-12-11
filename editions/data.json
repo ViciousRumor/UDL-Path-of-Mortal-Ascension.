@@ -346,14 +346,14 @@
       "type": "Mandatory",
       "favor": 10,
       "activity": "Legacy",
-      "body": "> “Knowledge hoarded by a single mortal dies with that mortal. Knowledge shared among His servants becomes eternal.”\n\nSacred objectives: The Inheritance, The Covenant\n\nObjectives:\n\n- Assist two members of UDL with Legacy Challenge progression.\n- Participate in a guild activity contributing toward Legacy Point acquisition.\n- Identify three Legacy Challenges that could be pursued collectively.\n- Share useful information regarding Legacy acquisition in Discord.\n- Record the assistance provided within the Black Ledger.\nPurpose: Encourage collective Legacy progression rather than exclusively personal advancement.",
+      "body": "> “Knowledge hoarded by a single mortal dies with that mortal. Knowledge shared among His servants becomes eternal.”\n\nSacred objectives: The Inheritance, The Covenant\n\nObjectives:\n\n- Assist two members of UDL with Legacy Challenge progression.\n- Participate in a guild activity contributing toward Legacy Point acquisition.\n- Identify three Legacy Challenges that could be pursued collectively.\n- Share useful information about Legacy acquisition with guild members.\n- Record the assistance provided within the Black Ledger.\nPurpose: Encourage collective Legacy progression rather than exclusively personal advancement.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Two member confirmations, group event and shared information",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
         "Assist two members of UDL with Legacy Challenge progression.",
         "Participate in a guild activity contributing toward Legacy Point acquisition.",
         "Identify three Legacy Challenges that could be pursued collectively.",
-        "Share useful information regarding Legacy acquisition in Discord.",
+        "Share useful information about Legacy acquisition with guild members.",
         "Record the assistance provided within the Black Ledger."
       ],
       "verificationAuthority": "Inner Council",
@@ -362,7 +362,7 @@
         "Assist two members of UDL with Legacy Challenge progression.",
         "Participate in a guild activity contributing toward Legacy Point acquisition.",
         "Identify three Legacy Challenges that could be pursued collectively.",
-        "Share useful information regarding Legacy acquisition in Discord.",
+        "Share useful information about Legacy acquisition with guild members.",
         "Record the assistance provided within the Black Ledger.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."

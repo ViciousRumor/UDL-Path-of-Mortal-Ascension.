@@ -614,7 +614,7 @@ async function verifyApprovedElectiveRestore(page, path) {
   }});
  });
  await copy.click();
- await electivePanel.getByText('Copied. Share the petition and proof in your private Black Ledger thread.').waitFor();
+ await electivePanel.getByText('Copied. Send the petition and proof privately to Inner Council.').waitFor();
  assert.equal(await page.evaluate(()=>window.copiedTestPetition),exported);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
@@ -622,7 +622,7 @@ async function verifyApprovedElectiveRestore(page, path) {
   }});
  });
  await copy.click();
- await electivePanel.getByText('Copy the selected petition manually, then share it and your proof in your private Black Ledger thread.').waitFor();
+ await electivePanel.getByText('Copy the selected petition manually, then send it and your proof privately to Inner Council.').waitFor();
  assert.deepEqual(await packet.evaluate(field=>[field.selectionStart,field.selectionEnd]),[0,exported.length]);
  await evidence.fill('TEST revised evidence reference');
  assert.equal(await copy.isDisabled(),true);

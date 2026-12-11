@@ -1,6 +1,6 @@
 # XIII. The Black Ledger
 
-Maintain an individual Discord forum thread for each Initiate and Squire. Record character, rank, entry date, Mentor, Sacred Order, quests, Favor, Legacy, exceptions and evaluations.
+Maintain an individual Black Ledger record for each Initiate and Squire. Record character, rank, entry date, Mentor, Sacred Order, quests, Favor, Legacy, exceptions and evaluations.
 
 Character: __________________ Rank: __________________
 
