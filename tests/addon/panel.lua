@@ -43,7 +43,7 @@ local function newClient(player)
         function methods:SetHeight(v) self.height = v end
         function methods:SetSize(wd, ht) self.width, self.height = wd, ht end
         function methods:GetStringHeight() return 14 end
-        function methods:CreateFontString() return widget("FontString") end
+        function methods:CreateFontString() local f = widget("FontString"); f.parent = self; return f end
         function methods:CreateTexture() return widget("Texture") end
         function methods:RegisterEvent(event) local e = rawget(self, "events") or {}; rawset(self, "events", e); e[event] = true end
         function methods:UnregisterEvent(event) local e = rawget(self, "events"); if e then e[event] = nil end end
@@ -93,6 +93,10 @@ local function newClient(player)
     function c.button(text)
         for _, w in ipairs(env.frames) do
             if w.kind == "Button" and w.text == text then return w end
+        end
+        -- Menu cards show their title in a separate font string.
+        for _, w in ipairs(env.frames) do
+            if w.kind == "FontString" and w.text == text and w.parent and w.parent.kind == "Button" then return w.parent end
         end
         error("FAILED: no button named " .. text .. " for " .. player, 2)
     end
@@ -204,11 +208,50 @@ check(db.path and db.path.id == draftId, "the Squire's addon loads the approved 
 check(db.decisions[draftId].status == "Approved", "the Squire sees the decision")
 check(morth.env.UDLBlackLedgerCharDB.received[draftId].status == "Approved", "the Mentor sees the outcome")
 
--- A Knight who is not Inner Council has no decision screen, and the Squire's quest journal works.
+-- The Squire sends deed evidence from the quest journal; Inner Council receives it.
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
-vigil.click("Next")
 vigil.click("Prepare evidence")
+vigil.env.UDLBlackLedgerEvidenceInput:SetText("Tithe of Souls: honor log BL-VIGIL-EV-1")
+vigil.click("Send evidence")
+network()
+local questId = db.path.quests[1]
+local key = vigil.ns.petitionKey({character = "Vigil", rank = "Squire", draftId = draftId, questId = questId})
+local council = rumor.env.UDLBlackLedgerCharDB
+check(council.petitions and council.petitions[key] and council.petitions[key].pathApproved, "Inner Council receives the deed against the approved Path")
+check(rumor.env.printed[#rumor.env.printed]:find("deed evidence received from Vigil"), "Inner Council is told in chat")
+
+-- Inner Council verifies it and authorizes the Favor in game.
+rumor.env.SlashCmdList.UDLBLACKLEDGER()
+local deedReference = singleLine[3]
+deedReference:SetText("BL-VIGIL-DEED-1")
+rumor.env.UDLBlackLedgerDeedNotes:SetText("Verified against the honor log.")
+rumor.click("Send judgment")
+network()
+check(db.judgments[questId] and db.judgments[questId].status == "Verified", "the Squire's addon records the verified deed")
+check(rumor.button("Authorize Favor").shown, "Authorize Favor appears once the deed is verified")
+rumor.click("Authorize Favor")
+check(not council.creditsIssued[key] == false, "the Favor is marked as issued")
+network()
+local favor = vigil.ns.catalog[questId].favor
+check(db.credits and db.credits[questId] and db.credits[questId].favor == favor, "the Squire's ledger holds the Favor")
+rumor.click("Authorize Favor")
+network()
+check(vigil.ns.favorSummary(db).mandatory == favor, "a second authorization is refused and Favor counts once")
+
+-- The Squire's Favor ledger shows the Favor against the Path.
+vigil.click("Favor ledger")
+local shown = false
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "FontString" and w.text:find("Mandatory Favor: " .. favor .. " / 320") then shown = true end
+end
+check(shown, "the Favor ledger shows authorized Favor against the Path")
+
+-- A Knight who is not Inner Council has no deed screen.
+morth.env.SlashCmdList.UDLBLACKLEDGER()
+morth.env.SlashCmdList.UDLBLACKLEDGER()
+check(not morth.button("Deeds").shown and not morth.button("Inner Council").shown, "a Knight has no Deeds or Inner Council screen")
+check(rumor.button("Deeds").shown, "Inner Council has the Deeds screen")
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank
 check(udlRank("Officer", 1) == "Inner Council" and udlRank("Arch Lich", 0) == "Inner Council"

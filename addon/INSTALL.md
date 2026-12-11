@@ -1,6 +1,6 @@
-# The Black Ledger 0.4.1
+# The Black Ledger 0.5.0
 
-The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. Deeds, judgments and Favor stay on the websites until a later version.
+The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.5 adds deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
 Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
 
@@ -16,6 +16,13 @@ The addon reads each member's UDL rank from the guild roster. It expects the gui
 4. When Inner Council decides, the decision arrives on its own. An approved Path loads into **My Path** and the **Quest journal**.
 
 A Path drafted on the Mortal's Path website can be sent the same way: save it as a `.json` file in the inbox (below) and `/reload`.
+
+## Deeds and Favor
+
+1. In the **Quest journal**, choose a quest on your approved Path and select **Prepare evidence**. Describe what you did and where the proof is (screenshots, witnesses, log references), then select **Send evidence**. Every Inner Council member receives it while online.
+2. Inner Council opens **Deeds**, reads the quest, its objectives and your evidence, and sends **Verified**, **Revision required** or **Rejected** with a Black Ledger reference and notes. The judgment arrives in your **Judgments**; if revision is required, update the evidence and send it again.
+3. For a verified deed, Inner Council selects **Authorize Favor**. Favor can be authorized only once per quest, and your addon accepts it only for a deed it has verified.
+4. **Favor ledger** shows your authorized Favor against the Path: Mandatory Favor (150 or 320), Oath Favor (30 or 80) and, for Squires, the Epic Quest's 100, for a full 180 or 500. Every Inner Council member's addon keeps the same judgments and credits.
 
 ## Mentors
 

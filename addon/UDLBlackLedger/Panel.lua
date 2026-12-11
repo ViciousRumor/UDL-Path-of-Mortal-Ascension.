@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "council", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "council", "deeds", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -226,6 +226,22 @@ local referenceInput = field(views.council, 170, -192, 200, 200)
 label(views.council, -222):SetText("Decision notes for the member")
 local decisionNotes = editor(views.council, "UDLBlackLedgerDecisionNotes", -242, 48)
 
+-- Favor ledger ---------------------------------------------------------------------------------
+local favorHeading = label(views.favor, 0, "GameFontNormalLarge")
+local favorDetails = scrollText(views.favor, "UDLBlackLedgerFavorScroll", -26, 48)
+
+-- Inner Council: deeds --------------------------------------------------------------------------
+local deedIndex, judgmentIndex = 1, 1
+local judgmentOutcomes = {"Verified", "Revision required", "Rejected"}
+local deedsHeading = label(views.deeds, 0, "GameFontNormalLarge")
+local deedsDetails = scrollText(views.deeds, "UDLBlackLedgerDeedsScroll", -26, -180, "TOPRIGHT")
+local deedRefLabel = views.deeds:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+deedRefLabel:SetPoint("TOPLEFT", 0, -196)
+deedRefLabel:SetText("Black Ledger reference")
+local deedReference = field(views.deeds, 170, -192, 200, 200)
+label(views.deeds, -222):SetText("Judgment notes for the member")
+local deedNotes = editor(views.deeds, "UDLBlackLedgerDeedNotes", -242, 48)
+
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
@@ -272,6 +288,42 @@ local function deliveryText(id)
     if #waiting > 0 then parts[#parts+1] = "waiting for " .. safeText(table.concat(waiting, ", ")) .. " (sent when they are online)" end
     if #refused > 0 then parts[#parts+1] = "refused by " .. safeText(table.concat(refused, ", ")) end
     return table.concat(parts, "; ") .. "."
+end
+
+local function councilOthers()
+    local names = {}
+    for name, member in pairs(roster) do
+        if member.rank == "Inner Council" and not ns.sameName(name, me) then names[name] = true end
+    end
+    return names
+end
+
+local function petitionRows()
+    local rows = {}
+    for key, entry in pairs(db.petitions or {}) do rows[#rows+1] = {key = key, entry = entry} end
+    table.sort(rows, function(a, b)
+        local aw, bw = a.entry.status and 1 or 0, b.entry.status and 1 or 0
+        if aw ~= bw then return aw < bw end
+        return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0)
+    end)
+    return rows
+end
+
+local function describePetition(entry)
+    local ok, p = pcall(ns.decode, entry.json or "")
+    local quest = ns.catalog[entry.questId]
+    local rows = {}
+    rows[#rows+1] = safeText(quest and quest.name or entry.questId) .. " · " .. safeText(entry.questId)
+        .. (quest and (" · " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " · " .. quest.favor .. " Favor") or "")
+    rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it; check the Black Ledger first."
+    if quest then
+        rows[#rows+1] = "Objectives:"
+        for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "  • " .. safeText(objective) end
+    end
+    rows[#rows+1] = "\nEvidence: " .. (ok and safeText(p.evidence) or "unreadable")
+    if entry.status then rows[#rows+1] = "\nJudgment: " .. safeText(entry.status) end
+    if entry.credit then rows[#rows+1] = "Favor authorized." end
+    return table.concat(rows, "\n")
 end
 
 local function myRank()
@@ -322,12 +374,54 @@ local function refreshMentor()
     mentorDetails(row and describePlan(row.entry) or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
 end
 
+local function refreshFavor()
+    local summary = ns.favorSummary(db)
+    if not summary then
+        favorHeading:SetText("No approved Path")
+        favorDetails("Your Favor appears here once Inner Council approves your Path.")
+        return
+    end
+    local t = summary.target
+    favorHeading:SetText(("Path Favor: %d / %d"):format(summary.total, t.total - t.epic))
+    local rows = {
+        ("Mandatory Favor: %d / %d · %d of %d quests verified"):format(summary.mandatory, t.mandatory, summary.mandatoryVerified, summary.mandatoryCount),
+        ("Oath Favor: %d / %d · %d of %d Sworn Oaths verified"):format(summary.oath, t.oath, summary.oathVerified, summary.oathCount),
+    }
+    if t.epic > 0 then rows[#rows+1] = "Epic Quest: 100 Favor, recorded on the websites for now. Full Path: " .. t.total .. " Favor." end
+    rows[#rows+1] = "\nOnly Favor that Inner Council authorized counts."
+    for _, id in ipairs(db.path.quests) do
+        local quest = ns.catalog[id]
+        local judgment, credit = db.judgments[id], db.credits and db.credits[id]
+        local state = credit and ("Verified · " .. credit.favor .. " Favor authorized")
+            or judgment and (judgment.status == "Verified" and "Verified · Favor not yet authorized" or judgment.status)
+            or (db.sentPetitions and db.sentPetitions[id] and "Evidence sent") or "Not started"
+        rows[#rows+1] = "  • " .. safeText(quest.name) .. ": " .. safeText(state)
+    end
+    favorDetails(table.concat(rows, "\n"))
+end
+
+local function refreshDeeds()
+    local rows = petitionRows()
+    deedIndex = math.max(1, math.min(deedIndex, #rows))
+    local row = rows[deedIndex]
+    deedsHeading:SetText(row and (safeText(row.entry.character) .. " · " .. safeText(row.entry.rank)
+        .. (" (%d of %d)"):format(deedIndex, #rows)) or "No deeds received")
+    deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
+    views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
+    views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit or false)
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
+    refreshFavor()
+    refreshDeeds()
     refreshCouncil()
     refreshMentor()
     cards.council:SetShown(myRank() == "Inner Council")
+    cards.deeds:SetShown(myRank() == "Inner Council")
+    local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council")
+    for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(#entries("asMentor") > 0)
     cards.plan:SetShown(myRank() ~= "Knight" and myRank() ~= "Inner Council")
     local path = db and db.path
@@ -410,7 +504,9 @@ card("path", "My Path", "Load Council approval")
 card("quests", "Quest journal", "Browse assigned quests")
 card("evidence", "Deed evidence", "Prepare a petition")
 card("judgments", "Judgments", "Read Council feedback")
+card("favor", "Favor ledger", "Your authorized Favor")
 card("council", "Inner Council", "Review Paths")
+card("deeds", "Deeds", "Judge evidence")
 card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
@@ -451,12 +547,17 @@ action(views.quests, 168, 142, "Prepare evidence", function()
     evidenceInput:SetFocus()
 end)
 
-action(views.evidence, 0, 170, "Prepare deed petition", function()
+action(views.evidence, 0, 150, "Send evidence", function()
     assert(current(), "Import your approved Path first")
-    petitionOutput:SetText(ns.exportPetition(ns.petition(db.path, current(), evidenceInput:GetText())))
-    petitionOutput:SetFocus()
-    petitionOutput:HighlightText()
-    return "Copy the petition to your private Black Ledger thread."
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.exportPetition(ns.petition(db.path, current(), evidenceInput:GetText()))
+    local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
+    assert(next(recipients), "No Inner Council members found in the guild roster")
+    db.sentPetitions = db.sentPetitions or {}
+    db.sentPetitions[current()] = courier.post(json, recipients, "Deed")
+    petitionOutput:SetText(json)
+    refresh()
+    return "Evidence sent. Inner Council receives it while online; keep your proof ready."
 end)
 
 action(views.judgments, 0, 136, "Import judgment", function()
@@ -519,14 +620,56 @@ action(views.council, 322, 140, "Send decision", function()
     local json = ns.buildDecision(row.entry.plan, row.entry.note, {outcome = outcomes[outcomeIndex],
         reference = referenceInput:GetText(), notes = decisionNotes:GetText(), reviewer = me})
     local draft = ns.decode(row.entry.plan)
-    local to = {[ns.shortName(draft.character)] = true}
+    local to = councilOthers()
+    to[ns.shortName(draft.character)] = true
     if type(draft.mentor) == "string" then to[draft.mentor] = true end
-    row.entry.decision, row.entry.status = json, outcomes[outcomeIndex]
+    ns.recordDecision(db, json)
     row.entry.delivery = courier.post(json, to, "Decision")
     referenceInput:SetText("")
     decisionNotes:SetText("")
     refresh()
     return "Decision sent to " .. safeText(draft.character) .. ". Record it in the Black Ledger."
+end)
+
+-- Inner Council deed actions
+action(views.deeds, 0, 64, "Previous", function() deedIndex = deedIndex - 1; refresh() end)
+action(views.deeds, 68, 52, "Next", function() deedIndex = deedIndex + 1; refresh() end)
+views.deeds.outcome = action(views.deeds, 124, 168, "Judgment: Verified", function()
+    judgmentIndex = judgmentIndex % #judgmentOutcomes + 1
+    refresh()
+end)
+action(views.deeds, 296, 118, "Send judgment", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
+    local row = petitionRows()[deedIndex]
+    assert(row, "No deed selected")
+    assert(row.entry.status ~= "Verified", "This deed is already verified")
+    local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
+        reference = deedReference:GetText(), notes = deedNotes:GetText(), reviewer = me})
+    local to = councilOthers()
+    to[ns.shortName(row.entry.character)] = true
+    row.entry.judgment, row.entry.status = json, judgmentOutcomes[judgmentIndex]
+    row.entry.judgmentDelivery = courier.post(json, to, "Judgment")
+    deedNotes:SetText("")
+    refresh()
+    return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
+end)
+views.deeds.credit = action(views.deeds, 418, 126, "Authorize Favor", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
+    local row = petitionRows()[deedIndex]
+    assert(row and row.entry.status == "Verified", "Verify the deed first")
+    db.creditsIssued = db.creditsIssued or {}
+    assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
+    local json = ns.buildCredit(row.entry.judgment, {reference = deedReference:GetText(), reviewer = me})
+    local to = councilOthers()
+    to[ns.shortName(row.entry.character)] = true
+    row.entry.credit = json
+    db.creditsIssued[row.key] = true
+    row.entry.creditDelivery = courier.post(json, to, "Favor")
+    deedReference:SetText("")
+    refresh()
+    return "Favor authorized for " .. safeText(row.entry.character) .. ". It counts once."
 end)
 
 -- Mentor actions
@@ -594,7 +737,10 @@ local function startCourier()
         local kind, reason = ns.receive(db, json, sender, me, roster)
         if kind == "plan" then print("Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
         elseif kind == "note" then print("Black Ledger: Mentor note received from " .. sender .. ".")
-        elseif kind == "decision" then print("Black Ledger: Inner Council decision received from " .. sender .. ".") end
+        elseif kind == "decision" then print("Black Ledger: Inner Council decision received from " .. sender .. ".")
+        elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
+        elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".") end
         if frame:IsShown() then refresh() end
         return kind, reason
     end)
