@@ -27,6 +27,7 @@ The handoff below was written by the previous assistant from its conversations a
 - The Black Ledger is the verification system for every quest.
 - **December 11: Inner Council admits Recruits as Initiates, with no requirements before admission.** The Initiate's 30-day minimum begins on the admission date. This answers the open Recruit questions in Sections 3.2 and 9.
 - **December 11: the Inner Council alone verifies deeds and quest completion, renders judgment and authorizes Favor.** Knights examine evidence, witness, record testimony and recommend. This settles the open question in Sections 4.1, 3.5 and 9. The original handbook text (Section XVI rule 1, Section XX) is preserved, with a dated amendment in the Policy Register and the Definitive Edition.
+- **December 11: the Sovereign Archive's edited handbook is the guild's working text.** Its 22 sections carry the Inner Council amendments. `handbook/original/` stays the unedited historical record. Do not make the Archive match the original.
 - The planned WoW: Forever addon will import and export data to and from the project sites.
 - Ranks below Knight should be able to plan their Path to Knighthood like a World of Warcraft talent calculator. This is a guild quest Path planner. It does not restore the removed character talent calculator.
 

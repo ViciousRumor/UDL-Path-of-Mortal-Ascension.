@@ -38,7 +38,7 @@ GitHub Pages publishes everything in this repository. Never commit member record
 - `addon/`: The Black Ledger World of Warcraft: Forever addon (`UDLBlackLedger/`), its Windows inbox helper and install guide ([`addon/INSTALL.md`](addon/INSTALL.md)). Not yet tested in the live client.
 - `editions/ascension-*.js`, `editions/campaign-*.js`: Path, deed, Epic Quest and Grand Campaign workflows.
 - `editions/unified.css`, `editions/style.css`, `editions/palette.css`, `editions/emblem.css`: the shared visual identity. See [`docs/unified-design-standard.md`](docs/unified-design-standard.md).
-- `handbook/original/path-section-01.md` to `path-section-22.md`: the original handbook text. Preserve its wording.
+- `handbook/original/path-section-01.md` to `path-section-22.md`: the unedited original handbook, kept as the historical record. Preserve its wording. The guild's working text is the edited handbook in the Sovereign Archive.
 - `handbook/Grand_Campaigns_of_Myrkul.md`, `handbook/Black_Ledger_Verification.md`, `handbook/Policy_Register.md`: campaigns, verification and the register separating established policy from proposals. These are the only copies: the Sovereign Archive and the Definitive Edition both read them, so edit them here.
 
 ## Development
