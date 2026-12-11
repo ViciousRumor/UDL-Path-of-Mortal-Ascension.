@@ -675,7 +675,7 @@ async function verifyImportedInitiatePromotion(context) {
  await councilTools.getByRole('link',{name:/Review deed evidence/}).press('Enter');
  assert.equal(await page.locator('#deed-chamber').evaluate(tool=>tool.open),true);
  assert.equal(new URL(page.url()).hash,'#deed-chamber');
- await page.getByRole('link',{name:'assigned Knight Mentor for review'}).click();
+ await page.getByRole('link',{name:'view it and add a note'}).click();
  assert.equal(new URL(page.url()).hash,'#ascension-mentor-review');
  await page.getByRole('link',{name:'Inner Council Path Review'}).click();
  const councilReview=page.locator('#council-path-review');

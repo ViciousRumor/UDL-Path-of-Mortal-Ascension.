@@ -1,6 +1,6 @@
 'use strict';
 // One Squire's journey across all three sites, through the real interfaces:
-// Knight records the Squire → Squire drafts a Path → Knight Mentor review → Inner Council approval →
+// Knight records the Squire → Squire drafts a Path → Knight Mentor views it and adds a note → Inner Council approval →
 // deed petition → judgment → Favor credit → Codex reconciliation → Epic Quest customization →
 // Inner Council Epic decision → Epic evidence → final judgment → Epic Favor → Promotion Readiness.
 // Favor must never count twice, and readiness never declares a promotion early.
@@ -88,24 +88,25 @@ const catalog=require('../editions/data.json').quests;
   assert.equal(JSON.parse(draft).rank,'Squire');
   assert.ok(JSON.parse(draft).proposedEpicQuestId,'The draft names an Epic Quest');
 
-  // 3. The Knight Mentor reviews the draft in the Codex. The record box sends a Squire draft there.
+  // 3. The Knight Mentor views the Path in the Codex and adds a note. The note approves nothing.
   await page.goto(base+'/knights/');
   await receive(draft);
   await click('path-review-validate');
+  assert.equal(await page.locator('#path-review-outcome').count(),0,'The Mentor has no approval control');
   await fill('path-review-name','Vigil Mentor');
-  await pick('path-review-outcome','Approved');
-  await fill('path-review-ref','BL-VIGIL-MENTOR');
-  await fill('path-review-notes','Approved for Inner Council');
+  await fill('path-review-notes','Strong PvP choices; watch the Legacy spending cap.');
   await check('path-review-confirm');
   await click('path-review-generate');
-  const mentorReview=await value('path-review-output');
-  assert.equal(JSON.parse(mentorReview).review.outcome,'Approved');
-  assert.equal(JSON.parse(mentorReview).status,'Awaiting Inner Council','A Mentor approval still waits for Inner Council');
+  const mentorNote=await value('path-review-output');
+  assert.equal(JSON.parse(mentorNote).schema,'udl.ascension-mentor-note');
+  assert.equal(JSON.parse(mentorNote).authority,'Non-binding Mentor note');
 
-  // 4. Inner Council approves the Mentor-reviewed Path.
+  // 4. Inner Council approves the Path. The Mentor's note travels with it.
   await open('/leadership/','council-path-review');
   await page.waitForFunction(()=>document.querySelector('#council-path-status').textContent==='Ready for review.');
-  await fill('council-path-input',mentorReview);
+  await fill('council-path-input',mentorNote);
+  await click('council-path-validate');
+  await page.locator('#council-path-summary').getByText('Strong PvP choices',{exact:false}).waitFor({state:'attached'});
   await fill('council-path-name','Vigil Councillor');
   await fill('council-path-ref','BL-VIGIL-PATH');
   await fill('council-path-notes','Approved');
@@ -116,6 +117,7 @@ const catalog=require('../editions/data.json').quests;
   const decision=await value('council-path-output');
   assert.equal(JSON.parse(decision).status,'Approved');
   assert.equal(JSON.parse(decision).draft.rank,'Squire');
+  assert.equal(JSON.parse(decision).mentorReview.schema,'udl.ascension-mentor-note');
 
   // 5. The Squire receives the decision and petitions for the first mandatory deed.
   await page.goto(base+'/mortals/');

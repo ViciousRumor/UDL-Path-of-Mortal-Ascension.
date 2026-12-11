@@ -8,7 +8,7 @@ const rank=el('select');for(const name of ['Recruit','Initiate','Squire','Knight
 const output=el('div');root.append(output);let pathTree=null;output.addEventListener('change',()=>{if(pathTree)pathTree.update();});
 fetch('../editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json();}).then(data=>{
 function render(){output.replaceChildren();pathTree=null;const name=rank.value;const required=name==='Initiate'?30:name==='Squire'?80:0;const quests=data.quests.filter(q=>q.rank===name);const mandatory=quests.filter(q=>q.type==='Mandatory');const elective=quests.filter(q=>q.type==='Elective');const chosen=elective.filter(q=>plan[q.id]===true);
-output.append(el('p','Draft path only. Inner Council must approve the path and verify deeds. Squire paths additionally require assigned Mentor approval. No Favor is awarded by selecting nodes.'));
+output.append(el('p','Draft path only. Inner Council alone approves the path and verifies deeds. A Squire’s Mentor sees the path and may add a note. No Favor is awarded by selecting nodes.'));
 if(!required){output.append(el('p',name==='Recruit'?'Play alongside UDL. Formal admission starts Initiate service. No mandatory Favor or minimum time.':'Continue service as a Knight. Mentor assignments are made by Inner Council.'));return;}
 const next = el('section');
 next.className = 'ascension-next-action';
@@ -37,7 +37,7 @@ function clearReviewedPath() {
   judgmentsLoaded = false;
   for (const clear of preparedPetitions.values()) clear('Path changed. Review the Council decision and prepare a new petition.');
 }
-function refresh(){if(pathTree)pathTree.update();if(nextReady)renderNextAction();const selected=elective.filter(q=>plan[q.id]===true);const favor=selected.reduce((n,q)=>n+q.favor,0);const recorded=reviewedPath?deedRecords.filter(r=>r.status==='Verified'&&r.petition?.draftId===reviewedPath.draft.draftId):[];const verifiedIds=new Set(recorded.map(r=>r.petition?.questId));const mandatoryRecorded=mandatory.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);const electiveRecorded=selected.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);status.textContent='Planned elective Favor: '+favor+' / '+required+'. Official credited Favor: not connected.';const complete=q=>{const objectives=Array.isArray(q.objectives)&&q.objectives.length?q.objectives:[q.body];return Array.isArray(progress[q.id])&&objectives.every(x=>progress[q.id].includes(x));};const credits=reviewedPath?creditRecords.filter(c=>c.draftId===reviewedPath.draft.draftId):[];const total=category=>credits.filter(c=>c.category===category).reduce((n,c)=>n+c.favor,0);const pending=mandatory.filter(q=>!complete(q));const electivePending=selected.filter(q=>!complete(q));blockers.replaceChildren(el('h3','What must I do to continue down the Path?'),el('p','Use this checklist to plan your work. Inner Council confirms when you are eligible for promotion.'));const list=el('ul');const add=(label,detail)=>{const li=el('li');li.append(el('strong',label),el('p',detail));list.append(li);};add('Elective plan',favor>=required?'You have planned enough Favor. Inner Council still needs to verify your work.':(required-favor)+' more elective Favor must be planned.');add('Mandatory objectives',pending.length?pending.length+' assignments with outstanding personal objectives: '+pending.map(q=>q.name).join(', '):'All mandatory objectives personally marked complete. Verification pending.');add('Selected elective objectives',electivePending.length?electivePending.length+' selected assignments with outstanding objectives: '+electivePending.map(q=>q.name).join(', '):'No outstanding objectives in selected electives.');for(const [category,target] of [['Mandatory',name==='Initiate'?150:320],['Elective',required],...(name==='Squire'?[['Epic',100]]:[])]){const amount=total(category);add(category+' Favor reconciliation',reviewedPath&&credits.length?amount+' / '+target+' imported credits. '+(amount>=target?'recorded target reached, official confirmation required':(target-amount)+' additional Favor not represented in imported credits'):'Official credit unknown. Import matching judgments and credits.');}add('Minimum service',name==='Initiate'?'30 days. Official entry date not connected.':'Three calendar months. Official entry date not connected.');add('Legacy progression',name==='Initiate'?'Five Legacy Points across three categories. Official record not connected.':'Current Legacy spending cap across four categories or approved equivalent. Official record not connected.');if(name==='Squire'){add('Mentorship and plan',reviewedPath?'Matching manual Mentor and Council approvals loaded. Confirm current authority independently.':'Assigned Knight Mentor approval and final Inner Council approval not connected.');const epicCredit = total('Epic');
+function refresh(){if(pathTree)pathTree.update();if(nextReady)renderNextAction();const selected=elective.filter(q=>plan[q.id]===true);const favor=selected.reduce((n,q)=>n+q.favor,0);const recorded=reviewedPath?deedRecords.filter(r=>r.status==='Verified'&&r.petition?.draftId===reviewedPath.draft.draftId):[];const verifiedIds=new Set(recorded.map(r=>r.petition?.questId));const mandatoryRecorded=mandatory.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);const electiveRecorded=selected.filter(q=>verifiedIds.has(q.id)).reduce((n,q)=>n+q.favor,0);status.textContent='Planned elective Favor: '+favor+' / '+required+'. Official credited Favor: not connected.';const complete=q=>{const objectives=Array.isArray(q.objectives)&&q.objectives.length?q.objectives:[q.body];return Array.isArray(progress[q.id])&&objectives.every(x=>progress[q.id].includes(x));};const credits=reviewedPath?creditRecords.filter(c=>c.draftId===reviewedPath.draft.draftId):[];const total=category=>credits.filter(c=>c.category===category).reduce((n,c)=>n+c.favor,0);const pending=mandatory.filter(q=>!complete(q));const electivePending=selected.filter(q=>!complete(q));blockers.replaceChildren(el('h3','What must I do to continue down the Path?'),el('p','Use this checklist to plan your work. Inner Council confirms when you are eligible for promotion.'));const list=el('ul');const add=(label,detail)=>{const li=el('li');li.append(el('strong',label),el('p',detail));list.append(li);};add('Elective plan',favor>=required?'You have planned enough Favor. Inner Council still needs to verify your work.':(required-favor)+' more elective Favor must be planned.');add('Mandatory objectives',pending.length?pending.length+' assignments with outstanding personal objectives: '+pending.map(q=>q.name).join(', '):'All mandatory objectives personally marked complete. Verification pending.');add('Selected elective objectives',electivePending.length?electivePending.length+' selected assignments with outstanding objectives: '+electivePending.map(q=>q.name).join(', '):'No outstanding objectives in selected electives.');for(const [category,target] of [['Mandatory',name==='Initiate'?150:320],['Elective',required],...(name==='Squire'?[['Epic',100]]:[])]){const amount=total(category);add(category+' Favor reconciliation',reviewedPath&&credits.length?amount+' / '+target+' imported credits. '+(amount>=target?'recorded target reached, official confirmation required':(target-amount)+' additional Favor not represented in imported credits'):'Official credit unknown. Import matching judgments and credits.');}add('Minimum service',name==='Initiate'?'30 days. Official entry date not connected.':'Three calendar months. Official entry date not connected.');add('Legacy progression',name==='Initiate'?'Five Legacy Points across three categories. Official record not connected.':'Current Legacy spending cap across four categories or approved equivalent. Official record not connected.');if(name==='Squire'){add('Mentorship and plan',reviewedPath?'Matching Inner Council approval loaded. Confirm current authority independently.':'Inner Council approval not connected.');const epicCredit = total('Epic');
 const epicJudgment = reviewedPath && deedRecords.some(record => record.schema === 'udl.epic-judgment' && record.status === 'Verified');
 add('Epic Quest', epicCredit
   ? epicCredit + ' / 100 Epic Favor from imported credits. Confirm against the official Black Ledger.'
@@ -146,12 +146,12 @@ choice.onchange = () => {
 };
 epicSection.append(choice,details);output.append(epicSection);}
 let previousDraftId=null;const handoff=el('section');const draftHeading=el('h3','Prepare your Path for Ascension');
-handoff.append(draftHeading,el('p',name==='Squire'?'Generate a draft to share privately with your assigned Knight Mentor.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;try{const admitted=JSON.parse(localStorage.getItem('udl-admission-v1')||'null');if(admitted&&admitted.schema==='udl.admission'&&typeof admitted.character==='string')member.value=admitted.character.slice(0,100);}catch{}const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
+handoff.append(draftHeading,el('p',name==='Squire'?'Generate a draft for Inner Council. Your assigned Knight Mentor sees it too and may add a note.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;try{const admitted=JSON.parse(localStorage.getItem('udl-admission-v1')||'null');if(admitted&&admitted.schema==='udl.admission'&&typeof admitted.character==='string')member.value=admitted.character.slice(0,100);}catch{}const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
 copyDraft.type = 'button';
 copyDraft.disabled = true;
 report.hidden = true;
 handoff.append(generate, report, copyDraft, notice);
-const recipient = name === 'Squire' ? 'your assigned Knight Mentor' : 'Inner Council';
+const recipient = 'Inner Council';
 
 function clearDraft(message = '') {
   const hadDraft = Boolean(report.value);
@@ -177,7 +177,7 @@ copyDraft.onclick = async () => {
   }
 };
 mentor.addEventListener('input', () => clearDraft('Mentor name updated. Generate a new draft before sharing.'));
-generate.onclick=()=>{clearDraft();if(!member.value.trim()||(name==='Squire'&&!mentor.value.trim())){notice.textContent='Enter your character name and, for Squires, assigned Mentor.';return;}const selected=elective.filter(q=>plan[q.id]===true);if(selected.reduce((n,q)=>n+q.favor,0)<required){notice.textContent='Select enough elective Favor before preparing your draft.';return;}const snapshot={schema:'udl.ascension-plan',version:1,draftId:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36),createdAt:new Date().toISOString(),previousDraftId,proposedOrder:name==='Squire'?proposedOrder:null,proposedEpicQuestId:name==='Squire'?proposedEpic:null,character:member.value.trim(),rank:name,mentor:name==='Squire'?mentor.value.trim():null,mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:selected.map(q=>q.id),plannedElectiveFavor:selected.reduce((n,q)=>n+q.favor,0),status:'Draft',requiredApprovals:name==='Squire'?['Assigned Knight Mentor','Inner Council']:['Inner Council']};report.value=JSON.stringify(snapshot,null,2);
+generate.onclick=()=>{clearDraft();if(!member.value.trim()||(name==='Squire'&&!mentor.value.trim())){notice.textContent='Enter your character name and, for Squires, assigned Mentor.';return;}const selected=elective.filter(q=>plan[q.id]===true);if(selected.reduce((n,q)=>n+q.favor,0)<required){notice.textContent='Select enough elective Favor before preparing your draft.';return;}const snapshot={schema:'udl.ascension-plan',version:1,draftId:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36),createdAt:new Date().toISOString(),previousDraftId,proposedOrder:name==='Squire'?proposedOrder:null,proposedEpicQuestId:name==='Squire'?proposedEpic:null,character:member.value.trim(),rank:name,mentor:name==='Squire'?mentor.value.trim():null,mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:selected.map(q=>q.id),plannedElectiveFavor:selected.reduce((n,q)=>n+q.favor,0),status:'Draft',requiredApprovals:['Inner Council']};report.value=JSON.stringify(snapshot,null,2);
 report.hidden = false;
 copyDraft.disabled = false;
 notice.textContent = 'Draft ready. Share it privately with ' + recipient + ' for review.';
@@ -419,6 +419,23 @@ function appendDraftRestore(draft, predecessorId) {
   result.append(el('p', 'Restoring replaces this browser’s ' + fields + ' with the choices in the reviewed draft.'), restore);
 }
 
+function showMentorNote(record) {
+  resetReviewedRecords();
+  let expected;
+  try {
+    if (record.version !== 1 || record.authority !== 'Non-binding Mentor note' || !Number.isFinite(Date.parse(record.note?.recordedAt))) throw Error();
+    expected = UDLPathReview.mentorNote(record.draft, data.quests, {mentor: record.note.mentor, note: record.note.text, recordedAt: record.note.recordedAt});
+  } catch { throw Error('Invalid Mentor note.'); }
+  requireMatchingMember(expected.draft);
+  pathFeedback = 'awaiting-council';
+  renderNextAction();
+  result.replaceChildren(
+    el('h4', 'Mentor note · Awaiting Inner Council'),
+    el('p', 'Assigned Knight Mentor: ' + expected.note.mentor),
+    el('p', 'Mentor note: ' + expected.note.text),
+    el('p', 'The note is advice for Inner Council and approves nothing. Load the Council decision here once you receive it.')
+  );
+}
 function showMentorReview(record) {
   resetReviewedRecords();
   const expected = UDLPathReview.mentorReview(record.draft, data.quests, record.review);
@@ -528,7 +545,8 @@ inspect.onclick = () => {
       return;
     }
     if (draft && typeof draft.character === 'string' && !member.value.trim()) member.value = draft.character.slice(0, 100);
-    if (record?.schema === 'udl.ascension-mentor-review') showMentorReview(record);
+    if (record?.schema === 'udl.ascension-mentor-note') showMentorNote(record);
+    else if (record?.schema === 'udl.ascension-mentor-review') showMentorReview(record);
     else show(record);
   } catch (error) {
     result.textContent = error.message;

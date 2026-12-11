@@ -41,11 +41,11 @@ test('A complete Initiate is ready for Inner Council judgment',()=>{
  assert.match(r.status,/Inner Council confirms/);
 });
 
-test('A complete Squire is ready, including the Mentor and Epic Quest',()=>{
+test('A complete Squire is ready, including the Epic Quest; no Mentor approval gate',()=>{
  const r=readiness.assess({...complete('Squire'),entryDate:'2026-09-01',asOf:'2026-12-11'},quests);
  assert.equal(r.ready,true,JSON.stringify(r.gates.filter(g=>!g.ok)));
  assert.equal(r.total.authorized,500);
- assert.ok(r.gates.some(g=>/Mentor/.test(g.name)&&g.ok));
+ assert.ok(!r.gates.some(g=>/Path approved by the assigned Knight Mentor/.test(g.name)));
  assert.ok(r.confirm.includes('Knighting ceremony arranged'));
 });
 

@@ -13,9 +13,10 @@ Every JSON record carries `schema` and `version` (currently `1`). A reader must 
 | Record | Made by, where | Goes to | Main fields |
 | --- | --- | --- | --- |
 | `udl.admission` | Inner Council, Sovereign Archive (Admit a Recruit) | The new Initiate (Mortal's Path) and their Knight (Knight's Codex) | character, previousRank, rank, admittedOn, minimumServiceMet, review, status, authority |
-| `udl.ascension-plan` | Initiate or Squire, Mortal's Path (Draft your Path) | Initiate: Inner Council (Archive Path review). Squire: assigned Knight Mentor (Codex Mentor review) | draftId, character, rank, mentor, mandatoryQuestIds, electiveQuestIds, plannedElectiveFavor, proposedOrder, proposedEpicQuestId, status, requiredApprovals |
-| `udl.ascension-mentor-review` | Knight Mentor, Knight's Codex (Mentor review) | Inner Council, or back to the Squire when revision is required | draft, review, status, authority |
-| `udl.ascension-council-review` | Inner Council, Sovereign Archive (Path review) | The member (Mortal's Path). Knights and Council tools also read it as the approved Path | draft, mentorReview, review, status, authority |
+| `udl.ascension-plan` | Initiate or Squire, Mortal's Path (Draft your Path) or the Black Ledger addon | Inner Council (Archive Path review). A Squire's assigned Knight Mentor also sees it (Codex Mentor view) | draftId, character, rank, mentor, mandatoryQuestIds, electiveQuestIds, plannedElectiveFavor, proposedOrder, proposedEpicQuestId, status, requiredApprovals |
+| `udl.ascension-mentor-note` | Assigned Knight Mentor, Knight's Codex (Mentor view) | Inner Council. Non-binding: it approves nothing | draft, note (mentor, text, recordedAt), authority |
+| `udl.ascension-mentor-review` | Earlier records only: the Knight Mentor's approval step, retired December 11, 2026. Still read so older Paths stay valid | Inner Council, or back to the Squire | draft, review, status, authority |
+| `udl.ascension-council-review` | Inner Council, Sovereign Archive (Path review) | The member (Mortal's Path). Knights and Council tools also read it as the approved Path | draft, mentorReview (the Mentor note or earlier review, or null), review, status, authority |
 | `udl.path-history` | Inner Council, Sovereign Archive (Path review history) | Kept by Inner Council as its own copy. Not routed to another rank | records |
 
 ### Deeds and Favor
