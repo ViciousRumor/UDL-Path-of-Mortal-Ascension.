@@ -105,6 +105,7 @@ async function verifyPromotionCreditImport(context, completeKnighthood) {
   const input = name => page.locator('#promotion-credit-' + name);
   const status = () => input('status').textContent();
   await page.locator('#promotion-credit > summary').click();
+  await page.getByText('Enter Path, judgments and Favor register separately',{exact:true}).click();
   await input('path').fill(JSON.stringify(path));
   await input('judgments').fill(JSON.stringify(deed));
   await input('register').fill(JSON.stringify([credit]));
@@ -269,6 +270,7 @@ async function verifyImportedInitiatePromotion(context) {
    loadDirectoryMember(directory[0]);
   }, {character, rank});
   await page.locator('#promotion-credit > summary').click();
+  await page.getByText('Enter Path, judgments and Favor register separately',{exact:true}).click();
   for (const [field, value] of Object.entries({path, judgments, register: credits})) {
    await page.locator('#promotion-credit-' + field).fill(JSON.stringify(value));
   }
