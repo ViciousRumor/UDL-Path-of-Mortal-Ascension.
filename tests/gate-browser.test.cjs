@@ -31,6 +31,9 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
     assert.equal(url.pathname+url.search+url.hash,new URL(base).pathname.replace(/\/$/,'')+to,from);
    }
    await page.locator('#content').waitFor();
+   await page.goto(base+'/streamlined/');
+   await page.waitForURL(url=>url.pathname.endsWith('/mortals/'));
+   await page.locator('#ascension-path').waitFor();
    assert.deepEqual(errors,[],JSON.stringify(viewport));
    await page.close();
    console.log('Gate passed',viewport);

@@ -954,7 +954,7 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('#report-manual').waitFor();
  assert.deepEqual(errors,[],JSON.stringify(viewport));
  for(const route of ['/','/leadership/','/leadership/mechanics.html','/leadership/operations.html',
-     '/leadership/release.html','/leadership/workflow.html','/streamlined/','/preview/']){
+     '/leadership/release.html','/leadership/workflow.html','/preview/']){
   await page.goto(base+route);
   const logo=page.locator('img.udl-emblem');
   assert.equal(await logo.count(),1,route);
