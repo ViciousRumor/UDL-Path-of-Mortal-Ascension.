@@ -286,9 +286,15 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
  await planner.getByLabel('Path review JSON',{exact:true}).fill(JSON.stringify(path));
  await planner.getByRole('button',{name:'Review Path record',exact:true}).click();
- await planner.getByRole('button',{name:'Load local deed judgments',exact:true}).click();
+ const next = planner.getByRole('region',{name:'What should I do next?',exact:true});
+ await activate(next.getByRole('button',{name:'Load saved deed judgments',exact:true}));
+ const revisionAction = next.getByRole('button',{name:'Revise deed evidence',exact:true});
+ await revisionAction.waitFor();
+ await next.getByText(mandatory[1].name+' needs changes.',{exact:false}).waitFor();
+ await activate(revisionAction);
  const updateEvidence = planner.getByRole('button',{name:'Update evidence for '+mandatory[1].name,exact:true});
  await updateEvidence.waitFor();
+ await page.waitForFunction(label=>document.activeElement?.textContent===label,'Update evidence for '+mandatory[1].name);
  assert.equal(await planner.getByRole('button',{name:'Update evidence for ',exact:false}).count(),1);
 
  const judgmentInput = planner.getByLabel('Deed judgment JSON or array',{exact:true});
@@ -300,6 +306,12 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await activate(inspectJudgments);
  await planner.getByText(mandatory[1].name+': Rejected',{exact:false}).waitFor();
  assert.equal(await updateEvidence.count(),0);
+ assert.equal(await revisionAction.count(),0);
+ await activate(next.getByRole('button',{name:'Open next quest',exact:true}));
+ const nextQuest = page.locator('#ascension-quest-'+mandatory[0].id);
+ await nextQuest.waitFor();
+ for (const checkbox of await nextQuest.locator('ul input[type=checkbox]').all()) await checkbox.check();
+ await next.getByRole('button',{name:'Open evidence form',exact:true}).waitFor();
 
  await judgmentInput.fill(selectedJudgment);
  await activate(inspectJudgments);
@@ -649,6 +661,7 @@ async function verifyApprovedElectiveRestore(page, path) {
  await decision.fill(JSON.stringify(path));
  await review.click();
  await restore.waitFor();
+ await planner.getByRole('region',{name:'What should I do next?',exact:true}).getByRole('button',{name:'Open Path feedback',exact:true}).waitFor();
  assert.deepEqual(await readPlan(),oldPlan);
  await decision.fill('{}');
  assert.equal(await restore.count(),0);
