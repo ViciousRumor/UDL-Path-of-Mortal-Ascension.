@@ -35,7 +35,7 @@
   document.dispatchEvent(new CustomEvent('udl-credit-handoff',{detail:handoff}));
  });
 
- fetch('./editions/data.json').then(response => {
+ fetch('../editions/data.json').then(response => {
   if (!response.ok) throw Error('Catalog unavailable.');
   return response.json();
  }).then(({quests}) => {

@@ -1,7 +1,7 @@
 'use strict';
 (()=>{const $=s=>document.getElementById('deed-'+s);if(!$('chamber'))return;let quests,prepared,savedHandoff;const key='udl-deed-reviews-v1';
 const status=s=>$('status').textContent=s;
-fetch('./editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;status('Ready for manual review')}).catch(e=>status(e.message));
+fetch('../editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;status('Ready for manual review')}).catch(e=>status(e.message));
 function history(){const a=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(a)||a.length>2000)throw Error('Invalid local deed history');return a}
 function read(p = JSON.parse($('petition').value), path = JSON.parse($('path').value)) {
  if (!quests) throw Error('Catalog unavailable');

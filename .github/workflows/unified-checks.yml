@@ -31,6 +31,7 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node tests/browser.test.cjs
+          node tests/gate-browser.test.cjs
           mkdir -p /tmp/udl-pages
           ln -s "$GITHUB_WORKSPACE" /tmp/udl-pages/UDL-Path-of-Mortal-Ascension.
           python -m http.server 8766 --directory /tmp/udl-pages > /tmp/udl-pages.log 2>&1 &
@@ -38,6 +39,7 @@ jobs:
           trap 'kill "$server" "$pages" || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension./ >/dev/null && break; sleep 1; done
           UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/browser.test.cjs
+          UDL_BASE_URL=http://127.0.0.1:8766/UDL-Path-of-Mortal-Ascension. node tests/gate-browser.test.cjs
 
       - uses: actions/upload-artifact@v4
         if: always()

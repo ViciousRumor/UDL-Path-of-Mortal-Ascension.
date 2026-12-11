@@ -805,7 +805,7 @@ async function verifyImportedInitiatePromotion(context) {
  if(viewport.width===1280){
   const fallback=await context.newPage();
   await fallback.route('**/editions/data.json',route=>route.abort());
-  await fallback.goto(base+'/#path');
+  await fallback.goto(base+'/leadership/#path');
   await fallback.locator('#path-05 [data-handbook-quests]').getByText('The quest catalog could not load.',{exact:false}).waitFor();
   assert.equal(await fallback.locator('#path-05 .handbook-reference').getAttribute('open'),'');
   await fallback.close();
@@ -860,7 +860,7 @@ async function verifyImportedInitiatePromotion(context) {
  await page.goBack({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>location.hash==='#path'&&document.querySelector('.handbook-quest'));
  assert.equal(await covenant.evaluate(card=>card.open),false);
- await page.goto(base+'/#quest-UDL-C-0001');
+ await page.goto(base+'/leadership/#quest-UDL-C-0001');
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(await campaign.evaluate(card=>card.closest('.handbook-campaign').open),true);
  assert.equal(await campaign.getByRole('link',{name:/Previous quest/}).count(),0);
@@ -880,17 +880,17 @@ async function verifyImportedInitiatePromotion(context) {
  await page.goBack();
  await campaign.locator('.handbook-quest-panel').waitFor();
  assert.equal(new URL(page.url()).hash,'#quest-UDL-C-0001');
- await page.goto(base+'/#quest-UDL-I-9999');
+ await page.goto(base+'/leadership/#quest-UDL-I-9999');
  await page.locator('#handbook-link-status').getByText('Quest UDL-I-9999 was not found in the handbook.').waitFor();
  if(viewport.width===1280){
   const fresh=await context.newPage();
-  await fresh.goto(base+'/#path-12');
+  await fresh.goto(base+'/leadership/#path-12');
   const chapter=fresh.locator('#path-12');
   await chapter.locator('.handbook-campaign').first().waitFor();
   assert.equal(await chapter.evaluate(el => el === document.activeElement), true);
   const position=await chapter.evaluate(el => el.getBoundingClientRect().top);
   assert.ok(position >= 0 && position < 150,'A direct chapter link opens with the chapter in view');
-  await fresh.goto(base+'/?check=resume#path-contents');
+  await fresh.goto(base+'/leadership/?check=resume#path-contents');
   const resume=fresh.getByRole('link',{name:/Resume reading/});
   assert.equal(await resume.getAttribute('href'),'#path-12');
   await resume.click();
@@ -910,8 +910,8 @@ async function verifyImportedInitiatePromotion(context) {
   });
   await chapter.getByRole('link',{name:'Copy chapter link'}).press('Enter');
   await chapter.getByText('Chapter link copied.').waitFor();
-  assert.equal(await fresh.evaluate(()=>window.copiedHandbookLink),base+'/#path-12');
-  await fresh.goto(base+'/?check=resume#path-10');
+  assert.equal(await fresh.evaluate(()=>window.copiedHandbookLink),base+'/leadership/#path-12');
+  await fresh.goto(base+'/leadership/?check=resume#path-10');
   const epic=fresh.locator('[data-quest-id="UDL-E-0001"]');
   await epic.locator('summary').click();
   await epic.locator('.handbook-quest-panel').waitFor();
@@ -921,13 +921,13 @@ async function verifyImportedInitiatePromotion(context) {
   await epic.getByText('Quest link copied.').waitFor();
   assert.equal(new URL(fresh.url()).hash,'#quest-UDL-E-0001');
   assert.equal(await copyQuest.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await fresh.evaluate(()=>window.copiedHandbookLink),base+'/#quest-UDL-E-0001');
+  assert.equal(await fresh.evaluate(()=>window.copiedHandbookLink),base+'/leadership/#quest-UDL-E-0001');
   await fresh.evaluate(()=>{
    navigator.clipboard.writeText=async()=>{throw new Error('Clipboard unavailable');};
   });
   await copyQuest.click();
   const questCopyField=epic.getByRole('textbox',{name:'Quest link'});
-  assert.equal(await questCopyField.inputValue(),base+'/#quest-UDL-E-0001');
+  assert.equal(await questCopyField.inputValue(),base+'/leadership/#quest-UDL-E-0001');
   assert.ok(await questCopyField.evaluate(field=>field===document.activeElement&&field.selectionEnd===field.value.length));
   const epicChapterCopy=fresh.locator('#path-10').getByRole('link',{name:'Copy chapter link'});
   for(const link of [epicChapterCopy,copyQuest]){
@@ -953,7 +953,7 @@ async function verifyImportedInitiatePromotion(context) {
  await page.locator('.udl-editions a').nth(0).click();
  await page.locator('#report-manual').waitFor();
  assert.deepEqual(errors,[],JSON.stringify(viewport));
- for(const route of ['/leadership/','/leadership/mechanics.html','/leadership/operations.html',
+ for(const route of ['/','/leadership/','/leadership/mechanics.html','/leadership/operations.html',
      '/leadership/release.html','/leadership/workflow.html','/streamlined/','/preview/']){
   await page.goto(base+route);
   const logo=page.locator('img.udl-emblem');
