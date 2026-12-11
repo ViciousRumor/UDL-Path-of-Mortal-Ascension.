@@ -48,7 +48,7 @@ class FoundationTests(unittest.TestCase):
     def test_group_chat_is_an_invite_only(self):
         brand = "Dis" + "cord"
         invite = re.compile(r'<a href="https://' + brand.lower() + r'\.gg/udl">(?:Open guild|Guild) ' + brand + r'</a>')
-        allowed_pages = {"mortals/index.html", "knights/index.html", "streamlined/index.html"}
+        allowed_pages = {"mortals/index.html", "knights/index.html"}
         found_pages = set()
         for path in ROOT.rglob("*"):
             if path.suffix not in {".html", ".js", ".json", ".md", ".cjs", ".css", ".yml", ".yaml"}:

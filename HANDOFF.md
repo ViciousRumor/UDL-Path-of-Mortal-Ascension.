@@ -34,6 +34,7 @@ The handoff below was written by the previous assistant from its conversations a
 - PR #50 added the Tree of Ascension to The Mortal's Path. Mandatory quests form the spine, grouped as Traditional and Legacy Favor (mandatory quests 11 onward fill the Legacy category, matching handbook Section III exactly). Electives sit on the seven Black Ledger branches, and the Squire's Epic Quest is the capstone. It saves to the existing `udl.ascension-plan` record.
 - PR #52 recorded Inner Council authority over verification and Favor across every edition.
 - The Sovereign Archive moved from the front page into `leadership/`, absorbing the old leadership links page. The front page is now the Gate, the public face of UDL, and forwards old archive links.
+- One Path (`streamlined/`) was folded into The Mortal's Path and now forwards there. Member-facing handbook links use the Definitive Edition; the original unabridged 22-section handbook stays in the Sovereign Archive.
 - The four unused Knight's Codex scripts (`knight.js`, `knight-v58.js` to `knight-v60.js`) were removed, and `PROJECT_README.md` was rewritten to match the repository.
 
 ### **Scope of this handoff**
