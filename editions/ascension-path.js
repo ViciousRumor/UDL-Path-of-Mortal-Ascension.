@@ -519,6 +519,15 @@ decisionInput.addEventListener('input', () => {
 inspect.onclick = () => {
   try {
     const record = JSON.parse(decisionInput.value);
+    const draft = record?.draft;
+    // A returned decision opens on its own rank, with the member's name filled in if it is empty.
+    if (draft && ['Initiate', 'Squire'].includes(draft.rank) && draft.rank !== name && [...rank.options].some(o => o.value === draft.rank)) {
+      pendingReview = decisionInput.value;
+      rank.value = draft.rank;
+      render();
+      return;
+    }
+    if (draft && typeof draft.character === 'string' && !member.value.trim()) member.value = draft.character.slice(0, 100);
     if (record?.schema === 'udl.ascension-mentor-review') showMentorReview(record);
     else show(record);
   } catch (error) {
@@ -549,6 +558,13 @@ if (window.UDLPathTree && (name === 'Initiate' || name === 'Squire')) {
     openQuest: id => questOpeners.get(id)?.()
   });
 }
+if (pendingReview) {
+  decisionInput.value = pendingReview;
+  pendingReview = null;
+  inspect.click();
+  const reviewPanel = decisionInput.closest('details');
+  if (reviewPanel) reviewPanel.open = true;
+} else
 // Re-check the last approved Path for this rank so members need not paste it on every visit.
 try {
   const remembered = JSON.parse(localStorage.getItem(rememberedKey) || '{}')[name];
@@ -563,6 +579,6 @@ try {
 nextReady = true;
 renderNextAction();
 }
-rank.onchange=render;render();
+let pendingReview=null;rank.onchange=render;render();
 }).catch(()=>{output.textContent='Quest catalog unavailable. Use the rank requirements and contact a Knight.';});
 })();
