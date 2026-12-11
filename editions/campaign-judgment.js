@@ -61,14 +61,8 @@
 
   get('load-operation').onclick = () => run(() => {
    if (get('operation').value.trim()) throw Error('Clear the operation field before loading a saved operation.');
-   const petition = JSON.parse(get('petition').value);
-   const assignment = petition?.assignment;
-   if (!assignment) throw Error('Paste the member petition first.');
-   const records = JSON.parse(localStorage.getItem('udl-campaign-registry-v1') || '[]');
-   if (!Array.isArray(records) || records.length>500) throw Error('Invalid campaign registry.');
-   const saved = records.find(record=>record?.campaign===assignment.campaign && record.createdAt===assignment.operationCreatedAt);
-   if (!saved) throw Error('No matching operation in this browser. Paste the operation JSON.');
-   const operation = UDLCampaign.validate(saved);
+   const petition = JSON.parse(get('petition').value || 'null');
+   const operation = UDLCampaign.findRegisteredOperation(localStorage,petition?.assignment);
    UDLCampaign.inspectPetition(operation,quests,petition);
    if (!['Active','Under Review'].includes(operation.status)) throw Error('Judgment requires an active campaign or a campaign under review.');
    get('operation').value = JSON.stringify(operation,null,2);
