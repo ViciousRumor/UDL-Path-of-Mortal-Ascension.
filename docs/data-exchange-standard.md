@@ -44,3 +44,14 @@ Future addon adapters should preserve catalog quest ID, assignment ID, character
 New incompatible formats must receive a new prefix/version and explicit migration tests. Never silently reinterpret an existing version. Reject unknown versions. Do not embed credentials, private evidence, or member directories in public GitHub files.
 
 GitHub Pages can distribute public definitions and run local validation. It cannot authenticate Knights, guarantee cross-device synchronization, or enforce global duplicate prevention. Official Black Ledger verification remains required. No automatic Favor or promotion authority is granted by this specification.
+
+## Receive a record
+
+The Mortal's Path, the Knight's Codex and the Sovereign Archive each have one **Receive a record** box (`editions/record-box.js`). It accepts any of the four codes above or any `udl.*` JSON record, singly or as a list of one type, and:
+
+1. names the record and who it is for, with the character, rank, quest and status it carries;
+2. places it in the matching box on the current site, opening that tool, without pressing any of the tool's buttons;
+3. or, when the record belongs on another site, offers to carry it there in the same browser tab. The record passes through `sessionStorage` (key `udl-record-handoff`), is removed as soon as the next site reads it, and expires after ten minutes. It never travels in the address.
+
+The routing table is `ROUTES` in `editions/record-box.js`. `tests/record-box.test.cjs` fails if a route names a box that does not exist or if a site produces a record type with no route. Identification is not validation: each tool still checks the record, and official decisions remain in the Black Ledger. The planned Black Ledger addon should export and import these same formats so its records can be pasted here.
+
