@@ -368,7 +368,7 @@ local function trialRows()
     return rows
 end
 
--- Chronicle (members) and Chronicles (Knights and Inner Council) ---------------------------------
+-- Progress Report (members) and Progress Reports (Knights and Inner Council) ---------------------------------
 local chronicleIndex = 1
 local chronicleHeading = label(views.chronicle, 0, "GameFontNormalLarge")
 local chronicleDetails = scrollText(views.chronicle, "UDLBlackLedgerChronicleScroll", -26, -170, "TOPRIGHT")
@@ -679,13 +679,13 @@ end
 
 local function refreshChronicle()
     local week = ns.chronicleWeek()
-    chronicleHeading:SetText("Chronicle · week " .. week)
+    chronicleHeading:SetText("Progress Report · week " .. week)
     views.chronicle.feedback:SetText(db.showFeedback and "Feedback: shown" or "Feedback: hidden")
     local lines = {}
     local current = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
     if current and current.delivery then lines[#lines+1] = "Published. " .. deliveryText(current.delivery) .. "\n" end
-    lines[#lines+1] = "Knights and Inner Council read your Chronicle. Their feedback appears here only when Inner Council shares it and Feedback is shown."
+    lines[#lines+1] = "Knights and Inner Council read your Progress Report. Their feedback appears here only when Inner Council shares it and Feedback is shown."
     for _, row in ipairs(ns.myChronicles(db, me)) do
         local c = row.entry
         lines[#lines+1] = "\nWeek " .. safeText(c.week) .. ": " .. safeText(c.text or "")
@@ -703,8 +703,8 @@ local function refreshChronicles()
     views.chronicles.share:SetShown(myRank() == "Inner Council" and row ~= nil)
     views.chronicles.share:SetText(row and row.entry.shared and "Stop sharing" or "Share feedback")
     if not row then
-        chroniclesHeading:SetText("No Chronicles")
-        chroniclesDetails("Weekly Chronicles from Recruits, Initiates and Squires arrive here automatically.")
+        chroniclesHeading:SetText("No Progress Reports")
+        chroniclesDetails("Weekly Progress Reports from Recruits, Initiates and Squires arrive here automatically.")
         return
     end
     local c = row.entry
@@ -827,12 +827,12 @@ card("judgments", "Judgments", "Read Council feedback")
 card("favor", "Favor ledger", "Your authorized Favor")
 card("readiness", "Readiness", "Your Path to the next rank")
 card("epic", "Epic Quest", "The Squire's capstone")
-card("chronicle", "Chronicle", "Your weekly report")
+card("chronicle", "Progress Report", "Your weekly report")
 card("council", "Inner Council", "Review Paths")
 card("deeds", "Deeds", "Judge evidence")
 card("ranks", "Ranks", "Admit and promote")
 card("trials", "Epic Trials", "Approve and judge")
-card("chronicles", "Chronicles", "Read and comment")
+card("chronicles", "Progress Reports", "Read and comment")
 card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
@@ -1155,7 +1155,7 @@ end)
 action(views.chronicle, 0, 150, "Add week's log", function()
     db.chronicleLog = ns.weekLogSummary(db)
     refresh()
-    return db.chronicleLog ~= "" and "This week's game log will be published with your Chronicle." or "Your game log has nothing this week yet."
+    return db.chronicleLog ~= "" and "This week's game log will be published with your Progress Report." or "Your game log has nothing this week yet."
 end)
 action(views.chronicle, 154, 100, "Publish", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -1166,10 +1166,10 @@ action(views.chronicle, 154, 100, "Publish", function()
     assert(next(readers), "No Knights or Inner Council members found in the guild roster")
     local c = ns.chronicleEntry(db, me, week)
     c.text, c.rank, c.log, c.json = chronicleEditor:GetText(), rank, db.chronicleLog, json
-    c.delivery = courier.post(json, readers, "Chronicle")
+    c.delivery = courier.post(json, readers, "Progress Report")
     db.chronicleLog = nil
     refresh()
-    return "Chronicle published for week " .. week .. ". Publishing again this week replaces it."
+    return "Progress Report published for week " .. week .. ". Publishing again this week replaces it."
 end)
 views.chronicle.feedback = action(views.chronicle, 258, 150, "Feedback: hidden", function()
     db.showFeedback = not db.showFeedback
@@ -1182,7 +1182,7 @@ action(views.chronicles, 68, 52, "Next", function() chronicleIndex = chronicleIn
 action(views.chronicles, 124, 130, "Add comment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = chronicleRows()[chronicleIndex]
-    assert(row, "No Chronicle selected")
+    assert(row, "No Progress Report selected")
     local json = ns.buildChronicleComment({character = row.entry.character, week = row.entry.week, author = me, text = commentEditor:GetText()})
     ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
     local to = ns.chronicleReaders(roster, me)
@@ -1196,7 +1196,7 @@ views.chronicles.share = action(views.chronicles, 258, 150, "Share feedback", fu
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council shares feedback")
     local row = chronicleRows()[chronicleIndex]
-    assert(row, "No Chronicle selected")
+    assert(row, "No Progress Report selected")
     local shared = not row.entry.shared
     local json = ns.buildChronicleShare({character = row.entry.character, week = row.entry.week, shared = shared, by = me})
     ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
@@ -1337,7 +1337,7 @@ local function startCourier()
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
         elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
-        elseif kind == "chronicle" then print("Black Ledger: weekly Chronicle received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "chronicle" then print("Black Ledger: weekly Progress Report received from " .. sender .. ". Open /blackledger.")
         elseif kind == "epic" then print("Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
         elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".")
         elseif kind == "admission" and reason == me:lower() then print("Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")

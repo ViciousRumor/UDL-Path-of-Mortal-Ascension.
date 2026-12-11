@@ -474,7 +474,7 @@ liar.courier.post(chronicle, {Rumor = true}, "Forged Chronicle")
 settle()
 local ckey = ns.chronicleKey("Ashen", week)
 check(morth.db.chronicles[ckey] and rumor.db.chronicles[ckey] and grave.db.chronicles[ckey], "every Knight and Inner Council member receives it")
-check(refusedFrom(rumor, "Liar", "not the member's own Chronicle"), "a Chronicle sent by someone else is refused")
+check(refusedFrom(rumor, "Liar", "not the member's own Progress Report"), "a Chronicle sent by someone else is refused")
 
 -- Morth comments; the thread stays among Knights and Inner Council until it is shared.
 local comment = morth.ns.buildChronicleComment({character = "Ashen", week = week, author = "Morth", text = "Good scouting; lead the next run."})

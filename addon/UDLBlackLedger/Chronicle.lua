@@ -1,9 +1,9 @@
 local _, ns = ...
 
--- The weekly Chronicle, separate from the Path. A Recruit, Initiate or Squire publishes one report
+-- The weekly Progress Report (named Chronicle in the records), separate from the Path. A Recruit, Initiate or Squire publishes one report
 -- a week (publishing again that week replaces it); every Knight and Inner Council member receives it
 -- and can comment. Comments reach the member only when Inner Council shares that week's feedback
--- and the member has chosen to see feedback. Chronicles never award Favor.
+-- and the member has chosen to see feedback. Progress Reports never award Favor.
 
 local KEEP_WEEKS = 12
 local AUTHORS = {Recruit = true, Initiate = true, Squire = true}
@@ -61,8 +61,8 @@ end
 
 function ns.buildChronicle(input)
     local text = trim(input.text)
-    assert(text ~= "" and #text <= 4000, "Write your Chronicle (up to 4,000 characters)")
-    assert(AUTHORS[input.rank], "Chronicles are for Recruits, Initiates and Squires")
+    assert(text ~= "" and #text <= 4000, "Write your Progress Report (up to 4,000 characters)")
+    assert(AUTHORS[input.rank], "Progress Reports are for Recruits, Initiates and Squires")
     return "{" .. table.concat({
         '"schema":"udl.chronicle"', '"version":1',
         '"character":' .. ns.quote(input.character), '"rank":' .. ns.quote(input.rank),
@@ -132,7 +132,7 @@ function ns.receiveChronicle(db, json, record, sender, me, roster)
     if record.schema == "udl.chronicle" then
         if not (ns.sameName(record.character, sender) and AUTHORS[record.rank] and type(record.text) == "string"
             and type(record.week) == "string" and record.week:match("^%d%d%d%d%-W%d%d$")) then
-            return nil, "not the member's own Chronicle"
+            return nil, "not the member's own Progress Report"
         end
         if not READERS[myRank] then return nil, "not for this character" end
         local c, key = entryFor(db, record.character, record.week)
