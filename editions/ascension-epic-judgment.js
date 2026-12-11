@@ -89,6 +89,7 @@
     throw Error('A verified Epic judgment already exists for this Path. Check the official Black Ledger.');
    }
    localStorage.setItem(historyKey, JSON.stringify([...history, prepared]));
+   document.dispatchEvent(new Event('udl-ledger-saved'));
    const saved = prepared;
    prepared = null;
    $('save').disabled = true;
