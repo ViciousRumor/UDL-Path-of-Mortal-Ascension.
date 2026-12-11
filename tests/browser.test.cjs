@@ -424,8 +424,10 @@ async function verifyImportedInitiatePromotion(context) {
  await page.getByRole('region',{name:'Build Your Path to Knighthood'}).waitFor();
  await page.locator('#rank').selectOption('Initiate');
  await page.waitForFunction(()=>document.querySelector('#requirements').textContent.includes('150 Favor'));
- await page.getByRole('heading',{name:'Your Path decision',exact:true}).waitFor();
- const plannerReviewHeadings=await page.locator('#ascension-path > div > section > h3').allTextContents();
+ const plannerTools = page.locator('#ascension-path .mortal-workflow-panel');
+ await plannerTools.locator('summary').filter({hasText:/^Review a Path decision$/}).waitFor();
+ assert.equal(await page.getByLabel('Path review JSON',{exact:true}).isVisible(),false);
+ const plannerReviewHeadings=await plannerTools.locator('section > h3').allTextContents();
  const pathDecisionIndex=plannerReviewHeadings.indexOf('Your Path decision');
  assert.ok(pathDecisionIndex>plannerReviewHeadings.indexOf('Prepare your Path for Ascension'));
  assert.deepEqual(plannerReviewHeadings.slice(pathDecisionIndex,pathDecisionIndex+3),[
@@ -438,11 +440,20 @@ async function verifyImportedInitiatePromotion(context) {
  const electiveGrid = page.locator('#ascension-category-0 section').filter({hasText: 'Choose elective quests'}).locator('.ascension-nodes');
  await verifyUniformQuestCards(electiveGrid);
  const code=await page.evaluate(()=>UDLAssignment.encode({v:1,rank:'Initiate',character:'BrowserTest',knight:'TestKnight',assignment:'TEST-BROWSER-1',quest:'UDL-I-0001 The Covenant of Bones',objectives:'Test only',proof:'Witness',deadline:'2026-12-31',favor:10}));
+ assert.equal(await page.locator('#report').isVisible(),false);
  await page.locator('#assignment-code').fill(code);
+ await page.locator('#report').waitFor();
+ assert.equal(await page.locator('#assignment-code').isVisible(),false);
+ assert.equal(await page.locator('#report [name=character]').isVisible(),false);
+ assert.equal(await page.locator('#report-preview').isVisible(),false);
  await page.locator('#report [name=progress]').fill('Simulated completion');
  await page.locator('#report [name=attest]').check();
  await page.waitForFunction(()=>document.querySelector('#report [name=output]').value.includes('TEST-BROWSER-1'));
  assert.match(await page.locator('#report [name=output]').inputValue(),/Awaiting Knight review/);
+ await page.locator('#report-assignment > summary').click();
+ await page.locator('#assignment-code').fill('Incomplete code');
+ assert.equal(await page.locator('#report [name=progress]').inputValue(),'Simulated completion');
+ assert.equal(await page.locator('#report [name=attest]').isChecked(),true);
  await page.locator('.udl-editions a').nth(1).click();
  await page.locator('#assign').waitFor();
  assert.equal(await page.locator('#review-form').isVisible(),false);
@@ -940,7 +951,7 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(visual.length,3);
  for(const v of visual){assert.equal(v.links,3);assert.ok(v.accessibility.bodyContrast>=4.5);assert.ok(v.accessibility.navContrast>=4.5);assert.ok(v.accessibility.label);assert.equal(v.accessibility.current,1);assert.ok(v.accessibility.named);assert.ok(v.accessibility.touch);assert.ok(v.accessibility.keyboard);assert.match(v.accessibility.lang,/^en/i);assert.equal(v.background,visual[0].background);assert.equal(v.color,visual[0].color);assert.equal(v.font,visual[0].font);assert.equal(v.title,visual[0].title);assert.equal(v.overflow,false,JSON.stringify({viewport,v}));}
  await page.locator('.udl-editions a').nth(0).click();
- await page.locator('#report').waitFor();
+ await page.locator('#report-manual').waitFor();
  assert.deepEqual(errors,[],JSON.stringify(viewport));
  for(const route of ['/leadership/','/leadership/mechanics.html','/leadership/operations.html',
      '/leadership/release.html','/leadership/workflow.html','/streamlined/','/preview/']){

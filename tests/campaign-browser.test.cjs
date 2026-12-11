@@ -10,6 +10,11 @@ const input = {
  reviewer: 'TestCouncil', reference: 'TEST', role: 'Inner Council', confirmed: true
 };
 
+async function openPlannerPanel(planner, title, activate) {
+ const summary = planner.locator('.mortal-workflow-panel > summary').filter({hasText:new RegExp('^'+title+'$')});
+ if (!await summary.evaluate(node=>node.parentElement.open)) await activate(summary);
+}
+
 async function verifySavedCouncilRecords(page, {open, fill, click, output, activate}) {
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
@@ -283,7 +288,9 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await page.evaluate(plan => localStorage.setItem('udl-ascension-plan-v1',JSON.stringify(plan)),plan);
  await open('/mortals/#quest-planner','quest-planner');
  const planner = page.locator('#ascension-path');
+ await openPlannerPanel(planner,'Draft your Path',activate);
  await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
+ await openPlannerPanel(planner,'Review a Path decision',activate);
  await planner.getByLabel('Path review JSON',{exact:true}).fill(JSON.stringify(path));
  await planner.getByRole('button',{name:'Review Path record',exact:true}).click();
  const next = planner.getByRole('region',{name:'What should I do next?',exact:true});
@@ -423,7 +430,9 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  await page.reload();
  const planner=page.locator('#ascension-path');
  await planner.getByRole('button',{name:'Squire',exact:true}).click();
+ await openPlannerPanel(planner,'Draft your Path',activate);
  await planner.getByLabel('Character name',{exact:true}).fill(path.draft.character);
+ await openPlannerPanel(planner,'Review a Path decision',activate);
  const reviewInput=planner.getByLabel('Path review JSON',{exact:true});
  const reviewRecord=planner.getByRole('button',{name:'Review Path record',exact:true});
  const loadRecords=planner.getByRole('button',{name:'Load saved judgments and Favor',exact:true});
@@ -487,6 +496,8 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  await activate(reviewRecord);
  await planner.getByText('Current elective selection matches this draft.').waitFor();
  await page.evaluate(record=>localStorage.setItem('udl-deed-reviews-v1',JSON.stringify([record])),judgment);
+ await openPlannerPanel(planner,'Deed judgments',activate);
+ await openPlannerPanel(planner,'Promotion checklist',activate);
  const loadJudgments=planner.getByRole('button',{name:'Load local deed judgments'});
  await loadJudgments.click();
  await planner.getByText('Verified Epic judgment loaded. Load the matching Favor credit for reconciliation.').waitFor();
@@ -495,6 +506,7 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  await page.evaluate(()=>localStorage.removeItem('udl-deed-reviews-v1'));
  await loadJudgments.click();
  await display.waitFor();
+ await openPlannerPanel(planner,'Favor records',activate);
  const loadCredits=planner.getByRole('button',{name:'Load local Favor credits'});
  await loadCredits.click();
  await planner.getByText('100 / 100 Epic Favor from imported credits. Confirm against the official Black Ledger.').waitFor();
@@ -525,6 +537,7 @@ async function prepareSquireDraft(page, template, activate) {
  await page.reload();
  const planner = page.locator('#ascension-path');
  await activate(planner.getByRole('button',{name:'Squire',exact:true}));
+ await openPlannerPanel(planner,'Draft your Path',activate);
  await planner.getByLabel('Character name',{exact:true}).fill(template.character);
  const mentor = planner.getByLabel('Assigned Knight Mentor',{exact:true});
  await mentor.fill(template.mentor);
@@ -647,6 +660,8 @@ async function verifyApprovedElectiveRestore(page, path) {
  await page.reload();
  const planner = page.locator('#ascension-path');
  await planner.getByRole('button',{name:'Squire',exact:true}).click();
+ await openPlannerPanel(planner,'Draft your Path',locator=>locator.click());
+ await openPlannerPanel(planner,'Review a Path decision',locator=>locator.click());
  const character = planner.getByLabel('Character name',{exact:true});
  const decision = planner.getByLabel('Path review JSON',{exact:true});
  const review = planner.getByRole('button',{name:'Review Path record',exact:true});
