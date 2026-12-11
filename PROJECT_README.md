@@ -22,7 +22,7 @@ Every site is static. Serve the folder (for example `python -m http.server`) or 
 
 ## How records move
 
-Each site keeps its working records in the browser of the person using it. Records pass between ranks as text that is copied, shared privately with the next responsible person and pasted into the next site. The formats are described in [`docs/data-exchange-standard.md`](docs/data-exchange-standard.md).
+Each site keeps its working records in the browser of the person using it. Records pass between ranks as text that is copied, shared privately with the next responsible person and pasted into the next site. Each working site has one **Receive a record** box that identifies any record and places it in the right tool, or carries it to the right site. The formats are described in [`docs/data-exchange-standard.md`](docs/data-exchange-standard.md).
 
 These records are working copies, not proof of identity or authority. Official verification and Favor are recorded in the Black Ledger by the authorized reviewers. See [`Black_Ledger_Verification.md`](Black_Ledger_Verification.md) and [`docs/integration-boundaries.md`](docs/integration-boundaries.md).
 
@@ -33,6 +33,7 @@ GitHub Pages publishes everything in this repository. Never commit member record
 - `editions/data.json`: the 148-quest catalog every site reads.
 - `editions/rank-rules.js`: published rank thresholds.
 - `editions/path-tree.js` and `editions/path-tree.css`: the Tree of Ascension Path planner.
+- `editions/record-box.js`: the Receive a record box and its routing table.
 - `editions/ascension-*.js`, `editions/campaign-*.js`: Path, deed, Epic Quest and Grand Campaign workflows.
 - `editions/unified.css`, `editions/style.css`, `editions/palette.css`, `editions/emblem.css`: the shared visual identity. See [`docs/unified-design-standard.md`](docs/unified-design-standard.md).
 - `path-section-01.md` to `path-section-22.md`: the original handbook text. Preserve its wording.
