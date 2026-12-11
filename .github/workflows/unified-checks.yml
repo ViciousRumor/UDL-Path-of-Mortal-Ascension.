@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/admission.test.cjs tests/promotion-readiness.test.cjs tests/preserve.test.cjs
+      - run: node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/admission.test.cjs tests/promotion-readiness.test.cjs tests/preserve.test.cjs tests/guides.test.cjs
       - run: |
           for file in editions/*.js; do node --check "$file"; done
       - name: Black Ledger addon compiles under Lua 5.1
