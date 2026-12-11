@@ -10,8 +10,8 @@
 | Elective quests become Sworn Oaths, binding once approved | Established by owner decision, December 11, 2026 | Members still choose them for their Path, worth at least 30 Favor (Initiate) or 80 (Squire). Once Inner Council approves the Path, every Sworn Oath must be verified before promotion. Favor totals stay 180 and 500. Record fields keep their earlier names (`electiveQuestIds`) so saved records stay valid. |
 | Inner Council alone approves Initiate and Squire Paths | Established by owner decision, December 11, 2026 | A Squire’s assigned Knight Mentor sees the Path and may attach a note for Inner Council. The note approves nothing. Replaces the earlier Mentor approval step. |
 | Sovereign Archive handbook text is the guild's working text | Established by owner decision, December 11, 2026 | The Archive's 22 sections include the Inner Council amendments and are the text the guild follows. The unedited original is kept word for word in `handbook/original/` as the historical record. Do not revert the Archive to the original. |
-| Initiate minimum 30 days | Established | Cannot be waived by Favor alone. |
-| Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. |
+| Initiate minimum 30 days | Established | Cannot be waived by Favor alone. A minimum, not a promotion date: promotion comes only when every requirement is met and Inner Council decides, which may take longer (owner clarification, December 11, 2026). |
+| Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. A minimum, not a promotion date: promotion may take longer depending on progress. |
 | Squire mandatory personalized Epic Quest | Established | Knighting ceremony follows approval. |
 | Knighthood as full guild membership | Established | Inner Council makes the determination. |
 | UDL founding 1994. Neutral Evil. Myrkul. Protect guildmates. Honor agreements | Established doctrine | In-character rivalry is distinct from treatment of real people. |

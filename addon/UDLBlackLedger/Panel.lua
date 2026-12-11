@@ -266,6 +266,8 @@ local function describeReadiness(result, entry)
     for _, item in ipairs(result.confirm) do rows[#rows+1] = "  • " .. safeText(item) end
     rows[#rows+1] = result.ready and "\nEvery recorded requirement is met. Inner Council renders the final judgment."
         or "\nNot ready for promotion yet."
+    rows[#rows+1] = "\nThe minimum time in a rank is the earliest a promotion could happen, not a promotion date. "
+        .. "Promotion comes only when every requirement is met and Inner Council decides, which may take longer."
     return table.concat(rows, "\n")
 end
 
