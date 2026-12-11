@@ -35,9 +35,11 @@ test('Codes are decoded and routed',()=>{
  assert.equal(box.identify('UDLD1:%7Bbroken').ok,false);
 });
 
-test('Path drafts go to the Mentor for Squires and Inner Council for Initiates',()=>{
+test('Every Path draft goes to Inner Council; a Mentor note goes there too',()=>{
  const squire=box.identify(JSON.stringify({schema:'udl.ascension-plan',version:1,rank:'Squire',character:'S'}));
- assert.equal(squire.home,'knights');assert.equal(squire.who,'the assigned Knight Mentor');
+ assert.equal(squire.home,'leadership');assert.match(squire.who,/^Inner Council/);
+ const note=box.identify(JSON.stringify({schema:'udl.ascension-mentor-note',version:1,draft:{character:'S',rank:'Squire'},note:{mentor:'M',text:'Advice'}}));
+ assert.equal(note.home,'leadership');assert.equal(note.who,'Inner Council');
  const initiate=box.identify(JSON.stringify({schema:'udl.ascension-plan',version:1,rank:'Initiate',character:'I'}));
  assert.equal(initiate.home,'leadership');assert.equal(initiate.who,'Inner Council');
  const returned=box.identify(JSON.stringify({schema:'udl.ascension-mentor-review',version:1,status:'Revision required',draft:{character:'S',rank:'Squire'}}));

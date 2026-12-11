@@ -12,7 +12,7 @@ For the project's purpose, guild rules, decisions and open questions, read [`HAN
 | --- | --- | --- |
 | The Gate | `index.html` | The public front page: who UDL is, the five ranks and where each one works, how a Recruit begins, and the handbook. Old archive links (`/#path`, `/#council-path-review`) forward to the Sovereign Archive |
 | The Mortal's Path | `mortals/` | Recruit activities, Initiates and Squires: rank requirements, the Tree of Ascension Path planner, Path drafts, deed evidence and campaign packets |
-| The Knight's Codex | `knights/` | Knights and Mentors: member directory, assignments, records, witness testimony, Mentor review and Grand Campaign command |
+| The Knight's Codex | `knights/` | Knights and Mentors: member directory, assignments, records, witness testimony, Mentor view and notes, and Grand Campaign command |
 | The Sovereign Archive | `leadership/` | Inner Council: Path review, deed and Epic Quest judgments, the Favor register and the Grand Campaign archive, plus the original unabridged handbook and leadership pages (mechanics, operations, workflow, release readiness) |
 | Guides | `guides/` | How to use the sites at each rank: Recruits, Initiates and Squires, Knights and Mentors, Inner Council |
 | Definitive Edition | `preview/` | The handbook every member-facing page links to: 13 chapters and the quest catalog, rendered from `preview/definitive/`. The original unabridged 22-section text stays in the Sovereign Archive as the record |

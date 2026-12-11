@@ -518,7 +518,7 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  assert.deepEqual(selected,[...revision.draft.electiveQuestIds,initiate.id].sort());
  assert.equal(await loadRecords.count(),0);
  await activate(planner.getByRole('button',{name:'Generate Path submission draft',exact:true}));
- await planner.getByText('Draft ready. Share it privately with your assigned Knight Mentor for review.',{exact:true}).waitFor();
+ await planner.getByText('Draft ready. Share it privately with Inner Council for review.',{exact:true}).waitFor();
  const regenerated=JSON.parse(await planner.getByRole('textbox',{name:'Path submission draft'}).inputValue());
  assert.notEqual(regenerated.draftId,revision.draft.draftId);
  for (const key of ['electiveQuestIds','mentor','proposedOrder','proposedEpicQuestId','previousDraftId']) {
@@ -537,19 +537,20 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  assert.equal(await mentorName.inputValue(),councilRevision.draft.mentor);
  assert.equal(await loadRecords.count(),0);
  await activate(planner.getByRole('button',{name:'Generate Path submission draft',exact:true}));
- await planner.getByText('Draft ready. Share it privately with your assigned Knight Mentor for review.',{exact:true}).waitFor();
+ await planner.getByText('Draft ready. Share it privately with Inner Council for review.',{exact:true}).waitFor();
  const councilRegenerated=JSON.parse(await planner.getByRole('textbox',{name:'Path submission draft'}).inputValue());
  assert.equal(councilRegenerated.previousDraftId,councilRevision.draft.draftId);
  assert.deepEqual(councilRegenerated.electiveQuestIds,councilRevision.draft.electiveQuestIds);
 
  await reviewInput.fill(JSON.stringify(path.mentorReview));
  await activate(reviewRecord);
- await planner.getByRole('heading',{name:'Mentor approved · Awaiting Inner Council',exact:true}).waitFor();
+ await planner.getByRole('heading',{name:'Mentor note · Awaiting Inner Council',exact:true}).waitFor();
+ await planner.getByText('Mentor note: '+path.mentorReview.note.text,{exact:true}).waitFor();
  assert.equal(await loadRecords.count(),0);
 
- await reviewInput.fill(JSON.stringify({...path.mentorReview,status:'Approved'}));
+ await reviewInput.fill(JSON.stringify({...path.mentorReview,authority:'Approved'}));
  await activate(reviewRecord);
- await planner.getByText('Invalid Mentor review.',{exact:true}).waitFor();
+ await planner.getByText('Invalid Mentor note.',{exact:true}).waitFor();
  assert.equal(await loadRecords.count(),0);
 
  await reviewInput.fill(JSON.stringify(path));
@@ -610,7 +611,7 @@ async function prepareSquireDraft(page, template, activate) {
  const draftField = planner.getByLabel('Path submission draft',{exact:true});
  assert.equal(await copy.isDisabled(),true);
  await activate(generate);
- await planner.getByText('Draft ready. Share it privately with your assigned Knight Mentor for review.',{exact:true}).waitFor();
+ await planner.getByText('Draft ready. Share it privately with Inner Council for review.',{exact:true}).waitFor();
  assert.equal(await copy.isEnabled(),true);
 
  await mentor.fill('UnconfirmedMentor');
@@ -634,62 +635,64 @@ async function prepareSquireDraft(page, template, activate) {
   }});
  });
  await activate(copy);
- await planner.getByText('Copy the selected draft manually. Share it privately with your assigned Knight Mentor for review.',{exact:true}).waitFor();
+ await planner.getByText('Copy the selected draft manually. Share it privately with Inner Council for review.',{exact:true}).waitFor();
  const selected=await draftField.evaluate(field=>field.value.slice(field.selectionStart,field.selectionEnd));
  assert.deepEqual(JSON.parse(selected),draft);
  return draft;
 }
 
 async function approveSquirePathThroughReview(page, {open, fill, click, output, activate}, draft, decision) {
+ // The Mentor sees the Path and may send Inner Council a note. Only Inner Council approves.
  await open('/knights/','ascension-mentor-review');
  const mentor = page.locator('#ascension-mentor-review');
  await mentor.getByText('Ready to validate a Squire draft.',{exact:true}).waitFor();
  await fill('path-review-input',draft);
  await click('path-review-validate');
  assert.equal(await mentor.locator('#path-review-name').inputValue(),draft.mentor);
- await fill('path-review-ref','TEST-MENTOR-DECISION');
- await fill('path-review-notes','Test revision feedback');
- const outcome = mentor.getByLabel('Mentor decision',{exact:true});
- await outcome.selectOption('Revision required');
- await mentor.locator('#path-review-confirm').check();
+ assert.equal(await mentor.locator('#path-review-outcome').count(),0,'The Mentor has no approval control');
  const copyButton = mentor.locator('#path-review-copy');
+ await click('path-review-generate');
+ await mentor.getByText('Confirm you are the assigned Mentor first',{exact:false}).waitFor();
+ await fill('path-review-notes','Test Mentor note');
+ await mentor.locator('#path-review-confirm').check();
  assert.equal(await copyButton.isDisabled(),true);
  await click('path-review-generate');
- await mentor.getByText('Mentor feedback ready.',{exact:false}).waitFor();
- const revision = await output('path-review-output');
- assert.equal(revision.review.outcome,'Revision required');
- await page.evaluate(()=>{
-  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
-   writeText:async()=>{throw Error('Clipboard blocked');}
-  }});
- });
- await click('path-review-copy');
- await mentor.getByText('Return the feedback privately to the Squire.',{exact:false}).waitFor();
- const selected = await mentor.locator('#path-review-output').evaluate(field=>
-  field.value.slice(field.selectionStart,field.selectionEnd));
- assert.deepEqual(JSON.parse(selected),revision);
-
- await fill('path-review-notes','Test approved review');
+ await mentor.getByText('Note ready.',{exact:false}).waitFor();
+ const note = await output('path-review-output');
+ assert.equal(note.schema,'udl.ascension-mentor-note');
+ assert.equal(note.note.text,'Test Mentor note');
+ await fill('path-review-notes','Test Mentor note, revised');
  assert.equal(await copyButton.isDisabled(),true);
  assert.equal(await mentor.locator('#path-review-confirm').isChecked(),false);
  assert.equal(await mentor.locator('#path-review-output').inputValue(),'');
- await outcome.selectOption('Approved');
  await mentor.locator('#path-review-confirm').check();
  await click('path-review-generate');
- await mentor.getByText('Mentor review ready.',{exact:false}).waitFor();
- const approved = await output('path-review-output');
+ const revised = await output('path-review-output');
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
-   writeText:async text=>{window.testCopiedMentorReview=text;}
+   writeText:async text=>{window.testCopiedMentorNote=text;}
   }});
  });
  await click('path-review-copy');
- await mentor.getByText('Send the approved review privately to Inner Council.',{exact:false}).waitFor();
- const copied = await page.evaluate(()=>window.testCopiedMentorReview);
- assert.deepEqual(JSON.parse(copied),approved);
+ await mentor.getByText('Send the note privately to Inner Council.',{exact:false}).waitFor();
+ const copied = await page.evaluate(()=>window.testCopiedMentorNote);
+ assert.deepEqual(JSON.parse(copied),revised);
  await activate(mentor.getByRole('link',{name:'Inner Council Path Review',exact:true}));
  await page.waitForURL(url=>url.hash==='#council-path-review');
  await page.locator('#council-path-review').getByText('Ready for review.',{exact:true}).waitFor();
+ // A revision request needs no Mentor involvement.
+ await fill('council-path-input',draft);
+ await fill('council-path-name',decision.reviewer);
+ await fill('council-path-ref',decision.reference);
+ await fill('council-path-notes','Test revision feedback');
+ await page.locator('#council-path-outcome').selectOption('Revision required');
+ await page.locator('#council-path-confirm').check();
+ await click('council-path-generate');
+ const councilRevision = await output('council-path-output');
+ assert.equal(councilRevision.status,'Revision required');
+ // Mentor reviews made before December 11 still reach the Squire as feedback.
+ const revision = require('../editions/ascension-review.js').mentorReview(draft,quests,
+  {reviewer:draft.mentor,outcome:'Revision required',reference:'TEST-MENTOR-DECISION',notes:'Test revision feedback'});
  await fill('council-path-input',copied);
  await fill('council-path-name',decision.reviewer);
  await fill('council-path-ref',decision.reference);
@@ -699,7 +702,7 @@ async function approveSquirePathThroughReview(page, {open, fill, click, output, 
  await click('council-path-generate');
  const path = await output('council-path-output');
  assert.equal(path.status,'Approved');
- assert.deepEqual(path.mentorReview,approved);
+ assert.deepEqual(path.mentorReview,revised);
  return {path,revision};
 }
 

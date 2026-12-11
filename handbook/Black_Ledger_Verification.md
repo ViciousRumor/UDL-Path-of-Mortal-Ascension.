@@ -8,9 +8,9 @@
 
 | Step | Who acts | Where and what to bring |
 |---|---|---|
-| Draft | Initiate or Squire | [Mortal’s Path quest planner](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./mortals/#quest-planner). Send the draft to Inner Council as an Initiate or to your assigned Knight Mentor as a Squire. |
-| Mentor review | Assigned Knight Mentor | [Knight’s Codex Mentor Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./knights/#ascension-mentor-review). Review the Squire’s draft and send the approved Mentor review export to Inner Council. |
-| Path approval | Inner Council | [Sovereign Archive Path Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#council-path-review). Review the Initiate draft or approved Squire Mentor review, then return the decision to the member. |
+| Draft | Initiate or Squire | [Mortal’s Path quest planner](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./mortals/#quest-planner). Send the draft to Inner Council. A Squire’s assigned Knight Mentor sees it too. |
+| Mentor note (optional) | Assigned Knight Mentor | [Knight’s Codex Mentor View](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./knights/#ascension-mentor-review). See the Squire’s Path and, if you wish, send Inner Council a note. The note approves nothing. |
+| Path approval | Inner Council | [Sovereign Archive Path Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#council-path-review). Review the member’s draft, with any Mentor note, then return the decision to the member. |
 | Evidence and judgment | Member, then Inner Council | Use the approved Path to prepare the petition in the [Mortal’s Path quest planner](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./mortals/#quest-planner). Send the petition and proof privately to Inner Council. Inner Council reviews them in [Deed Review](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#deed-chamber). |
 | Favor authorization | Inner Council | Open the saved verified judgment in the [Favor Credit Register](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./#favor-credit-register). Confirm the official record, authorize and save the credit, then send the Codex packet privately to the recording Knight. |
 | Member history | Recording Knight | In [Codex reconciliation](https://viciousrumor.github.io/UDL-Path-of-Mortal-Ascension./knights/#promotion-credit), load the matching saved member and paste the packet. Preview the credit and compare it with the official Black Ledger before saving. |

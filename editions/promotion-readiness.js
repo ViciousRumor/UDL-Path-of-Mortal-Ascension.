@@ -46,7 +46,7 @@ function assess({path,judgments,credits,entryDate,asOf},quests){
  const gates=[];
  const add=(name,ok,detail)=>gates.push({name,ok:Boolean(ok),detail});
  add('Path approved by Inner Council',path.status==='Approved'&&path.review?.outcome==='Approved',path.status==='Approved'?'Approved · '+(path.review?.reference||'no reference'):'Path status: '+(path.status||'unknown'));
- if(rank==='Squire')add('Path approved by the assigned Knight Mentor',path.mentorReview?.review?.outcome==='Approved',path.mentorReview?.review?'Mentor: '+path.mentorReview.review.reviewer:'No Mentor approval in this record');
+ 
  const met=serviceDate(rank,entryDate),today=DATE.test(asOf||'')?asOf:new Date().toISOString().slice(0,10);
  add('Minimum service: '+req.service,met&&met<=today,met?(met<=today?'Met on '+met:'Met on '+met+' (not yet)'):'Enter the rank entry date');
  const mv=mandatory.filter(q=>verified.has(q.id)).length;

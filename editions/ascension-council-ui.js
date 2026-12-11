@@ -1,18 +1,12 @@
 'use strict';
 (()=>{const $=id=>document.getElementById(id);if(!$('council-path-review'))return;let quests,prepared,savedDecision;
 fetch('../editions/data.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{quests=d.quests;$('council-path-status').textContent='Ready for review.'}).catch(e=>$('council-path-status').textContent=e.message);
-function read(){if(!quests)throw Error('Catalog unavailable');const x=JSON.parse($('council-path-input').value),m=x.schema==='udl.ascension-mentor-review'?x:null,d=m?m.draft:x;return {d,m,p:UDLPathReview.validatePath(d,quests)}}
-$('council-path-validate').onclick=()=>{try{const {p,m}=read();$('council-path-summary').textContent=[p.character+': '+p.rank,'Draft: '+p.draftId,'Planned elective Favor: '+p.plannedElectiveFavor,'Mentor record: '+(m?m.status:'None'),...p.electiveQuestIds.map(id=>quests.find(q=>q.id===id).name)].join('\n');$('council-path-status').textContent='The draft is ready to review. Check it against the official ledger.'}catch(e){$('council-path-summary').textContent='';$('council-path-status').textContent=e.message}};
+function read(){if(!quests)throw Error('Catalog unavailable');const x=JSON.parse($('council-path-input').value),m=['udl.ascension-mentor-review','udl.ascension-mentor-note'].includes(x?.schema)?x:null,d=m?m.draft:x;return {d,m,p:UDLPathReview.validatePath(d,quests)}}
+$('council-path-validate').onclick=()=>{try{const {p,m}=read();$('council-path-summary').textContent=[p.character+': '+p.rank,'Draft: '+p.draftId,'Planned elective Favor: '+p.plannedElectiveFavor,'Mentor note: '+(m?.schema==='udl.ascension-mentor-note'?m.note.mentor+': '+m.note.text:m?'Earlier Mentor review: '+m.status:'None'),...p.electiveQuestIds.map(id=>quests.find(q=>q.id===id).name)].join('\n');$('council-path-status').textContent='The draft is ready to review. Check it against the official ledger.'}catch(e){$('council-path-summary').textContent='';$('council-path-status').textContent=e.message}};
 $('council-path-queue').onclick = () => {
  try {
   const {d,m,p} = read();
-  if (p.rank==='Squire') {
-   if (m?.version!==1 || m.status!=='Awaiting Inner Council' ||
-       m.review?.outcome!=='Approved' || !Number.isFinite(Date.parse(m.review.recordedAt))) {
-    throw Error('Include the assigned Mentor’s approved review for this Squire draft.');
-   }
-   UDLPathReview.mentorReview(d,quests,m.review);
-  }
+  if (m) UDLPathReview.councilReview(d,quests,m,{confirmed:true,reviewer:'Queue check',reference:'Queue check',notes:'Queue check',outcome:'Revision required'});
   UDLCouncilQueue.saveSubmission({kind:'path',subject:p,submission:m||d});
   $('council-path-status').textContent = 'Path submission saved in Awaiting review.';
  } catch (error) { $('council-path-status').textContent = error.message; }
