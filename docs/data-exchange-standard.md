@@ -2,6 +2,62 @@
 
 Status: technical specification, not a change to guild policy.
 
+## Black Ledger record catalog
+
+Every record the sites exchange, in the order a member meets them. This is the single list the sites and the Black Ledger addon follow. `tests/record-catalog.test.cjs` fails if a record type exists in the code but not here, or here but not in the code.
+
+Every JSON record carries `schema` and `version` (currently `1`). A reader must reject a schema or version it does not know. Records that touch a quest carry its catalog quest ID (`UDL-I-0001`, `UDL-S-0001`, `UDL-E-0001` and so on). A record shows what someone entered. It does not prove who made it: official verification and Favor stay in the private Black Ledger, decided by Inner Council.
+
+### Joining and planning
+
+| Record | Made by, where | Goes to | Main fields |
+| --- | --- | --- | --- |
+| `udl.admission` | Inner Council, Sovereign Archive (Admit a Recruit) | The new Initiate (Mortal's Path) and their Knight (Knight's Codex) | character, previousRank, rank, admittedOn, minimumServiceMet, review, status, authority |
+| `udl.ascension-plan` | Initiate or Squire, Mortal's Path (Draft your Path) | Initiate: Inner Council (Archive Path review). Squire: assigned Knight Mentor (Codex Mentor review) | draftId, character, rank, mentor, mandatoryQuestIds, electiveQuestIds, plannedElectiveFavor, proposedOrder, proposedEpicQuestId, status, requiredApprovals |
+| `udl.ascension-mentor-review` | Knight Mentor, Knight's Codex (Mentor review) | Inner Council, or back to the Squire when revision is required | draft, review, status, authority |
+| `udl.ascension-council-review` | Inner Council, Sovereign Archive (Path review) | The member (Mortal's Path). Knights and Council tools also read it as the approved Path | draft, mentorReview, review, status, authority |
+| `udl.path-history` | Inner Council, Sovereign Archive (Path review history) | Kept by Inner Council as its own copy. Not routed to another rank | records |
+
+### Deeds and Favor
+
+| Record | Made by, where | Goes to | Main fields |
+| --- | --- | --- | --- |
+| `udl.deed-petition` | Member, Mortal's Path (or the Black Ledger addon) | Inner Council (Archive Deed Review) | character, rank, draftId, questId, evidence, status, authority |
+| `udl.deed-review` | Inner Council, Sovereign Archive (Deed Review) | The member, and their Knight for monitoring and reconciliation | petition, status, review, favorProposed, favorAwarded, authority |
+| `udl.favor-credit` | Inner Council, Sovereign Archive (Favor Credit Register) | The member and the recording Knight | character, rank, draftId, questId, category, favor, deedReference, authorization, authority |
+| `udl.path-credit-transfer` | Inner Council, Sovereign Archive (Codex packet) | The recording Knight (Codex reconciliation) | path, judgment, credit |
+
+### The Squire's Epic Quest
+
+| Record | Made by, where | Goes to | Main fields |
+| --- | --- | --- | --- |
+| `udl.epic-customization` | Knight Mentor, Knight's Codex (Customize an Epic Quest) | Inner Council | draftId, character, mentor, questId, frameworkObjectives, chapters, benefit, evidence, reference, plannedFavor, status, authority |
+| `udl.epic-review` | Inner Council, Sovereign Archive | The Squire (Mortal's Path) | customization, status, review, favorAwarded, authority |
+| `udl.epic-petition` | Squire, Mortal's Path | Inner Council | review, chapters, evidence, status, authority |
+| `udl.epic-judgment` | Inner Council, Sovereign Archive | The Squire, and their Knight | packet, status, review, favorProposed, favorAwarded, authority |
+
+### Grand Campaigns
+
+| Record | Made by, where | Goes to | Main fields |
+| --- | --- | --- | --- |
+| `udl.campaign-operation` | Inner Council, Sovereign Archive | The appointed Knight, and members taking part | campaign, start, end, leader, objectives, authorization, status, authority |
+| `udl.campaign-assignment` | Inner Council, from the operation | The member (Mortal's Path) | campaign, character, rank, questId, leader, potentialFavor, authorization, status, authority |
+| `udl.campaign-assignment-transfer` | Inner Council, from the operation | The member (Mortal's Path): the operation and assignment together | operation, assignment |
+| `udl.campaign-petition` | Member, Mortal's Path | The appointed Knight, then Inner Council | assignment, objectives, evidence, status, authority |
+| `udl.campaign-witness` | Appointed Knight, Knight's Codex | Inner Council | petition, reviewer, role, outcome, observations, reference, authority |
+| `udl.campaign-judgment` | Inner Council, Sovereign Archive | The Favor Credit Register, the member and their Knight | petition, testimony, status, review, favorProposed, favorAwarded, authority |
+| `udl.campaign-archive` | Inner Council, Sovereign Archive (conclude a campaign) | Kept by Inner Council | operation, assignments, judgments, credits, summary, authorization, authority |
+
+### Knight working records and backups
+
+| Record | Made by, where | Goes to | Main fields |
+| --- | --- | --- | --- |
+| `UDL1:` code | Knight, Knight's Codex | The assigned member (Mortal's Path) | See *Existing version 1 formats* |
+| `UDLR1:` code | Knight, Knight's Codex | Another Knight | See *Existing version 1 formats* |
+| `UDLH1:` code | Knight, Knight's Codex | Another Knight | See *Existing version 1 formats* |
+| `UDLD1:` code | Knight, Knight's Codex | The same Knight, as a backup | See *Existing version 1 formats* |
+| `udl.records-backup` | Anyone, Preserve my records on any site | The same site, restored from a file | site, createdAt, records |
+
 ## Existing version 1 formats
 
 All four formats use a literal prefix followed by URI-encoded JSON. They are editable, unsigned transport records, not proof of identity or authorization.
