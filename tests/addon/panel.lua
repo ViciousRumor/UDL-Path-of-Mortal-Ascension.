@@ -349,6 +349,11 @@ for _, w in ipairs(bone.env.frames) do
     if w.kind == "FontString" and w.text:find("[  ] Minimum service: 30 days", 1, true) then waiting = true end
 end
 check(waiting, "Bone's readiness shows the 30 days not yet served")
+local explained = false
+for _, w in ipairs(bone.env.frames) do
+    if w.kind == "FontString" and w.text:find("earliest possible on", 1, true) and w.text:find("not a promotion date", 1, true) then explained = true end
+end
+check(explained, "readiness says the minimum time is the earliest possible date, not a promotion date")
 
 -- Vigil is far from ready: Inner Council cannot record the promotion yet.
 for i = 1, 5 do

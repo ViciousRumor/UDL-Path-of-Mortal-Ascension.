@@ -81,7 +81,9 @@ local CONFIRM = {
         "Conduct in good standing", "Knighting ceremony arranged"},
 }
 
--- Promotion Readiness. input: rank, entry (rank entry day), quests (the approved Path's quest ids),
+-- Promotion Readiness. The minimum service is the earliest a member could be promoted, never a promotion
+-- date: promotion waits until every requirement is met and Inner Council decides, however long that takes.
+-- input: rank, entry (rank entry day), quests (the approved Path's quest ids),
 -- verified {questId = true}, credited {questId = favor}, epicVerified, today.
 -- It never promotes anyone; Inner Council confirms the listed items and decides.
 function ns.readiness(input)
@@ -94,7 +96,7 @@ function ns.readiness(input)
     add("Path approved by Inner Council", input.quests ~= nil, input.quests and "Approved Path on file" or "No approved Path")
     local met = ns.serviceMet(rank, input.entry)
     add("Minimum service: " .. (rank == "Initiate" and "30 days" or "three months"), met and met <= today,
-        met and ((met <= today and "Met on " or "Met on ") .. met .. (met <= today and "" or " (not yet)")) or "Rank entry date unknown")
+        met and (met <= today and ("served since " .. met) or ("earliest possible on " .. met)) or "Rank entry date unknown")
     local mandatory, oaths, mv, ov, favor = 0, 0, 0, 0, 0
     for _, id in ipairs(input.quests or {}) do
         local quest = ns.catalog[id]
