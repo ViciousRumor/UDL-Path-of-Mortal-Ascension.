@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "council", "deeds", "ranks", "trials", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "council", "deeds", "ranks", "trials", "chronicles", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -368,6 +368,38 @@ local function trialRows()
     return rows
 end
 
+-- Chronicle (members) and Chronicles (Knights and Inner Council) ---------------------------------
+local chronicleIndex = 1
+local chronicleHeading = label(views.chronicle, 0, "GameFontNormalLarge")
+local chronicleDetails = scrollText(views.chronicle, "UDLBlackLedgerChronicleScroll", -26, -170, "TOPRIGHT")
+label(views.chronicle, -182):SetText("This week's report: what you did, who you helped, what comes next")
+local chronicleEditor = editor(views.chronicle, "UDLBlackLedgerChronicleEditor", -202, 48)
+local chroniclesHeading = label(views.chronicles, 0, "GameFontNormalLarge")
+local chroniclesDetails = scrollText(views.chronicles, "UDLBlackLedgerChroniclesScroll", -26, -200, "TOPRIGHT")
+label(views.chronicles, -212):SetText("Your comment")
+local commentEditor = editor(views.chronicles, "UDLBlackLedgerCommentEditor", -232, 48)
+
+local function chronicleRows()
+    local rows = {}
+    for key, c in pairs(db.chronicles or {}) do
+        if c.text and not ns.sameName(c.character, me) then rows[#rows+1] = {key = key, entry = c} end
+    end
+    table.sort(rows, function(a, b)
+        if a.entry.week ~= b.entry.week then return a.entry.week > b.entry.week end
+        return tostring(a.entry.character) < tostring(b.entry.character)
+    end)
+    return rows
+end
+
+local function commentLines(c)
+    local list = {}
+    for _, comment in pairs(c.comments or {}) do list[#list+1] = comment end
+    table.sort(list, function(a, b) return tostring(a.at) < tostring(b.at) end)
+    local lines = {}
+    for _, comment in ipairs(list) do lines[#lines+1] = "  • " .. safeText(comment.author) .. ": " .. safeText(comment.text) end
+    return lines
+end
+
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
@@ -645,9 +677,53 @@ local function refreshTrials()
     trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text)
 end
 
+local function refreshChronicle()
+    local week = ns.chronicleWeek()
+    chronicleHeading:SetText("Chronicle · week " .. week)
+    views.chronicle.feedback:SetText(db.showFeedback and "Feedback: shown" or "Feedback: hidden")
+    local lines = {}
+    local current = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
+    if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
+    if current and current.delivery then lines[#lines+1] = "Published. " .. deliveryText(current.delivery) .. "\n" end
+    lines[#lines+1] = "Knights and Inner Council read your Chronicle. Their feedback appears here only when Inner Council shares it and Feedback is shown."
+    for _, row in ipairs(ns.myChronicles(db, me)) do
+        local c = row.entry
+        lines[#lines+1] = "\nWeek " .. safeText(c.week) .. ": " .. safeText(c.text or "")
+        if db.showFeedback and c.shared then
+            for _, line in ipairs(commentLines(c)) do lines[#lines+1] = line end
+        end
+    end
+    chronicleDetails(table.concat(lines, "\n"))
+end
+
+local function refreshChronicles()
+    local rows = chronicleRows()
+    chronicleIndex = math.max(1, math.min(chronicleIndex, #rows))
+    local row = rows[chronicleIndex]
+    views.chronicles.share:SetShown(myRank() == "Inner Council" and row ~= nil)
+    views.chronicles.share:SetText(row and row.entry.shared and "Stop sharing" or "Share feedback")
+    if not row then
+        chroniclesHeading:SetText("No Chronicles")
+        chroniclesDetails("Weekly Chronicles from Recruits, Initiates and Squires arrive here automatically.")
+        return
+    end
+    local c = row.entry
+    chroniclesHeading:SetText(safeText(c.character) .. " · " .. safeText(c.rank or "") .. " · week " .. safeText(c.week)
+        .. (" (%d of %d)"):format(chronicleIndex, #rows))
+    local lines = {safeText(c.text)}
+    if c.log and c.log ~= "" then lines[#lines+1] = "\nGame log this week:\n" .. safeText(c.log) end
+    lines[#lines+1] = "\nFeedback shared with " .. safeText(c.character) .. ": " .. (c.shared and "yes" or "no")
+    local comments = commentLines(c)
+    lines[#lines+1] = #comments > 0 and "Comments:" or "No comments yet."
+    for _, line in ipairs(comments) do lines[#lines+1] = line end
+    chroniclesDetails(table.concat(lines, "\n"))
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
+    refreshChronicle()
+    refreshChronicles()
     refreshEpic()
     refreshTrials()
     refreshReadiness()
@@ -660,6 +736,9 @@ function refresh()
     cards.deeds:SetShown(myRank() == "Inner Council")
     cards.ranks:SetShown(myRank() == "Inner Council")
     cards.trials:SetShown(myRank() == "Inner Council")
+    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    cards.chronicle:SetShown(rankNow == "Recruit" or rankNow == "Initiate" or rankNow == "Squire" or rankNow == nil)
+    cards.chronicles:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.epic:SetShown(#epicRows() > 0)
     local member = db.path ~= nil or not (myRank() == "Knight" or myRank() == "Inner Council")
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
@@ -748,10 +827,12 @@ card("judgments", "Judgments", "Read Council feedback")
 card("favor", "Favor ledger", "Your authorized Favor")
 card("readiness", "Readiness", "Your Path to the next rank")
 card("epic", "Epic Quest", "The Squire's capstone")
+card("chronicle", "Chronicle", "Your weekly report")
 card("council", "Inner Council", "Review Paths")
 card("deeds", "Deeds", "Judge evidence")
 card("ranks", "Ranks", "Admit and promote")
 card("trials", "Epic Trials", "Approve and judge")
+card("chronicles", "Chronicles", "Read and comment")
 card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
@@ -1070,6 +1151,73 @@ views.trials.credit = action(views.trials, 418, 126, "Authorize 100 Favor", func
     return "100 Favor authorized for " .. safeText(row.entry.character) .. "'s Epic Quest. It counts once."
 end)
 
+-- Chronicle actions (members)
+action(views.chronicle, 0, 150, "Add week's log", function()
+    db.chronicleLog = ns.weekLogSummary(db)
+    refresh()
+    return db.chronicleLog ~= "" and "This week's game log will be published with your Chronicle." or "Your game log has nothing this week yet."
+end)
+action(views.chronicle, 154, 100, "Publish", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local week = ns.chronicleWeek()
+    local json = ns.buildChronicle({character = me, rank = rank, week = week, text = chronicleEditor:GetText(), log = db.chronicleLog})
+    local readers = ns.chronicleReaders(roster, me)
+    assert(next(readers), "No Knights or Inner Council members found in the guild roster")
+    local c = ns.chronicleEntry(db, me, week)
+    c.text, c.rank, c.log, c.json = chronicleEditor:GetText(), rank, db.chronicleLog, json
+    c.delivery = courier.post(json, readers, "Chronicle")
+    db.chronicleLog = nil
+    refresh()
+    return "Chronicle published for week " .. week .. ". Publishing again this week replaces it."
+end)
+views.chronicle.feedback = action(views.chronicle, 258, 150, "Feedback: hidden", function()
+    db.showFeedback = not db.showFeedback
+    refresh()
+end)
+
+-- Chronicles actions (Knights and Inner Council)
+action(views.chronicles, 0, 64, "Previous", function() chronicleIndex = chronicleIndex - 1; refresh() end)
+action(views.chronicles, 68, 52, "Next", function() chronicleIndex = chronicleIndex + 1; refresh() end)
+action(views.chronicles, 124, 130, "Add comment", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = chronicleRows()[chronicleIndex]
+    assert(row, "No Chronicle selected")
+    local json = ns.buildChronicleComment({character = row.entry.character, week = row.entry.week, author = me, text = commentEditor:GetText()})
+    ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    local to = ns.chronicleReaders(roster, me)
+    if row.entry.shared then to[ns.shortName(row.entry.character)] = true end
+    courier.post(json, to, "Comment")
+    commentEditor:SetText("")
+    refresh()
+    return "Comment sent to Knights and Inner Council" .. (row.entry.shared and " and " .. safeText(row.entry.character) or "") .. "."
+end)
+views.chronicles.share = action(views.chronicles, 258, 150, "Share feedback", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council shares feedback")
+    local row = chronicleRows()[chronicleIndex]
+    assert(row, "No Chronicle selected")
+    local shared = not row.entry.shared
+    local json = ns.buildChronicleShare({character = row.entry.character, week = row.entry.week, shared = shared, by = me})
+    ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    local member = ns.shortName(row.entry.character)
+    local to = ns.chronicleReaders(roster, me)
+    to[member] = true
+    courier.post(json, to, "Share")
+    if shared then
+        for id, comment in pairs(row.entry.comments or {}) do
+            local forward = "{" .. table.concat({'"schema":"udl.chronicle-comment"', '"version":1',
+                '"character":' .. ns.quote(row.entry.character), '"week":' .. ns.quote(row.entry.week),
+                '"id":' .. ns.quote(id), '"author":' .. ns.quote(comment.author), '"text":' .. ns.quote(comment.text),
+                '"commentedAt":' .. ns.quote(comment.at or ns.timestamp())}, ",") .. "}"
+            courier.post(forward, {[member] = true}, "Shared comment")
+        end
+    end
+    refresh()
+    return shared and ("Feedback shared with " .. safeText(row.entry.character) .. ". They see it if they choose to.")
+        or ("Feedback no longer shared with " .. safeText(row.entry.character) .. " for new comments.")
+end)
+
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
@@ -1189,6 +1337,7 @@ local function startCourier()
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
         elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
+        elseif kind == "chronicle" then print("Black Ledger: weekly Chronicle received from " .. sender .. ". Open /blackledger.")
         elseif kind == "epic" then print("Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
         elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".")
         elseif kind == "admission" and reason == me:lower() then print("Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
