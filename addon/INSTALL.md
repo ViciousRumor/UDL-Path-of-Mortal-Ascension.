@@ -1,4 +1,4 @@
-# The Black Ledger 0.5.1
+# The Black Ledger 0.6.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.5 adds deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -23,6 +23,18 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 2. Inner Council opens **Deeds**, reads the quest, its objectives and your evidence, and sends **Verified**, **Revision required** or **Rejected** with a Black Ledger reference and notes. The judgment arrives in your **Judgments**; if revision is required, update the evidence and send it again.
 3. For a verified deed, Inner Council selects **Authorize Favor**. Favor can be authorized only once per quest, and your addon accepts it only for a deed it has verified.
 4. **Favor ledger** shows your authorized **Oath Favor**: all Favor from your Path's quests, mandatory quests and Sworn Oaths alike, out of 180 for an Initiate or 400 for a Squire. A Squire's Epic Quest adds 100, for 500. It also shows how many mandatory quests and Sworn Oaths are verified. Every Inner Council member's addon keeps the same judgments and credits.
+
+## The game log and witnesses
+
+The addon keeps a log of what the game reports for your character, with the guild members in your group at the time: honorable kills, battlegrounds entered and finished, dungeons and raids entered, bosses defeated (not wipes), new zones, levels, profession skill gains and quests turned in. Nothing is sent anywhere until you attach it.
+
+1. On **Deed evidence**, select **Attach game log**. The entries since your Path was approved that bear on the quest's objectives are added to your evidence, for example boss kills for a dungeon quest, or your honorable kills since approval for a PvP quest.
+2. Inner Council selects **Ask witnesses** on **Deeds**. Each guild member named in an attached entry is asked, by their own addon, whether it logged the same event with you within five minutes. Their addon answers on its own, even if they are busy; the answer waits until they are online.
+3. The Deeds screen shows each answer: *confirmed*, *did NOT log it*, or *not yet answered*. An entry with no guild member present shows *no UDL witness*.
+
+You can edit your own log, but not anyone else's, so a witness's answer is the real check. Only Inner Council can ask, and only the witness can answer. The log still never awards Favor: Inner Council judges every deed.
+
+**Live test needed.** The log uses the game events and functions of WoW Classic (ENCOUNTER_END, PLAYER_PVP_KILLS_CHANGED, GetPVPLifetimeStats and others). Every call is guarded, so anything the Forever client lacks is simply not logged; please report which entries appear in game.
 
 ## Mentors
 

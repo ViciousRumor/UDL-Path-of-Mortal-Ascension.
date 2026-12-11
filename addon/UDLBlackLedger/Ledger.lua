@@ -77,6 +77,12 @@ end
 function ns.storePath(db, path)
     if not db.path or db.path.id ~= path.id or db.path.rank ~= path.rank then
         db.judgments = {}
+        -- Honorable kills from here on count toward this Path.
+        path.killsBaseline = db.logState and db.logState.kills or nil
+        path.storedAt = time()
+    else
+        path.killsBaseline = db.path.killsBaseline
+        path.storedAt = db.path.storedAt
     end
     db.path = path
 end

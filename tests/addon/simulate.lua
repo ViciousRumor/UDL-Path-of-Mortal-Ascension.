@@ -28,7 +28,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -53,8 +53,18 @@ local function client(name)
     c.courier = ns.newCourier(db, env, function(json, sender)
         local kind, reason = ns.receive(db, json, sender, name, env.roster())
         c.log[#c.log+1] = {kind = kind, reason = reason, from = sender}
+        -- A witness's addon answers Inner Council's question on its own.
+        if kind == "witness-query" then c.courier.post(reason, {[sender] = true}, "Witness answer") end
         return kind, reason
     end)
+    -- What the game reports to this character.
+    c.game = {zone = "Orgrimmar", instance = {false}, group = {}, kills = nil, skills = {}}
+    c.observer = ns.newObserver(db, {
+        now = now, zone = function() return c.game.zone end,
+        instance = function() return unpack(c.game.instance) end,
+        group = function() return c.game.group end, roster = env.roster,
+        lifetimeKills = function() return c.game.kills end, skills = function() return c.game.skills end,
+    })
     clients[name] = c
     return c
 end
@@ -77,6 +87,9 @@ end
 
 local vigil, ashen, morth, rumor, grave, liar = clients.Vigil, clients.Ashen, clients.Morth, clients.Rumor, clients.Grave, clients.Liar
 local ns = vigil.ns
+-- Vigil has 100 lifetime honorable kills before the Path is approved.
+vigil.game.kills = 100
+vigil.observer.kills()
 
 -- 1. A Squire plans a Path in game. Too little elective Favor is refused.
 local electives = ns.questsFor("Squire", "Elective")
@@ -235,6 +248,70 @@ local unverified = credit:gsub(questId, otherQuest)
 rumor.courier.post(unverified, {Vigil = true}, "Unverified Favor")
 settle()
 check(not vigil.db.credits[otherQuest], "Favor without a verified deed is refused")
+
+-- 15. The game log. Vigil and Morth run The Deadmines together and kill its final boss.
+for _, c in ipairs({vigil, morth}) do
+    c.game.group = {"Vigil-Forever", "Morth-Forever", "Stranger-Forever"}
+    c.game.zone, c.game.instance = "The Deadmines", {true, "party", "The Deadmines"}
+    c.observer.onEvent("ZONE_CHANGED_NEW_AREA")
+    clock = clock + 1
+end
+clock = clock + 1800
+for _, c in ipairs({vigil, morth}) do c.observer.onEvent("ENCOUNTER_END", 639, "Edwin VanCleef", 1, 5, 1) end
+check(vigil.db.log[#vigil.db.log].detail == "Boss defeated: Edwin VanCleef", "the boss kill is logged")
+check(table.concat(vigil.db.log[#vigil.db.log].with, ",") == "Morth,Vigil", "the log names the guild members present, not outsiders")
+-- A failed attempt is not logged.
+local count = #vigil.db.log
+vigil.observer.onEvent("ENCOUNTER_END", 639, "Edwin VanCleef", 1, 5, 0)
+check(#vigil.db.log == count, "a wipe is not logged as a kill")
+-- Honorable kills since the Path was approved.
+vigil.game.kills = 160
+vigil.observer.onEvent("PLAYER_PVP_KILLS_CHANGED")
+check(vigil.db.path.killsBaseline == 100, "the Path records the kill count when it was approved")
+
+-- 16. Vigil attaches the log to dungeon evidence, and adds a forged boss kill naming Ashen.
+local dungeonQuest = "UDL-S-0004"
+local lines = vigil.ns.logLines(vigil.db, dungeonQuest, 0)
+local attached = table.concat(lines, "\n")
+check(attached:find("Boss defeated: Edwin VanCleef", 1, true) and attached:find("with UDL: Morth, Vigil", 1, true), "the boss kill is attached")
+check(not attached:find("Honorable kills", 1, true), "only entries that bear on the quest are attached")
+local pvpLines = table.concat(vigil.ns.logLines(vigil.db, "UDL-S-0002", 0), "\n")
+check(pvpLines:find("Honorable kills since this Path was approved: 60", 1, true), "PvP evidence carries the kills since approval")
+local forgedLine = "[BL-LOG abc123] " .. os.date("!%Y-%m-%d %H:%M", clock) .. " · Boss defeated: Ragnaros · Molten Core · with UDL: Ashen, Vigil"
+local evidence = "Ran The Deadmines with Morth.\n" .. attached .. "\n" .. forgedLine
+local dungeonPetition = vigil.ns.exportPetition(vigil.ns.petition(vigil.db.path, dungeonQuest, evidence))
+vigil.courier.post(dungeonPetition, vigil.ns.recipientsFor({schema = "udl.deed-petition"}, roster), "Deed")
+roster.Ashen.online = true
+settle()
+local dungeonKey = ns.petitionKey(ns.decode(dungeonPetition))
+check(rumor.db.petitions[dungeonKey], "Inner Council receives the dungeon evidence")
+
+-- 17. Inner Council asks the witnesses. Their addons answer from their own logs.
+local found = rumor.ns.parseLogLines(ns.decode(rumor.db.petitions[dungeonKey].json).evidence)
+check(#found >= 2, "Inner Council's addon reads the attached log lines")
+for _, entry in ipairs(found) do
+    for _, witness in ipairs(entry.with) do
+        if not ns.sameName(witness, "Vigil") then
+            rumor.courier.post(rumor.ns.buildWitnessQuery("Vigil", entry, "Rumor"), {[witness] = true}, "Witness question")
+        end
+    end
+end
+settle()
+local real, fake
+for _, entry in ipairs(found) do
+    if entry.detail == "Boss defeated: Edwin VanCleef" then real = entry end
+    if entry.detail == "Boss defeated: Ragnaros" then fake = entry end
+end
+check(rumor.db.witness["vigil|" .. real.id].Morth == true, "Morth's addon confirms the real boss kill")
+check(rumor.db.witness["vigil|" .. fake.id].Ashen == false, "Ashen's addon does not confirm the forged boss kill")
+
+-- 18. Nobody else can ask or answer for a witness.
+liar.courier.post(rumor.ns.buildWitnessQuery("Vigil", real, "Liar"), {Morth = true}, "Fake question")
+liar.courier.post('{"schema":"udl.witness-answer","version":1,"id":"' .. fake.id .. '","member":"Vigil","witness":"Ashen","confirmed":true}', {Rumor = true}, "Fake answer")
+settle()
+check(refusedFrom(morth, "Liar", "sender is not Inner Council"), "only Inner Council can ask a witness")
+check(refusedFrom(rumor, "Liar", "not the witness's own answer"), "only the witness can answer")
+check(rumor.db.witness["vigil|" .. fake.id].Ashen == false, "the forged confirmation changed nothing")
 
 -- 12. Each character's saved file, written the way the game writes SavedVariables.
 local function serialize(value, indent)
