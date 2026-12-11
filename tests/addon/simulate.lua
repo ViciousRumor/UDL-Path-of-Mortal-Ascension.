@@ -1,0 +1,189 @@
+-- A simulated guild for the Black Ledger addon. Each character runs its own copy of the addon's
+-- record and courier code, connected by a fake game network that delivers addon whispers only
+-- to online characters and reports the true sender, as the game does.
+-- Run: lua5.1 tests/addon/simulate.lua <output folder>
+-- The node test tests/addon-courier.test.cjs runs this and checks the records against the sites.
+
+local out = assert(arg[1], "output folder required")
+local root = "addon/UDLBlackLedger/"
+date, time = os.date, os.time
+local clock = 1765400000
+local function now() return clock end
+
+local function check(condition, message)
+    if not condition then error("FAILED: " .. message, 2) end
+end
+
+-- The guild roster every client sees. Rank names follow UDL ranks; Grave holds the Guild Master rank.
+local roster = {
+    Vigil = {rank = "Squire", online = true},
+    Ashen = {rank = "Initiate", online = true},
+    Morth = {rank = "Knight", online = false},
+    Rumor = {rank = "Inner Council", online = true},
+    Grave = {rank = "Inner Council", online = false},
+    Liar = {rank = "Initiate", online = true},
+}
+for name, member in pairs(roster) do member.full = name .. "-Forever" end
+
+local clients, sent = {}, 0
+local function client(name)
+    local ns = {}
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua"}) do
+        assert(loadfile(root .. file))("UDLBlackLedger", ns)
+    end
+    local db = {judgments = {}}
+    local c = {ns = ns, db = db, name = name, log = {}}
+    local env = {
+        now = now,
+        random = function(n) return math.random(n) end,
+        roster = function()
+            local copy = {}
+            for k, v in pairs(roster) do copy[k] = {rank = v.rank, online = v.online, full = v.full} end
+            return copy
+        end,
+        send = function(prefix, text, target)
+            check(#prefix + #text <= 255, "addon message over the game's 255-character limit")
+            sent = sent + 1
+            local to = clients[ns.shortName(target)]
+            if to and roster[to.name].online then
+                to.courier.onMessage(prefix, text, roster[name].full)
+            end
+        end,
+    }
+    c.courier = ns.newCourier(db, env, function(json, sender)
+        local kind, reason = ns.receive(db, json, sender, name, env.roster())
+        c.log[#c.log+1] = {kind = kind, reason = reason, from = sender}
+        return kind, reason
+    end)
+    clients[name] = c
+    return c
+end
+for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Grave", "Liar"}) do client(name) end
+
+local function settle()
+    for _ = 1, 50 do
+        for _, c in pairs(clients) do c.courier.pump(); c.courier.flush(1000) end
+    end
+end
+local function write(name, text)
+    local f = assert(io.open(out .. "/" .. name, "w")); f:write(text); f:close()
+end
+local function last(c) return c.log[#c.log] end
+local function refusedFrom(c, sender, reason)
+    for _, entry in ipairs(c.log) do
+        if entry.from == sender and entry.reason == reason then return true end
+    end
+end
+
+local vigil, ashen, morth, rumor, grave, liar = clients.Vigil, clients.Ashen, clients.Morth, clients.Rumor, clients.Grave, clients.Liar
+local ns = vigil.ns
+
+-- 1. A Squire plans a Path in game. Too little elective Favor is refused.
+local electives = ns.questsFor("Squire", "Elective")
+local ok, err = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
+    electives = {electives[1]}, now = now()})
+check(not ok and tostring(err):find("elective Favor"), "a Path with too little Favor is refused")
+local chosen, favor = {}, 0
+for _, id in ipairs(electives) do
+    if favor >= 80 then break end
+    chosen[#chosen+1] = id; favor = favor + ns.catalog[id].favor
+end
+local plan = ns.buildPlan({rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
+    electives = chosen, now = now()})
+write("squire-plan.json", plan)
+
+-- 2. The Path goes to every Inner Council member and the Mentor. Only online characters receive it.
+local recipients = ns.recipientsFor(ns.decode(plan), vigil.courier and roster)
+check(recipients.Rumor and recipients.Grave and recipients.Morth and not recipients.Liar, "recipients are Inner Council and the Mentor")
+local delivery = vigil.courier.post(plan, recipients, "Path")
+settle()
+check(rumor.db.received and rumor.db.received[ns.decode(plan).draftId], "online Inner Council received the Path")
+check(not morth.db.received, "an offline Mentor receives nothing yet")
+local delivered, waiting = vigil.courier.status(delivery)
+check(#delivered == 1 and delivered[1] == "Rumor" and #waiting == 2, "status shows Rumor delivered, two waiting")
+
+-- 3. Nobody else keeps the Path, and resending is not reprocessed.
+check(not liar.db.received, "an Initiate who is not the Mentor does not receive the Path")
+local before = #rumor.log
+clock = clock + 30
+settle()
+check(#rumor.log == before, "a confirmed recipient is not sent the record again")
+
+-- 4. The Mentor comes online later and receives it on the next attempt.
+roster.Morth.online = true
+clock = clock + 121
+settle()
+local draftId = ns.decode(plan).draftId
+check(morth.db.received and morth.db.received[draftId].asMentor, "the Mentor receives the Path once online")
+delivered, waiting = vigil.courier.status(delivery)
+check(#delivered == 2 and #waiting == 1 and waiting[1] == "Grave", "only the offline Guild Master is waiting")
+
+-- 5. A forged Path, claiming to be Vigil's but sent by Liar, is refused.
+local forged = ns.buildPlan({rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
+    electives = chosen, now = now() + 5})
+liar.courier.post(forged, {Rumor = true}, "Forged Path")
+settle()
+check(refusedFrom(rumor, "Liar", "not the sender's own Path"), "a Path sent by someone else is refused")
+check(not rumor.db.received[ns.decode(forged).draftId], "the forged Path is not kept")
+
+-- 6. The Mentor adds a note. Only the assigned Mentor's note is kept.
+local okNote = pcall(ns.buildMentorNote, plan, "Liar", "I approve")
+check(not okNote, "only the assigned Mentor can write the note")
+local note = morth.ns.buildMentorNote(morth.db.received[draftId].plan, "Morth", "Strong PvP choices; watch the Legacy cap.")
+write("mentor-note.json", note)
+morth.courier.post(note, morth.ns.recipientsFor({schema = "udl.ascension-mentor-note"}, roster), "Mentor note")
+local fakeNote = note:gsub('"mentor":"Morth","text"', '"mentor":"Liar","text"')
+liar.courier.post(fakeNote, {Rumor = true}, "Fake note")
+settle()
+check(rumor.db.received[draftId].note == note, "Inner Council keeps the Mentor's note with the Path")
+check(refusedFrom(rumor, "Liar", "not written by the assigned Mentor"), "a note from anyone else is refused")
+
+-- 7. A decision from someone who is not Inner Council is refused by the member.
+local fake = liar.ns.buildDecision(plan, nil, {outcome = "Approved", reference = "FAKE", notes = "Approved", reviewer = "Liar"})
+liar.courier.post(fake, {Vigil = true}, "Fake decision")
+settle()
+check(refusedFrom(vigil, "Liar", "sender is not Inner Council"), "a decision from a non-Council character is refused")
+check(not vigil.db.path, "no Path is approved by the fake decision")
+
+-- 8. Inner Council approves. The member's addon loads the approved Path; the Mentor sees the outcome.
+local entry = rumor.db.received[draftId]
+local decision = rumor.ns.buildDecision(entry.plan, entry.note, {outcome = "Approved", reference = "BL-VIGIL-PATH",
+    notes = "Approved. Begin with The Tithe of Souls.", reviewer = "Rumor", now = now()})
+write("council-decision.json", decision)
+rumor.courier.post(decision, {Vigil = true, Morth = true}, "Decision")
+settle()
+check(vigil.db.path and vigil.db.path.id == draftId and #vigil.db.path.quests > 15, "the member's addon loads the approved Path")
+check(vigil.db.decisions[draftId].status == "Approved", "the member sees the decision")
+check(morth.db.received[draftId].status == "Approved", "the Mentor sees the outcome")
+
+-- 9. The Guild Master, offline until now, still receives the Path and note.
+roster.Grave.online = true
+clock = clock + 121
+settle()
+check(grave.db.received and grave.db.received[draftId] and grave.db.received[draftId].note == note, "late Inner Council receives Path and note")
+delivered, waiting = vigil.courier.status(delivery)
+check(#waiting == 0, "every recipient confirmed")
+
+-- 10. An Initiate's Path goes to Inner Council alone; a Revision required decision does not load a Path.
+local initiateElectives, initiateFavor, picks = ns.questsFor("Initiate", "Elective"), 0, {}
+for _, id in ipairs(initiateElectives) do
+    if initiateFavor >= 30 then break end
+    picks[#picks+1] = id; initiateFavor = initiateFavor + ns.catalog[id].favor
+end
+local initiatePlan = ns.buildPlan({rank = "Initiate", character = "Ashen", electives = picks, now = now()})
+write("initiate-plan.json", initiatePlan)
+local initiateRecipients = ns.recipientsFor(ns.decode(initiatePlan), roster)
+check(not initiateRecipients.Morth, "an Initiate Path does not go to a Knight")
+ashen.courier.post(initiatePlan, initiateRecipients, "Path")
+settle()
+local initiateId = ns.decode(initiatePlan).draftId
+local revision = rumor.ns.buildDecision(rumor.db.received[initiateId].plan, nil, {outcome = "Revision required",
+    reference = "BL-ASHEN-PATH", notes = "Add a Legacy elective.", reviewer = "Rumor", now = now()})
+write("initiate-revision.json", revision)
+rumor.courier.post(revision, {Ashen = true}, "Decision")
+settle()
+check(ashen.db.decisions[initiateId].status == "Revision required" and not ashen.db.path, "a revision request loads no Path")
+
+-- 11. Records survive a long Path being split across messages.
+check(#plan > 400, "the test Path is long enough to need several messages")
+print(("Simulated guild passed: %d addon messages."):format(sent))

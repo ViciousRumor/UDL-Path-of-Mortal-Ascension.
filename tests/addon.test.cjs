@@ -11,8 +11,8 @@ const addon='addon/UDLBlackLedger/';
 function luaStrings(src){const out=[];const re=/"((?:[^"\\]|\\.)*)"/g;let m;while((m=re.exec(src)))out.push(m[1].replace(/\\(.)/g,'$1'));return out;}
 function catalog(){
  const src=read(addon+'Catalog.lua'),rows={};
- const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="/g;
- let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5])};
+ const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="(?:[^"\\]|\\.)*", favor=(\d+)\}/g;
+ let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5]),favor:Number(m[6])};
  return rows;
 }
 
@@ -21,19 +21,19 @@ test('The TOC loads files that exist, for the Forever interface',()=>{
  assert.match(toc,/^## Interface: 16001$/m);
  assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
- assert.deepEqual(files,['Json.lua','Ledger.lua','Catalog.lua','Inbox.lua','Panel.lua']);
+ assert.deepEqual(files,['Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Inbox.lua','Panel.lua']);
  for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,f)),f);
 });
 
 test('The addon catalog matches the site catalog quest for quest',()=>{
  const rows=catalog();
  const {quests}=JSON.parse(read('editions/data.json'));
- const site=quests.filter(q=>q.type==='Mandatory'||q.type==='Elective');
+ const site=quests.filter(q=>q.type==='Mandatory'||q.type==='Elective'||q.type==='Epic');
  assert.equal(Object.keys(rows).length,site.length);
  for(const q of site){
   const a=rows[q.id];
   assert.ok(a,q.id+' missing from the addon');
-  assert.deepEqual([a.name,a.rank,a.category],[q.name,q.rank,q.type],q.id);
+  assert.deepEqual([a.name,a.rank,a.category,a.favor],[q.name,q.rank,q.type,q.favor],q.id);
   assert.deepEqual(a.objectives,q.objectives||[],q.id+' objectives');
  }
 });

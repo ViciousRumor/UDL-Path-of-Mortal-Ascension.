@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"path", "quests", "evidence", "judgments"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "council", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -135,11 +135,201 @@ local judgmentDetails = scrollText(views.judgments, "UDLBlackLedgerJudgmentFeedb
 label(views.judgments, -160):SetText("Paste the judgment returned by Inner Council.")
 local judgmentInput = editor(views.judgments, "UDLBlackLedgerJudgmentInput", -182, 48)
 
+-- Plan my Path ----------------------------------------------------------------------------------
+local roster, courier = {}, nil
+local me = UnitName("player")
+local planRank, epicIndex, councilIndex, mentorIndex = nil, 1, 1, 1
+local outcomes = {"Approved", "Revision required", "Rejected"}
+local outcomeIndex = 1
+
+local function field(parent, x, y, width, letters)
+    local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    box:SetSize(width, 20)
+    box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(letters or 100)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEnterPressed", box.ClearFocus)
+    return box
+end
+
+local planHeading = label(views.plan, 0, "GameFontNormalLarge")
+local planSummary = label(views.plan, -26)
+local mentorLabel = views.plan:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+mentorLabel:SetPoint("TOPLEFT", 0, -52)
+mentorLabel:SetText("Assigned Knight Mentor")
+local mentorInput = field(views.plan, 160, -48, 150)
+local electiveArea = scrollArea(views.plan, "UDLBlackLedgerElectiveScroll", -100, 48)
+local electiveContent = CreateFrame("Frame", nil, electiveArea)
+electiveContent:SetSize(1, 1)
+electiveArea:SetScrollChild(electiveContent)
+local electiveRows = {}
+
+local function planChoices()
+    db.planChoices = db.planChoices or {}
+    return db.planChoices
+end
+
+local function electiveFavor(rank)
+    local favor = 0
+    for _, id in ipairs(ns.questsFor(rank, "Elective")) do
+        if planChoices()[id] then favor = favor + ns.catalog[id].favor end
+    end
+    return favor
+end
+
+local function epicIds()
+    return ns.questsFor("Squire", "Epic")
+end
+
+local refresh
+
+local function drawElectives()
+    local ids = ns.questsFor(planRank, "Elective")
+    local width = math.max(1, electiveArea:GetWidth() - 4)
+    electiveContent:SetWidth(width)
+    for index, id in ipairs(ids) do
+        local row = electiveRows[index]
+        if not row then
+            row = CreateFrame("CheckButton", nil, electiveContent, "UICheckButtonTemplate")
+            row:SetSize(22, 22)
+            row.label = electiveContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            row.label:SetPoint("LEFT", row, "RIGHT", 2, 0)
+            row.label:SetJustifyH("LEFT")
+            row:SetScript("OnClick", function(self)
+                planChoices()[self.questId] = self:GetChecked() and true or nil
+                refresh()
+            end)
+            electiveRows[index] = row
+        end
+        local quest = ns.catalog[id]
+        row.questId = id
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", 0, -(index - 1) * 22)
+        row.label:SetWidth(math.max(1, width - 28))
+        row.label:SetText(safeText(quest.name) .. " · " .. quest.favor .. " Favor")
+        row:SetChecked(planChoices()[id] and true or false)
+        row:Show()
+    end
+    for index = #ids + 1, #electiveRows do electiveRows[index]:Hide() end
+    electiveContent:SetHeight(math.max(1, #ids * 22))
+    electiveArea:UpdateScrollChildRect()
+end
+
+-- Inner Council ----------------------------------------------------------------------------------
+local councilHeading = label(views.council, 0, "GameFontNormalLarge")
+local councilDetails = scrollText(views.council, "UDLBlackLedgerCouncilScroll", -26, -180, "TOPRIGHT")
+local referenceLabel = views.council:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+referenceLabel:SetPoint("TOPLEFT", 0, -196)
+referenceLabel:SetText("Black Ledger reference")
+local referenceInput = field(views.council, 170, -192, 200, 200)
+label(views.council, -222):SetText("Decision notes for the member")
+local decisionNotes = editor(views.council, "UDLBlackLedgerDecisionNotes", -242, 48)
+
+-- Mentor -----------------------------------------------------------------------------------------
+local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
+local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
+label(views.mentor, -212):SetText("Note for Inner Council (advice only; it approves nothing)")
+local mentorNote = editor(views.mentor, "UDLBlackLedgerMentorNote", -232, 48)
+
+local function entries(flag)
+    local rows = {}
+    for key, entry in pairs(db.received or {}) do
+        if entry[flag] and entry.plan then rows[#rows+1] = {key = key, entry = entry} end
+    end
+    table.sort(rows, function(a, b) return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end)
+    return rows
+end
+
+local function describePlan(entry)
+    local ok, draft = pcall(ns.decode, entry.plan)
+    if not ok then return "This Path could not be read." end
+    local rows = {("%d mandatory quests"):format(#draft.mandatoryQuestIds), "Electives:"}
+    for _, id in ipairs(draft.electiveQuestIds) do
+        local quest = ns.catalog[id]
+        rows[#rows+1] = "  • " .. safeText(quest and quest.name or id) .. (quest and (" · " .. quest.favor .. " Favor") or "")
+    end
+    rows[#rows+1] = "Planned elective Favor: " .. tostring(draft.plannedElectiveFavor)
+    if type(draft.proposedEpicQuestId) == "string" then
+        local epic = ns.catalog[draft.proposedEpicQuestId]
+        rows[#rows+1] = "Epic Quest: " .. safeText(epic and epic.name or draft.proposedEpicQuestId)
+    end
+    if type(draft.mentor) == "string" then rows[#rows+1] = "Assigned Mentor: " .. safeText(draft.mentor) end
+    if entry.note then
+        local okNote, note = pcall(ns.decode, entry.note)
+        if okNote then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
+    end
+    if entry.status then rows[#rows+1] = "\nDecision sent: " .. safeText(entry.status) end
+    return table.concat(rows, "\n")
+end
+
+local function deliveryText(id)
+    if not (courier and id) then return "" end
+    local delivered, waiting, refused = courier.status(id)
+    if not delivered then return "" end
+    local parts = {}
+    if #delivered > 0 then parts[#parts+1] = "Delivered to " .. safeText(table.concat(delivered, ", ")) end
+    if #waiting > 0 then parts[#parts+1] = "waiting for " .. safeText(table.concat(waiting, ", ")) .. " (sent when they are online)" end
+    if #refused > 0 then parts[#parts+1] = "refused by " .. safeText(table.concat(refused, ", ")) end
+    return table.concat(parts, "; ") .. "."
+end
+
+local function myRank()
+    return roster[me] and roster[me].rank
+end
+
 local function current()
     return db and db.path and db.path.quests[selected]
 end
 
-local function refresh()
+local function refreshPlan()
+    local rank = myRank()
+    if rank == "Initiate" or rank == "Squire" then planRank = rank end
+    planRank = planRank or "Initiate"
+    local required = planRank == "Squire" and 80 or 30
+    planHeading:SetText("Plan your Path · " .. planRank)
+    local latest = db.myPlan
+    local summary = ("All %d mandatory quests are included. Elective Favor: %d / %d.")
+        :format(#ns.questsFor(planRank, "Mandatory"), electiveFavor(planRank), required)
+    if planRank == "Squire" then
+        local epic = ns.catalog[epicIds()[epicIndex]]
+        summary = summary .. " Epic Quest: " .. safeText(epic and epic.name or "none")
+    end
+    if latest then summary = summary .. "\nLast sent: " .. deliveryText(latest.delivery) end
+    planSummary:SetText(summary)
+    mentorLabel:SetShown(planRank == "Squire")
+    mentorInput:SetShown(planRank == "Squire")
+    views.plan.epicPrev:SetShown(planRank == "Squire")
+    views.plan.epicNext:SetShown(planRank == "Squire")
+    drawElectives()
+end
+
+local function refreshCouncil()
+    local rows = entries("asCouncil")
+    councilIndex = math.max(1, math.min(councilIndex, #rows))
+    local row = rows[councilIndex]
+    councilHeading:SetText(row and (safeText(row.entry.character) .. " · " .. safeText(row.entry.rank)
+        .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
+    councilDetails(row and describePlan(row.entry) or "Paths from Initiates and Squires arrive here automatically while you are online.")
+    views.council.outcome:SetText("Decision: " .. outcomes[outcomeIndex])
+end
+
+local function refreshMentor()
+    local rows = entries("asMentor")
+    mentorIndex = math.max(1, math.min(mentorIndex, #rows))
+    local row = rows[mentorIndex]
+    mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
+    mentorDetails(row and describePlan(row.entry) or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
+end
+
+function refresh()
+    if not db then return end
+    refreshPlan()
+    refreshCouncil()
+    refreshMentor()
+    cards.council:SetShown(myRank() == "Inner Council")
+    cards.mentor:SetShown(#entries("asMentor") > 0)
+    cards.plan:SetShown(myRank() ~= "Knight" and myRank() ~= "Inner Council")
     local path = db and db.path
     local id = current()
     local quest = id and ns.catalog[id]
@@ -215,10 +405,13 @@ local function card(key, title, caption)
     cards[key] = item
 end
 
+card("plan", "Plan my Path", "Send it to Inner Council")
 card("path", "My Path", "Load Council approval")
 card("quests", "Quest journal", "Browse assigned quests")
 card("evidence", "Deed evidence", "Prepare a petition")
 card("judgments", "Judgments", "Read Council feedback")
+card("council", "Inner Council", "Review Paths")
+card("mentor", "Mentor", "Your Squires' Paths")
 
 local function action(parent, x, width, name, callback)
     local item = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -283,6 +476,74 @@ views.judgments.revise = action(views.judgments, 144, 134, "Update evidence", fu
     evidenceInput:SetFocus()
 end)
 
+-- Plan actions
+action(views.plan, 0, 190, "Send to Inner Council", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildPlan({rank = planRank, character = me, mentor = mentorInput:GetText(),
+        epic = epicIds()[epicIndex], electives = (function()
+            local ids = {}
+            for _, id in ipairs(ns.questsFor(planRank, "Elective")) do
+                if planChoices()[id] then ids[#ids+1] = id end
+            end
+            return ids
+        end)(), previousDraftId = db.myPlan and db.myPlan.draftId})
+    local draft = ns.decode(json)
+    local recipients = ns.recipientsFor(draft, roster)
+    assert(next(recipients), "No Inner Council members found in the guild roster")
+    db.myPlan = {json = json, draftId = draft.draftId, delivery = courier.post(json, recipients, "Path")}
+    refresh()
+    return "Path sent. It is delivered to each Inner Council member" .. (planRank == "Squire" and " and your Mentor" or "")
+        .. " while they are online."
+end)
+views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
+    epicIndex = epicIndex > 1 and epicIndex - 1 or #epicIds()
+    refresh()
+end)
+views.plan.epicNext = action(views.plan, 272, 70, "Epic >", function()
+    epicIndex = epicIndex < #epicIds() and epicIndex + 1 or 1
+    refresh()
+end)
+
+-- Inner Council actions
+action(views.council, 0, 70, "Previous", function() councilIndex = councilIndex - 1; refresh() end)
+action(views.council, 74, 70, "Next", function() councilIndex = councilIndex + 1; refresh() end)
+views.council.outcome = action(views.council, 148, 170, "Decision: Approved", function()
+    outcomeIndex = outcomeIndex % #outcomes + 1
+    refresh()
+end)
+action(views.council, 322, 140, "Send decision", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
+    local row = entries("asCouncil")[councilIndex]
+    assert(row, "No Path selected")
+    local json = ns.buildDecision(row.entry.plan, row.entry.note, {outcome = outcomes[outcomeIndex],
+        reference = referenceInput:GetText(), notes = decisionNotes:GetText(), reviewer = me})
+    local draft = ns.decode(row.entry.plan)
+    local to = {[ns.shortName(draft.character)] = true}
+    if type(draft.mentor) == "string" then to[draft.mentor] = true end
+    row.entry.decision, row.entry.status = json, outcomes[outcomeIndex]
+    row.entry.delivery = courier.post(json, to, "Decision")
+    referenceInput:SetText("")
+    decisionNotes:SetText("")
+    refresh()
+    return "Decision sent to " .. safeText(draft.character) .. ". Record it in the Black Ledger."
+end)
+
+-- Mentor actions
+action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
+action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
+action(views.mentor, 148, 200, "Send note to Inner Council", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = entries("asMentor")[mentorIndex]
+    assert(row, "No Squire Path selected")
+    local json = ns.buildMentorNote(row.entry.plan, me, mentorNote:GetText())
+    row.entry.myNote = json
+    row.entry.noteDelivery = courier.post(json, ns.recipientsFor({schema = "udl.ascension-mentor-note"}, roster), "Mentor note")
+    mentorNote:SetText("")
+    refresh()
+    return "Note sent to Inner Council. It approves nothing."
+end)
+
 local function layout()
     local availableWidth = math.max(1, UIParent:GetWidth() - 24)
     local availableHeight = math.max(1, UIParent:GetHeight() - 24)
@@ -292,16 +553,22 @@ local function layout()
     local cardWidth = (width - inset * 2 - gap * (columns - 1)) / columns
     frame:SetScale(scale)
     frame:SetWidth(width)
-    for index, key in ipairs(order) do
-        local column = (index - 1) % columns
-        local row = math.floor((index - 1) / columns)
+    local shown = 0
+    for _, key in ipairs(order) do
         local item = cards[key]
-        item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", frame, "TOPLEFT", inset + column * (cardWidth + gap), -42 - row * 60)
-        item:SetSize(cardWidth, 52)
+        if item:IsShown() then
+            local column = shown % columns
+            local row = math.floor(shown / columns)
+            item:ClearAllPoints()
+            item:SetPoint("TOPLEFT", frame, "TOPLEFT", inset + column * (cardWidth + gap), -42 - row * 60)
+            item:SetSize(cardWidth, 52)
+            shown = shown + 1
+        end
     end
+    local rows = math.max(1, math.ceil(shown / columns))
+    frame:SetHeight(560 + (rows - 1) * 60)
     body:ClearAllPoints()
-    body:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, columns == 4 and -111 or -171)
+    body:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -51 - rows * 60)
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 52)
 end
 
@@ -310,10 +577,62 @@ UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then layout() end
 end)
 
+local function refreshRoster()
+    roster = ns.readRoster()
+    if courier then courier.pump() end
+    if frame:IsShown() then refresh(); layout() end
+end
+
+local function startCourier()
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX) end
+    courier = ns.newCourier(db, {
+        now = time,
+        random = function(n) return math.random(n) end,
+        roster = function() return roster end,
+        send = function(prefix, text, target) C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target) end,
+    }, function(json, sender)
+        local kind, reason = ns.receive(db, json, sender, me, roster)
+        if kind == "plan" then print("Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "note" then print("Black Ledger: Mentor note received from " .. sender .. ".")
+        elseif kind == "decision" then print("Black Ledger: Inner Council decision received from " .. sender .. ".") end
+        if frame:IsShown() then refresh() end
+        return kind, reason
+    end)
+    C_Timer.NewTicker(0.5, function() courier.flush(2) end)
+    C_Timer.NewTicker(30, function()
+        local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
+        if request then request() end
+        courier.pump()
+        if frame:IsShown() then refresh() end
+    end)
+end
+
 frame:RegisterEvent("ADDON_LOADED")
-frame:SetScript("OnEvent", function(self, event, loaded)
+frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender)
+    if event == "CHAT_MSG_ADDON" then
+        if courier and channel == "WHISPER" then courier.onMessage(loaded, text, sender) end
+        return
+    end
+    if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end
     if event == "PLAYER_LOGIN" then
-        local imported, unreadable = ns.importInbox(db, UnitName("player"), ns.inbox)
+        me = UnitName("player")
+        startCourier()
+        self:RegisterEvent("CHAT_MSG_ADDON")
+        self:RegisterEvent("GUILD_ROSTER_UPDATE")
+        local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
+        if request then request() end
+        refreshRoster()
+        local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
+        for _, json in ipairs(outgoing or {}) do
+            local record = ns.decode(json)
+            db.posted = db.posted or {}
+            local key = (record.draftId or (record.draft and record.draft.draftId) or "") .. "/" .. record.schema
+            if not db.posted[key] then
+                db.posted[key] = true
+                local delivery = courier.post(json, ns.recipientsFor(record, roster), "Inbox")
+                if record.schema == "udl.ascension-plan" then db.myPlan = {json = json, draftId = record.draftId, delivery = delivery} end
+            end
+        end
         local message = ("Inbox: %d new records, %d invalid. Confirm decisions in guild records."):format(imported, unreadable)
         status:SetText(message)
         if imported + unreadable > 0 then print("Black Ledger: " .. message) end
@@ -332,6 +651,8 @@ SLASH_UDLBLACKLEDGER1 = "/blackledger"
 SlashCmdList.UDLBLACKLEDGER = function()
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
-    showView(activeView or (db.path and "quests" or "path"))
+    refresh()
+    layout()
+    showView(activeView or (db.path and "quests" or (cards.plan:IsShown() and "plan" or "path")))
     frame:Show()
 end

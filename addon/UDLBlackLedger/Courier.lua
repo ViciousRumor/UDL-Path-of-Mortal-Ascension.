@@ -1,0 +1,161 @@
+local _, ns = ...
+
+-- Carries records between guild members' addons in hidden addon whispers. A record is split
+-- into numbered parts, sent only while the recipient is online, and sent again until the
+-- recipient's addon confirms it (or refuses it, with a reason). The game supplies the sender's
+-- name with every part, so the receiver knows who sent a record without any account.
+--
+-- Messages: D:<id>:<part>:<parts>:<text>   a part of a record
+--           A:<id>                         received and kept
+--           R:<id>:<reason>                received and refused
+
+ns.PREFIX = "UDLBL1"
+local CHUNK = 200          -- characters of record per message, under the 255-character limit
+local MAX_PARTS = 64       -- about 12 KB per record
+local RETRY = 120          -- seconds before sending again to a recipient who has not confirmed
+local EXPIRE = 14 * 86400  -- give up after two weeks
+local PARTIAL = 600        -- forget an incomplete record after ten minutes
+
+local function short(name)
+    return (tostring(name or ""):gsub("%-.*$", ""))
+end
+ns.shortName = short
+
+-- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
+function ns.newCourier(db, env, onReceive)
+    local courier = {queue = {}, partial = {}}
+    db.outbox = db.outbox or {}
+    db.seen = db.seen or {}
+
+    -- Send a record to a set of recipients ({Name = true}). Returns its delivery id.
+    function courier.post(json, recipients, label)
+        assert(#json <= CHUNK * MAX_PARTS, "Record is too large to send in game")
+        local id = ("%x%04x"):format(env.now(), env.random(65535))
+        local to = {}
+        for name in pairs(recipients) do to[short(name)] = {done = false, last = 0} end
+        db.outbox[id] = {json = json, to = to, created = env.now(), label = label}
+        courier.pump()
+        return id
+    end
+
+    -- Queue parts for every online recipient who has not confirmed. Call on a timer and when the
+    -- guild roster changes.
+    function courier.pump()
+        local now, roster = env.now(), env.roster()
+        for id, item in pairs(db.outbox) do
+            if now - item.created > EXPIRE then
+                db.outbox[id] = nil
+            else
+                local parts = math.max(1, math.ceil(#item.json / CHUNK))
+                for name, state in pairs(item.to) do
+                    local member = roster[name]
+                    if not state.done and member and member.online and now - state.last >= RETRY then
+                        state.last = now
+                        state.attempts = (state.attempts or 0) + 1
+                        for part = 1, parts do
+                            local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
+                            courier.queue[#courier.queue+1] = {member.full or name,
+                                ("D:%s:%d:%d:%s"):format(id, part, parts, text)}
+                        end
+                    end
+                end
+            end
+        end
+        for key, partial in pairs(courier.partial) do
+            if now - partial.started > PARTIAL then courier.partial[key] = nil end
+        end
+        for key, at in pairs(db.seen) do
+            if now - at > EXPIRE then db.seen[key] = nil end
+        end
+    end
+
+    -- Send up to `count` queued messages. Call a few times a second to stay under the game's limits.
+    function courier.flush(count)
+        for _ = 1, count do
+            local message = table.remove(courier.queue, 1)
+            if not message then return end
+            env.send(ns.PREFIX, message[2], message[1])
+        end
+    end
+
+    function courier.onMessage(prefix, text, sender)
+        if prefix ~= ns.PREFIX or type(text) ~= "string" then return end
+        local from = short(sender)
+        local kind = text:sub(1, 1)
+        if kind == "D" then
+            local id, part, parts, body = text:match("^D:(%x+):(%d+):(%d+):(.*)$")
+            part, parts = tonumber(part), tonumber(parts)
+            if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
+            local key = from .. ":" .. id
+            if db.seen[key] then
+                courier.queue[#courier.queue+1] = {sender, "A:" .. id}
+                return
+            end
+            local partial = courier.partial[key]
+            if not partial or partial.parts ~= parts then
+                partial = {parts = parts, got = {}, count = 0, started = env.now()}
+                courier.partial[key] = partial
+            end
+            if not partial.got[part] then
+                partial.got[part] = body
+                partial.count = partial.count + 1
+            end
+            if partial.count < parts then return end
+            courier.partial[key] = nil
+            local json = table.concat(partial.got, "", 1, parts)
+            local ok, kept, reason = pcall(onReceive, json, from)
+            if ok and kept then
+                db.seen[key] = env.now()
+                courier.queue[#courier.queue+1] = {sender, "A:" .. id}
+            else
+                reason = ok and reason or "error"
+                courier.queue[#courier.queue+1] = {sender, "R:" .. id .. ":" .. tostring(reason):sub(1, 80)}
+            end
+        elseif kind == "A" or kind == "R" then
+            local id, reason = text:match("^[AR]:(%x+):?(.*)$")
+            local item = id and db.outbox[id]
+            local state = item and item.to[from]
+            if state then
+                state.done = true
+                state.refused = kind == "R" and reason or nil
+            end
+        end
+    end
+
+    -- Who has and has not confirmed a record.
+    function courier.status(id)
+        local item = db.outbox[id]
+        if not item then return nil end
+        local delivered, waiting, refused = {}, {}, {}
+        for name, state in pairs(item.to) do
+            if state.refused then refused[#refused+1] = name .. " (" .. state.refused .. ")"
+            elseif state.done then delivered[#delivered+1] = name
+            else waiting[#waiting+1] = name end
+        end
+        table.sort(delivered); table.sort(waiting); table.sort(refused)
+        return delivered, waiting, refused
+    end
+
+    return courier
+end
+
+-- Guild ranks named after UDL ranks give each member's role. The Guild Master's rank counts as
+-- Inner Council. Other rank names give no UDL role.
+local RANKS = {recruit = "Recruit", initiate = "Initiate", squire = "Squire", knight = "Knight",
+    ["inner council"] = "Inner Council"}
+
+function ns.udlRank(rankName, rankIndex)
+    if rankIndex == 0 then return "Inner Council" end
+    return RANKS[(tostring(rankName or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()]
+end
+
+function ns.readRoster()
+    local roster = {}
+    for index = 1, (GetNumGuildMembers() or 0) do
+        local name, rankName, rankIndex, _, _, _, _, _, online = GetGuildRosterInfo(index)
+        if name then
+            roster[short(name)] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false}
+        end
+    end
+    return roster
+end

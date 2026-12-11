@@ -1,8 +1,35 @@
-# The Black Ledger 0.3.1
+# The Black Ledger 0.4.0
 
-This pilot supports the standard Initiate and Squire Path. Its quest catalog (`UDLBlackLedger/Catalog.lua`) matches the mandatory and elective quests in `editions/data.json`; `tests/addon.test.cjs` keeps them in step. It uses the existing manual Council JSON formats, so its petitions can be pasted into the **Receive a record** box on any working site.
+The Black Ledger is becoming where the guild's work happens. 0.4.0 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. Deeds, judgments and Favor stay on the websites until a later version.
 
-0.3.1 changes one objective of UDL-I-0012 to the site's current wording. 0.3.0 was recovered from the December 10 development conversation on December 11, 2026.
+Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
+
+## Before you start: name the guild ranks
+
+The addon reads each member's UDL rank from the guild roster. In the guild's rank settings, name the ranks **Recruit**, **Initiate**, **Squire**, **Knight** and **Inner Council**. The Guild Master's rank always counts as Inner Council. A member whose guild rank has another name gets no UDL role in the addon.
+
+## Plan and send a Path (Initiates and Squires)
+
+1. Type `/blackledger` and open **Plan my Path**. Every mandatory quest is included.
+2. Tick electives until you have at least 30 elective Favor (Initiate) or 80 (Squire). Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
+3. Select **Send to Inner Council**. The addon delivers the Path to each Inner Council member, and to a Squire's Mentor, while they are online, and keeps trying until each one's addon confirms. **Plan my Path** shows who has received it.
+4. When Inner Council decides, the decision arrives on its own. An approved Path loads into **My Path** and the **Quest journal**.
+
+A Path drafted on the Mortal's Path website can be sent the same way: save it as a `.json` file in the inbox (below) and `/reload`.
+
+## Mentors
+
+Paths from the Squires you mentor appear under **Mentor**. You can read them and send Inner Council a note. The note is advice; it approves nothing.
+
+## Inner Council
+
+Paths arrive under **Inner Council**, with any Mentor note. Choose **Decision** (Approved, Revision required or Rejected), enter the Black Ledger reference and notes for the member, and select **Send decision**. The member and their Mentor receive it automatically. Record every decision in the official Black Ledger.
+
+## How records are protected
+
+- The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Inner Council.
+- The addon never awards Favor. Inner Council decides every Path and deed.
+- Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online; the addon retries every two minutes for up to two weeks.
 
 ## Install
 
@@ -12,7 +39,7 @@ Close World of Warcraft: Forever. Copy the `UDLBlackLedger` folder into the `Int
 
 1. Install the update with Forever closed, then launch the game once. The new TOC registers the inbox file.
 2. In the installed addon folder, double-click `Start-Inbox.cmd` and leave its window open. It opens **Documents → Black Ledger Inbox**. It only stages files locally.
-3. Save an approved Council Path or single deed judgment as UTF-8 `.json` in that folder. If you only have JSON text, open `Save-to-Inbox.html` from the ZIP, paste the text, and save it there. If the browser downloads it elsewhere, move it into the inbox.
+3. Save a Path draft, Mentor note, approved Council Path or single deed judgment as UTF-8 `.json` in that folder. If you only have JSON text, open `Save-to-Inbox.html` from the ZIP, paste the text, and save it there. If the browser downloads it elsewhere, move it into the inbox.
 4. When the watcher says **Ready**, type `/reload` in Forever. Open `/blackledger` to see the result. It imports the newest matching approval and newer deed judgments for that Path. Imports for other characters are skipped.
 
 The watcher considers the 64 most recently modified JSON files. Keep the inbox for current records. Moving a file out of the inbox does not erase a record already imported into WoW. The watcher must be running when you add files. Keep using the existing manual export for petitions.
