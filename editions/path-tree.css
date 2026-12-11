@@ -1,0 +1,289 @@
+/* The Tree of Ascension: Path to Knighthood planner on The Mortal's Path. */
+.path-tree {
+  margin: 18px 0 26px;
+  padding: 18px clamp(12px, 2.4vw, 24px) 20px;
+  border: 1px solid var(--udl-border, #82603C);
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 0%, #2a1416 0%, var(--udl-panel, #1C1916) 60%);
+}
+
+.path-tree h3 {
+  margin-top: 0;
+  text-align: center;
+  font-family: var(--udl-title, "Cinzel Decorative", Georgia, serif);
+  color: var(--udl-gold, #D8C5A7);
+}
+
+.path-tree h4 {
+  margin: 22px 0 8px;
+  font-family: var(--udl-heading, "Cinzel", Georgia, serif);
+  color: var(--udl-gold, #D8C5A7);
+  letter-spacing: .06em;
+  text-align: center;
+}
+
+.path-tree-note {
+  color: var(--udl-muted, #C4B398);
+  font-size: .92rem;
+}
+
+.path-tree > p {
+  max-inline-size: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.path-counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+
+.path-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #654047;
+  border-radius: 6px;
+  background: #21191b;
+}
+
+.path-counter.met {
+  border-color: var(--udl-gold, #D8C5A7);
+}
+
+.path-counter-label {
+  font-family: var(--udl-heading, "Cinzel", Georgia, serif);
+  font-size: .78rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--udl-muted, #C4B398);
+}
+
+.path-counter strong {
+  font-size: 1.35rem;
+  color: var(--udl-text, #E8D9C1);
+}
+
+.path-counter small {
+  min-block-size: 2.4em;
+  color: #d8bb8b;
+  font-size: .78rem;
+  line-height: 1.2;
+}
+
+.path-counter-bar {
+  display: block;
+  block-size: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: #3a2a2c;
+  overflow: hidden;
+}
+
+.path-counter-bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--udl-crimson-text, #C97370);
+}
+
+.path-counter.met .path-counter-bar > span {
+  background: var(--udl-gold, #D8C5A7);
+}
+
+.path-counter-total {
+  background: var(--udl-crimson-muted, #341210);
+}
+
+.path-tree-status {
+  padding: 10px 14px;
+  border-left: 3px solid var(--udl-crimson-text, #C97370);
+  background: #21191b;
+  text-align: left !important;
+}
+
+.path-tree-status.ready {
+  border-left-color: var(--udl-gold, #D8C5A7);
+  color: var(--udl-gold, #D8C5A7);
+}
+
+.path-spine {
+  display: grid;
+  gap: 8px;
+}
+
+.path-spine-label {
+  margin: 4px 0;
+  font-family: var(--udl-heading, "Cinzel", Georgia, serif);
+  font-size: .8rem;
+  color: var(--udl-muted, #C4B398);
+  text-align: center;
+}
+
+.path-spine-row,
+.path-capstone-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+  gap: 6px;
+}
+
+.path-branches {
+  column-width: 168px;
+  column-gap: 8px;
+}
+
+.path-branch {
+  display: block;
+  break-inside: avoid;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid #4a3236;
+  border-radius: 6px;
+  background: #171314;
+}
+
+.path-branch.active {
+  border-color: var(--udl-crimson-text, #C97370);
+}
+
+.path-branch header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.path-branch-symbol {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--udl-gold, #D8C5A7);
+}
+
+.path-branch header strong {
+  font-family: var(--udl-heading, "Cinzel", Georgia, serif);
+  font-size: .86rem;
+  color: var(--udl-text, #E8D9C1);
+}
+
+.path-branch header small {
+  color: var(--udl-muted, #C4B398);
+  font-size: .74rem;
+}
+
+.path-branch-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+  gap: 6px;
+}
+
+.path-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 100%;
+  min-block-size: 4.4rem;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #654047;
+  border-radius: 6px;
+  background: #21191b;
+  color: #ead8bd;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.path-node strong {
+  font-size: .78rem;
+  line-height: 1.2;
+}
+
+.path-node small {
+  color: #d8bb8b;
+  font-size: .72rem;
+}
+
+.path-node:hover {
+  border-color: var(--udl-link, #B89A6B);
+}
+
+.path-node:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.path-node-open {
+  opacity: .78;
+}
+
+.path-node-open:hover,
+.path-node-open:focus-visible {
+  opacity: 1;
+}
+
+.path-node-required {
+  border-color: #82603C;
+  background: #2a2018;
+}
+
+.path-node-planned {
+  border-color: var(--udl-crimson-text, #C97370);
+  background: var(--udl-crimson-muted, #341210);
+  box-shadow: 0 0 0 1px var(--udl-crimson-text, #C97370) inset, 0 0 10px rgba(201, 115, 112, .35);
+}
+
+.path-node-sealed {
+  border-color: var(--udl-gold, #D8C5A7);
+  background: #3a2c18;
+  box-shadow: 0 0 0 1px var(--udl-gold, #D8C5A7) inset, 0 0 10px rgba(216, 197, 167, .3);
+}
+
+.path-node-seal {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font-family: var(--udl-heading, "Cinzel", Georgia, serif);
+  font-size: .6rem;
+  letter-spacing: .06em;
+  color: var(--udl-gold, #D8C5A7);
+}
+
+.path-capstone .path-node {
+  min-block-size: 5.2rem;
+}
+
+.path-inspector {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid #96734e;
+  border-radius: 6px;
+  background: #21191b;
+}
+
+.path-inspector h4 {
+  margin: 0 0 4px;
+  text-align: left;
+}
+
+.path-inspector-meta {
+  color: #d8bb8b;
+  font-size: .86rem;
+}
+
+.path-tree-actions {
+  margin-top: 12px;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .path-node {
+    transition: border-color .15s, box-shadow .15s, opacity .15s;
+  }
+}
