@@ -197,3 +197,30 @@
     color: #111;
   }
 }
+
+.ascension-next-action {
+  border: 1px solid var(--udl-border);
+  border-inline-start: 4px solid var(--udl-gold);
+  border-radius: 8px;
+  background: var(--udl-panel);
+  padding: .85rem 1rem;
+  margin-block: .75rem 1.25rem;
+}
+
+.ascension-next-action h3 {
+  margin: 0;
+}
+
+.ascension-next-action p {
+  margin: .35rem 0 .65rem;
+}
+
+.ascension-next-action button {
+  min-height: 44px;
+  margin: .25rem .5rem .25rem 0;
+}
+
+.ascension-next-secondary:not([hidden]) {
+  background: var(--udl-control);
+  color: var(--udl-text);
+}
