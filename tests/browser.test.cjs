@@ -555,9 +555,8 @@ async function verifyImportedInitiatePromotion(context) {
  assert.match(await page.locator('#issued-status').textContent(),/Issued assignment recorded locally/);
  const reviewCode=await page.locator('#generated-code').inputValue();
  await page.locator('#review-code').fill(reviewCode);
- await page.locator('#review-load').click();
+ await page.locator('#review-form').waitFor();
  assert.equal(await page.locator('#review-code').isVisible(),false);
- assert.equal(await page.locator('#review-form').isVisible(),true);
  assert.equal(await page.locator('#assign [name=title]').isVisible(),false);
  for(const [name,value] of Object.entries({reviewer:'TestReviewer',report:'Simulated completion',evidence:'Simulated witness',reason:'Simulated judgment'}))await page.locator('#review-form [name='+name+']').fill(value);
  await page.locator('#review-form [name=decision]').selectOption('Recommend approval');
