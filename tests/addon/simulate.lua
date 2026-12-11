@@ -186,4 +186,24 @@ check(ashen.db.decisions[initiateId].status == "Revision required" and not ashen
 
 -- 11. Records survive a long Path being split across messages.
 check(#plan > 400, "the test Path is long enough to need several messages")
+-- 12. Each character's saved file, written the way the game writes SavedVariables.
+local function serialize(value, indent)
+    indent = indent or ""
+    if type(value) == "string" then return string.format("%q", value) end
+    if type(value) ~= "table" then return tostring(value) end
+    local keys = {}
+    for k in pairs(value) do keys[#keys+1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    local lines = {"{"}
+    for _, k in ipairs(keys) do
+        local key = type(k) == "string" and ("[%q]"):format(k) or ("[" .. tostring(k) .. "]")
+        lines[#lines+1] = indent .. "\t" .. key .. " = " .. serialize(value[k], indent .. "\t") .. ","
+    end
+    lines[#lines+1] = indent .. "}"
+    return table.concat(lines, "\n")
+end
+for _, name in ipairs({"Vigil", "Morth", "Rumor"}) do
+    write("SavedVariables-" .. name .. ".lua", "\nUDLBlackLedgerCharDB = " .. serialize(clients[name].db) .. "\n")
+end
+
 print(("Simulated guild passed: %d addon messages."):format(sent))
