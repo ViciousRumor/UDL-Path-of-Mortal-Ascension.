@@ -29,6 +29,7 @@ const ROUTES=Object.freeze({
  'udl.campaign-witness':{label:'Knight testimony',who:'Inner Council',home:'leadership',fields:{leadership:[id('cj-testimony')]}},
  'udl.campaign-judgment':{label:'Campaign judgment',who:'Inner Council, for Favor authorization',home:'leadership',fields:{leadership:[id('credit-deed')],mortals:[id('cr-judgments')],knights:[id('cr-judgments')]}},
  'udl.campaign-archive':{label:'Concluded campaign record',who:'Inner Council',home:'leadership',fields:{}},
+ 'udl.records-backup':{label:'Records backup',who:'you',home:r=>r.site||'mortals',fields:{},hint:'Restore it from a file under Preserve my records on the site it came from.'},
  'udl.admission':{label:'Inner Council admission',who:'the new Initiate and their Knight',home:'mortals',fields:{mortals:[id('admission-input')],knights:[id('admission-codex-input')]}}
 });
 const CODES=['UDLD1','UDLH1','UDLR1','UDL1'];
@@ -61,10 +62,11 @@ function identify(text){
   character:firstOf(record,['character','draft.character','petition.character','path.draft.character','record.character','member.character']),
   rank:firstOf(record,['rank','draft.rank','petition.rank','record.rank']),
   quest:firstOf(record,['quest','questId','petition.questId','petition.quest','credit.questId']),
-  status:firstOf(record,['status','review.outcome'])
+  status:firstOf(record,['status','review.outcome']),
+  site:firstOf(record,['site'])
  };
  const home=pick(route.home,facts);
- return {ok:true,schema,label:route.label+(count>1?' ('+count+' records)':''),count,who:pick(route.who,facts),home,homeName:SITES[home],facts,fields:route.fields};
+ return {ok:true,schema,label:route.label+(count>1?' ('+count+' records)':''),count,who:pick(route.who,facts),home,homeName:SITES[home],facts,fields:route.fields,hint:route.hint||null};
 }
 
 function siteOf(path){const m=/\/(mortals|knights|leadership)\/?[^/]*$/.exec(path||'');return m?m[1]:null;}
@@ -127,6 +129,7 @@ function mount(host){
   }
   if(outcome.full)result.append(el('p','The matching box on this page already holds another record. Clear it first, then read this record again.'));
   const elsewhere=Object.keys(info.fields||{}).filter(s=>s!==site);
+  if(info.hint){result.append(el('p',info.hint));return info;}
   if(info.home!==site&&elsewhere.includes(info.home)&&!fromHandoff){
    result.append(el('p','This record belongs in '+info.homeName+'.'));
    const go=el('button','Take it to '+info.homeName);go.type='button';go.onclick=()=>handoff(info,text.trim());result.append(go);

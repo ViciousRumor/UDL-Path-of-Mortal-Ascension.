@@ -22,7 +22,7 @@ Every site is static. Serve the folder (for example `python -m http.server`) or 
 
 ## How records move
 
-Each site keeps its working records in the browser of the person using it. Records pass between ranks as text that is copied, shared privately with the next responsible person and pasted into the next site. Each working site has one **Receive a record** box that identifies any record and places it in the right tool, or carries it to the right site. The formats are described in [`docs/data-exchange-standard.md`](docs/data-exchange-standard.md).
+Each site keeps its working records in the browser of the person using it. Records pass between ranks as text that is copied, shared privately with the next responsible person and pasted into the next site. Because records live in one browser, each working site has **Preserve my records** to save and restore a backup file of that site's records. Each working site also has one **Receive a record** box that identifies any record and places it in the right tool, or carries it to the right site. The formats are described in [`docs/data-exchange-standard.md`](docs/data-exchange-standard.md).
 
 These records are working copies, not proof of identity or authority. Official verification and Favor are recorded in the Black Ledger by the authorized reviewers. See [`Black_Ledger_Verification.md`](Black_Ledger_Verification.md) and [`docs/integration-boundaries.md`](docs/integration-boundaries.md).
 
@@ -48,7 +48,7 @@ Run the fast checks locally:
 
 ```
 python -m unittest discover -s tests
-node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
+node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/record-box.test.cjs tests/addon.test.cjs tests/admission.test.cjs tests/promotion-readiness.test.cjs tests/preserve.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
 find editions -name '*.js' -print0 | xargs -0 -n1 node --check
 ```
 

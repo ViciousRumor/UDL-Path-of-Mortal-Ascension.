@@ -38,6 +38,7 @@ The handoff below was written by the previous assistant from its conversations a
 - One Path (`streamlined/`) was folded into The Mortal's Path and now forwards there. Member-facing handbook links use the Definitive Edition; the original unabridged 22-section handbook stays in the Sovereign Archive.
 - Admission of Recruits: Inner Council prepares a `udl.admission` record in the Sovereign Archive; the new Initiate loads it on the Mortal's Path, and a Knight turns it into a Codex member record through the existing import.
 - Promotion Readiness in the Sovereign Archive checks an approved Path against verified judgments, authorized Favor by category and minimum service, for Initiate to Squire and Squire to Knight. It lists what Inner Council still confirms by hand and never promotes anyone.
+- Each working site has Preserve my records: one backup file and one confirmed restore covering every record that site writes, and nothing from other sites. A restore saves a copy of the current records first and replaces whole records, so nothing is duplicated. `tests/preserve.test.cjs` fails if a site starts storing a record the backup does not cover.
 - Each working site has a Receive a record box that identifies any record, places it in the matching tool or carries it to the right site in the same tab. Its formats are the ones the Black Ledger addon should use.
 - The four unused Knight's Codex scripts (`knight.js`, `knight-v58.js` to `knight-v60.js`) were removed, and `PROJECT_README.md` was rewritten to match the repository.
 
