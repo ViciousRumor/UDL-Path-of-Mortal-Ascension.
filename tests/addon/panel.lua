@@ -215,6 +215,7 @@ check(udlRank("Officer", 1) == "Inner Council" and udlRank("Arch Lich", 0) == "I
     and udlRank("arch lich ", 2) == "Inner Council", "Officer and Arch Lich are Inner Council")
 check(udlRank("Knight", 2) == "Knight" and udlRank("Squire", 3) == "Squire" and udlRank("Initiate", 4) == "Initiate"
     and udlRank("Recruit", 5) == "Recruit", "the lower ranks keep their names")
-check(udlRank("Inner Council", 1) == nil and udlRank("Member", 3) == nil, "other rank names give no UDL role")
+check(udlRank("Inner Council", 1) == nil and udlRank("Member", 3) == nil and udlRank("Disciple", 3) == nil,
+    "Disciple and other rank names give no UDL role")
 check(udlRank("Anything", 0) == "Inner Council", "the Guild Master's rank always counts as Inner Council")
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
