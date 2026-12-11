@@ -48,6 +48,7 @@ async function verifyTabletRecordRefresh(browser, base) {
 
    const planner = page.locator('#ascension-path');
    const refresh = planner.getByRole('button', {name: 'Load saved judgments and Favor', exact: true});
+   await planner.locator('.mortal-workflow-panel > summary').filter({hasText:/^Draft your Path$/}).tap();
    await planner.getByLabel('Character name', {exact: true}).fill(path.draft.character);
    assert.equal(await refresh.count(), 0);
    const copyDraft = planner.getByRole('button', {name: 'Copy Path draft', exact: true});
@@ -55,6 +56,7 @@ async function verifyTabletRecordRefresh(browser, base) {
    await planner.getByRole('button', {name: 'Generate Path submission draft'}).tap();
    await planner.getByText('Draft ready. Share it privately with Inner Council for review.', {exact: true}).waitFor();
    assert.equal(await copyDraft.isEnabled(), true);
+   await planner.locator('.mortal-workflow-panel > summary').filter({hasText:/^Review a Path decision$/}).tap();
    const reviewInput = planner.getByLabel('Path review JSON', {exact: true});
    const review = planner.getByRole('button', {name: 'Review Path record', exact: true});
    await reviewInput.fill(JSON.stringify(revision));
@@ -73,6 +75,7 @@ async function verifyTabletRecordRefresh(browser, base) {
    await review.tap();
    await refresh.tap();
    await planner.getByText('Loaded judgments and Favor credits for this Path.', {exact: false}).waitFor();
+   await planner.locator('.mortal-workflow-panel > summary').filter({hasText:/^Favor records$/}).tap();
    await planner.getByText('1 matching manual credits reconciled.', {exact: false}).waitFor();
    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true,
     'The tablet planner must fit the viewport horizontally');

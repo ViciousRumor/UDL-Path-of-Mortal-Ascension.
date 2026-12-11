@@ -37,3 +37,18 @@
 .codex #records-member {
   font-weight: 650;
 }
+
+.codex :is(.mortal-workflow-panel, #report-assignment, #report-original, #report-preview, #cm-intake, #em-intake) {
+  margin-block: .65rem;
+}
+
+.codex :is(.mortal-workflow-panel, #report-assignment, #report-original, #report-preview, #cm-intake, #em-intake) > summary {
+  min-height: 44px;
+  align-content: center;
+  font-family: system-ui, sans-serif;
+  font-weight: 650;
+}
+
+.codex #report h3 {
+  margin-block: .75rem .15rem;
+}

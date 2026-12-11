@@ -28,7 +28,7 @@ let nextReady = false;
 let pathFeedback = null;
 let judgmentsLoaded = false;
 output.append(el('h3','Promotion requirements'),el('p',name==='Initiate'?'Serve for 30 days. Complete 13 mandatory quests for 150 Favor and earn 30 elective Favor. Earn five Legacy Points across three categories. An authorized decision is required.':'Serve for three calendar months. Complete 15 mandatory quests for 320 Favor, earn 80 elective Favor, and earn 100 Favor from your Epic Quest. Meet the Legacy requirement, serve your Sacred Order, and complete your Mentor evaluation and conduct review. Inner Council approval and the ceremony are also required.'));
-let reviewedPath=null;let deedRecords=[];let creditRecords=[];const status=el('p');status.setAttribute('aria-live','polite');output.append(status);const blockers=el('section');blockers.className='ascension-blockers';output.append(blockers);const chosenPath=el('section');chosenPath.className='ascension-chosen-path';
+let reviewedPath=null;let deedRecords=[];let creditRecords=[];const status=el('p');status.setAttribute('aria-live','polite');output.append(status);const blockers=el('section');blockers.className='ascension-blockers';appendPlannerPanel(blockers,'Promotion checklist');const chosenPath=el('section');chosenPath.className='ascension-chosen-path';
 const questOpeners = new Map();
 const preparedPetitions = new Map();
 function clearReviewedPath() {
@@ -77,7 +77,7 @@ questOpeners.set(q.id, target => {
   heading.tabIndex = -1;
   heading.focus();
 });
-grid.append(node);details.append(el('h4',q.name+': '+q.favor+' Favor'),el('p',['Quest ID: '+q.id,q.activity,UDLCatalog.sacredOrder(q)].filter(Boolean).join(' · ')),el('h4','What this task is'),el('p',q.name+': '+q.type+' '+q.activity+' assignment.'));const {narrative,objectives}=UDLQuestCards.textParts(q);const body=el('div',narrative);body.style.whiteSpace='pre-wrap';details.append(body,el('h4','What you must do'));const list=el('ul');const taskObjectives=objectives.length?objectives:[q.body];const count=el('p');count.setAttribute('aria-live','polite');const nodeCount=el('small');node.append(nodeCount);const done=()=>Array.isArray(progress[q.id])?progress[q.id]:[];function updateCount(){const n=taskObjectives.filter(x=>done().includes(x)).length;count.textContent=n+' / '+taskObjectives.length+' personally marked complete. '+(n===taskObjectives.length?'Prepare evidence for Inner Council.':'Objectives remain outstanding.');nodeCount.textContent=n+'/'+taskObjectives.length+' reported by the member';}for(const objective of taskObjectives){const li=el('li'),label=el('label'),check=el('input');check.type='checkbox';check.checked=done().includes(objective);label.append(check,document.createTextNode(' '+objective));li.append(label);list.append(li);check.onchange=()=>{progress[q.id]=check.checked?[...new Set([...done(),objective])]:done().filter(x=>x!==objective);updateCount();preparedPetitions.get(q.id)?.('Objectives changed. Prepare a new petition.');refresh();try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{count.textContent+=' Local save unavailable.';}};}updateCount();details.append(list,count,el('h4','How to complete it'));const steps=el('ol');for(const step of (Array.isArray(q.completionSteps)&&q.completionSteps.length?q.completionSteps:['Confirm the assignment scope and approved path before starting.',...objectives,'Collect the evidence listed below and submit it to the Black Ledger.','Await Inner Council verification. Respond to any request for corrections.']))steps.append(el('li',step));details.append(steps);if(q.instructionStatus||(!q.completionSteps&&!objectives.length))details.append(el('p','Detailed task-specific guidance is pending review. Confirm any unclear measurable completion criteria with Inner Council before undertaking this assignment.'));details.append(el('h4','Evidence and verification'),el('p',q.verification),el('p','Inner Council alone verifies deeds and authorizes Favor. Knight or Mentor testimony is supporting evidence only.'),el('p','Official status: not verified in this planner.'));if(q.type==='Mandatory'||q.type==='Elective'){const evidence=el('textarea');evidenceField=evidence;evidence.rows=4;evidence.maxLength=12000;evidence.setAttribute('aria-label','Evidence for '+q.name);const submit=el('button','Prepare deed evidence');submit.type='button';const petitionOut=el('textarea');petitionOut.readOnly=true;petitionOut.rows=5;petitionOut.setAttribute('aria-label','Deed petition for '+q.name);const feedback=el('p');feedback.setAttribute('role','status');details.append(el('h4','Submit your deed'),el('p','Load your approved Path decision below before preparing evidence. Include official evidence references and descriptions.'),evidence,submit,petitionOut);
+grid.append(node);details.append(el('h4',q.name+': '+q.favor+' Favor'),el('p',['Quest ID: '+q.id,q.activity,UDLCatalog.sacredOrder(q)].filter(Boolean).join(' · ')),el('h4','What this task is'),el('p',q.name+': '+q.type+' '+q.activity+' assignment.'));const {narrative,objectives}=UDLQuestCards.textParts(q);const body=el('div',narrative);body.style.whiteSpace='pre-wrap';details.append(body,el('h4','What you must do'));const list=el('ul');const taskObjectives=objectives.length?objectives:[q.body];const count=el('p');count.setAttribute('aria-live','polite');const nodeCount=el('small');node.append(nodeCount);const done=()=>Array.isArray(progress[q.id])?progress[q.id]:[];function updateCount(){const n=taskObjectives.filter(x=>done().includes(x)).length;count.textContent=n+' / '+taskObjectives.length+' personally marked complete. '+(n===taskObjectives.length?'Prepare evidence for Inner Council.':'Objectives remain outstanding.');nodeCount.textContent=n+'/'+taskObjectives.length+' reported by the member';}for(const objective of taskObjectives){const li=el('li'),label=el('label'),check=el('input');check.type='checkbox';check.checked=done().includes(objective);label.append(check,document.createTextNode(' '+objective));li.append(label);list.append(li);check.onchange=()=>{progress[q.id]=check.checked?[...new Set([...done(),objective])]:done().filter(x=>x!==objective);updateCount();preparedPetitions.get(q.id)?.('Objectives changed. Prepare a new petition.');refresh();try{localStorage.setItem(progressKey,JSON.stringify(progress));}catch{count.textContent+=' Local save unavailable.';}};}updateCount();details.append(list,count,el('h4','How to complete it'));const steps=el('ol');for(const step of (Array.isArray(q.completionSteps)&&q.completionSteps.length?q.completionSteps:['Confirm the assignment scope and approved path before starting.',...objectives,'Collect the evidence listed below and submit it to the Black Ledger.','Await Inner Council verification. Respond to any request for corrections.']))steps.append(el('li',step));details.append(steps);if(q.instructionStatus||(!q.completionSteps&&!objectives.length))details.append(el('p','Detailed task-specific guidance is pending review. Confirm any unclear measurable completion criteria with Inner Council before undertaking this assignment.'));details.append(el('h4','Evidence and verification'),el('p',q.verification),el('p','Inner Council alone verifies deeds and authorizes Favor. Knight or Mentor testimony is supporting evidence only.'),el('p','Official status: not verified in this planner.'));if(q.type==='Mandatory'||q.type==='Elective'){const evidence=el('textarea');evidenceField=evidence;evidence.rows=4;evidence.maxLength=12000;evidence.setAttribute('aria-label','Evidence for '+q.name);const submit=el('button','Prepare deed evidence');submit.type='button';const petitionOut=el('textarea');petitionOut.hidden=true;petitionOut.readOnly=true;petitionOut.rows=5;petitionOut.setAttribute('aria-label','Deed petition for '+q.name);const feedback=el('p');feedback.setAttribute('role','status');details.append(el('h4','Submit your deed'),el('p','Load your approved Path decision below before preparing evidence. Include official evidence references and descriptions.'),evidence,submit,petitionOut);
 const copyPetition = el('button', 'Copy evidence petition');
 copyPetition.type = 'button';
 copyPetition.disabled = true;
@@ -85,6 +85,7 @@ details.append(copyPetition, feedback);
 
 function clearPetition(message) {
   petitionOut.value = '';
+  petitionOut.hidden = true;
   copyPetition.disabled = true;
   feedback.textContent = message;
   preparedPetitions.delete(q.id);
@@ -103,6 +104,7 @@ copyPetition.onclick = async () => {
   }
 };
 submit.onclick=()=>{try{if(!reviewedPath)throw Error('Load a matching Council-approved Path first');if(!taskObjectives.every(x=>done().includes(x)))throw Error('Complete and mark the required objectives first');const petition=UDLDeeds.petition(reviewedPath,q.id,evidence.value,data.quests);petitionOut.value=JSON.stringify(petition,null,2);
+petitionOut.hidden = false;
 copyPetition.disabled = false;
 preparedPetitions.set(q.id, clearPetition);
 feedback.textContent = 'Send the prepared petition and supporting proof privately to Inner Council.';
@@ -147,12 +149,14 @@ let previousDraftId=null;const handoff=el('section');const draftHeading=el('h3',
 handoff.append(draftHeading,el('p',name==='Squire'?'Generate a draft to share privately with your assigned Knight Mentor.':'Generate a draft to share privately with Inner Council.'));const member=el('input');member.type='text';member.maxLength=100;const ml=el('label','Character name');ml.append(member);handoff.append(ml);const mentor=el('input');mentor.maxLength=100;const mt=el('label','Assigned Knight Mentor');mt.append(mentor);if(name==='Squire')handoff.append(mt);const generate=el('button','Generate Path submission draft');generate.type='button';const report=el('textarea');report.readOnly=true;report.rows=8;report.setAttribute('aria-label','Path submission draft');const notice=el('p');notice.setAttribute('aria-live','polite');const copyDraft = el('button', 'Copy Path draft');
 copyDraft.type = 'button';
 copyDraft.disabled = true;
+report.hidden = true;
 handoff.append(generate, report, copyDraft, notice);
 const recipient = name === 'Squire' ? 'your assigned Knight Mentor' : 'Inner Council';
 
 function clearDraft(message = '') {
   const hadDraft = Boolean(report.value);
   report.value = '';
+  report.hidden = true;
   copyDraft.disabled = true;
   if (hadDraft || !message) notice.textContent = message;
   if (nextReady) renderNextAction();
@@ -174,9 +178,10 @@ copyDraft.onclick = async () => {
 };
 mentor.addEventListener('input', () => clearDraft('Mentor name updated. Generate a new draft before sharing.'));
 generate.onclick=()=>{clearDraft();if(!member.value.trim()||(name==='Squire'&&!mentor.value.trim())){notice.textContent='Enter your character name and, for Squires, assigned Mentor.';return;}const selected=elective.filter(q=>plan[q.id]===true);if(selected.reduce((n,q)=>n+q.favor,0)<required){notice.textContent='Select enough elective Favor before preparing your draft.';return;}const snapshot={schema:'udl.ascension-plan',version:1,draftId:typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36),createdAt:new Date().toISOString(),previousDraftId,proposedOrder:name==='Squire'?proposedOrder:null,proposedEpicQuestId:name==='Squire'?proposedEpic:null,character:member.value.trim(),rank:name,mentor:name==='Squire'?mentor.value.trim():null,mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:selected.map(q=>q.id),plannedElectiveFavor:selected.reduce((n,q)=>n+q.favor,0),status:'Draft',requiredApprovals:name==='Squire'?['Assigned Knight Mentor','Inner Council']:['Inner Council']};report.value=JSON.stringify(snapshot,null,2);
+report.hidden = false;
 copyDraft.disabled = false;
 notice.textContent = 'Draft ready. Share it privately with ' + recipient + ' for review.';
-renderNextAction();};output.append(handoff);
+renderNextAction();};appendPlannerPanel(handoff,'Draft your Path');
 const ledger=el('section');ledger.append(el('h3','The Black Ledger: Your deed judgments'),el('p','Load saved deed and Epic Quest judgments for the approved Path, or paste an export from Inner Council. Confirm decisions in the official Black Ledger.'));const ledgerInput=el('textarea');ledgerInput.rows=5;ledgerInput.setAttribute('aria-label','Deed judgment JSON or array');const ledgerLoad=el('button','Load local deed judgments');ledgerLoad.type='button';const ledgerImport=el('button','Inspect exported judgments');ledgerImport.type='button';const ledgerResult=el('div');ledgerResult.setAttribute('aria-live','polite');ledger.append(ledgerInput,ledgerLoad,ledgerImport,ledgerResult);function inspectDeeds(rows){judgmentsLoaded=false;creditRecords=[];deedRecords=[];ledgerResult.replaceChildren();creditResult.textContent='';try{if(!reviewedPath)throw Error('Review a matching approved Path first.');if(!Array.isArray(rows)||rows.length>2000)throw Error('Expected a judgment array of at most 2000 records.');const accepted=[];for(const row of rows){if(row?.schema==='udl.epic-judgment'){if(row.packet?.review?.customization?.draftId===reviewedPath.draft.draftId){const v=UDLEpic.judge(reviewedPath,row.packet,data.quests,{...row.review,outcome:row.status,confirmed:true});v.review.recordedAt=row.review.recordedAt;if(!Number.isFinite(Date.parse(row.review.recordedAt))||JSON.stringify(v)!==JSON.stringify(row))throw Error('Invalid Epic judgment');accepted.push(row);}continue;}if(row?.petition?.draftId!==reviewedPath.draft.draftId)continue;const check=UDLDeeds.reviewDeed(row.petition,reviewedPath,data.quests,{...row.review,outcome:row.status,confirmed:true},accepted);if(row.schema!==check.schema||row.version!==1||row.favorProposed!==check.favorProposed||row.favorAwarded!==false||!Number.isFinite(Date.parse(row.review.recordedAt)))throw Error('Invalid deed judgment record');accepted.push(row);}deedRecords=accepted;
     const latestDeeds = latestOrdinaryDeeds(accepted);
     for (const row of accepted) {
@@ -245,7 +250,7 @@ function loadLocalCredits() {
 }
 creditLoad.onclick = loadLocalCredits;
 creditImport.onclick=()=>{try{const v=JSON.parse(creditInput.value);inspectCredits(Array.isArray(v)?v:[v])}catch(e){creditResult.textContent=e.message}};
-const review=el('section');review.append(el('h3','Your Path decision'),el('p','Enter your character above. Paste a Council decision or a review returned by your Knight Mentor. Council decisions saved in this browser are available in local history.'));const decisionInput=el('textarea');decisionInput.rows=5;decisionInput.setAttribute('aria-label','Path review JSON');const load=el('button','Find local Path decisions');load.type='button';const inspect=el('button','Review Path record');inspect.type='button';const result=el('div');result.setAttribute('aria-live','polite');review.append(decisionInput,load,inspect,result);output.append(review,ledger,credits);
+const review=el('section');review.append(el('h3','Your Path decision'),el('p','Enter your character above. Paste a Council decision or a review returned by your Knight Mentor. Council decisions saved in this browser are available in local history.'));const decisionInput=el('textarea');decisionInput.rows=5;decisionInput.setAttribute('aria-label','Path review JSON');const load=el('button','Find local Path decisions');load.type='button';const inspect=el('button','Review Path record');inspect.type='button';const result=el('div');result.setAttribute('aria-live','polite');review.append(decisionInput,load,inspect,result);appendPlannerPanel(review,'Review a Path decision');appendPlannerPanel(ledger,'Deed judgments');appendPlannerPanel(credits,'Favor records');
 function resetReviewedRecords() {
   clearReviewedPath();
   creditRecords = [];
@@ -282,10 +287,24 @@ function latestOrdinaryDeeds(records) {
   return latest;
 }
 
+function appendPlannerPanel(section, title) {
+  const panel = el('details');
+  panel.className = 'mortal-workflow-panel';
+  panel.append(el('summary', title), section);
+  output.append(panel);
+}
+
+function focusPlannerControl(control) {
+  for (let parent = control.parentElement; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+  }
+  control.focus();
+}
+
 function focusSection(section) {
   const heading = section.querySelector('h3');
   heading.tabIndex = -1;
-  heading.focus();
+  focusPlannerControl(heading);
 }
 
 function focusDecision() {
@@ -303,7 +322,7 @@ function nextAction() {
     }[pathFeedback];
     if (feedback) return ['Open Path feedback', feedback, focusDecision];
     if (report.value) {
-      return ['Open your prepared draft', 'Share the prepared draft privately with ' + recipient + ' for review.', () => copyDraft.focus()];
+      return ['Open your prepared draft', 'Share the prepared draft privately with ' + recipient + ' for review.', () => focusPlannerControl(copyDraft)];
     }
     const electiveFavor = elective.filter(q=>plan[q.id]===true).reduce((sum,q)=>sum+q.favor,0);
     if (electiveFavor < required) {
@@ -326,7 +345,7 @@ function nextAction() {
     return ['Revise deed evidence', revision.name + ' needs changes. Review Council’s feedback and update your evidence.',
       () => {
         const first = ledgerResult.querySelector('button[aria-controls="ascension-quest-' + revision.id + '"]');
-        if (first) first.focus();
+        if (first) focusPlannerControl(first);
         else focusSection(ledger);
       }];
   }
@@ -368,13 +387,13 @@ function renderNextAction() {
   nextButton.onclick = open;
   const canPasteJudgment = Boolean(reviewedPath && !judgmentsLoaded);
   nextDecision.textContent = canPasteJudgment ? 'Paste a deed judgment' : 'Open a returned Path decision';
-  nextDecision.onclick = canPasteJudgment ? () => ledgerInput.focus() : focusDecision;
+  nextDecision.onclick = canPasteJudgment ? () => focusPlannerControl(ledgerInput) : focusDecision;
   nextDecision.hidden = !canPasteJudgment && Boolean(reviewedPath || pathFeedback);
 }
 
 function focusPathDraft() {
   draftHeading.tabIndex = -1;
-  draftHeading.focus();
+  focusPlannerControl(draftHeading);
 }
 
 function appendDraftRestore(draft, predecessorId) {
