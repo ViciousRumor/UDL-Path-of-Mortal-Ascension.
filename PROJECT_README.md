@@ -1,38 +1,56 @@
 # The Undead Lords: The Path of Mortal Ascension
 
-**A unified, mobile-friendly, offline-capable reference portal for The Undead Lords (World of Warcraft: Forever).**
+The Path of Mortal Ascension is the Guild Management System of The Undead Lords (UDL), founded in October 1994, for World of Warcraft: Forever. It turns the guild's hierarchy, quests, Favor of Myrkul and Black Ledger verification into websites for each rank.
 
-The project combines the **complete original 22-section Path of Mortal Ascension**, the **expanded six Grand Campaigns of Myrkul**, and the **Black Ledger quest verification framework**.
+**Recruit → Initiate → Squire → Knight → Inner Council**
 
-## View
+For the project's purpose, guild rules, decisions and open questions, read [`HANDOFF.md`](HANDOFF.md) first.
 
-Open `index.html` directly in a browser, or host the repository through GitHub Pages. No build, npm, external fonts, external scripts or services required.
+## The sites
 
-## Publish from an iPhone
+| Site | Folder | Who it serves |
+| --- | --- | --- |
+| Front page and Sovereign Archive tools | `index.html` | The full handbook, plus Inner Council review of Paths, deed and Epic Quest judgments, the Favor register and the Grand Campaign archive |
+| The Mortal's Path | `mortals/` | Recruit activities, Initiates and Squires: rank requirements, the Tree of Ascension Path planner, Path drafts, deed evidence and campaign packets |
+| The Knight's Codex | `knights/` | Knights and Mentors: member directory, assignments, records, witness testimony, Mentor review and Grand Campaign command |
+| Sovereign Archive hub | `leadership/` | Leadership links, Forever mechanics, prepared operations, the manual record workflow and release readiness |
+| Definitive Edition | `preview/` | The complete handbook and quest catalog, rendered from `preview/definitive/` |
+| One Path | `streamlined/` | A four-section member summary with a 28-quest subset |
 
-1. Create a new GitHub repository (for example, `UDL-Path-of-Mortal-Ascension`).
-2. Upload **the contents** of this ZIP so that `index.html` is in the repository root. GitHub's website upload interface may require unzipping the package first.
-3. Open repository **Settings → Pages**, select **Deploy from a branch**, branch **main**, folder **/(root)**, then save.
-4. Once deployed, the site will normally appear at `https://USERNAME.github.io/REPOSITORY/`.
+Every site is static. Open `index.html` in a browser or publish the repository with GitHub Pages; there is no build step.
 
-GitHub Pages publishes public content. Do not put private member information, witness testimony, records, account identifiers, screenshots or Knight-only deliberations in this public repository.
+## How records move
 
-## Files
+Each site keeps its working records in the browser of the person using it. Records pass between ranks as text that is copied, shared privately with the next responsible person and pasted into the next site. The formats are described in [`docs/data-exchange-standard.md`](docs/data-exchange-standard.md).
 
-- `index.html`: responsive portal UI and built-in search.
-- `styles.css`: black / crimson design, print styles and mobile responsiveness.
-- `app.js`: content navigation, markdown renderer and local campaign trackers.
-- `site-data.js`: automatically packaged source content for local and GitHub Pages use.
-- `path-section-01.md` through `path-section-22.md`: original 22-section handbook transcription from PDF.
-- `Grand_Campaigns_of_Myrkul.md`: comprehensive six-campaign expansion.
-- `Black_Ledger_Verification.md`: verification seals, evidence, review, permissions and templates.
-- `Policy_Register.md`: separates established policy from proposed additions and flags accounting ambiguities.
-- `UDL_Official_Handbook.pdf`: the original PDF source, included for faithful comparison.
+These records are working copies, not proof of identity or authority. Official verification and Favor are recorded in the Black Ledger by the authorized reviewers. See [`Black_Ledger_Verification.md`](Black_Ledger_Verification.md) and [`docs/integration-boundaries.md`](docs/integration-boundaries.md).
 
-## Important scope and security
+GitHub Pages publishes everything in this repository. Never commit member records, evidence, witness testimony, account identifiers, screenshots or Knight-only deliberations.
 
-Campaign trackers run only in your browser and optionally persist through `localStorage`. They do **not** update GitHub or another member's view. There is no authentication or server-side Knight verification. A public GitHub Pages repository should only hold **rules and templates**, not actual personnel records or evidence.
+## Shared code and content
 
-The original source PDF is the best reference for exact original wording. Website content is a normalized text extraction with layout optimized for web reading. Review all proposed campaign rewards, numerical thresholds and Black Ledger procedures before treating them as binding.
+- `editions/data.json`: the 148-quest catalog every site reads.
+- `editions/rank-rules.js`: published rank thresholds.
+- `editions/path-tree.js` and `editions/path-tree.css`: the Tree of Ascension Path planner.
+- `editions/ascension-*.js`, `editions/campaign-*.js`: Path, deed, Epic Quest and Grand Campaign workflows.
+- `editions/unified.css`, `editions/style.css`, `editions/palette.css`, `editions/emblem.css`: the shared visual identity. See [`docs/unified-design-standard.md`](docs/unified-design-standard.md).
+- `path-section-01.md` to `path-section-22.md`: the original handbook text. Preserve its wording.
+- `Grand_Campaigns_of_Myrkul.md`, `Black_Ledger_Verification.md`, `Policy_Register.md`: campaigns, verification and the register separating established policy from proposals.
+
+## Development
+
+Work lands on `main` through small pull requests. A pull request merges only after the automated checks pass.
+
+Run the fast checks locally:
+
+```
+python -m unittest discover -s tests
+node --test tests/assignment.test.cjs tests/knight-records.test.cjs tests/catalog.test.cjs tests/exchange.test.cjs tests/path-tree.test.cjs tests/campaign-command.test.cjs tests/ascension-review.test.cjs
+find editions -name '*.js' -print0 | xargs -0 -n1 node --check
+```
+
+The browser, accessibility and tablet tests (`tests/*browser*.test.cjs`) run in GitHub Actions with Playwright.
+
+Guild policy, Favor requirements, rank authority, the emblem, typography, edition names and production publication change only with the owner's authorization.
 
 **BLOOD AND SOULS FOR MYRKUL!**
