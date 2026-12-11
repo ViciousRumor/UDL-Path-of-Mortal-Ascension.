@@ -265,7 +265,9 @@ local function describePlan(entry)
         local quest = ns.catalog[id]
         rows[#rows+1] = "  • " .. safeText(quest and quest.name or id) .. (quest and (" · " .. quest.favor .. " Favor") or "")
     end
-    rows[#rows+1] = "Planned Oath Favor: " .. tostring(draft.plannedElectiveFavor)
+    local target = ns.PATH_TARGETS[draft.rank]
+    rows[#rows+1] = ("Planned Oath Favor: %d / %d"):format(ns.plannedOathFavor(draft.rank, tonumber(draft.plannedElectiveFavor) or 0),
+        target and target.oathFavor or 0)
     if type(draft.proposedEpicQuestId) == "string" then
         local epic = ns.catalog[draft.proposedEpicQuestId]
         rows[#rows+1] = "Epic Quest: " .. safeText(epic and epic.name or draft.proposedEpicQuestId)
@@ -338,11 +340,10 @@ local function refreshPlan()
     local rank = myRank()
     if rank == "Initiate" or rank == "Squire" then planRank = rank end
     planRank = planRank or "Initiate"
-    local required = planRank == "Squire" and 80 or 30
     planHeading:SetText("Plan your Path · " .. planRank)
     local latest = db.myPlan
-    local summary = ("All %d mandatory quests are included. Oath Favor: %d / %d. Every Oath is binding once approved.")
-        :format(#ns.questsFor(planRank, "Mandatory"), electiveFavor(planRank), required)
+    local summary = ("Oath Favor: %d / %d. All %d mandatory quests are included; swear Oaths for the rest. Every Oath is binding once approved.")
+        :format(ns.plannedOathFavor(planRank, electiveFavor(planRank)), ns.PATH_TARGETS[planRank].oathFavor, #ns.questsFor(planRank, "Mandatory"))
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
         summary = summary .. " Epic Quest: " .. safeText(epic and epic.name or "none")
@@ -382,12 +383,12 @@ local function refreshFavor()
         return
     end
     local t = summary.target
-    favorHeading:SetText(("Path Favor: %d / %d"):format(summary.total, t.total - t.epic))
+    favorHeading:SetText(("Oath Favor: %d / %d"):format(summary.oathFavor, t.oathFavor))
     local rows = {
-        ("Mandatory Favor: %d / %d · %d of %d quests verified"):format(summary.mandatory, t.mandatory, summary.mandatoryVerified, summary.mandatoryCount),
-        ("Oath Favor: %d / %d · %d of %d Sworn Oaths verified"):format(summary.oath, t.oath, summary.oathVerified, summary.oathCount),
+        ("Mandatory quests verified: %d of %d"):format(summary.mandatoryVerified, summary.mandatoryCount),
+        ("Sworn Oaths verified: %d of %d"):format(summary.oathVerified, summary.oathCount),
     }
-    if t.epic > 0 then rows[#rows+1] = "Epic Quest: 100 Favor, recorded on the websites for now. Full Path: " .. t.total .. " Favor." end
+    if t.epic > 0 then rows[#rows+1] = ("Epic Quest: 100 Favor, recorded on the websites for now. Oath Favor %d + Epic 100 = %d."):format(t.oathFavor, t.total) end
     rows[#rows+1] = "\nOnly Favor that Inner Council authorized counts."
     for _, id in ipairs(db.path.quests) do
         local quest = ns.catalog[id]

@@ -110,7 +110,10 @@ function ns.buildPlan(input)
         assert(quest and quest.rank == rank and quest.category == "Elective", "Swear Oaths from your rank")
         favor = favor + quest.favor
     end
-    assert(favor >= MIN_ELECTIVE[rank], ("Swear Oaths worth at least %d Favor (now %d)"):format(MIN_ELECTIVE[rank], favor))
+    if favor < MIN_ELECTIVE[rank] then
+        error(("Your Path needs %d Oath Favor (now %d). Swear more Oaths."):format(
+            ns.PATH_TARGETS[rank].oathFavor, ns.plannedOathFavor(rank, favor)), 0)
+    end
     local mentor = trim(input.mentor)
     if rank == "Squire" then
         assert(mentor ~= "", "Enter your assigned Knight Mentor")
@@ -183,8 +186,17 @@ end
 
 -- Deeds -----------------------------------------------------------------------------------------
 local JUDGMENTS = {Verified=true, ["Revision required"]=true, Rejected=true}
-ns.PATH_TARGETS = {Initiate = {mandatory = 150, oath = 30, epic = 0, total = 180},
-    Squire = {mandatory = 320, oath = 80, epic = 100, total = 500}}
+-- Oath Favor is all Favor from the Path's quests, mandatory quests and Sworn Oaths alike.
+-- The Squire's Epic Quest adds its own 100.
+ns.PATH_TARGETS = {Initiate = {mandatory = 150, oath = 30, oathFavor = 180, epic = 0, total = 180},
+    Squire = {mandatory = 320, oath = 80, oathFavor = 400, epic = 100, total = 500}}
+
+-- Oath Favor a Path plans: every mandatory quest plus the Sworn Oaths chosen.
+function ns.plannedOathFavor(rank, electiveFavor)
+    local favor = electiveFavor or 0
+    for _, id in ipairs(ns.questsFor(rank, "Mandatory")) do favor = favor + ns.catalog[id].favor end
+    return favor
+end
 
 local function petitionKey(p)
     return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
@@ -267,6 +279,7 @@ function ns.favorSummary(db)
             if mandatory then s.mandatory = s.mandatory + credit.favor else s.oath = s.oath + credit.favor end
         end
     end
+    s.oathFavor = s.mandatory + s.oath
     s.total = math.min(s.mandatory, target.mandatory) + math.min(s.oath, target.oath)
     return s
 end
