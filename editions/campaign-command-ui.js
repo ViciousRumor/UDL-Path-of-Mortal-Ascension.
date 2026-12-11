@@ -10,6 +10,7 @@
  const registry = get('registry');
  const fields = ['campaign','start','end','leader','objectives','reviewer','reference'];
  const operationId = operation => JSON.stringify([operation.campaign,operation.createdAt]);
+ const assignmentId = record => JSON.stringify([record.character,record.rank,record.questId]);
  const assignmentStages = ['Scheduled','Active'];
  let quests = null;
  let next = null;
@@ -34,6 +35,28 @@
   try { action(); } catch (error) { get(status).textContent = error.message; }
  }
 
+ function clearTransfer() {
+  get('assignment-transfer').value = '';
+  get('transfer-panel').hidden = true;
+  get('transfer-status').textContent = '';
+ }
+
+ function syncTransfer(operation, records) {
+  const choice = get('transfer-choice');
+  const previous = choice.value;
+  choice.replaceChildren(new Option('Select a member assignment',''));
+  if (operation?.status==='Active' && quests) {
+   for (const record of records) {
+    choice.add(new Option([record.character,record.rank,record.questId].join(' · '),assignmentId(record)));
+   }
+   if (Array.from(choice.options).some(option=>option.value===previous)) choice.value = previous;
+   else if (records.length===1) choice.selectedIndex = 1;
+  }
+  choice.disabled = choice.options.length===1;
+  get('transfer-copy').disabled = !choice.value;
+  clearTransfer();
+ }
+
  function syncAssignment(operation) {
   const choice = get('assignment-quest');
   const previousQuest = choice.value;
@@ -46,7 +69,10 @@
    ? 'Assignments are available during Scheduled and Active stages.'
    : '';
 
-  if (!operation) return;
+  if (!operation) {
+   syncTransfer(null,[]);
+   return;
+  }
   const scoped = assignments().filter(record=>record.campaign===operation.campaign && record.operationCreatedAt===operation.createdAt);
   for (const row of scoped) {
    const item = document.createElement('li');
@@ -54,6 +80,7 @@
    get('assignment-roster').append(item);
   }
   get('assignment-output').value = JSON.stringify(scoped,null,2);
+  syncTransfer(operation,scoped);
 
   if (!quests || !assignmentStages.includes(operation.status)) return;
   const index = UDLCampaign.names.indexOf(operation.campaign);
@@ -166,6 +193,38 @@
   localStorage.setItem(assignmentKey,JSON.stringify([...records,assignment]));
   syncAssignment(operation);
   get('assignment-status').textContent = 'Assignment recorded in this browser.';
+ });
+
+ get('transfer-choice').addEventListener('change', () => {
+  clearTransfer();
+  get('transfer-copy').disabled = !get('transfer-choice').value;
+ });
+
+ async function copyTransfer(packet) {
+  const field = get('assignment-transfer');
+  const status = get('transfer-status');
+  try {
+   await navigator.clipboard.writeText(packet);
+   if (field.value===packet) status.textContent = 'Assignment packet copied. Send it privately to the assigned member.';
+  } catch {
+   if (field.value!==packet) return;
+   field.focus();
+   field.select();
+   status.textContent = 'Copy the selected assignment packet and send it privately to the assigned member.';
+  }
+ }
+
+ get('transfer-copy').onclick = () => run('transfer-status', () => {
+  clearTransfer();
+  const operation = operations().find(row=>operationId(row)===registry.value);
+  if (!operation || operation.status!=='Active') throw Error('Select an active operation.');
+  const selected = assignments().find(record=>record.campaign===operation.campaign &&
+   record.operationCreatedAt===operation.createdAt && assignmentId(record)===get('transfer-choice').value);
+  if (!selected) throw Error('Select a saved assignment for this operation.');
+  const packet = JSON.stringify(UDLCampaign.assignmentTransfer(operation,quests,selected),null,2);
+  get('assignment-transfer').value = packet;
+  get('transfer-panel').hidden = false;
+  copyTransfer(packet);
  });
 
  window.addEventListener('storage',event=>{
