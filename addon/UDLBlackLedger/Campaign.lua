@@ -1,0 +1,283 @@
+local _, ns = ...
+
+-- Grand Campaigns, in the websites' formats. Inner Council prepares an operation with an appointed
+-- Knight leader and moves it through its stages (Prepared, Scheduled, Active, Under Review,
+-- Concluded); assigns campaign quests to Initiates and Squires; the member petitions; the appointed
+-- Knight testifies; Inner Council judges and authorizes the Campaign Favor, which is separate from
+-- Path Favor. Field order follows the websites exactly, because they compare some records whole.
+
+ns.CAMPAIGNS = {"The Month of the Crimson Harvest", "The Forging of the Black Arsenal", "The Desecration of the Deep",
+    "The Long Shadow", "The Vigil of the Bone Lord", "The Great Inheritance"}
+ns.CAMPAIGN_STATES = {"Prepared", "Scheduled", "Active", "Under Review", "Concluded"}
+ns.TESTIMONY = {"Supports completion", "Partial observation", "Unable to corroborate"}
+local STATE_INDEX = {}
+for i, name in ipairs(ns.CAMPAIGN_STATES) do STATE_INDEX[name] = i end
+local VALID_CAMPAIGN = {}
+for _, name in ipairs(ns.CAMPAIGNS) do VALID_CAMPAIGN[name] = true end
+
+local function trim(value)
+    return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function text(value, limit, message)
+    value = trim(value)
+    assert(value ~= "" and #value <= limit, message)
+    return value
+end
+
+local function day(value, message)
+    value = trim(value)
+    assert(value:match("^%d%d%d%d%-%d%d%-%d%d$"), message)
+    return value
+end
+
+local function auth(role, reviewer, reference)
+    return '{"role":' .. ns.quote(role) .. ',"reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference) .. "}"
+end
+
+-- The quests a rank may be assigned in a campaign.
+function ns.campaignQuests(campaign, rank)
+    local ids = {}
+    for id, quest in pairs(ns.catalog) do
+        if quest.category == "Campaign" and quest.campaign == campaign and quest.rank == rank then ids[#ids+1] = id end
+    end
+    table.sort(ids)
+    return ids
+end
+
+function ns.buildOperation(input)
+    local campaign = trim(input.campaign)
+    assert(VALID_CAMPAIGN[campaign], "Choose one of the six Grand Campaigns")
+    local start, finish = day(input.start, "Enter the start date as YYYY-MM-DD"), day(input["end"], "Enter the end date as YYYY-MM-DD")
+    assert(finish >= start, "The end date is before the start date")
+    return "{" .. table.concat({
+        '"schema":"udl.campaign-operation"', '"version":1', '"campaign":' .. ns.quote(campaign),
+        '"start":' .. ns.quote(start), '"end":' .. ns.quote(finish),
+        '"leader":' .. ns.quote(text(input.leader, 200, "Name the appointed Knight leader")),
+        '"objectives":' .. ns.quote(text(input.objectives, 4000, "Describe the campaign's objectives")),
+        '"authorization":' .. auth("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
+            text(input.reference, 4000, "Enter the Black Ledger reference")),
+        '"status":"Prepared"', '"authority":"Unverified manual record"',
+        '"createdAt":' .. ns.quote(ns.timestamp(input.now)), '"favorAwarded":false',
+    }, ",") .. "}"
+end
+
+-- Move an operation to its next stage, with the decision added to its history.
+function ns.advanceOperation(operationJson, input)
+    local op = ns.decode(operationJson)
+    local next = ns.CAMPAIGN_STATES[(STATE_INDEX[op.status] or 99) + 1]
+    assert(next, "This campaign is already concluded")
+    local entry = '{"from":' .. ns.quote(op.status) .. ',"to":' .. ns.quote(next) .. ',"role":"Inner Council","reviewer":'
+        .. ns.quote(text(input.reviewer, 200, "Reviewer name missing")) .. ',"reference":'
+        .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference")) .. ',"recordedAt":'
+        .. ns.quote(ns.timestamp(input.now)) .. "}"
+    local min = ns.minify(operationJson)
+    min = min:gsub('"status":"[^"]*"', '"status":' .. ns.quote(next), 1)
+    local history = min:match('"history":(%b[])')
+    if history then
+        local inner = history:sub(2, -2)
+        min = min:gsub('"history":%b[]', function() return '"history":[' .. inner .. (inner ~= "" and "," or "") .. entry .. "]" end, 1)
+    else
+        min = min:sub(1, -2) .. ',"history":[' .. entry .. "]}"
+    end
+    return min, next
+end
+
+function ns.buildAssignment(operationJson, input)
+    local op = ns.decode(operationJson)
+    assert(op.status == "Scheduled" or op.status == "Active", "Assign quests once the campaign is scheduled or active")
+    assert(input.rank == "Initiate" or input.rank == "Squire", "Only Initiates and Squires take campaign quests")
+    local quest = ns.catalog[input.questId]
+    assert(quest and quest.category == "Campaign" and quest.campaign == op.campaign and quest.rank == input.rank,
+        "Choose a quest from this campaign for the member's rank")
+    return "{" .. table.concat({
+        '"schema":"udl.campaign-assignment"', '"version":1', '"campaign":' .. ns.quote(op.campaign),
+        '"operationCreatedAt":' .. ns.quote(op.createdAt),
+        '"character":' .. ns.quote(text(input.character, 200, "Name the member")), '"rank":' .. ns.quote(input.rank),
+        '"questId":' .. ns.quote(input.questId), '"leader":' .. ns.quote(op.leader), '"potentialFavor":' .. quest.favor,
+        '"authorization":' .. auth("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
+            text(input.reference, 4000, "Enter the Black Ledger reference")),
+        '"status":"Authorized"', '"authority":"Unverified manual record"',
+        '"createdAt":' .. ns.quote(ns.timestamp(input.now)), '"favorAwarded":false',
+    }, ",") .. "}"
+end
+
+function ns.buildCampaignPetition(assignmentJson, input)
+    local a = ns.decode(assignmentJson)
+    local quest = ns.catalog[a.questId]
+    local objectives = {}
+    for _, o in ipairs(quest.objectives) do objectives[#objectives+1] = ns.quote(o) end
+    return "{" .. table.concat({
+        '"schema":"udl.campaign-petition"', '"version":1', '"assignment":' .. ns.minify(assignmentJson),
+        '"objectives":[' .. table.concat(objectives, ",") .. "]",
+        '"evidence":' .. ns.quote(text(input.evidence, 4000, "Describe your evidence (up to 4,000 characters)")),
+        '"createdAt":' .. ns.quote(ns.timestamp(input.now)), '"status":"Prepared"',
+        '"authority":"Unverified manual record"', '"favorAwarded":false',
+    }, ",") .. "}"
+end
+
+function ns.buildCampaignWitness(petitionJson, input)
+    local outcome = trim(input.outcome)
+    local valid = false
+    for _, o in ipairs(ns.TESTIMONY) do if o == outcome then valid = true end end
+    assert(valid, "Choose a testimony outcome")
+    return "{" .. table.concat({
+        '"schema":"udl.campaign-witness"', '"version":1', '"petition":' .. ns.minify(petitionJson),
+        '"reviewer":' .. ns.quote(text(input.reviewer, 200, "Reviewer name missing")), '"role":"Knight"',
+        '"outcome":' .. ns.quote(outcome),
+        '"observations":' .. ns.quote(text(input.observations, 4000, "Describe what you observed")),
+        '"reference":' .. ns.quote(text(input.reference, 4000, "Enter the testimony reference")),
+        '"createdAt":' .. ns.quote(ns.timestamp(input.now)), '"authority":"Unverified manual record"', '"favorAwarded":false',
+    }, ",") .. "}"
+end
+
+function ns.buildCampaignJudgment(petitionJson, testimonyJson, input)
+    local p = ns.decode(petitionJson)
+    local outcome = input.outcome
+    assert(outcome == "Verified" or outcome == "Revision required" or outcome == "Rejected", "Choose a judgment")
+    return "{" .. table.concat({
+        '"schema":"udl.campaign-judgment"', '"version":1', '"petition":' .. ns.minify(petitionJson),
+        '"testimony":' .. (testimonyJson and ns.minify(testimonyJson) or "null"), '"status":' .. ns.quote(outcome),
+        '"review":{"role":"Inner Council","reviewer":' .. ns.quote(text(input.reviewer, 200, "Reviewer name missing"))
+            .. ',"reference":' .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference"))
+            .. ',"notes":' .. ns.quote(text(input.notes, 4000, "Write the judgment notes"))
+            .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"favorProposed":' .. (outcome == "Verified" and p.assignment.potentialFavor or 0),
+        '"favorAwarded":false', '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+function ns.buildCampaignCredit(judgmentJson, input)
+    local j = ns.decode(judgmentJson)
+    assert(j.schema == "udl.campaign-judgment" and j.status == "Verified", "Only a verified campaign deed can be credited")
+    local a = j.petition.assignment
+    return "{" .. table.concat({
+        '"schema":"udl.favor-credit"', '"version":1', '"character":' .. ns.quote(a.character), '"rank":' .. ns.quote(a.rank),
+        '"questId":' .. ns.quote(a.questId), '"category":"Campaign"', '"campaign":' .. ns.quote(a.campaign),
+        '"operationCreatedAt":' .. ns.quote(a.operationCreatedAt), '"favor":' .. a.potentialFavor,
+        '"deedReference":' .. ns.quote(j.review.reference),
+        '"authorization":{"role":"Inner Council","reviewer":' .. ns.quote(text(input.reviewer, 200, "Reviewer name missing"))
+            .. ',"reference":' .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference for the Favor"))
+            .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
+        '"authority":"Unverified manual record"',
+    }, ",") .. "}"
+end
+
+local function assignmentKey(a)
+    return tostring(a.operationCreatedAt) .. "|" .. tostring(a.character):lower() .. "|" .. tostring(a.questId)
+end
+ns.assignmentKey = assignmentKey
+
+local function store(db)
+    db.campaigns = db.campaigns or {}
+    db.campaignDeeds = db.campaignDeeds or {}
+    return db.campaigns, db.campaignDeeds
+end
+
+-- Keep a campaign record another character sent. Returns kind, key, or nil and the reason.
+function ns.receiveCampaign(db, json, record, sender, me, roster)
+    local senderRank = roster[sender] and roster[sender].rank
+    local myRank = roster[me] and roster[me].rank
+    local campaigns, deeds = store(db)
+    local minified = ns.minify(json)
+    if record.schema == "udl.campaign-operation" then
+        local history = type(record.history) == "table" and record.history or {}
+        local decider = #history > 0 and history[#history].reviewer or (record.authorization and record.authorization.reviewer)
+        if senderRank ~= "Inner Council" or not ns.sameName(decider, sender) then return nil, "only Inner Council runs campaigns" end
+        if not (VALID_CAMPAIGN[record.campaign] and STATE_INDEX[record.status] and #history == STATE_INDEX[record.status] - 1) then
+            return nil, "invalid campaign"
+        end
+        local known = campaigns[record.createdAt]
+        if known and STATE_INDEX[known.status] >= STATE_INDEX[record.status] then return "campaign", record.createdAt end
+        campaigns[record.createdAt] = {json = minified, status = record.status, campaign = record.campaign,
+            leader = record.leader, start = record.start, ["end"] = record["end"], objectives = record.objectives}
+        return "campaign", record.createdAt
+    elseif record.schema == "udl.campaign-assignment" then
+        if senderRank ~= "Inner Council" or not (record.authorization and ns.sameName(record.authorization.reviewer, sender)) then
+            return nil, "only Inner Council assigns campaign quests"
+        end
+        local quest = ns.catalog[record.questId]
+        if not (quest and quest.category == "Campaign" and quest.campaign == record.campaign and quest.rank == record.rank) then
+            return nil, "invalid assignment"
+        end
+        if not (ns.sameName(record.character, me) or ns.sameName(record.leader, me) or myRank == "Inner Council") then
+            return nil, "not for this character"
+        end
+        local key = assignmentKey(record)
+        local deed = deeds[key] or {}
+        deed.assignment, deed.character, deed.questId, deed.campaign, deed.leader = minified, record.character, record.questId, record.campaign, record.leader
+        deed.operationCreatedAt = record.operationCreatedAt
+        deeds[key] = deed
+        return "campaign-assignment", key
+    elseif record.schema == "udl.campaign-petition" then
+        local a = record.assignment
+        if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
+        if not (ns.sameName(a.leader, me) or myRank == "Inner Council") then return nil, "not for this character" end
+        local key = assignmentKey(a)
+        local deed = deeds[key] or {assignment = minified:match('"assignment":(%b{})'), character = a.character,
+            questId = a.questId, campaign = a.campaign, leader = a.leader, operationCreatedAt = a.operationCreatedAt}
+        if deed.status == "Verified" then return "campaign-petition", key end
+        deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil
+        deeds[key] = deed
+        return "campaign-petition", key
+    elseif record.schema == "udl.campaign-witness" then
+        local a = record.petition and record.petition.assignment
+        if not (type(a) == "table" and record.role == "Knight" and ns.sameName(record.reviewer, sender) and ns.sameName(a.leader, sender)) then
+            return nil, "only the appointed Knight testifies"
+        end
+        if myRank ~= "Inner Council" then return nil, "not for this character" end
+        local key = assignmentKey(a)
+        local deed = deeds[key]
+        if not deed or not deed.petition then return nil, "no matching petition here" end
+        deed.testimony = minified
+        return "campaign-witness", key
+    elseif record.schema == "udl.campaign-judgment" then
+        local a = record.petition and record.petition.assignment
+        local r = record.review
+        if senderRank ~= "Inner Council" or not (type(r) == "table" and r.role == "Inner Council" and ns.sameName(r.reviewer, sender)) then
+            return nil, "sender is not Inner Council"
+        end
+        if type(a) ~= "table" then return nil, "invalid judgment" end
+        if not (ns.sameName(a.character, me) or ns.sameName(a.leader, me) or myRank == "Inner Council") then
+            return nil, "not for this character"
+        end
+        local key = assignmentKey(a)
+        local deed = deeds[key] or {character = a.character, questId = a.questId, campaign = a.campaign, leader = a.leader,
+            operationCreatedAt = a.operationCreatedAt}
+        deed.judgment, deed.status = minified, record.status
+        deeds[key] = deed
+        return "campaign-judgment", key
+    elseif record.schema == "udl.favor-credit" and record.category == "Campaign" then
+        local a = record.authorization
+        local quest = ns.catalog[record.questId]
+        if senderRank ~= "Inner Council" or not (type(a) == "table" and a.role == "Inner Council" and ns.sameName(a.reviewer, sender)) then
+            return nil, "sender is not Inner Council"
+        end
+        if not (quest and quest.category == "Campaign" and record.favor == quest.favor) then return nil, "invalid Campaign Favor credit" end
+        local key = assignmentKey(record)
+        local deed = deeds[key]
+        if ns.sameName(record.character, me) then
+            if not (deed and deed.status == "Verified") then return nil, "campaign deed not yet verified here" end
+            if deed.credit then return "campaign-credit", key end
+            deed.credit, deed.favor = minified, record.favor
+            return "campaign-credit", key
+        end
+        if myRank == "Inner Council" then
+            if deed then deed.credit = minified end
+            db.creditsIssued = db.creditsIssued or {}
+            db.creditsIssued["campaign|" .. key] = true
+            return "campaign-credit", key
+        end
+        return nil, "not for this character"
+    end
+    return nil, "unsupported record"
+end
+
+-- The member's Campaign Favor, kept apart from Path Favor.
+function ns.campaignFavor(db, me)
+    local total = 0
+    for _, deed in pairs(db.campaignDeeds or {}) do
+        if deed.favor and ns.sameName(deed.character, me) then total = total + deed.favor end
+    end
+    return total
+end

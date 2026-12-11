@@ -1,4 +1,4 @@
-# The Black Ledger 0.9.1
+# The Black Ledger 0.10.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -37,6 +37,14 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 2. **Inner Council** opens **Epic Trials** and sends **Approved**, **Revision required** or **Rejected** with a reference and notes. The Squire and the Mentor receive it.
 3. **The Squire** opens **Epic Quest**, selects **Mark next chapter done** as each chapter is completed, describes the evidence and selects **Send offering** once all six are done.
 4. **Inner Council** sends the final judgment (**Verified**, **Revision required** or **Rejected**) and, for a verified Epic Quest, **Authorize 100 Favor**, once. The Squire's **Favor ledger** shows it, and **Readiness** shows the Epic Quest verified.
+
+## Grand Campaigns
+
+1. **Inner Council → Campaigns**: on *New Grand Campaign*, choose the campaign, enter the start and end dates (YYYY-MM-DD), the appointed Knight leader, the objectives and a reference, then **Prepare campaign**. The whole guild receives it. **Advance to Scheduled**, then **Advance to Active** (and later Under Review and Concluded), each with a reference.
+2. While a campaign is scheduled or active, enter a member's name, choose a quest from that campaign for their rank (**Quest** cycles through them) and select **Assign**. The member, the appointed Knight and Inner Council receive it.
+3. **The member → Grand Campaign** shows the campaign, the quest and its objectives. Describe the evidence (or **Attach game log**) and select **Send campaign evidence**; Inner Council and the appointed Knight receive it.
+4. **The appointed Knight → Campaign Witness** chooses **Supports completion**, **Partial observation** or **Unable to corroborate**, describes what they saw and selects **Send testimony**. Only the campaign's appointed Knight can testify.
+5. **Inner Council → Campaign Deeds** reads the evidence and testimony, selects **Send campaign judgment**, and for a verified deed **Authorize Campaign Favor**, once. Campaign Favor is separate from Oath Favor and the 180 / 500 totals.
 
 ## The weekly Progress Report
 

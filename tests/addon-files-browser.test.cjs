@@ -21,7 +21,7 @@ const fixture=name=>path.join(__dirname,'fixtures','addon','SavedVariables-'+nam
   let box=await openBox();
   await page.locator('#record-box-addon-file').setInputFiles(fixture('Rumor'));
   const list=box.locator('.record-box-addon-list');
-  await list.getByText('69 records found.',{exact:false}).waitFor();
+  await list.getByText('76 records found.',{exact:false}).waitFor();
   const draftItem=list.locator('li').filter({hasText:'Path draft'}).filter({hasText:'Vigil'});
   await draftItem.getByRole('button',{name:'Use this record'}).click();
   await box.locator('.record-box-result').getByText('Placed in',{exact:false}).waitFor();
