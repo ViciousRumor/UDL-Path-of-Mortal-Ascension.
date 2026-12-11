@@ -8,7 +8,7 @@ UDL1: assignment proposal. Editable and unsigned.
 UDLR1: member record draft. Editable and unsigned.
 UDLH1: quest history export. Requires independent ledger verification.
 UDLD1: directory backup. Requires independent ledger verification.
-Preserve these formats and existing local storage keys. A successful decode is structural validation only. Official Black Ledger references must be checked by authorized Knights. Duplicate detection in one directory is not global duplicate prevention.
+Preserve these formats and existing local storage keys. A successful decode is structural validation only. Official Black Ledger references must be checked by the Inner Council. Duplicate detection in one directory is not global duplicate prevention.
 
 ## Addon and website handoff
 The addon can prepare an evidence petition for manual transfer. Authorized reviewers confirm evidence and record decisions in the official Black Ledger. Keep private records and credentials out of public repository files.

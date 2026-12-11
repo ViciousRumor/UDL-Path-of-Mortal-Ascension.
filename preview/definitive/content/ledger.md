@@ -2,7 +2,7 @@
 
 > The Lord of Bones is not swayed by the claims of mortals. Deeds must be witnessed, offerings accounted for and service proven.
 
-**Status: proposed verification expansion.** The original handbook Section XIII establishes individual Black Ledger records for rank, time, Mentor, quests, Favor, Legacy, exceptions and evaluations. The following procedures provide a practical operating framework pending Knight approval.
+**Status: proposed verification expansion.** The original handbook Section XIII establishes individual Black Ledger records for rank, time, Mentor, quests, Favor, Legacy, exceptions and evaluations. The following procedures provide a practical operating framework pending Inner Council approval.
 
 ## I. The Five Seals of Verification
 
@@ -36,9 +36,9 @@ The five-seal system is proposed and cannot silently supersede existing Knight j
 2. **Quest accepted:** the candidate acknowledges the assignment and records any initial baselines.
 3. **Deed undertaken:** activity occurs under guild standards. Candidate collects reasonable proof.
 4. **Petition submitted:** candidate sends the account and evidence privately to the reviewer.
-5. **Seals examined:** reviewing Knight checks objectives, witnesses, dates, authenticity and duplicate claims.
-6. **Judgment recorded:** Approved, Rejected or Additional Proof Required. Reasons documented.
-7. **Favor entered:** authorized Knight updates the ledger only for approved and verified service.
+5. **Seals examined:** the reviewing Knight checks objectives, witnesses, dates, authenticity and duplicate claims, then records testimony and a recommendation.
+6. **Judgment recorded:** the Inner Council decides Approved, Rejected or Additional Proof Required. Reasons documented.
+7. **Favor entered:** the Inner Council authorizes Favor and updates the ledger only for approved and verified service.
 
 Squires may witness and lead, but cannot award their own Favor or independently approve guild promotions. Candidates must never have editing authority over official Favor totals.
 
@@ -223,7 +223,7 @@ I attest that this reflects personally witnessed activity or assistance personal
 **Judgment:** [Approved / Rejected / Additional Evidence Required]  
 **Favor approved:** [Amount]  
 **Reasoning / exceptions:** [Notes]  
-**Official ledger updated by:** [Authorized Knight]
+**Official ledger updated by:** [Inner Council member]
 
 ### Event Register of Souls
 
@@ -237,7 +237,7 @@ I attest that this reflects personally witnessed activity or assistance personal
 **Applicable quest IDs:** [IDs]  
 **Witnesses:** [Names]  
 **Evidence and links:** [Attachments]  
-**Knight approval:** [Decision]
+**Inner Council decision:** [Decision]
 
 ## VIII. Auditing and Misconduct
 
@@ -268,9 +268,9 @@ Missing proof does not prove cheating. For innocent errors seek correction or fu
 
 ## IX. Epic Quest: The Six Seals of Final Proof
 
-Apply the established six Epic Quest chapters: Revelation (approved objectives), Preparation (readiness), Ordeal (witnessed execution), Offering (evidence and lasting guild benefit), Judgment (Mentor plus independent Knights), Ascension (Knight approval and 100 Favor). The Mentor must not be the sole reviewer.
+Apply the established six Epic Quest chapters: Revelation (approved objectives), Preparation (readiness), Ordeal (witnessed execution), Offering (evidence and lasting guild benefit), Judgment (Mentor plus independent Knights), Ascension (Inner Council approval and 100 Favor). The Mentor must not be the sole reviewer.
 
-Suggested optional weighted assessment: Objectives 25%, Evidence 20%, Leadership 20%, Lasting UDL Benefit 20%, Judgment 10%, Roleplay 5%. A proposed 85% threshold is not automatically binding. All mandatory Epic objectives and Knight approval must still be completed.
+Suggested optional weighted assessment: Objectives 25%, Evidence 20%, Leadership 20%, Lasting UDL Benefit 20%, Judgment 10%, Roleplay 5%. A proposed 85% threshold is not automatically binding. All mandatory Epic objectives and Inner Council approval must still be completed.
 
 ## X. Future Software. Not Implemented by the Static Site
 
@@ -282,6 +282,6 @@ Independently collected guild-client observations may corroborate an event.
 
 The current WoW: Forever API must be verified before building.
 
-Knight approval remains mandatory.
+Inner Council approval remains mandatory.
 
 **A web dashboard built with this package is local-only.** It is not a live Favor or evidence verification service. Its saved progress belongs to the viewer's browser, not the Guild’s official Ledger.

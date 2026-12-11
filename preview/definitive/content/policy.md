@@ -1,20 +1,21 @@
 # Guild Policy Register: Migration and Approval Status
 
-**Purpose:** preserve the difference between finalized user-specified rank rules, pre-existing handbook descriptions and unapproved proposals. Publishing these documents does not constitute Knight approval.
+**Purpose:** preserve the difference between finalized user-specified rank rules, pre-existing handbook descriptions and unapproved proposals. Publishing these documents does not constitute Inner Council approval.
 
 | Topic | Treatment in this site | Notes |
 |---|---|---|
-| Recruit → Initiate → Squire → Knight | Established | Recruit is informal, with no minimum time. |
+| Recruit → Initiate → Squire → Knight → Inner Council | Established | Recruit is informal, with no minimum time. |
+| Inner Council alone verifies deeds and quest completion, renders judgment and authorizes Favor. Knights examine evidence, witness, record testimony and recommend. | Established by owner decision, December 11, 2026 | Supersedes Section XVI rule 1 and the Section XX line on final approval. The original handbook text is preserved unchanged. |
 | Initiate minimum 30 days | Established | Cannot be waived by Favor alone. |
 | Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. |
 | Squire mandatory personalized Epic Quest | Established | Knighting ceremony follows approval. |
-| Knighthood as full guild membership | Established | Human Knights make the determination. |
+| Knighthood as full guild membership | Established | Inner Council makes the determination. |
 | UDL founding 1994. Neutral Evil. Myrkul. Protect guildmates. Honor agreements | Established doctrine | In-character rivalry is distinct from treatment of real people. |
 | Initiate 180 Favor. Squire 500 Favor. Epic 100 Favor | Existing Path baseline. Preserve unless authorized | Separate from DKP and Legacy. |
 | 13 Initiate and 15 Squire mandatory quests | Existing Path baseline | Counts and explicit objectives reproduced from handbook. |
 | Sacred Orders as specialization, not rank | Existing Path description | Not additional promotion ranks. |
 | Six named Grand Campaigns | Existing Section XII | Expanded details are proposals. |
-| Five Seals and evidence tiers | Proposed | Knight approval required before enforcement. |
+| Five Seals and evidence tiers | Proposed | Inner Council approval required before enforcement. |
 | Campaign targets, 24-week calendar, 49 assignments and Favor | Proposed | Avoid automatic duplicate Favor. |
 | Campaign honors and evaluation scores | Proposed | No new ranks or special authority. |
 | WoW addon and live tracking | Roadmap only | The static website handles manual records. |

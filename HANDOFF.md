@@ -20,11 +20,12 @@ The handoff below was written by the previous assistant from its conversations a
 4. **Footer color.** The footer is drawn by `editions/footer-brand.js` in `--udl-crimson`, which is `#6B0301`, not Myrkul's Blood `#A82C35` as Section 8.5 states. Do not change it until the owner confirms which is approved.
 5. **Original handbook PDF.** `PROJECT_README.md` says the original PDF is included, but it is not in the repository. The original text is kept as `path-section-01.md` to `path-section-22.md`.
 6. **Definitive Edition.** The `definitive-edition` branch was never merged. Its last commit is from December 9 (v61 work). It has 84 commits that are not on `main` and is 560 commits behind. The Definitive Edition handbook itself is on `main` in `preview/definitive/`. Keep the branch as an archive only.
-7. **Black Ledger authority.** The Seven Steps in `Black_Ledger_Verification.md` have a Knight examine the evidence and enter Favor. `docs/ascension-governance.md` gives verification to the Inner Council alone. This is the same open question as Section 4.1.
+7. **Black Ledger authority (resolved December 11).** The Seven Steps in `Black_Ledger_Verification.md` had a Knight examine the evidence and enter Favor, while `docs/ascension-governance.md` gave verification to the Inner Council alone. The owner ruled for the Inner Council; see below.
 
 **Owner decisions made on December 10, after this handoff:**
 
 - The Black Ledger is the verification system for every quest.
+- **December 11: the Inner Council alone verifies deeds and quest completion, renders judgment and authorizes Favor.** Knights examine evidence, witness, record testimony and recommend. This settles the open question in Sections 4.1, 3.5 and 9. The original handbook text (Section XVI rule 1, Section XX) is preserved, with a dated amendment in the Policy Register and the Definitive Edition.
 - The planned WoW: Forever addon will import and export data to and from the project sites.
 - Ranks below Knight should be able to plan their Path to Knighthood like a World of Warcraft talent calculator. This is a guild quest Path planner. It does not restore the removed character talent calculator.
 

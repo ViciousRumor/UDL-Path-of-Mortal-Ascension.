@@ -2,9 +2,9 @@
 
 > Let the ambitions of mortals be united beneath a single banner. Let their labors sustain His armies, their victories expand His dominion, their knowledge strengthen His servants, and the souls of their enemies nourish the Lord of Bones.
 
-**Status: proposed expansion for Knight approval.** The six named campaigns already exist in Section XII of the handbook. The four-week format, numerical goals, campaign quests, new Favor awards, honorary distinctions and evaluation criteria below are additions, not replacements for approved policy.
+**Status: proposed expansion for Inner Council approval.** The six named campaigns already exist in Section XII of the handbook. The four-week format, numerical goals, campaign quests, new Favor awards, honorary distinctions and evaluation criteria below are additions, not replacements for approved policy.
 
-Grand Campaigns are guild-wide organized undertakings. Initiates complete approved assignments. Squires organize and lead. Knights establish targets, witness deeds, approve outcomes and uphold agreements. Recruits may participate without automatically earning formal Initiate Favor. Each campaign follows Muster, Advance, Dominion and Offering over four approximate weeks. The six campaigns form a suggested 24-week rotating cycle, adjustable to attendance, content and available guild resources. Guild rank requirements remain Recruit → Initiate (30 days minimum) → Squire (Knight Mentor, 3 months minimum. Mandatory 100-Favor Epic Quest) → Knight (Knight approval and ceremony).
+Grand Campaigns are guild-wide organized undertakings. Initiates complete approved assignments. Squires organize and lead. Knights establish targets, witness deeds, approve outcomes and uphold agreements. Recruits may participate without automatically earning formal Initiate Favor. Each campaign follows Muster, Advance, Dominion and Offering over four approximate weeks. The six campaigns form a suggested 24-week rotating cycle, adjustable to attendance, content and available guild resources. Guild rank requirements remain Recruit → Initiate (30 days minimum) → Squire (Knight Mentor, 3 months minimum. Mandatory 100-Favor Epic Quest) → Knight (Inner Council approval and ceremony).
 
 Participation is not an automatic Favor grant. Distinct, assigned and verified achievements may contribute to existing objectives. Favor, DKP, raid Soft Reserve and Legacy Points remain separate. No duplicate Favor or retrospective reward inflation.
 # 1. The Month of the Crimson Harvest
@@ -86,7 +86,7 @@ Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highl
 | The Bloodline of Myrkul | Squire | 20 | Help three members complete new PvP Legacy Challenges. |
 
 ## Evidence and Verification
-Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Knight approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.
+Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Inner Council approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.
 
 ## Grand Finale
 **The Night of a Thousand Souls: The Offering of Souls**
