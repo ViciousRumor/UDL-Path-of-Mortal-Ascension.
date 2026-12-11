@@ -13,9 +13,9 @@ const rows=quests.filter(q=>q.rank===d.rank), mandatory=rows.filter(q=>q.type===
 function ids(v){if(!Array.isArray(v)||v.some(x=>typeof x!=='string')||new Set(v).size!==v.length)throw Error('Invalid or duplicate quest IDs');return v;}
 const m=ids(d.mandatoryQuestIds),e=ids(d.electiveQuestIds);
 if(m.length!==mandatory.length||mandatory.some(q=>!m.includes(q.id)))throw Error('Mandatory assignments cannot be omitted or substituted');
-if(e.some(id=>!elective.some(q=>q.id===id)))throw Error('Invalid chosen quest');
+if(e.some(id=>!elective.some(q=>q.id===id)))throw Error('Invalid Sworn Oath');
 const favor=elective.filter(q=>e.includes(q.id)).reduce((n,q)=>n+q.favor,0);
-if(favor!==d.plannedElectiveFavor||favor<(d.rank==='Initiate'?30:80))throw Error('Chosen-quest Favor does not match or is too low');
+if(favor!==d.plannedElectiveFavor||favor<(d.rank==='Initiate'?30:80))throw Error('Oath Favor does not match or is too low');
 // Inner Council alone approves every Path (owner decision, December 11, 2026). Squire drafts made before then
 // list the Mentor too; they remain valid, but the Mentor's approval is no longer required.
 const given=JSON.stringify(d.requiredApprovals);

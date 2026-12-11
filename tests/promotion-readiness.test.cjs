@@ -71,24 +71,24 @@ test('Records for another Path, character or authority are ignored',()=>{
  }
 });
 
-test('Extra chosen-quest Favor never fills another category',()=>{
+test('Extra Oath Favor never fills another category',()=>{
  const full=complete('Squire');
  const noEpic=readiness.assess({...full,judgments:full.judgments.filter(j=>j.schema!=='udl.epic-judgment'),credits:full.credits.filter(c=>c.category!=='Epic'),entryDate:'2026-09-01',asOf:'2026-12-11'},quests);
  assert.equal(noEpic.ready,false);
  assert.equal(noEpic.total.authorized,400);
 });
 
-test('Every chosen quest on the approved Path must be verified, even with enough Favor',()=>{
+test('Every Sworn Oath on the approved Path must be verified, even with enough Favor',()=>{
  const full=complete('Initiate');
  const d=full.path.draft;
- assert.ok(d.electiveQuestIds.length>1,'the test Path has several chosen quests');
+ assert.ok(d.electiveQuestIds.length>1,'the test Path has several Sworn Oaths');
  const left=d.electiveQuestIds.at(-1);
  const r=readiness.assess({...full,judgments:full.judgments.filter(j=>j.petition?.questId!==left),entryDate:'2026-11-01',asOf:'2026-12-11'},quests);
- const gate=r.gates.find(g=>/^Chosen quests verified/.test(g.name));
- assert.ok(gate&&!gate.ok,'the chosen-quest gate holds promotion');
- assert.match(gate.name,new RegExp('Chosen quests verified: '+(d.electiveQuestIds.length-1)+' / '+d.electiveQuestIds.length));
+ const gate=r.gates.find(g=>/^Sworn Oaths verified/.test(g.name));
+ assert.ok(gate&&!gate.ok,'the Sworn Oath gate holds promotion');
+ assert.match(gate.name,new RegExp('Sworn Oaths verified: '+(d.electiveQuestIds.length-1)+' / '+d.electiveQuestIds.length));
  assert.equal(r.ready,false);
- assert.ok(r.gates.some(g=>/^Chosen quest Favor authorized/.test(g.name)));
+ assert.ok(r.gates.some(g=>/^Oath Favor authorized/.test(g.name)));
 });
 
 test('Only an approved Path can be assessed',()=>{

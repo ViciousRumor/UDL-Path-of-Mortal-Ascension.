@@ -43,4 +43,4 @@ Earn at least 80 elective Favor.
 - The Architect of Inheritance | Campaign spanning three categories | 25
 Assignments must correspond to available in-game challenges.
 
-> **Amended December 11, 2026:** elective quests are now called chosen quests. Each member still chooses them for their Path, worth at least 30 Favor as an Initiate or 80 as a Squire, but once Inner Council approves the Path every chosen quest is required. Favor totals are unchanged: 180 and 500. See the Policy Register.
+> **Amended December 11, 2026:** elective quests are now Sworn Oaths. Each member still chooses their Oaths for their Path, worth at least 30 Favor as an Initiate or 80 as a Squire, but once Inner Council approves the Path every Oath is binding. Favor totals are unchanged: 180 and 500. See the Policy Register.

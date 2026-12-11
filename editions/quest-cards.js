@@ -76,7 +76,7 @@ const UDLQuestCards = (() => {
       const {narrative, objectives} = textParts(quest);
       const requirements = objectives.length ? objectives : [quest.body];
       const extraSteps = (quest.completionSteps || []).filter(step => !requirements.includes(step));
-      const metadata = element('p', [quest.rank, quest.type === 'Elective' ? 'Chosen' : quest.type, quest.activity].join(' · ') + ' · ');
+      const metadata = element('p', [quest.rank, quest.type === 'Elective' ? 'Sworn Oath' : quest.type, quest.activity].join(' · ') + ' · ');
       metadata.className = 'handbook-quest-meta';
       metadata.append(element('span', quest.id));
       panel.append(metadata);

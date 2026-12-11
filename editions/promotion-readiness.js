@@ -51,13 +51,13 @@ function assess({path,judgments,credits,entryDate,asOf},quests){
  add('Minimum service: '+req.service,met&&met<=today,met?(met<=today?'Met on '+met:'Met on '+met+' (not yet)'):'Enter the rank entry date');
  const mv=mandatory.filter(q=>verified.has(q.id)).length;
  add('Mandatory quests verified: '+mv+' / '+mandatory.length,mv===mandatory.length,mandatory.filter(q=>!verified.has(q.id)).map(q=>q.name).slice(0,4).join(', ')||'All verified');
- // Chosen quests are required once they are on the approved Path (owner decision, December 11, 2026).
+ // Sworn Oaths are binding once they are on the approved Path (owner decision, December 11, 2026).
  const cv=electives.filter(q=>verified.has(q.id)).length;
- add('Chosen quests verified: '+cv+' / '+electives.length,cv===electives.length,electives.filter(q=>!verified.has(q.id)).map(q=>q.name).slice(0,4).join(', ')||'All verified');
+ add('Sworn Oaths verified: '+cv+' / '+electives.length,cv===electives.length,electives.filter(q=>!verified.has(q.id)).map(q=>q.name).slice(0,4).join(', ')||'All verified');
  const favorGate=(label,f)=>add(label+' Favor authorized: '+Math.min(f.authorized,f.required)+' / '+f.required,f.authorized>=f.required,f.verified+' verified by judgment'+(f.authorized<f.verified?'; '+(f.verified-f.authorized)+' still to authorize in the Favor Credit Register':''));
  favorGate('Traditional',favor.traditional);
  favorGate('Legacy',favor.legacy);
- favorGate('Chosen quest',favor.elective);
+ favorGate('Oath',favor.elective);
  if(rank==='Squire'){
   add('Epic Quest verified by Inner Council',Boolean(epicVerified),epicVerified?byId.get(epicVerified).name:'No verified Epic Quest judgment for this Path');
   favorGate('Epic Quest',favor.epic);
@@ -97,7 +97,7 @@ function mount(host){
    const p=el('p',r.status,r.ready?'pr-ready':'pr-outstanding');out.append(p);
    const ul=el('ul',null,'pr-gates');
    for(const g of r.gates){const li=el('li',null,g.ok?'met':'open');li.append(el('span',g.ok?'✓':'○','pr-mark'),el('strong',g.name),el('small',g.detail));li.querySelector('.pr-mark').setAttribute('aria-label',g.ok?'Met':'Outstanding');ul.append(li);}
-   out.append(ul,el('p','Path Favor authorized: '+r.total.authorized+' / '+r.total.required+'. Extra chosen-quest Favor never replaces another category.'));
+   out.append(ul,el('p','Path Favor authorized: '+r.total.authorized+' / '+r.total.required+'. Extra Oath Favor never replaces another category.'));
    out.append(el('h4','Inner Council confirms in the Black Ledger'));
    const cl=el('ul');for(const c of r.confirm)cl.append(el('li',c));out.append(cl);
    $('status').textContent='';

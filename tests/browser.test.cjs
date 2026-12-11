@@ -437,7 +437,7 @@ async function verifyImportedInitiatePromotion(context) {
  await plannerCategories.waitFor();
  await verifyUniformQuestCards(plannerCategories);
  await plannerCategories.getByRole('button', {name: /^PvP/}).click();
- const electiveGrid = page.locator('#ascension-category-0 section').filter({hasText: 'Choose your quests'}).locator('.ascension-nodes');
+ const electiveGrid = page.locator('#ascension-category-0 section').filter({hasText: 'Swear your Oaths'}).locator('.ascension-nodes');
  await verifyUniformQuestCards(electiveGrid);
  const code=await page.evaluate(()=>UDLAssignment.encode({v:1,rank:'Initiate',character:'BrowserTest',knight:'TestKnight',assignment:'TEST-BROWSER-1',quest:'UDL-I-0001 The Covenant of Bones',objectives:'Test only',proof:'Witness',deadline:'2026-12-31',favor:10}));
  assert.equal(await page.locator('#report').isVisible(),false);
@@ -827,7 +827,7 @@ async function verifyImportedInitiatePromotion(context) {
  await rankFilter.selectOption('Squire');
  await typeFilter.selectOption('Elective');
  assert.equal(await questResults.count(),35);
- assert.ok((await questResults.allTextContents()).every(text=>text.includes('Squire · Chosen')));
+ assert.ok((await questResults.allTextContents()).every(text=>text.includes('Squire · Sworn Oath')));
  assert.equal(await references.count(),referenceCount);
  await typeFilter.focus();
  await typeFilter.press('ArrowDown');

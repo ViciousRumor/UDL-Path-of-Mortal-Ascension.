@@ -11,7 +11,7 @@ The addon reads each member's UDL rank from the guild roster. In the guild's ran
 ## Plan and send a Path (Initiates and Squires)
 
 1. Type `/blackledger` and open **Plan my Path**. Every mandatory quest is included.
-2. Tick the quests you choose until they are worth at least 30 Favor (Initiate) or 80 (Squire). Once Inner Council approves the Path, every quest you chose is required, like the mandatory ones. Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
+2. Tick the quests you swear as Oaths until they are worth at least 30 Favor (Initiate) or 80 (Squire). Once Inner Council approves the Path, every Oath is binding, like the mandatory quests. Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
 3. Select **Send to Inner Council**. The addon delivers the Path to each Inner Council member, and to a Squire's Mentor, while they are online, and keeps trying until each one's addon confirms. **Plan my Path** shows who has received it.
 4. When Inner Council decides, the decision arrives on its own. An approved Path loads into **My Path** and the **Quest journal**.
 
