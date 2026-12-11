@@ -6,7 +6,7 @@ Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/dat
 
 ## Guild ranks
 
-The addon reads each member's UDL rank from the guild roster. It expects the guild's ranks in game to be named **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. **Officer** and **Arch Lich** make up Inner Council: they receive Paths and send decisions. The Guild Master's rank always counts as Inner Council. A member whose guild rank has another name gets no UDL role in the addon.
+The addon reads each member's UDL rank from the guild roster. It expects the guild's ranks in game to be named **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. **Officer** and **Arch Lich** make up Inner Council: they receive Paths and send decisions. The Guild Master's rank always counts as Inner Council. **Disciple** is also a guild rank but has no part in the Path at present: a Disciple can use the addon but has no UDL role in it, like any other rank name.
 
 ## Plan and send a Path (Initiates and Squires)
 
