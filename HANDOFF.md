@@ -28,6 +28,11 @@ The handoff below was written by the previous assistant from its conversations a
 - The planned WoW: Forever addon will import and export data to and from the project sites.
 - Ranks below Knight should be able to plan their Path to Knighthood like a World of Warcraft talent calculator. This is a guild quest Path planner. It does not restore the removed character talent calculator.
 
+**Completed since this handoff:**
+
+- PR #50 added the Tree of Ascension to The Mortal's Path. Mandatory quests form the spine, grouped as Traditional and Legacy Favor (mandatory quests 11 onward fill the Legacy category, matching handbook Section III exactly). Electives sit on the seven Black Ledger branches, and the Squire's Epic Quest is the capstone. It saves to the existing `udl.ascension-plan` record.
+- The four unused Knight's Codex scripts (`knight.js`, `knight-v58.js` to `knight-v60.js`) were removed, and `PROJECT_README.md` was rewritten to match the repository.
+
 ### **Scope of this handoff**
 
 This handoff documents the project's intent, guild policies, design decisions, development history, operational expectations, and outstanding work established through conversations. It deliberately avoids explaining repository files or source code that the incoming developer can inspect independently.
