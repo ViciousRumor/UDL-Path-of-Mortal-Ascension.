@@ -1,12 +1,12 @@
-# The Black Ledger 0.4.0
+# The Black Ledger 0.4.1
 
-The Black Ledger is becoming where the guild's work happens. 0.4.0 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. Deeds, judgments and Favor stay on the websites until a later version.
+The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. Deeds, judgments and Favor stay on the websites until a later version.
 
 Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
 
-## Before you start: name the guild ranks
+## Guild ranks
 
-The addon reads each member's UDL rank from the guild roster. In the guild's rank settings, name the ranks **Recruit**, **Initiate**, **Squire**, **Knight** and **Inner Council**. The Guild Master's rank always counts as Inner Council. A member whose guild rank has another name gets no UDL role in the addon.
+The addon reads each member's UDL rank from the guild roster. It expects the guild's ranks in game to be named **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. **Officer** and **Arch Lich** make up Inner Council: they receive Paths and send decisions. The Guild Master's rank always counts as Inner Council. A member whose guild rank has another name gets no UDL role in the addon.
 
 ## Plan and send a Path (Initiates and Squires)
 
@@ -27,7 +27,7 @@ Paths arrive under **Inner Council**, with any Mentor note. Choose **Decision** 
 
 ## How records are protected
 
-- The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Inner Council.
+- The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Officer or Arch Lich.
 - The addon never awards Favor. Inner Council decides every Path and deed.
 - Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online; the addon retries every two minutes for up to two weeks.
 

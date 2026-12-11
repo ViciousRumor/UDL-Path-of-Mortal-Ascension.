@@ -139,10 +139,10 @@ function ns.newCourier(db, env, onReceive)
     return courier
 end
 
--- Guild ranks named after UDL ranks give each member's role. The Guild Master's rank counts as
--- Inner Council. Other rank names give no UDL role.
+-- The guild's ranks in game give each member's UDL role. Officer and Arch Lich make up Inner Council,
+-- and the Guild Master's rank always counts as Inner Council. Other rank names give no UDL role.
 local RANKS = {recruit = "Recruit", initiate = "Initiate", squire = "Squire", knight = "Knight",
-    ["inner council"] = "Inner Council"}
+    officer = "Inner Council", ["arch lich"] = "Inner Council"}
 
 function ns.udlRank(rankName, rankIndex)
     if rankIndex == 0 then return "Inner Council" end
