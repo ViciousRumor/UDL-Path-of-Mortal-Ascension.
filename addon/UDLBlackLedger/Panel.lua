@@ -323,6 +323,21 @@ local function describePetition(entry)
         for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "  • " .. safeText(objective) end
     end
     rows[#rows+1] = "\nEvidence: " .. (ok and safeText(p.evidence) or "unreadable")
+    local logged = ok and ns.parseLogLines(p.evidence) or {}
+    if #logged > 0 then
+        rows[#rows+1] = "\nWitnesses for the attached game log:"
+        for _, item in ipairs(logged) do
+            local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
+            local parts = {}
+            for _, name in ipairs(item.with) do
+                if not ns.sameName(name, entry.character) then
+                    local answer = answers[name]
+                    parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
+                end
+            end
+            rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "no UDL witness")
+        end
+    end
     if entry.status then rows[#rows+1] = "\nJudgment: " .. safeText(entry.status) end
     if entry.credit then rows[#rows+1] = "Favor authorized." end
     return table.concat(rows, "\n")
@@ -410,6 +425,7 @@ local function refreshDeeds()
     deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
     views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit or false)
+    views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
 end
 
 function refresh()
@@ -548,6 +564,17 @@ action(views.quests, 168, 142, "Prepare evidence", function()
     evidenceInput:SetFocus()
 end)
 
+action(views.evidence, 156, 150, "Attach game log", function()
+    assert(current(), "Import your approved Path first")
+    local lines = ns.logLines(db, current(), db.path.storedAt or 0)
+    assert(#lines > 0, "Your game log has nothing for this quest since your Path was approved")
+    local text = evidenceInput:GetText():gsub("%s+$", "")
+    local block = (text ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n")
+    assert(#text + #block <= 12000, "Too much to attach; shorten your description first")
+    evidenceInput:SetText(text .. block)
+    return #lines .. " log entries attached. Inner Council can ask the guild members named in them to confirm."
+end)
+
 action(views.evidence, 0, 150, "Send evidence", function()
     assert(current(), "Import your approved Path first")
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -655,6 +682,25 @@ action(views.deeds, 296, 118, "Send judgment", function()
     refresh()
     return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
+views.deeds.witnesses = action(views.deeds, 418, 126, "Ask witnesses", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council asks witnesses")
+    local row = petitionRows()[deedIndex]
+    assert(row, "No deed selected")
+    local okP, p = pcall(ns.decode, row.entry.json or "")
+    local asked = 0
+    for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
+        for _, name in ipairs(item.with) do
+            if not ns.sameName(name, row.entry.character) then
+                courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
+                asked = asked + 1
+            end
+        end
+    end
+    assert(asked > 0, "The evidence names no guild witnesses to ask")
+    return asked .. " question(s) sent. Each witness's addon answers from its own log while they are online."
+end)
+
 views.deeds.credit = action(views.deeds, 418, 126, "Authorize Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
@@ -727,6 +773,52 @@ local function refreshRoster()
     if frame:IsShown() then refresh(); layout() end
 end
 
+local observer
+local observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTER_END = true,
+    UPDATE_BATTLEFIELD_SCORE = true, PLAYER_PVP_KILLS_CHANGED = true, PLAYER_LEVEL_UP = true,
+    SKILL_LINES_CHANGED = true, QUEST_TURNED_IN = true}
+
+-- Each game call is guarded: an API the Forever client lacks leaves that kind of entry unlogged.
+local function safely(fn, ...)
+    local ok, a, b, c = pcall(fn, ...)
+    if ok then return a, b, c end
+end
+
+local function startObserver()
+    observer = ns.newObserver(db, {
+        now = time,
+        zone = function() return safely(GetRealZoneText) end,
+        instance = function()
+            local inInstance, kind = safely(IsInInstance)
+            local name = GetInstanceInfo and safely(GetInstanceInfo)
+            return inInstance, kind, name
+        end,
+        group = function()
+            local names = {me}
+            local raid = IsInRaid and safely(IsInRaid)
+            local count = (GetNumGroupMembers and safely(GetNumGroupMembers)) or 0
+            for i = 1, raid and count or math.min(4, math.max(0, count - 1)) do
+                local name = safely(UnitName, (raid and "raid" or "party") .. i)
+                if name then names[#names+1] = name end
+            end
+            return names
+        end,
+        roster = function() return roster end,
+        lifetimeKills = function() return GetPVPLifetimeStats and safely(GetPVPLifetimeStats) end,
+        skills = function()
+            local skills = {}
+            for i = 1, (GetNumSkillLines and safely(GetNumSkillLines)) or 0 do
+                local name, header, _, rank = safely(GetSkillLineInfo, i)
+                if name and not header and type(rank) == "number" then skills[name] = rank end
+            end
+            return skills
+        end,
+    })
+    observer.kills()
+    observer.onEvent("SKILL_LINES_CHANGED")
+    for event in pairs(observed) do frame:RegisterEvent(event) end
+end
+
 local function startCourier()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX) end
     courier = ns.newCourier(db, {
@@ -736,12 +828,17 @@ local function startCourier()
         send = function(prefix, text, target) C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target) end,
     }, function(json, sender)
         local kind, reason = ns.receive(db, json, sender, me, roster)
+        if kind == "witness-query" then
+            courier.post(reason, {[sender] = true}, "Witness answer")
+            return kind
+        end
         if kind == "plan" then print("Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
         elseif kind == "note" then print("Black Ledger: Mentor note received from " .. sender .. ".")
         elseif kind == "decision" then print("Black Ledger: Inner Council decision received from " .. sender .. ".")
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
-        elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".") end
+        elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
+        elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".") end
         if frame:IsShown() then refresh() end
         return kind, reason
     end)
@@ -755,12 +852,21 @@ local function startCourier()
 end
 
 frame:RegisterEvent("ADDON_LOADED")
-frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender)
+frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
     if event == "CHAT_MSG_ADDON" then
         if courier and channel == "WHISPER" then courier.onMessage(loaded, text, sender) end
         return
     end
     if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end
+    if observed[event] and observer then
+        if event == "UPDATE_BATTLEFIELD_SCORE" then
+            local winner = GetBattlefieldWinner and safely(GetBattlefieldWinner)
+            pcall(observer.onEvent, event, winner)
+        else
+            pcall(observer.onEvent, event, loaded, text, channel, sender, ...)
+        end
+        return
+    end
     if event == "PLAYER_LOGIN" then
         me = UnitName("player")
         startCourier()
@@ -769,6 +875,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender)
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
         refreshRoster()
+        startObserver()
         local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
         for _, json in ipairs(outgoing or {}) do
             local record = ns.decode(json)

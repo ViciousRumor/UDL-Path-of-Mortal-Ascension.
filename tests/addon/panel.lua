@@ -73,6 +73,19 @@ local function newClient(player)
         return m.name, m.rank, m.index, 60, "Warrior", "Orgrimmar", "", "", m.online
     end
     env.C_GuildInfo = {GuildRoster = function() end}
+    -- What the game reports to this character.
+    env.game = {zone = "Orgrimmar", inInstance = false, kind = "none", instance = nil, party = {}, kills = 0}
+    env.GetRealZoneText = function() return env.game.zone end
+    env.IsInInstance = function() return env.game.inInstance, env.game.kind end
+    env.GetInstanceInfo = function() return env.game.instance end
+    env.IsInRaid = function() return false end
+    env.GetNumGroupMembers = function() return #env.game.party > 0 and #env.game.party + 1 or 0 end
+    env.UnitName = function(unit)
+        if unit == "player" then return player end
+        local i = tonumber(tostring(unit):match("^party(%d)$"))
+        return i and env.game.party[i] or nil
+    end
+    env.GetPVPLifetimeStats = function() return env.game.kills, 0, 0 end
     env.C_Timer = {NewTicker = function(_, fn) env.tickers[#env.tickers+1] = fn end}
     env.C_ChatInfo = {
         RegisterAddonMessagePrefix = function() end,
@@ -82,7 +95,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -246,6 +259,60 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "FontString" and w.text:find("Oath Favor: " .. favor .. " / 400") then shown = true end
 end
 check(shown, "the Favor ledger shows authorized Favor against the Path")
+
+-- The game log: Vigil and Morth clear The Deadmines together; both addons log it.
+for _, pair in ipairs({{vigil, "Morth"}, {morth, "Vigil"}}) do
+    local g = pair[1].env.game
+    g.zone, g.inInstance, g.kind, g.instance, g.party = "The Deadmines", true, "party", "The Deadmines", {pair[2]}
+    pair[1].event("ZONE_CHANGED_NEW_AREA")
+    pair[1].event("ENCOUNTER_END", 639, "Edwin VanCleef", 1, 5, 1)
+end
+local last = db.log[#db.log]
+check(last.detail == "Boss defeated: Edwin VanCleef" and table.concat(last.with, ",") == "Morth,Vigil", "Vigil's addon logs the kill with Morth")
+
+-- Vigil attaches the log to The Subjugation of Monsters and sends it.
+vigil.click("Quest journal")
+while db.path.quests[1] and vigil.button("Next") and vigil.ns.catalog[db.path.quests[1]] do
+    local heading
+    for _, w in ipairs(vigil.env.frames) do
+        if w.kind == "FontString" and w.text == "The Subjugation of Monsters" then heading = true end
+    end
+    if heading then break end
+    vigil.click("Next")
+end
+vigil.click("Prepare evidence")
+vigil.env.UDLBlackLedgerEvidenceInput:SetText("Ten dungeon runs with the guild; first run below.")
+vigil.click("Attach game log")
+check(vigil.env.UDLBlackLedgerEvidenceInput:GetText():find("Boss defeated: Edwin VanCleef", 1, true), "the log is attached to the evidence")
+vigil.click("Send evidence")
+network()
+
+-- Inner Council asks the witnesses; Morth's addon answers on its own.
+rumor.click("Deeds")
+local dungeonKey = vigil.ns.petitionKey({character = "Vigil", rank = "Squire", draftId = draftId, questId = "UDL-S-0004"})
+check(council.petitions[dungeonKey], "Inner Council has the dungeon evidence")
+for i = 1, 10 do
+    local shown
+    for _, w in ipairs(rumor.env.frames) do
+        if w.kind == "FontString" and w.text:find("The Subjugation of Monsters", 1, true) then shown = true end
+    end
+    if shown then break end
+    rumor.click("Next")
+end
+rumor.click("Ask witnesses")
+network()
+local confirmed = false
+for key, answers in pairs(council.witness or {}) do
+    if key:find("^vigil|") and answers.Morth == true then confirmed = true end
+end
+check(confirmed, "Morth's addon confirmed the boss kill")
+-- The screen refreshes when Inner Council opens the window.
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+local note = false
+for _, w in ipairs(rumor.env.frames) do
+    if w.kind == "FontString" and w.text:find("Boss defeated: Edwin VanCleef: Morth confirmed", 1, true) then note = true end
+end
+check(note, "Inner Council's deed screen shows the confirmation")
 
 -- A Knight who is not Inner Council has no deed screen.
 morth.env.SlashCmdList.UDLBLACKLEDGER()

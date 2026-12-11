@@ -460,6 +460,23 @@ function ns.receive(db, json, sender, me, roster)
             return "credit", key
         end
         return nil, "not for this character"
+    elseif record.schema == "udl.witness-query" then
+        if senderRank ~= "Inner Council" or not ns.sameName(record.asker, sender) then return nil, "sender is not Inner Council" end
+        if not (nonempty(record.id, 40) and nonempty(record.member, 100) and nonempty(record.detail, 300)
+            and nonempty(record.stamp, 40)) then
+            return nil, "invalid question"
+        end
+        return "witness-query", ns.answerWitnessQuery(db, record, me)
+    elseif record.schema == "udl.witness-answer" then
+        if myRank ~= "Inner Council" then return nil, "not for this character" end
+        if not (ns.sameName(record.witness, sender) and nonempty(record.id, 40) and type(record.confirmed) == "boolean") then
+            return nil, "not the witness's own answer"
+        end
+        db.witness = db.witness or {}
+        local key = tostring(record.member):lower() .. "|" .. record.id
+        db.witness[key] = db.witness[key] or {}
+        db.witness[key][sender] = record.confirmed
+        return "witness-answer", key
     end
     return nil, "unsupported record"
 end

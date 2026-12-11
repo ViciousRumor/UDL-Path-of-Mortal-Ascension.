@@ -11,9 +11,9 @@ UDLBlackLedgerCharDB = {
 	["decisions"] = {
 		["bl-1765400000-Vigil"] = {
 			["from"] = "Rumor",
-			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-11T21:15:36.000Z\"},\"authority\":\"Non-binding Mentor note\"},\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-11T21:42:22.000Z\"},\"authority\":\"Non-binding Mentor note\"},\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
 			["notes"] = "Approved. Begin with The Tithe of Souls.",
-			["receivedAt"] = 1797023736,
+			["receivedAt"] = 1797025342,
 			["reference"] = "BL-VIGIL-PATH",
 			["status"] = "Approved",
 		},
@@ -27,6 +27,75 @@ UDLBlackLedgerCharDB = {
 			["recordedAt"] = "2025-12-10T20:57:52.000Z",
 			["reference"] = "BL-VIGIL-DEED-1",
 			["status"] = "Verified",
+		},
+	},
+	["log"] = {
+		[1] = {
+			["data"] = {
+				["name"] = "The Deadmines",
+				["type"] = "party",
+			},
+			["detail"] = "Entered dungeon: The Deadmines",
+			["id"] = "6939ded0001",
+			["kind"] = "instance",
+			["t"] = 1765400272,
+			["with"] = {
+				[1] = "Morth",
+				[2] = "Vigil",
+			},
+			["zone"] = "The Deadmines",
+		},
+		[2] = {
+			["data"] = {
+				["name"] = "The Deadmines",
+			},
+			["detail"] = "Entered zone: The Deadmines",
+			["id"] = "6939ded0002",
+			["kind"] = "zone",
+			["t"] = 1765400272,
+			["with"] = {
+				[1] = "Morth",
+				[2] = "Vigil",
+			},
+			["zone"] = "The Deadmines",
+		},
+		[3] = {
+			["data"] = {
+				["name"] = "Edwin VanCleef",
+			},
+			["detail"] = "Boss defeated: Edwin VanCleef",
+			["id"] = "6939e5da003",
+			["kind"] = "boss",
+			["t"] = 1765402074,
+			["with"] = {
+				[1] = "Morth",
+				[2] = "Vigil",
+			},
+			["zone"] = "The Deadmines",
+		},
+		[4] = {
+			["data"] = {
+				["total"] = 160,
+			},
+			["detail"] = "Honorable kills: 160 (+60)",
+			["id"] = "6939e5da004",
+			["kind"] = "kills",
+			["t"] = 1765402074,
+			["with"] = {
+				[1] = "Morth",
+				[2] = "Vigil",
+			},
+			["zone"] = "The Deadmines",
+		},
+	},
+	["logState"] = {
+		["counter"] = 4,
+		["instance"] = "The Deadmines",
+		["kills"] = 160,
+		["skills"] = {
+		},
+		["zones"] = {
+			["The Deadmines"] = true,
 		},
 	},
 	["outbox"] = {
@@ -69,10 +138,28 @@ UDLBlackLedgerCharDB = {
 				},
 			},
 		},
+		["6939e5daea8b"] = {
+			["created"] = 1765402074,
+			["json"] = "{\"version\":1,\"questId\":\"UDL-S-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Ran The Deadmines with Morth.\\u000a[BL-LOG 6939ded0001] 2025-12-10 20:57 · Entered dungeon: The Deadmines · The Deadmines · with UDL: Morth, Vigil\\u000a[BL-LOG 6939e5da003] 2025-12-10 21:27 · Boss defeated: Edwin VanCleef · The Deadmines · with UDL: Morth, Vigil\\u000a[BL-LOG abc123] 2025-12-10 21:27 · Boss defeated: Ragnaros · Molten Core · with UDL: Ashen, Vigil\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"}",
+			["label"] = "Deed",
+			["to"] = {
+				["Grave"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Rumor"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+			},
+		},
 	},
 	["path"] = {
 		["character"] = "Vigil",
 		["id"] = "bl-1765400000-Vigil",
+		["killsBaseline"] = 100,
 		["quests"] = {
 			[1] = "UDL-S-0001",
 			[10] = "UDL-S-0010",
@@ -97,6 +184,7 @@ UDLBlackLedgerCharDB = {
 		},
 		["rank"] = "Squire",
 		["recordedAt"] = "2025-12-10T20:55:51.000Z",
+		["storedAt"] = 1797025342,
 	},
 	["received"] = {
 	},
