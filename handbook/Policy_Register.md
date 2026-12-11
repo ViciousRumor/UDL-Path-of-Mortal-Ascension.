@@ -7,6 +7,7 @@
 | Recruit → Initiate → Squire → Knight → Inner Council | Established | Recruit is informal, with no minimum time. |
 | Recruit admission to Initiate | Established by owner decision, December 11, 2026 | Inner Council admits. No minimum time, Favor or quests precede admission. The Initiate's 30 days begin on the admission date. |
 | Inner Council alone verifies deeds and quest completion, renders judgment and authorizes Favor. Knights examine evidence, witness, record testimony and recommend. | Established by owner decision, December 11, 2026 | Supersedes Section XVI rule 1 and the Section XX line on final approval. The original handbook text is preserved unchanged. |
+| Sovereign Archive handbook text is the guild's working text | Established by owner decision, December 11, 2026 | The Archive's 22 sections include the Inner Council amendments and are the text the guild follows. The unedited original is kept word for word in `handbook/original/` as the historical record. Do not revert the Archive to the original. |
 | Initiate minimum 30 days | Established | Cannot be waived by Favor alone. |
 | Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. |
 | Squire mandatory personalized Epic Quest | Established | Knighting ceremony follows approval. |
