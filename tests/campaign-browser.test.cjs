@@ -52,7 +52,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  await page.getByText('This submission is already awaiting review.',{exact:true}).waitFor();
  const queue = page.getByRole('region',{name:'Council review queue',exact:true});
  const queueLink = page.getByRole('navigation',{name:'Council tools'}).getByRole('link',{name:/Council review queue/});
- await activate(queueLink);
+ await click('council-path-queue-link');
  await page.waitForURL(url=>url.hash==='#council-review-queue');
  await queue.getByRole('button',{name:'Awaiting review (1)',exact:true}).waitFor();
  await fill('council-path-input',{...draft,draftId:'unsaved-different-path'});
@@ -155,7 +155,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  assert.equal(await page.locator('#deed-confirm').isChecked(),false);
  await click('deed-queue');
  await page.getByText('Deed petition saved in Awaiting review.',{exact:true}).waitFor();
- await activate(queueLink);
+ await click('deed-queue-link');
  await queue.getByRole('button',{name:'Awaiting review (1)',exact:true}).waitFor();
  await fill('deed-path','');
  await fill('deed-petition','');
