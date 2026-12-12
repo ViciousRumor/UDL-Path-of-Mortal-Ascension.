@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.32.0
+- **Progress Reports** (Knights and Inner Council): the reports are listed on the left, grouped by week with the newest first, each with the member's name in class colour, rank, comment count, and a mark until you comment. The chosen report, its game log and comments show on the right with a smaller comment box beneath. Previous and Next are replaced by the list. With no reports yet, the screen explains how they arrive, and the comment box stays hidden.
+
 ## 0.31.0
 - **Service Record** is laid out as six tiles with an icon and a count (deeds examined, Squires mentored, campaigns led, campaign testimony, Progress Report comments, events attended) and a list under a header for each. Select a tile to show only its list (again to show all), and a header to fold its list. Long lines are cut off. Progress Report comments now list whose report and which week.
 
