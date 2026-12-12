@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.30.0
+- **Roster columns**: every cell stays on one line and is cut off when too long; hover a member to read every cell in full. Drag the line at a heading's right edge to make a column wider (the next one narrows), and right-click any heading to reset the widths. Widths are remembered.
+- **Sorting**: select a column heading to sort by it, and select it again to reverse (^ or v marks the sorted column). Members stay under their rank's header and are sorted within it. The sort is remembered.
+
 ## 0.29.0
 - **Guild Roster as a table**: a header for each rank (Inner Council first) with how many members and how many online; columns for name in class colour, level, class, rank or seat, where (online first, in green; offline with days away) and Black Ledger version (green, amber when old, or none). Select a rank to fold it, and a member to see time in rank, Mentor, Favor, requirements, alts and attendance beneath them.
 - **Fixed: members counted twice and versions not seen.** WoW: Forever's roster gives names with a surname ("Zelax Iceblood") while the game knows the character as "Zelax". The addon now treats them as one member, so your own row is no longer duplicated, guildmates' Black Ledger versions match their rows, and records sent by whisper go to the right name. The surname still shows on the roster.

@@ -574,15 +574,114 @@ G.rosterFont = label(G.rosterContent, 0)
 detailTexts[#detailTexts+1] = G.rosterFont
 G.rosterFont:Hide()
 G.rosterRows, G.rosterOpen = {}, {}
-G.ROSTER_COLUMNS = {{"name", 0, .27, "Name"}, {"level", .27, .06, "Level"}, {"class", .33, .11, "Class"},
-    {"rank", .44, .14, "Rank"}, {"status", .58, .28, "Where"}, {"ledger", .86, .14, "Black Ledger"}}
+-- Columns: key, default share of the width, heading. Members drag a heading's right edge to resize it,
+-- select a heading to sort by it (again to reverse), and right-click a heading to reset the widths.
+G.ROSTER_COLUMNS = {{"name", .27, "Name"}, {"level", .06, "Level"}, {"class", .11, "Class"},
+    {"rank", .14, "Rank"}, {"status", .28, "Where"}, {"ledger", .14, "Black Ledger"}}
+G.ROSTER_MIN = .04
 G.rosterHeads = {}
+function G.rosterWidths()
+    local saved = db and db.ui and type(db.ui.rosterWidths) == "table" and db.ui.rosterWidths or {}
+    local out, total = {}, 0
+    for _, col in ipairs(G.ROSTER_COLUMNS) do
+        local w = tonumber(saved[col[1]]) or col[2]
+        out[col[1]] = math.max(G.ROSTER_MIN, w)
+        total = total + out[col[1]]
+    end
+    local x = 0
+    local layout = {}
+    for _, col in ipairs(G.ROSTER_COLUMNS) do
+        local w = out[col[1]] / total
+        layout[col[1]] = {x = x, w = w}
+        x = x + w
+    end
+    return layout
+end
 for i, col in ipairs(G.ROSTER_COLUMNS) do
-    local h = views.roster:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    h:SetJustifyH("LEFT")
-    h:SetText(col[4])
-    h:SetTextColor(.73, .64, .57)
+    local h = CreateFrame("Button", nil, views.roster)
+    h:SetHeight(16)
+    h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h.text:SetPoint("LEFT", 0, 0)
+    h.text:SetPoint("RIGHT", -8, 0)
+    h.text:SetJustifyH("LEFT")
+    if h.text.SetWordWrap then h.text:SetWordWrap(false) end
+    h.text:SetText(col[3])
+    h.text:SetTextColor(.73, .64, .57)
+    h.key = col[1]
+    h.hl = h:CreateTexture(nil, "HIGHLIGHT")
+    h.hl:SetAllPoints(h)
+    h.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    h.hl:SetVertexColor(.83, .72, .55, .10)
+    h:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then
+            db.ui.rosterWidths = {}
+        else
+            local sort = type(db.ui.rosterSort) == "table" and db.ui.rosterSort or {}
+            if sort.key == self.key then sort.desc = not sort.desc else sort.key, sort.desc = self.key, false end
+            db.ui.rosterSort = sort
+        end
+        G.rosterKeepScroll = true
+        refresh()
+    end)
+    if i < #G.ROSTER_COLUMNS then
+        -- The grip on the right edge: drag it to move the border between this column and the next.
+        local grip = CreateFrame("Frame", nil, h)
+        grip:SetSize(8, 18)
+        grip:SetPoint("RIGHT", h, "RIGHT", 4, 0)
+        grip:EnableMouse(true)
+        grip.line = grip:CreateTexture(nil, "OVERLAY")
+        grip.line:SetTexture("Interface\\Buttons\\WHITE8X8")
+        grip.line:SetVertexColor(.73, .64, .57, .45)
+        grip.line:SetWidth(1)
+        grip.line:SetPoint("TOP", 0, 0)
+        grip.line:SetPoint("BOTTOM", 0, 0)
+        grip:SetScript("OnEnter", function(self) self.line:SetVertexColor(1, .82, 0, 1) end)
+        grip:SetScript("OnLeave", function(self) if not G.rosterDrag then self.line:SetVertexColor(.73, .64, .57, .45) end end)
+        grip:SetScript("OnMouseDown", function(self)
+            local layout = G.rosterWidths()
+            local a, b = G.ROSTER_COLUMNS[i][1], G.ROSTER_COLUMNS[i + 1][1]
+            local x = GetCursorPosition and GetCursorPosition() or 0
+            G.rosterDrag = {a = a, b = b, wa = layout[a].w, wb = layout[b].w, x = x, layout = layout}
+            self:SetScript("OnUpdate", function() G.rosterDragTo(GetCursorPosition and GetCursorPosition() or 0) end)
+        end)
+        grip:SetScript("OnMouseUp", function(self)
+            self:SetScript("OnUpdate", nil)
+            G.rosterDrag = nil
+            self.line:SetVertexColor(.73, .64, .57, .45)
+        end)
+        h.grip = grip
+    end
     G.rosterHeads[i] = h
+end
+-- Move the border between two columns to where the cursor is; the other columns keep their widths.
+function G.rosterDragTo(cursorX)
+    local d = G.rosterDrag
+    if not d then return end
+    local scale = (views.roster.GetEffectiveScale and views.roster:GetEffectiveScale()) or 1
+    local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
+    local delta = ((cursorX - d.x) / (tonumber(scale) or 1)) / width
+    local wa = math.max(G.ROSTER_MIN, math.min(d.wa + d.wb - G.ROSTER_MIN, d.wa + delta))
+    local widths = {}
+    for k, v in pairs(d.layout) do widths[k] = v.w end
+    widths[d.a], widths[d.b] = wa, d.wa + d.wb - wa
+    db.ui.rosterWidths = widths
+    if G.rosterLast then G.rosterKeepScroll = true; G.drawRoster(G.rosterLast[1], G.rosterLast[2]) end
+end
+-- What each column sorts by.
+function G.rosterSortValue(r, key)
+    if key == "name" then return tostring(r.display or r.name):lower()
+    elseif key == "level" then return tonumber(r.level) or 0
+    elseif key == "class" then return tostring(r.class or ""):lower()
+    elseif key == "rank" then return tostring(r.seat or r.guildRank or r.rank or ""):lower()
+    elseif key == "status" then return (r.online and "0" or "1") .. ("%05d"):format(tonumber(r.daysAway) or 0) .. tostring(r.zone or ""):lower()
+    elseif key == "ledger" then
+        if not r.addon then return "~" end
+        local parts = {}
+        for n in tostring(r.addon):gmatch("%d+") do parts[#parts+1] = ("%04d"):format(tonumber(n)) end
+        return table.concat(parts, ".")
+    end
+    return ""
 end
 G.rosterRule = views.roster:CreateTexture(nil, "ARTWORK")
 G.rosterRule:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -606,7 +705,10 @@ function G.rosterRow(i)
     for k, col in ipairs(G.ROSTER_COLUMNS) do
         local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         fs:SetJustifyH("LEFT")
+        -- One line per cell: text that does not fit is cut off.
         if fs.SetWordWrap then fs:SetWordWrap(false) end
+        if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(false) end
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
         row.cells[col[1]] = fs
     end
     row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -619,6 +721,19 @@ function G.rosterRow(i)
     row.hl:SetAllPoints(row)
     row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
     row.hl:SetVertexColor(.83, .72, .55, .12)
+    -- Hovering a member shows the whole of every cell, since long ones are cut off.
+    row:SetScript("OnEnter", function(self)
+        if type(self.member) ~= "string" or not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        for k, col in ipairs(G.ROSTER_COLUMNS) do
+            local text = self.cells[col[1]]:GetText()
+            if text and text ~= "" then
+                if k == 1 then GameTooltip:AddLine(text) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+            end
+        end
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     row:SetScript("OnClick", function(self)
         if type(self.group) == "string" then
             db.ui.rosterFolded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
@@ -635,9 +750,17 @@ end
 function G.drawRoster(rows, viewerRank)
     local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
     G.rosterContent:SetWidth(width)
+    G.rosterLast = {rows, viewerRank}
+    local layout = G.rosterWidths()
+    local sort = type(db.ui.rosterSort) == "table" and db.ui.rosterSort or {}
+    local sortKey = sort.key or "status"
     for i, col in ipairs(G.ROSTER_COLUMNS) do
-        G.rosterHeads[i]:ClearAllPoints()
-        G.rosterHeads[i]:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(col[2] * width), -32)
+        local h, at = G.rosterHeads[i], layout[col[1]]
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(at.x * width), -30)
+        h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
+        h.text:SetText(col[3] .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
+        if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
     end
     local font, size, flags = G.rosterFont:GetFont()
     local folded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
@@ -659,8 +782,12 @@ function G.drawRoster(rows, viewerRank)
     for _, g in ipairs(order) do
         local list = groups[g]
         table.sort(list, function(a, b)
-            if (a.online and 1 or 0) ~= (b.online and 1 or 0) then return a.online and true or false end
-            return tostring(a.display or a.name) < tostring(b.display or b.name)
+            local va, vb = G.rosterSortValue(a, sortKey), G.rosterSortValue(b, sortKey)
+            if va ~= vb then
+                if sort.desc then return va > vb end
+                return va < vb
+            end
+            return tostring(a.display or a.name):lower() < tostring(b.display or b.name):lower()
         end)
         local on = 0
         for _, r in ipairs(list) do if r.online then on = on + 1 end end
@@ -691,8 +818,10 @@ function G.drawRoster(rows, viewerRank)
                     fs:Show()
                     fontFor(fs)
                     fs:ClearAllPoints()
-                    fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(col[2] * width), -3)
-                    fs:SetWidth(math.floor(col[3] * width) - 6)
+                    local at = layout[col[1]]
+                    fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(at.x * width), -3)
+                    fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
+                    fs:SetHeight(14)
                 end
                 local cc = G.classColor(r)
                 c.name:SetText(safeText(r.display or r.name) .. (r.main and "  (alt)" or ""))
@@ -749,7 +878,7 @@ function G.drawRoster(rows, viewerRank)
     foot.detail:ClearAllPoints()
     foot.detail:SetPoint("TOPLEFT", foot, "TOPLEFT", 2, -8)
     foot.detail:SetWidth(width - 4)
-    foot.detail:SetText("Select a rank to fold it, or a member to see more. " .. (viewerRank == "Inner Council"
+    foot.detail:SetText("Select a rank to fold it, or a member to see more; hover a member to read anything cut off. Select a column heading to sort (again to reverse), drag the line at its right edge to resize, and right-click a heading to reset the widths. " .. (viewerRank == "Inner Council"
         and "Time in rank, Mentors and Path progress come from the records this addon holds."
         or "Inner Council's screen also shows time in rank and Path progress."))
     foot.detail:SetTextColor(.6, .56, .5)
