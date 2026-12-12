@@ -3289,9 +3289,18 @@ G.back:SetSize(80, 22)
 G.back:SetPoint("BOTTOMLEFT", 0, 0)
 G.back:SetText("< Back")
 G.back:SetScript("OnClick", function() G.goBack() end)
+-- Up, Down, Hide and Pin fold away behind one toggle; each character remembers whether it is open.
+G.toolsToggle = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
+G.toolsToggle:SetSize(84, 22)
+G.toolsToggle:SetPoint("BOTTOMRIGHT", 0, 0)
+G.toolsToggle:SetScript("OnClick", function()
+    db.ui.screenTools = not db.ui.screenTools
+    G.saveShared()
+    G.layout()
+end)
 G.pin = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.pin:SetSize(124, 22)
-G.pin:SetPoint("BOTTOMRIGHT", 0, 0)
+G.pin:SetPoint("RIGHT", G.toolsToggle, "LEFT", -4, 0)
 G.pin:SetScript("OnClick", function() G.togglePin() end)
 G.hideCard = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.hideCard:SetSize(56, 22)
@@ -3770,10 +3779,13 @@ function G.layout()
         G.setIcon(G.headerIcon, G.ICONS[open])
         G.headerTitle:SetText(G.titles[open] or "")
         G.headerCaption:SetText(open == "settings" and G.TABS[#G.TABS].caption or (cards[open] and cards[open].caption:GetText()) or "")
-        G.pin:SetShown(open ~= "settings")
-        G.hideCard:SetShown(open ~= "settings")
-        G.moveLeft:SetShown(open ~= "settings")
-        G.moveRight:SetShown(open ~= "settings")
+        local tools = open ~= "settings" and ui.screenTools and true or false
+        G.toolsToggle:SetShown(open ~= "settings")
+        G.toolsToggle:SetText(ui.screenTools and "Options -" or "Options +")
+        G.pin:SetShown(tools)
+        G.hideCard:SetShown(tools)
+        G.moveLeft:SetShown(tools)
+        G.moveRight:SetShown(tools)
         G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
     end
     body:ClearAllPoints()
@@ -3955,7 +3967,7 @@ end
 -- not pins, hidden cards or card order, which follow each character's own screens.
 G.SHARED_KEYS = {"scale", "opacity", "textSize", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
-    "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height"}
+    "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools"}
 function G.account()
     UDLBlackLedgerAccountDB = UDLBlackLedgerAccountDB or {}
     return UDLBlackLedgerAccountDB

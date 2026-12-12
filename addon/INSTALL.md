@@ -1,4 +1,4 @@
-# The Black Ledger 0.25.2
+# The Black Ledger 0.25.3
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -18,7 +18,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 - **Badges** count what is waiting for you: seals to sign, Paths and deeds to judge, examinations, testimony, events you have not answered, new bounties, Progress Reports, judgments and Mentor notes not yet read, activities to report or acknowledge. They show in the lists, on tabs and on the minimap button, and clear when you deal with them or open the screen.
 - **< Back** returns to the screen before, then to the tab's overview. **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you; Home's list on the left leads to each tab. The Black Ledger reopens where you left it, even after a reload.
 - **Resize** the window by dragging its bottom-right corner; the list on the left widens with it.
-- Each screen's header also has **Up** and **Down** to move it in its tab's list, and **Hide** to tuck away a screen you never use (**Settings → Show hidden screens** brings them back). Anything waiting for you still shows on Home.
+- Each screen's header has **Options +**, which opens **Up** and **Down** to move the screen in its tab's list, **Pin to Home**, and **Hide** to tuck away a screen you never use (**Settings → Show hidden screens** brings them back); **Options -** folds them away again, and the Black Ledger remembers which you chose. Anything waiting for you still shows on Home.
 - **Settings** is a scrolling page in sections, listed on the left; choose one to jump to it:
   - *Window*: scale, background opacity, lock position and size, reset.
   - *Look*: text size; theme (it also tints the banner and the bronze frame); the guild's fonts (Cinzel and Crimson Pro, as on the websites) or the game's; compact lists; the emblem on Home (large, small or hidden); showing hidden screens.

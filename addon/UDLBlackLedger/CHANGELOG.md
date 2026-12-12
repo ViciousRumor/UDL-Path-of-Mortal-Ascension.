@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.25.3
+- Each screen's Up, Down, Hide and Pin to Home buttons fold away behind **Options +** (folded by default; **Options -** folds them again).
+
 ## 0.25.2
 - Fixed: some members, the Guild Master included, saw only Calendar and Guild Map because the addon did not find them in the guild roster. It now reads your own rank straight from the game, skips roster rows the game hides instead of failing on them, and `/blackledger check` says which rank it read for you.
 - Fixed: the Guild Map icon showed a question mark.
