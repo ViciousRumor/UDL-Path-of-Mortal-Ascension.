@@ -764,7 +764,7 @@ check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the Trade channel 
 -- The calendar: Blizzard's events from the game's calendar; Vigil posts a raid; members sign up; Inner Council cancels.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.click("Calendar")
-check(anyText(vigil, "2026-12-13 · Darkmoon Faire"), "Blizzard's events show on the Calendar")
+check(anyText(vigil, "Darkmoon Faire") and anyText(vigil, "December 2026"), "Blizzard's events show on the Calendar")
 vigil.click("Post Event")
 vigil.click("Kind: Dungeon")
 vigil.click("Group size: 5")
@@ -1552,5 +1552,37 @@ do
     MP.can.combatLog = nil
     MP.registerBountyEvents(f)
     check(asked.COMBAT_LOG_EVENT_UNFILTERED, "without them, the combat log is still used")
+end
+
+-- The Calendar as a month grid, like the game's own.
+do
+    local VP = vigil.ns.panel
+    local grid = vigil.ns.monthGrid(2026, 12)
+    check(#grid == 42 and grid[1].date == "2026-11-29" and grid[3].date == "2026-12-01" and not grid[1].inMonth and grid[3].inMonth,
+        "a month is six weeks of seven days, Sunday first")
+    check(vigil.ns.daysInMonth(2026, 2) == 28 and vigil.ns.daysInMonth(2028, 2) == 29, "month lengths, leap years included")
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("guild")
+    vigil.click("Calendar")
+    VP.pickDay("2026-12-13")
+    local cell13
+    for _, c in ipairs(VP.calCells) do if c.date == "2026-12-13" then cell13 = c end end
+    check(cell13 and cell13.lines[1].text == "Darkmoon Faire", "Blizzard's events show inside their day")
+    check(anyText(vigil, "Sunday, December 13"), "choosing a day shows that day below the grid")
+    check(VP.event == 0, "a day without guild events selects none")
+    vigil.click("Event >")
+    local e = VP.selectedEvent()
+    check(e and VP.calDay == e.startsAt:sub(1, 10), "Event > moves to the next guild event and its day")
+    local cellE
+    for _, c in ipairs(VP.calCells) do if c.date == VP.calDay then cellE = c end end
+    check(cellE and (cellE.lines[1].text:find(e.startsAt:sub(12, 16), 1, true) or cellE.lines[1].text:find("more", 1, true)),
+        "guild events show inside their day with their time (or a count when the day is full)")
+    VP.shiftMonth(1)
+    check(anyText(vigil, "January 2027"), "the arrows change the month")
+    VP.calToday.scripts.OnClick(VP.calToday)
+    check(anyText(vigil, "December 2026") and VP.calDay == "2026-12-11", "Today returns to today")
+    VP.pickDay("2026-12-20")
+    vigil.click("New event")
+    check(VP.nav.view == "postevent" and vigil.env.UDLBlackLedgerEventDate.text == "2026-12-20", "New event opens Post Event on the chosen day")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
