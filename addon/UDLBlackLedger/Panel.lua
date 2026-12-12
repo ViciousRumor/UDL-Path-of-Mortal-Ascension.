@@ -424,7 +424,13 @@ local chronicleIndex = 1
 local chronicleHeading = label(views.chronicle, 0, "GameFontNormalLarge")
 local chronicleDetails = scrollText(views.chronicle, "UDLBlackLedgerChronicleScroll", -26, -170, "TOPRIGHT")
 label(views.chronicle, -182):SetText("This week's report: what you did, who you helped, what comes next")
-local chronicleEditor = editor(views.chronicle, "UDLBlackLedgerChronicleEditor", -202, 48)
+local chronicleEditor = editor(views.chronicle, "UDLBlackLedgerChronicleEditor", -202, 48, nil, function(text)
+    -- Every change is kept in the addon as this week's draft, so nothing is lost on /reload or logout.
+    if db and ns.chronDraftLoaded then
+        db.chronicleDrafts = db.chronicleDrafts or {}
+        db.chronicleDrafts[ns.chronicleWeek()] = text ~= "" and text or nil
+    end
+end)
 local chroniclesHeading = label(views.chronicles, 0, "GameFontNormalLarge")
 local chroniclesDetails = scrollText(views.chronicles, "UDLBlackLedgerChroniclesScroll", -26, -200, "TOPRIGHT")
 label(views.chronicles, -212):SetText("Your comment")
@@ -1234,6 +1240,18 @@ end
 local function refreshChronicle()
     local week = ns.chronicleWeek()
     chronicleHeading:SetText("Progress Report · week " .. week)
+    if ns.chronDraftLoaded ~= week then
+        -- Open on this week's saved draft, or the report already published this week.
+        ns.chronDraftLoaded = nil
+        local published = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
+        chronicleEditor:SetText(db.chronicleDrafts and db.chronicleDrafts[week] or (published and published.text) or "")
+        ns.chronDraftLoaded = week
+        local keep, weeks = {}, {}
+        for w in pairs(db.chronicleDrafts or {}) do weeks[#weeks+1] = w end
+        table.sort(weeks)
+        for i = math.max(1, #weeks - 11), #weeks do keep[weeks[i]] = db.chronicleDrafts[weeks[i]] end
+        if db.chronicleDrafts then db.chronicleDrafts = keep end
+    end
     local lines = {}
     local current = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
@@ -1657,6 +1675,8 @@ local function solidTexture(button, layer)
 end
 
 -- Tabs. Each card belongs to one tab; a tab appears only when it has a card for this character.
+-- Runs setup inside a function, so its loop counters do not crowd the file's local names.
+function G.once(fn) fn() end
 G.ICON = "Interface\\Icons\\"
 G.TABS = {
     {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
@@ -2344,9 +2364,78 @@ action(views.chronicle, 154, 100, "Publish", function()
     c.text, c.rank, c.log, c.json = chronicleEditor:GetText(), rank, db.chronicleLog, json
     c.delivery = courier.post(json, readers, "Progress Report")
     db.chronicleLog = nil
+    if db.chronicleDrafts then db.chronicleDrafts[week] = nil end
     refresh()
     return "Progress Report published for week " .. week .. ". Publishing again this week replaces it."
 end)
+action(views.chronicle, 372, 96, "Save draft", function()
+    db.chronicleDrafts = db.chronicleDrafts or {}
+    local text = chronicleEditor:GetText()
+    assert(text:gsub("%s", "") ~= "", "Write something first")
+    db.chronicleDrafts[ns.chronicleWeek()] = text
+    return "Draft saved in the Black Ledger. It is kept after /reload and logout; it also saves as you type."
+end)
+action(views.chronicle, 472, 136, "Copy for Discord", function()
+    local week = ns.chronicleWeek()
+    local published = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local text = chronicleEditor:GetText()
+    local log = db.chronicleLog or (published and published.log) or ""
+    G.exportParts = ns.chronicleForBoard({character = me, rank = rank, week = week, text = text, log = log})
+    G.showExport(1)
+    return #G.exportParts > 1 and ("Your report fits in " .. #G.exportParts .. " Discord messages; copy each part in turn.")
+        or "Copy the text (Ctrl+C) and paste it into Discord."
+end)
+
+-- The export window: the report as Discord text, selected and ready to copy. The game cannot reach the
+-- clipboard itself, so the member presses Ctrl+C.
+G.exportPop = CreateFrame("Frame", "UDLBlackLedgerExportFrame", frame)
+G.exportPop:SetSize(540, 380)
+G.exportPop:SetPoint("CENTER", frame, "CENTER", 0, 0)
+G.exportPop:SetFrameLevel(50)
+G.exportPop:EnableMouse(true)
+G.exportPop:Hide()
+G.once(function()
+    local bg = G.exportPop:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(G.exportPop)
+    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bg:SetVertexColor(.05, .045, .04, .98)
+    G.exportPop.edges = {}
+    for i, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
+        local e = G.exportPop:CreateTexture(nil, "OVERLAY")
+        e:SetTexture("Interface\\Buttons\\WHITE8X8")
+        e:SetPoint(spec[1], 0, 0)
+        e:SetPoint(spec[2], 0, 0)
+        if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
+        e:SetVertexColor(.73, .64, .57, 1)
+    end
+end)
+G.exportTitle = G.exportPop:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+G.exportTitle:SetPoint("TOPLEFT", 14, -12)
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.exportTitle, size = 15, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
+G.exportHelp = G.exportPop:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.exportHelp:SetPoint("TOPLEFT", G.exportTitle, "BOTTOMLEFT", 0, -6)
+G.exportHelp:SetPoint("RIGHT", G.exportPop, "RIGHT", -14, 0)
+G.exportHelp:SetJustifyH("LEFT")
+G.exportHelp:SetTextColor(.80, .73, .64)
+G.exportArea = CreateFrame("Frame", nil, G.exportPop)
+G.exportArea:SetPoint("TOPLEFT", 14, -58)
+G.exportArea:SetPoint("BOTTOMRIGHT", -14, 44)
+G.exportBox = editor(G.exportArea, "UDLBlackLedgerExportBox", 0, 0)
+G.exportNext = action(G.exportPop, 14, 120, "Next part", function() G.showExport(G.exportPart % #G.exportParts + 1) end, 6)
+action(G.exportPop, 138, 120, "Select all", function() G.exportBox:SetFocus(); G.exportBox:HighlightText() end, 6)
+action(G.exportPop, 406, 120, "Close", function() G.exportPop:Hide() end, 6)
+function G.showExport(i)
+    G.exportPart = i
+    G.exportTitle:SetText(#G.exportParts > 1 and ("Copy for Discord · part %d of %d"):format(i, #G.exportParts) or "Copy for Discord")
+    G.exportHelp:SetText("The text is selected: press Ctrl+C, then paste it into the guild's Discord channel. "
+        .. (#G.exportParts > 1 and "Then select Next part." or ""))
+    G.exportBox:SetText(G.exportParts[i])
+    G.exportNext:SetShown(#G.exportParts > 1)
+    G.exportPop:Show()
+    G.exportBox:SetFocus()
+    G.exportBox:HighlightText()
+end
 
 -- Fold buttons: on this character's screen only.
 local function foldAction(view, x)
@@ -2834,8 +2923,6 @@ refresh = function()
 end
 
 -- The tab bar, the screen header with Back and Pin, the settings screen and the resize grip.
--- Runs setup inside a function, so its loop counters do not crowd the file's local names.
-function G.once(fn) fn() end
 -- The banner: the emblem, the name of the ledger and the guild beneath it, and the close button.
 G.bannerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 G.bannerTitle:SetPoint("TOPLEFT", frame.emblem, "TOPRIGHT", 10, -6)

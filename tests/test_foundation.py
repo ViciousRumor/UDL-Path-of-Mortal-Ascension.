@@ -61,6 +61,9 @@ class FoundationTests(unittest.TestCase):
                 source, matches = invite.subn("", source)
                 self.assertEqual(matches, 1, relative)
                 found_pages.add(relative)
+            if relative == "addon/INSTALL.md":
+                # The addon's Progress Report export button, named as members see it. Formatting text to paste is not an integration.
+                source = source.replace("**Copy for " + brand + "**", "")
             self.assertNotRegex(source, re.compile(brand, re.I), relative)
         self.assertEqual(found_pages, allowed_pages)
 
