@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.34.0
+- **Every details screen in the new style.** Thirty screens (Readiness, Favor ledger, Quest journal, Deeds, Seals, Watch, Standings, Polls, Bounties, Guild Map, Handbook, Guild News, Notices, Mentor, Examinations, Campaigns and the rest) now draw their details as rows: a title, section headings in a shaded band with their item count that fold and unfold when selected, bullets, checklists with ready and waiting marks, the chosen item marked in gold, and striped lists. A refresh keeps your place unless you move to something else.
+- **Member lists for name boxes.** Beside the Knight Mentor (Plan my Path and Ranks), the campaign leader and member, the Recruit for an activity, and Member Notes, a **v** button lists the guild's members of the right ranks, online first, in class colour. Choosing one fills the box; typing still works.
+- **Campaign dates from the small calendar.** The campaign's Start and End boxes have a **v** button that opens the same calendar as Post Event.
+
 ## 0.33.0
 - **Home** opens with four tiles: your rank (or your Path and its status), guildmates online, the next guild event with its day, time and sign-ups, and how many members have the Black Ledger. Each opens its screen. Pinned and waiting screens follow, then **Guild News** as rows with an icon for each kind and the date (or *today*); selecting news opens the whole list.
 

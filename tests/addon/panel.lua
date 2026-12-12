@@ -515,12 +515,15 @@ end
 check(planner, "Bone plans an Initiate Path")
 bone.click("Readiness")
 for _, w in ipairs(bone.env.frames) do
-    if w.kind == "FontString" and w.text:find("[  ] Minimum service: 30 days", 1, true) then waiting = true end
+    if w.kind == "Button" and type(rawget(w, "raw")) == "string" and w.raw:find("[  ] Minimum service: 30 days", 1, true) and w.shown then waiting = true end
 end
 check(waiting, "Bone's readiness shows the 30 days not yet served")
 local explained = false
-for _, w in ipairs(bone.env.frames) do
-    if w.kind == "FontString" and w.text:find("earliest possible on", 1, true) and w.text:find("not a promotion date", 1, true) then explained = true end
+do
+    local all = {}
+    for _, w in ipairs(bone.env.frames) do if w.kind == "FontString" then all[#all+1] = w.text end end
+    all = table.concat(all, "\n")
+    explained = all:find("earliest possible on", 1, true) and all:find("not a promotion date", 1, true)
 end
 check(explained, "readiness says the minimum time is the earliest possible date, not a promotion date")
 
@@ -1880,16 +1883,28 @@ do
     network()
     check(rdb.hellos.vigil.standings and rdb.hellos.vigil.progress, "choosing to appear shares Path progress with the guild")
     rumor.click("Standings")
-    check(anyText(rumor, "Path progress (Oath Favor):") and anyText(rumor, "1. Vigil"), "the standings rank those who appear")
+    check(anyText(rumor, "Path progress (Oath Favor)") and anyText(rumor, "1. Vigil"), "the standings rank those who appear")
     -- First steps and the welcome for a Recruit.
     bone.env.UDLBlackLedgerCharDB.welcomed = nil
     bone.env.UDLBlackLedgerFrame:Hide()
     BP.welcome()
     check(BP.nav.view == "firststeps" and anyText(bone, "first steps"), "a Recruit is welcomed on First Steps")
-    check(anyText(bone, "[x] Sign up for a guild event on the Calendar") or anyText(bone, "[  ] Sign up"), "the steps tick themselves")
+    check(anyText(bone, "Sign up for a guild event on the Calendar"), "the steps tick themselves")
     -- Watch, for Inner Council.
     RP.openTab("council"); rumor.click("Watch")
-    check(anyText(rumor, "Away 14 days or more:") and anyText(rumor, "Recruits' first steps:"), "Inner Council sees who needs looking after")
+    check(anyText(rumor, "Away 14 days or more") and anyText(rumor, "Recruits' first steps"), "Inner Council sees who needs looking after")
+    do
+        -- Every details screen draws headings that fold, bullets, checklists and a title.
+        local head
+        for _, w in ipairs(rumor.env.frames) do
+            if w.kind == "Button" and w.shown and rawget(w, "fold") == "Recruits' first steps" then head = w end
+        end
+        check(head and head.text.text == "- Recruits' first steps" and head.count.text == "2", "a heading shows its item count")
+        head.scripts.OnClick(head)
+        check(head.text.text == "+ Recruits' first steps" and not anyText(rumor, "Ghoul · 3/6"), "selecting a heading folds its items")
+        head.scripts.OnClick(head)
+        check(anyText(rumor, "Ghoul · 3/6"), "and again unfolds them")
+    end
     -- Member notes stay within Inner Council; a conduct warning needs the seals and reaches the member.
     rumor.click("Member Notes")
     rumor.env.UDLBlackLedgerNoteMember:SetText("Vigil")
@@ -2008,5 +2023,22 @@ do
     r = rumor.ns.readRoster("Rumor")
     check(r["Syrric Mericles"] and r["Syrric Skysinger"], "two members who share a first name both stay on the roster")
     rumor.env.GetGuildRosterInfo = real
+end
+do
+    -- Name boxes offer the guild's members; date boxes offer the small calendar.
+    local MP = morth.ns.panel
+    morth.env.UDLBlackLedgerActivityRecruit:SetText("")
+    morth.env.UDLBlackLedgerActivityRecruit.picker.scripts.OnClick(morth.env.UDLBlackLedgerActivityRecruit.picker)
+    check(MP.memberMenu.shown and MP.memberItems[1].text.text:find("^Recruits"), "the Recruit box lists Recruits")
+    local pick
+    for _, b in ipairs(MP.memberItems) do if b.shown and type(rawget(b, "value")) == "string" then pick = b; break end end
+    pick.scripts.OnClick(pick)
+    check(morth.env.UDLBlackLedgerActivityRecruit.text == pick.value and not MP.memberMenu.shown, "choosing a member fills the box")
+    local RPd = rumor.ns.panel
+    rumor.env.UDLBlackLedgerOpStart.picker.scripts.OnClick(rumor.env.UDLBlackLedgerOpStart.picker)
+    check(RPd.dateMenu.shown, "a campaign's start date opens the small calendar")
+    RPd.shiftDateMonth(1)
+    RPd.dateDays[20].scripts.OnClick(RPd.dateDays[20])
+    check(rumor.env.UDLBlackLedgerOpStart.text == RPd.dateDays[20].date and not RPd.dateMenu.shown, "choosing a day fills that box")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
