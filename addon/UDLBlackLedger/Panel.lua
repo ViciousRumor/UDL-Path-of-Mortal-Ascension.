@@ -693,7 +693,8 @@ function G.refreshBounties()
         elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
         elseif c then
             local ok, named = ns.claimWitnessed(c)
-            state = "claimed by " .. safeText(c.hunter) .. (named > 0 and (" (%d of %d witnesses)"):format(ok, named) or " (no witnesses)")
+            state = "claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and " (honorable kill)" or "")
+                .. (named > 0 and (" (%d of %d witnesses)"):format(ok, named) or " (no witnesses)")
                 .. (b.paid and " · paid" or " · not yet paid")
         elseif b.expiresOn < today then state = "expired"
         else state = "open until " .. b.expiresOn end
@@ -736,11 +737,42 @@ function G.groupGuildmates()
     end
     return names
 end
-G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true}
+G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
+    PLAYER_PVP_KILLS_CHANGED = true}
+-- What this client lets the addon read, for /blackledger check and for choosing how bounties are claimed.
+G.can = {combatLog = nil, enemyNames = nil}
+function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats(); return G.readable(hk) and hk or nil end
+
+-- The backup when the combat log is hidden: the game credits an honorable kill as a bounty target dies.
+function G.honorClaim()
+    local now, hk = time(), G.honorKills()
+    local gained = hk and G.lastHK and hk > G.lastHK
+    G.lastHK = hk or G.lastHK
+    if not gained then return end
+    db.recentHK = now
+    if G.can.combatLog then return end
+    local name = UnitExists and UnitExists("target") and UnitName("target")
+    if not (G.readable(name) and UnitIsPlayer("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
+    for _, b in ipairs(ns.openBountiesOn(db, name, G.today())) do
+        if not ns.sameName(b.placer, me) then
+            local json = ns.buildBountyClaim(b, me, {target = name, zone = GetRealZoneText and GetRealZoneText() or "",
+                at = now, witnesses = G.groupGuildmates(), source = "honorable kill"})
+            ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+            courier.broadcast(json)
+            G.notice("bounties", "Black Ledger: bounty claimed! You earned the honorable kill on " .. name .. "; " .. tostring(b.placer)
+                .. " pledged " .. b.gold .. " gold.")
+        end
+    end
+end
+
 function G.onBountyEvent(event, unitArg)
     if not (db and courier) then return end
+    if event == "PLAYER_PVP_KILLS_CHANGED" then G.honorClaim(); return end
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then
         local _, sub, _, srcGUID, srcName, _, _, dstGUID, dstName, dstFlags = CombatLogGetCurrentEventInfo()
+        G.can.combatLog = G.readable(sub) and G.readable(dstName) or false
+        if not G.can.combatLog then return end
         if sub ~= "PARTY_KILL" or type(dstGUID) ~= "string" or not dstGUID:find("^Player%-") then return end
         if bit and dstFlags and bit.band(dstFlags, 0x40) == 0 then return end
         if srcGUID == UnitGUID("player") then
@@ -762,7 +794,10 @@ function G.onBountyEvent(event, unitArg)
     local unit = event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unitArg
     if not (unit and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
     local name = UnitName(unit)
-    if not name or #ns.openBountiesOn(db, name, G.today()) == 0 then return end
+    G.can.enemyNames = G.readable(name)
+    if not G.readable(name) or #ns.openBountiesOn(db, name, G.today()) == 0 then return end
+    G.seenTarget = G.seenTarget or {}
+    G.seenTarget[ns.bountyName(name)] = time()
     local key = ns.bountyName(name)
     if G.seen[key] and time() - G.seen[key] < ns.SIGHTING_GAP then return end
     G.seen[key] = time()
@@ -2961,7 +2996,12 @@ afterReceive = function(kind, reason)
         for _, b in pairs(db.bounties or {}) do
             local c = b.claims and b.claims[reason]
             if c and c.witnesses[ns.bountyName(me)] == false then
-                for _, k in ipairs(db.recentKills or {}) do
+                -- An honorable-kill claim: this character also got the honorable kill just now and saw the target.
+                local sawIt = G.seenTarget and G.seenTarget[ns.bountyName(b.target)] and time() - G.seenTarget[ns.bountyName(b.target)] < 300
+                local alsoHK = db.recentHK and time() - db.recentHK < 120
+                local kills = db.recentKills or {}
+                if c.source == "honorable kill" then kills = (sawIt and alsoHK) and {{source = ns.bountyName(c.hunter), dest = ns.bountyName(b.target)}} or {} end
+                for _, k in ipairs(kills) do
                     if k.source == ns.bountyName(c.hunter) and k.dest == ns.bountyName(b.target) then
                         local json = ns.buildBountyWitness(ns.decode(c.json), me)
                         ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
@@ -3066,7 +3106,10 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end
-    if G.bountyEvents[event] then pcall(G.onBountyEvent, event, loaded); return end
+    if G.bountyEvents[event] then
+        pcall(G.onBountyEvent, event, loaded)
+        if not observed[event] then return end
+    end
     if observed[event] and observer then
         if event == "UPDATE_BATTLEFIELD_SCORE" then
             local winner = GetBattlefieldWinner and safely(GetBattlefieldWinner)
@@ -3082,7 +3125,11 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
         pcall(G.makeMinimapButton)
-        for bountyEvent in pairs(G.bountyEvents) do pcall(self.RegisterEvent, self, bountyEvent) end
+        for bountyEvent in pairs(G.bountyEvents) do
+            local ok = pcall(self.RegisterEvent, self, bountyEvent)
+            if bountyEvent == "COMBAT_LOG_EVENT_UNFILTERED" and not ok then G.can.combatLog = false end
+        end
+        G.lastHK = G.honorKills()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
         refreshRoster()
@@ -3118,7 +3165,31 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
 end)
 
 SLASH_UDLBLACKLEDGER1 = "/blackledger"
-SlashCmdList.UDLBLACKLEDGER = function()
+-- /blackledger check: what this game client lets the Black Ledger do, in plain words.
+function G.check()
+    local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}
+    local cl = G.can.combatLog
+    lines[#lines+1] = cl == true and "  Bounty claims: from killing blows (the combat log is readable)."
+        or cl == false and "  Bounty claims: from honorable kills (the game hides the combat log from addons)."
+        or "  Bounty claims: not checked yet; fight anything and check again."
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+    lines[#lines+1] = pos and "  Guild Map: your position can be shared here."
+        or "  Guild Map: no position here (normal inside dungeons and raids)."
+    lines[#lines+1] = (C_Calendar and C_Calendar.GetNumDayEvents) and "  Calendar: Blizzard's events can be shown."
+        or "  Calendar: this client has no game calendar; guild events still work."
+    local en = G.can.enemyNames
+    lines[#lines+1] = en == true and "  Sightings: enemy names are readable."
+        or en == false and "  Sightings: the game hides enemy names right now; sightings work when it shows them."
+        or "  Sightings: not checked yet; target an enemy player and check again."
+    local hk = G.honorKills()
+    lines[#lines+1] = hk and ("  Honorable kills: readable (" .. hk .. ").") or "  Honorable kills: not readable."
+    for _, line in ipairs(lines) do print(line) end
+    return lines
+end
+
+SlashCmdList.UDLBLACKLEDGER = function(arg)
+    if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
     if not G.nav then

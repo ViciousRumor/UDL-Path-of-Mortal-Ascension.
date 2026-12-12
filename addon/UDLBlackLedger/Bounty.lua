@@ -68,7 +68,7 @@ function ns.buildBountyClaim(bounty, hunter, kill, clock)
         '"id":' .. ns.quote(bounty.id .. "|" .. tostring(hunter):lower()), '"bountyId":' .. ns.quote(bounty.id),
         '"hunter":' .. ns.quote(hunter), '"target":' .. ns.quote(kill.target), '"zone":' .. ns.quote(kill.zone or ""),
         '"killedAt":' .. ns.quote(ns.timestamp(kill.at)), '"witnesses":[' .. table.concat(quoted, ",") .. "]",
-        '"source":"combat log"', '"claimedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"source":' .. ns.quote(kill.source or "combat log"), '"claimedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
 end
 
 function ns.buildBountyWitness(claim, witness, clock)
@@ -142,7 +142,11 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
     end
     if s == "udl.bounty-claim" then
         if not ns.sameName(record.hunter, sender) then return nil, "not the hunter's own claim" end
-        if record.source ~= "combat log" or base(record.target) ~= base(b.target) then return nil, "claim does not match the bounty" end
+        -- Claims come from the combat log's killing blow, or, where the game hides the combat log from
+        -- addons, from the honorable kill the game credited when the target died.
+        if (record.source ~= "combat log" and record.source ~= "honorable kill") or base(record.target) ~= base(b.target) then
+            return nil, "claim does not match the bounty"
+        end
         if ns.sameName(record.hunter, b.placer) then return nil, "the placer cannot claim their own bounty" end
         if record.killedAt < b.placedAt then return nil, "the kill came before the bounty" end
         if b.status ~= "Open" then return nil, "bounty is closed" end
@@ -151,7 +155,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         local witnesses = {}
         for _, w in ipairs(type(record.witnesses) == "table" and record.witnesses or {}) do witnesses[base(w)] = false end
         b.claims[record.id] = {json = ns.minify(json), hunter = record.hunter, killedAt = record.killedAt, zone = record.zone,
-            witnesses = witnesses}
+            witnesses = witnesses, source = record.source}
         -- The first kill claims the bounty.
         if not b.claim or record.killedAt < b.claims[b.claim].killedAt then b.claim = record.id end
         replay(db, record.bountyId, me, roster, today)
