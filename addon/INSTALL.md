@@ -1,8 +1,12 @@
-# The Black Ledger 0.18.0
+# The Black Ledger 0.19.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
 Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
+
+## Checking what your game allows
+
+Type `/blackledger check`. Five short lines say what this WoW: Forever client lets the Black Ledger do: how bounties are claimed (killing blows, or honorable kills if the game hides the combat log), whether your position can be shared on the Guild Map, whether Blizzard's calendar events can be shown, whether enemy names can be read for sightings, and whether honorable kills can be read. A line that says *not checked yet* fills in once you have fought or targeted an enemy player. Send the lines to whoever looks after the addon if something seems wrong.
 
 ## Finding your way
 
@@ -113,6 +117,7 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 - **Place a bounty (any member).** On **Place Bounty**, enter the enemy player's name, the gold you pledge, how long it lasts (**Lasts** 1, 3, 7, 14 or 30 days) and why, then **Place bounty**. Every online guild member sees it on **Bounties** and is told in chat. You cannot put a bounty on yourself or a guild member.
 - **Sightings.** When an open bounty's target is your target, mouseover or on a nameplate, your addon alerts you and tells the guild where you saw them (once every five minutes per target). **Bounties** shows where the target was last seen.
 - **Claiming.** Nobody types a claim. When you land the killing blow on the target, the game's combat log tells your addon, which claims the bounty, names the guildmates in your group as witnesses and tells the guild. Each witness's addon confirms only if its own combat log saw that killing blow, so the board shows, for example, *1 of 2 witnesses*. The first killing blow claims it; the placer cannot claim their own bounty, and a kill before the bounty was placed does not count.
+- **If the game hides the combat log.** WoW: Forever carries Blizzard's newer addon restrictions, which can hide the combat log from addons. Then the addon claims the bounty instead when the target dies and the game credits you an honorable kill for it, and guildmates in your group who also got the honorable kill confirm it. The board marks these claims *(honorable kill)*. Nothing to set: the addon picks the way that works.
 - **Payment.** The addon never moves gold. The placer mails the gold to the hunter, then selects **Mark paid**. The hunters' board on **Bounties** ranks members by bounties claimed and gold paid.
 - **Withdraw or remove.** The placer may **Withdraw** an open bounty; any Inner Council member may **Remove** one. A closed bounty stays closed.
 - Bounties travel on the guild's hidden addon channel like the calendar, are kept only from the member who made each record, and are cleared 30 days after they expire.
@@ -174,7 +179,7 @@ Run this once with real characters before the websites are reduced (Stage 5). Ev
 
 **Who takes part:** the Arch Lich (the Guild Master), two Officers, one Knight, one Squire whose Mentor is that Knight (or an Initiate if no Squire is available), and one or two Recruits. Step 15 needs an enemy player of the other faction to place a bounty on, and ideally to kill. One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
-**Before you start:** everyone opens the Black Ledger from the minimap button and checks that the tabs, Back, Pin to Home, resizing and Settings work for them. In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
+**Before you start:** one officer types `/blackledger check` after a fight and records the five lines. Everyone opens the Black Ledger from the minimap button and checks that the tabs, Back, Pin to Home, resizing and Settings work for them. In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
 
 Tick each step as it passes. When something goes wrong, write down the step, who saw it and the exact message in the window or chat.
 

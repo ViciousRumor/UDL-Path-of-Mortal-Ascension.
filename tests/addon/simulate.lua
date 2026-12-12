@@ -992,6 +992,22 @@ settle()
 local hb = hollow.db.bounties and hollow.db.bounties[bid]
 check(hb and hb.claim == cid and hb.paid and select(1, ns.claimWitnessed(hb.claims[cid])) == 1, "the returning member has the bounty, claim, witness and payment")
 check(hollow.db.bounties[sid].status == "Removed", "and the removal")
+-- Where the combat log is hidden, a claim may come from the honorable kill; any other source is refused.
+do
+local third = vigil.ns.buildBounty({placer = "Vigil", target = "Bloodfang", gold = 20, today = today, clock = clock + 10})
+vigil.ns.receiveBounty(vigil.db, third, ns.decode(third), "Vigil", "Vigil", rosterOf())
+vigil.courier.broadcast(third)
+settle()
+local tid = ns.decode(third).id
+local made = bone.ns.buildBountyClaim(bone.db.bounties[tid], "Bone", {target = "Bloodfang", at = clock + 20, source = "typed in"}, clock + 20)
+bone.courier.broadcast(made)
+settle()
+check(refusedFrom(rumor, "Bone", "claim does not match the bounty"), "a claim not from the game is refused")
+local hkClaim = bone.ns.buildBountyClaim(bone.db.bounties[tid], "Bone", {target = "Bloodfang", at = clock + 21, source = "honorable kill"}, clock + 21)
+bone.courier.broadcast(hkClaim)
+settle()
+check(rumor.db.bounties[tid].claims[ns.decode(hkClaim).id].source == "honorable kill", "an honorable-kill claim is accepted")
+end
 
 -- 30. The guild map. Positions are short messages; only guild members are kept; dots go after 90 seconds.
 do

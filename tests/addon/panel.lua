@@ -128,6 +128,10 @@ local function newClient(player)
     env.UnitIsPlayer = function(unit) return unit == "target" and env.game.target ~= nil end
     env.UnitIsEnemy = function(_, unit) return unit == "target" and env.game.target ~= nil end
     env.bit = {band = function(a, b) return (a % (b * 2) >= b) and b or 0 end}
+    env.GetBuildInfo = function() return "1.60.1", "69977", "Nov 4 2026", 16001 end
+    env.C_AddOns = {GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end}
+    env.UnitExists = function(unit) return unit == "target" and env.game.target ~= nil end
+    env.UnitIsDeadOrGhost = function(unit) return unit == "target" and env.game.targetDead == true end
     env.GetPVPLifetimeStats = function() return env.game.kills, 0, 0 end
     env.C_Timer = {NewTicker = function(_, fn) env.tickers[#env.tickers+1] = fn end, After = function() end}
     env.C_ChatInfo = {
@@ -955,6 +959,46 @@ check(G2.nav.view == "settings", "right-clicking it opens Settings")
 ghoul.click("Hide minimap button")
 check(not mm.shown, "the minimap button can be hidden")
 check(type(ghoul.env.UDLBlackLedger_Toggle) == "function" and ghoul.env.BINDING_NAME_UDLBLACKLEDGER_TOGGLE, "a key binding can open it")
+
+-- Where the game hides the combat log, a bounty is claimed from the honorable kill credited as the target dies.
+do
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("guild")
+    vigil.click("Place Bounty")
+    clock = clock + 100
+    vigil.env.UDLBlackLedgerBountyTarget:SetText("Skulltaker")
+    vigil.env.UDLBlackLedgerBountyGold:SetText("75")
+    vigil.click("Place bounty")
+    network()
+    local MP = morth.ns.panel
+    MP.can.combatLog = false                       -- this client hides the combat log
+    morth.env.game.combat = {0, "PARTY_KILL", false, "Player-1-Morth", "Morth", 0, 0, "Player-2-Skulltaker", "Skulltaker", 0x548}
+    morth.env.game.target, morth.env.game.targetDead = "Skulltaker", false
+    morth.event("PLAYER_TARGET_CHANGED")           -- Morth sees the target
+    network()
+    morth.env.game.kills = (morth.env.game.kills or 0)
+    MP.lastHK = morth.env.game.kills
+    morth.env.game.targetDead = true
+    morth.env.game.kills = morth.env.game.kills + 1
+    morth.event("PLAYER_PVP_KILLS_CHANGED")        -- the game credits the honorable kill
+    network()
+    local found
+    for _, b in pairs(vigil.env.UDLBlackLedgerCharDB.bounties) do if b.target == "Skulltaker" then found = b end end
+    local claim = found and found.claim and found.claims[found.claim]
+    check(claim and claim.hunter == "Morth" and claim.source == "honorable kill", "the honorable kill claims the bounty when the combat log is hidden")
+    vigil.click("Bounties")
+    check(anyText(vigil, "claimed by Morth (honorable kill)"), "the board says how the kill was recorded")
+    morth.env.game.target, morth.env.game.targetDead = nil, false
+end
+
+-- /blackledger check reports, in plain words, what this client allows.
+local checkLines = morth.ns.panel.check()
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 6, "the check names the game interface and five things")
+check(checkLines[2]:find("from honorable kills", 1, true), "the check says how bounties are claimed here")
+check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
+local printedBefore = #morth.env.printed
+morth.env.SlashCmdList.UDLBLACKLEDGER("check")
+check(#morth.env.printed == printedBefore + 6, "/blackledger check prints it in chat")
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank
