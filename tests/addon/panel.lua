@@ -1613,4 +1613,22 @@ do
     bone.env.issecretvalue = nil
     BP.refreshRosterNow()
 end
+
+-- A screen's Up, Down, Hide and Pin buttons fold away behind Options.
+do
+    local GP = ghoul.ns.panel
+    if not ghoul.env.UDLBlackLedgerFrame.shown then ghoul.env.SlashCmdList.UDLBLACKLEDGER() end
+    ghoul.env.UDLBlackLedgerCharDB.ui.screenTools = nil
+    GP.openTab("guild"); ghoul.click("Guild Map")
+    check(GP.toolsToggle.shown and GP.toolsToggle.text == "Options +" and not GP.pin.shown and not GP.hideCard.shown and not GP.moveLeft.shown,
+        "a screen's Up, Down, Hide and Pin are folded away at first")
+    ghoul.click("Options +")
+    check(GP.pin.shown and GP.hideCard.shown and GP.moveLeft.shown and GP.moveRight.shown and GP.toolsToggle.text == "Options -", "Options + opens them")
+    ghoul.click("Calendar")
+    check(GP.pin.shown, "and they stay open on other screens")
+    ghoul.click("Options -")
+    check(not GP.pin.shown and ghoul.env.UDLBlackLedgerCharDB.ui.screenTools == false, "Options - folds them again, and it is remembered")
+    GP.openTab("settings")
+    check(not GP.toolsToggle.shown, "Settings has no Options toggle")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
