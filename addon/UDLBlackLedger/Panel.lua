@@ -1912,7 +1912,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     judgments = "Spell_Holy_SealOfWisdom", favor = "INV_Misc_Coin_02", readiness = "Spell_Holy_Righteousness",
     epic = "INV_Sword_39", chronicle = "INV_Misc_Book_11", campaign = "INV_Misc_Map_01", mentornotes = "INV_Misc_Note_02",
     myactivities = "INV_Misc_Book_07", calendar = "INV_Misc_PocketWatch_01", postevent = "INV_Letter_03",
-    bounties = "Ability_Hunter_SniperShot", placebounty = "INV_Misc_Bone_HumanSkull_01", guildmap = "INV_Misc_Map_02",
+    bounties = "Ability_Hunter_SniperShot", placebounty = "INV_Misc_Bone_HumanSkull_01", guildmap = "INV_Misc_Map_01",
     recruitment = "INV_Banner_03", examine = "INV_Misc_Spyglass_02", service = "INV_Shield_06", mentor = "Spell_Holy_PrayerOfHealing",
     chronicles = "INV_Misc_Book_10", witness = "Spell_Holy_SealOfSacrifice", roster = "INV_Misc_GroupNeedMore",
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
@@ -3793,7 +3793,7 @@ G.settingsScroll:SetScrollChild(G.settingsContent)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows = 0
 G.SECTION_ICONS = {Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
-    Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_02", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
+    Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 function G.settingRow(text, heading)
     G.settingRows = G.settingRows + 1
     local f = G.settingsContent:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
@@ -4167,7 +4167,11 @@ end)
 
 local function refreshRoster()
     local duplicates
-    roster, duplicates = ns.readRoster()
+    local ok, r, d = pcall(ns.readRoster)
+    roster, duplicates = ok and r or {}, ok and d or {}
+    G.rosterRead = 0
+    for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end
+    G.addSelf(roster)
     ns.applySeats(db or {}, roster, duplicates)
     G.duplicates = duplicates
     if courier then courier.pump() end
@@ -4175,6 +4179,19 @@ local function refreshRoster()
 end
 
 G.refreshRosterNow = refreshRoster
+-- This character's own rank comes straight from the game too, so the Black Ledger knows it even when the
+-- roster list has not loaded or hides this character's row.
+function G.addSelf(r)
+    if not me or r[me] then return end
+    local okG, guild, rankName, rankIndex = pcall(GetGuildInfo, "player")
+    if not (okG and guild) then return end
+    if issecretvalue and (issecretvalue(rankName) or issecretvalue(rankIndex)) then return end
+    if IsGuildLeader and IsGuildLeader() then rankIndex = 0 end
+    r[me] = {full = me, rank = ns.udlRank(rankName, rankIndex), online = true, rankName = rankName,
+        seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = UnitLevel and UnitLevel("player"),
+        fromSelf = true}
+    G.selfOnly = true
+end
 local observer
 local observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTER_END = true,
     UPDATE_BATTLEFIELD_SCORE = true, PLAYER_PVP_KILLS_CHANGED = true, PLAYER_LEVEL_UP = true,
@@ -4396,7 +4413,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         end
         return
     end
-    if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end
+    if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then refreshRoster(); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)
@@ -4417,6 +4434,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
+        pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         pcall(G.makeMinimapButton)
@@ -4665,6 +4683,12 @@ function G.check()
     if libs.ldb and not libs.icon then found[#found+1] = "data bars (LibDataBroker)" end
     if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
     if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
+    local mine = roster[me]
+    lines[#lines+1] = "  Guild: " .. tostring(G.rosterRead or 0) .. " members read from the roster; you are "
+        .. (mine and ("'" .. tostring(mine.rankName) .. "'" .. (mine.gm and " (Guild Master)" or "") .. ", which the Black Ledger reads as "
+            .. tostring(mine.rank or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
+            .. (mine.fromSelf and " (from your own guild info; your roster row was not found)" or ""))
+            or "not found in the guild (open the guild window with J, then check again)") .. "."
     local account = G.trial() and "trial account (the game may block its addon messages)" or "full account"
     local messaging = G.chatLocked() == true and "blocked by the game right now; the Black Ledger holds its messages until allowed"
         or G.holdGuild() and "guild messages held while inside this instance" or "allowed"

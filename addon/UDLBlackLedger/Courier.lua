@@ -220,9 +220,11 @@ end
 -- sender name could be either of them, so neither may hold a seat.
 function ns.readRoster()
     local roster, duplicates = {}, {}
+    local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) end
     for index = 1, (GetNumGuildMembers() or 0) do
-        local name, rankName, rankIndex, level, class, zone, _, _, online = GetGuildRosterInfo(index)
-        if name then
+        local ok, name, rankName, rankIndex, level, class, zone, _, _, online = pcall(GetGuildRosterInfo, index)
+        -- A row the game hides (Midnight's secret values) or that fails to read is skipped, not fatal.
+        if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then
             local s = short(name)
             if roster[s] and roster[s].full ~= name then duplicates[s:lower()] = true end
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
