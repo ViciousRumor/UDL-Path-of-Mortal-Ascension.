@@ -3324,8 +3324,14 @@ G.once(function()
     G.version:SetText(v and ("Version " .. v) or "")
 end)
 status:ClearAllPoints()
-status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 10)
-status:SetPoint("BOTTOMRIGHT", G.version, "BOTTOMLEFT", -12, 0)
+-- The message line: up to two lines inside the footer; anything longer ends in "…" rather than
+-- spilling out of the window.
+status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 3)
+status:SetPoint("RIGHT", G.version, "LEFT", -12, 0)
+status:SetHeight(24)
+status:SetJustifyV("MIDDLE")
+if status.SetMaxLines then status:SetMaxLines(2) end
+if status.SetWordWrap then status:SetWordWrap(true) end
 status:SetTextColor(.80, .73, .64)
 
 -- The game's red buttons, redrawn in the ledger's dark and bronze. Their text and behavior stay the same.
