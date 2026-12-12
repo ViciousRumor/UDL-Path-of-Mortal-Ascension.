@@ -1839,8 +1839,39 @@ do
     rumor.click("Welcome in guild chat")
     check(rumor.env.chat[1] and rumor.env.chat[1].kind == "GUILD" and rumor.env.chat[1].text:find("Welcome to <Undead Lords>, Newbie", 1, true),
         "an Officer welcomes a new member in guild chat with one button")
+    -- Newbie reaches level 60 and is promoted to Initiate in game; then leaves the guild.
+    rumor.env.GetGuildRosterInfo = function(i) if i == n + 1 then return "Newbie-Forever", "Initiate", 4, 60, "Rogue", "Durotar", "", "", true end return real(i) end
+    RP.refreshRosterNow()
+    local lv, pr = newsHas(rdb, "level60"), newsHas(rdb, "promoted")
+    check(lv and lv.text == "Newbie reached level 60!" and pr and pr.text:find("Newbie was promoted to Initiate (was Recruit)", 1, true),
+        "Guild News reports level 60 and a promotion from the roster")
+    check(pr.class == "Rogue", "news remembers the member's class for its colour")
+    rumor.env.GetGuildRosterInfo = function(i) if i == n + 1 then return "Newbie-Forever", "Recruit", 5, 60, "Rogue", "Durotar", "", "", true end return real(i) end
+    RP.refreshRosterNow()
+    check(newsHas(rdb, "demoted") and newsHas(rdb, "demoted").text:find("guild rank is now Recruit", 1, true), "and a demotion")
     rumor.env.GetNumGuildMembers, rumor.env.GetGuildRosterInfo = function() return n end, real
     RP.refreshRosterNow()
+    check(not newsHas(rdb, "left"), "one missing read is not leaving")
+    clock = clock + 120
+    RP.refreshRosterNow()
+    local left = newsHas(rdb, "left")
+    check(left and left.text == "Newbie left the guild.", "a member gone for two reads a minute apart has left the guild")
+    open(rumor); RP.openTab("guild"); rumor.click("Guild News")
+    local NT = RP.newsTable
+    local today, whoNewbie
+    for _, r in ipairs(NT.rows) do
+        if r.shown and type(r.group) == "string" then today = r end
+        if r.shown and type(r.member) == "string" and r.cells.who.text == "Newbie" then whoNewbie = r end
+    end
+    check(today and whoNewbie and whoNewbie.cells.kind.text ~= "", "Guild News groups by day with columns for kind and who")
+    -- 0.29.0's first-name roster made existing members look new: the false items are removed once.
+    do
+        local db2 = {knownMembers = {zelax = true, ["zelax iceblood"] = true}, news = {
+            {key = "joined:zelax", kind = "joined", subject = "Zelax", text = "Zelax joined the guild.", at = "2026-12-12T10:00:00Z"},
+            {key = "joined:zann", kind = "joined", subject = "Zann", text = "Zann joined the guild.", at = "2026-12-12T10:00:00Z"}}}
+        rumor.ns.rosterChanges(db2, {["Zelax Iceblood"] = {rank = "Knight"}, Zann = {rank = "Recruit"}}, 0)
+        check(#db2.news == 1 and db2.news[1].subject == "Zann" and not db2.knownMembers.zelax, "the false joined items are removed")
+    end
     -- The handbook in game.
     open(vigil); VP.openTab("guild"); vigil.click("Handbook")
     check(anyText(vigil, "The Sovereign Archive · 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")

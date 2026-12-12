@@ -1,4 +1,4 @@
-# The Black Ledger 0.35.0
+# The Black Ledger 0.36.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -142,7 +142,7 @@ The game takes attendance, not the members. Ten minutes after an event starts, t
 
 ## Guild News
 
-**Guild News** (on Home and under Guild) lists what happened lately: promotions, Knightings, completed deeds, bounties claimed, new members, events, notices and polls. Each addon makes news from what it sees; Inner Council's addons announce what only they hold (admissions, promotions, verified deeds) to everyone. Officers and the Arch Lich select an item and **Announce in guild chat**, or **Welcome in guild chat** for a new member. The latest 100 items are kept.
+**Guild News** (on Home and under Guild) lists what happened lately: promotions, Knightings, completed deeds, bounties claimed, new members, events, notices and polls, and from the guild roster itself, guild rank promotions and demotions, members reaching level 60, and members who leave (once they have been missing from two roster reads a minute apart). It is a table grouped by day with the time, the kind, the member in class colour and the news; columns sort and resize like the Guild Roster. Each addon makes news from what it sees; Inner Council's addons announce what only they hold (admissions, promotions, verified deeds) to everyone. Officers and the Arch Lich select an item and **Announce in guild chat**, or **Welcome in guild chat** for a new member. The latest 100 items are kept.
 
 ## The handbook
 

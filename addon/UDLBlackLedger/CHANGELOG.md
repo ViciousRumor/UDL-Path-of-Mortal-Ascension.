@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.36.0
+- **Guild News from the roster**: guild rank promotions and demotions (with the old rank), members reaching level 60, and members who leave the guild, besides those who join. A member counts as gone only after two roster reads at least a minute apart, and never while the roster looks partly loaded. Each also comes as a guild notice in chat.
+- **Guild News as a table** grouped by day (Today, Yesterday, then the date), with the time in your own clock, the kind in its colour, the member in class colour, and the news. Select an item to choose it for announcing and read it in full. On Home, news lines have icons for the new kinds and are coloured by kind.
+- **Fixed: false "joined the guild" news.** 0.29.0 briefly listed members by first name, so existing members looked new. Those items are removed once, and members are no longer counted twice.
+
 ## 0.35.0
 - **Watch** is a table like the Guild Roster: a folding header for each group (away 14 days or more, no new deed evidence, missing Progress Report, Recruits' first steps) with its count, and columns for name in class colour, rank, why they are listed, where they are and their Black Ledger version. Columns sort and resize, cells cut off with the whole row on hover, and selecting a member shows more about them.
 - **The Guild Roster is for everyone.** Every guild member now has it, on Home (always the first row there) and still under the Order tab. Time in rank, Mentors and Path progress remain Inner Council's only.
