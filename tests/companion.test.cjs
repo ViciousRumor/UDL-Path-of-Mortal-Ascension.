@@ -26,7 +26,8 @@ test('The TOC loads every Lua file, for the WoW: Forever client',()=>{
  const listed=toc.split(/\r?\n/).filter(l=>l.endsWith('.lua'));
  const files=fs.readdirSync(dir).filter(f=>f.endsWith('.lua')).sort();
  assert.deepEqual([...listed].sort(),files);
- assert.equal(listed[listed.length-1],'Panel.lua','Panel.lua loads last, after the code it uses');
+ assert.ok(listed.indexOf('Panel.lua')>listed.indexOf('Macros.lua'),'Panel.lua loads after the code it uses');
+ for(const ui of ['GearUI.lua','ProfessionsUI.lua','MacrosUI.lua']) assert.ok(listed.indexOf(ui)>listed.indexOf('Panel.lua'),ui+' loads after Panel.lua');
 });
 
 test('No Wowhead or GatherMate2 node data is bundled in the addon',()=>{

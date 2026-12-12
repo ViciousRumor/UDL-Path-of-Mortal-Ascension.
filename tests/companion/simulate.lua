@@ -5,7 +5,7 @@
 -- Optional: UDL_GM2_DATA=<GatherMate2_Data folder> also imports the real Forever pack files.
 
 local root = "addon/UDLCompanion/"
-local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua"}
+local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua", "Professions.lua", "Macros.lua"}
 local clock = 1765500000
 local function now() return clock end
 local passed = 0
@@ -468,6 +468,185 @@ do
     pool.begin(); for _ = 1, 5 do pool.line({}, "CENTER", 0, 0, 1, 1, 2, {r = 1, g = 0, b = 0, a = 1}) end; pool.finish()
     pool.begin(); for _ = 1, 2 do pool.line({}, "CENTER", 0, 0, 1, 1, 2, {r = 1, g = 0, b = 0, a = 1}) end; pool.finish()
     check(made == 5 and pool.lines[3].shown == false and pool.lines[2].shown, "lines are reused and extra ones hidden")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The guild library: BiS lists, macros, crafts, needs.
+do
+    local packed = ns.pack("UDLM1", {"a^b", "line1\nline2", "pipe|here", "back\\slash"})
+    local kind, f = ns.unpack(packed)
+    check(kind == "macro" and f[1] == "a^b" and f[2] == "line1\nline2" and f[3] == "pipe|here" and f[4] == "back\\slash", "any text survives packing")
+    check(not packed:find("\n") and not packed:find("|", 1, true), "packed text has no line breaks or pipes")
+    check(ns.unpack(packed:gsub("line1", "lineX")) == nil, "a damaged entry is refused")
+    check(ns.isCouncil("Officer", 3) and ns.isCouncil("Arch Lich", 1) and ns.isCouncil("Anything", 0) and not ns.isCouncil("Knight", 2), "Inner Council ranks")
+
+    local council = {Grave = true}
+    local function newLib(me) return ns.newLibrary({}, {now = now, me = me, isCouncil = function(n) return council[ns.shortName(n)] or false end}) end
+    local mine, theirs = newLib("Rumor"), newLib("Hollow")
+
+    local list = ns.newList("Fury raid", "Warrior", "Fury", "Rumor", now())
+    list.id = mine.newID()
+    list.note = "Phase 1 ^ notes"
+    list.weights = {STR = 2.2, AGI = 1.1, HIT = 10, CRIT = 15}
+    list.slots[1] = {12640, 13404}
+    list.slots[11] = {17063, 13098}
+    list.slots[12] = {17063, 13098}
+    list.sources[12640] = "Lionheart Helm; crafted"
+    local text = ns.encodeList(list)
+    local k, got = theirs.receive(text, "Rumor-Forever")
+    check(k == "bis" and got.name == "Fury raid" and got.spec == "Fury" and got.author == "Rumor", "a BiS list reaches the guild")
+    check(got.weights.HIT == 10 and got.slots[1][2] == 13404 and got.slots[12][1] == 17063 and got.note == "Phase 1 ^ notes", "weights, slots and notes come back")
+    check(got.sources[12640] == "Lionheart Helm crafted", "source notes come back, without separators")
+    check(select(2, theirs.receive(text, "Liar-Forever")) == "not the author", "nobody else can replace a member's list")
+    list.at = now() - 100
+    check(select(2, theirs.receive(ns.encodeList(list), "Rumor")) == "older", "an older copy does not replace a newer one")
+    check(select(2, theirs.receive(mine.removal("bis", list.id), "Liar")) == "not allowed", "others cannot remove a member's list")
+    check(theirs.receive(mine.removal("bis", list.id), "Grave") == "remove", "Inner Council can remove a list")
+    list.at = now() + 50
+    check(select(2, theirs.receive(ns.encodeList(list), "Rumor")) == "removed", "a removed list is not taken back in")
+    check(#theirs.sortedLists("Warrior") == 0, "the removed list is gone")
+    local list2 = ns.newList("Holy", "Priest", "Holy", "Hollow", now()); list2.id = theirs.newID()
+    mine.receive(ns.encodeList(list2), "Hollow")
+    check(mine.receive(theirs.removal("bis", list2.id), "Hollow") == "remove", "the author can withdraw a list")
+
+    local m = {id = mine.newID(), title = "Mouseover heal", class = "Priest", icon = 135940, body = "#showtooltip\n/cast [@mouseover,help][] Heal", at = now()}
+    local mk, mm = theirs.receive(ns.encodeMacro(m), "Rumor")
+    check(mk == "macro" and mm.body == m.body and mm.icon == 135940 and mm.author == "Rumor", "a macro reaches the guild whole")
+    local long = {id = "x", title = "Long", class = "", icon = "", body = string.rep("a", 300), at = 0}
+    check(theirs.receive(ns.encodeMacro(long), "Rumor") == nil, "a macro over the game's limit is refused")
+    check(#theirs.sortedMacros("Priest") == 1 and #theirs.sortedMacros("Mage") == 0, "macros are listed by class")
+
+    theirs.receive(mine.craftsText("Blacksmithing", 230, 300, {[12640] = true, [7963] = true}), "Rumor")
+    check(theirs.craftersOf(12640)[1].name == "Rumor" and theirs.craftersOf(12640)[1].skill == 230, "the crafter directory knows who makes an item")
+    theirs.receive(mine.needsText("Warrior", "Fury", list.id, {[12640] = true}), "Liar")
+    check(theirs.whoNeeds(12640)[1] == "Liar", "the guild knows who needs an item")
+
+    -- A list shared over the guild channel in parts arrives whole.
+    local big = ns.newList("Big list", "Mage", "Fire", "Rumor", now()); big.id = "Rumor-big"
+    for _, sl in ipairs(ns.GEAR_SLOTS) do big.slots[sl[1]] = {10000 + sl[1], 20000 + sl[1], 30000 + sl[1]} end
+    for _, st in ipairs(ns.STATS) do big.weights[st[1]] = 1.25 end
+    local bigText = ns.encodeList(big)
+    hollow.blobs = {}
+    rumor.sync.shareBlob(bigText)
+    settle(20)
+    check(#hollow.blobs == 1 and hollow.blobs[1].text == bigText, "a full BiS list crosses the guild channel in parts")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Gear report.
+do
+    local stats = {
+        [100] = {ITEM_MOD_STRENGTH_SHORT = 10}, [101] = {ITEM_MOD_STRENGTH_SHORT = 20, ITEM_MOD_CRIT_RATING_SHORT = 1},
+        [102] = {ITEM_MOD_STRENGTH_SHORT = 5}, [200] = {ITEM_MOD_AGILITY_SHORT = 8}, [300] = {ITEM_MOD_STAMINA_SHORT = 30},
+    }
+    local function statsOf(id) return stats[id] end
+    check(ns.itemScore(stats[101], {STR = 2, CRIT = 15}) == 55, "items are scored by the list's weights")
+    local list = ns.newList("Test", "Warrior", "Arms", "Rumor", now())
+    list.weights = {STR = 2, CRIT = 15, AGI = 1}
+    list.slots[1] = {500, 501}           -- head: wearing 501, the second choice
+    list.slots[3] = {600}                -- shoulder: wearing 600, BiS
+    list.slots[5] = {700, 701}           -- chest: wearing something else
+    list.slots[11] = {800, 801}          -- rings: 800 worn in ring 2
+    list.slots[12] = {800, 801}
+    local equipped = {[1] = 501, [3] = 600, [5] = 100, [12] = 800, [11] = 102}
+    local bags = {{id = 101, equipLoc = "INVTYPE_CHEST"}, {id = 701, equipLoc = "INVTYPE_CHEST"}, {id = 300, equipLoc = "INVTYPE_HEAD"}}
+    local rows = {}
+    for _, r in ipairs(ns.gearReport(list, equipped, bags, statsOf)) do rows[r.slot] = r end
+    check(rows[3].status == "bis", "the best item worn shows as BiS")
+    check(rows[1].status == "alt" and rows[1].rank == 2 and rows[1].target == 500, "a later choice shows its rank and the item to aim for")
+    check(rows[5].status == "missing" and rows[5].target == 700, "a slot without any listed item shows what is missing")
+    check(rows[5].bagUpgrade == 101 and rows[5].gain == 35, "a better item in the bags is found by weights")
+    check(rows[1].bagUpgrade == nil, "items with no weighted stats are not upgrades")
+    check(rows[11].target == 801, "a ring already worn in the other finger is not suggested twice")
+    check(rows[12].status == "bis", "the paired ring slot counts its own BiS")
+    check(rows[2].status == "none", "slots the list leaves out show none")
+    local needs = ns.gearNeeds(list, equipped, bags)
+    check(needs[500] and needs[700] and needs[801] and not needs[600], "needs list each slot's missing best item")
+    table.insert(bags, {id = 500, equipLoc = "INVTYPE_HEAD"})
+    check(ns.gearNeeds(list, equipped, bags)[500] == nil, "needs leave out items already in the bags")
+    local ids = ns.itemIDsFrom("|cffa335ee|Hitem:12640::::::::60:::::|h[Lionheart Helm]|h|r, 13404 and 13404")
+    check(#ids == 2 and ids[1] == 12640 and ids[2] == 13404, "item links and numbers are read from text")
+    local ej = {
+        tiers = function() return 1 end,
+        instances = function(_, raid) return raid and {{id = 1, name = "Molten Core"}} or {{id = 2, name = "Blackrock Depths"}} end,
+        encounters = function(inst) return inst == 1 and {{id = 10, name = "Ragnaros"}} or {{id = 20, name = "Emperor Thaurissan"}} end,
+        loot = function(enc) return enc == 10 and {17063} or {12640, 17063} end,
+    }
+    local index, n = ns.buildEJIndex(ej)
+    check(n == 2 and index[17063] == "Emperor Thaurissan, Blackrock Depths" and index[12640], "item sources come from the Encounter Journal")
+    local lib = ns.newLibrary({}, {now = now, me = "Rumor"})
+    lib.receive(lib.craftsText("Blacksmithing", 300, 300, {[12640] = true}), "Hollow")
+    local src = ns.itemSources(12640, list, index, lib)
+    check(src[1] == "Emperor Thaurissan, Blackrock Depths" and src[2] == "Crafted by Hollow", "sources list the journal and guild crafters")
+    lib.receive(lib.needsText("Warrior", "Fury", "x", {[17063] = true}), "Liar")
+    lib.receive(lib.needsText("Warrior", "Fury", "x", {[17063] = true}), "Rumor")
+    local alerts = ns.lootAlerts({17063, 999}, lib, "Rumor")
+    check(#alerts == 1 and alerts[1].names[1] == "Liar" and #alerts[1].names == 1, "loot alerts name who else needs the item")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Profession leveling.
+do
+    local snap = {name = "Blacksmithing", skill = 80, max = 150, recipes = {
+        {id = 1, name = "Rough Sharpening Stone", difficulty = "trivial", reagents = {{id = 2835, name = "Rough Stone", count = 1}}, product = 2862},
+        {id = 2, name = "Copper Chain Belt", difficulty = "optimal", reagents = {{id = 2840, name = "Copper Bar", count = 6}}, product = 2851},
+        {id = 3, name = "Rough Bronze Leggings", difficulty = "optimal", reagents = {{id = 2841, name = "Bronze Bar", count = 6}}, product = 2865},
+        {id = 4, name = "Coarse Grinding Stone", difficulty = "medium", reagents = {{id = 2836, name = "Coarse Stone", count = 2}}, product = 3486},
+        {id = 5, name = "Silver Rod", difficulty = "easy", reagents = {{id = 2842, name = "Silver Bar", count = 1}, {id = 2880, name = "Weak Flux", count = 1}}, product = 6338},
+    }}
+    local bag = {[2840] = 40, [2836] = 4}
+    local function have(id) return bag[id] or 0 end
+    local plan = ns.levelingPlan(snap, have, nil, 15)
+    check(plan.target == 95 and not plan.priced, "the plan aims for the next points")
+    local firstTwo = {[plan.steps[1].recipe.name] = true, [plan.steps[2].recipe.name] = true}
+    check(firstTwo["Copper Chain Belt"] and firstTwo["Coarse Grinding Stone"], "without prices, crafts using materials you have come first")
+    for _, st in ipairs(plan.steps) do check(st.recipe.difficulty ~= "trivial", "grey recipes are never planned") end
+    local pts = 0
+    for _, st in ipairs(plan.steps) do pts = pts + st.points end
+    check(pts == 15, "the plan covers the points asked for")
+    local copper
+    for _, m in ipairs(plan.shopping) do if m.id == 2840 then copper = m end end
+    check(copper and copper.need == 30 and copper.have == 40 and copper.missing == 0, "the shopping list counts what you have")
+    local prices = {[2840] = 100, [2841] = 50, [2836] = 10, [2842] = 500, [2880] = 5}
+    local priced = ns.levelingPlan(snap, have, function(id) return prices[id] end, 15)
+    check(priced.priced and priced.steps[1].recipe.name == "Coarse Grinding Stone" and priced.steps[2].recipe.name == "Rough Bronze Leggings"
+        and priced.steps[3].recipe.name == "Copper Chain Belt", "with prices, the cheapest per point comes first")
+    local capped = ns.levelingPlan({name = "X", skill = 148, max = 150, recipes = snap.recipes}, have, nil, 25)
+    check(capped.target == 150, "the plan stops at the rank's limit")
+    local nowList, later = ns.trainerAdvice({
+        {name = "Copper Chain Vest", req = 35, cost = 100, status = "available"},
+        {name = "Silver Skeleton Key", req = 100, cost = 200, status = "unavailable"},
+        {name = "Rough Copper Vest", req = 1, cost = 10, status = "used"},
+    }, 80)
+    check(#nowList == 1 and nowList[1].name == "Copper Chain Vest" and #later == 1 and later[1].req == 100, "trainer notes split now and later")
+    local names, kinds = ns.gatherableNodes(
+        {{name = "Copper Ore", missing = 10}, {name = "Peacebloom", missing = 3}, {name = "Tin Ore", missing = 0}},
+        {{name = "Copper Vein", kind = "ore"}, {name = "Tin Vein", kind = "ore"}, {name = "Peacebloom", kind = "herb"}, {name = "Silverleaf", kind = "herb"}})
+    check(names["Copper Vein"] and names.Peacebloom and not names["Tin Vein"] and kinds.ore and kinds.herb, "missing materials map to the nodes that give them")
+    check(ns.craftableItems(snap)[2851], "a profession's products feed the crafter directory")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Macros.
+do
+    check(ns.fillTemplate("/cast [@mouseover] {spell}", {spell = "Heal"}) == "/cast [@mouseover] Heal", "templates are filled in")
+    local ok, problems = ns.checkMacro("Heal", "/cast {spell}")
+    check(not ok and problems[1]:find("placeholders"), "unfilled placeholders block saving")
+    ok, problems = ns.checkMacro("A very long macro name", "/cast Heal")
+    check(not ok and problems[1]:find("16"), "names over 16 characters are refused")
+    ok, problems = ns.checkMacro("Long", string.rep("x", 256))
+    check(not ok, "bodies over 255 characters are refused")
+    local ok2, _, notes = ns.checkMacro("Mix", "/cast Heal\nhello")
+    check(ok2 and #notes == 1 and notes[1]:find("Line 2"), "lines that would be said as chat are noted")
+    local g, c = ns.macroSlots(118, 18, 120, 18)
+    check(g == 2 and c == 0, "free macro slots are counted")
+    local found = ns.searchIcons({{name = "Fireball", icon = 1, kind = "spell"}, {name = "Fire Oil", icon = 2, kind = "item"},
+        {name = "Frostbolt", icon = 3, kind = "spell"}, {name = "Fireball", icon = 1, kind = "spell"}}, "fire")
+    check(#found == 2 and found[1].name == "Fireball" and found[2].name == "Fire Oil", "icons are searched by name, spells first, without repeats")
+    for _, t in ipairs(ns.MACRO_TEMPLATES) do
+        local filled = ns.fillTemplate(t.body, {spell = "Heal", name = "Grave"})
+        check(#filled <= ns.MACRO_BODY_MAX and #t.title <= 40, "template " .. t.title .. " fits the game's limits")
+    end
 end
 
 print(("companion simulation: %d checks passed, %d guild messages, longest %d characters"):format(passed, sentCount, longest))

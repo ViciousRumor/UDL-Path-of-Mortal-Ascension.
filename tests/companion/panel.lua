@@ -5,7 +5,8 @@
 -- Run: lua5.1 tests/companion/panel.lua
 
 local root = "addon/UDLCompanion/"
-local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Panel.lua"}
+local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua",
+    "Professions.lua", "Macros.lua", "Panel.lua", "GearUI.lua", "ProfessionsUI.lua", "MacrosUI.lua"}
 local clock = 1765500000
 local passed = 0
 local function check(cond, message)
@@ -147,6 +148,87 @@ local function newClient(player)
     rawset(env.WorldMapFrame, "GetMapID", function() return env.game.map end)
     rawset(env.WorldMapFrame, "OnMapChanged", function() end)
 
+    -- The guild roster: Grave holds the Guild Master's rank (Inner Council).
+    env.guild = {{"Rumor-Forever", "Officer", 1}, {"Hollow-Forever", "Knight", 2}, {"Grave-Forever", "Arch Lich", 0}, {"Liar-Forever", "Initiate", 4}}
+    env.GetNumGuildMembers = function() return #env.guild end
+    env.GetGuildRosterInfo = function(i) local m = env.guild[i]; return m[1], m[2], m[3], 60, "Warrior", "", "", "", true, nil, "WARRIOR" end
+    env.C_GuildInfo = {GuildRoster = function() end}
+    -- Gear: items, stats, what is worn and carried.
+    env.UnitClass = function() return "Warrior", "WARRIOR" end
+    env.items = {
+        [12640] = {"Lionheart Helm", "INVTYPE_HEAD", {ITEM_MOD_STRENGTH_SHORT = 18, ITEM_MOD_CRIT_RATING_SHORT = 2}},
+        [13404] = {"Mask of the Unforgiven", "INVTYPE_HEAD", {ITEM_MOD_AGILITY_SHORT = 12, ITEM_MOD_HIT_RATING_SHORT = 2}},
+        [10000] = {"Old Helm", "INVTYPE_HEAD", {ITEM_MOD_STRENGTH_SHORT = 5}},
+        [17063] = {"Band of Accuria", "INVTYPE_FINGER", {ITEM_MOD_AGILITY_SHORT = 16}},
+        [2770] = {"Copper Ore", nil, nil}, [2840] = {"Copper Bar", nil, nil}, [2851] = {"Copper Chain Belt", "INVTYPE_WAIST", {}},
+    }
+    env.equip = {[1] = 10000}
+    env.bag = {{itemID = 13404, iconFileID = 501}}
+    env.counts = {[2770] = 4}
+    env.GetInventoryItemID = function(_, slot) return env.equip[slot] end
+    env.C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and #env.bag or 0 end,
+        GetContainerItemInfo = function(bag, slot) return bag == 0 and env.bag[slot] or nil end,
+    }
+    env.C_Item = {
+        GetItemInfo = function(id) local it = env.items[id]; if it then return it[1], "|cff|Hitem:" .. id .. "::|h[" .. it[1] .. "]|h|r" end end,
+        GetItemStats = function(link) local id = tonumber(link:match("item:(%d+)")); return env.items[id] and env.items[id][3] end,
+        GetItemInfoInstant = function(id) local it = env.items[id]; return id, "Armor", "Plate", it and it[2] end,
+        RequestLoadItemDataByID = function() end,
+        GetItemCount = function(id) return env.counts[id] or 0 end,
+    }
+    -- The Encounter Journal.
+    env.EJ_GetNumTiers = function() return 1 end
+    env.EJ_SelectTier = function() end
+    env.EJ_GetInstanceByIndex = function(i, raid) if i == 1 then return raid and 741 or 228, raid and "Molten Core" or "Blackrock Depths" end end
+    env.EJ_SelectInstance = function(id) env.ejInstance = id end
+    env.EJ_GetEncounterInfoByIndex = function(i, inst) if i == 1 then return inst == 741 and "Ragnaros" or "Emperor Thaurissan", nil, inst * 10 end end
+    env.EJ_SelectEncounter = function(id) env.ejEncounter = id end
+    env.EJ_GetNumLoot = function() return env.ejEncounter == 7410 and 1 or 0 end
+    env.C_EncounterJournal = {GetLootInfoByIndex = function() return {itemID = 17063} end}
+    -- Professions and the trainer.
+    env.C_TradeSkillUI = {
+        IsTradeSkillReady = function() return true end,
+        GetBaseProfessionInfo = function() return {professionName = "Mining", skillLevel = 40, maxSkillLevel = 75} end,
+        GetAllRecipeIDs = function() return {2657, 3304} end,
+        GetRecipeInfo = function(id) return ({[2657] = {name = "Smelt Copper", learned = true, relativeDifficulty = 0, numSkillUps = 1},
+            [3304] = {name = "Smelt Tin", learned = false, relativeDifficulty = 0}})[id] end,
+        GetRecipeSchematic = function(id) return {outputItemID = 2840, reagentSlotSchematics = {{reagents = {{itemID = 2770}}, quantityRequired = 1}}} end,
+    }
+    env.GetNumTrainerServices = function() return 2 end
+    env.GetTrainerServiceInfo = function(i) return ({"Smelt Tin", "Smelt Silver"})[i], "", ({"available", "unavailable"})[i] end
+    env.GetTrainerServiceSkillReq = function(i) return "Mining", ({65, 75})[i], true end
+    env.GetTrainerServiceCost = function(i) return ({50, 200})[i] end
+    -- Macros, icons and the spellbook.
+    env.MAX_ACCOUNT_MACROS, env.MAX_CHARACTER_MACROS = 120, 18
+    env.macros = {general = {}, char = {}}
+    env.GetNumMacros = function() return #env.macros.general, #env.macros.char end
+    env.CreateMacro = function(name, icon, body, perChar)
+        local t = perChar and env.macros.char or env.macros.general
+        t[#t + 1] = {name, icon, body}
+        return (perChar and 120 or 0) + #t
+    end
+    env.EditMacro = function(index, name, icon, body)
+        local t, i = env.macros.general, index
+        if index > 120 then t, i = env.macros.char, index - 120 end
+        t[i] = {name, icon, body}
+        return index
+    end
+    env.GetMacroInfo = function(index)
+        local t, i = env.macros.general, index
+        if index > 120 then t, i = env.macros.char, index - 120 end
+        local m = t[i]
+        if m then return m[1], m[2], m[3] end
+    end
+    env.GetMacroIcons = function(t) for i = 1, 60 do t[#t + 1] = 130000 + i end end
+    env.GetMacroItemIcons = function(t) for i = 1, 20 do t[#t + 1] = 140000 + i end end
+    env.C_SpellBook = {
+        GetNumSpellBookSkillLines = function() return 1 end,
+        GetSpellBookSkillLineInfo = function() return {itemIndexOffset = 0, numSpellBookItems = 2} end,
+        GetSpellBookItemInfo = function(slot) return ({{name = "Heroic Strike", iconID = 132282}, {name = "Battle Shout", iconID = 132333}})[slot] end,
+    }
+    env.Enum.SpellBookSpellBank = {Player = 0}
+
     local ns = {strict = true}
     for _, file in ipairs(FILES) do
         local chunk = assert(loadfile(root .. file))
@@ -184,6 +266,16 @@ local function newClient(player)
     end
     function c.said(pattern)
         for _, t in ipairs(env.printed) do if t:find(pattern) then return t end end
+    end
+    -- Deliver this client's guild messages sent since `from` to another client.
+    function c.deliver(to, from)
+        for i = from or 1, #env.sent do
+            local m = env.sent[i]
+            if m.channel == "GUILD" then to.fire("CHAT_MSG_ADDON", m.prefix, m.text, "GUILD", player .. "-Forever") end
+        end
+    end
+    function c.findWidget(kind, pred)
+        for _, f in ipairs(env.frames) do if f.kind == kind and pred(f) then return f end end
     end
     function c.shownLines(parent)
         local n = 0
@@ -318,7 +410,7 @@ local exported = env.UDLCompanionTextPopup.box.text
 check(exported:match("^UDLR1:"), "export shows the route text")
 rumor.click("Import route")
 env.UDLCompanionTextPopup.box.text = exported
-rumor.click("Import")
+env.UDLCompanionTextPopup.ok.scripts.OnClick(env.UDLCompanionTextPopup.ok)
 check(#env.UDLCompanionDB.routes == 2 and env.UDLCompanionDB.routes[2].name == route.name, "a pasted route is imported")
 
 -- Shared with the guild; another member's copy lands in their library and installs.
@@ -362,8 +454,153 @@ env.SlashCmdList.UDLCOMPANION("check")
 check(rumor.said("GatherMate2_Data: 10 nodes read") or rumor.said("GatherMate2_Data"), "/udlc check reports the pack")
 check(rumor.said("Position: Durotar"), "/udlc check reports the position")
 
+-- ---------------------------------------------------------------------------------------------
+-- Gear: a new BiS list, saved and published, followed; needs shared; loot alerts; Inner Council removal.
+env.UDLCompanionDB.settings.share = true
+env.SlashCmdList.UDLCOMPANION("gear")
+check(env.UDLCompanionFrame.shown, "/udlc gear opens the window")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Not following a BiS list yet") end), "My gear says when no list is followed")
+ns.G.showPage("bis-lists")
+rumor.click("New list")
+local gearUI = ns.gearUI
+local list = env.UDLCompanionDB.lists[gearUI.editing]
+check(list and list.class == "Warrior" and list.author == "Rumor", "a new list is made for your class")
+list.slots[1] = {12640, 13404}
+list.slots[11] = {17063}
+list.weights = {STR = 2, AGI = 1, CRIT = 10}
+list.spec = "Arms"
+ns.G.refreshAll()
+local sentBefore = #env.sent
+rumor.click("Save and publish")
+rumor.tick(30)
+check(rumor.said("is published to the guild"), "a list is published")
+check(env.UDLCompanionDB.lists[list.id].slots[1][2] == 13404 and env.UDLCompanionDB.lists[list.id].weights.CRIT == 10, "saving keeps the list's slots and weights")
+local hollowSent = #hollow.env.sent
+rumor.deliver(hollow, sentBefore + 1)
+local theirList = hollow.env.UDLCompanionDB.lists[list.id]
+check(theirList and theirList.author == "Rumor" and theirList.slots[1][1] == 12640, "the list reaches another member")
+check(hollow.said("Rumor published a BiS list"), "members are told of a new list")
+ns.G.showPage("bis-lists")
+gearUI.selected = list.id
+ns.G.refreshAll()
+rumor.click("Follow this list")
+check(env.UDLCompanionDB.follow.Rumor == list.id, "a member follows a list")
+check(env.UDLCompanionDB.needs.Rumor and env.UDLCompanionDB.needs.Rumor.items[12640], "following shares your needs (Lionheart Helm)")
+check(not env.UDLCompanionDB.needs.Rumor.items[13404], "an item in your bags is not a need")
+ns.G.showPage("gear")
+local helmRow = rumor.findWidget("FontString", function(f) return f.text:find("Aim for: Lionheart Helm") end)
+check(helmRow, "My gear shows the item to aim for")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Better in bags: Mask of the Unforgiven") end), "My gear shows a better item in the bags")
+rumor.click("Find sources")
+check(rumor.said("found the sources of 1 items"), "sources come from the Encounter Journal")
+ns.G.refreshAll()
+check(rumor.findWidget("FontString", function(f) return f.text:find("Band of Accuria %(Ragnaros, Molten Core%)") end), "My gear shows where an item drops")
+-- Hollow follows Rumor's list too; the helm dropping tells Rumor.
+hollow.env.UDLCompanionDB.follow.Hollow = list.id
+hollow.ns.gearUI.shareNeeds(true)
+local hs = #hollow.env.sent
+hollow.tick(30)
+hollow.deliver(rumor, hs + 1)
+check(env.UDLCompanionDB.needs.Hollow and env.UDLCompanionDB.needs.Hollow.items[12640], "another member's needs arrive")
+ns.G.showPage("needs")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Hollow") and f.text:find("Lionheart Helm") end), "Guild needs lists who needs what")
+env.printed = {}
+rumor.fire("CHAT_MSG_LOOT", "Liar receives loot: |cffa335ee|Hitem:12640::|h[Lionheart Helm]|h|r.")
+check(rumor.said("Lionheart Helm is on the BiS list of Hollow"), "a loot alert names who needs the item")
+-- Grave (Inner Council) removes the list; Liar cannot.
+local liar = newClient("Liar")
+liar.fire("ADDON_LOADED", "UDLCompanion"); liar.fire("PLAYER_LOGIN")
+rumor.deliver(liar, 1)
+check(liar.env.UDLCompanionDB.lists[list.id], "a late member gets the list from the guild channel")
+local grave = newClient("Grave")
+grave.fire("ADDON_LOADED", "UDLCompanion"); grave.fire("PLAYER_LOGIN")
+local fake = rumor.ns.G.lib.removal("bis", list.id)
+check(select(2, hollow.ns.G.lib.receive(fake, "Liar")) == "not allowed", "an ordinary member cannot remove another's list")
+check(hollow.ns.G.lib.receive(fake, "Grave") == "remove" and hollow.env.UDLCompanionDB.lists[list.id] == nil, "Inner Council removes a list")
+
+-- ---------------------------------------------------------------------------------------------
+-- Professions: the trade skill window is read, crafts shared, a plan and a materials route made.
+local profSent = #env.sent
+rumor.fire("TRADE_SKILL_SHOW")
+rumor.timers()
+local mining = env.UDLCompanionDB.profs.Rumor.Mining
+check(mining and mining.skill == 40 and #mining.recipes == 1, "only learned recipes are read from the profession window")
+check(env.UDLCompanionDB.crafters.Rumor.Mining.items[2840], "your crafts go into the crafter directory")
+rumor.tick(10)
+rumor.deliver(hollow, profSent + 1)
+check(hollow.env.UDLCompanionDB.crafters.Rumor and hollow.env.UDLCompanionDB.crafters.Rumor.Mining, "crafts reach the guild")
+rumor.fire("TRAINER_SHOW")
+check(env.UDLCompanionDB.trainer.Mining and #env.UDLCompanionDB.trainer.Mining == 2, "the trainer's recipes are noted")
+env.SlashCmdList.UDLCOMPANION("professions")
+local planText = rumor.findWidget("FontString", function(f) return f.text:find("Smelt Copper") end)
+check(planText and planText.text:find("Copper Ore: need 25, have 4") and planText.text:find("Learn now: Smelt Tin 50c"), "the plan lists crafts, materials and the trainer")
+env.game.x, env.game.y = 0.3, 0.3
+local routesBefore = #env.UDLCompanionDB.routes
+rumor.click("Gathering route for materials")
+local matRoute = env.UDLCompanionDB.routes[routesBefore + 1]
+check(matRoute and matRoute.names and matRoute.names["Copper Vein"] and matRoute.kinds.ore, "a route is made for the missing ore")
+ns.G.showPage("crafters")
+ns.profUI.search = "copper"
+ns.G.refreshAll()
+check(rumor.findWidget("FontString", function(f) return f.text:find("Rumor 40: Copper Bar") end), "the crafter search finds who makes an item")
+
+-- ---------------------------------------------------------------------------------------------
+-- Macros: from a template, saved, published, installed from the guild library.
+env.SlashCmdList.UDLCOMPANION("macros")
+local mac = ns.macroUI
+for _, f in ipairs(env.frames) do
+    local pt = rawget(f, "point"); if f.kind == "EditBox" and pt and pt[2] == 96 and pt[3] == -72 then f.text = "Heroic Strike" end
+end
+rumor.click("Use template")
+check(mac.body:find("/cast %[@mouseover,help,nodead%]%[%] Heroic Strike"), "a template is filled with the chosen spell")
+local cell = rumor.findWidget("Button", function(f) return f.icon == 132282 and f.shown end)
+check(cell, "the icon picker shows your spells")
+cell.scripts.OnClick(cell)
+check(mac.icon == 132282, "choosing an icon sets it")
+mac.iconMode = "all"; ns.G.refreshAll()
+check(rumor.findWidget("FontString", function(f) return f.text:find("%(80 icons%)") end), "every icon the game has can be shown")
+rumor.click("Save for all characters")
+check(#env.macros.general == 1 and env.macros.general[1][3] == mac.body and env.macros.general[1][2] == 132282, "the macro is saved in the game")
+mac.body = mac.body .. "\n/say done"
+rumor.click("Save changes")
+check(#env.macros.general == 1 and env.macros.general[1][3]:find("/say done"), "editing saves over the same macro")
+mac.name = "This name is far too long"
+rumor.click("Save changes")
+check(rumor.said("the game allows 16"), "an over-long name is refused")
+mac.name = "Strike"
+local macSent = #env.sent
+rumor.click("Publish to the guild")
+rumor.tick(10)
+rumor.deliver(hollow, macSent + 1)
+check(hollow.said("Rumor shared a macro: Strike"), "a published macro reaches the guild")
+hollow.env.SlashCmdList.UDLCOMPANION("macros")
+hollow.ns.G.showPage("macro-library")
+local installBtn = hollow.findWidget("Button", function(f)
+    local parent = rawget(f, "parent")
+    return f.text == "Install" and parent and rawget(parent, "m") ~= nil
+end)
+check(installBtn, "the guild macro has an Install button")
+installBtn.scripts.OnClick(installBtn)
+check(#hollow.env.macros.general == 1 and hollow.env.macros.general[1][1] == "Strike", "a guild macro installs")
+ns.G.showPage("macro-mine")
+check(rumor.findWidget("FontString", function(f) return f.text:find("1 for all characters %(119 free%)") end), "My macros counts slots")
+mac.editing, mac.name, mac.body = nil, "", ""
+local editBtn = rumor.findWidget("Button", function(f)
+    local parent = rawget(f, "parent")
+    return f.text == "Edit" and parent and rawget(parent, "index") == 1 and parent.shown
+end)
+check(editBtn, "each of your macros has an Edit button")
+editBtn.scripts.OnClick(editBtn)
+check(mac.editing == 1 and mac.name == "Mouseover help" and mac.body:find("/say done"), "a macro opens for editing")
+check(ns.G.page == "macro-create", "editing opens the Create page")
+
+-- Settings show every module's options.
+ns.G.toggle("settings")
+check(rumor.findWidget("CheckButton", function(f) return f.label and f.label.text == "Share my crafts with the guild" end), "settings include the profession options")
+check(rumor.findWidget("CheckButton", function(f) return f.label and f.label.text == "Tell me when loot others need drops" end), "settings include the gear options")
+
 -- Without GatherMate2_Data the addon still works and says how to get the data.
-local bare = newClient("Grave")
+local bare = newClient("Bone")
 bare.fire("ADDON_LOADED", "UDLCompanion")
 bare.fire("PLAYER_LOGIN")
 bare.timers()

@@ -3,7 +3,7 @@
 -- files, which the simulated-guild test runs without the game.
 local addonName, ns = ...
 
-ns.VERSION = "0.1.0"
+ns.VERSION = "0.2.0"
 local C = {
     bg = {0.05, 0.045, 0.04, 0.96}, card = {0.11, 0.1, 0.09, 1}, bronze = {0.62, 0.45, 0.22, 1},
     blood = {0.55, 0.05, 0.05, 1}, bone = {0.91, 0.86, 0.76, 1}, dim = {0.62, 0.58, 0.5, 1},
@@ -519,15 +519,63 @@ end
 
 local frame, pages, refreshers = nil, {}, {}
 
-local function showPage(name)
-    G.page = name
-    for key, page in pairs(pages) do page:SetShown(key == name) end
-    for _, tab in ipairs(frame.tabs) do
-        local on = tab.page == name
-        tab:SetBackdropColor(on and C.blood[1] or C.card[1], on and C.blood[2] or C.card[2], on and C.blood[3] or C.card[3], 1)
+-- Modules (Gathering, Gear, Professions, Macros, Settings) each have pages, shown as tabs along the top.
+-- Module screens in other files register here when they load, before the window is built.
+G.modules, G.moduleByKey = {}, {}
+function G.addModule(key, label)
+    if G.moduleByKey[key] then return G.moduleByKey[key] end
+    local m = {key = key, label = label, pages = {}}
+    G.modules[#G.modules + 1] = m
+    G.moduleByKey[key] = m
+    return m
+end
+function G.addPage(moduleKey, key, label, build, refresh)
+    local m = G.moduleByKey[moduleKey]
+    m.pages[#m.pages + 1] = {key = key, label = label, build = build}
+    refreshers[key] = refresh
+end
+function G.setRefresher(key, fn) refreshers[key] = fn end
+-- Things other files hook into: start-up, game events, library entries, settings.
+G.startHooks, G.listeners, G.libraryHooks, G.settingSections = {}, {}, {}, {}
+function G.onStart(fn) G.startHooks[#G.startHooks + 1] = fn end
+function G.listen(event, fn)
+    G.listeners[event] = G.listeners[event] or {}
+    table.insert(G.listeners[event], fn)
+end
+function G.onLibrary(fn) G.libraryHooks[#G.libraryHooks + 1] = fn end
+function G.addSettings(title, options) G.settingSections[#G.settingSections + 1] = {title = title, options = options} end
+
+local function moduleOf(pageKey)
+    for _, m in ipairs(G.modules) do
+        for _, pg in ipairs(m.pages) do if pg.key == pageKey then return m end end
     end
+end
+
+local function showPage(name)
+    local m = moduleOf(name)
+    if not m then return end
+    G.page, G.module = name, m.key
+    for key, page in pairs(pages) do page:SetShown(key == name) end
+    for _, b in ipairs(frame.moduleButtons) do
+        local on = b.module == m.key
+        b:SetBackdropColor(on and C.blood[1] or C.card[1], on and C.blood[2] or C.card[2], on and C.blood[3] or C.card[3], 1)
+    end
+    for i, tab in ipairs(frame.tabs) do
+        local pg = m.pages[i]
+        if pg and #m.pages > 1 then
+            tab.page = pg.key
+            tab.label:SetText(pg.label)
+            local on = pg.key == name
+            tab:SetBackdropColor(on and C.blood[1] or C.card[1], on and C.blood[2] or C.card[2], on and C.blood[3] or C.card[3], 1)
+            tab:Show()
+        else
+            tab:Hide()
+        end
+    end
+    frame.subtitle:SetText(m.label)
     G.refreshAll()
 end
+G.showPage = function(name) if frame then showPage(name) end end
 
 local function routesPage(page)
     -- The list of routes.
@@ -854,14 +902,30 @@ local function settingsPage(page)
     opt("Read GatherMate2 data at login when it changes", "autoImport", -230)
     button(box, "Read GatherMate2 data now", 200, 12, -266, function() G.importPack(true) end)
     local note = text(box, "If GatherMate2 also shows nodes, you may want this addon's node display off and only its routes on.",
-        "GameFontDisableSmall", 12, -300)
+        "GameFontDisableSmall", 12, -294)
     note:SetWidth(660)
+    -- Sections from the other modules, in a second column.
+    local y = -12
+    for _, section in ipairs(G.settingSections) do
+        text(box, section.title, "GameFontNormal", 380, y)
+        y = y - 18
+        for _, o in ipairs(section.options) do
+            checks[#checks + 1] = check(box, o[1], 380, y, function() return s[o[2]] end, function(v) s[o[2]] = v end)
+            y = y - 24
+        end
+        y = y - 10
+    end
     refreshers.settings = function() for _, c in ipairs(checks) do c:SetChecked(c.get()) end end
 end
 
+G.addModule("gathering", "Gathering")
+G.addPage("gathering", "routes", "Routes", routesPage)
+G.addPage("gathering", "library", "Shared routes", libraryPage)
+G.addPage("gathering", "coverage", "Coverage", coveragePage)
+
 function G.buildWindow()
     frame = CreateFrame("Frame", "UDLCompanionFrame", UIParent, "BackdropTemplate")
-    frame:SetSize(720, 520)
+    frame:SetSize(880, 560)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("HIGH")
     skin(frame, C.bg)
@@ -873,33 +937,51 @@ function G.buildWindow()
     frame:SetClampedToScreen(true)
     frame:Hide()
     tinsert(UISpecialFrames, "UDLCompanionFrame")
-    local title = text(frame, "The Undead Lords Companion", "GameFontNormalLarge", 14, -12)
+    local emblem = frame:CreateTexture(nil, "ARTWORK")
+    emblem:SetTexture("Interface\\AddOns\\UDLCompanion\\Media\\Emblem64")
+    emblem:SetSize(36, 36)
+    emblem:SetPoint("TOPLEFT", 12, -8)
+    local title = text(frame, "The Undead Lords Companion", "GameFontNormalLarge", 54, -12)
     title:SetTextColor(C.bone[1], C.bone[2], C.bone[3])
-    text(frame, "Gathering", "GameFontDisableSmall", 14, -32)
+    frame.subtitle = text(frame, "", "GameFontDisableSmall", 54, -32)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -4)
-    frame.tabs = {}
-    for i, def in ipairs({{"routes", "Routes"}, {"library", "Library"}, {"coverage", "Coverage"}, {"settings", "Settings"}}) do
-        local tab = CreateFrame("Button", nil, frame, "BackdropTemplate")
-        tab:SetSize(100, 24)
-        tab:SetPoint("TOPLEFT", 200 + (i - 1) * 106, -16)
-        skin(tab)
-        tab.page = def[1]
-        local label = text(tab, def[2], "GameFontHighlight", 0, 0, "CENTER")
-        label:ClearAllPoints(); label:SetPoint("CENTER")
-        tab:SetScript("OnClick", function() showPage(def[1]) end)
-        frame.tabs[i] = tab
-        local page = CreateFrame("Frame", nil, frame)
-        page:SetPoint("TOPLEFT", 16, -56)
-        page:SetPoint("BOTTOMRIGHT", -16, 30)
-        pages[def[1]] = page
+    -- The modules down the left side.
+    frame.moduleButtons = {}
+    for i, m in ipairs(G.modules) do
+        local b = CreateFrame("Button", nil, frame, "BackdropTemplate")
+        b:SetSize(120, 30)
+        b:SetPoint("TOPLEFT", 14, -56 - (i - 1) * 34)
+        skin(b)
+        b.module = m.key
+        b.label = text(b, m.label, "GameFontHighlight", 10, -8)
+        b:SetScript("OnClick", function() if m.pages[1] then showPage(m.pages[1].key) end end)
+        frame.moduleButtons[i] = b
     end
-    routesPage(pages.routes)
-    libraryPage(pages.library)
-    coveragePage(pages.coverage)
-    settingsPage(pages.settings)
+    -- Each module's pages as tabs along the top.
+    frame.tabs = {}
+    for i = 1, 4 do
+        local tab = CreateFrame("Button", nil, frame, "BackdropTemplate")
+        tab:SetSize(118, 24)
+        tab:SetPoint("TOPLEFT", 300 + (i - 1) * 124, -18)
+        skin(tab)
+        tab.label = text(tab, "", "GameFontHighlight", 0, 0, "CENTER")
+        tab.label:ClearAllPoints(); tab.label:SetPoint("CENTER")
+        tab:SetScript("OnClick", function(self) if self.page then showPage(self.page) end end)
+        frame.tabs[i] = tab
+    end
+    for _, m in ipairs(G.modules) do
+        for _, pg in ipairs(m.pages) do
+            local page = CreateFrame("Frame", nil, frame)
+            page:SetPoint("TOPLEFT", 148, -56)
+            page:SetPoint("BOTTOMRIGHT", -14, 30)
+            page:Hide()
+            pages[pg.key] = page
+            pg.build(page)
+        end
+    end
     frame.footer = text(frame, "", "GameFontDisableSmall", 16, 22, "BOTTOMLEFT")
-    showPage("routes")
+    showPage(G.modules[1].pages[1].key)
 end
 
 function G.refreshAll()
@@ -912,7 +994,12 @@ function G.refreshAll()
 end
 
 function G.toggle(page)
-    if not frame then G.buildWindow() end
+    if not frame then
+        -- Settings comes last, after the modules from the other files.
+        G.addModule("settings", "Settings")
+        if #G.moduleByKey.settings.pages == 0 then G.addPage("settings", "settings", "Settings", settingsPage) end
+        G.buildWindow()
+    end
     if page then frame:Show(); showPage(page); return end
     frame:SetShown(not frame:IsShown())
     if frame:IsShown() then G.refreshAll() end
@@ -929,8 +1016,9 @@ local function defaults()
     db.settings = db.settings or {}
     local s = db.settings
     local hasGM2 = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("GatherMate2")
+    db.follow = db.follow or {}
     for key, value in pairs({worldNodes = not hasGM2, miniNodes = not hasGM2, hideDoubtful = true, hideInCombat = false,
-        arrow = true, share = true, autoImport = true}) do
+        arrow = true, share = true, autoImport = true, lootAlerts = true, shareNeeds = true, shareCrafts = true}) do
         if s[key] == nil then s[key] = value end
     end
     s.nodeKinds = s.nodeKinds or {herb = true, ore = true, fish = true, treasure = true}
@@ -951,6 +1039,25 @@ local function lootItems()
     end
     return items, objectID
 end
+
+-- The guild roster by short name, for Inner Council checks.
+G.roster = {}
+function G.readRoster()
+    if not (GetNumGuildMembers and GetGuildRosterInfo) then return end
+    local roster = {}
+    for i = 1, GetNumGuildMembers() or 0 do
+        local name, rankName, rankIndex, _, _, _, _, _, online, _, class = GetGuildRosterInfo(i)
+        if readable(name) and name then
+            roster[ns.shortName(name)] = {rankName = rankName, rankIndex = rankIndex, online = online, class = class}
+        end
+    end
+    G.roster = roster
+end
+function G.isCouncilMe() local r = G.roster[me]; return r and ns.isCouncil(r.rankName, r.rankIndex) or false end
+function G.db() return db end
+function G.me() return me end
+G.ui = {C = C, skin = skin, text = text, button = button, check = check, slider = slider, edit = edit}
+G.say, G.now, G.readable, G.safe, G.mapName, G.playerPosition = say, now, readable, safe, mapName, playerPosition
 
 local function start()
     defaults()
@@ -979,16 +1086,28 @@ local function start()
     }, {
         onNode = function(kind, mapID, coord, rec, new) nodeFound(kind, mapID, coord, rec, new) end,
         onBlob = function(textIn, sender)
+            if not textIn:find("^UDLR1:") then
+                local kind, entry = G.lib.receive(textIn, sender)
+                if kind then for _, fn in ipairs(G.libraryHooks) do safe(fn, kind, entry, ns.shortName(sender)) end; G.refreshAll() end
+                return
+            end
             local route = ns.importRoute(textIn, sender, now())
             if not route then return end
             for _, e in ipairs(db.library) do if e.text == textIn then return end end
             table.insert(db.library, 1, {name = route.name, map = route.map, from = sender, text = textIn, at = now()})
             while #db.library > 60 do table.remove(db.library) end
-            say(sender .. " shared a route: " .. route.name .. " (" .. mapName(route.map) .. "). See the Library.")
+            say(sender .. " shared a route: " .. route.name .. " (" .. mapName(route.map) .. "). See Gathering, Shared routes.")
             G.refreshAll()
         end,
     })
-    ns.sync = sync
+    ns.sync, G.sync, G.store = sync, sync, store
+    G.lib = ns.newLibrary(db, {now = now, me = me, isCouncil = function(name)
+        local r = G.roster[ns.shortName(name)]
+        return r and ns.isCouncil(r.rankName, r.rankIndex) or false
+    end})
+    G.readRoster()
+    if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
+    for _, fn in ipairs(G.startHooks) do safe(fn) end
     C_Timer.NewTicker(1, function() sync.flush() end)
     C_Timer.NewTicker(0.05, tickOptimizer)
     C_Timer.NewTicker(0.1, function() safe(G.drawMinimap) end)
@@ -1029,6 +1148,10 @@ events:SetScript("OnEvent", function(_, event, ...)
         events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
         events:RegisterEvent("PLAYER_REGEN_DISABLED")
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
+        events:RegisterEvent("GUILD_ROSTER_UPDATE")
+        for name in pairs(G.listeners) do events:RegisterEvent(name) end
+    elseif event == "GUILD_ROSTER_UPDATE" then
+        G.readRoster()
     elseif event == "UNIT_SPELLCAST_SENT" then
         local _, target, _, spellID = ...
         if readable(spellID) then recorder.onSent(spellID, readable(target) and target or nil) end
@@ -1056,6 +1179,9 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         G.refreshMaps()
     end
+    if G.listeners[event] and db and G.lib then
+        for _, fn in ipairs(G.listeners[event]) do safe(fn, ...) end
+    end
 end)
 
 SLASH_UDLCOMPANION1 = "/udlc"
@@ -1064,7 +1190,10 @@ SlashCmdList.UDLCOMPANION = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "import" then G.importPack(true)
     elseif msg == "coverage" then G.toggle("coverage")
-    elseif msg == "library" then G.toggle("library")
+    elseif msg == "library" or msg == "routes" then G.toggle(msg)
+    elseif msg == "gear" then G.toggle("gear")
+    elseif msg == "professions" or msg == "prof" then G.toggle("leveling")
+    elseif msg == "macros" or msg == "macro" then G.toggle("macro-create")
     elseif msg == "check" then
         local g = gm2()
         local info = db.packInfo
