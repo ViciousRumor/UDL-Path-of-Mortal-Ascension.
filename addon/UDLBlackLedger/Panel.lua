@@ -5,6 +5,7 @@ local activeView
 local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
+local detailTexts = {}
 local cards = {}
 local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
 local inset = 16
@@ -17,8 +18,18 @@ frame:SetClampedToScreen(true)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
-frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+frame:SetScript("OnDragStart", function(self)
+    if UDLBlackLedgerCharDB and UDLBlackLedgerCharDB.ui and UDLBlackLedgerCharDB.ui.locked then return end
+    self:StartMoving()
+end)
+frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local ui = UDLBlackLedgerCharDB and UDLBlackLedgerCharDB.ui
+    if ui then
+        local point, _, relativePoint, x, y = self:GetPoint()
+        ui.point = {point, relativePoint, x, y}
+    end
+end)
 frame:Hide()
 frame.TitleText:SetText("The Black Ledger")
 tinsert(UISpecialFrames, frame:GetName())
@@ -98,6 +109,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
     content:SetSize(1, 1)
     area:SetScrollChild(content)
     local text = label(content, 0)
+    detailTexts[#detailTexts+1] = text
     local function resize()
         content:SetWidth(math.max(1, area:GetWidth() - 4))
         content:SetHeight(math.max(1, area:GetHeight(), text:GetStringHeight() + 8))
@@ -720,7 +732,7 @@ function G.onBountyEvent(event, unitArg)
                         at = time(), witnesses = G.groupGuildmates()})
                     ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
                     courier.broadcast(json)
-                    print("Black Ledger: bounty claimed! You slew " .. tostring(dstName) .. "; " .. tostring(b.placer)
+                    G.notice("bounties", "Black Ledger: bounty claimed! You slew " .. tostring(dstName) .. "; " .. tostring(b.placer)
                         .. " pledged " .. b.gold .. " gold.")
                 end
             end
@@ -737,8 +749,7 @@ function G.onBountyEvent(event, unitArg)
     if G.seen[key] and time() - G.seen[key] < ns.SIGHTING_GAP then return end
     G.seen[key] = time()
     local zone = GetRealZoneText and GetRealZoneText() or ""
-    print("Black Ledger: bounty target " .. name .. " is here in " .. zone .. "!")
-    if PlaySound then pcall(PlaySound, 8959) end
+    G.notice("sightings", "Black Ledger: bounty target " .. name .. " is here in " .. zone .. "!")
     courier.broadcast(ns.buildSighting(name, me, zone))
 end
 
@@ -1325,6 +1336,73 @@ local function refreshService()
     serviceDetails(table.concat(lines, "\n"))
 end
 
+-- What is waiting for this character, by screen. Things to read count until the screen is opened.
+function G.seenIds(view)
+    local ids = {}
+    if view == "chronicles" then for _, row in ipairs(chronicleRows()) do ids[#ids+1] = row.key .. "|" .. tostring(row.entry.publishedAt) end
+    elseif view == "bounties" then
+        for id, b in pairs(db.bounties or {}) do if b.status == "Open" then ids[#ids+1] = id .. "|" .. tostring(b.claim) end end
+    elseif view == "mentornotes" then for id in pairs(db.mentorNotes or {}) do ids[#ids+1] = id end
+    elseif view == "judgments" then for id, j in pairs(db.judgments or {}) do ids[#ids+1] = id .. "|" .. tostring(j.status) end end
+    return ids
+end
+function G.markSeen(view)
+    local seen = db.ui.seen
+    seen[view] = seen[view] or {}
+    for _, id in ipairs(G.seenIds(view)) do seen[view][id] = true end
+end
+function G.unseen(view)
+    local seen, n = db.ui.seen[view] or {}, 0
+    for _, id in ipairs(G.seenIds(view)) do if not seen[id] then n = n + 1 end end
+    return n
+end
+function G.badgeCounts()
+    local c = {}
+    if not db then return c end
+    local rank = roster[me] and roster[me].rank
+    local council, knight = rank == "Inner Council", rank == "Knight"
+    local function count(list, test) local n = 0; for _, row in ipairs(list) do if test(row) then n = n + 1 end end; return n end
+    if council then
+        c.seals = count(ns.pendingSeals(db), function(row) return not sealedByMe(row.entry) end)
+        c.council = count(entries("asCouncil"), function(row) return not row.entry.status end)
+        c.deeds = count(petitionRows(), function(row) return not row.entry.status end)
+        c.trials = count(trialRows(), function(row) return row.entry.status == "Customized" or row.entry.status == "Offered" end)
+        c.cdeeds = #deedRowsWhere(function(d) return d.petition ~= nil and not d.status end)
+    end
+    if knight then c.examine = count(examRows(), function(row) return not row.entry.sent end) end
+    if council or knight then
+        c.chronicles = G.unseen("chronicles")
+        c.activities = #G.activityRows(function(a) return a.report ~= nil and not a.ack end)
+    end
+    c.witness = #deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) and not d.testimony end)
+    c.mentor = count(entries("asMentor"), function(row) return not row.entry.myNote and not row.entry.status end)
+    c.myactivities = #G.activityRows(function(a) return ns.sameName(a.recruit, me) and not a.report end)
+    c.mentornotes = G.unseen("mentornotes")
+    c.judgments = G.unseen("judgments")
+    c.bounties = G.unseen("bounties")
+    local me2 = tostring(me):lower()
+    c.calendar = 0
+    for _, e in ipairs(G.events()) do
+        if not e.cancelled and not ns.sameName(e.organizer, me) and not (db.signups and db.signups[e.id] and db.signups[e.id][me2]) then
+            c.calendar = c.calendar + 1
+        end
+    end
+    for key, n in pairs(c) do if n == 0 or not cards[key] then c[key] = nil end end
+    return c
+end
+
+-- Chat notices, each kind of which a member may turn off; some ring a sound too.
+G.NOTICE_KINDS = {"records", "seals", "events", "bounties", "sightings"}
+G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bounties = "Bounties", sightings = "Sightings"}
+function G.notice(kind, text)
+    local ui = db and db.ui
+    if ui and ui.notices[kind] == false then return end
+    print(text)
+    if ui and ui.sounds and kind ~= "records" and PlaySound then
+        pcall(PlaySound, kind == "sightings" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
+    end
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
@@ -1412,21 +1490,15 @@ function refresh()
     views.judgments.revise:SetShown(judgment and judgment.status == "Revision required" or false)
 end
 
-local function showView(key)
-    activeView = key
-    for _, box in ipairs(editors) do box:ClearFocus() end
-    for _, item in ipairs(order) do
-        local isActive = item == key
-        views[item]:SetShown(isActive)
-        if isActive then
-            cards[item].background:SetVertexColor(.28, .08, .09, 1)
-            cards[item].border:SetVertexColor(.83, .72, .55, 1)
-        else
-            cards[item].background:SetVertexColor(.13, .10, .11, 1)
-            cards[item].border:SetVertexColor(.40, .25, .28, 1)
-        end
+-- Opening a screen: remember where we were, so Back returns there.
+local function showView(key, fromBack)
+    if not fromBack and G.nav and (G.nav.view ~= key) then
+        G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
+        if #G.history > 30 then table.remove(G.history, 1) end
     end
-    refresh()
+    activeView = key
+    G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
+    G.apply()
 end
 
 local function solidTexture(button, layer)
@@ -1435,8 +1507,37 @@ local function solidTexture(button, layer)
     return texture
 end
 
-local function card(key, title, caption)
-    local item = CreateFrame("Button", nil, frame)
+-- Tabs. Each card belongs to one tab; a tab appears only when it has a card for this character.
+G.TABS = {
+    {key = "home", title = "Home"},
+    {key = "mypath", title = "Path", cards = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic",
+        "chronicle", "campaign", "mentornotes", "myactivities"}},
+    {key = "guild", title = "Guild", cards = {"calendar", "postevent", "bounties", "placebounty", "guildmap", "recruitment"}},
+    {key = "order", title = "Order", cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities"}},
+    {key = "council", title = "Council", cards = {"seals", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
+    {key = "settings", title = "Settings"},
+}
+G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
+for _, tab in ipairs(G.TABS) do
+    for _, key in ipairs(tab.cards or {}) do G.tabOf[key] = tab.key end
+    G.tabFrames[tab.key] = CreateFrame("Frame", nil, frame)
+    G.tabFrames[tab.key]:Hide()
+end
+G.THEMES = {
+    Crimson = {card = {.13, .10, .11}, active = {.28, .08, .09}, border = {.40, .25, .28}, activeBorder = {.83, .72, .55}},
+    Bone = {card = {.16, .15, .13}, active = {.34, .31, .25}, border = {.45, .42, .36}, activeBorder = {.92, .88, .78}},
+    Shadow = {card = {.06, .06, .07}, active = {.16, .16, .20}, border = {.25, .25, .30}, activeBorder = {.70, .70, .85}},
+}
+G.THEME_ORDER = {"Crimson", "Bone", "Shadow"}
+function G.paint(item, active)
+    local t = G.THEMES[db and db.ui and db.ui.theme or "Crimson"] or G.THEMES.Crimson
+    local bg, border = active and t.active or t.card, active and t.activeBorder or t.border
+    item.background:SetVertexColor(bg[1], bg[2], bg[3], 1)
+    item.border:SetVertexColor(border[1], border[2], border[3], 1)
+end
+
+function G.styledButton(parent)
+    local item = CreateFrame("Button", nil, parent)
     item.border = solidTexture(item, "BACKGROUND")
     item.border:SetAllPoints(item)
     item.background = solidTexture(item, "BORDER")
@@ -1445,6 +1546,14 @@ local function card(key, title, caption)
     local highlight = solidTexture(item, "HIGHLIGHT")
     highlight:SetAllPoints(item)
     highlight:SetVertexColor(.83, .72, .55, .15)
+    item.badge = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    item.badge:SetPoint("TOPRIGHT", -6, -5)
+    item.badge:SetTextColor(1, .35, .30)
+    return item
+end
+
+local function card(key, title, caption)
+    local item = G.styledButton(G.tabFrames[G.tabOf[key] or "home"])
     local name = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     name:SetPoint("TOP", 0, -11)
     name:SetText(title)
@@ -1453,6 +1562,7 @@ local function card(key, title, caption)
     item.caption:SetText(caption)
     item:SetScript("OnClick", function() showView(key) end)
     cards[key] = item
+    G.titles[key] = title
 end
 
 card("plan", "Plan my Path", "Send it to Inner Council")
@@ -2313,43 +2423,398 @@ action(views.mentor, 352, 180, "Let Squire read note", function()
     return "Your consent is sent. " .. safeText(row.entry.character) .. " reads the note only once Inner Council also approves."
 end)
 
-local function layout()
-    local availableWidth = math.max(1, UIParent:GetWidth() - 24)
-    local availableHeight = math.max(1, UIParent:GetHeight() - 24)
-    local scale = math.min(1, availableWidth / 380, availableHeight / 560)
-    local width = math.min(640, availableWidth / scale)
-    local columns = width >= 610 and 4 or 2
-    local cardWidth = (width - inset * 2 - gap * (columns - 1)) / columns
-    frame:SetScale(scale)
-    frame:SetWidth(width)
-    local shown = 0
-    for _, key in ipairs(order) do
-        local item = cards[key]
-        if item:IsShown() then
-            local column = shown % columns
-            local row = math.floor(shown / columns)
-            item:ClearAllPoints()
-            item:SetPoint("TOPLEFT", frame, "TOPLEFT", inset + column * (cardWidth + gap), -42 - row * 60)
-            item:SetSize(cardWidth, 52)
-            shown = shown + 1
-        end
-    end
-    local rows = math.max(1, math.ceil(shown / columns))
-    frame:SetHeight(560 + (rows - 1) * 60)
-    body:ClearAllPoints()
-    body:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -51 - rows * 60)
-    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 52)
+G.baseRefresh = refresh
+refresh = function()
+    G.baseRefresh()
+    if G.nav and db and db.ui then G.layout() end
 end
 
-frame:SetScript("OnShow", layout)
+-- The tab bar, the screen header with Back and Pin, the settings screen and the resize grip.
+for i, tab in ipairs(G.TABS) do
+    local b = G.styledButton(frame)
+    b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.title:SetPoint("CENTER")
+    b.title:SetText(tab.title)
+    b:SetScript("OnClick", function() G.openTab(tab.key) end)
+    G.tabButtons[tab.key] = b
+end
+G.header = CreateFrame("Frame", nil, frame)
+G.header:Hide()
+G.headerTitle = G.header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+G.headerTitle:SetPoint("LEFT", 96, 0)
+G.back = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
+G.back:SetSize(86, 24)
+G.back:SetPoint("LEFT", 0, 0)
+G.back:SetText("< Back")
+G.back:SetScript("OnClick", function() G.goBack() end)
+G.pin = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
+G.pin:SetSize(130, 24)
+G.pin:SetPoint("RIGHT", 0, 0)
+G.pin:SetScript("OnClick", function() G.togglePin() end)
+G.homeHint = G.tabFrames.home:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+G.homeHint:SetJustifyH("LEFT")
+G.homeHint:SetJustifyV("TOP")
+views.settings = CreateFrame("Frame", nil, body)
+views.settings:SetAllPoints(body)
+views.settings:Hide()
+G.titles.settings = "Settings"
+G.grip = CreateFrame("Button", nil, frame)
+G.grip:SetSize(16, 16)
+G.grip:SetPoint("BOTTOMRIGHT", -4, 4)
+G.grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+G.grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+G.grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+frame:SetResizable(true)
+if frame.SetResizeBounds then pcall(frame.SetResizeBounds, frame, 640, 520, 1400, 1000)
+elseif frame.SetMinResize then pcall(frame.SetMinResize, frame, 640, 520); pcall(frame.SetMaxResize, frame, 1400, 1000) end
+G.grip:SetScript("OnMouseDown", function()
+    if db and db.ui.locked then return end
+    G.sizing = true
+    frame:StartSizing("BOTTOMRIGHT")
+end)
+G.grip:SetScript("OnMouseUp", function()
+    if not G.sizing then return end
+    frame:StopMovingOrSizing()
+    G.sizing = false
+    db.ui.width = math.max(640, math.min(1400, math.floor(frame:GetWidth() + 0.5)))
+    db.ui.height = math.max(520, math.min(1000, math.floor(frame:GetHeight() + 0.5)))
+    G.layout()
+end)
+frame:SetScript("OnSizeChanged", function() if G.sizing then G.layout() end end)
+
+function G.defaults()
+    db.ui = db.ui or {}
+    local ui = db.ui
+    ui.width, ui.height = ui.width or 660, ui.height or 600
+    ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
+    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Crimson"
+    ui.minimapAngle = ui.minimapAngle or 225
+    if ui.sounds == nil then ui.sounds = true end
+    ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
+    return ui
+end
+
+function G.openTab(key)
+    if G.nav and not (G.nav.tab == key and not G.nav.view) then
+        G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
+    end
+    if key == "settings" then G.nav = {tab = "settings", view = "settings"} else G.nav = {tab = key} end
+    activeView = G.nav.view
+    G.apply()
+end
+
+function G.goBack()
+    local last = table.remove(G.history)
+    if not last then last = {tab = G.nav and G.nav.tab ~= "settings" and G.nav.tab or "home"} end
+    if last.view then G.nav = {tab = last.tab, view = last.view} else G.nav = {tab = last.tab} end
+    activeView = G.nav.view
+    G.apply()
+end
+
+function G.togglePin()
+    local key = G.nav and G.nav.view
+    if not key or key == "settings" then return end
+    local pins = db.ui.pins
+    for i, k in ipairs(pins) do
+        if k == key then table.remove(pins, i); G.layout(); status:SetText(G.titles[key] .. " is no longer on Home."); return end
+    end
+    pins[#pins+1] = key
+    G.layout()
+    status:SetText(G.titles[key] .. " is pinned to Home.")
+end
+
+function G.isPinned(key)
+    for _, k in ipairs(db.ui.pins) do if k == key then return true end end
+    return false
+end
+
+function G.apply()
+    for _, box in ipairs(editors) do box:ClearFocus() end
+    local nav = G.nav
+    for _, item in ipairs(order) do views[item]:SetShown(item == nav.view) end
+    views.settings:SetShown(nav.view == "settings")
+    if db then
+        db.ui.tab, db.ui.view = nav.tab, nav.view
+        if nav.view then G.markSeen(nav.view) end
+    end
+    refresh()
+end
+
+-- Whatever is open, the tab bar, the card grid or Home, sized to the window.
+function G.layout()
+    if not (db and db.ui and G.nav) then return end
+    local ui = db.ui
+    local width, height
+    if G.sizing then
+        width, height = frame:GetWidth(), frame:GetHeight()
+    else
+        width, height = ui.width, ui.height
+        frame:SetSize(width, height)
+    end
+    local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
+    frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
+    if type(frame.Bg) == "table" then pcall(frame.Bg.SetAlpha, frame.Bg, ui.opacity) end
+    if type(frame.Inset) == "table" and type(frame.Inset.Bg) == "table" then pcall(frame.Inset.Bg.SetAlpha, frame.Inset.Bg, ui.opacity) end
+    if G.appliedText ~= ui.textSize then
+        G.appliedText = ui.textSize
+        for _, t in ipairs(detailTexts) do
+            local font, _, flags = t:GetFont()
+            if font then t:SetFont(font, ui.textSize, flags) end
+        end
+    end
+    G.grip:SetShown(not ui.locked)
+    local counts = G.badgeCounts()
+    G.counts = counts
+    -- Tabs.
+    local visibleTabs = {}
+    for _, tab in ipairs(G.TABS) do
+        local any = not tab.cards
+        local waiting = 0
+        for _, key in ipairs(tab.cards or {}) do
+            if cards[key]:IsShown() then any = true; waiting = waiting + (counts[key] or 0) end
+        end
+        if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
+        G.tabButtons[tab.key]:SetShown(any)
+        if any then visibleTabs[#visibleTabs+1] = tab end
+        G.tabButtons[tab.key].badge:SetText(waiting > 0 and tostring(waiting) or "")
+    end
+    local tabWidth = (width - inset * 2 - gap * (#visibleTabs - 1)) / #visibleTabs
+    for i, tab in ipairs(visibleTabs) do
+        local b = G.tabButtons[tab.key]
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", frame, "TOPLEFT", inset + (i - 1) * (tabWidth + gap), -28)
+        b:SetSize(tabWidth, 26)
+        G.paint(b, G.nav.tab == tab.key)
+    end
+    -- Cards and their badges.
+    for _, key in ipairs(order) do
+        local n = counts[key] or 0
+        cards[key].badge:SetText(n > 0 and tostring(n) or "")
+        G.paint(cards[key], G.nav.view == key)
+    end
+    local columns = math.max(2, math.floor((width - inset * 2 + gap) / (150 + gap)))
+    local cardWidth = (width - inset * 2 - gap * (columns - 1)) / columns
+    local function place(item, index)
+        local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", column * (cardWidth + gap), -row * 60)
+        item:SetSize(cardWidth, 52)
+    end
+    for _, tab in ipairs(G.TABS) do
+        local f = G.tabFrames[tab.key]
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -64)
+        f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 40)
+        f:SetShown(not G.nav.view and G.nav.tab == tab.key)
+        local index = 0
+        for _, key in ipairs(tab.cards or {}) do
+            if cards[key]:IsShown() then index = index + 1; place(cards[key], index) end
+        end
+    end
+    -- Home: pinned screens, then anything waiting.
+    local homeKeys, listed = {}, {}
+    for _, key in ipairs(ui.pins) do
+        if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
+    end
+    for _, key in ipairs(order) do
+        if (counts[key] or 0) > 0 and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
+    end
+    for i, key in ipairs(homeKeys) do
+        local b = G.homeButtons[i]
+        if not b then
+            b = G.styledButton(G.tabFrames.home)
+            b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            b.title:SetPoint("TOP", 0, -11)
+            b.caption = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.caption:SetPoint("TOP", b.title, "BOTTOM", 0, -5)
+            b:SetScript("OnClick", function(self) showView(self.key) end)
+            G.homeButtons[i] = b
+        end
+        b.key = key
+        b.title:SetText(G.titles[key])
+        local n = counts[key] or 0
+        b.caption:SetText(n > 0 and (n .. " waiting for you") or "Pinned")
+        b.badge:SetText(n > 0 and tostring(n) or "")
+        G.paint(b, false)
+        place(b, i)
+        b:Show()
+    end
+    for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
+    G.homeHint:ClearAllPoints()
+    G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -math.ceil(math.max(1, #homeKeys) / columns) * 60 - (#homeKeys > 0 and 6 or 0))
+    G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", 0, 0)
+    G.homeHint:SetText(#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
+        or "Pinned screens and anything waiting for you. Pin or unpin from each screen's header.")
+    -- An open screen: header with Back, its title and Pin; the screen below.
+    local open = G.nav.view
+    G.header:SetShown(open ~= nil)
+    if open == "settings" and G.refreshSettings then G.refreshSettings() end
+    if open then
+        G.header:ClearAllPoints()
+        G.header:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -60)
+        G.header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -60)
+        G.header:SetHeight(26)
+        G.headerTitle:SetText(G.titles[open] or "")
+        G.pin:SetShown(open ~= "settings")
+        G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
+    end
+    body:ClearAllPoints()
+    body:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -92)
+    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 40)
+    body:SetShown(open ~= nil)
+    if G.updateMinimapButton then G.updateMinimapButton() end
+end
+
+-- Settings: each member's own look, window and notices, kept with their character.
+G.settingLabels = {}
+function G.settingRow(row, text)
+    local f = views.settings:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f:SetPoint("TOPLEFT", views.settings, "TOPLEFT", 4, -10 - (row - 1) * 32)
+    f:SetText(text)
+    G.settingLabels[row] = f
+    return f
+end
+function G.settingButton(row, x, width, text, fn)
+    local b = CreateFrame("Button", nil, views.settings, "UIPanelButtonTemplate")
+    b:SetSize(width, 24)
+    b:SetPoint("TOPLEFT", views.settings, "TOPLEFT", x, -6 - (row - 1) * 32)
+    b:SetText(text)
+    b:SetScript("OnClick", function() fn(); G.layout(); G.refreshSettings() end)
+    return b
+end
+function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+G.settingButton(1, 260, 90, "Scale -", function() db.ui.scale = G.clamp(db.ui.scale - 0.1, 0.7, 1.5) end)
+G.settingButton(1, 354, 90, "Scale +", function() db.ui.scale = G.clamp(db.ui.scale + 0.1, 0.7, 1.5) end)
+G.settingButton(2, 260, 90, "Opacity -", function() db.ui.opacity = G.clamp(db.ui.opacity - 0.1, 0.3, 1) end)
+G.settingButton(2, 354, 90, "Opacity +", function() db.ui.opacity = G.clamp(db.ui.opacity + 0.1, 0.3, 1) end)
+G.settingButton(3, 260, 90, "Text -", function() db.ui.textSize = G.clamp(db.ui.textSize - 1, 10, 18) end)
+G.settingButton(3, 354, 90, "Text +", function() db.ui.textSize = G.clamp(db.ui.textSize + 1, 10, 18) end)
+G.settingButton(4, 260, 184, "Next theme", function()
+    for i, name in ipairs(G.THEME_ORDER) do
+        if name == db.ui.theme then db.ui.theme = G.THEME_ORDER[i % #G.THEME_ORDER + 1]; return end
+    end
+end)
+G.lockButton = G.settingButton(5, 260, 184, "Lock window", function() db.ui.locked = not db.ui.locked end)
+G.minimapToggle = G.settingButton(6, 260, 184, "Hide minimap button", function() db.ui.minimapHidden = not db.ui.minimapHidden end)
+G.soundButton = G.settingButton(7, 260, 184, "Sounds: on", function() db.ui.sounds = not db.ui.sounds end)
+G.noticeButtons = {}
+function G.makeNoticeButtons()
+    for i, kind in ipairs(G.NOTICE_KINDS) do
+        local col, row = (i - 1) % 3, 9 + math.floor((i - 1) / 3)
+        G.noticeButtons[kind] = G.settingButton(row, 4 + col * 150, 146, G.NOTICE_NAMES[kind] .. ": on", function()
+            db.ui.notices[kind] = db.ui.notices[kind] == false
+        end)
+    end
+end
+G.makeNoticeButtons()
+G.settingButton(11, 4, 184, "Reset window", function()
+    db.ui.width, db.ui.height, db.ui.scale, db.ui.point = 660, 600, 1, nil
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER")
+end)
+G.settingRow(1, "Window scale")
+G.settingRow(2, "Background opacity")
+G.settingRow(3, "Text size")
+G.settingRow(4, "Theme")
+G.settingRow(5, "Window position and size")
+G.settingRow(6, "Minimap button")
+G.settingRow(7, "Sounds with notices")
+G.settingRow(8, "Chat notices (turn each kind on or off):")
+function G.refreshSettings()
+    if not (db and db.ui) then return end
+    local ui = db.ui
+    G.settingLabels[1]:SetText(("Window scale: %d%%"):format(math.floor(ui.scale * 100 + 0.5)))
+    G.settingLabels[2]:SetText(("Background opacity: %d%%"):format(math.floor(ui.opacity * 100 + 0.5)))
+    G.settingLabels[3]:SetText(("Text size: %d"):format(ui.textSize))
+    G.settingLabels[4]:SetText("Theme: " .. ui.theme)
+    G.settingLabels[5]:SetText("Window: " .. (ui.locked and "locked" or "unlocked") .. " · drag the corner to resize")
+    G.settingLabels[6]:SetText("Minimap button: " .. (ui.minimapHidden and "hidden" or "shown"))
+    G.lockButton:SetText(ui.locked and "Unlock window" or "Lock window")
+    G.minimapToggle:SetText(ui.minimapHidden and "Show minimap button" or "Hide minimap button")
+    G.soundButton:SetText(ui.sounds and "Sounds: on" or "Sounds: off")
+    for kind, b in pairs(G.noticeButtons) do b:SetText(G.NOTICE_NAMES[kind] .. (ui.notices[kind] == false and ": off" or ": on")) end
+end
+
+-- The minimap button: click to open or close, right-click for Settings, drag it around the minimap's edge.
+function G.makeMinimapButton()
+    if G.minimapButton or not Minimap then return end
+    local b = CreateFrame("Button", "UDLBlackLedgerMinimapButton", Minimap)
+    b:SetSize(31, 31)
+    b:SetFrameStrata("MEDIUM")
+    b:SetFrameLevel(8)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForDrag("LeftButton")
+    local icon = b:CreateTexture(nil, "BACKGROUND")
+    icon:SetTexture("Interface\\Icons\\INV_Misc_Book_06")
+    icon:SetSize(20, 20)
+    icon:SetPoint("CENTER", 0, 1)
+    local ring = b:CreateTexture(nil, "OVERLAY")
+    ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    ring:SetSize(53, 53)
+    ring:SetPoint("TOPLEFT")
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    b.badge = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.badge:SetTextColor(1, .35, .30)
+    b:SetScript("OnClick", function(_, mouse)
+        if mouse == "RightButton" then
+            if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+            G.openTab("settings")
+        else
+            SlashCmdList.UDLBLACKLEDGER()
+        end
+    end)
+    b:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local cx, cy = GetCursorPosition()
+            local scale = Minimap:GetEffectiveScale()
+            local angle = math.deg((math.atan2 or atan2)(cy / scale - my, cx / scale - mx))
+            db.ui.minimapAngle = angle
+            G.updateMinimapButton()
+        end)
+    end)
+    b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("The Black Ledger")
+        local total = 0
+        for _, n in pairs(G.counts or {}) do total = total + n end
+        GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
+        GameTooltip:AddLine("Click to open, right-click for Settings, drag to move.", .8, .8, .8)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    G.minimapButton = b
+    G.updateMinimapButton()
+end
+function G.updateMinimapButton()
+    local b = G.minimapButton
+    if not (b and db and db.ui) then return end
+    b:SetShown(not db.ui.minimapHidden)
+    local angle = math.rad(db.ui.minimapAngle or 225)
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * 80, math.sin(angle) * 80)
+    local total = 0
+    for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+    b.badge:SetText(total > 0 and tostring(total) or "")
+end
+
+-- A key binding (Key Bindings → AddOns) opens and closes the Black Ledger.
+BINDING_HEADER_UDLBLACKLEDGER = "The Black Ledger"
+BINDING_NAME_UDLBLACKLEDGER_TOGGLE = "Open or close the Black Ledger"
+function UDLBlackLedger_Toggle() SlashCmdList.UDLBLACKLEDGER() end
+ns.panel = G
+
+frame:SetScript("OnShow", function() G.layout() end)
 UIParent:HookScript("OnSizeChanged", function()
-    if frame:IsShown() then layout() end
+    if frame:IsShown() then G.layout() end
 end)
 
 local function refreshRoster()
     roster = ns.readRoster()
     if courier then courier.pump() end
-    if frame:IsShown() then refresh(); layout() end
+    if frame:IsShown() then refresh(); G.layout() end
 end
 
 local observer
@@ -2403,7 +2868,7 @@ afterReceive = function(kind, reason)
     if kind == "note-release" and courier then
         local note = ns.decode(reason)
         courier.post(reason, {[ns.shortName(note.draft.character)] = true}, "Shared Mentor note")
-        print("Black Ledger: the Mentor note for " .. tostring(note.draft.character) .. " is shared with them.")
+        G.notice("records", "Black Ledger: the Mentor note for " .. tostring(note.draft.character) .. " is shared with them.")
     elseif kind == "share" and courier and roster[me] and roster[me].rank == "Inner Council" then
         -- Feedback now shown: forward the comments this addon holds. The member keeps each comment once.
         local c = db.chronicles and db.chronicles[reason]
@@ -2428,7 +2893,7 @@ afterReceive = function(kind, reason)
         G.announced[reason] = true
         local e = db.events and db.events[reason]
         if e and not ns.sameName(e.organizer, me) then
-            print("Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt)
+            G.notice("events", "Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt)
                 .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
         end
     elseif kind == "bounty-claim" and courier and reason then
@@ -2446,24 +2911,24 @@ afterReceive = function(kind, reason)
                 end
             end
             if c and not ns.sameName(c.hunter, me) then
-                print("Black Ledger: " .. tostring(c.hunter) .. " claimed the bounty on " .. tostring(b.target) .. ".")
+                G.notice("bounties", "Black Ledger: " .. tostring(c.hunter) .. " claimed the bounty on " .. tostring(b.target) .. ".")
             end
         end
     elseif kind == "bounty" and reason and not G.announced[reason] then
         G.announced[reason] = true
         local b = db.bounties and db.bounties[reason]
         if b and b.status == "Open" and not ns.sameName(b.placer, me) then
-            print("Black Ledger: " .. tostring(b.placer) .. " placed a " .. b.gold .. " gold bounty on " .. tostring(b.target) .. ".")
+            G.notice("bounties", "Black Ledger: " .. tostring(b.placer) .. " placed a " .. b.gold .. " gold bounty on " .. tostring(b.target) .. ".")
         end
     elseif kind == "bounty-sighting" and reason then
         local seen = db.sightings and db.sightings[ns.bountyName(reason)]
         if seen and not ns.sameName(seen.by, me) then
-            print("Black Ledger: bounty target " .. tostring(reason) .. " seen in " .. tostring(seen.zone) .. " by " .. tostring(seen.by) .. ".")
+            G.notice("sightings", "Black Ledger: bounty target " .. tostring(reason) .. " seen in " .. tostring(seen.zone) .. " by " .. tostring(seen.by) .. ".")
         end
     elseif kind == "seal" then
-        print("Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
+        G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
     elseif kind == "note-shared" then
-        print("Black Ledger: your Mentor's note is shared with you under Mentor Notes.")
+        G.notice("records", "Black Ledger: your Mentor's note is shared with you under Mentor Notes.")
     end
 end
 
@@ -2490,21 +2955,21 @@ local function startCourier()
             courier.post(reason, {[sender] = true}, "Witness answer")
             return kind
         end
-        if kind == "plan" then print("Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
-        elseif kind == "note" then print("Black Ledger: Mentor note received from " .. sender .. ".")
-        elseif kind == "decision" then print("Black Ledger: Inner Council decision received from " .. sender .. ".")
-        elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
-        elseif kind == "examination-request" then print("Black Ledger: deed evidence from " .. sender .. " awaits your examination. Open /blackledger.")
-        elseif kind == "examination" then print("Black Ledger: Knight examination received from " .. sender .. ".")
-        elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
-        elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
-        elseif kind == "campaign-assignment" and reason and reason:find("|" .. me:lower() .. "|", 1, true) then print("Black Ledger: you have a Grand Campaign quest from " .. sender .. ". Open /blackledger.")
-        elseif kind == "campaign-petition" then print("Black Ledger: campaign evidence received from " .. sender .. ".")
-        elseif kind == "chronicle" then print("Black Ledger: weekly Progress Report received from " .. sender .. ". Open /blackledger.")
-        elseif kind == "epic" then print("Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
-        elseif kind == "witness-answer" then print("Black Ledger: witness answer received from " .. sender .. ".")
-        elseif kind == "admission" and reason == me:lower() then print("Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
-        elseif kind == "promotion" and reason == me:lower() then print("Black Ledger: Inner Council promoted you to " .. tostring(db.udlRank) .. ". Plan your new Path with /blackledger.") end
+        if kind == "plan" then G.notice("records", "Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "note" then G.notice("records", "Black Ledger: Mentor note received from " .. sender .. ".")
+        elseif kind == "decision" then G.notice("records", "Black Ledger: Inner Council decision received from " .. sender .. ".")
+        elseif kind == "petition" then G.notice("records", "Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "examination-request" then G.notice("records", "Black Ledger: deed evidence from " .. sender .. " awaits your examination. Open /blackledger.")
+        elseif kind == "examination" then G.notice("records", "Black Ledger: Knight examination received from " .. sender .. ".")
+        elseif kind == "judgment" then G.notice("records", "Black Ledger: deed judgment received from " .. sender .. ".")
+        elseif kind == "credit" then G.notice("records", "Black Ledger: Favor authorized by " .. sender .. ".")
+        elseif kind == "campaign-assignment" and reason and reason:find("|" .. me:lower() .. "|", 1, true) then G.notice("records", "Black Ledger: you have a Grand Campaign quest from " .. sender .. ". Open /blackledger.")
+        elseif kind == "campaign-petition" then G.notice("records", "Black Ledger: campaign evidence received from " .. sender .. ".")
+        elseif kind == "chronicle" then G.notice("records", "Black Ledger: weekly Progress Report received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "epic" then G.notice("records", "Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "witness-answer" then G.notice("records", "Black Ledger: witness answer received from " .. sender .. ".")
+        elseif kind == "admission" and reason == me:lower() then G.notice("records", "Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
+        elseif kind == "promotion" and reason == me:lower() then G.notice("records", "Black Ledger: Inner Council promoted you to " .. tostring(db.udlRank) .. ". Plan your new Path with /blackledger.") end
         if frame:IsShown() then refresh() end
         return kind, reason
     end)
@@ -2556,6 +3021,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
+        pcall(G.makeMinimapButton)
         for bountyEvent in pairs(G.bountyEvents) do pcall(self.RegisterEvent, self, bountyEvent) end
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
@@ -2574,7 +3040,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         end
         local message = ("Inbox: %d new records, %d invalid. Confirm decisions in guild records."):format(imported, unreadable)
         status:SetText(message)
-        if imported + unreadable > 0 then print("Black Ledger: " .. message) end
+        if imported + unreadable > 0 then G.notice("records", "Black Ledger: " .. message) end
         self:UnregisterEvent("PLAYER_LOGIN")
         return
     end
@@ -2582,6 +3048,11 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     UDLBlackLedgerCharDB = UDLBlackLedgerCharDB or {judgments={}}
     db = UDLBlackLedgerCharDB
     db.judgments = db.judgments or {}
+    G.defaults()
+    if db.ui.point then
+        frame:ClearAllPoints()
+        frame:SetPoint(db.ui.point[1], UIParent, db.ui.point[2], db.ui.point[3], db.ui.point[4])
+    end
     self:UnregisterEvent("ADDON_LOADED")
     self:RegisterEvent("PLAYER_LOGIN")
 end)
@@ -2590,8 +3061,14 @@ SLASH_UDLBLACKLEDGER1 = "/blackledger"
 SlashCmdList.UDLBLACKLEDGER = function()
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
-    refresh()
-    layout()
-    showView(activeView or (db.path and "quests" or (cards.plan:IsShown() and "plan" or "path")))
+    if not G.nav then
+        -- Reopen where this character left off; otherwise Home if something waits, else their Path.
+        local ui = db.ui
+        if ui.view and (ui.view == "settings" or views[ui.view]) then G.nav = {tab = ui.tab or G.tabOf[ui.view] or "home", view = ui.view}
+        elseif ui.tab then G.nav = {tab = ui.tab}
+        else G.nav = {tab = "home"} end
+        activeView = G.nav.view
+    end
     frame:Show()
+    G.apply()
 end
