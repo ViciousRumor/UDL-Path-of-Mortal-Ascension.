@@ -114,17 +114,29 @@ Close World of Warcraft: Forever. Copy the `UDLBlackLedger` folder into the `Int
 
 The watcher considers the 64 most recently modified JSON files. Keep the inbox for current records. Moving a file out of the inbox does not erase a record already imported into WoW. The watcher must be running when you add files. Keep using the existing manual export for petitions.
 
-## Run a manual trial with the Inner Council
+## Live trial in game
 
-1. In **My Path**, paste the Council approval JSON and select **Import approved Path**. Use the character name recorded by the game for the Path.
-2. In **Quest journal**, use **Previous** or **Next** to choose an assignment. Select **Prepare evidence**, enter your description and proof reference, then select **Prepare deed petition**. Copy the selected JSON and share it with the supporting proof through your private Black Ledger thread.
-3. In the Sovereign Archive’s **Deed Review** form, Council can paste the petition and select **Find saved Path approval** if the matching approval is saved in that browser. Council records the decision and returns the judgment JSON.
-4. In **Judgments**, paste the returned JSON and select **Import judgment**. The matching quest shows the outcome, reference, and Council feedback. If the outcome is **Revision required**, select **Update evidence** to reopen that quest’s evidence form. Confirm imported outcomes against the official guild record.
+Run this once with real characters before the websites are reduced (Stage 5). Everyone needs the same addon version (see the title of this guide) and must be on the same realm and in the guild.
 
-Evidence drafts stay associated with their quests while the addon is running. Copy any unsent evidence you want to retain before logging out or using `/reload`.
+**Who takes part:** the Arch Lich (the Guild Master), two Officers, one Knight, one Squire whose Mentor is that Knight (or an Initiate if no Squire is available), and one Recruit. One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
-Path and judgment data are stored per character. Use normal logout or `/reload` to save them. The pilot treats imported JSON as manual records. It displays review results and has no Favor award action.
+**Before you start:** in the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
+
+Tick each step as it passes. When something goes wrong, write down the step, who saw it and the exact message in the window or chat.
+
+1. [ ] **Admission.** An Officer opens **Ranks**, chooses the Recruit, enters a reference, confirms and selects **Admit as Initiate**. Nothing happens for the Recruit yet. The other Officer and the Arch Lich open **Seals** and select **Seal**. After the third seal the Recruit's chat says they were admitted.
+2. [ ] **One seal short.** On any approval, stop after two seals (two Officers, no Arch Lich) and confirm nothing changes for the member. Then the Arch Lich seals and it takes effect.
+3. [ ] **Path.** The Squire opens **Plan my Path**, chooses Sworn Oaths, names the Knight Mentor and selects **Send to Inner Council**. Inner Council and the Mentor receive it. The Mentor opens **Mentor**, writes a note and selects **Send note to Inner Council**. An Officer opens **Inner Council**, chooses **Approved**, enters a reference and notes and selects **Send decision**; the others seal. The Squire's **My Path** loads the approved Path. The Squire does **not** see the Mentor's note.
+4. [ ] **Mentor note.** The Mentor selects **Let Squire read note**. An Officer selects **Share Mentor note** with a reference; the others seal. The Squire's **Mentor Notes** card appears with the note. The Squire selects **- Hide**, then **+ Show**.
+5. [ ] **Deed and Favor.** The Squire does something the game logs (for example kills in a battleground or a dungeon boss with a guildmate), opens **Quest journal**, chooses a quest, selects **Prepare evidence**, **Attach game log**, describes it and selects **Send evidence**. The Knight opens **Examinations**, marks the three checks and selects **Send examination**. An Officer opens **Deeds**, sees the Knight's recommendation, selects **Ask witnesses** if a guildmate is named (their answer appears beside the log), then **Send judgment** with *Verified*; the others seal. Then **Authorize Favor**; the others seal. The Squire's **Favor ledger** shows the Favor once.
+6. [ ] **Offline sealing.** Repeat any approval with the Arch Lich logged off. The Arch Lich logs in later, opens **Seals** and seals. The record takes effect within a few minutes of the third seal (the addon retries every two minutes).
+7. [ ] **Progress Report.** The Squire or Recruit opens **Progress Report**, selects **Add week's log** and **Publish**. The Knight opens **Progress Reports** and adds a comment. An Officer selects **Share feedback**; the others seal. The member sees the comment and can fold it with **- Hide**.
+8. [ ] **Knight records.** The Knight opens **Service Record** and sees the examination and the Squire they mentor.
+9. [ ] **Grand Campaign (optional).** An Officer prepares a campaign in **Campaigns** with the Knight as leader, advances it to Active and assigns the Squire a quest. The Squire sends campaign evidence, the Knight testifies in **Campaign Witness**, and an Officer judges in **Campaign Deeds** and authorizes Campaign Favor, each sealed by the others.
+10. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there.
+
+**After the trial:** send the results and, for anything that failed, each affected character's saved file: `WTF/Account/<account>/<realm>/<character>/SavedVariables/UDLBlackLedger.lua` in the Forever client folder. It holds only that character's guild records.
 
 ## Pilot coverage
 
-The addon targets the existing Forever interface recorded in the TOC. The Lua files were checked under Lua 5.4. A simulated client exercised the card layout, saved Path loading, manual and inbox imports, petition export, and the revision workflow. Live installation, frame rendering, persistence, and the Windows watcher still need a test in the game. The pilot covers standard Initiate and Squire Paths. Epic Quest and Grand Campaign records are handled through the website.
+The addon targets the Forever interface recorded in the TOC (Lua 5.1). Automated tests run a simulated guild of nine characters through Paths, Mentor notes and their sharing, seals, deeds and witnesses, Knight examinations, the Epic Quest, admission and promotions, Progress Reports and Grand Campaigns, including forged and out-of-turn records. They also drive every screen in a simulated game interface, and check each record against the websites' own rules. Live installation, real frame rendering, saved data across logouts, addon messages between real players and the Windows inbox watcher still need the live trial above.
