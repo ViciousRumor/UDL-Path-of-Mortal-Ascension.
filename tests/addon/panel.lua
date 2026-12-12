@@ -116,6 +116,14 @@ local function newClient(player)
         end
         error("FAILED: no button named " .. text .. " for " .. player, 2)
     end
+    -- The +/- fold button for a scope (for example "my-feedback").
+    function c.fold(scope)
+        for _, w in ipairs(env.frames) do
+            local fs = rawget(w, "foldScope")
+            if w.kind == "Button" and type(fs) == "string" and fs:find(scope, 1, true) == 1 then return w end
+        end
+        error("FAILED: no fold button for " .. scope .. " for " .. player, 2)
+    end
     function c.click(text)
         local w = c.button(text)
         w.scripts.OnClick(w)
@@ -267,6 +275,15 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then noteShown = true end
 end
 check(noteShown, "the Squire's Mentor Notes screen shows the shared note")
+local noteFold = vigil.fold("mentor-notes")
+check(noteFold.text == "- Hide", "the note shows when first read, with - Hide")
+noteFold.scripts.OnClick(noteFold)
+local stillShown = false
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then stillShown = true end
+end
+check(not stillShown and noteFold.text == "+ Show (1)", "- Hide folds the note on the Squire's screen")
+noteFold.scripts.OnClick(noteFold)
 
 -- The Squire sends deed evidence from the quest journal; Inner Council receives it.
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
@@ -537,6 +554,34 @@ check(not anyText(bone, "A good start"), "one Inner Council member alone cannot 
 sealAll()
 bone.click("Progress Report")
 check(anyText(bone, "Morth: A good start"), "Bone sees the shared feedback once sealed")
+-- Bone may fold it on his own screen; it is still kept, and anything new shows unfolded.
+local boneFold = bone.fold("my-feedback")
+check(boneFold.shown and boneFold.text == "- Hide", "the feedback shows when first read, with - Hide")
+boneFold.scripts.OnClick(boneFold)
+check(not anyText(bone, "Morth: A good start") and anyText(bone, "(+ 1 folded)") and boneFold.text == "+ Show (1)", "- Hide folds it on Bone's screen")
+check(next(bone.env.UDLBlackLedgerCharDB.chronicles) and (function()
+    for _, c in pairs(bone.env.UDLBlackLedgerCharDB.chronicles) do for _ in pairs(c.comments or {}) do return true end end
+end)(), "the folded feedback is still kept")
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Progress Reports")
+rumor.env.UDLBlackLedgerCommentEditor:SetText("Keep it up.")
+rumor.click("Add comment")
+network()
+bone.click("Progress Report")
+check(anyText(bone, "Rumor: Keep it up.") and not anyText(bone, "Morth: A good start"), "a new comment shows unfolded; the folded one stays folded")
+boneFold.scripts.OnClick(boneFold)
+check(not anyText(bone, "Rumor: Keep it up.") and boneFold.text == "+ Show (2)", "- Hide folds the new one too")
+boneFold.scripts.OnClick(boneFold)
+check(anyText(bone, "Morth: A good start") and anyText(bone, "Rumor: Keep it up."), "+ Show brings everything back")
+-- Knights and Inner Council fold a report's thread on their own screens; nobody else is affected.
+local rumorFold = rumor.fold("report|")
+rumor.click("Progress Reports")
+rumorFold.scripts.OnClick(rumorFold)
+check(not anyText(rumor, "Morth: A good start") and anyText(rumor, "folded)"), "Inner Council folds the thread on its own screen")
+bone.click("Progress Report")
+check(anyText(bone, "Morth: A good start"), "Rumor's fold changes nothing on Bone's screen")
+rumorFold.scripts.OnClick(rumorFold)
+check(anyText(rumor, "Morth: A good start"), "+ Show brings the thread back")
 check(not pcall(bone.button, "Feedback: hidden") and not pcall(bone.button, "Feedback: shown"), "a member below Knight has no way to hide the feedback")
 
 -- Grand Campaigns: Inner Council prepares the Crimson Harvest led by Morth, makes it active and assigns Bone.
