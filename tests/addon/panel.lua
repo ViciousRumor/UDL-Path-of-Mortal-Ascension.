@@ -51,6 +51,9 @@ local function newClient(player)
         function methods:CreateTexture() return widget("Texture") end
         function methods:SetPoint(...) rawset(self, "point", {...}) end
         function methods:SetTexture(path) rawset(self, "texturePath", path) end
+        function methods:SetFont(path, size) rawset(self, "fontPath", path); rawset(self, "fontSize", size) end
+        function methods:SetFontObject(obj) rawset(self, "fontObject", obj); rawset(self, "fontPath", nil) end
+        function methods:GetFont() return rawget(self, "fontPath"), rawget(self, "fontSize"), "" end
         function methods:SetVertexColor(r, g, b) rawset(self, "color", {r, g, b}) end
         function methods:RegisterEvent(event) local e = rawget(self, "events") or {}; rawset(self, "events", e); e[event] = true end
         function methods:UnregisterEvent(event) local e = rawget(self, "events"); if e then e[event] = nil end end
@@ -128,6 +131,12 @@ local function newClient(player)
     env.UnitIsPlayer = function(unit) return unit == "target" and env.game.target ~= nil end
     env.UnitIsEnemy = function(_, unit) return unit == "target" and env.game.target ~= nil end
     env.bit = {band = function(a, b) return (a % (b * 2) >= b) and b or 0 end}
+    env.alerts = {}
+    env.RaidWarningFrame = {}
+    env.RaidNotice_AddMessage = function(_, text) env.alerts[#env.alerts+1] = text end
+    env.UnitIsPVP = function() return env.game.pvp == true end
+    env.GameFontHighlight = {name = "GameFontHighlight"}
+    env.GameFontNormal, env.GameFontNormalLarge = {name = "GameFontNormal"}, {name = "GameFontNormalLarge"}
     env.GetBuildInfo = function() return "1.60.1", "69977", "Nov 4 2026", 16001 end
     env.C_AddOns = {GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end}
     env.UnitExists = function(unit) return unit == "target" and env.game.target ~= nil end
@@ -999,6 +1008,149 @@ check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar:
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
 check(#morth.env.printed == printedBefore + 6, "/blackledger check prints it in chat")
+
+-- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
+-- the Guild Map, recruitment lines and settings shared across characters.
+do
+    local G3 = ghoul.ns.panel
+    local gui3 = ghoul.env.UDLBlackLedgerCharDB.ui
+    if not ghoul.env.UDLBlackLedgerFrame.shown then ghoul.env.SlashCmdList.UDLBLACKLEDGER() end
+    local function fontOf(c, needle)
+        for _, w in ipairs(c.env.frames) do
+            local fp = rawget(w, "fontPath")
+            if w.kind == "FontString" and type(fp) == "string" and fp:find(needle, 1, true) then return w end
+        end
+    end
+    check(fontOf(ghoul, "CrimsonPro") and fontOf(ghoul, "Cinzel"), "the guild's fonts are used by default")
+    G3.openTab("settings")
+    ghoul.click("Use game fonts")
+    check(gui3.fonts == "Game" and not fontOf(ghoul, "Cinzel"), "a member may switch to the game's fonts")
+    ghoul.click("Use guild fonts")
+    -- Compact cards.
+    ghoul.click("Compact cards: off")
+    G3.openTab("guild")
+    check(ghoul.button("Calendar").height == 32, "compact cards are shorter")
+    G3.openTab("settings"); ghoul.click("Compact cards: on")
+    -- Hide and reorder cards from a screen's header.
+    G3.openTab("guild")
+    ghoul.click("Calendar")
+    ghoul.click(">")
+    check(gui3.order.guild and gui3.order.guild[2] == "calendar", "a card moves within its tab")
+    ghoul.click("Hide")
+    check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a card can be hidden")
+    G3.openTab("settings")
+    check(anyText(ghoul, "Hidden cards: 1"), "Settings counts hidden cards")
+    ghoul.click("Show hidden cards")
+    G3.openTab("guild")
+    check(ghoul.button("Calendar").shown and not next(gui3.hidden), "hidden cards come back")
+    -- The emblem on Home.
+    G3.openTab("settings"); ghoul.click("Emblem: Large")
+    G3.openTab("home")
+    check(gui3.emblem == "Small" and (not G3.homeEmblem.shown or G3.homeEmblem.width <= 100), "a smaller emblem")
+    G3.openTab("settings"); ghoul.click("Emblem: Small")
+    G3.openTab("home")
+    check(gui3.emblem == "Hidden" and not G3.homeEmblem.shown, "or none")
+    G3.openTab("settings"); ghoul.click("Emblem: Hidden")
+    -- Hide in combat.
+    ghoul.click("Hide in combat: off")
+    ghoul.event("PLAYER_REGEN_DISABLED")
+    check(not ghoul.env.UDLBlackLedgerFrame.shown, "the window closes when a fight starts")
+    ghoul.event("PLAYER_REGEN_ENABLED")
+    check(ghoul.env.UDLBlackLedgerFrame.shown, "and reopens after")
+    -- Quiet in instances, and big alerts.
+    gui3.notices.events = nil
+    ghoul.click("Big alerts: off")
+    ghoul.click("Quiet in instances: off")
+    ghoul.env.game.inInstance = true
+    local printed = #ghoul.env.printed
+    G3.notice("seals", "Black Ledger: test inside")
+    check(#ghoul.env.printed == printed and #ghoul.env.alerts == 0, "quiet in a dungeon: no notice")
+    ghoul.env.game.inInstance = false
+    G3.notice("seals", "Black Ledger: an approval awaits your seal.")
+    check(#ghoul.env.printed == printed + 1 and ghoul.env.alerts[#ghoul.env.alerts] == "an approval awaits your seal.", "a big alert flashes mid-screen")
+    -- Open on login when something waits.
+    ghoul.click("Open on login: off")
+    ghoul.env.SlashCmdList.UDLBLACKLEDGER()
+    G3.loginCheck()
+    check(ghoul.env.UDLBlackLedgerFrame.shown and G3.nav.tab == "home", "the window opens on Home at login when something waits")
+    -- Default role and an event reminder.
+    gui3.defaultRole = "Damage"
+    G3.openTab("settings")
+    ghoul.click("Default role: Damage")
+    check(gui3.defaultRole == "Tank", "a default role")
+    G3.openTab("guild"); ghoul.click("Calendar")
+    check(pcall(ghoul.button, "Role: Tank"), "the Calendar starts on the default role")
+    local upcoming
+    for i, e in ipairs(G3.events()) do if not e.cancelled and not upcoming then upcoming = e; G3.event = i end end
+    ghoul.click("Coming")
+    network()
+    local realTime = ghoul.env.C_DateAndTime.GetCurrentCalendarTime
+    local y, mo, d, h, mi = upcoming.startsAt:match("(%d+)-(%d+)-(%d+) (%d+):(%d+)")
+    ghoul.env.C_DateAndTime.GetCurrentCalendarTime = function()
+        return {year = tonumber(y), month = tonumber(mo), monthDay = tonumber(d), hour = tonumber(h) - 1, minute = tonumber(mi) + 50}
+    end
+    gui3.reminder = 15
+    G3.remind()
+    check(ghoul.env.printed[#ghoul.env.printed]:find("starts in 10 minutes", 1, true), "a reminder 15 minutes ahead")
+    local count = #ghoul.env.printed
+    G3.remind()
+    check(#ghoul.env.printed == count, "only once")
+    ghoul.env.C_DateAndTime.GetCurrentCalendarTime = realTime
+    -- Settings shared across this account's characters.
+    G3.openTab("settings")
+    ghoul.click("Same on all characters: off")
+    ghoul.click("Scale -")
+    local account = ghoul.env.UDLBlackLedgerAccountDB
+    check(account.shared and math.abs(account.ui.scale - gui3.scale) < 1e-9, "settings are saved for every character")
+    local kept = gui3.scale
+    gui3.scale, gui3.theme = 1, "Shadow"
+    G3.loadShared()
+    check(math.abs(gui3.scale - kept) < 1e-9 and gui3.theme == account.ui.theme, "another character loads them")
+end
+-- Guild Map choices: dot size, names, pausing sharing in PvP.
+do
+    local VG = vigil.ns.panel
+    local vui = vigil.env.UDLBlackLedgerCharDB.ui
+    vui.dotSize, vui.mapNames = "Large", true
+    vigil.env.UDLBlackLedgerCharDB.showGuildMap = nil  -- turned off earlier in this test
+    for _, c in ipairs({vigil, morth}) do c.env.game.inInstance = false end
+    morth.env.UDLBlackLedgerCharDB.shareLocation = nil
+    morth.ns.guildMap.lastAt = -1000
+    morth.ns.mapTick()
+    network()
+    vigil.env.WorldMapFrame:Show()
+    vigil.ns.mapTick()
+    local dot
+    for _, w in ipairs(vigil.env.frames) do
+        if w.kind == "Frame" and w.shown and rawget(w, "label") and rawget(w, "label"):find("^Morth") and rawget(w, "point") and w.point[2] == vigil.env.WorldMapFrame.canvas then dot = w end
+    end
+    check(dot and dot.width == 14 and dot.nameText.text == "Morth", "larger dots with names beside them")
+    local mui = morth.env.UDLBlackLedgerCharDB.ui
+    mui.pauseInPvP, morth.env.game.pvp = true, true
+    morth.ns.guildMap.lastAt = -1000
+    morth.ns.mapTick()
+    check(morth.ns.guildMap.last == "O", "sharing pauses while PvP-flagged")
+    morth.env.game.pvp, mui.pauseInPvP = false, false
+end
+-- Inner Council replaces a recruitment line; it takes effect for members once sealed and announced by three seats.
+do
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    rumor.ns.panel.openTab("guild")
+    rumor.click("Recruitment")
+    rumor.env.UDLBlackLedgerRecruitEdit:SetText("<Undead Lords> rises again! Raids, battlegrounds and dark roleplay since 1994. Whisper me.")
+    rumor.env.UDLBlackLedgerRecruitReference:SetText("BL-RECRUIT-1")
+    rumor.click("Propose this line")
+    network()
+    check(not vigil.env.UDLBlackLedgerCharDB.recruitLines, "a proposed line changes nothing yet")
+    sealAll()
+    network()
+    local adopted = vigil.env.UDLBlackLedgerCharDB.recruitLines
+    check(adopted and adopted[1].text:find("rises again", 1, true), "members adopt the sealed line")
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.message = 1
+    vigil.click("Recruitment")
+    check(anyText(vigil, "rises again") and not pcall(function() assert(vigil.button("Propose this line").shown) end), "members post the new line but cannot change it")
+end
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank

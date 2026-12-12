@@ -1,4 +1,4 @@
-# The Black Ledger 0.19.0
+# The Black Ledger 0.20.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -16,7 +16,15 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 - **Badges** count what is waiting for you: seals to sign, Paths and deeds to judge, examinations, testimony, events you have not answered, new bounties, Progress Reports, judgments and Mentor notes not yet read, activities to report or acknowledge. They show on cards, on tabs and on the minimap button, and clear when you deal with them or open the screen.
 - Choosing a card opens its screen. **< Back** returns to the screen before, then to the tab's cards. **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you. The Black Ledger reopens where you left it, even after a reload.
 - **Resize** the window by dragging its bottom-right corner; the cards reflow. Drag the title bar to move it.
-- **Settings**: window scale, background opacity, text size, theme (**Undead Lords**, the default in the iron black, blood red, bronze and bone of the guild's shield; or Crimson, Bone, Shadow), locking the window's position and size, showing or hiding the minimap button, sounds, and turning each kind of chat notice on or off (Records, Seals, Events, Bounties, Sightings). **Reset window** restores the size and position. Settings are kept per character.
+- Each screen's header also has **<** and **>** to move its card within the tab, and **Hide** to tuck away a card you never use (**Settings → Show hidden cards** brings them back). Anything waiting for you still shows on Home.
+- **Settings** is a scrolling page in sections:
+  - *Window*: scale, background opacity, lock position and size, reset.
+  - *Look*: text size; theme; the guild's fonts (Cinzel and Crimson Pro, as on the websites) or the game's; compact cards; the emblem on Home (large, small or hidden); showing hidden cards.
+  - *Behavior*: hide the window in combat (it reopens after), open it at login when something waits, show or hide the minimap button.
+  - *Notices*: sounds; quiet inside dungeons, raids and battlegrounds; big alerts that flash important notices (seals, events, bounties, sightings) mid-screen; and each kind of chat notice on or off.
+  - *Guild Map*: dot size, names always beside the dots or only on mouse-over, and pausing your own sharing in battlegrounds and while PvP-flagged.
+  - *Calendar*: a reminder 15, 30 or 60 minutes before events you signed up for (or none), and the role chosen first when you sign up.
+  - *Characters*: **Same on all characters** keeps the look and behavior the same on every character of your account; pins, hidden cards and card order stay with each character.
 - The guild's shield is the addon's icon: on the minimap button, small at the left of the title bar, and larger in the free lower-right corner of **Home**, where it steps aside when pinned screens need the room.
 - The minimap button: click to open or close, right-click for Settings, drag to move it around the minimap.
 
@@ -132,7 +140,7 @@ Recruits earn no Favor, but a Knight or Inner Council member can give a Recruit 
 
 ## Recruitment
 
-Any guild member can open **Recruitment**, page through the lines with **< Line** and **Line >**, and select **Post to Yell**, **Post to General** or **Post to Trade**. The line is sent from your own character. General and Trade work only where you have joined that channel (Trade is in cities). The addon waits a minute between posts to the same channel. The lines in this version are a starting set; Inner Council may ask for them to be replaced.
+Any guild member can open **Recruitment**, page through the lines with **< Line** and **Line >**, and select **Post to Yell**, **Post to General** or **Post to Trade**. The line is sent from your own character. General and Trade work only where you have joined that channel (Trade is in cities). The addon waits a minute between posts to the same channel. Inner Council can replace a line for the whole guild: on **Recruitment**, an Officer or the Arch Lich writes the new wording, enters a reference and selects **Propose this line**; the Arch Lich and two Officers seal it under **Seals**. Each sealer's addon then announces the new lines, and members' addons adopt them once the Arch Lich and two Officers have each announced the same lines.
 
 ## Seals: the Arch Lich and two Officers
 
@@ -161,6 +169,8 @@ Paths arrive under **Inner Council**, with any Mentor note. Choose **Decision** 
 - The game lets an addon send a burst of 10 hidden messages, then one a second, so the Black Ledger sends one a second. A record of about 1,000 characters is five messages per recipient, so a busy moment (several approvals and seals at once) can take a few minutes to reach everyone. Leave the game running until the window's delivery line says each recipient has confirmed.
 
 ## Install
+
+The addon includes two fonts, Cinzel and Crimson Pro, under the SIL Open Font License (see `Fonts/OFL.txt`).
 
 Close World of Warcraft: Forever. Copy the `UDLBlackLedger` folder into the `Interface/AddOns/` directory for the Forever client you launch. If you are upgrading, update the existing addon folder and keep your SavedVariables. Check that the AddOns menu lists The Black Ledger, log into the character named on your approved Path, and type `/blackledger`.
 

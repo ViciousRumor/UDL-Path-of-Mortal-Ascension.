@@ -172,6 +172,8 @@ function ns.newMapPainter(gm, api)
                 end
             end)
             d:SetScript("OnLeave", function() if api.GameTooltip then api.GameTooltip:Hide() end end)
+            d.nameText = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            d.nameText:SetPoint("LEFT", d, "RIGHT", 2, 0)
             set.dots[i] = d
         end
         return d
@@ -190,6 +192,8 @@ function ns.newMapPainter(gm, api)
         local canvas = mapFrame:GetCanvas()
         local mapID = mapFrame:GetMapID()
         local set = dotSet(key, canvas, size)
+        set.size = size
+        local names = api.showNames and api.showNames()
         local width, height = canvas:GetWidth(), canvas:GetHeight()
         local used = 0
         for name, p in pairs(gm.members) do
@@ -201,6 +205,8 @@ function ns.newMapPainter(gm, api)
                 d:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
                 d.texture:SetVertexColor(color(p.class))
                 d.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
+                d:SetSize(size, size)
+                d.nameText:SetText(names and name or "")
                 d:Show()
             end
         end
@@ -208,8 +214,9 @@ function ns.newMapPainter(gm, api)
         return used
     end
 
-    function painter.minimap(minimap, show)
-        local set = dotSet("minimap", minimap, 8)
+    function painter.minimap(minimap, show, size)
+        local set = dotSet("minimap", minimap, size or 8)
+        set.size = size or 8
         if not (show and minimap) then finish(set, 0); return 0 end
         local mapID = api.GetBestMapForUnit("player")
         local pos = mapID and api.GetPlayerMapPosition(mapID, "player")
@@ -229,8 +236,10 @@ function ns.newMapPainter(gm, api)
                 local d = dot(set, used)
                 d:ClearAllPoints()
                 d:SetPoint("CENTER", minimap, "CENTER", dx, dy)
+                d:SetSize(set.size, set.size)
                 d.texture:SetVertexColor(color(p.class))
                 d.label = name
+                d.nameText:SetText("")
                 d:Show()
             end
         end

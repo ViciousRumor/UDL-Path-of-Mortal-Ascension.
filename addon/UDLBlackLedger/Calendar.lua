@@ -147,6 +147,13 @@ local function fromDays(z)
 end
 function ns.addDays(y, m, d, n) return fromDays(toDays(y, m, d) + n) end
 
+-- "YYYY-MM-DD HH:MM" as minutes since 1970, for counting down to events.
+function ns.whenToMinutes(when)
+    local y, mo, d, h, mi = tostring(when):match("^(%d+)%-(%d+)%-(%d+) (%d+):(%d+)")
+    if not y then return 0 end
+    return toDays(tonumber(y), tonumber(mo), tonumber(d)) * 1440 + tonumber(h) * 60 + tonumber(mi)
+end
+
 -- "YYYY-MM-DD HH:MM" moved by whole days.
 function ns.shiftDay(when, days)
     local y, mo, d, rest = tostring(when):match("^(%d+)%-(%d+)%-(%d+)(.*)$")

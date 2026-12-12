@@ -323,6 +323,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
+    if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
     if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
     local myRank = roster[me] and roster[me].rank
     local senderRank = roster[sender] and roster[sender].rank
