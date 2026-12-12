@@ -137,6 +137,7 @@ local function newClient(player)
     env.UnitIsPVP = function() return env.game.pvp == true end
     env.GameFontHighlight = {name = "GameFontHighlight"}
     env.GameFontNormal, env.GameFontNormalLarge = {name = "GameFontNormal"}, {name = "GameFontNormalLarge"}
+    env.GameFontHighlightSmall = {name = "GameFontHighlightSmall"}
     env.GetBuildInfo = function() return "1.60.1", "69977", "Nov 4 2026", 16001 end
     env.C_AddOns = {GetAddOnMetadata = function(_, field) return field == "Version" and "test" or nil end}
     env.UnitExists = function(unit) return unit == "target" and env.game.target ~= nil end
@@ -897,7 +898,7 @@ ghoul.click("Calendar")
 ghoul.click("< Back")
 check(G2.nav.view == "bounties", "Back returns to the previous screen")
 for _ = 1, 40 do if not G2.nav.view then break end; ghoul.click("< Back") end
-check(not G2.nav.view and G2.header.shown == false and G2.tabFrames[G2.nav.tab].shown, "Back from the first screen shows the tab's cards")
+check(not G2.nav.view and G2.header.shown == false and G2.tabFrames[G2.nav.tab].shown, "Back from the first screen shows the tab's overview")
 -- Pin a screen to Home.
 ghoul.click("Calendar")
 ghoul.click("Pin to Home")
@@ -947,15 +948,38 @@ vigil.click("Post event")
 network()
 check(#ghoul.env.printed == before and next(ghoul.env.UDLBlackLedgerCharDB.events), "a member who turned off event notices is not told, but still has the event")
 check((G2.counts.calendar or 0) >= 1, "and the Calendar badge shows it waits for an answer")
--- Resize: drag the corner; the cards reflow into more columns.
+-- Resize: drag the corner; the list on the left widens with the window.
 G2.openTab("guild")
 local calendarCard = ghoul.button("Calendar")
 local narrow = calendarCard.width
 G2.grip.scripts.OnMouseDown()
-ghoul.env.UDLBlackLedgerFrame:SetSize(1000, 700)
+ghoul.env.UDLBlackLedgerFrame:SetSize(1100, 760)
 G2.grip.scripts.OnMouseUp()
-check(gui.width == 1000 and gui.height == 700, "the new size is kept")
-check(calendarCard.width ~= narrow and calendarCard.width < 300, "the cards reflow to the new width")
+check(gui.width == 1100 and gui.height == 760, "the new size is kept")
+check(calendarCard.width > narrow and calendarCard.width <= 230, "the list widens with the window")
+-- The window's design: a banner, tabs with icons, a list of the tab's screens on the left,
+-- and on the right the tab's overview or the open screen with its icon, title and caption.
+do
+    local banner = ghoul.env.UDLBlackLedgerFrame.banner
+    check(banner and tostring(rawget(banner, "texturePath")):find("Media\\Banner", 1, true), "the window has the guild's banner")
+    check(anyText(ghoul, "The Black Ledger") and anyText(ghoul, "THE UNDEAD LORDS  ·  SINCE 1994"), "the banner names the ledger and the guild")
+    G2.openTab("guild")
+    check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.sideTitle.text == "Guild", "the left list shows the open tab's screens")
+    check(G2.tabFrames.guild.shown and G2.rows.calendar.shown and anyText(ghoul, "screens"), "the tab opens on an overview of its screens")
+    check(tostring(rawget(G2.tabButtons.guild.icon, "texturePath")):find("Interface\\Icons\\", 1, true), "tabs carry icons")
+    G2.rows.bounties.scripts.OnClick(G2.rows.bounties)
+    check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
+        "an overview row opens its screen under a header with its title and caption")
+    G2.openTab("settings")
+    check(#G2.settingLinks >= 7 and G2.settingLinks[1].label.text == "Window", "Settings lists its sections on the left")
+    G2.openTab("home")
+    check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
+    G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
+    check(G2.nav.tab == G2.homeSide[1].tabKey, "and opens it")
+    G2.close.scripts.OnClick(G2.close)
+    check(not ghoul.env.UDLBlackLedgerFrame.shown, "the banner's X closes the window")
+    ghoul.env.SlashCmdList.UDLBLACKLEDGER()
+end
 -- The minimap button opens and closes the window and can be hidden.
 local mm = ghoul.env.UDLBlackLedgerMinimapButton
 check(mm and mm.shown, "a minimap button appears")
@@ -1026,23 +1050,28 @@ do
     ghoul.click("Use game fonts")
     check(gui3.fonts == "Game" and not fontOf(ghoul, "Cinzel"), "a member may switch to the game's fonts")
     ghoul.click("Use guild fonts")
-    -- Compact cards.
-    ghoul.click("Compact cards: off")
+    -- Compact lists.
     G3.openTab("guild")
-    check(ghoul.button("Calendar").height == 32, "compact cards are shorter")
-    G3.openTab("settings"); ghoul.click("Compact cards: on")
-    -- Hide and reorder cards from a screen's header.
+    local fullHeight = ghoul.button("Calendar").height
+    G3.openTab("settings"); ghoul.click("Compact lists: off")
+    G3.openTab("guild")
+    check(ghoul.button("Calendar").height < fullHeight, "compact lists have shorter rows")
+    G3.openTab("settings"); ghoul.click("Compact lists: on")
+    -- Hide and reorder screens from a screen's header.
     G3.openTab("guild")
     ghoul.click("Calendar")
-    ghoul.click(">")
-    check(gui3.order.guild and gui3.order.guild[2] == "calendar", "a card moves within its tab")
+    ghoul.click("Down")
+    check(gui3.order.guild and gui3.order.guild[2] == "calendar", "a screen moves down its tab's list")
+    ghoul.click("Up")
+    check(gui3.order.guild[1] == "calendar", "and back up")
+    ghoul.click("Down")
     ghoul.click("Hide")
-    check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a card can be hidden")
+    check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
     G3.openTab("settings")
-    check(anyText(ghoul, "Hidden cards: 1"), "Settings counts hidden cards")
-    ghoul.click("Show hidden cards")
+    check(anyText(ghoul, "Hidden screens: 1"), "Settings counts hidden screens")
+    ghoul.click("Show hidden screens")
     G3.openTab("guild")
-    check(ghoul.button("Calendar").shown and not next(gui3.hidden), "hidden cards come back")
+    check(ghoul.button("Calendar").shown and not next(gui3.hidden), "hidden screens come back")
     -- The emblem on Home.
     G3.openTab("settings"); ghoul.click("Emblem: Large")
     G3.openTab("home")
