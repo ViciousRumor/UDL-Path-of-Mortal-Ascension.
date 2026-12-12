@@ -232,3 +232,24 @@ function ns.monthGrid(y, m)
 end
 ns.MONTH_NAMES = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
 ns.DAY_NAMES = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
+
+-- WoW: Forever's dungeons, raids and battlegrounds for Post Event's Where list (December 2026). A raid
+-- or battleground also sets the group size. Anything else can still be typed in.
+ns.EVENT_PLACES = {
+    Dungeon = {
+        {group = "New in Forever"}, {name = "Hall of Thanes"}, {name = "Ruins of Lordaeron"}, {name = "Excavation Site"},
+        {name = "City of Dalaran"}, {name = "The Drowned City"}, {name = "Krol'dok Stronghold"}, {name = "Alcaz Prison"},
+        {name = "Blackmaw Hold"}, {name = "Shaper's Terrace"},
+        {group = "Classic"}, {name = "Ragefire Chasm"}, {name = "Wailing Caverns"}, {name = "The Deadmines"},
+        {name = "Shadowfang Keep"}, {name = "Blackfathom Deeps"}, {name = "The Stockade"}, {name = "Gnomeregan"},
+        {name = "Razorfen Kraul"}, {name = "Scarlet Monastery: Graveyard"}, {name = "Scarlet Monastery: Library"},
+        {name = "Scarlet Monastery: Armory"}, {name = "Scarlet Monastery: Cathedral"}, {name = "Razorfen Downs"},
+        {name = "Uldaman"}, {name = "Zul'Farrak"}, {name = "Maraudon"}, {name = "Sunken Temple"},
+        {name = "Blackrock Depths"}, {name = "Lower Blackrock Spire"}, {name = "Upper Blackrock Spire"},
+        {name = "Dire Maul: East"}, {name = "Dire Maul: West"}, {name = "Dire Maul: North"},
+        {name = "Stratholme: Main Gate"}, {name = "Stratholme: Service Gate"}, {name = "Scholomance"},
+    },
+    Raid = {{name = "Barrow Deeps", size = 10}, {name = "Hyjal Summit", size = 20}, {name = "Onyxia's Lair", size = 40}},
+    Battleground = {{name = "Warsong Gulch", size = 10}, {name = "Arathi Basin", size = 15}, {name = "Alterac Valley", size = 40},
+        {name = "Darkspear Islands"}},
+}

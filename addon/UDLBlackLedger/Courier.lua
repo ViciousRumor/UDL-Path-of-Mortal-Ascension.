@@ -227,9 +227,15 @@ function ns.readRoster()
         if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then
             local s = short(name)
             if roster[s] and roster[s].full ~= name then duplicates[s:lower()] = true end
+            -- Days since an offline member was last online, where the game says.
+            local daysAway = online and 0 or nil
+            if not online and GetGuildRosterLastOnline then
+                local okL, years, months, days = pcall(GetGuildRosterLastOnline, index)
+                if okL and type(years) == "number" and not hidden(years) then daysAway = years * 365 + (months or 0) * 30 + (days or 0) end
+            end
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
-                class = class, zone = zone, gm = rankIndex == 0}
+                class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway}
         end
     end
     return roster, duplicates

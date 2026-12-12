@@ -2,4 +2,7 @@
     <Binding name="UDLBLACKLEDGER_TOGGLE" header="UDLBLACKLEDGER" category="ADDONS">
         UDLBlackLedger_Toggle()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_CALL" category="ADDONS">
+        UDLBlackLedger_CallToArms()
+    </Binding>
 </Bindings>

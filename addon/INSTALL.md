@@ -1,4 +1,4 @@
-# The Black Ledger 0.26.1
+# The Black Ledger 0.27.1
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -122,9 +122,10 @@ Guild members appear as small dots in their class color on the **world map**, th
 
 **Calendar** is a month grid like the game's own calendar: a column for each weekday, today outlined in bronze, and in each day Blizzard's holidays (gold) and the guild's events with their start time (raids orange, dungeons blue, battlegrounds red, others grey; cancelled ones dimmed). A small red badge marks events you have not answered. **<** and **>** change the month, **Today** comes back. Choose a day to see it below the grid: Blizzard's events, the guild's events that day and the chosen event in full, with who is coming by role and any attendance. Beneath that, every upcoming guild event is listed so none is missed in another month. **< Event** and **Event >** jump between guild events, moving the calendar to each. **New event** opens Post Event with the chosen day filled in. Blizzard's events show for the months the game's calendar has loaded (usually this month and the next); if this client has no calendar, the screen says so.
 
-- **Post an event (any member).** On **Post Event**, choose **Kind** (Dungeon, Raid, Battleground, Other) and **Group size**, enter where, the date (YYYY-MM-DD) and time (HH:MM, realm time), an optional title and notes, and select **Post event**. Every online guild member receives it at once and is told in chat.
+- **Post an event (any member).** On **Post Event**, select **Choose...** beside Where for a list of WoW: Forever's dungeons (the nine new ones and the classic ones), raids (Barrow Deeps, Hyjal Summit, Onyxia's Lair) and battlegrounds (Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands); choosing one fills Where and sets the kind and, for raids and battlegrounds, the group size. The list follows the chosen **Kind** (Other shows all). You can still type a place, and choose **Kind** and **Group size** yourself. Enter the date (YYYY-MM-DD) and time (HH:MM, realm time), an optional title and notes, and select **Post event**. Every online guild member receives it at once and is told in chat.
 - **Sign up.** On **Calendar**, choose the event's day (or move to it with **< Event** and **Event >**), choose **Role** (Tank, Healer, Damage) and select **Coming**, **Tentative** or **Decline**. Signing up again replaces your earlier answer. Places fill in sign-up order; past the group size, members wait and move up when someone declines.
 - **Change or cancel.** Only the organizer changes an event. The organizer or any Inner Council member can **Cancel event**; a cancelled event stays cancelled.
+- **Raid tools.** The chosen event shows a **Standby** list once more sign up than the group holds. The organizer or Inner Council selects **Invite those coming** to invite everyone coming who is online; past five, the addon makes a raid once someone has joined (select it again).
 - **Catching up.** Events and sign-ups go to whoever is online. When you log in, your addon asks the guild, and each online member re-sends the events and sign-ups they made; **Ask the guild** does the same at any time. Each event and sign-up is kept only from the character who made it, so nobody can post or sign up in someone else's name. Events are cleared a day after they start.
 
 ## Guild Notices
@@ -134,6 +135,35 @@ Officers and the Arch Lich post notices for the whole guild under **Council → 
 ## Attendance
 
 The game takes attendance, not the members. Ten minutes after an event starts, the organizer's addon reads the game's own group list and records who is there, if the organizer is in a group. The organizer or any Officer or the Arch Lich can also select **Take attendance** on the **Calendar**, from half an hour before the start to six hours after. The event then shows who was present, who signed up as coming but was absent, and who came without signing up. Attendance is kept for 60 days, counts a member's alts as the member, appears on the Knights' **Service Record** and the **Guild Roster**, and can be cited as deed evidence: on **Deed evidence**, **Cite attendance** adds a line naming the event, who took the attendance and its reference (select it again for an earlier event). Inner Council still judges the deed.
+
+## Guild News
+
+**Guild News** (on Home and under Guild) lists what happened lately: promotions, Knightings, completed deeds, bounties claimed, new members, events, notices and polls. Each addon makes news from what it sees; Inner Council's addons announce what only they hold (admissions, promotions, verified deeds) to everyone. Officers and the Arch Lich select an item and **Announce in guild chat**, or **Welcome in guild chat** for a new member. The latest 100 items are kept.
+
+## The handbook
+
+**Handbook** (under Guild) is the Sovereign Archive, the guild's working text with Inner Council's amendments, in all 22 sections. **Contents**, **< Section** and **Section >** move through it; type a word and select **Find** for the next section that has it. On the **Quest journal**, **Read the rule** opens the section behind the chosen quest. The text comes from the Archive (`tools/build-addon-handbook.py` copies it), so the two never differ.
+
+## First Steps (Recruits)
+
+A Recruit opening the Black Ledger is welcomed on **First Steps** (under Path): six things for the first week, each ticked when the addon sees it done (reading the handbook's first three sections, signing up for an event, finding guildmates on the Guild Map, reporting a Recruit activity, publishing a Progress Report, reading the Guild Notices). No Favor. Inner Council sees each Recruit's count on **Watch**.
+
+## Watch and Member Notes (Inner Council)
+
+- **Watch** lists members away 14 days or more (from the guild roster), Initiates' and Squires' Paths with no new deed evidence for 21 days, members whose weekly Progress Report is missing for last week, and each Recruit's first steps.
+- **Member Notes**: type a member's name to see and add notes shared only among the Arch Lich and Officers (the game does not let addons write officer notes). **Withdraw my last note** takes yours back. **Propose warning**, with a reference, records a conduct warning; like every approval it needs the seals of the Arch Lich and two Officers, and then the member is told and sees it on their **Readiness** screen.
+
+## Polls
+
+Officers and the Arch Lich ask the guild under **Polls**: a question and two to six choices, separated by commas. Every member picks a choice with **Choice >** and selects **Cast vote**, and may change it until the asker closes the poll. Each person counts once: alts count with their main, by their latest vote. Polls are advice; Inner Council decides.
+
+## Call to Arms
+
+Under attack? Select **Call to Arms** on the **Guild Map**, or press the key you set under **Key Bindings → AddOns → Call guildmates to arms**. Every guildmate is alerted mid-screen and in chat with your zone, and a red marker shows your spot on their maps for five minutes. One call a minute. Turn the chat notices off under **Settings → Notices → Calls to arms**.
+
+## Standings
+
+**Standings** (under Guild) ranks bounties claimed, guild events attended in the last 60 days and Path progress (Oath Favor). Only members who choose to appear are listed: **Appear on standings** turns it on or off, and while on, your Oath Favor progress is shared with the guild.
 
 ## Bounty Hunter
 
@@ -261,7 +291,9 @@ Tick each step as it passes. When something goes wrong, write down the step, who
 20. [ ] **Evidence code and witness rule.** The Squire opens **Deed evidence**, selects **Say code**, takes a screenshot showing the code in chat and sends evidence naming a guildmate in the game log. An Officer's **Deeds** shows the integrity checks. Try **Send judgment** with *Verified* before any Knight or Inner Council member confirms: it is refused. Then have the Knight confirm as a witness (or take attendance on a group with the Squire) and verify.
 21. [ ] **Seat list.** An Officer selects **Propose seat list** on **Seals**; the other Officer and the Arch Lich seal it. Every participant's addon then holds it (**Seals** shows it). Temporarily rename the Knight's rank to *Officer* in the guild's rank settings: the Knight still cannot seal, and **Seals** says they are not on the list. Rename it back.
 22. [ ] **Inside an instance.** Enter a dungeon with a guildmate and post a Calendar event from inside: guildmates outside do not get it until you leave, then they do. If `/blackledger check` inside says messages are blocked by the game, note it.
-23. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there: Paths, deeds, Favor, reports, activities, events, bounties, notices, attendance, mains and alts, evidence codes, the seat list and the sharing settings.
+23. [ ] **Guild News, polls and notes.** An Officer posts a poll; members vote; the Officer closes it. An Officer adds a Member Note on someone and proposes a conduct warning; the others seal it; the member sees it on Readiness. Everyone checks Guild News shows the promotions, deeds and events from earlier steps.
+24. [ ] **Call to Arms and invites.** One member selects **Call to Arms**; everyone gets the alert and the map marker. The organizer of an event with sign-ups selects **Invite those coming**. On **Post Event**, **Choose...** lists the dungeons, raids and battlegrounds.
+25. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there: Paths, deeds, Favor, reports, activities, events, bounties, notices, attendance, mains and alts, evidence codes, the seat list and the sharing settings.
 
 **After the trial:** send the results and, for anything that failed, each affected character's saved file: `WTF/Account/<account>/<realm>/<character>/SavedVariables/UDLBlackLedger.lua` in the Forever client folder. It holds only that character's guild records.
 

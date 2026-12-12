@@ -424,6 +424,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return ns.receiveBounty(db, json, record, sender, me, roster)
     elseif record.schema == "udl.event" or record.schema == "udl.event-signup" or record.schema == "udl.calendar-sync" then
         return ns.receiveCalendar(db, json, record, sender, me, roster)
+    elseif record.schema == "udl.news" or record.schema == "udl.poll" or record.schema == "udl.vote" or record.schema == "udl.call"
+        or record.schema == "udl.council-note" or record.schema == "udl.conduct-warning" then
+        return ns.receiveCommunity(db, json, record, sender, me, roster)
     elseif record.schema == "udl.hello" or record.schema == "udl.guild-notice" or record.schema == "udl.notice-read"
         or record.schema == "udl.attendance" then
         return ns.receiveHall(db, json, record, sender, me, roster)

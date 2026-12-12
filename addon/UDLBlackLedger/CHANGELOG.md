@@ -1,7 +1,19 @@
 # The Black Ledger: changes
 
-## 0.26.1
+## 0.27.1
 - A small API for the guild's other addon, The Undead Lords Companion (`UDLBlackLedgerAPI`: `log`, `postEvent`, `ready`, `realmNow`). The Companion adds survey, crafting and delivery entries to your game log and can post gathering runs to the Calendar. Game log entries may name guild witnesses beyond the group (the other side of a trade); the log knows two new kinds, gathering and crafting, which quests about gathering, surveying, crafting or delivering pick up for evidence.
+
+## 0.27.0
+- **Guild News** on Home and in the Guild tab: promotions, Knightings, completed deeds, bounties, new members, events, notices and polls. Officers announce an item, or welcome a new member, in guild chat with one button.
+- **The handbook in game**: the Sovereign Archive's 22 sections under Guild, Handbook, with Find, and **Read the rule** on each quest.
+- **First Steps** for Recruits: a welcome and a first-week checklist that ticks itself; Inner Council sees each Recruit's progress.
+- **Watch** for Inner Council: members away 14 days or more, Paths with no new evidence for 21 days, and missing weekly reports.
+- **Member Notes** private to Inner Council, and **conduct warnings** sealed by the Arch Lich and two Officers; the member sees theirs on Readiness.
+- **Polls**: Officers ask, everyone votes once (alts count with their main); advice only.
+- **Call to Arms**: one button (or a key binding) alerts the guild and marks your spot on the Guild Map for five minutes.
+- **Standings** for bounties, attendance and Path progress, only for members who choose to appear.
+- **Raid tools** on the Calendar: standby list and **Invite those coming**.
+- **Post Event's Where** has a list of WoW: Forever's dungeons, raids and battlegrounds; choosing one sets the kind and group size.
 
 ## 0.26.0
 - **Plan my Path is a talent tree**, like the game's talent calculator: three panes by kind of deed, required quests on top in gold, Sworn Oaths below in tiers by Favor. Click to swear or release an Oath. Once your Path is approved, the tree shows it as built, with verified quests checked; click a quest to open it in the Quest journal.
