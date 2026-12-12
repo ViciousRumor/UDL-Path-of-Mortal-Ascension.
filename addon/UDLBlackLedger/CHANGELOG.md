@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.27.1
+- A small API for the guild's other addon, The Undead Lords Companion (`UDLBlackLedgerAPI`: `log`, `postEvent`, `ready`, `realmNow`). The Companion adds survey, crafting and delivery entries to your game log and can post gathering runs to the Calendar. Game log entries may name guild witnesses beyond the group (the other side of a trade); the log knows two new kinds, gathering and crafting, which quests about gathering, surveying, crafting or delivering pick up for evidence.
+
 ## 0.27.0
 - **Guild News** on Home and in the Guild tab: promotions, Knightings, completed deeds, bounties, new members, events, notices and polls. Officers announce an item, or welcome a new member, in guild chat with one button.
 - **The handbook in game**: the Sovereign Archive's 22 sections under Guild, Handbook, with Find, and **Read the rule** on each quest.

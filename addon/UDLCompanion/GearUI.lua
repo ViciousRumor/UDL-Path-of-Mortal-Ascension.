@@ -206,8 +206,11 @@ local function myGearPage(page)
             elseif row.status == "alt" then parts[#parts + 1] = "Choice " .. row.rank .. " on the list" end
             if row.target then
                 local src = ns.itemSources(row.target, list, ej, G.lib)
+                local onAlts, holders = 0, {}
+                if not row.owned and ns.altsUI then onAlts, holders = ns.altsUI.others(row.target) end
                 parts[#parts + 1] = (row.owned and "In your bags: " or "Aim for: ") .. gear.itemName(row.target)
                     .. (#src > 0 and (" (" .. src[1] .. ")") or "")
+                    .. (onAlts > 0 and ("  |cff6fa8ff(on %s)|r"):format(holders[1].name) or "")
             end
             if row.bagUpgrade then parts[#parts + 1] = ("|cff6fa8ffBetter in bags: %s (+%.1f)|r"):format(gear.itemName(row.bagUpgrade), row.gain) end
             if row.status == "none" and #parts == 0 then parts[#parts + 1] = "|cff8f8a80Not on the list|r" end

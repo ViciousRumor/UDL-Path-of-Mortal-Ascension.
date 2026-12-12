@@ -22,12 +22,12 @@ test('The whole addon runs against a simulated game interface',()=>{
 test('The TOC loads every Lua file, for the WoW: Forever client',()=>{
  const toc=fs.readFileSync(path.join(dir,'UDLCompanion.toc'),'utf8');
  assert.match(toc,/^## Interface: 16001(, \d+)*$/m);
- assert.match(toc,/^## OptionalDeps: GatherMate2, GatherMate2_Data, TomTom$/m);
+ assert.match(toc,/^## OptionalDeps: GatherMate2, GatherMate2_Data, TomTom, UDLBlackLedger$/m);
  const listed=toc.split(/\r?\n/).filter(l=>l.endsWith('.lua'));
  const files=fs.readdirSync(dir).filter(f=>f.endsWith('.lua')).sort();
  assert.deepEqual([...listed].sort(),files);
  assert.ok(listed.indexOf('Panel.lua')>listed.indexOf('Macros.lua'),'Panel.lua loads after the code it uses');
- for(const ui of ['GearUI.lua','ProfessionsUI.lua','MacrosUI.lua','IntegrationsUI.lua']) assert.ok(listed.indexOf(ui)>listed.indexOf('Panel.lua'),ui+' loads after Panel.lua');
+ for(const ui of ['GearUI.lua','ProfessionsUI.lua','MacrosUI.lua','IntegrationsUI.lua','LedgerUI.lua','AltsUI.lua']) assert.ok(listed.indexOf(ui)>listed.indexOf('Panel.lua'),ui+' loads after Panel.lua');
 });
 
 test('No Wowhead or GatherMate2 node data is bundled in the addon',()=>{

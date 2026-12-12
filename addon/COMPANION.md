@@ -1,13 +1,14 @@
-# The Undead Lords Companion 0.3.0
+# The Undead Lords Companion 0.4.0
 
-The Undead Lords Companion is the guild-wide addon for every member. It runs beside the Black Ledger and is separate from it. It has four modules, down the left side of its window, each with its pages as tabs along the top:
+The Undead Lords Companion is the guild-wide addon for every member. It runs beside the Black Ledger and is separate from it. It has five modules, down the left side of its window, each with its pages as tabs along the top:
 
 - **Gathering**: herbs, ore, fishing pools and treasure for every zone, guild-shared finds, a coverage report, and gathering routes with the features of the Routes addon.
 - **Gear**: each slot against the BiS list you follow, upgrades in your bags, where items drop, the guild's BiS lists (any member publishes one) and the guild's needs, with loot alerts.
 - **Professions**: a leveling plan worked out from your own recipes, with a shopping list, trainer notes and a gathering route for the materials, and the guild's crafter directory.
 - **Macros**: a Macro Creator with templates, a check against the game's limits, an icon picker, your macros, and the guild's macro library.
+- **Characters**: every character on your account, after Altoholic: gold, levels and played time, items in every bag, bank and mailbox with a search, professions and cooldowns, reputations and lockouts. It stays on your account.
 
-It also works with other addons when they are installed: **AtlasLoot** (where items drop), **TomTom** (an arrow to the next route stop) and every **item tooltip** (what the guild knows about the item). See *Working with other addons*.
+It also works with other addons when they are installed: **AtlasLoot** (where items drop), **TomTom** (an arrow to the next route stop), every **item tooltip** (what the guild knows about the item) and the **Black Ledger** (survey, crafting and delivery evidence; gathering runs on the Calendar). See *Working with other addons*.
 
 The addon has not yet been tested in the live WoW: Forever client. `/udlc check` reports what the client allows; send its lines to whoever looks after the addon if something seems wrong.
 
@@ -28,13 +29,14 @@ The addon has not yet been tested in the live WoW: Forever client. `/udlc check`
 
 On the **Routes** tab:
 
-- **New route here** makes a route for the zone you are in (herbs and ore to start). Choose what to gather: Herbs, Ore, Fish, Treasure, and optionally **Only these** node names, separated by commas (for example `Peacebloom, Silverleaf`). The names known in the zone are listed underneath.
+- **New route here** makes a route for the zone you are in (herbs and ore to start). Choose what to gather: Herbs, Ore, Fish, Treasure. **Resources** opens a list of every herb, vein, pool and chest known in the zone, with how many nodes each has; tick the ones the route gathers (none ticked gathers everything of the kinds chosen). The most common ones and their counts are listed under the button.
+- **Routes made for you.** Entering a zone where you have no route, and the guild knows at least five nodes of what you gather, makes a route from your gathering professions (Herbalism: herbs; Mining: ore; Fishing: fish) and optimizes it in the background (Settings turns this off). **Routes for every zone**, under the route list, does the same for every zone at once, one route after another. The route list pages with **<** and **>**.
 - **Hide doubtful Wowhead nodes**, **Guild-found nodes only** and **Loop** (off makes an open path) shape which nodes are used.
 - **Cluster nodes within** merges nodes closer than that many yards into one stop.
 - **Build and optimize** finds a short loop at once; **In background** works on it a little each frame. Routes with more than 400 stops always optimize in the background.
 - **Line:** the color swatch opens the color picker with opacity; **World map** and **Minimap** turn the line on or off on each; **World map thickness** and **Minimap thickness** set how thin or thick the line is.
 - **Avoid:** **No-go circle here** puts a circle of the chosen radius where you stand (an elite camp, an enemy town); the next build routes around it. **Skip nearest node** leaves out the node closest to you. **Clear** removes them.
-- **Share:** **Export** shows the route as text to copy; **Import route** takes pasted text; **Share with guild** puts the route in every member's **Library**, where **Install** adds it to their routes.
+- **Share:** **Export** shows the route as text to copy; **Import route** takes pasted text; **Share with guild** puts the route in every member's **Library**, where **Install** adds it to their routes. **Post a gathering run** (with the Black Ledger) puts the route on the guild Calendar for a time you choose and shares it.
 - A node found later, by you or the guild, is added to your routes where it lengthens the loop least.
 - Under the minimap, an arrow and a distance point to the next stop of the route you have chosen (Settings turns it off).
 
@@ -97,6 +99,17 @@ Open each of your profession windows once with the Companion loaded; it reads th
 
 **Guild macros** lists what members published, for your class (or all). Hover to read a macro; **Open** loads it into Create, **Install** saves it for all your characters, and **Remove** (the author or Inner Council) takes it out of the library.
 
+## Characters
+
+Each character is recorded as you play it, and kept with the addon's account data. Nothing here goes to the guild; the Companion uses it only on your own screens.
+
+- **Overview**: every character with level, gold, played time, rested experience (below level 60), where it is and when you last played it, with totals for gold and played time. **Forget** (press twice) removes a character you deleted or moved.
+- **Items**: type part of an item's name to see which characters have it and where: bags, bank, mail or worn. A character's bank is read when you open it, and its mail when you open the mailbox. Mail about to come back or be lost in the next three days is flagged at the top.
+- **Professions**: each character's professions and skill, recipes known and crafting cooldowns (ready, or how long), from its profession windows.
+- **Reputations**: raid and dungeon lockouts per character with progress and reset time, then every faction with each character's standing. Type part of a faction's name to narrow it.
+- Your other characters also show in item tooltips (*UDL: Your characters*), in shopping lists (*on your other characters*), on My gear (*on Grimbank*) and on the Crafters page (*your character*), only for you.
+- Played time is asked for once at login without printing it to chat; `/played` still prints as usual.
+
 ## Working with other addons
 
 Each of these is used only when that addon is installed; the Companion works without them.
@@ -110,19 +123,25 @@ Each of these is used only when that addon is installed; the Companion works wit
   - *UDL: Drops from* the boss and instance (from AtlasLoot or the Encounter Journal);
   - *UDL: Gathered by the guild in* the zones where members have found the herb or the ore's veins, with how many.
 
+- **The Black Ledger.** When the Black Ledger is installed, the Companion adds evidence entries to your Black Ledger game log, which you may attach to deed evidence (Inner Council judges every deed; nothing the Companion logs awards Favor):
+  - *Survey*: each new find of yours in a zone and kind the guild has not yet confirmed, up to the fifth, which confirms it.
+  - *Crafting*: making an item a guildmate's BiS list needs.
+  - *Delivery*: trading a guildmate an item their list needs. Both sides' Companions log it in the same words, naming each other, so Inner Council can ask either side's addon as a witness.
+  - **Post a gathering run** on a route puts it on the guild Calendar as an *Other* event at the time you give (realm time, YYYY-MM-DD HH:MM) and shares the route.
+
 ## Settings
 
-Gathering: nodes on the world map and minimap (off when GatherMate2 is installed, since it shows them already), which kinds to show, hiding doubtful nodes, hiding routes and nodes in combat, the next-stop arrow, sharing your finds with the guild, and reading GatherMate2's data at login. Gear: loot alerts and sharing your needs. Professions: sharing your crafts. Other addons: guild information in item tooltips, drop sources and gathering zones in tooltips, TomTom's arrow for routes, and reading AtlasLoot's tables when it updates.
+Gathering: nodes on the world map and minimap (off when GatherMate2 is installed, since it shows them already), which kinds to show, hiding doubtful nodes, hiding routes and nodes in combat, the next-stop arrow, sharing your finds with the guild, and reading GatherMate2's data at login. Gear: loot alerts and sharing your needs. Professions: sharing your crafts. Other addons: guild information in item tooltips, drop sources, gathering zones and your characters' counts in tooltips, TomTom's arrow for routes, and reading AtlasLoot's tables when it updates. Black Ledger: logging survey finds, crafting and deliveries. Characters: asking for played time at login. Gathering also has making a route when you enter a zone without one.
 
 ## Commands
 
 - `/udlc`: open or close the window.
 - `/udlc coverage`, `/udlc library`: open those Gathering tabs.
-- `/udlc gear`, `/udlc professions`, `/udlc macros`: open those modules.
+- `/udlc gear`, `/udlc professions`, `/udlc macros`, `/udlc characters`: open those modules.
 - `/udlc import`: read GatherMate2's data again now.
 - `/udlc way`, `/udlc way clear`: every stop of the route in your zone to TomTom, or remove them.
 - `/udlc check`: what the addon can see (GatherMate2, your position and zone size, guild sharing, AtlasLoot, TomTom, tooltips).
 
 ## For developers
 
-The logic is in `Nodes.lua` (node store, coverage), `Import.lua` (GatherMate2 data), `Recorder.lua` (what this character gathers), `Sync.lua` (guild messages, prefix `UDLGATH1`, each under 255 characters, paced to the game's limit), `Routes.lua` (clustering, optimizing, no-go circles, export and import) and `Draw.lua` (world map and minimap lines). `Library.lua` carries what members publish (BiS lists, macros, crafts, needs; author-only changes; author or Inner Council removal), `Gear.lua` (gear report, needs, Encounter Journal index, loot alerts), `Professions.lua` (leveling plan, trainer notes, gatherable materials) and `Macros.lua` (templates, checks, icon search). `Panel.lua` is the window, the module registry and the game events; `GearUI.lua`, `ProfessionsUI.lua` and `MacrosUI.lua` are the module screens. `Integrations.lua` reads AtlasLoot's tables, keeps TomTom's waypoints and writes the tooltip lines; `IntegrationsUI.lua` hooks them into the game. `tests/companion/simulate.lua` runs the logic in a simulated guild, and `tests/companion/panel.lua` runs the whole addon against a simulated game interface; `tests/companion.test.cjs` runs both in CI. With `UDL_GM2_DATA` pointing at a GatherMate2_Data folder, the simulation also imports the real WoW: Forever pack files.
+The logic is in `Nodes.lua` (node store, coverage), `Import.lua` (GatherMate2 data), `Recorder.lua` (what this character gathers), `Sync.lua` (guild messages, prefix `UDLGATH1`, each under 255 characters, paced to the game's limit), `Routes.lua` (clustering, optimizing, no-go circles, export and import) and `Draw.lua` (world map and minimap lines). `Library.lua` carries what members publish (BiS lists, macros, crafts, needs; author-only changes; author or Inner Council removal), `Gear.lua` (gear report, needs, Encounter Journal index, loot alerts), `Professions.lua` (leveling plan, trainer notes, gatherable materials) and `Macros.lua` (templates, checks, icon search). `Panel.lua` is the window, the module registry and the game events; `GearUI.lua`, `ProfessionsUI.lua` and `MacrosUI.lua` are the module screens. `Integrations.lua` reads AtlasLoot's tables, keeps TomTom's waypoints and writes the tooltip lines; `IntegrationsUI.lua` hooks them into the game. `LedgerUI.lua` writes evidence through the Black Ledger's API. `Alts.lua` keeps the character record and `AltsUI.lua` reads it from the game and shows it. `tests/companion/simulate.lua` runs the logic in a simulated guild, and `tests/companion/panel.lua` runs the whole addon against a simulated game interface; `tests/companion.test.cjs` runs both in CI. With `UDL_GM2_DATA` pointing at a GatherMate2_Data folder, the simulation also imports the real WoW: Forever pack files.

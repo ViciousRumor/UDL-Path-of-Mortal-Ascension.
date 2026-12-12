@@ -228,6 +228,13 @@ function ns.newNodeStore(db, env)
         return out
     end
 
+    -- Every zone with nodes of a kind: {mapID = true}.
+    function store.allZones(kind)
+        local out = {}
+        for mapID, zone in pairs(db.nodes[kind] or {}) do if next(zone) then out[mapID] = true end end
+        return out
+    end
+
     -- Names of nodes found in a zone, for the route builder's "only these" filter.
     function store.names(mapID, kinds)
         local seen, out = {}, {}

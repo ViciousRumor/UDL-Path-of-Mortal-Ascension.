@@ -1,4 +1,4 @@
-# The Black Ledger 0.27.0
+# The Black Ledger 0.27.1
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -204,6 +204,7 @@ The Black Ledger works alongside other addons through the shared libraries they 
 - Without LibDBIcon or ChatThrottleLib from another addon, the Black Ledger draws its own minimap button and paces its own messages.
 - **Patches**: the addon lists the next Forever interface numbers too, so a minor patch does not mark it out of date.
 - Other guild addons that overlap, such as ForeverGuild+ for loot and recipes, GuildForge for crafting and Uh-Oh! for nemesis lists, can be used alongside the Black Ledger; they do not share records with it yet.
+- **The Undead Lords Companion** (the guild's other addon: gathering, gear, professions, macros, characters) adds entries to your game log through the Black Ledger's small API (`UDLBlackLedgerAPI`): survey finds in zones the guild has not yet confirmed, crafting an item a guildmate needs, and delivering it in a trade (logged in the same words by both sides, so Inner Council can ask either side's addon as a witness). Attach them to deed evidence like any other log entry; Inner Council judges every deed, and nothing the Companion logs awards Favor. The Companion can also post a gathering route to the Calendar as an *Other* event.
 
 ## Recruit Activities
 

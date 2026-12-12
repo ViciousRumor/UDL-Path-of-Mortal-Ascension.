@@ -1,9 +1,9 @@
 ## Interface: 16001, 16002, 16100
 ## Title: The Undead Lords Companion
 ## Notes: The Undead Lords guild companion: gathering routes, gear and BiS, profession leveling, macros
-## Version: 0.3.0
+## Version: 0.4.0
 ## IconTexture: Interface\AddOns\UDLCompanion\Media\Emblem64
-## OptionalDeps: GatherMate2, GatherMate2_Data, TomTom
+## OptionalDeps: GatherMate2, GatherMate2_Data, TomTom, UDLBlackLedger
 ## SavedVariables: UDLCompanionDB
 Nodes.lua
 Import.lua
@@ -16,8 +16,11 @@ Gear.lua
 Professions.lua
 Macros.lua
 Integrations.lua
+Alts.lua
 Panel.lua
 GearUI.lua
 ProfessionsUI.lua
 MacrosUI.lua
 IntegrationsUI.lua
+LedgerUI.lua
+AltsUI.lua

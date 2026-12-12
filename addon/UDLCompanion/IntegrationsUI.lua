@@ -105,7 +105,8 @@ function integ.tooltipLines(itemID, itemName)
     return ns.tooltipLines(itemID, itemName, {
         list = ns.gearUI and ns.gearUI.following(), lib = G.lib, sources = db.sourceIndex or db.ejIndex,
         nodes = db.nodes, me = G.me(), zoneName = G.mapName, maxNames = 3,
-        show = {bis = true, needs = true, crafters = true, sources = s.tooltipSources, gathered = s.tooltipGathered},
+        alts = ns.altsUI and ns.altsUI.store and function(id) return ns.altsUI.store.counts(id) end,
+        show = {bis = true, needs = true, crafters = true, sources = s.tooltipSources, gathered = s.tooltipGathered, alts = s.tooltipAlts},
     })
 end
 
@@ -159,6 +160,7 @@ G.addSettings("Other addons", {
     {"Guild information in item tooltips", "tooltips"},
     {"Drop sources in item tooltips", "tooltipSources"},
     {"Gathering zones in item tooltips", "tooltipGathered"},
+    {"Your characters' counts in item tooltips", "tooltipAlts"},
     {"TomTom's arrow to the next route stop", "tomtomRoute"},
     {"Read AtlasLoot's loot tables when it updates", "readAtlasLoot"},
 })

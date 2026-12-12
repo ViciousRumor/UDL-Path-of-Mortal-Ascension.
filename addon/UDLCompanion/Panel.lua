@@ -3,7 +3,7 @@
 -- files, which the simulated-guild test runs without the game.
 local addonName, ns = ...
 
-ns.VERSION = "0.3.0"
+ns.VERSION = "0.4.0"
 local C = {
     bg = {0.05, 0.045, 0.04, 0.96}, card = {0.11, 0.1, 0.09, 1}, bronze = {0.62, 0.45, 0.22, 1},
     blood = {0.55, 0.05, 0.05, 1}, bone = {0.91, 0.86, 0.76, 1}, dim = {0.62, 0.58, 0.5, 1},
@@ -181,22 +181,90 @@ function G.startOptimize(route, background)
         say(("%s: %d stops, %d yards around."):format(route.name, #route.points, ns.routeLength(store, route)))
         return
     end
+    if optimizer then
+        -- One at a time: later routes wait their turn.
+        G.queue = G.queue or {}
+        table.insert(G.queue, route)
+        G.refreshAll()
+        return
+    end
     optimizer, optimizing = opt, route
     G.refreshAll()
 end
 
+-- Routes waiting to be optimized in the background, after the current one.
+function G.queueOptimize(route) G.startOptimize(route, true) end
+function G.optimizing() return optimizing, G.queue and #G.queue or 0 end
+
 local function tickOptimizer()
-    if not optimizer then return end
+    if not optimizer then
+        local nextRoute = G.queue and table.remove(G.queue, 1)
+        if not nextRoute then return end
+        local opt, count = ns.rebuildRoute(store, nextRoute, now())
+        if count == 0 then return end
+        optimizer, optimizing = opt, nextRoute
+    end
     local t0 = debugprofilestop and debugprofilestop() or 0
     repeat
         if optimizer.step() then
             local route = optimizing
             optimizer, optimizing = nil, nil
-            say(("%s: optimized, %d stops, %d yards around."):format(route.name, #route.points, ns.routeLength(store, route)))
+            if not route.auto or not G.queue or #G.queue == 0 then
+                say(("%s: optimized, %d stops, %d yards around."):format(route.name, #route.points, ns.routeLength(store, route)))
+            end
             G.refreshAll()
             return
         end
     until not debugprofilestop or debugprofilestop() - t0 > 8
+end
+
+-- What this character gathers, from its professions.
+function G.gatherKinds()
+    local lines, names = {}, {}
+    if GetProfessions and GetProfessionInfo then
+        for _, index in pairs({GetProfessions()}) do
+            if index then
+                local name, _, _, _, _, _, skillLine = GetProfessionInfo(index)
+                lines[#lines + 1] = skillLine
+                names[#names + 1] = name
+            end
+        end
+    elseif GetNumSkillLines and GetSkillLineInfo then
+        for i = 1, GetNumSkillLines() do
+            local name, header = GetSkillLineInfo(i)
+            if name and not header then names[#names + 1] = name end
+        end
+    end
+    return ns.gatherKinds(lines, names)
+end
+
+-- A route for a zone from this character's gathering professions, optimized in the background.
+local AUTO_MIN_NODES = 5
+function G.makeAutoRoute(mapID, kinds, quiet)
+    local route = ns.newRoute(mapName(mapID), mapID, kinds, me, now())
+    route.auto = true
+    table.insert(db.routes, route)
+    G.queueOptimize(route)
+    if not quiet then say(("made a route for %s from your gathering professions."):format(mapName(mapID))) end
+    return route
+end
+
+function G.autoRoute(mapID)
+    if not (db.settings.autoRoute and mapID) then return nil end
+    local kinds = G.gatherKinds()
+    if not next(kinds) then return nil end
+    local zones = ns.zonesNeedingRoutes(store, db.routes, kinds, AUTO_MIN_NODES, {mapID})
+    if zones[1] then return G.makeAutoRoute(mapID, kinds) end
+end
+
+function G.routesForEveryZone()
+    local kinds = G.gatherKinds()
+    if not next(kinds) then say("this character has no gathering profession (Herbalism, Mining or Fishing)."); return 0 end
+    local zones = ns.zonesNeedingRoutes(store, db.routes, kinds, AUTO_MIN_NODES)
+    for _, mapID in ipairs(zones) do G.makeAutoRoute(mapID, kinds, true) end
+    say(#zones > 0 and ("making %d routes, one at a time in the background."):format(#zones) or "every zone with nodes already has a route.")
+    G.refreshAll()
+    return #zones
 end
 
 -- A node was found (by this character or the guild): add it to routes that want it.
@@ -515,6 +583,54 @@ function G.textPopup(title, body, onAccept)
     popup.box:HighlightText()
 end
 
+-- The resource picker: a checkbox for each node name found in the route's zone, with counts.
+local picker
+function G.resourcePicker(route)
+    if not picker then
+        picker = CreateFrame("Frame", "UDLCompanionResourcePicker", UIParent, "BackdropTemplate")
+        picker:SetSize(460, 380)
+        picker:SetPoint("CENTER")
+        picker:SetFrameStrata("DIALOG")
+        skin(picker, C.bg)
+        picker:EnableMouse(true)
+        picker.title = text(picker, "", "GameFontNormalLarge", 14, -12)
+        text(picker, "Tick the resources this route gathers. None ticked gathers everything of its kinds.", "GameFontDisableSmall", 14, -36)
+        picker.boxes = {}
+        for i = 1, 24 do
+            local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+            local b = CreateFrame("CheckButton", nil, picker, "UICheckButtonTemplate")
+            b:SetSize(24, 24)
+            b:SetPoint("TOPLEFT", 12 + col * 224, -56 - row * 24)
+            b.label = text(b, "", "GameFontHighlightSmall", 26, -6)
+            b:SetScript("OnClick", function(self)
+                local r = picker.route
+                r.names = r.names or {}
+                r.names[self.name] = self:GetChecked() and true or nil
+                if not next(r.names) then r.names = nil end
+                G.refreshAll()
+            end)
+            picker.boxes[i] = b
+        end
+        button(picker, "Everything", 100, 12, -346, function() picker.route.names = nil; G.resourcePicker(picker.route); G.refreshAll() end)
+        button(picker, "Build and optimize", 150, 150, -346, function() G.startOptimize(picker.route, false); picker:Hide() end)
+        button(picker, "Done", 80, 366, -346, function() picker:Hide() end)
+    end
+    picker.route = route
+    picker.title:SetText("Resources in " .. mapName(route.map))
+    local counts = ns.nodeNameCounts(store, route.map, route.kinds, route.hideDoubtful)
+    for i, b in ipairs(picker.boxes) do
+        local c = counts[i]
+        if c then
+            b.name = c.name
+            b.label:SetText(("%s  |cff8f8a80%d %s|r"):format(c.name, c.count, c.count == 1 and "node" or "nodes"))
+            b:SetChecked(route.names and route.names[c.name] or false)
+            b:Show()
+        else b:Hide() end
+    end
+    picker:Show()
+    return counts
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- The window.
 
@@ -538,6 +654,7 @@ end
 function G.setRefresher(key, fn) refreshers[key] = fn end
 -- Things other files hook into: start-up, game events, library entries, settings.
 G.startHooks, G.listeners, G.libraryHooks, G.settingSections = {}, {}, {}, {}
+G.ownFindHooks, G.spellHooks = {}, {}   -- this character's finds; its successful casts
 function G.onStart(fn) G.startHooks[#G.startHooks + 1] = fn end
 function G.listen(event, fn)
     G.listeners[event] = G.listeners[event] or {}
@@ -603,7 +720,13 @@ local function routesPage(page)
             G.refreshAll()
         end)
     end)
-    for i = 1, 15 do
+    G.routePage = G.routePage or 1
+    local pageText = text(listFrame, "", "GameFontHighlightSmall", 60, -378)
+    button(listFrame, "<", 30, 7, -374, function() G.routePage = math.max(1, G.routePage - 1); G.refreshAll() end)
+    button(listFrame, ">", 30, 173, -374, function() G.routePage = G.routePage + 1; G.refreshAll() end)
+    button(listFrame, "Routes for every zone", 196, 7, -400, function() G.routesForEveryZone() end)
+    listFrame.pageText = pageText
+    for i = 1, 13 do
         local r = CreateFrame("Button", nil, listFrame, "BackdropTemplate")
         r:SetSize(196, 22)
         r:SetPoint("TOPLEFT", 7, -58 - (i - 1) * 24)
@@ -634,17 +757,8 @@ local function routesPage(page)
             function() local r = route(); return r and r.kinds[kind] end,
             function(v) local r = route(); if r then r.kinds[kind] = v or nil end end)
     end
-    text(body, "Only these (commas)", "GameFontNormalSmall", 12, -68)
-    local namesBox = edit(body, 300, 140, -64, function(v)
-        local r = route(); if not r then return end
-        local names = {}
-        for n in tostring(v):gmatch("[^,]+") do
-            n = ns.cleanName(n)
-            if n then names[n] = true end
-        end
-        r.names = next(names) and names or nil
-    end)
-    local namesHint = text(body, "", "GameFontDisableSmall", 12, -88)
+    local resourcesBtn = button(body, "Resources: all", 300, 12, -64, function() local r = route(); if r then G.resourcePicker(r) end end)
+    local namesHint = text(body, "", "GameFontDisableSmall", 12, -90)
     namesHint:SetWidth(446)
 
     local doubtCheck = check(body, "Hide doubtful Wowhead nodes", 10, -106,
@@ -734,6 +848,9 @@ local function routesPage(page)
     button(body, "All stops to TomTom", 150, 12, -398, function()
         local r = route(); if r and G.tomtomAllStops then G.tomtomAllStops(r) end
     end)
+    button(body, "Post a gathering run", 150, 168, -398, function()
+        local r = route(); if r and G.postGatheringRun then G.postGatheringRun(r) end
+    end)
     button(body, "Delete route", 110, 350, -398, function()
         local r = route(); if not r then return end
         table.remove(db.routes, G.selected)
@@ -745,7 +862,10 @@ local function routesPage(page)
     info:SetWidth(446)
 
     refreshers.routes = function()
-        local offset = 0
+        local pages = math.max(1, math.ceil(#db.routes / #rows))
+        G.routePage = math.min(G.routePage, pages)
+        local offset = (G.routePage - 1) * #rows
+        listFrame.pageText:SetText(("Page %d of %d (%d routes)"):format(G.routePage, pages, #db.routes))
         for i, row in ipairs(rows) do
             local idx = i + offset
             local r = db.routes[idx]
@@ -764,14 +884,14 @@ local function routesPage(page)
         zoneText:SetText("Zone: " .. mapName(r.map))
         for _, c in pairs(kindChecks) do c:SetChecked(c.get()) end
         for _, c in ipairs({doubtCheck, seenCheck, loopCheck, worldShow, miniShow, hideCheck}) do c:SetChecked(c.get()) end
-        if not namesBox:HasFocus() then
-            local list = {}
-            for n in pairs(r.names or {}) do list[#list + 1] = n end
-            table.sort(list)
-            namesBox:SetText(table.concat(list, ", "))
-        end
-        local available = store.names(r.map, r.kinds)
-        namesHint:SetText(#available > 0 and ("Found here: " .. table.concat(available, ", ", 1, math.min(#available, 14)) .. (#available > 14 and " ..." or "")) or "No nodes known here yet.")
+        local chosen = {}
+        for n in pairs(r.names or {}) do chosen[#chosen + 1] = n end
+        table.sort(chosen)
+        resourcesBtn:SetText(#chosen == 0 and "Resources: all (choose...)" or ("Resources: " .. table.concat(chosen, ", ")):sub(1, 60))
+        local counts = ns.nodeNameCounts(store, r.map, r.kinds, r.hideDoubtful)
+        local found = {}
+        for i, c in ipairs(counts) do if i <= 8 then found[#found + 1] = ("%s %d"):format(c.name, c.count) end end
+        namesHint:SetText(#counts > 0 and ("Found here: " .. table.concat(found, ", ") .. (#counts > 8 and " ..." or "")) or "No nodes known here yet.")
         for _, s in ipairs({clusterSlider, widthSlider, miniSlider, tabooSlider}) do
             s.updating = true; s:SetValue(s.get()); s.updating = false
             s.label:SetText(("%s: %g"):format(s.title, s.get()))
@@ -901,12 +1021,13 @@ local function settingsPage(page)
     end
     opt("Hide routes and nodes in combat", "hideInCombat", -130)
     opt("Next-stop arrow under the minimap", "arrow", -154)
-    text(box, "Guild", "GameFontNormal", 12, -188)
-    opt("Share my finds with the guild", "share", -206)
-    opt("Read GatherMate2 data at login when it changes", "autoImport", -230)
-    button(box, "Read GatherMate2 data now", 200, 12, -266, function() G.importPack(true) end)
+    opt("Make a route when I enter a zone without one", "autoRoute", -178)
+    text(box, "Guild", "GameFontNormal", 12, -212)
+    opt("Share my finds with the guild", "share", -230)
+    opt("Read GatherMate2 data at login when it changes", "autoImport", -254)
+    button(box, "Read GatherMate2 data now", 200, 12, -288, function() G.importPack(true) end)
     local note = text(box, "If GatherMate2 also shows nodes, you may want this addon's node display off and only its routes on.",
-        "GameFontDisableSmall", 12, -294)
+        "GameFontDisableSmall", 12, -318)
     note:SetWidth(660)
     -- Sections from the other modules, in a second column.
     local y = -12
@@ -1023,7 +1144,8 @@ local function defaults()
     db.follow = db.follow or {}
     for key, value in pairs({worldNodes = not hasGM2, miniNodes = not hasGM2, hideDoubtful = true, hideInCombat = false,
         arrow = true, share = true, autoImport = true, lootAlerts = true, shareNeeds = true, shareCrafts = true,
-        tooltips = true, tooltipSources = true, tooltipGathered = true, tomtomRoute = true, readAtlasLoot = true}) do
+        tooltips = true, tooltipSources = true, tooltipGathered = true, tomtomRoute = true, readAtlasLoot = true,
+        autoRoute = true, ledgerLog = true, askPlayed = true, tooltipAlts = true}) do
         if s[key] == nil then s[key] = value end
     end
     s.nodeKinds = s.nodeKinds or {herb = true, ore = true, fish = true, treasure = true}
@@ -1076,6 +1198,7 @@ local function start()
     }, function(kind, mapID, coord, rec, new)
         if db.settings.share and sync then sync.found(kind, mapID, coord, rec) end
         nodeFound(kind, mapID, coord, rec, new)
+        for _, fn in ipairs(G.ownFindHooks) do safe(fn, kind, mapID, coord, rec, new) end
     end)
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.SYNC_PREFIX) end
     sync = ns.newSync(store, {
@@ -1166,7 +1289,10 @@ events:SetScript("OnEvent", function(_, event, ...)
         if readable(spellID) then recorder.onSent(spellID, readable(target) and target or nil) end
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         local _, _, spellID = ...
-        if readable(spellID) then recorder.onSucceeded(spellID) end
+        if readable(spellID) then
+            recorder.onSucceeded(spellID)
+            for _, fn in ipairs(G.spellHooks) do safe(fn, spellID) end
+        end
     elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
         recorder.onFailed()
     elseif event == "LOOT_READY" then
@@ -1183,7 +1309,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         end
     elseif event == "ZONE_CHANGED_NEW_AREA" then
         local mapID = playerPosition()
-        if mapID then sync.askZone(mapID) end
+        if mapID then sync.askZone(mapID); safe(G.autoRoute, mapID) end
         G.refreshMaps()
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         G.refreshMaps()
@@ -1203,6 +1329,7 @@ SlashCmdList.UDLCOMPANION = function(msg)
     elseif msg == "gear" then G.toggle("gear")
     elseif msg == "professions" or msg == "prof" then G.toggle("leveling")
     elseif msg == "macros" or msg == "macro" then G.toggle("macro-create")
+    elseif msg == "characters" or msg == "alts" or msg == "chars" then G.toggle("chars")
     elseif msg:match("^way") and G.slash and G.slash.way then G.slash.way(msg:match("^way%s+(%S+)"))
     elseif msg == "check" then
         local g = gm2()

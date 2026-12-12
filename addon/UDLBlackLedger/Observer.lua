@@ -28,10 +28,22 @@ function ns.newObserver(db, env)
         return names
     end
 
-    function observer.add(kind, detail, data)
+    -- witnesses: guild members to name beside those in the group (the other side of a trade, say);
+    -- only names in the guild roster are kept.
+    function observer.add(kind, detail, data, witnesses)
         state.counter = (state.counter or 0) + 1
+        local with = guildmates()
+        if witnesses then
+            local roster, seen = env.roster(), {}
+            for _, n in ipairs(with) do seen[n:lower()] = true end
+            for _, name in ipairs(witnesses) do
+                local short = ns.shortName(name)
+                if roster[short] and not seen[short:lower()] then with[#with+1] = short; seen[short:lower()] = true end
+            end
+            table.sort(with)
+        end
         local entry = {id = ("%x%03x"):format(env.now(), state.counter % 4096), t = env.now(), kind = kind,
-            detail = detail, zone = env.zone(), with = guildmates(), data = data}
+            detail = detail, zone = env.zone(), with = with, data = data}
         db.log[#db.log+1] = entry
         while #db.log > MAX_ENTRIES do table.remove(db.log, 1) end
         return entry
@@ -101,6 +113,9 @@ local KINDS = {
     {"warband", "battleground"}, {"dungeon", "instance"}, {"dungeon", "boss"}, {"raid", "instance"}, {"raid", "boss"},
     {"boss", "boss"}, {"monster", "boss"}, {"scout", "zone"}, {"zone", "zone"}, {"explor", "zone"}, {"travel", "zone"},
     {"level", "level"}, {"profession", "skill"}, {"craft", "skill"}, {"gather", "skill"}, {"quest", "quest"},
+    -- Entries The Undead Lords Companion adds: survey finds and gathering, crafting for guildmates and deliveries.
+    {"gather", "gathering"}, {"herb", "gathering"}, {"mining", "gathering"}, {"fish", "gathering"}, {"survey", "gathering"},
+    {"craft", "crafting"}, {"profession", "crafting"}, {"deliver", "crafting"},
 }
 function ns.logKindsFor(questId)
     local quest = ns.catalog[questId]

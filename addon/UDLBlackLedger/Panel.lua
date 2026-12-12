@@ -5011,6 +5011,31 @@ local function startObserver()
     for event in pairs(observed) do frame:RegisterEvent(event) end
 end
 
+-- A small door for other guild addons (The Undead Lords Companion): add an entry to this character's
+-- game log, which the member may attach to deed evidence (Inner Council still judges every deed and can
+-- ask the named witnesses' addons), or post a guild event to the Calendar as this character.
+UDLBlackLedgerAPI = {version = 1}
+function UDLBlackLedgerAPI.ready() return observer ~= nil and courier ~= nil end
+function UDLBlackLedgerAPI.log(kind, detail, data, witnesses)
+    assert(observer, "The Black Ledger is not ready yet")
+    assert(type(kind) == "string" and kind:match("^%a+$") and #kind <= 20, "A log entry needs a kind")
+    assert(type(detail) == "string" and detail ~= "", "A log entry needs a detail")
+    local entry = observer.add(kind, detail:gsub("[\r\n]", " "):sub(1, 160), type(data) == "table" and data or nil, witnesses)
+    return entry.id
+end
+function UDLBlackLedgerAPI.postEvent(input)
+    assert(courier, "The Black Ledger is not ready yet")
+    local json = ns.buildEvent({organizer = me, kind = input.kind or "Other", place = input.place, title = input.title,
+        startsAt = input.startsAt, size = input.size or 5, notes = input.notes or "", now = G.realmNow()})
+    local id = ns.decode(json).id
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    G.announced[id] = true
+    courier.broadcast(json)
+    if refresh then pcall(refresh) end
+    return id
+end
+function UDLBlackLedgerAPI.realmNow() return G.realmNow() end
+
 -- What the addon does by itself after a record takes effect here.
 afterReceive = function(kind, reason)
     pcall(G.newsFrom, kind, reason)
