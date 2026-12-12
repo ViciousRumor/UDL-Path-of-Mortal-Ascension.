@@ -1,4 +1,4 @@
-# The Black Ledger 0.30.1
+# The Black Ledger 0.31.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -107,7 +107,7 @@ You can edit your own log, but not anyone else's, so a witness's answer is the r
 1. Deed evidence from Initiates and Squires arrives under **Examinations**. Read the quest, its objectives, the evidence and any attached game log.
 2. Choose **Recommend approval**, **Additional work required** or **Rejected**, enter a reference and what you examined and found. To recommend approval, first mark **Path confirmed**, **Objectives met** and **No duplicate**. Select **Send examination**.
 3. Inner Council sees each Knight's examination beside the deed under **Deeds**. It is advice: Inner Council alone judges and authorizes Favor. The member does not receive it. An examination sent after the deed is judged, or for older evidence, is refused, as is one sent by anyone who is not a Knight or signed for another Knight.
-4. **Service Record** lists the deeds you examined, the Squires you mentor and their Path status, the campaigns you lead, the campaign testimony you gave and how many Progress Report comments you wrote. It is gathered from the records your addon holds; the Black Ledger governs.
+4. **Service Record** shows six tiles with a count each (deeds examined, Squires mentored, campaigns led, campaign testimony, Progress Report comments, guild events attended) and, beneath, a list for each: the deeds you examined and your recommendation, the Squires you mentor and their Path status, the campaigns you lead, the testimony you gave, whose reports you commented on, and the events you attended. Select a tile to show only its list, and a list's header to fold it. It is gathered from the records your addon holds; the Black Ledger governs.
 
 ## Guild Map
 

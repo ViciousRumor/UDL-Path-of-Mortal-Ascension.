@@ -87,7 +87,7 @@ end
 
 -- What this Knight has done, gathered from the records the addon already holds.
 function ns.serviceRecord(db, me)
-    local r = {examinations = {}, squires = {}, testimony = {}, campaigns = {}, comments = 0}
+    local r = {examinations = {}, squires = {}, testimony = {}, campaigns = {}, comments = 0, commentList = {}}
     for _, e in pairs(db.examinations or {}) do
         if e.sent then r.examinations[#r.examinations+1] = e end
     end
@@ -108,10 +108,14 @@ function ns.serviceRecord(db, me)
     end
     for _, c in pairs(db.chronicles or {}) do
         for _, comment in pairs(c.comments or {}) do
-            if ns.sameName(comment.author, me) then r.comments = r.comments + 1 end
+            if ns.sameName(comment.author, me) then
+                r.comments = r.comments + 1
+                r.commentList[#r.commentList+1] = {character = c.character, week = c.week, at = comment.at}
+            end
         end
     end
     table.sort(r.squires, function(a, b) return a.character < b.character end)
+    table.sort(r.commentList, function(a, b) return tostring(a.at) > tostring(b.at) end)
     return r
 end
 

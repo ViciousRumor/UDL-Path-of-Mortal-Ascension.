@@ -379,11 +379,25 @@ check(morth.env.UDLBlackLedgerCharDB.examinations[key].sent, "the examination is
 check(council.petitions[key].examinations and council.petitions[key].examinations.morth, "Inner Council holds the Knight's examination")
 check(council.petitions[key].status == nil, "the examination judges nothing")
 morth.click("Service Record")
-local serviceShown = false
-for _, w in ipairs(morth.env.frames) do
-    if w.kind == "FontString" and w.text:find("Deeds examined: 1 · Squires mentored: 1", 1, true) then serviceShown = true end
+local MPs = morth.ns.panel
+check(MPs.serviceTiles[1].value.text == "1" and MPs.serviceTiles[1].label.text == "Deeds examined"
+    and MPs.serviceTiles[2].value.text == "1" and MPs.serviceTiles[2].label.text == "Squires mentored",
+    "the Service Record's tiles count the examination and the Squire mentored")
+local function serviceLines()
+    local out = {}
+    for _, r in ipairs(MPs.serviceRows) do if r.shown then out[#out+1] = r.left.text .. " | " .. r.right.text end end
+    return table.concat(out, "\n")
 end
-check(serviceShown, "the Service Record counts the examination and the Squire mentored")
+check(serviceLines():find("- Squires you mentor | 1", 1, true) and serviceLines():find("    Vigil | Path:", 1, true), "the lists sit under headers")
+MPs.serviceTiles[2].scripts.OnClick(MPs.serviceTiles[2])
+check(serviceLines():find("Squires you mentor", 1, true) and not serviceLines():find("Your examinations", 1, true), "a tile shows only its list")
+MPs.serviceTiles[2].scripts.OnClick(MPs.serviceTiles[2])
+check(serviceLines():find("Your examinations", 1, true), "selecting it again shows them all")
+local sqHead
+for _, r in ipairs(MPs.serviceRows) do if r.shown and r.section == "squires" then sqHead = r end end
+sqHead.scripts.OnClick(sqHead)
+check(serviceLines():find("+ Squires you mentor", 1, true) and not serviceLines():find("    Vigil | Path:", 1, true), "a list's header folds it")
+sqHead.scripts.OnClick(sqHead)
 
 -- Inner Council verifies it and authorizes the Favor in game.
 rumor.env.SlashCmdList.UDLBLACKLEDGER()

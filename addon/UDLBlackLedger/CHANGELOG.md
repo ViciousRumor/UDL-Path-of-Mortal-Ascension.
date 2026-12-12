@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.31.0
+- **Service Record** is laid out as six tiles with an icon and a count (deeds examined, Squires mentored, campaigns led, campaign testimony, Progress Report comments, events attended) and a list under a header for each. Select a tile to show only its list (again to show all), and a header to fold its list. Long lines are cut off. Progress Report comments now list whose report and which week.
+
 ## 0.30.1
 - **Fixed: members who share a first name** (two "Syrric"s with different surnames) overwrote each other on the roster since 0.29.0, which could hide a member such as the Arch Lich. Each member keeps the whole roster name again; only your own row is matched by your first name. Black Ledger versions still match members whose roster name has a surname.
 - **Grouped by rank / One list** on the Guild Roster: switch between a header per rank and everyone in one list, which then sorts as a whole by the chosen column. The choice is remembered.
