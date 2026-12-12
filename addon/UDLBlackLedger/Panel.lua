@@ -2804,7 +2804,7 @@ function refresh()
     cards.operations:SetShown(myRank() == "Inner Council")
     cards.examine:SetShown(myRank() == "Knight")
     cards.seals:SetShown(myRank() == "Inner Council")
-    cards.roster:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.roster:SetShown(myRank() ~= nil)
     cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
     cards.recruitment:SetShown(myRank() ~= nil)
@@ -3606,31 +3606,332 @@ end
 
 -- Watch (Inner Council): members away, Paths with nothing new, reports overdue, Recruits' first steps.
 G.watchHeading = label(views.watch, 0, "GameFontNormalLarge")
-G.watchDetails = scrollText(views.watch, "UDLBlackLedgerWatchScroll", -26, 48)
+-- A table like the Guild Roster's, for any screen: groups under shaded headers that fold, columns
+-- that sort when their heading is selected and resize by dragging, cells cut off with the whole row
+-- on hover. Widths, sort and folds are remembered under db.ui.tables[store].
+function G.newTable(opts)
+    local t = {opts = opts, rows = {}, heads = {}}
+    local v = opts.view
+    t.area = CreateFrame("ScrollFrame", opts.name, v, "UIPanelScrollFrameTemplate")
+    t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, opts.top or -50)
+    t.area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, opts.bottom or 48)
+    t.content = CreateFrame("Frame", nil, t.area)
+    t.content:SetSize(1, 1)
+    t.area:SetScrollChild(t.content)
+    t.font = label(t.content, 0)
+    detailTexts[#detailTexts+1] = t.font
+    t.font:Hide()
+    t.rule = v:CreateTexture(nil, "ARTWORK")
+    t.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t.rule:SetVertexColor(.73, .64, .57, .5)
+    t.rule:SetHeight(1)
+    t.rule:SetPoint("TOPLEFT", v, "TOPLEFT", 0, (opts.top or -50) + 4)
+    t.rule:SetPoint("TOPRIGHT", v, "TOPRIGHT", -26, (opts.top or -50) + 4)
+    function t.state()
+        db.ui.tables = type(db.ui.tables) == "table" and db.ui.tables or {}
+        local st = db.ui.tables[opts.store]
+        if type(st) ~= "table" then st = {widths = {}, sort = {key = opts.sortKey, desc = opts.sortDesc}, folded = {}}; db.ui.tables[opts.store] = st end
+        return st
+    end
+    function t.layout()
+        local st = t.state()
+        local total, out = 0, {}
+        for _, col in ipairs(opts.columns) do
+            out[col[1]] = math.max(.04, tonumber(st.widths[col[1]]) or col[2])
+            total = total + out[col[1]]
+        end
+        local x, layout = 0, {}
+        for _, col in ipairs(opts.columns) do
+            layout[col[1]] = {x = x, w = out[col[1]] / total}
+            x = x + out[col[1]] / total
+        end
+        return layout
+    end
+    for i, col in ipairs(opts.columns) do
+        local h = CreateFrame("Button", nil, v)
+        h:SetHeight(16)
+        h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        h.text:SetPoint("LEFT", 0, 0)
+        h.text:SetPoint("RIGHT", -8, 0)
+        h.text:SetJustifyH("LEFT")
+        if h.text.SetWordWrap then h.text:SetWordWrap(false) end
+        h.key = col[1]
+        h.hl = h:CreateTexture(nil, "HIGHLIGHT")
+        h.hl:SetAllPoints(h)
+        h.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        h.hl:SetVertexColor(.83, .72, .55, .10)
+        h:SetScript("OnClick", function(self, button)
+            local st = t.state()
+            if button == "RightButton" then st.widths = {}
+            elseif st.sort.key == self.key then st.sort.desc = not st.sort.desc
+            else st.sort.key, st.sort.desc = self.key, false end
+            t.keep = true
+            t.redraw()
+        end)
+        if i < #opts.columns then
+            local grip = CreateFrame("Frame", nil, h)
+            grip:SetSize(8, 18)
+            grip:SetPoint("RIGHT", h, "RIGHT", 4, 0)
+            grip:EnableMouse(true)
+            grip.line = grip:CreateTexture(nil, "OVERLAY")
+            grip.line:SetTexture("Interface\\Buttons\\WHITE8X8")
+            grip.line:SetVertexColor(.73, .64, .57, .45)
+            grip.line:SetWidth(1)
+            grip.line:SetPoint("TOP", 0, 0)
+            grip.line:SetPoint("BOTTOM", 0, 0)
+            grip:SetScript("OnMouseDown", function(self)
+                local layout = t.layout()
+                local a, b = opts.columns[i][1], opts.columns[i + 1][1]
+                t.drag = {a = a, b = b, wa = layout[a].w, wb = layout[b].w, x = GetCursorPosition and GetCursorPosition() or 0, layout = layout}
+                self:SetScript("OnUpdate", function() t.dragTo(GetCursorPosition and GetCursorPosition() or 0) end)
+            end)
+            grip:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil); t.drag = nil end)
+            h.grip = grip
+        end
+        t.heads[i] = h
+    end
+    function t.dragTo(x)
+        local d = t.drag
+        if not d then return end
+        local scale = (v.GetEffectiveScale and v:GetEffectiveScale()) or 1
+        local width = math.max(300, (tonumber(t.area:GetWidth()) or 600) - 4)
+        local wa = math.max(.04, math.min(d.wa + d.wb - .04, d.wa + ((x - d.x) / (tonumber(scale) or 1)) / width))
+        local st = t.state()
+        st.widths = {}
+        for k, l in pairs(d.layout) do st.widths[k] = l.w end
+        st.widths[d.a], st.widths[d.b] = wa, d.wa + d.wb - wa
+        t.keep = true
+        t.redraw()
+    end
+    function t.row(i)
+        local r = t.rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, t.content)
+        r.cells = {}
+        for _, col in ipairs(opts.columns) do
+            local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            fs:SetJustifyH("LEFT")
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if fs.SetMaxLines then fs:SetMaxLines(1) end
+            r.cells[col[1]] = fs
+        end
+        r.detail = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.detail:SetJustifyH("LEFT")
+        r.detail:SetJustifyV("TOP")
+        r.band = r:CreateTexture(nil, "BACKGROUND")
+        r.band:SetAllPoints(r)
+        r.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .12)
+        r:SetScript("OnEnter", function(self)
+            if type(self.member) ~= "string" or not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+            for k, col in ipairs(opts.columns) do
+                local text = self.cells[col[1]]:GetText()
+                if text and text ~= "" then
+                    if k == 1 then GameTooltip:AddLine(text) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+                end
+            end
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        r:SetScript("OnClick", function(self)
+            local st = t.state()
+            if type(self.group) == "string" then st.folded[self.group] = not (st.folded[self.group] == true)
+            elseif type(self.member) == "string" then t.open = t.open or {}; t.open[self.member] = not t.open[self.member] end
+            t.keep = true
+            t.redraw()
+        end)
+        t.rows[i] = r
+        return r
+    end
+    -- groups: {title, empty, rows = {{id, cells = {key = {text, color}}, sort = {key = value}, detail}}}
+    function t.draw(groups, footer)
+        t.last = {groups, footer}
+        local st = t.state()
+        local width = math.max(300, (tonumber(t.area:GetWidth()) or 600) - 4)
+        t.content:SetWidth(width)
+        local layout = t.layout()
+        local sortKey = st.sort.key or opts.columns[1][1]
+        for i, col in ipairs(opts.columns) do
+            local h, at = t.heads[i], layout[col[1]]
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + math.floor(at.x * width), (opts.top or -50) + 20)
+            h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
+            h.text:SetText(col[3] .. (col[1] == sortKey and (st.sort.desc and " v" or " ^") or ""))
+            if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
+        end
+        local font, size, flags = t.font:GetFont()
+        local function fontFor(fs, d) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) + (d or -1)), flags) end end
+        local y, used = 0, 0
+        local function place(r, h)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", t.content, "TOPLEFT", 0, -y)
+            r:SetPoint("RIGHT", t.content, "RIGHT", 0, 0)
+            r:SetHeight(h)
+            r:Show()
+            y = y + h
+        end
+        for _, g in ipairs(groups) do
+            local list = g.rows
+            table.sort(list, function(a, b)
+                local va, vb = a.sort[sortKey], b.sort[sortKey]
+                if va == nil then va = "" end
+                if vb == nil then vb = "" end
+                if type(va) ~= type(vb) then va, vb = tostring(va), tostring(vb) end
+                if va ~= vb then if st.sort.desc then return va > vb end return va < vb end
+                return tostring(a.id) < tostring(b.id)
+            end)
+            used = used + 1
+            local head = t.row(used)
+            head.group, head.member = g.title, false
+            for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+            head.detail:Hide()
+            local hc = head.cells[opts.columns[1][1]]
+            hc:Show()
+            hc:ClearAllPoints()
+            hc:SetPoint("LEFT", head, "LEFT", 2, 0)
+            hc:SetPoint("RIGHT", head, "RIGHT", -2, 0)
+            hc:SetWidth(width - 4)
+            fontFor(hc, 1)
+            local folded = st.folded[g.title] == true
+            hc:SetText((folded and "+ " or "- ") .. g.title .. ("   %d"):format(#list))
+            hc:SetTextColor(.90, .80, .62)
+            head.band:SetVertexColor(.30, .22, .16, .55)
+            place(head, 22)
+            if not folded then
+                if #list == 0 then
+                    used = used + 1
+                    local e = t.row(used)
+                    e.group, e.member = false, false
+                    for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
+                    e.detail:Hide()
+                    local c = e.cells[opts.columns[1][1]]
+                    c:Show(); c:ClearAllPoints(); c:SetPoint("LEFT", e, "LEFT", 18, 0); c:SetWidth(width - 24)
+                    fontFor(c)
+                    c:SetText(g.empty or "none")
+                    c:SetTextColor(.55, .52, .48)
+                    e.band:SetVertexColor(0, 0, 0, 0)
+                    place(e, 20)
+                end
+                local shade = false
+                for _, item in ipairs(list) do
+                    used = used + 1
+                    local r = t.row(used)
+                    r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
+                    for _, col in ipairs(opts.columns) do
+                        local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
+                        fs:Show()
+                        fontFor(fs)
+                        fs:ClearAllPoints()
+                        fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), -3)
+                        fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
+                        fs:SetHeight(14)
+                        fs:SetText(cell[1] or "")
+                        local c = cell[2] or {.92, .88, .82}
+                        fs:SetTextColor(c[1], c[2], c[3])
+                    end
+                    local h = 20
+                    if t.open and t.open[r.member] and item.detail then
+                        fontFor(r.detail)
+                        r.detail:ClearAllPoints()
+                        r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
+                        r.detail:SetWidth(width - 24)
+                        r.detail:SetText(item.detail)
+                        r.detail:SetTextColor(.80, .76, .70)
+                        r.detail:Show()
+                        h = 24 + (tonumber(r.detail:GetStringHeight()) or 14)
+                    else r.detail:Hide() end
+                    shade = not shade
+                    r.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
+                    place(r, h)
+                end
+            end
+            y = y + 4
+        end
+        if footer then
+            used = used + 1
+            local f = t.row(used)
+            f.group, f.member = false, false
+            for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
+            fontFor(f.detail)
+            f.detail:ClearAllPoints()
+            f.detail:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -8)
+            f.detail:SetWidth(width - 4)
+            f.detail:SetText(footer)
+            f.detail:SetTextColor(.6, .56, .5)
+            f.detail:Show()
+            f.band:SetVertexColor(0, 0, 0, 0)
+            place(f, 24 + (tonumber(f.detail:GetStringHeight()) or 14))
+        end
+        for i = 1, used do t.rows[i]:EnableMouse(t.rows[i].group ~= false or t.rows[i].member ~= false) end
+        for i = used + 1, #t.rows do t.rows[i]:Hide() end
+        t.content:SetHeight(math.max(1, y + 8))
+        t.area:UpdateScrollChildRect()
+        if not t.keep then t.area:SetVerticalScroll(0) end
+        t.keep = nil
+    end
+    function t.redraw() if t.last then t.draw(t.last[1], t.last[2]) end end
+    return t
+end
+-- The same columns for a member wherever a table lists them.
+function G.memberCells(name, issue, issueSort)
+    local m = roster[name] or {}
+    local cc = G.classColor(m)
+    local ledger = ns.addonStatus(db, name, G.myVersion)
+    local _, cmp = ns.addonStatus(db, name, G.myVersion)
+    local away = tonumber(m.daysAway)
+    local where = m.online and ("Online" .. (m.zone and m.zone ~= "" and (" · " .. safeText(m.zone)) or ""))
+        or ("Offline" .. (away and away > 0 and (" · %d day%s"):format(away, away == 1 and "" or "s") or ""))
+    local version = ledger and tostring(ledger):gsub(" %(.*%)$", "") or nil
+    return {
+        name = {safeText(m.display or name), cc},
+        rank = {safeText(m.seat or m.rankName or m.rank or "no UDL rank")},
+        issue = {issue},
+        where = {where, m.online and {.45, .85, .45} or {.55, .52, .48}},
+        ledger = {version and (version .. ((cmp or 0) < 0 and " (old)" or "")) or "none",
+            version and ((cmp or 0) < 0 and {1, .72, .25} or {.45, .85, .45}) or {.45, .42, .40}},
+    }, {
+        name = tostring(m.display or name):lower(), rank = tostring(m.seat or m.rankName or m.rank or ""):lower(),
+        issue = issueSort, where = (m.online and "0" or "1") .. ("%05d"):format(away or 0),
+        ledger = version or "~",
+    }
+end
+G.watchTable = G.newTable({view = views.watch, name = "UDLBlackLedgerWatchScroll", top = -50, bottom = 48, store = "watch",
+    sortKey = "issue", sortDesc = true,
+    columns = {{"name", .26, "Name"}, {"rank", .14, "Rank"}, {"issue", .24, "Why"}, {"where", .22, "Where"}, {"ledger", .14, "Black Ledger"}}})
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
     G.watchHeading:SetText("Members to look after")
-    local rows = {"Away 14 days or more:"}
-    if #away == 0 then rows[#rows+1] = "  nobody" end
-    for _, a in ipairs(away) do rows[#rows+1] = ("  %s · %s · %d days"):format(safeText(a.name), tostring(a.rank or "no UDL rank"), a.days) end
-    rows[#rows+1] = "\nPaths with no new deed evidence for 21 days or more:"
-    if #stalled == 0 then rows[#rows+1] = "  none" end
-    for _, a in ipairs(stalled) do rows[#rows+1] = ("  %s · %s · %d days"):format(safeText(a.name), a.rank, a.days) end
-    rows[#rows+1] = "\nWeekly Progress Report missing last week (Recruits, Initiates, Squires):"
-    if #overdue == 0 then rows[#rows+1] = "  none" end
-    for _, a in ipairs(overdue) do rows[#rows+1] = "  " .. safeText(a.name) .. (a.last and (" · last " .. a.last) or " · none yet") end
-    rows[#rows+1] = "\nRecruits' first steps:"
-    local any = false
-    for name, m in pairs(roster) do
-        if m.rank == "Recruit" then
-            local h = db.hellos and db.hellos[name:lower()]
-            rows[#rows+1] = "  " .. safeText(name) .. " · " .. (h and h.steps or "no Black Ledger seen")
-            any = true
+    local known = {}
+    for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
+    local function group(title, empty, list, describe)
+        local rows = {}
+        for _, a in ipairs(list) do
+            local text, sortValue = describe(a)
+            local cells, sort = G.memberCells(a.name, text, sortValue)
+            local detail = known[a.name] and ns.rosterDetail(known[a.name]) or {}
+            rows[#rows+1] = {id = a.name, cells = cells, sort = sort, detail = #detail > 0 and table.concat(detail, "\n") or "Nothing more on record."}
         end
+        return {title = title, empty = empty, rows = rows}
     end
-    if not any then rows[#rows+1] = "  no Recruits" end
-    rows[#rows+1] = "\nDays away come from the guild roster; the rest from the records this addon holds."
-    G.watchDetails(table.concat(rows, "\n"))
+    local recruits = {}
+    for name, m in pairs(roster) do if m.rank == "Recruit" then recruits[#recruits+1] = {name = name} end end
+    G.watchTable.draw({
+        group("Away 14 days or more", "nobody", away, function(a) return a.days .. " days away", a.days end),
+        group("Paths with no new deed evidence for 21 days or more", "none", stalled,
+            function(a) return a.days .. " days without evidence", a.days end),
+        group("Weekly Progress Report missing last week", "none", overdue,
+            function(a) return a.last and ("last report " .. a.last) or "no report yet", a.last and (1000 - (tonumber(a.last:match("W(%d+)")) or 0)) or 9999 end),
+        group("Recruits' first steps", "no Recruits", recruits, function(a)
+            local h = db.hellos and db.hellos[a.name:lower()]
+            local done, all = tostring(h and h.steps or ""):match("(%d+)/(%d+)")
+            return h and h.steps and ("first steps " .. h.steps) or "no Black Ledger seen", done and tonumber(done) or -1
+        end),
+    }, "Select a group's header to fold it; a member to see more. Select a column heading to sort (again to reverse), drag the line at its right edge to resize, and right-click a heading to reset the widths. Days away come from the guild roster; the rest from the records this addon holds.")
 end
 
 -- Member Notes (Inner Council): private notes, and conduct warnings sealed by the Arch Lich and two Officers.
@@ -5789,6 +6090,8 @@ function G.layout()
     -- anything waiting, then Guild News.
     local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
     local homeKeys, listed = {}, {}
+    -- The Guild Roster is always on Home, for every member.
+    if cards.roster and cards.roster:IsShown() then homeKeys[1] = "roster"; listed.roster = true end
     for _, key in ipairs(ui.pins) do
         if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
     end
@@ -5808,7 +6111,7 @@ function G.layout()
         G.setIcon(b.icon, G.ICONS[key])
         b.label:SetText(G.titles[key])
         local n = counts[key] or 0
-        b.caption:SetText(n > 0 and (n .. " waiting for you") or "Pinned")
+        b.caption:SetText(n > 0 and (n .. " waiting for you") or (key == "roster" and "Everyone in the guild, by rank" or "Pinned"))
         b.badge:SetText(n > 0 and tostring(n) or "")
         if placeRow(b, i, G.tabFrames.home, homeTop) then shownRows = i end
     end
@@ -5825,7 +6128,7 @@ function G.layout()
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
     G.homeNews:SetText("")
     G.homeNews:Hide()
-    G.homeHint:SetText(G.altLine() .. (#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
+    G.homeHint:SetText(G.altLine() .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pin or unpin screens from each screen's header."))
     G.drawHomeNews(G.tabFrames.home, contentHeight)
     -- An open screen: its header, then the screen below.
