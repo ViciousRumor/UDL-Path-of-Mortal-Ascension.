@@ -187,7 +187,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
     local text = label(content, 0)
     detailTexts[#detailTexts+1] = text
     text:Hide()
-    local rows, folds, last, lastTitle = {}, {}, "", nil
+    local rows, folds, last, lastTitle, linker = {}, {}, "", nil, nil
     local render
     local function row(i)
         local r = rows[i]
@@ -210,7 +210,8 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.hl:SetVertexColor(.83, .72, .55, .10)
         r:SetScript("OnClick", function(self)
-            if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; render(last, true) end
+            if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; render(last, true)
+            elseif type(self.go) == "function" then self.go() end
         end)
         rows[i] = r
         return r
@@ -233,7 +234,9 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 local r = row(used)
                 local k = seg.kind
                 r.fold = k == "header" and seg.text or false
-                r:EnableMouse(k == "header")
+                -- A screen may make a line clickable: it then opens what the line names.
+                r.go = (k ~= "header" and linker and linker(seg.text, seg)) or false
+                r:EnableMouse(k == "header" or r.go ~= false)
                 r.raw = seg.raw
                 local indent = (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
                 r.text:ClearAllPoints()
@@ -247,7 +250,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 local c = (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
-                r.count:SetText(k == "header" and seg.count and seg.count > 0 and tostring(seg.count) or "")
+                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or (r.go and ">") or "")
                 -- Bands: headings shaded, list items striped, the chosen item marked in gold.
                 if k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
                 elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
@@ -287,7 +290,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         lastTitle = title
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
-    return function(value) render(value) end
+    return function(value, onLine) linker = onLine; render(value) end
 end
 
 local pathHeading = label(views.path, 0, "GameFontNormalLarge")
@@ -3501,9 +3504,16 @@ function G.refreshHandbook()
     G.hbIndex = math.max(0, math.min(G.hbIndex, #list))
     if G.hbIndex == 0 then
         G.hbHeading:SetText("The Sovereign Archive · " .. #list .. " sections")
-        local rows = {"The guild's working text, with Inner Council's amendments. Choose a section with Section >, or type a word and select Find.", ""}
-        for i, s in ipairs(list) do rows[#rows+1] = (db.handbookRead and db.handbookRead[i] and "  " or "• ") .. safeText(s.title) end
-        G.hbDetails(table.concat(rows, "\n"))
+        local rows = {"The guild's working text, with Inner Council's amendments. Select a section to read it (sections you have read are dimmed), or type a word and select Find.", ""}
+        local index = {}
+        for i, s in ipairs(list) do
+            rows[#rows+1] = (db.handbookRead and db.handbookRead[i] and "  " or "• ") .. safeText(s.title)
+            index[safeText(s.title)] = i
+        end
+        G.hbDetails(table.concat(rows, "\n"), function(text)
+            local i = index[text]
+            if i then return function() G.hbIndex = i; refresh() end end
+        end)
     else
         local s = list[G.hbIndex]
         G.hbHeading:SetText(safeText(s.title))

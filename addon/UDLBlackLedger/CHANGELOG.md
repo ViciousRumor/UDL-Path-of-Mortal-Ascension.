@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.36.1
+- **Handbook contents are clickable**: select any section in the list to open it (a > marks each). Sections you have read stay dimmed. Contents brings the list back.
+
 ## 0.36.0
 - **Guild News from the roster**: guild rank promotions and demotions (with the old rank), members reaching level 60, and members who leave the guild, besides those who join. A member counts as gone only after two roster reads at least a minute apart, and never while the roster looks partly loaded. Each also comes as a guild notice in chat.
 - **Guild News as a table** grouped by day (Today, Yesterday, then the date), with the time in your own clock, the kind in its colour, the member in class colour, and the news. Select an item to choose it for announcing and read it in full. On Home, news lines have icons for the new kinds and are coloured by kind.

@@ -1874,6 +1874,16 @@ do
     end
     -- The handbook in game.
     open(vigil); VP.openTab("guild"); vigil.click("Handbook")
+    do
+        local link
+        for _, w in ipairs(vigil.env.frames) do
+            if w.kind == "Button" and w.shown and type(rawget(w, "go")) == "function" and w.text.text:find("^III%. ") then link = w end
+        end
+        check(link and link.count.text == ">", "each handbook section in the contents can be selected")
+        link.scripts.OnClick(link)
+        check(VP.hbIndex == 3, "selecting a section opens it")
+        vigil.click("Contents")
+    end
     check(anyText(vigil, "The Sovereign Archive · 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
     vigil.click("Section >")
     check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
