@@ -33,7 +33,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -899,6 +899,99 @@ local fake = {calendar = {GetNumDayEvents = function(m, d) return (m == 0 and d 
 local holidays = ns.blizzardEvents(fake, 14)
 check(#holidays == 1 and holidays[1].day == "2026-12-13" and holidays[1].title == "Darkmoon Faire", "Blizzard's events come from the game's calendar")
 check(ns.blizzardEvents({}, 14) == nil, "a client with no calendar is noticed")
+
+-- 29. The Bounty Hunter. Vigil puts 500 gold on the enemy Gorehowl. Bone lands the killing blow with Ashen
+-- and Ghoul in his group; Ashen's own combat log saw it and confirms; Vigil marks the gold paid.
+local today = "2026-12-11"
+check(not pcall(ns.buildBounty, {placer = "Vigil", target = "Gorehowl", gold = 0, today = today}), "a bounty pledges at least 1 gold")
+check(not pcall(ns.buildBounty, {placer = "Vigil", target = "Vigil", gold = 10, today = today}), "nobody puts a bounty on themselves")
+local bounty = vigil.ns.buildBounty({placer = "Vigil", target = "Gorehowl", gold = 500, reason = "Camped our Initiates in the Barrens.",
+    days = 7, today = today, clock = clock})
+write("bounty.json", bounty)
+vigil.ns.receiveBounty(vigil.db, bounty, ns.decode(bounty), "Vigil", "Vigil", rosterOf())
+vigil.courier.broadcast(bounty)
+liar.courier.broadcast((bounty:gsub('"placer":"Vigil"', '"placer":"Rumor"')))
+settle()
+local bid = ns.decode(bounty).id
+check(bone.db.bounties[bid] and rumor.db.bounties[bid] and bone.db.bounties[bid].gold == 500, "every online member has the bounty")
+check(refusedFrom(bone, "Liar", "only the placer posts or withdraws a bounty"), "nobody places a bounty in someone else's name")
+check(#ns.openBountiesOn(bone.db, "Gorehowl-Stormrage", today) == 1, "a target's realm suffix does not hide them")
+-- The kill. Ashen's addon saw Bone's killing blow in its own combat log; Ghoul's did not.
+clock = clock + 120
+ns.rememberKill(ashen.db, "Bone", "Gorehowl", clock)
+local claim = bone.ns.buildBountyClaim(bone.db.bounties[bid], "Bone", {target = "Gorehowl", zone = "The Barrens", at = clock,
+    witnesses = {"Ashen", "Ghoul"}}, clock)
+write("bounty-claim.json", claim)
+bone.ns.receiveBounty(bone.db, claim, ns.decode(claim), "Bone", "Bone", rosterOf())
+bone.courier.broadcast(claim)
+liar.courier.broadcast(claim)
+vigil.courier.broadcast(vigil.ns.buildBountyClaim(vigil.db.bounties[bid], "Vigil", {target = "Gorehowl", at = clock}, clock))
+liar.courier.broadcast(liar.ns.buildBountyClaim(liar.db.bounties[bid], "Liar", {target = "Someone", at = clock}, clock))
+liar.courier.broadcast(liar.ns.buildBountyClaim(liar.db.bounties[bid], "Liar", {target = "Gorehowl", at = clock - 86400}, clock))
+settle()
+local cid = ns.decode(claim).id
+check(rumor.db.bounties[bid].claim == cid and vigil.db.bounties[bid].claim == cid, "the guild records Bone's claim")
+check(refusedFrom(rumor, "Liar", "not the hunter's own claim"), "nobody claims in someone else's name")
+check(refusedFrom(rumor, "Vigil", "the placer cannot claim their own bounty"), "the placer cannot claim their own bounty")
+check(refusedFrom(rumor, "Liar", "claim does not match the bounty"), "a claim on someone else is refused")
+check(refusedFrom(rumor, "Liar", "the kill came before the bounty"), "a kill before the bounty does not count")
+-- Each named witness's addon confirms only what its own log saw.
+for _, c in ipairs({ashen, ghoul}) do
+    local entry = c.db.bounties[bid].claims[cid]
+    if entry.witnesses[c.name:lower()] == false then
+        for _, k in ipairs(c.db.recentKills or {}) do
+            if k.source == "bone" and k.dest == "gorehowl" then
+                local w = c.ns.buildBountyWitness(ns.decode(entry.json), c.name, clock)
+                c.ns.receiveBounty(c.db, w, ns.decode(w), c.name, c.name, rosterOf())
+                c.courier.broadcast(w)
+            end
+        end
+    end
+end
+liar.courier.broadcast(liar.ns.buildBountyWitness(ns.decode(claim), "Liar", clock))
+settle()
+local ok, named = ns.claimWitnessed(rumor.db.bounties[bid].claims[cid])
+check(ok == 1 and named == 2, "one of two named witnesses confirmed from their own log")
+check(refusedFrom(rumor, "Liar", "not named as a witness"), "someone not in the group cannot vouch")
+-- Only the placer marks the gold paid.
+liar.courier.broadcast(liar.ns.buildBountyPaid(ns.decode(bounty), cid, "Liar", clock))
+local paid = vigil.ns.buildBountyPaid(ns.decode(bounty), cid, "Vigil", clock)
+vigil.ns.receiveBounty(vigil.db, paid, ns.decode(paid), "Vigil", "Vigil", rosterOf())
+vigil.courier.broadcast(paid)
+settle()
+check(refusedFrom(rumor, "Liar", "only the placer marks it paid") and rumor.db.bounties[bid].paid, "the placer marks the gold paid")
+local hunters = ns.hunters(rumor.db)
+check(hunters[1].name == "Bone" and hunters[1].claims == 1 and hunters[1].gold == 500, "the hunters' board counts Bone's claim and gold")
+-- Morth places another; an Initiate cannot remove it; Inner Council can; it cannot be reopened.
+local second = morth.ns.buildBounty({placer = "Morth", target = "Skullsplitter", gold = 50, today = today, clock = clock})
+morth.ns.receiveBounty(morth.db, second, ns.decode(second), "Morth", "Morth", rosterOf())
+morth.courier.broadcast(second)
+settle()
+local sid = ns.decode(second).id
+liar.courier.broadcast(liar.ns.closeBounty(second, "Removed", "Liar", clock + 1))
+rumor.courier.broadcast(rumor.ns.closeBounty(second, "Removed", "Rumor", clock + 1))
+settle()
+check(refusedFrom(bone, "Liar", "only the placer posts or withdraws a bounty"), "an Initiate cannot remove a bounty")
+check(bone.db.bounties[sid].status == "Removed" and bone.db.bounties[sid].closedBy == "Rumor", "Inner Council removes a bounty")
+morth.courier.broadcast(morth.ns.buildBounty({id = sid, placer = "Morth", target = "Skullsplitter", gold = 50, today = today, clock = clock + 5}))
+settle()
+check(bone.db.bounties[sid].status == "Removed", "a removed bounty stays closed")
+-- Sightings come only from the one who saw.
+ghoul.courier.broadcast(ghoul.ns.buildSighting("Gorehowl", "Ghoul", "Ashenvale", clock))
+liar.courier.broadcast(liar.ns.buildSighting("Gorehowl", "Ghoul", "Orgrimmar", clock))
+settle()
+check(rumor.db.sightings.gorehowl.zone == "Ashenvale" and refusedFrom(rumor, "Liar", "not the sender's own sighting"), "sightings are kept only from the one who saw")
+-- A member back online catches up: each re-sends what they made, in any order.
+roster.Hollow.online = false
+hollow.db.bounties = nil
+roster.Hollow.online = true
+for _, c in ipairs({ghoul, ashen, bone, vigil, morth, rumor}) do
+    for _, json in ipairs(c.ns.myBountyRecords(c.db, c.name)) do c.courier.broadcast(json) end
+end
+settle()
+local hb = hollow.db.bounties and hollow.db.bounties[bid]
+check(hb and hb.claim == cid and hb.paid and select(1, ns.claimWitnessed(hb.claims[cid])) == 1, "the returning member has the bounty, claim, witness and payment")
+check(hollow.db.bounties[sid].status == "Removed", "and the removal")
 
 -- 27. Pacing. A message the game throttles waits at the front of the queue, and a record still
 -- waiting to go out is not queued again by the retry.
