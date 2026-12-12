@@ -302,6 +302,12 @@ function ns.recipientsFor(record, roster)
     for name, member in pairs(roster) do
         if member.rank == "Inner Council" then names[name] = true end
     end
+    if record.schema == "udl.deed-petition" then
+        -- Knights examine deed evidence and recommend; Inner Council judges.
+        for name, member in pairs(roster) do
+            if member.rank == "Knight" then names[name] = true end
+        end
+    end
     if record.schema == "udl.ascension-plan" and record.rank == "Squire" and record.mentor then
         for name in pairs(roster) do
             if ns.sameName(name, record.mentor) then names[name] = true end
@@ -379,6 +385,7 @@ function ns.receive(db, json, sender, me, roster)
     elseif record.schema == "udl.deed-petition" then
         if not pcall(ns.checkPetition, record) then return nil, "invalid petition" end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own deed" end
+        if myRank == "Knight" then return ns.keepForExamination(db, json, record) end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         db.petitions = db.petitions or {}
         local key = petitionKey(record)
@@ -401,6 +408,8 @@ function ns.receive(db, json, sender, me, roster)
         end
         db.petitions[key] = entry
         return "petition", key
+    elseif record.schema == "udl.knight-examination" then
+        return ns.receiveExamination(db, json, record, sender, myRank, senderRank)
     elseif record.schema == "udl.deed-review" then
         if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
         local p = record.petition

@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "mentor"}
 local inset = 16
 local gap = 8
 
@@ -479,6 +479,28 @@ local function describeCampaignDeed(deed)
     return table.concat(lines, "\n")
 end
 
+-- Knight records ---------------------------------------------------------------------------------
+local examIndex, examRecommendation = 1, 1
+local examChecks = {original = false, objectives = false, duplicate = false}
+local examHeading = label(views.examine, 0, "GameFontNormalLarge")
+local examDetails = scrollText(views.examine, "UDLBlackLedgerExamScroll", -26, -180, "TOPRIGHT")
+small(views.examine, 0, -196, "Examination reference")
+local examReference = field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
+label(views.examine, -222):SetText("What you examined and found")
+local examNotes = editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
+local serviceHeading = label(views.service, 0, "GameFontNormalLarge")
+local serviceDetails = scrollText(views.service, "UDLBlackLedgerServiceScroll", -26, -40, "BOTTOMRIGHT")
+
+local function examRows()
+    local rows = {}
+    for key, entry in pairs(db.examinations or {}) do rows[#rows+1] = {key = key, entry = entry} end
+    table.sort(rows, function(a, b)
+        if (a.entry.sent and 1 or 0) ~= (b.entry.sent and 1 or 0) then return not a.entry.sent end
+        return a.key < b.key
+    end)
+    return rows
+end
+
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
@@ -573,6 +595,17 @@ local function describePetition(entry)
                 end
             end
             rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "no UDL witness")
+        end
+    end
+    local knights = {}
+    for name in pairs(entry.examinations or {}) do knights[#knights+1] = name end
+    table.sort(knights)
+    if #knights > 0 then rows[#rows+1] = "\nKnight examinations (advice; Inner Council judges):" end
+    for _, name in ipairs(knights) do
+        local okE, e = pcall(ns.decode, entry.examinations[name])
+        if okE then
+            rows[#rows+1] = "  • " .. safeText(e.examiner.knight) .. ": " .. safeText(e.recommendation) .. " · " .. safeText(e.observations)
+                .. " (" .. safeText(e.examiner.reference) .. ")"
         end
     end
     if entry.status then rows[#rows+1] = "\nJudgment: " .. safeText(entry.status) end
@@ -865,9 +898,60 @@ local function refreshMyCampaign()
     myCampaignDetails(table.concat(lines, "\n"))
 end
 
+local function refreshExamine()
+    local rows = examRows()
+    examIndex = math.max(1, math.min(examIndex, #rows))
+    local row = rows[examIndex]
+    views.examine.recommendation:SetText(ns.RECOMMENDATIONS[examRecommendation])
+    local function mark(v) return v and "[x] " or "[ ] " end
+    views.examine.original:SetText(mark(examChecks.original) .. "Path confirmed")
+    views.examine.objectives:SetText(mark(examChecks.objectives) .. "Objectives met")
+    views.examine.duplicate:SetText(mark(examChecks.duplicate) .. "No duplicate")
+    examHeading:SetText(row and (safeText(row.entry.character) .. " · " .. safeText(row.entry.rank)
+        .. (" (%d of %d)"):format(examIndex, #rows)) or "No deeds to examine")
+    local text = row and describePetition({json = row.entry.json, questId = row.entry.questId, character = row.entry.character,
+        pathApproved = true}):gsub("^([^\n]*)\nApproved Path on file%.", "%1") or
+        "Deed evidence from Initiates and Squires arrives here. Examine it and recommend; Inner Council alone judges."
+    if row and row.entry.sent then text = text .. "\n\nYou recommended: " .. safeText(row.entry.recommendation) end
+    examDetails(text)
+end
+
+local function refreshService()
+    local r = ns.serviceRecord(db, me)
+    serviceHeading:SetText("Service Record of " .. safeText(me))
+    local lines = {("Deeds examined: %d · Squires mentored: %d · Campaigns led: %d · Campaign testimony: %d · Progress Report comments: %d")
+        :format(#r.examinations, #r.squires, #r.campaigns, #r.testimony, r.comments)}
+    if #r.squires > 0 then
+        lines[#lines+1] = "\nSquires you mentor:"
+        for _, sq in ipairs(r.squires) do lines[#lines+1] = "  • " .. safeText(sq.character) .. " · Path: " .. safeText(sq.status) end
+    end
+    if #r.examinations > 0 then
+        lines[#lines+1] = "\nYour examinations:"
+        for _, e in ipairs(r.examinations) do
+            local quest = ns.catalog[e.questId]
+            lines[#lines+1] = "  • " .. safeText(e.character) .. " · " .. safeText(quest and quest.name or e.questId) .. ": " .. safeText(e.recommendation)
+        end
+    end
+    if #r.campaigns > 0 then
+        lines[#lines+1] = "\nCampaigns you lead:"
+        for _, op in ipairs(r.campaigns) do lines[#lines+1] = "  • " .. safeText(op.campaign) .. " · " .. safeText(op.status) end
+    end
+    if #r.testimony > 0 then
+        lines[#lines+1] = "\nCampaign testimony given:"
+        for _, d in ipairs(r.testimony) do
+            local quest = ns.catalog[d.questId]
+            lines[#lines+1] = "  • " .. safeText(d.character) .. " · " .. safeText(quest and quest.name or d.questId)
+        end
+    end
+    lines[#lines+1] = "\nKept in this character's addon from the records it holds. The Black Ledger governs."
+    serviceDetails(table.concat(lines, "\n"))
+end
+
 function refresh()
     if not db then return end
     refreshPlan()
+    refreshExamine()
+    refreshService()
     refreshOperations()
     refreshCampaignDeeds()
     refreshWitness()
@@ -890,6 +974,8 @@ function refresh()
     cards.chronicle:SetShown(rankNow == "Recruit" or rankNow == "Initiate" or rankNow == "Squire" or rankNow == nil)
     cards.chronicles:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.operations:SetShown(myRank() == "Inner Council")
+    cards.examine:SetShown(myRank() == "Knight")
+    cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.cdeeds:SetShown(myRank() == "Inner Council")
     cards.witness:SetShown(#deedRowsWhere(function(d) return ns.sameName(d.leader, me) end) > 0)
     local hasCampaign = next(db.campaigns or {}) ~= nil
@@ -992,12 +1078,14 @@ card("chronicles", "Progress Reports", "Read and comment")
 card("operations", "Campaigns", "Prepare and assign")
 card("cdeeds", "Campaign Deeds", "Judge campaign evidence")
 card("witness", "Campaign Witness", "Testify as leader")
+card("examine", "Examinations", "Examine and recommend")
+card("service", "Service Record", "Your Knightly service")
 card("mentor", "Mentor", "Your Squires' Paths")
 
-local function action(parent, x, width, name, callback)
+local function action(parent, x, width, name, callback, raise)
     local item = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     item:SetSize(width, 28)
-    item:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 5)
+    item:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 5 + (raise or 0))
     item:SetText(name)
     item:SetScript("OnClick", function()
         local ok, message = pcall(callback)
@@ -1048,12 +1136,14 @@ action(views.evidence, 0, 150, "Send evidence", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.exportPetition(ns.petition(db.path, current(), evidenceInput:GetText()))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
-    assert(next(recipients), "No Inner Council members found in the guild roster")
+    local council = false
+    for name in pairs(recipients) do if roster[name] and roster[name].rank == "Inner Council" then council = true end end
+    assert(council, "No Inner Council members found in the guild roster")
     db.sentPetitions = db.sentPetitions or {}
     db.sentPetitions[current()] = courier.post(json, recipients, "Deed")
     petitionOutput:SetText(json)
     refresh()
-    return "Evidence sent. Inner Council receives it while online; keep your proof ready."
+    return "Evidence sent to Inner Council and the Knights while online; keep your proof ready."
 end)
 
 action(views.judgments, 0, 136, "Import judgment", function()
@@ -1522,6 +1612,35 @@ action(views.campaign, 278, 190, "Send campaign evidence", function()
     return "Evidence sent to Inner Council and the appointed Knight."
 end)
 
+-- Knight record actions
+local function examRow() return examRows()[examIndex] end
+action(views.examine, 0, 64, "Previous", function() examIndex = examIndex - 1; refresh() end)
+action(views.examine, 68, 52, "Next", function() examIndex = examIndex + 1; refresh() end)
+views.examine.recommendation = action(views.examine, 124, 180, "Recommend approval", function()
+    examRecommendation = examRecommendation % #ns.RECOMMENDATIONS + 1
+    refresh()
+end)
+views.examine.original = action(views.examine, 0, 150, "Path confirmed", function() examChecks.original = not examChecks.original; refresh() end, 32)
+views.examine.objectives = action(views.examine, 154, 150, "Objectives met", function() examChecks.objectives = not examChecks.objectives; refresh() end, 32)
+views.examine.duplicate = action(views.examine, 308, 150, "No duplicate", function() examChecks.duplicate = not examChecks.duplicate; refresh() end, 32)
+action(views.examine, 308, 160, "Send examination", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Knight", "Knights examine deed evidence")
+    local row = examRow()
+    assert(row, "No deed selected")
+    local recommendation = ns.RECOMMENDATIONS[examRecommendation]
+    local json = ns.buildExamination(row.entry.json, {knight = me, recommendation = recommendation, reference = examReference:GetText(),
+        observations = examNotes:GetText(), checks = examChecks})
+    local to = ns.recipientsFor({schema = "udl.knight-examination"}, roster)
+    assert(next(to), "No Inner Council members found in the guild roster")
+    courier.post(json, to, "Examination")
+    row.entry.sent, row.entry.sentAt, row.entry.recommendation = true, time(), recommendation
+    examReference:SetText(""); examNotes:SetText("")
+    examChecks = {original = false, objectives = false, duplicate = false}
+    refresh()
+    return "Examination sent to Inner Council. It advises; Inner Council judges."
+end)
+
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
@@ -1639,6 +1758,8 @@ local function startCourier()
         elseif kind == "note" then print("Black Ledger: Mentor note received from " .. sender .. ".")
         elseif kind == "decision" then print("Black Ledger: Inner Council decision received from " .. sender .. ".")
         elseif kind == "petition" then print("Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "examination-request" then print("Black Ledger: deed evidence from " .. sender .. " awaits your examination. Open /blackledger.")
+        elseif kind == "examination" then print("Black Ledger: Knight examination received from " .. sender .. ".")
         elseif kind == "judgment" then print("Black Ledger: deed judgment received from " .. sender .. ".")
         elseif kind == "credit" then print("Black Ledger: Favor authorized by " .. sender .. ".")
         elseif kind == "campaign-assignment" and reason and reason:find("|" .. me:lower() .. "|", 1, true) then print("Black Ledger: you have a Grand Campaign quest from " .. sender .. ". Open /blackledger.")
