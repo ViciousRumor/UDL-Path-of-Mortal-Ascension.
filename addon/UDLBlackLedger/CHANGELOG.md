@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.40.0
+- **Write a Decree** (Order tab, for Knights and Inner Council): the Board of Unfinished Deaths' Blank Decree as a form. Choose the classification and reward size (which fills in the Favor for Initiates and Squires, still editable), who is eligible, the quest name, sacred objectives (Add picks them one by one), dates from the small calendar, the roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit. The draft is kept on your character; **Copy to post** lays the Decree out ready to paste, and **Clear** starts a new one. The Board's note in the handbook opens it.
+
 ## 0.39.0
 - **The whole handbook laid out cleanly in game**, with every word kept: each quest is a heading with its Favor at the right that folds to the next quest; quotes are set apart; electives show the name in gold, the task beside it and the Favor in its own column; "Term: one. Two. Three." becomes a heading with its points; long rule paragraphs become lists and long prose short paragraphs; fill-in forms list their fields.
 - **Section XI (the Board)** is laid out as classifications, rewards, the two examples and the Blank Decree's fields. **Section XII**'s Great Inheritance is a week-by-week list.

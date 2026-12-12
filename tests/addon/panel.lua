@@ -2194,4 +2194,25 @@ do
     RPd.dateDays[20].scripts.OnClick(RPd.dateDays[20])
     check(rumor.env.UDLBlackLedgerOpStart.text == RPd.dateDays[20].date and not RPd.dateMenu.shown, "choosing a day fills that box")
 end
+do
+    -- Write a Decree: the Blank Decree as a form, copied out ready to post.
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    rumor.ns.panel.openTab("order")
+    check(rumor.button("Write a Decree").shown and not vigil.button("Write a Decree").shown, "Knights and Inner Council write Decrees")
+    rumor.click("Write a Decree")
+    local RD = rumor.ns.panel
+    local ui = RD.decreeUI
+    check(ui.class.text == "Crimson (offense)" and ui.issuedBy.text == "Rumor", "a new Decree starts as Crimson, issued by its writer")
+    ui.name:SetText("The Debt of the Living")
+    ui.objectives:SetText("Assemble three servants\nPatrol contested territory")
+    ui.verify:SetText("Knight or approved report")
+    ui.tier.scripts.OnClick(ui.tier)
+    check(rumor.env.UDLBlackLedgerCharDB.decreeDraft.initiateFavor == "15", "the reward size fills in the Favor")
+    rumor.click("Copy to post")
+    local out = rumor.env.UDLBlackLedgerExportBox.text
+    check(out:find("**Crimson Decree: The Debt of the Living**", 1, true) and out:find("- Patrol contested territory", 1, true)
+        and out:find("**Reward:** 15 Favor (Initiate) / 15 Favor (Squire)", 1, true), "Copy to post lays the Decree out ready to paste")
+    rumor.click("Clear")
+    check(not rumor.env.UDLBlackLedgerCharDB.decreeDraft or (rumor.env.UDLBlackLedgerCharDB.decreeDraft.name or "") == "", "Clear starts a new Decree")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
