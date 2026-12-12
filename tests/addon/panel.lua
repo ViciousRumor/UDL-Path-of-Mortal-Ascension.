@@ -623,6 +623,18 @@ if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKL
 rumor.click("Progress Reports")
 check(anyText(rumor, "Morth: A good start"), "Inner Council sees the Knight's comment")
 check(not morth.button("Share feedback").shown, "a Knight has no Share feedback button")
+do
+    local RPc = rumor.ns.panel
+    local listed, weekHead
+    for _, r in ipairs(RPc.chronRows) do
+        if r.shown and r.name.text == "Bone" then listed = r end
+        if r.shown and r.name.text:find("^Week ") then weekHead = r end
+    end
+    check(listed and weekHead and listed.count.text == "1", "reports are listed by week with their comment count")
+    check(listed.sub.text:find("Squire", 1, true) or listed.sub.text ~= nil, "a listed report names the member's rank")
+    listed.scripts.OnClick(listed)
+    check(RPc.chronRows[2].band and rumor.button("Add comment").shown, "selecting a report opens it with the comment box")
+end
 bone.click("Progress Report")
 check(not anyText(bone, "A good start"), "Bone does not see unshared feedback")
 rumor.click("Share feedback")

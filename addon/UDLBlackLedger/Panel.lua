@@ -400,7 +400,8 @@ local chronicleEditor = editor(views.chronicle, "UDLBlackLedgerChronicleEditor",
 end)
 local chroniclesHeading = label(views.chronicles, 0, "GameFontNormalLarge")
 local chroniclesDetails = scrollText(views.chronicles, "UDLBlackLedgerChroniclesScroll", -26, -200, "TOPRIGHT")
-label(views.chronicles, -212):SetText("Your comment")
+views.chronicles.commentLabel = label(views.chronicles, -212)
+views.chronicles.commentLabel:SetText("Your comment")
 local commentEditor = editor(views.chronicles, "UDLBlackLedgerCommentEditor", -232, 48)
 
 local function chronicleRows()
@@ -2064,26 +2065,177 @@ local function refreshChronicle()
     chronicleDetails(table.concat(lines, "\n"))
 end
 
+-- Progress Reports: a list of reports on the left, grouped by week, and the chosen report on the right
+-- with its comments and a box for yours.
+function G.buildChronicles()
+    if G.chronList then return end
+    local v = views.chronicles
+    G.chronList = CreateFrame("ScrollFrame", "UDLBlackLedgerChroniclesList", v, "UIPanelScrollFrameTemplate")
+    G.chronList:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -30)
+    G.chronList:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 3, 48)
+    G.chronList:SetWidth(210)
+    G.chronListBg = v:CreateTexture(nil, "BACKGROUND")
+    G.chronListBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    G.chronListBg:SetVertexColor(.10, .08, .09, .85)
+    G.chronListBg:SetPoint("TOPLEFT", G.chronList, "TOPLEFT", -3, 3)
+    G.chronListBg:SetPoint("BOTTOMRIGHT", G.chronList, "BOTTOMRIGHT", 24, -3)
+    G.chronContent = CreateFrame("Frame", nil, G.chronList)
+    G.chronContent:SetSize(206, 1)
+    G.chronList:SetScrollChild(G.chronContent)
+    G.chronRows = {}
+    -- The right pane: the report above, the comment box below.
+    local details, comment = UDLBlackLedgerChroniclesScroll, UDLBlackLedgerCommentEditorScroll
+    details:ClearAllPoints()
+    details:SetPoint("TOPLEFT", v, "TOPLEFT", 248, -30)
+    details:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 48 + 96 + 26)
+    v.commentLabel:ClearAllPoints()
+    v.commentLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 248, 48 + 96 + 6)
+    v.commentLabel:SetPoint("RIGHT", v, "RIGHT", -26, 0)
+    comment:ClearAllPoints()
+    comment:SetPoint("TOPLEFT", v, "BOTTOMLEFT", 251, 48 + 96)
+    comment:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 48)
+    chroniclesHeading:ClearAllPoints()
+    chroniclesHeading:SetPoint("TOPLEFT", v, "TOPLEFT", 0, 0)
+    chroniclesHeading:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 0)
+end
+function G.chronRow(i)
+    local row = G.chronRows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, G.chronContent)
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.name:SetPoint("TOPLEFT", 8, -3)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -34, 0)
+    row.name:SetJustifyH("LEFT")
+    row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.sub:SetPoint("TOPLEFT", 8, -17)
+    row.sub:SetPoint("RIGHT", row, "RIGHT", -34, 0)
+    row.sub:SetJustifyH("LEFT")
+    row.count = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.count:SetPoint("RIGHT", -8, 0)
+    for _, fs in ipairs({row.name, row.sub}) do
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
+    end
+    row.band = row:CreateTexture(nil, "BACKGROUND")
+    row.band:SetAllPoints(row)
+    row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.mark = row:CreateTexture(nil, "ARTWORK")
+    row.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.mark:SetPoint("TOPLEFT", 0, 0)
+    row.mark:SetPoint("BOTTOMLEFT", 0, 0)
+    row.mark:SetWidth(3)
+    row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+    row.hl:SetAllPoints(row)
+    row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.hl:SetVertexColor(.83, .72, .55, .12)
+    row:SetScript("OnClick", function(self)
+        if type(self.index) == "number" then chronicleIndex = self.index; refresh() end
+    end)
+    G.chronRows[i] = row
+    return row
+end
 local function refreshChronicles()
+    G.buildChronicles()
     local rows = chronicleRows()
     chronicleIndex = math.max(1, math.min(chronicleIndex, #rows))
     local row = rows[chronicleIndex]
     views.chronicles.share:SetShown(myRank() == "Inner Council" and row ~= nil)
     views.chronicles.share:SetText(row and row.entry.shared and "Stop sharing" or "Share feedback")
     views.chronicles.fold:SetShown(false)
+    views.chronicles.comment:SetShown(row ~= nil)
+    views.chronicles.commentLabel:SetShown(row ~= nil)
+    UDLBlackLedgerCommentEditorScroll:SetShown(row ~= nil)
+    -- The list, newest week first.
+    local y, used, week = 0, 0, nil
+    for i, r in ipairs(rows) do
+        local c = r.entry
+        if c.week ~= week then
+            week = c.week
+            used = used + 1
+            local h = G.chronRow(used)
+            h.index = false
+            h:EnableMouse(false)
+            h.name:SetText("Week " .. safeText(tostring(c.week):match("W(%d+)") or c.week) .. " · " .. safeText(tostring(c.week):match("^(%d+)") or ""))
+            h.name:SetTextColor(.90, .80, .62)
+            h.sub:SetText("")
+            h.count:SetText("")
+            h.band:SetVertexColor(.30, .22, .16, .55)
+            h.mark:Hide()
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -y)
+            h:SetPoint("RIGHT", G.chronContent, "RIGHT", 0, 0)
+            h:SetHeight(20)
+            h:Show()
+            y = y + 20
+        end
+        used = used + 1
+        local b = G.chronRow(used)
+        b.index = i
+        b:EnableMouse(true)
+        local n, mine = 0, false
+        for _, cm in pairs(c.comments or {}) do
+            n = n + 1
+            if ns.sameName(cm.author, me) then mine = true end
+        end
+        b.name:SetText(safeText(c.character))
+        local cc = G.classColor(roster[ns.shortName(c.character)] or {})
+        b.name:SetTextColor(cc[1], cc[2], cc[3])
+        b.sub:SetText(safeText(c.rank or "") .. (c.shared and " · feedback shared" or "") .. (mine and " · you commented" or ""))
+        b.sub:SetTextColor(.65, .60, .54)
+        b.count:SetText(n > 0 and tostring(n) or "")
+        b.count:SetTextColor(.85, .75, .55)
+        if i == chronicleIndex then
+            b.band:SetVertexColor(.55, .38, .12, .35)
+            b.mark:SetVertexColor(1, .82, 0, 1)
+            b.mark:Show()
+        elseif not mine then
+            b.band:SetVertexColor(0, 0, 0, 0)
+            b.mark:SetVertexColor(.55, .38, .12, 1)
+            b.mark:Show()
+        else
+            b.band:SetVertexColor(0, 0, 0, 0)
+            b.mark:Hide()
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT", G.chronContent, "RIGHT", 0, 0)
+        b:SetHeight(34)
+        b:Show()
+        y = y + 34
+    end
+    if #rows == 0 then
+        used = used + 1
+        local e = G.chronRow(used)
+        e.index = false
+        e:EnableMouse(false)
+        e.name:SetText("No reports yet")
+        e.name:SetTextColor(.6, .56, .5)
+        e.sub:SetText("")
+        e.count:SetText("")
+        e.band:SetVertexColor(0, 0, 0, 0)
+        e.mark:Hide()
+        e:ClearAllPoints()
+        e:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -6)
+        e:SetPoint("RIGHT", G.chronContent, "RIGHT", 0, 0)
+        e:SetHeight(20)
+        e:Show()
+        y = 26
+    end
+    for i = used + 1, #G.chronRows do G.chronRows[i]:Hide() end
+    G.chronContent:SetHeight(math.max(1, y))
+    G.chronList:UpdateScrollChildRect()
     if not row then
-        chroniclesHeading:SetText("No Progress Reports")
-        chroniclesDetails("Weekly Progress Reports from Recruits, Initiates and Squires arrive here automatically.")
+        chroniclesHeading:SetText("Progress Reports")
+        chroniclesDetails("No Progress Reports have arrived yet.\n\nEach week, Recruits, Initiates and Squires write a Progress Report on their own Progress Report screen. Their addon sends it to every Knight and Inner Council member, and it appears in the list on the left, newest week first.\n\nSelect a report to read it and the game log of their week, and to add a comment. Your comment goes to Knights and Inner Council. Inner Council can share the feedback with the member, once sealed by the Arch Lich and two Officers.\n\nA mark beside a report means you have not commented on it yet.")
         return
     end
     local c = row.entry
-    chroniclesHeading:SetText(safeText(c.character) .. " · " .. safeText(c.rank or "") .. " · week " .. safeText(c.week)
-        .. (" (%d of %d)"):format(chronicleIndex, #rows))
+    chroniclesHeading:SetText("Progress Reports · " .. safeText(c.character) .. " · " .. safeText(c.rank or "") .. " · week " .. safeText(c.week))
     local lines = {safeText(c.text)}
     if c.log and c.log ~= "" then lines[#lines+1] = "\nGame log this week:\n" .. safeText(c.log) end
     lines[#lines+1] = "\nFeedback shared with " .. safeText(c.character) .. ": " .. (c.shared and "yes" or "no")
     local comments, shown, hidden = commentLines(c, "report|" .. row.key)
-    lines[#lines+1] = #comments > 0 and "Comments:" or "No comments yet."
+    lines[#lines+1] = #comments > 0 and ("\nComments (%d):"):format(#comments) or "\nNo comments yet. Write the first below."
     for _, line in ipairs(comments) do lines[#lines+1] = line end
     setFold(views.chronicles.fold, "report|" .. row.key, shown, hidden)
     chroniclesDetails(table.concat(lines, "\n"))
@@ -4159,13 +4311,11 @@ local function foldAction(view, x)
     return button
 end
 views.chronicle.fold = foldAction(views.chronicle, 258)
-views.chronicles.fold = foldAction(views.chronicles, 412)
+views.chronicles.fold = foldAction(views.chronicles, 536)
 views.mentornotes.fold = foldAction(views.mentornotes, 124)
 
 -- Chronicles actions (Knights and Inner Council)
-action(views.chronicles, 0, 64, "Previous", function() chronicleIndex = chronicleIndex - 1; refresh() end)
-action(views.chronicles, 68, 52, "Next", function() chronicleIndex = chronicleIndex + 1; refresh() end)
-action(views.chronicles, 124, 130, "Add comment", function()
+views.chronicles.comment = action(views.chronicles, 248, 130, "Add comment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = chronicleRows()[chronicleIndex]
     assert(row, "No Progress Report selected")
@@ -4178,7 +4328,7 @@ action(views.chronicles, 124, 130, "Add comment", function()
     refresh()
     return "Comment sent to Knights and Inner Council" .. (row.entry.shared and " and " .. safeText(row.entry.character) or "") .. "."
 end)
-views.chronicles.share = action(views.chronicles, 258, 150, "Share feedback", function()
+views.chronicles.share = action(views.chronicles, 382, 150, "Share feedback", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council shares feedback")
     local row = chronicleRows()[chronicleIndex]
