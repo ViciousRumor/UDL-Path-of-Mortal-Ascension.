@@ -2,6 +2,7 @@
 
 ## 0.36.6
 - **Handbook**: **< Back** in a section now opens the section before it (from section I, the contents). **Contents** at the bottom, and the header's **< Back**, still return to the list.
+- **Fixed: lists running under the buttons.** The Guild Roster, Seals, Mentor Notes, Service Record, Bounties and Guild Map lists reached past the bottom of the window, over the buttons and the status line. They now stop above the buttons.
 
 ## 0.36.5
 - **Handbook sections read better**: a line that introduces a list (such as *The Seven Sacred Objectives*) is a shaded subheading with its count that folds; list items get gold dots, numbered items their number in gold, and in "Name | text" items and "Term: text" paragraphs the name or term shows in gold. Lists are striped, and the section no longer repeats its title under the heading. The words are unchanged.
