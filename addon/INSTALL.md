@@ -1,4 +1,4 @@
-# The Black Ledger 0.39.0
+# The Black Ledger 0.40.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -182,6 +182,8 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 - Bounties travel on the guild's hidden addon channel like the calendar, are kept only from the member who made each record, and are cleared 30 days after they expire.
 
 ## Guild Roster (Knights and Inner Council)
+
+**Write a Decree** (Order tab, Knights and Inner Council) fills in the Board of Unfinished Deaths' Blank Decree as a form: classification, reward size (which fills in the Favor, still editable), eligible ranks, quest name, sacred objectives, dates, roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit. The draft is kept on your character; **Copy to post** gives the finished Decree to paste, and **Clear** starts a new one.
 
 **Guild Roster** is open to every guild member, from Home and from the Order tab. It is a table under a header for each rank (Inner Council first), with columns for name (in class colour, with the surname the roster shows), level, class, rank or seat, where they are (online members first, in green; offline members with days away) and their Black Ledger version. Select a rank's header to fold or unfold it, and select a member to see more beneath them. Long cells are cut off; hover a member to read them in full. Select a column heading to sort by it (again to reverse; members stay under their rank unless you select **Grouped by rank** to switch to **One list**), drag the line at a heading's right edge to widen it, and right-click a heading to reset the widths. **Show** cycles through All, each rank and Online. Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met. When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so. A Knight's roster marks the Squires they mentor. Every roster also shows each member's Black Ledger version, and on selecting them, their main or alts, and how many guild events the game recorded them at in the last 60 days.
 

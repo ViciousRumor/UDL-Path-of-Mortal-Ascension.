@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree"}
 local inset = 16
 local gap = 8
 
@@ -2928,6 +2928,7 @@ function refresh()
     cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
     cards.recruitment:SetShown(myRank() ~= nil)
+    cards.decree:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.calendar:SetShown(true)
     -- Posting an event is part of the Calendar (New event), not a screen of its own in the lists.
     cards.postevent:SetShown(false)
@@ -3022,7 +3023,7 @@ G.TABS = {
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
         cards = {"news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
-        cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities"}},
+        cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
@@ -3039,7 +3040,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02",
-    firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02"}
+    firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -3217,6 +3218,7 @@ card("roster", "Guild Roster", "Members and progress")
 card("activities", "Recruit Activities", "Give and review")
 card("myactivities", "My Activities", "From your Knights")
 card("recruitment", "Recruitment", "Call the living")
+card("decree", "Write a Decree", "The Board of Unfinished Deaths")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
 card("guildnotices", "Guild Notices", "From Inner Council")
@@ -3699,7 +3701,12 @@ function G.refreshHandbook()
         -- A Black Ledger note may introduce a section; it is shown apart from the handbook's own words.
         local note = G.HANDBOOK_NOTES[s.id]
         if note then body = "@@note " .. note .. "\n" .. body end
-        G.hbDetails(body, nil, true)
+        G.hbDetails(body, function(text)
+            -- The Board's note opens Write a Decree for those who post Decrees.
+            if s.id == "path-11" and text:find("^About the Board") and cards.decree and cards.decree:IsShown() then
+                return function() showView("decree") end
+            end
+        end, true)
         db.handbookRead = db.handbookRead or {}
         db.handbookRead[G.hbIndex] = true
     end
@@ -5666,6 +5673,183 @@ function G.refreshRecruit(rank)
     G.recruitArea:UpdateScrollChildRect()
 end
 
+-- Write a Decree: the Board of Unfinished Deaths' Blank Decree as a form. Knights fill it in, the draft is
+-- kept on this character, and Copy to post gives the finished Decree ready to paste.
+G.DECREE_CLASSES = {"Crimson (offense)", "Covenant (defense)", "Crypt (PvE)", "Bone (supplies)", "Shadow (intelligence)",
+    "Herald's (recruitment)", "Grand (campaign)", "Inheritance (Legacy)", "Mortal (classes)", "Artisan (professions)",
+    "Bloodline (PvP Legacy)", "Pilgrimage (adventure)", "Relic (dungeon Legacy)", "Dominion (raid Legacy)", "Grand Inheritance (multi-category)"}
+G.DECREE_TIERS = {{"Minor", 5, 5}, {"Standard", 10, 10}, {"Greater", 15, 15}, {"Grand", 20, 25}}
+G.DECREE_RANKS = {"Initiates and Squires", "Initiates", "Squires"}
+G.SACRED_OBJECTIVES = {"The Harvest", "The Dominion", "The War Effort", "The Covenant", "The Conquest", "The Legacy", "The Inheritance"}
+G.DECREE_FIELDS = {"name", "issuedBy", "sacred", "start", "finish", "initiateFavor", "squireFavor", "intro", "objectives", "squireObjectives", "verify", "benefit"}
+function G.decreeDraft()
+    db.decreeDraft = type(db.decreeDraft) == "table" and db.decreeDraft or {class = 1, tier = 2, ranks = 1}
+    return db.decreeDraft
+end
+function G.decreeBox(parent, key, multi, height)
+    local bg = parent:CreateTexture(nil, "ARTWORK")
+    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bg:SetVertexColor(.10, .08, .09, 1)
+    local box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent, multi and nil or "InputBoxTemplate")
+    box:SetAutoFocus(false)
+    box:SetFontObject(ChatFontNormal)
+    if multi then box:SetMultiLine(true) else box:SetHeight(20) end
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    if not multi then box:SetScript("OnEnterPressed", box.ClearFocus) end
+    box:SetScript("OnTextChanged", function(self, userInput) if userInput then G.decreeDraft()[key] = self:GetText() end end)
+    box.bg, box.multi, box.boxHeight, box.key = bg, multi, height or 20, key
+    if not multi then bg:Hide() end
+    return box
+end
+function G.buildDecree()
+    if G.decreeBuilt then return end
+    G.decreeBuilt = true
+    local v = views.decree
+    G.decreeHeading = label(v, 0, "GameFontNormalLarge")
+    G.decreeArea = scrollArea(v, "UDLBlackLedgerDecreeScroll", -26, 40, "BOTTOMRIGHT")
+    G.decreeContent = CreateFrame("Frame", nil, G.decreeArea)
+    G.decreeContent:SetSize(1, 1)
+    G.decreeArea:SetScrollChild(G.decreeContent)
+    local c = G.decreeContent
+    G.decreeRows = {}
+    local function row(labelText, build, height)
+        local l = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        l:SetText(labelText)
+        l:SetTextColor(.90, .80, .62)
+        G.decreeRows[#G.decreeRows+1] = {label = l, build = build, height = height or 26}
+    end
+    G.decreeUI = {}
+    local ui = G.decreeUI
+    ui.class = G.recruitButton(c, "", 260, function()
+        local d = G.decreeDraft(); d.class = d.class % #G.DECREE_CLASSES + 1; return G.DECREE_CLASSES[d.class]
+    end)
+    ui.tier = G.recruitButton(c, "", 170, function()
+        local d = G.decreeDraft(); d.tier = d.tier % #G.DECREE_TIERS + 1
+        local t = G.DECREE_TIERS[d.tier]
+        d.initiateFavor, d.squireFavor = tostring(t[2]), tostring(t[3])
+        return t[1] .. ": " .. t[2] .. " / " .. t[3] .. " Favor"
+    end)
+    ui.ranks = G.recruitButton(c, "", 170, function()
+        local d = G.decreeDraft(); d.ranks = d.ranks % #G.DECREE_RANKS + 1; return "Eligible: " .. G.DECREE_RANKS[d.ranks]
+    end)
+    ui.sacredPick = G.recruitButton(c, "Add", 50, function()
+        local d = G.decreeDraft()
+        d.sacredNext = (d.sacredNext or 0) % #G.SACRED_OBJECTIVES + 1
+        local pick = G.SACRED_OBJECTIVES[d.sacredNext]
+        local now = d.sacred or ""
+        if not now:find(pick, 1, true) then d.sacred = (now == "" and pick) or (now .. ", " .. pick) end
+        return "Added " .. pick .. ". Add again for the next objective."
+    end)
+    for _, key in ipairs({"name", "issuedBy", "sacred", "start", "finish", "initiateFavor", "squireFavor", "verify", "benefit"}) do ui[key] = G.decreeBox(c, key) end
+    ui.intro = G.decreeBox(c, "intro", true, 54)
+    ui.objectives = G.decreeBox(c, "objectives", true, 84)
+    ui.squireObjectives = G.decreeBox(c, "squireObjectives", true, 54)
+    G.attachDatePicker(ui.start)
+    G.attachDatePicker(ui.finish)
+    row("Classification", {ui.class}); row("Reward size", {ui.tier, ui.ranks})
+    row("Quest name", {ui.name}); row("Issued by", {ui.issuedBy})
+    row("Sacred objectives", {ui.sacred, ui.sacredPick})
+    row("Dates (start and end)", {ui.start, ui.finish})
+    row("Favor (Initiate / Squire)", {ui.initiateFavor, ui.squireFavor})
+    row("Roleplay introduction", {ui.intro}, 62)
+    row("Primary objectives, one per line", {ui.objectives}, 92)
+    row("Additional Squire objectives, one per line", {ui.squireObjectives}, 62)
+    row("Verification", {ui.verify}); row("Expected benefit", {ui.benefit})
+    action(v, 0, 140, "Copy to post", function() return G.exportDecree() end)
+    action(v, 144, 110, "Clear", function()
+        db.decreeDraft = nil
+        for _, key in ipairs(G.DECREE_FIELDS) do if ui[key] then ui[key]:SetText("") end end
+        db.decreeDraft = nil
+        return "Decree cleared."
+    end)
+end
+function G.refreshDecree()
+    G.buildDecree()
+    local d, ui = G.decreeDraft(), G.decreeUI
+    if not d.issuedBy or d.issuedBy == "" then d.issuedBy = me end
+    if not d.initiateFavor then local t = G.DECREE_TIERS[d.tier]; d.initiateFavor, d.squireFavor = tostring(t[2]), tostring(t[3]) end
+    G.decreeHeading:SetText("Write a Decree")
+    ui.class:SetText(G.DECREE_CLASSES[d.class] or G.DECREE_CLASSES[1])
+    local t = G.DECREE_TIERS[d.tier] or G.DECREE_TIERS[2]
+    ui.tier:SetText(t[1] .. " (" .. t[2] .. " / " .. t[3] .. " Favor)")
+    ui.ranks:SetText("Eligible: " .. G.DECREE_RANKS[d.ranks or 1])
+    for _, key in ipairs(G.DECREE_FIELDS) do
+        local box = ui[key]
+        if box and not box:HasFocus() and box:GetText() ~= (d[key] or "") then box:SetText(d[key] or "") end
+    end
+    local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
+    G.decreeContent:SetWidth(width)
+    local y, labelW = 4, 200
+    for _, r in ipairs(G.decreeRows) do
+        r.label:ClearAllPoints()
+        r.label:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", 0, -y - 4)
+        r.label:SetWidth(labelW - 8)
+        r.label:SetJustifyH("LEFT")
+        local x = labelW
+        local n = #r.build
+        for _, w in ipairs(r.build) do
+            w:ClearAllPoints()
+            if w.boxHeight then
+                local wide = (w.picker and 30) or 0
+                local each = math.floor((width - labelW - (n - 1) * 8) / n) - wide
+                if r.build[2] == ui.sacredPick and w == ui.sacred then each = width - labelW - 60 end
+                if w.multi then
+                    w.bg:ClearAllPoints()
+                    w.bg:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
+                    w.bg:SetSize(each, w.boxHeight)
+                    w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
+                    w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                else
+                    w:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x + 6, -y)
+                    w:SetWidth(each - 6)
+                end
+                x = x + each + wide + 8
+            else
+                w:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
+                x = x + (w:GetWidth() or 100) + 8
+            end
+        end
+        y = y + r.height
+    end
+    G.decreeContent:SetHeight(y + 8)
+    G.decreeArea:UpdateScrollChildRect()
+end
+-- The finished Decree, laid out to paste where the guild posts its assignments.
+function G.decreeText()
+    local d = G.decreeDraft()
+    local function clean(v) return (tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+    local class = (G.DECREE_CLASSES[d.class] or G.DECREE_CLASSES[1]):match("^(.-) %(") or ""
+    local name = clean(d.name)
+    assert(name ~= "", "Name the Decree first")
+    local lines = {("**%s Decree: %s**"):format(class, name)}
+    local dates = (clean(d.start) ~= "" and clean(d.finish) ~= "") and (clean(d.start) .. " to " .. clean(d.finish)) or clean(d.start)
+    lines[#lines+1] = "Issued by " .. clean(d.issuedBy) .. " · for " .. G.DECREE_RANKS[d.ranks or 1] .. (dates ~= "" and (" · " .. dates) or "")
+    if clean(d.sacred) ~= "" then lines[#lines+1] = "Sacred objectives: " .. clean(d.sacred) end
+    if clean(d.intro) ~= "" then lines[#lines+1] = ""; lines[#lines+1] = "*" .. clean(d.intro):gsub("\n+", " ") .. "*" end
+    local function list(title, text)
+        local items = {}
+        for line in (clean(text) .. "\n"):gmatch("([^\n]*)\n") do
+            line = clean(line):gsub("^[%-%*•]%s*", "")
+            if line ~= "" then items[#items+1] = "- " .. line end
+        end
+        if #items > 0 then lines[#lines+1] = ""; lines[#lines+1] = "**" .. title .. "**"; for _, i in ipairs(items) do lines[#lines+1] = i end end
+    end
+    list("Objectives", d.objectives)
+    list("Additional Squire objectives", d.squireObjectives)
+    lines[#lines+1] = ""
+    lines[#lines+1] = ("**Reward:** %s Favor (Initiate) / %s Favor (Squire)"):format(clean(d.initiateFavor), clean(d.squireFavor))
+    if clean(d.verify) ~= "" then lines[#lines+1] = "**Verification:** " .. clean(d.verify) end
+    if clean(d.benefit) ~= "" then lines[#lines+1] = "**Expected benefit:** " .. clean(d.benefit) end
+    lines[#lines+1] = ""
+    lines[#lines+1] = "*Recorded in the Black Ledger*"
+    return table.concat(lines, "\n")
+end
+function G.exportDecree()
+    G.exportParts = {G.decreeText()}
+    G.showExport(1)
+    return "Your Decree is selected: press Ctrl+C and paste it where the guild posts assignments."
+end
+
 -- Seal actions
 action(views.seals, 0, 64, "Previous", function() sealIndex = sealIndex - 1; refresh() end)
 action(views.seals, 68, 52, "Next", function() sealIndex = sealIndex + 1; refresh() end)
@@ -5750,7 +5934,7 @@ refresh = function()
     if db and G.nav then
         local v = G.nav.view
         local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings,
-            firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes})[v]
+            firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
     end
     if G.nav and db and db.ui then G.layout() end
