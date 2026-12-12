@@ -1,4 +1,4 @@
-# The Black Ledger 0.12.0
+# The Black Ledger 0.12.1
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -52,7 +52,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 
 1. Open **Progress Report**, write the week's report, and optionally select **Add week's log** to include a summary of this week's game log (dungeons, bosses, battlegrounds, honorable kills, new zones, levels, skills and quests). Select **Publish**. One Progress Report per week (Monday to Sunday); publishing again that week replaces it, keeping any comments.
 2. Every Knight, Officer and Arch Lich receives it under **Progress Reports**, while online, and can **Add comment**. Every Knight and Inner Council member sees the whole thread.
-3. Feedback reaches the member only when both agree: an Officer or Arch Lich selects **Share feedback** for that week's Progress Report, and the member sets **Feedback: shown** on their Progress Report screen. **Stop sharing** stops new comments reaching the member.
+3. Feedback reaches the member only when both agree: Inner Council shows it with **Share feedback** for that week's Progress Report, sealed by the Arch Lich and two Officers (see Seals), and the member sets **Feedback: shown** on their Progress Report screen. Once sealed, Inner Council addons send the member the comments so far. **Stop sharing** needs one member and stops new comments reaching the member.
 4. Each addon keeps the most recent 12 weeks for each member. A Progress Report never awards Favor.
 
 ## The game log and witnesses
@@ -76,7 +76,7 @@ You can edit your own log, but not anyone else's, so a witness's answer is the r
 
 ## Seals: the Arch Lich and two Officers
 
-Every approval and every Favor authorization needs three seals: the Arch Lich and two different Officers. This covers approving a Path, verifying a deed, authorizing Favor (Oath, Epic or Campaign), approving and verifying an Epic Quest, admitting, promoting, verifying a campaign deed and sharing a Mentor note. One Inner Council member can still request revision or reject, assign campaign quests and advance campaigns.
+Every approval and every Favor authorization needs three seals: the Arch Lich and two different Officers. This covers approving a Path, verifying a deed, authorizing Favor (Oath, Epic or Campaign), approving and verifying an Epic Quest, admitting, promoting, verifying a campaign deed, sharing a Mentor note and showing Knights' Progress Report feedback to a member. One Inner Council member can still request revision or reject, assign campaign quests and advance campaigns.
 
 1. The first Inner Council member makes the approval as usual (for example **Send decision** with *Approved*, or **Authorize Favor**). It is proposed, not yet in effect, and goes to the rest of Inner Council and to the members it concerns.
 2. The others open **Seals**, read what is proposed and who has sealed it, and select **Seal**. Each seal re-sends the very same record.

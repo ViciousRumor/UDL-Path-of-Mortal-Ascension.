@@ -618,12 +618,15 @@ check(refusedFrom(ashen, "Morth", "feedback not shared"), "a member's addon refu
 local knightShare = morth.ns.buildChronicleShare({character = "Ashen", week = week, shared = true, by = "Morth"})
 morth.courier.post(knightShare, {Ashen = true}, "Knight share")
 settle()
-check(refusedFrom(ashen, "Morth", "only Inner Council shares feedback"), "a Knight cannot share feedback")
+check(refusedFrom(ashen, "Morth", "needs the seals of the Arch Lich and two Officers"), "a Knight cannot share feedback")
+-- Showing feedback needs the Arch Lich and two Officers.
 local share = rumor.ns.buildChronicleShare({character = "Ashen", week = week, shared = true, by = "Rumor"})
-rumor.ns.receiveChronicle(rumor.db, share, ns.decode(share), "Rumor", "Rumor", roster)
-local shareTo = ns.chronicleReaders(roster, "Rumor"); shareTo.Ashen = true
-rumor.courier.post(share, shareTo, "Share")
+rumor.courier.post(share, {Ashen = true}, "Unsealed share")
 settle()
+check(refusedFrom(ashen, "Rumor", "needs the seals of the Arch Lich and two Officers") and not ashen.db.chronicles[ckey].shared,
+    "one Inner Council member alone cannot show the feedback")
+sealed(rumor, share, {Ashen = true, Morth = true})
+check(rumor.db.chronicles[ckey].shared and grave.db.chronicles[ckey].shared, "Inner Council addons record the sealed share")
 rumor.courier.post(comment, {Ashen = true}, "Shared comment")
 local later = grave.ns.buildChronicleComment({character = "Ashen", week = week, author = "Grave", text = "Well done."})
 local laterTo = ns.chronicleReaders(roster, "Grave"); laterTo.Ashen = true
