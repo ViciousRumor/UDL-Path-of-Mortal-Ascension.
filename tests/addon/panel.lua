@@ -848,6 +848,12 @@ if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKL
 vigil.click("Recruitment")
 local RC = vigil.ns.panel.recruitCards
 check(#vigil.ns.RECRUITMENT == 10 and RC[10].shown and RC[10].post.LFG, "ten messages, each with General, Trade, LFG and Yell")
+check(RC[1].box.text == "" and RC[1].tag.text:find("^blank"), "the messages start blank")
+RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
+check(#vigil.env.chat == 0 and anyText(vigil, "Write the message first"), "a blank message is not posted")
+for i = 1, 6 do
+    RC[i].box:SetText("<Undead Lords> recruits! Message " .. i .. ". Whisper me for an invitation.")
+end
 RC[1].post.Yell.scripts.OnClick(RC[1].post.Yell)
 check(#vigil.env.chat == 1 and vigil.env.chat[1].kind == "YELL" and vigil.env.chat[1].text:find("Undead Lords", 1, true), "the line is yelled")
 RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
@@ -866,7 +872,11 @@ vigil.ns.panel.lastPost.General = nil
 RC[4].post.General.scripts.OnClick(RC[4].post.General)
 check(vigil.env.chat[3] and vigil.env.chat[3].text:find("Roleplayers wanted", 1, true), "and posts their own wording")
 RC[4].reset.scripts.OnClick(RC[4].reset)
-check(not vigil.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].tag.text == "guild wording", "Guild wording restores the guild's text")
+check(not vigil.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].box.text == "", "Guild wording restores the guild's text (blank until sealed)")
+RC[7].title:SetText("Raid night")
+check(vigil.env.UDLBlackLedgerCharDB.myRecruitTitle[7] == "Raid night" and RC[7].title.text == "Raid night", "each message's title can be edited")
+vigil.ns.panel.refreshRecruit(nil)
+check(RC[7].title.text == "Raid night" and RC[1].title.text == "Message 1", "the title is kept")
 
 -- The calendar: Blizzard's events from the game's calendar; Vigil posts a raid; members sign up; Inner Council cancels.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -1337,7 +1347,7 @@ do
     local adopted = vigil.env.UDLBlackLedgerCharDB.recruitLines
     check(adopted and adopted[1].text:find("rises again", 1, true), "members adopt the sealed line")
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
-    vigil.ns.panel.message = 1
+    vigil.env.UDLBlackLedgerCharDB.myRecruit = nil
     vigil.click("Recruitment")
     check(vigil.ns.panel.recruitCards[1].box.text:find("rises again", 1, true) and not vigil.ns.panel.recruitCards[1].propose.shown,
         "members post the new guild wording but cannot propose it")
