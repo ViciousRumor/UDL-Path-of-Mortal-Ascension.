@@ -1,10 +1,14 @@
-## Interface: 16001
+## Interface: 16001, 16002, 16100
 ## Title: The Black Ledger
 ## Notes: The Undead Lords quest and evidence journal
-## Version: 0.23.0
+## Version: 0.24.0
 ## IconTexture: Interface\AddOns\UDLBlackLedger\Media\Emblem64
 ## SavedVariables: UDLBlackLedgerAccountDB
 ## SavedVariablesPerCharacter: UDLBlackLedgerCharDB
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\HereBeDragons\HereBeDragons-2.0.lua
+Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 Json.lua
 Ledger.lua
 Catalog.lua
@@ -22,5 +26,6 @@ Calendar.lua
 Bounty.lua
 Map.lua
 Hall.lua
+Integrity.lua
 Inbox.lua
 Panel.lua

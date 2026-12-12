@@ -20,7 +20,7 @@ function ns.rosterRows(db, roster, viewerRank, filter, me)
         local keep = filter == nil or filter == "All" or (filter == "Online" and m.online) or filter == rank
         if keep then
             local row = {name = name, rank = rank, guildRank = m.rankName or rank, online = m.online, level = m.level,
-                class = m.class, zone = m.zone, seat = m.seat}
+                class = m.class, zone = m.zone, seat = m.seat, unlisted = m.unlisted, duplicate = m.duplicate}
             local member = db.members and db.members[name:lower()]
             if viewerRank == "Inner Council" then
                 row.entry = member and member.entry
@@ -74,6 +74,8 @@ function ns.rosterLine(row)
     if row.favor then more[#more+1] = "Oath Favor " .. row.favor end
     if row.gates then more[#more+1] = ("%d of %d requirements met%s"):format(row.gatesMet, row.gates, row.ready and " · ready for Inner Council" or "") end
     if row.mentee then more[#more+1] = "you mentor them · Path: " .. row.mentee end
+    if row.duplicate then more[#more+1] = "another guild member shares this name: no seat for either"
+    elseif row.unlisted then more[#more+1] = "holds the " .. row.unlisted .. " rank but is not on the sealed seat list: no seat" end
     if row.main then more[#more+1] = "alt of " .. row.main end
     if row.alts then more[#more+1] = "alts: " .. table.concat(row.alts, ", ") end
     if row.attended and row.attended > 0 then more[#more+1] = "guild events attended: " .. row.attended end
