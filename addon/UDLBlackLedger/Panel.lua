@@ -142,6 +142,43 @@ local function editor(parent, name, top, bottom, bottomPoint, onChange)
     return box
 end
 
+-- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
+-- ending in ":") that fold when selected, checklists ([x] / [  ]), bullets (•), the chosen item (> ),
+-- and paragraphs. Every screen that writes text this way gets the same look.
+local function richParse(value)
+    local out, first = {}, true
+    for line in (tostring(value or "") .. "\n"):gmatch("([^\n]*)\n") do
+        local seg
+        local stripped = line:gsub("%s+$", "")
+        if stripped:match("^%s*$") then seg = {kind = "gap"}
+        elseif stripped:match("^%s*%[x%] ") then seg = {kind = "check", done = true, text = stripped:gsub("^%s*%[x%] ", "")}
+        elseif stripped:match("^%s*%[%s*%] ") then seg = {kind = "check", done = false, text = stripped:gsub("^%s*%[%s*%] ", "")}
+        elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
+        elseif stripped:match("^%s*• ") then seg = {kind = "bullet", text = stripped:gsub("^%s*• ", ""), deep = stripped:match("^%s%s%s%s") ~= nil}
+        elseif not stripped:match("^%s") and stripped:match(":$") and #stripped <= 90 then seg = {kind = "header", text = stripped:sub(1, -2)}
+        elseif stripped:match("^%s%s") then seg = {kind = "indent", text = stripped:gsub("^%s+", "")}
+        elseif first and #stripped <= 110 and not stripped:match("[%.!?]$") then seg = {kind = "title", text = stripped}
+        else seg = {kind = "text", text = stripped} end
+        seg.raw = line
+        if seg.kind ~= "gap" then first = false end
+        out[#out+1] = seg
+    end
+    while out[#out] and out[#out].kind == "gap" do out[#out] = nil end
+    -- Each heading counts the items beneath it, up to the next gap or heading.
+    for i, seg in ipairs(out) do
+        if seg.kind == "header" then
+            local n = 0
+            for k = i + 1, #out do
+                local kk = out[k].kind
+                if kk == "gap" or kk == "header" then break end
+                n = n + 1
+            end
+            seg.count = n
+        end
+    end
+    return out
+end
+
 local function scrollText(parent, name, top, bottom, bottomPoint)
     local area = scrollArea(parent, name, top, bottom, bottomPoint)
     local content = CreateFrame("Frame", nil, area)
@@ -149,17 +186,108 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
     area:SetScrollChild(content)
     local text = label(content, 0)
     detailTexts[#detailTexts+1] = text
-    local function resize()
-        content:SetWidth(math.max(1, area:GetWidth() - 4))
-        content:SetHeight(math.max(1, area:GetHeight(), text:GetStringHeight() + 8))
+    text:Hide()
+    local rows, folds, last, lastTitle = {}, {}, "", nil
+    local render
+    local function row(i)
+        local r = rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, content)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.text:SetJustifyH("LEFT")
+        r.text:SetJustifyV("TOP")
+        r.count = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        r.count:SetPoint("TOPRIGHT", -6, -4)
+        r.count:SetTextColor(.85, .75, .55)
+        r.band = r:CreateTexture(nil, "BACKGROUND")
+        r.band:SetAllPoints(r)
+        r.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.mark = r:CreateTexture(nil, "ARTWORK")
+        r.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .10)
+        r:SetScript("OnClick", function(self)
+            if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; render(last, true) end
+        end)
+        rows[i] = r
+        return r
+    end
+    render = function(value, keep)
+        last = value
+        local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
+        content:SetWidth(width)
+        local font, size, flags = text:GetFont()
+        local segs = richParse(value)
+        local y, used, folded, stripe = 0, 0, false, false
+        for _, seg in ipairs(segs) do
+            if seg.kind == "header" then folded = folds[seg.text] and true or false
+            elseif seg.kind == "gap" then folded = false end
+            if seg.kind == "gap" then
+                y = y + 8
+                stripe = false
+            elseif seg.kind == "header" or not folded then
+                used = used + 1
+                local r = row(used)
+                local k = seg.kind
+                r.fold = k == "header" and seg.text or false
+                r:EnableMouse(k == "header")
+                r.raw = seg.raw
+                local indent = (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
+                r.text:ClearAllPoints()
+                r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
+                r.text:SetPoint("RIGHT", r, "RIGHT", k == "header" and -40 or -6, 0)
+                if type(font) == "string" then
+                    local sz = (size or 12) + ((k == "title") and 2 or (k == "header") and 1 or 0)
+                    r.text:SetFont(font, sz, flags)
+                end
+                r.text:SetText(k == "header" and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
+                local c = (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
+                    or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
+                r.text:SetTextColor(c[1], c[2], c[3])
+                r.count:SetText(k == "header" and seg.count and seg.count > 0 and tostring(seg.count) or "")
+                -- Bands: headings shaded, list items striped, the chosen item marked in gold.
+                if k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
+                elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
+                elseif k == "bullet" or k == "check" or k == "indent" then
+                    stripe = not stripe
+                    r.band:SetVertexColor(1, 1, 1, stripe and .035 or 0)
+                else r.band:SetVertexColor(0, 0, 0, 0) end
+                r.mark:ClearAllPoints()
+                if k == "chosen" then
+                    r.mark:SetPoint("TOPLEFT", 0, 0); r.mark:SetPoint("BOTTOMLEFT", 0, 0); r.mark:SetWidth(3)
+                    r.mark:SetVertexColor(1, .82, 0, 1); r.mark:Show()
+                elseif k == "bullet" then
+                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
+                    r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
+                else r.mark:Hide() end
+                r.icon:ClearAllPoints()
+                if k == "check" then
+                    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
+                    r.icon:SetSize(16, 16)
+                    r.icon:SetTexture(seg.done and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
+                    r.icon:Show()
+                else r.icon:Hide() end
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+                r:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+                local h = math.max(k == "header" and 22 or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
+                r:SetHeight(h)
+                r:Show()
+                y = y + h + (k == "header" and 2 or 0)
+            end
+        end
+        for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
+        content:SetHeight(math.max(1, area:GetHeight(), y + 8))
         area:UpdateScrollChildRect()
+        local title = segs[1] and segs[1].text
+        if not keep and title ~= lastTitle then area:SetVerticalScroll(0) end
+        lastTitle = title
     end
-    area:SetScript("OnSizeChanged", resize)
-    return function(value)
-        text:SetText(value)
-        resize()
-        area:SetVerticalScroll(0)
-    end
+    area:SetScript("OnSizeChanged", function() render(last, true) end)
+    return function(value) render(value) end
 end
 
 local pathHeading = label(views.path, 0, "GameFontNormalLarge")
@@ -467,10 +595,10 @@ small(views.operations, 240, -142, "Leader")
 field(views.operations, 290, -138, 140, 100, "UDLBlackLedgerOpLeader")
 small(views.operations, 0, -168, "Start")
 field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
-small(views.operations, 180, -168, "End")
-field(views.operations, 210, -164, 100, 10, "UDLBlackLedgerOpEnd")
-small(views.operations, 320, -168, "Member")
-field(views.operations, 370, -164, 140, 100, "UDLBlackLedgerOpMember")
+small(views.operations, 206, -168, "End")
+field(views.operations, 236, -164, 100, 10, "UDLBlackLedgerOpEnd")
+small(views.operations, 372, -168, "Member")
+field(views.operations, 426, -164, 140, 100, "UDLBlackLedgerOpMember")
 label(views.operations, -192):SetText("Campaign objectives (new campaigns)")
 editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
 -- Inner Council: campaign deeds.
@@ -3776,7 +3904,7 @@ function G.popupSkin(f)
     end
 end
 function G.closePopups(except)
-    for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu}) do if f and f ~= except then f:Hide() end end
+    for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu, G.memberMenu}) do if f and f ~= except then f:Hide() end end
 end
 function G.dateLabel(text)
     local y, m, d = tostring(text or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
@@ -3852,7 +3980,7 @@ function G.fillDateMenu()
     local y, m = G.dateMonth.y, G.dateMonth.m
     G.dateTitle:SetText(ns.MONTH_NAMES[m] .. " " .. y)
     local today = G.realmNow():sub(1, 10)
-    local chosen = UDLBlackLedgerEventDate:GetText()
+    local chosen = (G.dateTarget or UDLBlackLedgerEventDate):GetText()
     for i, cell in ipairs(ns.monthGrid(y, m)) do
         local b = G.dateDays[i]
         b.date = cell.date
@@ -3870,19 +3998,27 @@ function G.fillDateMenu()
     end
 end
 function G.chooseDate(when)
-    UDLBlackLedgerEventDate:SetText(when)
-    G.datePick:SetText(G.dateLabel(when))
+    local target = G.dateTarget or UDLBlackLedgerEventDate
+    target:SetText(when)
+    if target == UDLBlackLedgerEventDate then G.datePick:SetText(G.dateLabel(when)) end
     G.dateMenu:Hide()
 end
-G.datePick:SetScript("OnClick", function()
-    if G.dateMenu:IsShown() then G.dateMenu:Hide(); return end
+-- The small calendar serves any date box: it opens beside the button that asked for it.
+function G.openDateMenu(target, anchor)
+    if G.dateMenu:IsShown() and G.dateTarget == target then G.dateMenu:Hide(); return end
     G.closePopups(G.dateMenu)
-    local y, m = UDLBlackLedgerEventDate:GetText():match("^(%d%d%d%d)%-(%d%d)")
+    G.dateTarget = target
+    G.dateMenu:SetParent(anchor:GetParent())
+    G.dateMenu:ClearAllPoints()
+    G.dateMenu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    G.dateMenu:SetFrameLevel(60)
+    local y, m = target:GetText():match("^(%d%d%d%d)%-(%d%d)")
     if not y then y, m = G.realmNow():match("^(%d%d%d%d)%-(%d%d)") end
     G.dateMonth = {y = tonumber(y), m = tonumber(m)}
     G.fillDateMenu()
     G.dateMenu:Show()
-end)
+end
+G.datePick:SetScript("OnClick", function(self) G.openDateMenu(UDLBlackLedgerEventDate, self) end)
 
 G.TIMES = {}
 for i = 0, 47 do G.TIMES[#G.TIMES+1] = ("%02d:%02d"):format(math.floor(i / 2), (i % 2) * 30) end
@@ -3932,6 +4068,122 @@ G.timePick:SetScript("OnClick", function()
     G.timeArea:UpdateScrollChildRect()
     G.timeArea:SetVerticalScroll(math.max(0, (at - 4) * 18))
 end)
+
+-- Name boxes get a list of guild members to choose from (online first); typing still works.
+G.memberMenu = CreateFrame("Frame", "UDLBlackLedgerMemberMenu", views.plan)
+G.memberMenu:SetSize(220, 260)
+G.memberMenu:SetFrameLevel(60)
+G.memberMenu:EnableMouse(true)
+G.memberMenu:Hide()
+G.once(function() G.popupSkin(G.memberMenu) end)
+G.memberArea = CreateFrame("ScrollFrame", "UDLBlackLedgerMemberScroll", G.memberMenu, "UIPanelScrollFrameTemplate")
+G.memberArea:SetPoint("TOPLEFT", 4, -6)
+G.memberArea:SetPoint("BOTTOMRIGHT", -26, 6)
+G.memberContent = CreateFrame("Frame", nil, G.memberArea)
+G.memberContent:SetSize(186, 1)
+G.memberArea:SetScrollChild(G.memberContent)
+G.memberItems = {}
+G.MEMBER_KINDS = {
+    knights = {title = "Knights and Inner Council", ok = function(m) return m.rank == "Knight" or m.rank == "Inner Council" end},
+    recruits = {title = "Recruits", ok = function(m) return m.rank == "Recruit" end},
+    pathmembers = {title = "Initiates and Squires", ok = function(m) return m.rank == "Initiate" or m.rank == "Squire" end},
+    anyone = {title = "Guild members", ok = function() return true end},
+}
+function G.fillMemberMenu(box, kind)
+    local spec = G.MEMBER_KINDS[kind] or G.MEMBER_KINDS.anyone
+    local list = {}
+    for name, m in pairs(roster) do
+        if spec.ok(m) and not ns.sameName(name, me) then list[#list+1] = {name = name, m = m} end
+    end
+    table.sort(list, function(a, b)
+        if (a.m.online and 1 or 0) ~= (b.m.online and 1 or 0) then return a.m.online and true or false end
+        return a.name:lower() < b.name:lower()
+    end)
+    local y, used = 0, 0
+    local function item(text, isHeader, value, m)
+        used = used + 1
+        local b = G.memberItems[used]
+        if not b then
+            b = CreateFrame("Button", nil, G.memberContent)
+            b:SetHeight(18)
+            b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.text:SetPoint("LEFT", 6, 0)
+            b.text:SetPoint("RIGHT", -4, 0)
+            b.text:SetJustifyH("LEFT")
+            if b.text.SetWordWrap then b.text:SetWordWrap(false) end
+            b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+            b.hl:SetAllPoints(b)
+            b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            b.hl:SetVertexColor(.83, .72, .55, .18)
+            b:SetScript("OnClick", function(self)
+                if type(self.value) == "string" and G.memberTarget then
+                    G.memberTarget:SetText(self.value)
+                    G.memberMenu:Hide()
+                end
+            end)
+            G.memberItems[used] = b
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", G.memberContent, "TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT", G.memberContent, "RIGHT", 0, 0)
+        b.text:SetText(text)
+        if isHeader then b.text:SetTextColor(.73, .64, .57)
+        else
+            local c = G.classColor(m or {})
+            if m and not m.online then c = {c[1] * .6, c[2] * .6, c[3] * .6} end
+            b.text:SetTextColor(c[1], c[2], c[3])
+        end
+        b.value = value or false
+        b:EnableMouse(not isHeader)
+        b:Show()
+        y = y + 18
+    end
+    item(spec.title .. (" (%d)"):format(#list), true)
+    if #list == 0 then item("  nobody in the roster", true) end
+    for _, it in ipairs(list) do
+        item("  " .. safeText(it.m.display or it.name) .. (it.m.online and "" or "  (offline)"), false, ns.shortName(it.name), it.m)
+    end
+    for i = used + 1, #G.memberItems do G.memberItems[i]:Hide() end
+    G.memberContent:SetHeight(math.max(1, y))
+    G.memberArea:UpdateScrollChildRect()
+    G.memberArea:SetVerticalScroll(0)
+end
+function G.attachMemberPicker(box, kind)
+    local b = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
+    b:SetSize(24, 20)
+    b:SetPoint("LEFT", box, "RIGHT", 4, 0)
+    b:SetText("v")
+    b:SetScript("OnClick", function(self)
+        if G.memberMenu:IsShown() and G.memberTarget == box then G.memberMenu:Hide(); return end
+        G.closePopups(G.memberMenu)
+        G.memberTarget = box
+        G.memberMenu:SetParent(box:GetParent())
+        G.memberMenu:ClearAllPoints()
+        G.memberMenu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -4, -2)
+        G.memberMenu:SetFrameLevel(60)
+        G.fillMemberMenu(box, kind)
+        G.memberMenu:Show()
+    end)
+    box.picker = b
+    return b
+end
+function G.attachDatePicker(box)
+    local b = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
+    b:SetSize(24, 20)
+    b:SetPoint("LEFT", box, "RIGHT", 4, 0)
+    b:SetText("v")
+    b:SetScript("OnClick", function(self) G.openDateMenu(box, box) end)
+    box.picker = b
+    return b
+end
+G.attachMemberPicker(mentorInput, "knights")
+G.attachMemberPicker(rankMentor, "knights")
+G.attachMemberPicker(UDLBlackLedgerOpLeader, "knights")
+G.attachMemberPicker(UDLBlackLedgerOpMember, "pathmembers")
+G.attachMemberPicker(UDLBlackLedgerActivityRecruit, "recruits")
+G.attachMemberPicker(G.noteMember, "anyone")
+G.attachDatePicker(UDLBlackLedgerOpStart)
+G.attachDatePicker(UDLBlackLedgerOpEnd)
 
 action(views.judgments, 0, 136, "Import judgment", function()
     assert(current(), "Import your approved Path first")
