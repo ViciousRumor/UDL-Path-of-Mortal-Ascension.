@@ -3499,9 +3499,22 @@ function G.findInHandbook()
     end
     error("Not found in the handbook")
 end
+-- In a section, a < Back button under its title returns to the contents; the text starts below it.
+G.hbBack = CreateFrame("Button", "UDLBlackLedgerHandbookBack", views.handbook, "UIPanelButtonTemplate")
+G.hbBack:SetSize(80, 22)
+G.hbBack:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
+G.hbBack:SetText("< Back")
+G.hbBack:SetScript("OnClick", function() G.hbIndex = 0; refresh() end)
+G.hbBack:Hide()
 function G.refreshHandbook()
     local list = ns.handbook or {}
     G.hbIndex = math.max(0, math.min(G.hbIndex, #list))
+    local inSection = G.hbIndex > 0
+    G.hbBack:SetShown(inSection)
+    local area = UDLBlackLedgerHandbookScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, inSection and -54 or -26)
+    area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     if G.hbIndex == 0 then
         G.hbHeading:SetText("The Sovereign Archive · " .. #list .. " sections")
         local rows = {"The guild's working text, with Inner Council's amendments. Select a section to read it (sections you have read are dimmed), or type a word and select Find.", ""}
@@ -3517,11 +3530,10 @@ function G.refreshHandbook()
     else
         local s = list[G.hbIndex]
         G.hbHeading:SetText(safeText(s.title))
-        -- A link back to the contents above and below the text, and to the next section at the end.
+        -- The next section is a line at the end; the < Back button above returns to the contents.
         local nextOne = list[G.hbIndex + 1]
-        local toContents, toNext = "< Back to the contents", nextOne and ("Next: " .. safeText(nextOne.title)) or nil
-        G.hbDetails(toContents .. ".\n\n" .. safeText(s.text) .. "\n\n" .. toContents .. "." .. (toNext and ("\n" .. toNext .. ".") or ""), function(text)
-            if text == toContents .. "." then return function() G.hbIndex = 0; refresh() end end
+        local toNext = nextOne and ("Next: " .. safeText(nextOne.title)) or nil
+        G.hbDetails(safeText(s.text) .. (toNext and ("\n\n" .. toNext .. ".") or ""), function(text)
             if toNext and text == toNext .. "." then return function() G.hbIndex = G.hbIndex + 1; refresh() end end
         end)
         db.handbookRead = db.handbookRead or {}

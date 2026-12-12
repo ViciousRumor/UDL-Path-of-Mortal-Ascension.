@@ -1,4 +1,4 @@
-# The Black Ledger 0.36.2
+# The Black Ledger 0.36.3
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -146,7 +146,7 @@ The game takes attendance, not the members. Ten minutes after an event starts, t
 
 ## The handbook
 
-**Handbook** (under Guild) is the Sovereign Archive, the guild's working text with Inner Council's amendments, in all 22 sections. Select any section in the contents to open it, and **< Back to the contents** (above and below each section, or the header's **< Back**) to return; **Contents**, **< Section** and **Section >** move through it; type a word and select **Find** for the next section that has it. On the **Quest journal**, **Read the rule** opens the section behind the chosen quest. The text comes from the Archive (`tools/build-addon-handbook.py` copies it), so the two never differ.
+**Handbook** (under Guild) is the Sovereign Archive, the guild's working text with Inner Council's amendments, in all 22 sections. Select any section in the contents to open it, and the **< Back** button under the section's title (or the header's **< Back**) to return to the contents; a **Next:** line at the end opens the following section; **Contents**, **< Section** and **Section >** move through it; type a word and select **Find** for the next section that has it. On the **Quest journal**, **Read the rule** opens the section behind the chosen quest. The text comes from the Archive (`tools/build-addon-handbook.py` copies it), so the two never differ.
 
 ## First Steps (Recruits)
 
