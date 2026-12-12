@@ -2086,7 +2086,11 @@ local function startCourier()
         now = time,
         random = function(n) return math.random(n) end,
         roster = function() return roster end,
-        send = function(prefix, text, target) C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target) end,
+        send = function(prefix, text, target)
+            local result = C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target)
+            local codes = Enum and Enum.SendAddonMessageResult
+            if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
+        end,
     }, function(json, sender)
         local kind, reason = ns.receive(db, json, sender, me, roster)
         afterReceive(kind, reason)
@@ -2112,7 +2116,7 @@ local function startCourier()
         if frame:IsShown() then refresh() end
         return kind, reason
     end)
-    C_Timer.NewTicker(0.5, function() courier.flush(2) end)
+    C_Timer.NewTicker(1, function() courier.flush(1) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end

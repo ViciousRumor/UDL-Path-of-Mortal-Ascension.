@@ -1,4 +1,4 @@
-# The Black Ledger 0.13.0
+# The Black Ledger 0.13.1
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -112,6 +112,7 @@ Paths arrive under **Inner Council**, with any Mentor note. Choose **Decision** 
 - The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Officer or Arch Lich. An approval takes effect only with the seals of the Arch Lich and two Officers.
 - The addon never awards Favor. Inner Council decides every Path and deed.
 - Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online; the addon retries every two minutes for up to two weeks.
+- The game lets an addon send a burst of 10 hidden messages, then one a second, so the Black Ledger sends one a second. A record of about 1,000 characters is five messages per recipient, so a busy moment (several approvals and seals at once) can take a few minutes to reach everyone. Leave the game running until the window's delivery line says each recipient has confirmed.
 
 ## Install
 
