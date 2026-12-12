@@ -259,13 +259,12 @@ check(refused, "sending an incomplete Path explains what is missing")
 -- Tick electives until there is enough Favor, name the Mentor, and send.
 local favor = 0
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "CheckButton" and w.questId and favor < 80 then
-        w.checked = true
+    if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 80 then
         w.scripts.OnClick(w)
         favor = favor + vigil.ns.catalog[w.questId].favor
     end
 end
-check(favor >= 80, "the planner lists enough Squire electives")
+check(favor >= 80, "the talent tree lists enough Squire Sworn Oaths to swear")
 for _, w in ipairs(vigil.env.frames) do
     if w.kind == "EditBox" and w.maxLetters == nil and w.text == "" and not w.multi then end
 end
@@ -1630,5 +1629,50 @@ do
     check(not GP.pin.shown and ghoul.env.UDLBlackLedgerCharDB.ui.screenTools == false, "Options - folds them again, and it is remembered")
     GP.openTab("settings")
     check(not GP.toolsToggle.shown, "Settings has no Options toggle")
+end
+
+-- The Path as a talent tree.
+do
+    local VP = vigil.ns.panel
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("mypath")
+    vigil.click("Plan my Path")
+    check(anyText(vigil, "Legacy and Roleplay") and anyText(vigil, "PvP, PvE and Reconnaissance") and anyText(vigil, "Guild Service and Logistics"),
+        "the Path tree has three panes by kind of deed")
+    check(anyText(vigil, "Required") and anyText(vigil, "15 Favor"), "required quests on top, Sworn Oaths in tiers by Favor")
+    -- Vigil's Path is approved: the tree shows her build.
+    check(VP.treeProgress() and vigil.button("Show planner").shown, "with an approved Path, the tree shows it")
+    local onPath, offPath, verifiedNode
+    for _, n in ipairs(VP.treeNodes) do
+        if n.shown then
+            local isOn = false
+            for _, q in ipairs(vdb.path.quests) do if q == n.questId then isOn = true end end
+            if isOn and not onPath then onPath = n end
+            if not isOn and not offPath then offPath = n end
+            if n.check.shown then verifiedNode = n end
+        end
+    end
+    check(onPath and onPath.lit and offPath and not offPath.lit, "quests on the Path are lit, others dim")
+    check(verifiedNode, "verified quests carry a check")
+    onPath.scripts.OnClick(onPath)
+    check(VP.nav.view == "quests" and vdb.path.quests[vigil.ns.panel and 1 or 1] and anyText(vigil, vigil.ns.catalog[onPath.questId].name),
+        "clicking a quest on the Path opens it in the Quest journal")
+    -- The planner: clicking an Oath swears it; a mandatory quest stays.
+    vigil.click("Plan my Path")
+    vigil.click("Show planner")
+    check(not VP.treeProgress(), "Show planner switches to planning")
+    local oath, mandatory
+    for _, n in ipairs(VP.treeNodes) do
+        if n.shown and n.treeOath and not oath then oath = n end
+        if n.shown and not n.treeOath and not mandatory then mandatory = n end
+    end
+    local before = vdb.planChoices[oath.questId] and true or false
+    oath.scripts.OnClick(oath)
+    check((vdb.planChoices[oath.questId] and true or false) ~= before, "clicking a Sworn Oath swears or releases it")
+    oath.scripts.OnClick(oath)
+    mandatory.scripts.OnClick(mandatory)
+    check(mandatory.lit and anyText(vigil, "Mandatory quests are always on your Path."), "a mandatory quest cannot be removed")
+    vigil.click("Show my Path")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

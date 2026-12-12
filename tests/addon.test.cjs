@@ -11,8 +11,8 @@ const addon='addon/UDLBlackLedger/';
 function luaStrings(src){const out=[];const re=/"((?:[^"\\]|\\.)*)"/g;let m;while((m=re.exec(src)))out.push(m[1].replace(/\\(.)/g,'$1'));return out;}
 function catalog(){
  const src=read(addon+'Catalog.lua'),rows={};
- const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="(?:[^"\\]|\\.)*", favor=(\d+)(?:, campaign="(?:[^"\\]|\\.)*")?\}/g;
- let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5]),favor:Number(m[6])};
+ const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="(?:[^"\\]|\\.)*", favor=(\d+), activity="((?:[^"\\]|\\.)*)"(?:, campaign="(?:[^"\\]|\\.)*")?\}/g;
+ let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5]),favor:Number(m[6]),activity:m[7]};
  return rows;
 }
 
@@ -33,7 +33,7 @@ test('The addon catalog matches the site catalog quest for quest',()=>{
  for(const q of site){
   const a=rows[q.id];
   assert.ok(a,q.id+' missing from the addon');
-  assert.deepEqual([a.name,a.rank,a.category,a.favor],[q.name,q.rank,q.type,q.favor],q.id);
+  assert.deepEqual([a.name,a.rank,a.category,a.favor,a.activity],[q.name,q.rank,q.type,q.favor,q.activity||''],q.id);
   assert.deepEqual(a.objectives,q.objectives&&q.objectives.length?q.objectives:[q.body],q.id+' objectives');
  }
 });

@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.26.0
+- **Plan my Path is a talent tree**, like the game's talent calculator: three panes by kind of deed, required quests on top in gold, Sworn Oaths below in tiers by Favor. Click to swear or release an Oath. Once your Path is approved, the tree shows it as built, with verified quests checked; click a quest to open it in the Quest journal.
+
 ## 0.25.3
 - Each screen's Up, Down, Hide and Pin to Home buttons fold away behind **Options +** (folded by default; **Options -** folds them again).
 

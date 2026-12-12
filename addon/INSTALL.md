@@ -1,4 +1,4 @@
-# The Black Ledger 0.25.3
+# The Black Ledger 0.26.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -36,10 +36,10 @@ The addon reads each member's UDL rank from the guild roster. It expects the gui
 
 ## Plan and send a Path (Initiates and Squires)
 
-1. Type `/blackledger` and open **Plan my Path**. Every mandatory quest is included.
-2. Tick the quests you swear as Oaths until they are worth at least 30 Favor (Initiate) or 80 (Squire). Once Inner Council approves the Path, every Oath is binding, like the mandatory quests. Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
+1. Type `/blackledger` and open **Plan my Path**. Your Path is laid out as a talent tree, like the game's talent calculator, in three panes: *Legacy and Roleplay*, *PvP, PvE and Reconnaissance*, and *Guild Service and Logistics*. In each pane the **Required** quests sit at the top with gold borders (every mandatory quest is on your Path), and the Sworn Oaths below in tiers by Favor (5, 10, 15 and so on), dimmed until you swear them. The number on each quest is its Favor; point at a quest for its objectives and evidence.
+2. Click the Sworn Oaths you swear; they light up with a green border, and clicking again releases one. Swear Oaths until they are worth at least 30 Favor (Initiate) or 80 (Squire); the line above the tree counts them. Once Inner Council approves the Path, every Oath is binding, like the mandatory quests. Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
 3. Select **Send to Inner Council**. The addon delivers the Path to each Inner Council member, and to a Squire's Mentor, while they are online, and keeps trying until each one's addon confirms. **Plan my Path** shows who has received it.
-4. When Inner Council decides, the decision arrives on its own. An approved Path loads into **My Path** and the **Quest journal**.
+4. When Inner Council decides, the decision arrives on its own. An approved Path loads into **My Path** and the **Quest journal**, and **Plan my Path** then shows your tree as built: quests on your Path lit, the rest dimmed, verified quests marked with a check. Clicking a quest on your Path opens it in the **Quest journal**. **Show planner** switches back to planning (after a promotion, the tree plans the new rank), and **Show my Path** returns.
 
 A Path drafted on the Mortal's Path website can be sent the same way: save it as a `.json` file in the inbox (below) and `/reload`.
 
