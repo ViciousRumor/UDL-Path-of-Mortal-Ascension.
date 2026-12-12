@@ -36,7 +36,7 @@ GitHub Pages publishes everything in this repository. Never commit member record
 - `editions/path-tree.js` and `editions/path-tree.css`: the Tree of Ascension Path planner.
 - `editions/record-box.js`: the Receive a record box and its routing table.
 - `addon/`: The Black Ledger World of Warcraft: Forever addon (`UDLBlackLedger/`), its Windows inbox helper and install guide ([`addon/INSTALL.md`](addon/INSTALL.md)). Not yet tested in the live client.
-  The Undead Lords Companion (`UDLCompanion/`), the guild-wide addon for every member: gathering routes and zone coverage, gear and BiS lists, profession leveling and crafters, and a Macro Creator ([`addon/COMPANION.md`](addon/COMPANION.md)). Not yet tested in the live client.
+  The Undead Lords Companion (`UDLCompanion/`), the guild-wide addon for every member: gathering routes and zone coverage, gear and BiS lists, profession leveling and crafters, and a Macro Creator, with AtlasLoot, TomTom and item tooltip integration ([`addon/COMPANION.md`](addon/COMPANION.md)). Not yet tested in the live client.
 - `editions/ascension-*.js`, `editions/campaign-*.js`: Path, deed, Epic Quest and Grand Campaign workflows.
 - `editions/unified.css`, `editions/style.css`, `editions/palette.css`, `editions/emblem.css`: the shared visual identity. See [`docs/unified-design-standard.md`](docs/unified-design-standard.md).
 - `handbook/original/path-section-01.md` to `path-section-22.md`: the unedited original handbook, kept as the historical record. Preserve its wording. The guild's working text is the edited handbook in the Sovereign Archive.

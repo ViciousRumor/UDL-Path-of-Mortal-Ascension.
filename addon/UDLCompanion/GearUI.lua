@@ -108,13 +108,22 @@ local function ejApi()
     }
 end
 
-function gear.lookUpSources()
+-- Item sources from the game's Encounter Journal: index, count (empty where the client has none).
+function gear.encounterJournal()
     local ej = ejApi()
-    if not ej then G.say("this client has no Encounter Journal; item sources come from the BiS list's notes and guild crafters."); return 0 end
+    if not ej then return {}, 0 end
     local ok, index, count = pcall(ns.buildEJIndex, ej)
-    if not ok then G.say("the Encounter Journal could not be read here."); return 0 end
+    if not ok then return {}, 0 end
     G.db().ejIndex = index
-    G.say(("found the sources of %d items in the Encounter Journal."):format(count))
+    return index, count
+end
+
+-- Find sources: AtlasLoot's loot tables and the Encounter Journal (see IntegrationsUI.lua).
+function gear.lookUpSources()
+    if ns.integrations then return ns.integrations.lookUpSources(false) end
+    local _, count = gear.encounterJournal()
+    G.say(count > 0 and ("found the sources of %d items in the Encounter Journal."):format(count)
+        or "this client has no Encounter Journal; item sources come from the BiS list's notes and guild crafters.")
     G.refreshAll()
     return count
 end
@@ -187,7 +196,7 @@ local function myGearPage(page)
         head:SetText(list and ("Following: %s (%s %s), by %s"):format(list.name, list.class, list.spec, list.author or "?")
             or "Not following a BiS list yet: choose one under BiS lists, or make your own.")
         local report = ns.gearReport(list, gear.equipped(), gear.bags(), gear.statsOf)
-        local ej = G.db().ejIndex
+        local ej = G.db().sourceIndex or G.db().ejIndex
         for i, row in ipairs(report) do
             local r = rows[i]
             r.itemID = row.current
@@ -347,6 +356,8 @@ local function editPage(page)
             local ids = ns.itemIDsFrom(v)
             l.slots[s[1]] = #ids > 0 and ids or nil
         end)
+        slotBoxes[s[1]].udlLinks = true   -- shift-clicked item links land here
+        slotBoxes[s[1]]:SetMaxLetters(0)
     end
     -- Stat weights.
     U.text(body, "Stat weights (how much each point is worth; blank for none):", "GameFontNormalSmall", 10, -300)

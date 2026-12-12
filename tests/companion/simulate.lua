@@ -5,7 +5,7 @@
 -- Optional: UDL_GM2_DATA=<GatherMate2_Data folder> also imports the real Forever pack files.
 
 local root = "addon/UDLCompanion/"
-local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua", "Professions.lua", "Macros.lua"}
+local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua", "Professions.lua", "Macros.lua", "Integrations.lua"}
 local clock = 1765500000
 local function now() return clock end
 local passed = 0
@@ -647,6 +647,76 @@ do
         local filled = ns.fillTemplate(t.body, {spell = "Heal", name = "Grave"})
         check(#filled <= ns.MACRO_BODY_MAX and #t.title <= 40, "template " .. t.title .. " fits the game's limits")
     end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Other addons: AtlasLoot's tables, TomTom waypoints, item tooltips.
+do
+    -- AtlasLootClassic's storage: module -> content -> items (entries with per-difficulty rows).
+    local content = {items = {
+        {name = "Ragnaros", [1] = {{1, 17063}, {2, 16922}, {3, "ac1234"}}, [2] = {{1, 17063}}},
+        {name = "Golemagg", [1] = {{1, 17072}}},
+        {[1] = {{1, 99999}}},
+    }}
+    function content:GetName() return "|cffff0000Molten Core|r" end
+    local storage = {
+        AtlasLootClassic_DungeonsAndRaids = {MoltenCore = content, __atlaslootdata = {items = {{name = "x", [1] = {{1, 5}}}}},
+            Broken = {items = "nope"}, GetDifficultys = function() end},
+        AtlasLootClassic_Factions = {Timbermaw = {name = "Timbermaw Hold", items = {{name = "Revered", [1] = {{1, 16768}}}}}},
+    }
+    local index, n = ns.atlasLootIndex(storage)
+    check(n == 5 and index[17063] == "Ragnaros, Molten Core", "AtlasLoot's loot tables give item sources, colors removed")
+    check(index[16768] == "Revered, Timbermaw Hold" and index[99999] == "Molten Core", "factions and unnamed entries are indexed too")
+    check(index[5] == nil, "AtlasLoot's internal tables are skipped")
+    check(select(2, ns.atlasLootIndex(nil)) == 0, "no AtlasLoot, no sources")
+    local mods = ns.atlasLootModules({"AtlasLootClassic", "AtlasLootClassic_DungeonsAndRaids", "AtlasLootClassic_Options",
+        "AtlasLootClassic_Factions", "Questie", "AtlasLootForever_Crafting"})
+    check(#mods == 3 and mods[1] == "AtlasLootClassic_DungeonsAndRaids", "AtlasLoot's data modules are found by name")
+    local merged, count = ns.mergeSources({[1] = "AtlasLoot"}, {[1] = "Journal", [2] = "Journal"})
+    check(count == 2 and merged[1] == "AtlasLoot" and merged[2] == "Journal", "AtlasLoot's sources come before the Encounter Journal's")
+
+    -- TomTom waypoints.
+    local tt = {added = {}, removed = {}, arrow = nil, next = 0}
+    function tt:AddWaypoint(m, x, y, opts) self.next = self.next + 1; self.added[self.next] = {m = m, x = x, y = y, title = opts.title}; return self.next end
+    function tt:RemoveWaypoint(uid) self.removed[#self.removed + 1] = uid end
+    function tt:SetCrazyArrow(uid) self.arrow = uid end
+    local wp = ns.newWaypoints(tt)
+    check(wp.available() and not ns.newWaypoints(nil).available(), "TomTom is used only when loaded")
+    local u1 = wp.set("route", 1411, 0.4, 0.5, "Stop 1")
+    check(u1 == 1 and tt.arrow == 1 and tt.added[1].title == "Stop 1", "the next stop goes to TomTom's arrow")
+    check(wp.set("route", 1411, 0.4, 0.5, "Stop 1") == 1 and tt.next == 1, "the same stop is not added twice")
+    wp.set("route", 1411, 0.45, 0.5, "Stop 2")
+    check(tt.removed[1] == 1 and tt.next == 2, "a new stop replaces the old waypoint")
+    check(wp.setAll("stops", 1411, {{x = 0.1, y = 0.1}, {x = 0.2, y = 0.2}, {x = 0.3, y = 0.3}}, "Herbs") == 3, "every stop can go to TomTom")
+    wp.setAll("stops", 1411, {{x = 0.5, y = 0.5}}, "Herbs")
+    check(#tt.removed == 4, "setting all stops again removes the earlier ones")
+    wp.clearGroup("stops"); wp.clear("route")
+    check(#tt.removed == 6 and next(wp.current) == nil, "clearing removes every Companion waypoint")
+
+    -- Tooltips.
+    local lib = ns.newLibrary({}, {now = now, me = "Rumor"})
+    lib.receive(lib.needsText("Warrior", "Fury", "x", {[17063] = true}), "Hollow")
+    lib.receive(lib.needsText("Warrior", "Fury", "x", {[17063] = true}), "Rumor")
+    lib.receive(lib.craftsText("Blacksmithing", 300, 300, {[17063] = true}), "Grave")
+    local list = ns.newList("Fury", "Warrior", "Fury", "Rumor", now())
+    list.slots[11] = {13098, 17063}
+    local nodes = {herb = {}, ore = {[1411] = {[1] = {src = "seen", n = "Copper Vein"}, [2] = {src = "seen", n = "Copper Vein"}, [3] = {src = "pack", n = "Copper Vein"}},
+        [1413] = {[1] = {src = "seen", n = "Copper Vein"}}}}
+    local show = {bis = true, needs = true, crafters = true, sources = true, gathered = true}
+    local lines = ns.tooltipLines(17063, "Band of Accuria", {list = list, lib = lib, sources = index, nodes = nodes, me = "Rumor", show = show})
+    local text = {}
+    for _, l in ipairs(lines) do text[#text + 1] = l[1] end
+    text = table.concat(text, "\n")
+    check(text:find("UDL: BiS for you, Ring 1, choice 2 %(Fury%)"), "tooltips say where an item sits on your BiS list")
+    check(text:find("UDL: Needed by Hollow\n") or text:find("UDL: Needed by Hollow$"), "tooltips name who else needs it, not you")
+    check(text:find("UDL: Crafted by Grave"), "tooltips name guild crafters")
+    check(text:find("UDL: Drops from Ragnaros, Molten Core"), "tooltips say where it drops")
+    local ore = ns.tooltipLines(2770, "Copper Ore", {nodes = nodes, show = show, zoneName = function(m) return m == 1411 and "Durotar" or "The Barrens" end})
+    check(#ore == 1 and ore[1][1] == "UDL: Gathered by the guild in Durotar (2), The Barrens (1)", "ore tooltips show where the guild mines it (seen veins only)")
+    show.sources, show.gathered = false, false
+    local fewer = ns.tooltipLines(17063, "Band of Accuria", {list = list, lib = lib, sources = index, nodes = nodes, me = "Rumor", show = show})
+    check(#fewer == 3, "tooltip parts can be turned off")
+    check(#ns.tooltipLines(12345, "Nothing", {lib = lib, show = show, me = "Rumor"}) == 0, "items the guild knows nothing about get no lines")
 end
 
 print(("companion simulation: %d checks passed, %d guild messages, longest %d characters"):format(passed, sentCount, longest))
