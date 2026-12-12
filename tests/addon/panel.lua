@@ -1374,4 +1374,47 @@ do
         "the check names the libraries it works with")
     morth.env.LibStub, morth.env.ChatThrottleLib = nil, nil
 end
+
+-- Progress Reports: drafts kept in the addon, and a copy formatted for Discord.
+do
+    local VP = vigil.ns.panel
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("mypath")
+    vigil.click("Progress Report")
+    local week = vigil.ns.chronicleWeek()
+    vigil.env.UDLBlackLedgerChronicleEditor:SetText("Ran Wailing Caverns with Morth.\n- Helped Ashen with Deadmines\nNext: Epic Quest. @everyone")
+    check(vdb.chronicleDrafts[week]:find("Wailing Caverns", 1, true), "a Progress Report draft is kept in the addon as it is written")
+    -- As after a reload: the editor opens on the saved draft.
+    vigil.env.UDLBlackLedgerChronicleEditor:SetText("")
+    vdb.chronicleDrafts[week] = "Ran Wailing Caverns with Morth.\n- Helped Ashen with Deadmines\nNext: Epic Quest. @everyone"
+    vigil.ns.chronDraftLoaded = nil
+    vigil.click("Progress Report")
+    check(vigil.env.UDLBlackLedgerChronicleEditor.text:find("Helped Ashen", 1, true), "the draft comes back after a reload")
+    vigil.click("Save draft")
+    vigil.click("Copy for Discord")
+    local box = vigil.env.UDLBlackLedgerExportBox.text
+    check(VP.exportPop.shown and box:find("**Progress Report · Vigil (Squire)**", 1, true) and box:find("**This week**", 1, true),
+        "Copy for Discord formats the report with bold headings")
+    check(box:find("- Helped Ashen", 1, true) and box:find("Recorded in the Black Ledger", 1, true), "it keeps the member's lines")
+    check(not box:find("@everyone", 1, true), "and never pings the whole Discord server")
+    -- A long report is split into parts that each fit one Discord message.
+    local long = {}
+    for i = 1, 120 do long[#long+1] = ("Day %d: fought in Warsong Gulch and helped a guildmate."):format(i) end
+    local parts = vigil.ns.chronicleForBoard({character = "Vigil", rank = "Squire", week = week, text = table.concat(long, "\n"),
+        log = "Bosses defeated: 3 (Mutanus)\nQuests turned in: 9"})
+    local fits = #parts > 1
+    for _, part in ipairs(parts) do if #part > 2000 then fits = false end end
+    check(fits and parts[2]:find("(continued)", 1, true) and parts[#parts]:find("- Quests turned in: 9", 1, true), "long reports come in parts under Discord's limit")
+    VP.exportParts = parts
+    VP.showExport(1)
+    vigil.click("Next part")
+    check(VP.exportPart == 2 and vigil.env.UDLBlackLedgerExportBox.text == parts[2], "Next part shows the next message to copy")
+    vigil.click("Close")
+    check(not VP.exportPop.shown, "and Close puts it away")
+    -- Publishing clears the draft; the published text is what reopens.
+    vigil.click("Publish")
+    network()
+    check(not vdb.chronicleDrafts[week], "publishing clears the draft")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

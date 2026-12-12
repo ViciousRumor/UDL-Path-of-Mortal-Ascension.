@@ -176,3 +176,55 @@ function ns.myChronicles(db, me)
     table.sort(rows, function(a, b) return a.entry.week > b.entry.week end)
     return rows
 end
+
+-- A Progress Report as a Discord post: bold headings, the member's own words, and the week's game log as a
+-- list. Discord allows 2,000 characters a message, so a long report comes back in parts. Mass mentions
+-- (@everyone, @here) are broken so a pasted report never pings the whole server.
+ns.BOARD_LIMIT = 1900
+local function quiet(s)
+    return (tostring(s or ""):gsub("@(everyone)", "@\226\128\139%1"):gsub("@(here)", "@\226\128\139%1"))
+end
+function ns.chronicleForBoard(input)
+    local text = trim(input.text)
+    local log = trim(input.log)
+    assert(text ~= "" or log ~= "", "Write your report or add the week's log first")
+    local name = quiet(input.character)
+    local head = "**Progress Report · " .. name .. (input.rank and (" (" .. input.rank .. ")") or "") .. "**"
+    local lines = {head, "**Week " .. tostring(input.week) .. "** · <" .. (input.guild or "Undead Lords") .. ">", ""}
+    if text ~= "" then
+        lines[#lines+1] = "**This week**"
+        for line in (quiet(text) .. "\n"):gmatch("(.-)\n") do lines[#lines+1] = line end
+        lines[#lines+1] = ""
+    end
+    if log ~= "" then
+        lines[#lines+1] = "**From the game log**"
+        for line in (quiet(log) .. "\n"):gmatch("(.-)\n") do
+            if trim(line) ~= "" then lines[#lines+1] = "- " .. trim(line) end
+        end
+        lines[#lines+1] = ""
+    end
+    lines[#lines+1] = "*Recorded in the Black Ledger*"
+    -- Split at line breaks into parts that each fit one message; a later part repeats the heading.
+    local parts, current = {}, {}
+    local size = 0
+    local function flush()
+        if #current > 0 then parts[#parts+1] = table.concat(current, "\n") end
+        current, size = {}, 0
+    end
+    for _, line in ipairs(lines) do
+        while #line > ns.BOARD_LIMIT - 80 do
+            if size > 0 then flush() end
+            parts[#parts+1] = line:sub(1, ns.BOARD_LIMIT - 80)
+            line = line:sub(ns.BOARD_LIMIT - 79)
+        end
+        if size + #line + 1 > ns.BOARD_LIMIT - 80 then flush() end
+        current[#current+1] = line
+        size = size + #line + 1
+    end
+    flush()
+    if #parts > 1 then
+        for i = 2, #parts do parts[i] = "**Progress Report · " .. name .. " (continued)**\n" .. parts[i] end
+        for i = 1, #parts do parts[i] = parts[i] .. ("\n`%d/%d`"):format(i, #parts) end
+    end
+    return parts
+end

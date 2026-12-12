@@ -1,4 +1,4 @@
-# The Black Ledger 0.22.0
+# The Black Ledger 0.23.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -76,12 +76,13 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 
 Separate from the Path, Recruits, Initiates and Squires can publish a weekly report of what they accomplished.
 
-1. Open **Progress Report**, write the week's report, and optionally select **Add week's log** to include a summary of this week's game log (dungeons, bosses, battlegrounds, honorable kills, new zones, levels, skills and quests). Select **Publish**. One Progress Report per week (Monday to Sunday); publishing again that week replaces it, keeping any comments.
+1. Open **Progress Report**, write the week's report, and optionally select **Add week's log** to include a summary of this week's game log (dungeons, bosses, battlegrounds, honorable kills, new zones, levels, skills and quests). Select **Publish**. Until you publish, the report is your draft: it is saved in the Black Ledger as you type, stays after `/reload` or logging out, and opens again next time (**Save draft** saves it on demand). The last 12 weeks of drafts are kept. One Progress Report per week (Monday to Sunday); publishing again that week replaces it, keeping any comments.
 2. Every Knight, Officer and Arch Lich receives it under **Progress Reports**, while online, and can **Add comment**. Every Knight and Inner Council member sees the whole thread.
 3. Feedback reaches the member only when both agree: Inner Council shows it with **Share feedback** for that week's Progress Report, sealed by the Arch Lich and two Officers (see Seals). Once sealed, Inner Council addons send the member the comments so far, and they appear on the member's Progress Report screen. Recruits, Initiates and Squires cannot hide or refuse that feedback.
 
 **Folding (+/-).** Anyone may fold feedback, a comment thread or a Mentor note on their own screen with **- Hide**, and bring it back with **+ Show**. It works on the member's Progress Report, on Knights' and Inner Council's **Progress Reports**, and on a Squire's **Mentor Notes**. Folding changes only that character's own screen: the feedback still arrives and is kept, and nobody else's view changes. Anything new shows unfolded the first time it is read. **Stop sharing** needs one member and stops new comments reaching the member.
 4. Each addon keeps the most recent 12 weeks for each member. A Progress Report never awards Favor.
+5. **Posting it on the guild's message board.** **Copy for Discord** turns this week's report (your text, plus the game log if you added it) into a post ready for the guild's chat server: bold headings, your own lines kept as written, the game log as a list, and your name, rank and week. A window opens with the text already selected; press **Ctrl+C**, then paste it into the channel. A report longer than one message (2,000 characters) comes in numbered parts: copy each, then **Next part**. Mentions of *everyone* and *here* are broken so a pasted report never alerts the whole server. Posting it there is your choice and does not replace **Publish**: Knights and Inner Council read and comment on reports in the Black Ledger.
 
 ## The game log and witnesses
 
