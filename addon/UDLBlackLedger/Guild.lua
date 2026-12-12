@@ -20,7 +20,8 @@ function ns.rosterRows(db, roster, viewerRank, filter, me)
         local keep = filter == nil or filter == "All" or (filter == "Online" and m.online) or filter == rank
         if keep then
             local row = {name = name, rank = rank, guildRank = m.rankName or rank, online = m.online, level = m.level,
-                class = m.class, zone = m.zone, seat = m.seat, unlisted = m.unlisted, duplicate = m.duplicate}
+                class = m.class, zone = m.zone, seat = m.seat, unlisted = m.unlisted, duplicate = m.duplicate,
+                display = m.display, classFile = m.classFile, daysAway = m.daysAway}
             local member = db.members and db.members[name:lower()]
             if viewerRank == "Inner Council" then
                 row.entry = member and member.entry
@@ -58,12 +59,8 @@ function ns.rosterRows(db, roster, viewerRank, filter, me)
     return rows
 end
 
-function ns.rosterLine(row)
-    local parts = {row.name .. " · " .. row.rank}
-    if row.seat then parts[#parts+1] = row.seat end
-    if row.level then parts[#parts+1] = "level " .. row.level .. (row.class and (" " .. row.class) or "") end
-    parts[#parts+1] = row.online and ("online" .. (row.zone and row.zone ~= "" and (" in " .. row.zone) or "")) or "offline"
-    local line = table.concat(parts, " · ")
+-- What the addon knows about a member beyond the roster columns, item by item.
+function ns.rosterDetail(row)
     local more = {}
     if row.entry then more[#more+1] = (row.recordRank or row.rank) .. " since " .. row.entry end
     if row.recordRank and row.recordRank ~= row.rank then
@@ -79,6 +76,16 @@ function ns.rosterLine(row)
     if row.main then more[#more+1] = "alt of " .. row.main end
     if row.alts then more[#more+1] = "alts: " .. table.concat(row.alts, ", ") end
     if row.attended and row.attended > 0 then more[#more+1] = "guild events attended: " .. row.attended end
+    return more
+end
+
+function ns.rosterLine(row)
+    local parts = {row.name .. " · " .. row.rank}
+    if row.seat then parts[#parts+1] = row.seat end
+    if row.level then parts[#parts+1] = "level " .. row.level .. (row.class and (" " .. row.class) or "") end
+    parts[#parts+1] = row.online and ("online" .. (row.zone and row.zone ~= "" and (" in " .. row.zone) or "")) or "offline"
+    local line = table.concat(parts, " · ")
+    local more = ns.rosterDetail(row)
     if row.addon == false then more[#more+1] = "no Black Ledger seen"
     elseif row.addon then more[#more+1] = "Black Ledger " .. row.addon end
     if #more > 0 then line = line .. "\n      " .. table.concat(more, " · ") end

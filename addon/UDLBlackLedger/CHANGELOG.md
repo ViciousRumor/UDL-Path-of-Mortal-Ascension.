@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.29.0
+- **Guild Roster as a table**: a header for each rank (Inner Council first) with how many members and how many online; columns for name in class colour, level, class, rank or seat, where (online first, in green; offline with days away) and Black Ledger version (green, amber when old, or none). Select a rank to fold it, and a member to see time in rank, Mentor, Favor, requirements, alts and attendance beneath them.
+- **Fixed: members counted twice and versions not seen.** WoW: Forever's roster gives names with a surname ("Zelax Iceblood") while the game knows the character as "Zelax". The addon now treats them as one member, so your own row is no longer duplicated, guildmates' Black Ledger versions match their rows, and records sent by whisper go to the right name. The surname still shows on the roster.
+
 ## 0.28.0
 - **Cancelled events drop off the Calendar** on their own, from the month grid, the day and the upcoming list. A line says how many are hidden, and **Show cancelled** beside Today brings them back (**Hide cancelled** hides them again). Members are still told in chat when an event is cancelled.
 - **Events open and close** under the grid: select an event to show its details (place, organizer, notes, who is coming by role, standby, attendance) right beneath it, and select it again to close them. A + or - shows which are open.

@@ -20,6 +20,14 @@ local function short(name)
     return (tostring(name or ""):gsub("%-.*$", ""))
 end
 ns.shortName = short
+-- A roster name as the game addresses it: "Zelax Iceblood-Realm" becomes "Zelax-Realm".
+function ns.characterName(name)
+    name = tostring(name or "")
+    local base, realm = name:match("^([^%-]*)%-(.*)$")
+    base = base or name
+    base = base:match("^%s*(%S+)") or base
+    return realm and (base .. "-" .. realm) or base
+end
 
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
 local GUILD = "\0GUILD"
@@ -222,9 +230,12 @@ function ns.readRoster()
     local roster, duplicates = {}, {}
     local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) end
     for index = 1, (GetNumGuildMembers() or 0) do
-        local ok, name, rankName, rankIndex, level, class, zone, _, _, online = pcall(GetGuildRosterInfo, index)
+        local ok, name, rankName, rankIndex, level, class, zone, _, _, online, _, classFile = pcall(GetGuildRosterInfo, index)
         -- A row the game hides (Midnight's secret values) or that fails to read is skipped, not fatal.
         if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then
+            -- WoW: Forever's roster gives "Name Surname"; the game knows the character as "Name".
+            local shown = name
+            name = ns.characterName(name)
             local s = short(name)
             if roster[s] and roster[s].full ~= name then duplicates[s:lower()] = true end
             -- Days since an offline member was last online, where the game says.
@@ -235,7 +246,8 @@ function ns.readRoster()
             end
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
-                class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway}
+                class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway,
+                display = short(shown), classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil}
         end
     end
     return roster, duplicates
