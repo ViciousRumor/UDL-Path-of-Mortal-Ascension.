@@ -1886,12 +1886,9 @@ do
         check(link and link.count.text == ">", "each handbook section in the contents can be selected")
         link.scripts.OnClick(link)
         check(VP.hbIndex == 3, "selecting a section opens it")
-        local nxt
-        for _, w in ipairs(vigil.env.frames) do
-            if w.kind == "Button" and w.shown and type(rawget(w, "go")) == "function" and w.text.text:find("^Next: IV%.") then nxt = w end
-        end
-        check(VP.hbBack.shown and nxt and not anyText(vigil, "Back to the contents"), "a section has a < Back button and a link to the next section")
-        nxt.scripts.OnClick(nxt)
+        check(VP.hbBack.shown and VP.hbNext.shown and VP.hbNext.text == "Next >" and not anyText(vigil, "Next: IV"),
+            "a section has < Back and Next > buttons")
+        VP.hbNext.scripts.OnClick(VP.hbNext)
         check(VP.hbIndex == 4, "Next opens the next section")
         VP.hbBack.scripts.OnClick(VP.hbBack)
         check(VP.hbIndex == 0 and not VP.hbBack.shown, "< Back returns to the contents")
