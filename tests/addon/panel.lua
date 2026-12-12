@@ -96,16 +96,21 @@ local function newClient(player)
         return i and env.game.party[i] or nil
     end
     env.GetPVPLifetimeStats = function() return env.game.kills, 0, 0 end
-    env.C_Timer = {NewTicker = function(_, fn) env.tickers[#env.tickers+1] = fn end}
+    env.C_Timer = {NewTicker = function(_, fn) env.tickers[#env.tickers+1] = fn end, After = function() end}
     env.C_ChatInfo = {
         RegisterAddonMessagePrefix = function() end,
         SendAddonMessage = function(prefix, text, channel, target)
-            check(channel == "WHISPER" and #text <= 255, "addon whispers stay under 255 characters")
-            env.sent[#env.sent+1] = {prefix, text, target}
+            check((channel == "WHISPER" or channel == "GUILD") and #text <= 255, "addon messages stay under 255 characters")
+            env.sent[#env.sent+1] = {prefix, text, channel == "GUILD" and "GUILD" or target}
         end,
     }
+    -- The game's calendar: one holiday on the realm's today.
+    env.C_DateAndTime = {GetCurrentCalendarTime = function() return {year = 2026, month = 12, monthDay = 11, hour = 20, minute = 0} end}
+    env.C_Calendar = {OpenCalendar = function() end,
+        GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
+        GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -163,8 +168,13 @@ local function network()
             c.env.sent = {}
             for _, message in ipairs(outgoing) do
                 moved = true
-                local target = clients[(message[3]:gsub("%-.*$", ""))]
-                if target then target.event("CHAT_MSG_ADDON", message[1], message[2], "WHISPER", c.name .. "-Forever") end
+                if message[3] == "GUILD" then
+                    -- The guild channel reaches every online guild member, the sender included.
+                    for _, other in pairs(clients) do other.event("CHAT_MSG_ADDON", message[1], message[2], "GUILD", c.name .. "-Forever") end
+                else
+                    local target = clients[(message[3]:gsub("%-.*$", ""))]
+                    if target then target.event("CHAT_MSG_ADDON", message[1], message[2], "WHISPER", c.name .. "-Forever") end
+                end
             end
         end
         if not moved then return end
@@ -703,6 +713,42 @@ check(#vigil.env.chat == 2 and vigil.env.chat[2].kind == "CHANNEL" and vigil.env
 vigil.click("Line >"); vigil.click("Line >")
 vigil.click("Post to Trade")
 check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the Trade channel here"), "outside Trade, the addon says so")
+
+-- The calendar: Blizzard's events from the game's calendar; Vigil posts a raid; members sign up; Inner Council cancels.
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.click("Calendar")
+check(anyText(vigil, "2026-12-13 · Darkmoon Faire"), "Blizzard's events show on the Calendar")
+vigil.click("Post Event")
+vigil.click("Kind: Dungeon")
+vigil.click("Group size: 5")
+vigil.env.UDLBlackLedgerEventPlace:SetText("Onyxia's Lair")
+vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-10")
+vigil.env.UDLBlackLedgerEventTime:SetText("20:00")
+vigil.click("Post event")
+check(anyText(vigil, "That time has passed"), "an event in the past is refused")
+vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-14")
+vigil.click("Post event")
+network()
+local evid, ev = next(ghoul.env.UDLBlackLedgerCharDB.events or {})
+check(ev and ev.title == "Onyxia's Lair" and ev.kind == "Raid" and ev.size == 10, "every member's addon has the event")
+check(ghoul.env.printed[#ghoul.env.printed]:find("new event: Onyxia's Lair", 1, true), "members are told in chat")
+if not ghoul.env.UDLBlackLedgerFrame.shown then ghoul.env.SlashCmdList.UDLBLACKLEDGER() end
+ghoul.click("Calendar")
+ghoul.click("Role: Damage")
+ghoul.click("Coming")
+morth.click("Calendar")
+morth.click("Tentative")
+network()
+vigil.click("Calendar")
+check(anyText(vigil, "Coming: Ghoul (Tank)") and anyText(vigil, "Tentative: Morth (Damage)") and anyText(vigil, "1/10 coming"),
+    "the organizer sees who is coming, by role")
+check(not pcall(function() local b = ghoul.button("Cancel event"); assert(b.shown) end), "a member who did not post it cannot cancel it")
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Calendar")
+check(rumor.button("Cancel event").shown, "Inner Council may cancel any event")
+rumor.click("Cancel event")
+network()
+check(ghoul.env.UDLBlackLedgerCharDB.events[evid].cancelled, "everyone sees the cancellation")
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank

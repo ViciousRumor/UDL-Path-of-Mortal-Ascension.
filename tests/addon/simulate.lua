@@ -33,7 +33,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -52,6 +52,14 @@ local function client(name)
             local to = clients[ns.shortName(target)]
             if to and roster[to.name].online then
                 to.courier.onMessage(prefix, text, roster[name].full)
+            end
+        end,
+        -- The guild channel reaches every online guild member, the sender included.
+        sendGuild = function(prefix, text)
+            check(#prefix + #text <= 255, "addon message over the game's 255-character limit")
+            sent = sent + 1
+            for _, other in pairs(clients) do
+                if roster[other.name].online then other.courier.onMessage(prefix, text, roster[name].full) end
             end
         end,
     }
@@ -804,6 +812,93 @@ for _, m in ipairs(ns.RECRUITMENT) do check(#m.text <= 255, "recruitment line fi
 local channels = {[1] = {1, "General - Orgrimmar"}, [2] = {2, "Trade - City"}}
 local function gcn(i) local c = channels[i]; if c then return c[1], c[2] end return 0 end
 check(ns.findChannel("Trade", gcn) == 2 and ns.findChannel("General", gcn) == 1 and not ns.findChannel("LookingForGroup", gcn), "the addon finds General and Trade by name")
+
+-- 28. The calendar. Any member posts an event to the whole guild; members sign up; only the organizer
+-- changes it, and only the organizer or Inner Council cancels it. Each record is kept only from its maker.
+local now = "2026-12-11 20:00"
+check(not pcall(ns.buildEvent, {organizer = "Vigil", kind = "Raid", place = "Onyxia's Lair", startsAt = "tomorrow", size = 40}),
+    "an event needs a real date and time")
+check(not pcall(ns.buildEvent, {organizer = "Vigil", kind = "Raid", place = "Onyxia's Lair", startsAt = "2026-12-10 20:00", size = 40, now = now}),
+    "an event cannot be in the past")
+local raid = vigil.ns.buildEvent({organizer = "Vigil", kind = "Raid", place = "Onyxia's Lair", startsAt = "2026-12-14 20:00",
+    size = 2, notes = "Bring fire resistance.", now = now, clock = clock})
+write("event.json", raid)
+vigil.courier.broadcast(raid)
+liar.courier.broadcast((raid:gsub('"organizer":"Vigil"', '"organizer":"Rumor"'):gsub('"id":"EV%-vigil', '"id":"EV-rumor')))
+settle()
+local eid = ns.decode(raid).id
+check(bone.db.events[eid] and grave.db.events[eid] and morth.db.events[eid], "every online member has the event")
+check(refusedFrom(bone, "Liar", "only the organizer posts or changes an event"), "nobody can post an event in someone else's name")
+for _, who in ipairs({{bone, "Bone", "Tank", "Coming"}, {ashen, "Ashen", "Healer", "Coming"}, {ghoul, "Ghoul", "Damage", "Coming"},
+    {morth, "Morth", "Damage", "Tentative"}}) do
+    local c, name, role, status = who[1], who[2], who[3], who[4]
+    c.courier.broadcast(c.ns.buildSignup(ns.decode(raid), name, role, status, "", clock))
+    clock = clock + 1
+end
+liar.courier.broadcast(liar.ns.buildSignup(ns.decode(raid), "Grave", "Healer", "Declined", ""))
+settle()
+local r = ns.eventRoster(rumor.db, rumor.db.events[eid])
+check(r.confirmed == 2 and r.waiting == 1 and r.roles.Tank == 1 and r.roles.Healer == 1 and #r.tentative == 1,
+    "sign-ups fill the group in order; the rest wait")
+check(refusedFrom(rumor, "Liar", "not the sender's own sign-up"), "nobody can sign up for someone else")
+-- Bone changes his mind: his latest sign-up replaces the earlier one, and Ghoul moves up.
+bone.courier.broadcast(bone.ns.buildSignup(ns.decode(raid), "Bone", "Tank", "Declined", "Called away", clock + 30))
+settle()
+r = ns.eventRoster(rumor.db, rumor.db.events[eid])
+check(r.confirmed == 2 and r.waiting == 0 and #r.declined == 1, "a changed sign-up replaces the earlier one")
+-- Only the organizer edits; a Knight cannot cancel; Inner Council can.
+clock = clock + 60
+local edited = vigil.ns.buildEvent({id = eid, organizer = "Vigil", kind = "Raid", place = "Onyxia's Lair", startsAt = "2026-12-14 21:00",
+    size = 2, now = now, clock = clock})
+vigil.courier.broadcast(edited)
+morth.courier.broadcast(morth.ns.cancelEvent(raid, "Morth", clock))
+settle()
+check(rumor.db.events[eid].startsAt == "2026-12-14 21:00" and not rumor.db.events[eid].cancelled, "the organizer moves the event; a Knight cannot cancel it")
+check(refusedFrom(rumor, "Morth", "only the organizer posts or changes an event"), "a Knight's cancellation is refused")
+-- A member who was offline asks the guild; each online member re-sends only what they made.
+roster.Wraith.online = false
+clock = clock + 60
+local battleground = rumor.ns.buildEvent({organizer = "Rumor", kind = "Battleground", place = "Warsong Gulch", startsAt = "2026-12-12 19:00", size = 10, now = now, clock = clock})
+rumor.ns.receiveCalendar(rumor.db, battleground, ns.decode(battleground), "Rumor", "Rumor", rosterOf())
+rumor.courier.broadcast(battleground)
+settle()
+local bgid = ns.decode(battleground).id
+check(not wraith.db.events or not wraith.db.events[bgid], "an offline member misses the broadcast")
+roster.Wraith.online = true
+wraith.courier.broadcast(wraith.ns.buildCalendarSync("Wraith"))
+settle()
+for _, c in pairs(clients) do
+    if roster[c.name].online and c.name ~= "Wraith" then
+        for _, entry in ipairs(c.log) do
+            if entry.kind == "calendar-sync" and entry.reason and entry.reason:find("Wraith") and not entry.answered then
+                entry.answered = true
+                for _, json in ipairs(c.ns.myCalendarRecords(c.db, c.name, now)) do c.courier.broadcast(json) end
+            end
+        end
+    end
+end
+settle()
+check(wraith.db.events[bgid] and wraith.db.events[eid] and wraith.db.events[eid].startsAt == "2026-12-14 21:00", "the returning member receives the events")
+check(ns.eventRoster(wraith.db, wraith.db.events[eid]).confirmed == 2, "and the sign-ups, each from its maker")
+-- Inner Council cancels the raid.
+clock = clock + 60
+local cancelled = grave.ns.cancelEvent(grave.db.events[eid].json, "Grave", clock)
+grave.courier.broadcast(cancelled)
+settle()
+check(vigil.db.events[eid].cancelled and vigil.db.events[eid].cancelledBy == "Grave", "Inner Council may cancel any event")
+vigil.courier.broadcast(vigil.ns.buildEvent({id = eid, organizer = "Vigil", kind = "Raid", place = "Onyxia's Lair",
+    startsAt = "2026-12-15 20:00", size = 2, now = now, clock = clock + 30}))
+settle()
+check(rumor.db.events[eid].cancelled, "a cancelled event stays cancelled")
+-- Events more than a day past are cleared.
+check(#ns.upcomingEvents(rumor.db, "2026-12-20 12:00") == 0, "past events are cleared")
+-- Blizzard's events are read from the game's calendar.
+local fake = {calendar = {GetNumDayEvents = function(m, d) return (m == 0 and d == 13) and 1 or 0 end,
+    GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end},
+    today = function() return {year = 2026, month = 12, monthDay = 11} end}
+local holidays = ns.blizzardEvents(fake, 14)
+check(#holidays == 1 and holidays[1].day == "2026-12-13" and holidays[1].title == "Darkmoon Faire", "Blizzard's events come from the game's calendar")
+check(ns.blizzardEvents({}, 14) == nil, "a client with no calendar is noticed")
 
 -- 27. Pacing. A message the game throttles waits at the front of the queue, and a record still
 -- waiting to go out is not queued again by the retry.

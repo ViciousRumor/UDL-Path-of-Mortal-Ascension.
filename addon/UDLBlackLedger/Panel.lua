@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "calendar", "postevent", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
 local inset = 16
 local gap = 8
 
@@ -555,6 +555,85 @@ editor(views.myactivities, "UDLBlackLedgerActivityReport", -212, 48)
 G.recruitHeading = label(views.recruitment, 0, "GameFontNormalLarge")
 G.recruitDetails = scrollText(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, -40, "BOTTOMRIGHT")
 
+-- Calendar
+G.event, G.role, G.kind, G.size, G.announced, G.lastSyncReply = 1, 3, 1, 1, {}, 0
+G.calHeading = label(views.calendar, 0, "GameFontNormalLarge")
+G.calDetails = scrollText(views.calendar, "UDLBlackLedgerCalendarScroll", -26, -90, "BOTTOMRIGHT")
+G.postHeading = label(views.postevent, 0, "GameFontNormalLarge")
+G.postHelp = label(views.postevent, -24)
+small(views.postevent, 0, -72, "Where")
+field(views.postevent, 90, -68, 220, 80, "UDLBlackLedgerEventPlace")
+small(views.postevent, 0, -98, "Date")
+field(views.postevent, 90, -94, 110, 10, "UDLBlackLedgerEventDate")
+small(views.postevent, 210, -98, "Time")
+field(views.postevent, 250, -94, 70, 5, "UDLBlackLedgerEventTime")
+small(views.postevent, 0, -124, "Title")
+field(views.postevent, 90, -120, 300, 100, "UDLBlackLedgerEventTitle")
+label(views.postevent, -150):SetText("Notes (optional)")
+editor(views.postevent, "UDLBlackLedgerEventNotes", -170, 60)
+
+function G.realmNow()
+    local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
+    if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
+    return date("%Y-%m-%d %H:%M")
+end
+function G.events() return ns.upcomingEvents(db, G.realmNow()) end
+function G.refreshCalendar()
+    local now = G.realmNow()
+    local events = G.events()
+    G.event = math.max(1, math.min(G.event, #events))
+    local selected = events[G.event]
+    G.calHeading:SetText("Calendar · realm time " .. now)
+    local lines = {}
+    local blizzard = ns.blizzardEvents({calendar = C_Calendar, today = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime}, 14)
+    if blizzard == nil then
+        lines[#lines+1] = "This game client has no in-game calendar to read Blizzard's events from."
+    else
+        lines[#lines+1] = #blizzard > 0 and "Blizzard events, next 14 days:" or "No Blizzard events in the next 14 days."
+        for _, e in ipairs(blizzard) do lines[#lines+1] = "  " .. e.day .. " · " .. safeText(e.title) end
+    end
+    lines[#lines+1] = #events > 0 and "\nGuild events:" or "\nNo guild events yet. Any member can post one under Post Event."
+    for i, e in ipairs(events) do
+        local r = ns.eventRoster(db, e)
+        lines[#lines+1] = (i == G.event and "> " or "  ") .. e.startsAt .. " · " .. e.kind .. " · " .. safeText(e.title)
+            .. (e.cancelled and " · CANCELLED" or (" · %d/%d coming"):format(r.confirmed, e.size))
+    end
+    if selected then
+        local r = ns.eventRoster(db, selected)
+        lines[#lines+1] = "\n" .. safeText(selected.title) .. " · " .. safeText(selected.place) .. " · " .. selected.startsAt
+            .. " · organized by " .. safeText(selected.organizer)
+        if selected.cancelled then lines[#lines+1] = "Cancelled by " .. safeText(selected.cancelledBy or selected.organizer) .. "." end
+        if selected.notes and selected.notes ~= "" then lines[#lines+1] = safeText(selected.notes) end
+        lines[#lines+1] = ("Coming %d of %d · Tank %d · Healer %d · Damage %d%s"):format(r.confirmed, selected.size,
+            r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" · %d waiting"):format(r.waiting) or "")
+        for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
+            for _, sgn in ipairs(group[2]) do
+                lines[#lines+1] = "  " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
+                    .. (sgn.waiting and " · waiting" or "") .. (sgn.note and sgn.note ~= "" and (" · " .. safeText(sgn.note)) or "")
+            end
+        end
+    end
+    G.calDetails(table.concat(lines, "\n"))
+    views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.role])
+    local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
+    views.calendar.cancel:SetShown(canCancel or false)
+    G.postHeading:SetText("Post an event")
+    G.postHelp:SetText("Any member may post a dungeon, raid or battleground. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
+    views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
+    views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
+end
+function G.signUp(status)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local e = G.events()[G.event]
+    assert(e, "No event selected")
+    assert(not e.cancelled, "This event was cancelled")
+    local json = ns.buildSignup(e, me, ns.SIGNUP_ROLES[G.role], status, "")
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return status .. " for " .. safeText(e.title) .. "."
+end
+
 function G.activityRows(test)
     local rows = {}
     for id, a in pairs(db.activities or {}) do if not test or test(a) then rows[#rows+1] = {id = id, a = a} end end
@@ -1096,6 +1175,7 @@ function refresh()
     refreshSeals()
     refreshMentorNotes()
     G.refresh()
+    G.refreshCalendar()
     refreshOperations()
     refreshCampaignDeeds()
     refreshWitness()
@@ -1124,6 +1204,8 @@ function refresh()
     cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
     cards.recruitment:SetShown(myRank() ~= nil)
+    cards.calendar:SetShown(true)
+    cards.postevent:SetShown(myRank() ~= nil)
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.cdeeds:SetShown(myRank() == "Inner Council")
@@ -1231,6 +1313,8 @@ card("witness", "Campaign Witness", "Testify as leader")
 card("examine", "Examinations", "Examine and recommend")
 card("service", "Service Record", "Your Knightly service")
 card("seals", "Seals", "Approvals to seal")
+card("calendar", "Calendar", "Events and sign-ups")
+card("postevent", "Post Event", "Dungeon, raid or battleground")
 card("roster", "Guild Roster", "Members and progress")
 card("activities", "Recruit Activities", "Give and review")
 card("myactivities", "My Activities", "From your Knights")
@@ -1840,6 +1924,45 @@ action(views.examine, 308, 160, "Send examination", function()
     return "Examination sent to Inner Council. It advises; Inner Council judges."
 end)
 
+-- Calendar actions
+action(views.calendar, 0, 70, "< Event", function() G.event = G.event - 1; refresh() end)
+action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
+views.calendar.role = action(views.calendar, 148, 120, "Role", function() G.role = G.role % #ns.SIGNUP_ROLES + 1; refresh() end)
+action(views.calendar, 272, 80, "Coming", function() return G.signUp("Coming") end)
+action(views.calendar, 356, 90, "Tentative", function() return G.signUp("Tentative") end)
+action(views.calendar, 450, 80, "Decline", function() return G.signUp("Declined") end)
+views.calendar.cancel = action(views.calendar, 0, 130, "Cancel event", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local e = G.events()[G.event]
+    assert(e and not e.cancelled, "No event to cancel")
+    assert(ns.sameName(e.organizer, me) or myRank() == "Inner Council", "Only the organizer or Inner Council cancels an event")
+    local json = ns.cancelEvent(e.json, me)
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return safeText(e.title) .. " is cancelled. The guild is told."
+end, 32)
+action(views.calendar, 134, 150, "Ask the guild", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    courier.broadcast(ns.buildCalendarSync(me))
+    return "Asked the guild for its events. Online members send theirs."
+end, 32)
+views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kind = G.kind % #ns.EVENT_KINDS + 1; refresh() end)
+views.postevent.size = action(views.postevent, 154, 150, "Group size", function() G.size = G.size % #ns.EVENT_SIZES + 1; refresh() end)
+action(views.postevent, 308, 120, "Post event", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local when = UDLBlackLedgerEventDate:GetText():gsub("%s", "") .. " " .. UDLBlackLedgerEventTime:GetText():gsub("%s", "")
+    local json = ns.buildEvent({organizer = me, kind = ns.EVENT_KINDS[G.kind], place = UDLBlackLedgerEventPlace:GetText(),
+        title = UDLBlackLedgerEventTitle:GetText(), startsAt = when, size = ns.EVENT_SIZES[G.size],
+        notes = UDLBlackLedgerEventNotes:GetText(), now = G.realmNow()})
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    G.announced[ns.decode(json).id] = true
+    courier.broadcast(json)
+    for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
+    refresh()
+    return "Event posted to the guild. Members sign up on the Calendar."
+end)
+
 -- Guild tool actions
 views.roster.filter = action(views.roster, 0, 160, "Show: All", function() G.filter = G.filter % #ns.ROSTER_FILTERS + 1; refresh() end)
 action(views.activities, 0, 64, "Previous", function() G.activity = G.activity - 1; refresh() end)
@@ -2073,6 +2196,19 @@ afterReceive = function(kind, reason)
                 courier.post(forward, {[member] = true}, "Shared comment")
             end
         end
+    elseif kind == "calendar-sync" and courier and reason and not ns.sameName(reason, me) then
+        -- Someone came online: re-send only what this character made, at most once a minute.
+        if time() - G.lastSyncReply >= 60 then
+            G.lastSyncReply = time()
+            for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
+        end
+    elseif kind == "event" and reason and not G.announced[reason] then
+        G.announced[reason] = true
+        local e = db.events and db.events[reason]
+        if e and not ns.sameName(e.organizer, me) then
+            print("Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt)
+                .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
+        end
     elseif kind == "seal" then
         print("Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
     elseif kind == "note-shared" then
@@ -2088,6 +2224,11 @@ local function startCourier()
         roster = function() return roster end,
         send = function(prefix, text, target)
             local result = C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target)
+            local codes = Enum and Enum.SendAddonMessageResult
+            if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
+        end,
+        sendGuild = function(prefix, text)
+            local result = C_ChatInfo.SendAddonMessage(prefix, text, "GUILD")
             local codes = Enum and Enum.SendAddonMessageResult
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
         end,
@@ -2117,6 +2258,9 @@ local function startCourier()
         return kind, reason
     end)
     C_Timer.NewTicker(1, function() courier.flush(1) end)
+    -- Load the game's calendar, and ask the guild for its events once logged in.
+    if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
+    C_Timer.After(15, function() courier.broadcast(ns.buildCalendarSync(me)) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
@@ -2128,7 +2272,10 @@ end
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
     if event == "CHAT_MSG_ADDON" then
-        if courier and channel == "WHISPER" then courier.onMessage(loaded, text, sender) end
+        -- Records come by whisper; the calendar and bounty board by the guild channel.
+        if courier and (channel == "WHISPER" or (channel == "GUILD" and type(text) == "string" and text:sub(1, 2) == "B:")) then
+            courier.onMessage(loaded, text, sender)
+        end
         return
     end
     if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end

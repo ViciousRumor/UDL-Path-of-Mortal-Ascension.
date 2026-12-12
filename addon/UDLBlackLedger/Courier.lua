@@ -22,8 +22,10 @@ end
 ns.shortName = short
 
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
+local GUILD = "\0GUILD"
+
 function ns.newCourier(db, env, onReceive)
-    local courier = {queue = {}, partial = {}, pending = {}}
+    local courier = {queue = {}, partial = {}, pending = {}, heard = {}}
     db.outbox = db.outbox or {}
     db.seen = db.seen or {}
 
@@ -85,7 +87,13 @@ function ns.newCourier(db, env, onReceive)
         for _ = 1, count do
             local message = courier.queue[1]
             if not message then return end
-            if env.send(ns.PREFIX, message[2], message[1]) == "throttled" then return end
+            local result
+            if message[1] == GUILD then
+                result = env.sendGuild and env.sendGuild(ns.PREFIX, message[2])
+            else
+                result = env.send(ns.PREFIX, message[2], message[1])
+            end
+            if result == "throttled" then return end
             table.remove(courier.queue, 1)
             local key, state = message[3], message[4]
             if key then
@@ -98,10 +106,41 @@ function ns.newCourier(db, env, onReceive)
         end
     end
 
+    -- Send a record to every online guild member at once on the guild's hidden addon channel. No
+    -- confirmations and no retries: used for the calendar and the bounty board, which re-send on request.
+    function courier.broadcast(json)
+        assert(#json <= CHUNK * MAX_PARTS, "Record is too large to send in game")
+        db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
+        local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
+        local parts = math.max(1, math.ceil(#json / CHUNK))
+        for part = 1, parts do
+            courier.queue[#courier.queue+1] = {GUILD, ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))}
+        end
+        return id
+    end
+
     function courier.onMessage(prefix, text, sender)
         if prefix ~= ns.PREFIX or type(text) ~= "string" then return end
         local from = short(sender)
         local kind = text:sub(1, 1)
+        if kind == "B" then
+            local id, part, parts, body = text:match("^B:(%x+):(%d+):(%d+):(.*)$")
+            part, parts = tonumber(part), tonumber(parts)
+            if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
+            local key = "B:" .. from .. ":" .. id
+            if courier.heard[key] then return end
+            local partial = courier.partial[key]
+            if not partial or partial.parts ~= parts then
+                partial = {parts = parts, got = {}, count = 0, started = env.now()}
+                courier.partial[key] = partial
+            end
+            if not partial.got[part] then partial.got[part] = body; partial.count = partial.count + 1 end
+            if partial.count < parts then return end
+            courier.partial[key] = nil
+            courier.heard[key] = true
+            pcall(onReceive, table.concat(partial.got, "", 1, parts), from)
+            return
+        end
         if kind == "D" then
             local id, part, parts, body = text:match("^D:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
