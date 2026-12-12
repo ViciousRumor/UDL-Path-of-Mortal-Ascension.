@@ -26,13 +26,14 @@ local roster = {
     Grave = {rank = "Inner Council", seat = "Arch Lich", online = true},
     Liar = {rank = "Initiate", online = true},
     Bone = {rank = "Recruit", online = true},
+    Ghoul = {rank = "Recruit", online = true},
 }
 for name, member in pairs(roster) do member.full = name .. "-Forever" end
 
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -72,7 +73,7 @@ local function client(name)
     clients[name] = c
     return c
 end
-for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Hollow", "Wraith", "Grave", "Liar", "Bone"}) do client(name) end
+for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Hollow", "Wraith", "Grave", "Liar", "Bone", "Ghoul"}) do client(name) end
 
 local function settle()
     for _ = 1, 50 do
@@ -751,6 +752,59 @@ local function serialize(value, indent)
     lines[#lines+1] = indent .. "}"
     return table.concat(lines, "\n")
 end
+-- 24. Recruit activities. Morth gives the Recruit Ghoul an activity; it carries no Favor.
+local ghoul = clients.Ghoul
+local t = ns.RECRUIT_TEMPLATES[1]
+local activity = morth.ns.buildRecruitActivity({recruit = "Ghoul", knight = "Morth", title = t.name, objectives = t.objectives, proof = t.proof})
+write("recruit-activity.json", activity)
+morth.ns.receiveRecruit(morth.db, activity, ns.decode(activity), "Morth", "Morth", rosterOf())
+morth.courier.post(activity, morth.ns.recruitReaders(rosterOf(), "Morth", "Ghoul"), "Recruit activity")
+-- An Initiate cannot give one, nobody can sign for a Knight, and only Recruits receive them.
+liar.courier.post(liar.ns.buildRecruitActivity({recruit = "Ghoul", knight = "Liar", title = "Fetch", objectives = "x"}), {Ghoul = true}, "Initiate gives")
+liar.courier.post(activity, {Ghoul = true}, "Signed for Morth")
+morth.courier.post(morth.ns.buildRecruitActivity({recruit = "Ashen", knight = "Morth", title = "x", objectives = "x"}), {Ashen = true}, "Not a Recruit")
+settle()
+local aid = ns.decode(activity).id
+check(ghoul.db.activities and ghoul.db.activities[aid] and ghoul.db.activities[aid].title == t.name, "the Recruit receives the activity")
+check(rumor.db.activities[aid] and grave.db.activities[aid], "Inner Council sees it too")
+check(refusedFrom(ghoul, "Liar", "only Knights and Inner Council give activities"), "an Initiate cannot give a Recruit activity")
+check(not (ashen.db.activities and next(ashen.db.activities)), "only Recruits receive Recruit activities")
+check(not pcall(morth.ns.buildRecruitReport, activity, "Liar", "done"), "only the Recruit reports on their activity")
+local report = ghoul.ns.buildRecruitReport(activity, "Ghoul", "Ran Ragefire Chasm with Vigil and Morth; asked about the Covenant.")
+ghoul.courier.post(report, ghoul.ns.recruitReaders(rosterOf(), "Ghoul", nil), "Recruit report")
+liar.courier.post(report, {Morth = true}, "Forged report")
+settle()
+check(morth.db.activities[aid].report and rumor.db.activities[aid].report, "the Knight and Inner Council receive the report")
+check(refusedFrom(morth, "Liar", "not the Recruit's own report"), "a report from anyone else is refused")
+local ack = morth.ns.buildRecruitAck(activity, "Morth", "Well done.")
+morth.courier.post(ack, morth.ns.recruitReaders(rosterOf(), "Morth", "Ghoul"), "Acknowledgment")
+liar.courier.post(liar.ns.buildRecruitAck(activity, "Liar", "x"), {Ghoul = true}, "Initiate acknowledges")
+settle()
+check(ghoul.db.activities[aid].ackBy == "Morth", "the Recruit sees the Knight's acknowledgment")
+check(refusedFrom(ghoul, "Liar", "only Knights and Inner Council acknowledge"), "an Initiate cannot acknowledge")
+check(not ghoul.db.credits or next(ghoul.db.credits) == nil, "a Recruit activity awards no Favor")
+
+-- 25. The roster. Inner Council sees time in rank and Path progress; a Knight sees whom they mentor.
+local councilRows = rumor.ns.rosterRows(rumor.db, rosterOf(), "Inner Council", "All", "Rumor")
+local byName = {}
+for _, row in ipairs(councilRows) do byName[row.name] = row end
+check(councilRows[1].rank == "Inner Council" and byName.Ghoul and byName.Ghoul.rank == "Recruit", "the roster lists every member, Inner Council first")
+check(byName.Bone.entry == ns.today(), "Inner Council's roster shows time in rank")
+local knightRows = morth.ns.rosterRows(morth.db, rosterOf(), "Knight", "Squire", "Morth")
+check(#knightRows >= 1 and not knightRows[1].entry, "a Knight's roster leaves out what only Inner Council holds")
+local recruits = rumor.ns.rosterRows(rumor.db, rosterOf(), "Inner Council", "Recruit", "Rumor")
+local onlyRecruits = true
+for _, row in ipairs(recruits) do if row.rank ~= "Recruit" then onlyRecruits = false end end
+check(onlyRecruits and #recruits < #councilRows and recruits[#recruits].name == "Ghoul", "the roster filters by rank")
+check(ns.rosterLine(byName.Bone):find("Initiate since", 1, true), "a roster line names time in rank")
+check(ns.rosterLine(byName.Bone):find("change it to Initiate", 1, true), "the roster flags a guild rank that was not changed by hand")
+
+-- 26. Recruitment messages fit one chat message each, and the channel is found by name.
+for _, m in ipairs(ns.RECRUITMENT) do check(#m.text <= 255, "recruitment line fits in one chat message") end
+local channels = {[1] = {1, "General - Orgrimmar"}, [2] = {2, "Trade - City"}}
+local function gcn(i) local c = channels[i]; if c then return c[1], c[2] end return 0 end
+check(ns.findChannel("Trade", gcn) == 2 and ns.findChannel("General", gcn) == 1 and not ns.findChannel("LookingForGroup", gcn), "the addon finds General and Trade by name")
+
 for _, name in ipairs({"Vigil", "Morth", "Rumor"}) do
     write("SavedVariables-" .. name .. ".lua", "\nUDLBlackLedgerCharDB = " .. serialize(clients[name].db) .. "\n")
 end

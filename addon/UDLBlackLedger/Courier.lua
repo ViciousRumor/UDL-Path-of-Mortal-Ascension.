@@ -158,10 +158,11 @@ end
 function ns.readRoster()
     local roster = {}
     for index = 1, (GetNumGuildMembers() or 0) do
-        local name, rankName, rankIndex, _, _, _, _, _, online = GetGuildRosterInfo(index)
+        local name, rankName, rankIndex, level, class, zone, _, _, online = GetGuildRosterInfo(index)
         if name then
             roster[short(name)] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
-                seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex)}
+                seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
+                class = class, zone = zone}
         end
     end
     return roster

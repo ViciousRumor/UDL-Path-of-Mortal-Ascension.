@@ -3,10 +3,10 @@ UDLBlackLedgerCharDB = {
 	["campaignDeeds"] = {
 	},
 	["campaigns"] = {
-		["2026-12-12T01:01:40.000Z"] = {
+		["2026-12-12T02:19:33.000Z"] = {
 			["campaign"] = "The Month of the Crimson Harvest",
 			["end"] = "2026-12-31",
-			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Concluded\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Active\",\"to\":\"Under Review\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Under Review\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Under Review\",\"to\":\"Concluded\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Concluded\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"}]}",
+			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Concluded\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Active\",\"to\":\"Under Review\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Under Review\",\"recordedAt\":\"2026-12-12T02:19:34.000Z\"},{\"from\":\"Under Review\",\"to\":\"Concluded\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Concluded\",\"recordedAt\":\"2026-12-12T02:19:34.000Z\"}]}",
 			["leader"] = "Morth",
 			["objectives"] = "Raid the Barrens crossroads twice a week.",
 			["start"] = "2026-12-01",
@@ -21,7 +21,7 @@ UDLBlackLedgerCharDB = {
 			["from"] = "Rumor",
 			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
 			["notes"] = "Approved. Begin with The Tithe of Souls.",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["reference"] = "BL-VIGIL-PATH",
 			["status"] = "Approved",
 		},
@@ -29,11 +29,11 @@ UDLBlackLedgerCharDB = {
 	["epics"] = {
 		["bl-1765400000-Vigil"] = {
 			["character"] = "Vigil",
-			["customization"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"}",
-			["judgment"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["customization"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"}",
+			["judgment"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
 			["mentor"] = "Morth",
 			["questId"] = "UDL-E-0004",
-			["review"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["review"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["status"] = "Verified",
 		},
 	},
@@ -83,7 +83,7 @@ UDLBlackLedgerCharDB = {
 				},
 				["rank"] = "Squire",
 				["recordedAt"] = "2025-12-10T20:55:51.000Z",
-				["storedAt"] = 1797037299,
+				["storedAt"] = 1797041972,
 			},
 			["promotedOn"] = "2026-12-12",
 			["rank"] = "Squire",
@@ -171,15 +171,15 @@ UDLBlackLedgerCharDB = {
 		},
 	},
 	["mentorNotes"] = {
-		["bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z"] = {
+		["bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z"] = {
 			["from"] = "Rumor",
 			["mentor"] = "Morth",
-			["recordedAt"] = "2026-12-12T01:01:39.000Z",
+			["recordedAt"] = "2026-12-12T02:19:32.000Z",
 			["text"] = "Strong PvP choices; watch the Legacy cap.",
 		},
 	},
 	["noteShares"] = {
-		["bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z"] = {
+		["bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z"] = {
 			["approved"] = true,
 			["consent"] = "morth",
 		},
@@ -251,7 +251,7 @@ UDLBlackLedgerCharDB = {
 		},
 		["6939e5da05214"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"}",
+			["json"] = "{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"}",
 			["label"] = "Epic offering",
 			["to"] = {
 				["Grave"] = {
@@ -313,17 +313,33 @@ UDLBlackLedgerCharDB = {
 	["received"] = {
 	},
 	["seals"] = {
-		["03ab7c7001257ace:1965"] = {
+		["02a96d85b2803cc5:376"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.epic-judgment",
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-E-0004\",\"category\":\"Epic\",\"favor\":100,\"deedReference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-FAVOR\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.favor-credit",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
 				["Hollow"] = "Officer",
 				["Rumor"] = "Officer",
 			},
-			["subject"] = "?",
+			["subject"] = "Vigil",
+			["to"] = {
+				["Grave"] = true,
+				["Vigil"] = true,
+			},
+		},
+		["0a36b3c834a7d44c:1354"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.epic-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Vigil",
 			["to"] = {
 				["Grave"] = true,
 				["Morth"] = true,
@@ -333,7 +349,7 @@ UDLBlackLedgerCharDB = {
 		["191f674b94ee505d:549"] = {
 			["done"] = true,
 			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-DEED-1\",\"notes\":\"Verified against the PvP log.\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -349,7 +365,7 @@ UDLBlackLedgerCharDB = {
 		["23c173f10df4d849:946"] = {
 			["done"] = true,
 			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.ascension-council-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -365,7 +381,7 @@ UDLBlackLedgerCharDB = {
 		["48a7eec83c0b5b88:370"] = {
 			["done"] = true,
 			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-S-0001\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-VIGIL-DEED-1\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-FAVOR-1\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.favor-credit",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -378,10 +394,10 @@ UDLBlackLedgerCharDB = {
 				["Vigil"] = true,
 			},
 		},
-		["8f0dc6c05f03b8ec:273"] = {
+		["8322e54646214322:273"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.mentor-note-approval\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"approver\":\"Rumor\",\"reference\":\"BL-VIGIL-NOTE-SHARE\",\"approvedAt\":\"2026-12-12T01:01:39.000Z\"}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.mentor-note-approval\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"approver\":\"Rumor\",\"reference\":\"BL-VIGIL-NOTE-SHARE\",\"approvedAt\":\"2026-12-12T02:19:32.000Z\"}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.mentor-note-approval",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -393,27 +409,27 @@ UDLBlackLedgerCharDB = {
 				["Vigil"] = true,
 			},
 		},
-		["a54ee662b05b452c:1354"] = {
+		["c9133bfc5cee52ce:1965"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.epic-review",
+			["json"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.epic-judgment",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
 				["Hollow"] = "Officer",
 				["Rumor"] = "Officer",
 			},
-			["subject"] = "Vigil",
+			["subject"] = "?",
 			["to"] = {
 				["Grave"] = true,
 				["Morth"] = true,
 				["Vigil"] = true,
 			},
 		},
-		["c482739aa54aa58c:301"] = {
+		["d36be17d539cdb07:301"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Vigil\",\"previousRank\":\"Squire\",\"rank\":\"Knight\",\"effectiveOn\":\"2026-12-12\",\"mentor\":null,\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-KNIGHT\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Vigil\",\"previousRank\":\"Squire\",\"rank\":\"Knight\",\"effectiveOn\":\"2026-12-12\",\"mentor\":null,\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-KNIGHT\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.promotion",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -425,24 +441,8 @@ UDLBlackLedgerCharDB = {
 				["Vigil"] = true,
 			},
 		},
-		["f3bfffa2042e074a:376"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-E-0004\",\"category\":\"Epic\",\"favor\":100,\"deedReference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-FAVOR\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Vigil",
-			["to"] = {
-				["Grave"] = true,
-				["Vigil"] = true,
-			},
-		},
 	},
-	["sealsPrunedAt"] = 1797037299,
+	["sealsPrunedAt"] = 1797041972,
 	["seen"] = {
 		["Grave:6939de577a371"] = 1765400151,
 		["Grave:6939ded0042d3"] = 1765400272,

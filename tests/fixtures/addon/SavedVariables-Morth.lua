@@ -1,23 +1,36 @@
 
 UDLBlackLedgerCharDB = {
+	["activities"] = {
+		["RA-ghoul-20261212021934000"] = {
+			["assignedAt"] = "2026-12-12T02:19:34.000Z",
+			["json"] = "{\"schema\":\"udl.recruit-activity\",\"version\":1,\"id\":\"RA-ghoul-20261212021934000\",\"recruit\":\"Ghoul\",\"knight\":\"Morth\",\"title\":\"Meet the Covenant\",\"objectives\":\"Play alongside guild members and ask a Knight about UDL history, conduct and joining.\",\"proof\":\"Knight or member testimony.\",\"assignedAt\":\"2026-12-12T02:19:34.000Z\",\"favor\":0,\"authority\":\"Voluntary activity, no Favor\"}",
+			["knight"] = "Morth",
+			["objectives"] = "Play alongside guild members and ask a Knight about UDL history, conduct and joining.",
+			["proof"] = "Knight or member testimony.",
+			["recruit"] = "Ghoul",
+			["report"] = "Ran Ragefire Chasm with Vigil and Morth; asked about the Covenant.",
+			["reportedAt"] = "2026-12-12T02:19:34.000Z",
+			["title"] = "Meet the Covenant",
+		},
+	},
 	["campaignDeeds"] = {
-		["2026-12-12T01:01:40.000Z|bone|UDL-C-0001"] = {
-			["assignment"] = "{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false}",
+		["2026-12-12T02:19:33.000Z|bone|UDL-C-0001"] = {
+			["assignment"] = "{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false}",
 			["campaign"] = "The Month of the Crimson Harvest",
 			["character"] = "Bone",
-			["judgment"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["judgment"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
 			["leader"] = "Morth",
-			["operationCreatedAt"] = "2026-12-12T01:01:40.000Z",
-			["petition"] = "{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["operationCreatedAt"] = "2026-12-12T02:19:33.000Z",
+			["petition"] = "{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["questId"] = "UDL-C-0001",
 			["status"] = "Verified",
 		},
 	},
 	["campaigns"] = {
-		["2026-12-12T01:01:40.000Z"] = {
+		["2026-12-12T02:19:33.000Z"] = {
 			["campaign"] = "The Month of the Crimson Harvest",
 			["end"] = "2026-12-31",
-			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Concluded\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Active\",\"to\":\"Under Review\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Under Review\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Under Review\",\"to\":\"Concluded\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Concluded\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"}]}",
+			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Concluded\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Active\",\"to\":\"Under Review\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Under Review\",\"recordedAt\":\"2026-12-12T02:19:34.000Z\"},{\"from\":\"Under Review\",\"to\":\"Concluded\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Concluded\",\"recordedAt\":\"2026-12-12T02:19:34.000Z\"}]}",
 			["leader"] = "Morth",
 			["objectives"] = "Raid the Barrens crossroads twice a week.",
 			["start"] = "2026-12-01",
@@ -28,37 +41,37 @@ UDLBlackLedgerCharDB = {
 		["ashen|2026-W49"] = {
 			["character"] = "Ashen",
 			["comments"] = {
-				["6b1c9cf429fa"] = {
-					["at"] = "2026-12-12T01:01:40.000Z",
+				["6b1caf3529fa"] = {
+					["at"] = "2026-12-12T02:19:33.000Z",
 					["author"] = "Morth",
 					["text"] = "Good scouting; lead the next run.",
 				},
-				["6b1c9cf43b3f"] = {
-					["at"] = "2026-12-12T01:01:40.000Z",
+				["6b1caf353b3f"] = {
+					["at"] = "2026-12-12T02:19:33.000Z",
 					["author"] = "Grave",
 					["text"] = "Well done.",
 				},
 			},
-			["json"] = "{\"schema\":\"udl.chronicle\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"week\":\"2026-W49\",\"text\":\"Revised: also helped Bone with a quest.\",\"log\":\"Dungeons and raids entered: 1 (Shadowfang Keep)\\u000aBosses defeated: 1 (Archmage Arugal)\\u000aNew zones explored: 1\",\"publishedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"week\":\"2026-W49\",\"text\":\"Revised: also helped Bone with a quest.\",\"log\":\"Dungeons and raids entered: 1 (Shadowfang Keep)\\u000aBosses defeated: 1 (Archmage Arugal)\\u000aNew zones explored: 1\",\"publishedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["log"] = "Dungeons and raids entered: 1 (Shadowfang Keep)\
 Bosses defeated: 1 (Archmage Arugal)\
 New zones explored: 1",
-			["publishedAt"] = "2026-12-12T01:01:40.000Z",
+			["publishedAt"] = "2026-12-12T02:19:33.000Z",
 			["rank"] = "Initiate",
 			["shared"] = true,
 			["text"] = "Revised: also helped Bone with a quest.",
 			["week"] = "2026-W49",
 		},
 	},
-	["courierSeq"] = 17,
+	["courierSeq"] = 20,
 	["epics"] = {
 		["bl-1765400000-Vigil"] = {
 			["character"] = "Vigil",
-			["customization"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"}",
-			["judgment"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["customization"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"}",
+			["judgment"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
 			["mentor"] = "Morth",
 			["questId"] = "UDL-E-0004",
-			["review"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["review"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["status"] = "Verified",
 		},
 	},
@@ -68,7 +81,7 @@ New zones explored: 1",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"}",
 			["questId"] = "UDL-S-0001",
 			["rank"] = "Squire",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["recommendation"] = "Recommend approval",
 			["sent"] = true,
 			["sentAt"] = 1765400272,
@@ -78,7 +91,7 @@ New zones explored: 1",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-S-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Ran The Deadmines with Morth.\\u000a[BL-LOG 6939ded0001] 2025-12-10 20:57 · Entered dungeon: The Deadmines · The Deadmines · with UDL: Morth, Vigil\\u000a[BL-LOG 6939e5da003] 2025-12-10 21:27 · Boss defeated: Edwin VanCleef · The Deadmines · with UDL: Morth, Vigil\\u000a[BL-LOG abc123] 2025-12-10 21:27 · Boss defeated: Ragnaros · Molten Core · with UDL: Ashen, Vigil\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"}",
 			["questId"] = "UDL-S-0004",
 			["rank"] = "Squire",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 		},
 	},
 	["judgments"] = {
@@ -150,7 +163,7 @@ New zones explored: 1",
 	["outbox"] = {
 		["6939de578dd12"] = {
 			["created"] = 1765400151,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.ascension-council-review\\\",\\\"version\\\":1,\\\"draft\\\":{\\\"schema\\\":\\\"udl.ascension-plan\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"createdAt\\\":\\\"2025-12-10T20:53:20.000Z\\\",\\\"previousDraftId\\\":null,\\\"proposedOrder\\\":null,\\\"proposedEpicQuestId\\\":\\\"UDL-E-0004\\\",\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"mandatoryQuestIds\\\":[\\\"UDL-S-0001\\\",\\\"UDL-S-0002\\\",\\\"UDL-S-0003\\\",\\\"UDL-S-0004\\\",\\\"UDL-S-0005\\\",\\\"UDL-S-0006\\\",\\\"UDL-S-0007\\\",\\\"UDL-S-0008\\\",\\\"UDL-S-0009\\\",\\\"UDL-S-0010\\\",\\\"UDL-S-0011\\\",\\\"UDL-S-0012\\\",\\\"UDL-S-0013\\\",\\\"UDL-S-0014\\\",\\\"UDL-S-0015\\\"],\\\"electiveQuestIds\\\":[\\\"UDL-SE-0001\\\",\\\"UDL-SE-0002\\\",\\\"UDL-SE-0003\\\",\\\"UDL-SE-0004\\\",\\\"UDL-SE-0005\\\"],\\\"plannedElectiveFavor\\\":80,\\\"status\\\":\\\"Draft\\\",\\\"requiredApprovals\\\":[\\\"Inner Council\\\"]},\\\"mentorReview\\\":null,\\\"review\\\":{\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-PATH\\\",\\\"notes\\\":\\\"Approved. Begin with The Tithe of Souls.\\\",\\\"outcome\\\":\\\"Approved\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:55:51.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.ascension-council-review\\\",\\\"version\\\":1,\\\"draft\\\":{\\\"schema\\\":\\\"udl.ascension-plan\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"createdAt\\\":\\\"2025-12-10T20:53:20.000Z\\\",\\\"previousDraftId\\\":null,\\\"proposedOrder\\\":null,\\\"proposedEpicQuestId\\\":\\\"UDL-E-0004\\\",\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"mandatoryQuestIds\\\":[\\\"UDL-S-0001\\\",\\\"UDL-S-0002\\\",\\\"UDL-S-0003\\\",\\\"UDL-S-0004\\\",\\\"UDL-S-0005\\\",\\\"UDL-S-0006\\\",\\\"UDL-S-0007\\\",\\\"UDL-S-0008\\\",\\\"UDL-S-0009\\\",\\\"UDL-S-0010\\\",\\\"UDL-S-0011\\\",\\\"UDL-S-0012\\\",\\\"UDL-S-0013\\\",\\\"UDL-S-0014\\\",\\\"UDL-S-0015\\\"],\\\"electiveQuestIds\\\":[\\\"UDL-SE-0001\\\",\\\"UDL-SE-0002\\\",\\\"UDL-SE-0003\\\",\\\"UDL-SE-0004\\\",\\\"UDL-SE-0005\\\"],\\\"plannedElectiveFavor\\\":80,\\\"status\\\":\\\"Draft\\\",\\\"requiredApprovals\\\":[\\\"Inner Council\\\"]},\\\"mentorReview\\\":null,\\\"review\\\":{\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-PATH\\\",\\\"notes\\\":\\\"Approved. Begin with The Tithe of Souls.\\\",\\\"outcome\\\":\\\"Approved\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:55:51.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Knight's seal",
 			["to"] = {
 				["Vigil"] = {
@@ -163,7 +176,7 @@ New zones explored: 1",
 		},
 		["6939de57c8791"] = {
 			["created"] = 1765400151,
-			["json"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
+			["json"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
 			["label"] = "Mentor note",
 			["to"] = {
 				["Grave"] = {
@@ -230,7 +243,7 @@ New zones explored: 1",
 		},
 		["6939ded09cd67"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Morth\",\"reference\":\"FAKE\",\"notes\":\"x\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Morth\",\"reference\":\"FAKE\",\"notes\":\"x\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["label"] = "Fake judgment",
 			["to"] = {
 				["Vigil"] = {
@@ -243,7 +256,7 @@ New zones explored: 1",
 		},
 		["6939ded0a2be3"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.mentor-note-consent\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"consentedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.mentor-note-consent\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"consentedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Consent",
 			["to"] = {
 				["Grave"] = {
@@ -270,7 +283,7 @@ New zones explored: 1",
 		},
 		["6939ded0b7a14"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.mentor-note-consent\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"consentedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.mentor-note-consent\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"consentedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Consent",
 			["to"] = {
 				["Vigil"] = {
@@ -293,6 +306,38 @@ New zones explored: 1",
 				},
 			},
 		},
+		["6939e5da0a7714"] = {
+			["created"] = 1765402074,
+			["json"] = "{\"schema\":\"udl.recruit-ack\",\"version\":1,\"id\":\"RA-ghoul-20261212021934000\",\"recruit\":\"Ghoul\",\"knight\":\"Morth\",\"note\":\"Well done.\",\"acknowledgedAt\":\"2026-12-12T02:19:34.000Z\"}",
+			["label"] = "Acknowledgment",
+			["to"] = {
+				["Ghoul"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Grave"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Hollow"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Rumor"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Wraith"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+			},
+		},
 		["6939e5da11dca"] = {
 			["created"] = 1765402074,
 			["json"] = "{\"schema\":\"udl.witness-answer\",\"version\":1,\"id\":\"6939e5da003\",\"member\":\"Vigil\",\"witness\":\"Morth\",\"confirmed\":true}",
@@ -307,7 +352,7 @@ New zones explored: 1",
 		},
 		["6939e5da3135b"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Epic Quest",
 			["to"] = {
 				["Grave"] = {
@@ -334,7 +379,7 @@ New zones explored: 1",
 		},
 		["6939e5da3f80e"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Morth\",\"at\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Morth\",\"at\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Knight share",
 			["to"] = {
 				["Ashen"] = {
@@ -345,9 +390,41 @@ New zones explored: 1",
 				},
 			},
 		},
+		["6939e5da7ba312"] = {
+			["created"] = 1765402074,
+			["json"] = "{\"schema\":\"udl.recruit-activity\",\"version\":1,\"id\":\"RA-ghoul-20261212021934000\",\"recruit\":\"Ghoul\",\"knight\":\"Morth\",\"title\":\"Meet the Covenant\",\"objectives\":\"Play alongside guild members and ask a Knight about UDL history, conduct and joining.\",\"proof\":\"Knight or member testimony.\",\"assignedAt\":\"2026-12-12T02:19:34.000Z\",\"favor\":0,\"authority\":\"Voluntary activity, no Favor\"}",
+			["label"] = "Recruit activity",
+			["to"] = {
+				["Ghoul"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Grave"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Hollow"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Rumor"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Wraith"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+			},
+		},
 		["6939e5da82bc10"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Rejected\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Morth\",\"reference\":\"X\",\"notes\":\"No.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":0,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Rejected\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Morth\",\"reference\":\"X\",\"notes\":\"No.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":0,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["label"] = "Knight rejects",
 			["to"] = {
 				["Ashen"] = {
@@ -366,7 +443,7 @@ New zones explored: 1",
 		},
 		["6939e5da97b111"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["json"] = "{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["label"] = "Testimony",
 			["to"] = {
 				["Grave"] = {
@@ -383,7 +460,7 @@ New zones explored: 1",
 		},
 		["6939e5daa211f"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":false,\"by\":\"Morth\",\"at\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":false,\"by\":\"Morth\",\"at\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Knight hides",
 			["to"] = {
 				["Ashen"] = {
@@ -396,7 +473,7 @@ New zones explored: 1",
 		},
 		["6939e5daa653d"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.chronicle-comment\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"id\":\"6b1c9cf429fa\",\"author\":\"Morth\",\"text\":\"Good scouting; lead the next run.\",\"commentedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle-comment\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"id\":\"6b1caf3529fa\",\"author\":\"Morth\",\"text\":\"Good scouting; lead the next run.\",\"commentedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Comment sent early",
 			["to"] = {
 				["Ashen"] = {
@@ -407,9 +484,22 @@ New zones explored: 1",
 				},
 			},
 		},
+		["6939e5dab64b13"] = {
+			["created"] = 1765402074,
+			["json"] = "{\"schema\":\"udl.recruit-activity\",\"version\":1,\"id\":\"RA-ashen-20261212021934000\",\"recruit\":\"Ashen\",\"knight\":\"Morth\",\"title\":\"x\",\"objectives\":\"x\",\"proof\":\"\",\"assignedAt\":\"2026-12-12T02:19:34.000Z\",\"favor\":0,\"authority\":\"Voluntary activity, no Favor\"}",
+			["label"] = "Not a Recruit",
+			["to"] = {
+				["Ashen"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+					["refused"] = "only Recruits receive Recruit activities",
+				},
+			},
+		},
 		["6939e5dad47bc"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.chronicle-comment\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"id\":\"6b1c9cf429fa\",\"author\":\"Morth\",\"text\":\"Good scouting; lead the next run.\",\"commentedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle-comment\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"id\":\"6b1caf3529fa\",\"author\":\"Morth\",\"text\":\"Good scouting; lead the next run.\",\"commentedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Comment",
 			["to"] = {
 				["Grave"] = {
@@ -455,98 +545,15 @@ New zones explored: 1",
 			["from"] = "Vigil",
 			["plan"] = "{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]}",
 			["rank"] = "Squire",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Approved",
 		},
 	},
 	["seals"] = {
-		["03ab7c7001257ace:1965"] = {
+		["0a36b3c834a7d44c:1354"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.epic-judgment",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "?",
-			["to"] = {
-				["Grave"] = true,
-				["Morth"] = true,
-				["Vigil"] = true,
-			},
-		},
-		["23c173f10df4d849:946"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.ascension-council-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Vigil",
-			["to"] = {
-				["Morth"] = true,
-				["Vigil"] = true,
-			},
-		},
-		["448534301542492e:2237"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.campaign-judgment",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "?",
-			["to"] = {
-				["Bone"] = true,
-				["Grave"] = true,
-				["Morth"] = true,
-			},
-		},
-		["53b446ecae502416:141"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Rumor\",\"at\":\"2026-12-12T01:01:40.000Z\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.chronicle-share",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-				["Morth"] = true,
-			},
-		},
-		["93fbc9b37079851b:306"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Initiate\",\"rank\":\"Squire\",\"effectiveOn\":\"2026-12-12\",\"mentor\":\"Morth\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-SQUIRE\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.promotion",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-				["Grave"] = true,
-				["Morth"] = true,
-			},
-		},
-		["a54ee662b05b452c:1354"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.epic-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -560,12 +567,96 @@ New zones explored: 1",
 				["Vigil"] = true,
 			},
 		},
+		["23c173f10df4d849:946"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.ascension-council-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Vigil",
+			["to"] = {
+				["Morth"] = true,
+				["Vigil"] = true,
+			},
+		},
+		["39070a905fe3c8ae:2237"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.campaign-judgment",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "?",
+			["to"] = {
+				["Bone"] = true,
+				["Grave"] = true,
+				["Morth"] = true,
+			},
+		},
+		["3b1695981adcec84:141"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Rumor\",\"at\":\"2026-12-12T02:19:33.000Z\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.chronicle-share",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+				["Morth"] = true,
+			},
+		},
+		["c9133bfc5cee52ce:1965"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.epic-judgment",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "?",
+			["to"] = {
+				["Grave"] = true,
+				["Morth"] = true,
+				["Vigil"] = true,
+			},
+		},
+		["cf47b45fef70c789:306"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Initiate\",\"rank\":\"Squire\",\"effectiveOn\":\"2026-12-12\",\"mentor\":\"Morth\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-SQUIRE\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.promotion",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+				["Grave"] = true,
+				["Morth"] = true,
+			},
+		},
 	},
-	["sealsPrunedAt"] = 1797037299,
+	["sealsPrunedAt"] = 1797041972,
 	["seen"] = {
 		["Ashen:6939e5daaab915"] = 1765402074,
 		["Ashen:6939e5daf8b216"] = 1765402074,
 		["Bone:6939e5da1d001"] = 1765402074,
+		["Ghoul:6939e5da2ebc1"] = 1765402074,
 		["Grave:6939de577a371"] = 1765400151,
 		["Grave:6939e5da106e8"] = 1765402074,
 		["Grave:6939e5da12fd34"] = 1765402074,

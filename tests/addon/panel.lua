@@ -17,6 +17,7 @@ local guild = {
     {name = "Hollow-Forever", rank = "Officer", index = 1, online = true},
     {name = "Grave-Forever", rank = "Arch Lich", index = 0, online = true},
     {name = "Bone-Forever", rank = "Recruit", index = 5, online = true},
+    {name = "Ghoul-Forever", rank = "Recruit", index = 5, online = true},
 }
 local clients = {}
 
@@ -76,6 +77,12 @@ local function newClient(player)
         return m.name, m.rank, m.index, 60, "Warrior", "Orgrimmar", "", "", m.online
     end
     env.C_GuildInfo = {GuildRoster = function() end}
+    env.chat = {}
+    env.SendChatMessage = function(text, kind, _, channel) env.chat[#env.chat+1] = {text = text, kind = kind, channel = channel} end
+    env.GetChannelName = function(i)
+        if i == 1 then return 1, "General - Orgrimmar" end
+        return 0
+    end
     -- What the game reports to this character.
     env.game = {zone = "Orgrimmar", inInstance = false, kind = "none", instance = nil, party = {}, kills = 0}
     env.GetRealZoneText = function() return env.game.zone end
@@ -98,7 +105,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -144,6 +151,7 @@ end
 local vigil, morth, rumor = newClient("Vigil"), newClient("Morth"), newClient("Rumor")
 local bone = newClient("Bone")
 local hollow, grave = newClient("Hollow"), newClient("Grave")
+local ghoul = newClient("Ghoul")
 
 -- Deliver every queued whisper, as the game would, until nothing is left to send.
 local function network()
@@ -649,6 +657,53 @@ check(not morth.button("Deeds").shown and not morth.button("Inner Council").show
     and not morth.button("Campaigns").shown and not morth.button("Campaign Deeds").shown,
     "a Knight has no Deeds, Inner Council or Ranks screen")
 check(rumor.button("Deeds").shown, "Inner Council has the Deeds screen")
+-- The guild roster: Knights and Inner Council see it; members below do not.
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+check(rumor.button("Guild Roster").shown and morth.button("Guild Roster").shown and not vigil.button("Guild Roster").shown,
+    "Knights and Inner Council have the Guild Roster")
+rumor.click("Guild Roster")
+check(anyText(rumor, "Ghoul · Recruit") and anyText(rumor, "Rumor · Inner Council · Officer"), "the roster lists every member with rank and seat")
+rumor.click("Show: All")
+check(pcall(rumor.button, "Show: Recruit") and anyText(rumor, "Ghoul · Recruit") and not anyText(rumor, "Rumor · Inner Council"), "the roster filters by rank")
+
+-- Recruit activities: Morth gives Ghoul an activity; Ghoul reports; Morth acknowledges. No Favor.
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.click("Recruit Activities")
+morth.env.UDLBlackLedgerActivityRecruit:SetText("Ghoul")
+morth.click("Template: Meet the Covenant")
+morth.click("Give activity")
+network()
+local gdb = ghoul.env.UDLBlackLedgerCharDB
+local gid, ga = next(gdb.activities or {})
+check(ga and ga.title == "Stand with the Guild" and ga.knight == "Morth", "the Recruit receives the activity from the template")
+ghoul.env.SlashCmdList.UDLBLACKLEDGER()
+check(ghoul.button("My Activities").shown and not ghoul.button("Recruit Activities").shown, "a Recruit has My Activities, not the Knights' screen")
+ghoul.click("My Activities")
+ghoul.env.UDLBlackLedgerActivityReport:SetText("Joined the Thursday battleground night with Morth.")
+ghoul.click("Send report")
+network()
+check(morth.env.UDLBlackLedgerCharDB.activities[gid].report, "the Knight receives the Recruit's report")
+morth.click("Recruit Activities")
+check(morth.button("Acknowledge").shown, "Acknowledge appears once the Recruit reports")
+morth.click("Acknowledge")
+network()
+check(gdb.activities[gid].ackBy == "Morth", "the Recruit sees the acknowledgment")
+
+-- Recruitment: any member posts a line; a minute between posts to the same channel; General is found by name.
+vigil.env.SlashCmdList.UDLBLACKLEDGER()
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.click("Recruitment")
+vigil.click("Post to Yell")
+check(#vigil.env.chat == 1 and vigil.env.chat[1].kind == "YELL" and vigil.env.chat[1].text:find("Undead Lords", 1, true), "the line is yelled")
+vigil.click("Post to Yell")
+check(#vigil.env.chat == 1, "a second post within a minute is held back")
+vigil.click("Line >"); vigil.click("Line >")
+vigil.click("Post to General")
+check(#vigil.env.chat == 2 and vigil.env.chat[2].kind == "CHANNEL" and vigil.env.chat[2].channel == 1, "the line goes to the General channel")
+vigil.click("Line >"); vigil.click("Line >")
+vigil.click("Post to Trade")
+check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the Trade channel here"), "outside Trade, the addon says so")
+
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank
 check(udlRank("Officer", 1) == "Inner Council" and udlRank("Arch Lich", 0) == "Inner Council"

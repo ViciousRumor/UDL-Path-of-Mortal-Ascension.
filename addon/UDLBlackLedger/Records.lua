@@ -415,6 +415,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return "petition", key
     elseif record.schema == "udl.mentor-note-consent" or record.schema == "udl.mentor-note-approval" then
         return ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)
+    elseif record.schema == "udl.recruit-activity" or record.schema == "udl.recruit-report" or record.schema == "udl.recruit-ack" then
+        return ns.receiveRecruit(db, json, record, sender, me, roster)
     elseif record.schema == "udl.knight-examination" then
         return ns.receiveExamination(db, json, record, sender, myRank, senderRank)
     elseif record.schema == "udl.deed-review" then
