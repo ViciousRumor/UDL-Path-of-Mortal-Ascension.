@@ -790,6 +790,24 @@ G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = tr
     PLAYER_PVP_KILLS_CHANGED = true}
 -- What this client lets the addon read, for /blackledger check and for choosing how bounties are claimed.
 G.can = {combatLog = nil, enemyNames = nil}
+-- The combat log is protected where Midnight's addon restrictions apply (WoW: Forever among them): even asking
+-- for it is reported as a forbidden action. Those clients have issecretvalue, so there the addon never asks,
+-- and claims bounties from honorable kills instead.
+function G.combatLogAllowed()
+    if issecretvalue ~= nil or (C_Secrets ~= nil) then return false end
+    if C_EventUtils and C_EventUtils.IsEventValid and not C_EventUtils.IsEventValid("COMBAT_LOG_EVENT_UNFILTERED") then return false end
+    return true
+end
+function G.registerBountyEvents(f)
+    local logAllowed = G.combatLogAllowed()
+    if not logAllowed then G.can.combatLog = false end
+    for bountyEvent in pairs(G.bountyEvents) do
+        if bountyEvent ~= "COMBAT_LOG_EVENT_UNFILTERED" or logAllowed then
+            local ok = pcall(f.RegisterEvent, f, bountyEvent)
+            if bountyEvent == "COMBAT_LOG_EVENT_UNFILTERED" and not ok then G.can.combatLog = false end
+        end
+    end
+end
 function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats(); return G.readable(hk) and hk or nil end
 
@@ -4214,10 +4232,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
-        for bountyEvent in pairs(G.bountyEvents) do
-            local ok = pcall(self.RegisterEvent, self, bountyEvent)
-            if bountyEvent == "COMBAT_LOG_EVENT_UNFILTERED" and not ok then G.can.combatLog = false end
-        end
+        G.registerBountyEvents(self)
         G.lastHK = G.honorKills()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
