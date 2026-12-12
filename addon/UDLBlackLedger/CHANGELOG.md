@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.37.0
+- **Calendar and Post Event are one screen.** Post Event no longer has its own place in the lists: select **New event** on the Calendar, or right-click any day, and the Calendar's event form opens on that day. **Post event** returns to the Calendar on the new event; **Cancel** returns without posting.
+
 ## 0.36.6
 - **Handbook**: **< Back** in a section now opens the section before it (from section I, the contents). **Contents** at the bottom, and the header's **< Back**, still return to the list.
 - **Fixed: lists running under the buttons.** The Guild Roster, Seals, Mentor Notes, Service Record, Bounties and Guild Map lists reached past the bottom of the window, over the buttons and the status line. They now stop above the buttons.
