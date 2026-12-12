@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.33.0
+- **Home** opens with four tiles: your rank (or your Path and its status), guildmates online, the next guild event with its day, time and sign-ups, and how many members have the Black Ledger. Each opens its screen. Pinned and waiting screens follow, then **Guild News** as rows with an icon for each kind and the date (or *today*); selecting news opens the whole list.
+
 ## 0.32.0
 - **Progress Reports** (Knights and Inner Council): the reports are listed on the left, grouped by week with the newest first, each with the member's name in class colour, rank, comment count, and a mark until you comment. The chosen report, its game log and comments show on the right with a smaller comment box beneath. Previous and Next are replaced by the list. With no reports yet, the screen explains how they arrive, and the comment box stays hidden.
 

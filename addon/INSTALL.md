@@ -1,4 +1,4 @@
-# The Black Ledger 0.32.0
+# The Black Ledger 0.33.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -13,6 +13,7 @@ Type `/blackledger check`. Eight short lines say what this WoW: Forever client l
 Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book on the minimap's edge), or a key you choose under **Key Bindings → AddOns → The Black Ledger**.
 
 - **The window** has a banner across the top with the guild's shield, a row of **tabs** with icons beneath it, a **list on the left** of the open tab's screens, and the open screen on the right. Drag the banner to move the window; **X** closes it.
+- **Home** shows four tiles (your rank or Path, guildmates online, the next guild event, and how many members have the Black Ledger; each opens its screen), your pinned screens and anything waiting for you, and the latest Guild News.
 - **Tabs** group the screens: **Home**, **Path** (your Path, quests, deeds, Favor, Epic Quest, reports), **Guild** (Calendar, Bounties, Guild Map, Recruitment), **Order** (Knights' screens, the roster and Recruit activities) and **Council** (Seals, Paths, Deeds, Ranks, Epic Trials, Campaigns), with **Settings** at the right end. You see only the tabs with something for you.
 - Choosing a tab shows its **overview**: a row for each screen with its icon, what it holds and how much waits there. Choose a row, or a screen in the list on the left, to open it. Each open screen has a header with its icon, title and a line about it.
 - **Badges** count what is waiting for you: seals to sign, Paths and deeds to judge, examinations, testimony, events you have not answered, new bounties, Progress Reports, judgments and Mentor notes not yet read, activities to report or acknowledge. They show in the lists, on tabs and on the minimap button, and clear when you deal with them or open the screen.

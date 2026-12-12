@@ -5019,6 +5019,170 @@ function G.skinAll(parent)
         end
     end
 end
+-- Home's tiles: a glance at you, the guild, the next event and the Black Ledger. Each opens its screen.
+G.HOME_TILES = {
+    {key = "you", icon = "INV_Shield_06"},
+    {key = "guild", icon = "INV_Misc_GroupNeedMore"},
+    {key = "event", icon = "INV_Misc_PocketWatch_01"},
+    {key = "ledger", icon = "INV_Misc_Book_09"},
+}
+function G.homeTileData()
+    local m = roster[me] or {}
+    local total, online, have = 0, 0, 0
+    for name, r in pairs(roster) do
+        total = total + 1
+        if r.online then online = online + 1 end
+        if ns.addonStatus(db, name, G.myVersion) then have = have + 1 end
+    end
+    local d = {}
+    local path = db and db.path
+    d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
+        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" · " .. safeText(path.status)) or "")) or (m.rank and ("UDL rank: " .. m.rank) or "Your rank"),
+        open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan") or nil}
+    d.guild = {value = ("%d / %d"):format(online, total), label = "guildmates online", open = cards.roster and cards.roster:IsShown() and "roster" or nil}
+    local e = G.events()[1]
+    if e then
+        local r = ns.eventRoster(db, e)
+        local y, mo, dd = tonumber(e.startsAt:sub(1, 4)), tonumber(e.startsAt:sub(6, 7)), tonumber(e.startsAt:sub(9, 10))
+        local day = (y and mo and dd) and (ns.DAY_NAMES[ns.weekday(y, mo, dd) + 1]:sub(1, 3) .. " " .. ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or e.startsAt:sub(1, 10)
+        d.event = {value = safeText(e.title), label = day .. " · " .. e.startsAt:sub(12, 16) .. (" · %d/%d coming"):format(r.confirmed, e.size), open = "calendar"}
+    else
+        d.event = {value = "No events planned", label = "post one from the Calendar", open = "calendar"}
+    end
+    d.ledger = {value = ("%d / %d"):format(have, total), label = "have the Black Ledger · yours " .. tostring(G.myVersion or ns.ADDON_VERSION or ""),
+        open = cards.roster and cards.roster:IsShown() and "roster" or nil}
+    return d
+end
+function G.drawHomeTiles(parent, rowsTop)
+    if not (db and me) then return 0 end
+    if not G.homeTiles then
+        G.homeTiles = {}
+        for i, spec in ipairs(G.HOME_TILES) do
+            local t = G.styledButton(parent)
+            t.icon = t:CreateTexture(nil, "ARTWORK")
+            t.icon:SetSize(30, 30)
+            t.icon:SetPoint("LEFT", 8, 0)
+            G.setIcon(t.icon, spec.icon)
+            t.value = t:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 8, 0)
+            t.value:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+            t.value:SetJustifyH("LEFT")
+            t.value:SetTextColor(1, .82, 0)
+            t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 8, 0)
+            t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+            t.label:SetJustifyH("LEFT")
+            t.label:SetTextColor(.75, .69, .61)
+            for _, fs in ipairs({t.value, t.label}) do
+                if fs.SetWordWrap then fs:SetWordWrap(false) end
+                if fs.SetMaxLines then fs:SetMaxLines(1) end
+            end
+            t.key = spec.key
+            t:SetScript("OnClick", function(self) if type(self.open) == "string" then showView(self.open) end end)
+            G.homeTiles[i] = t
+        end
+    end
+    local data = G.homeTileData()
+    local width = tonumber(parent:GetWidth()) or 600
+    if width < 200 then width = 600 end
+    local cols = width < 520 and 2 or 4
+    local tileW = math.floor((width - (cols - 1) * 8) / cols)
+    local rowsUsed = 0
+    for i, t in ipairs(G.homeTiles) do
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        rowsUsed = math.max(rowsUsed, row + 1)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", parent, "TOPLEFT", col * (tileW + 8), rowsTop - row * 52)
+        t:SetSize(tileW, 46)
+        local d = data[t.key]
+        t.value:SetText(d.value)
+        t.label:SetText(d.label)
+        t.open = d.open or false
+        G.paint(t, false)
+        t:Show()
+    end
+    return rowsUsed * 52 + 6
+end
+-- Home's Guild News: the latest items with an icon for each kind, and a way to the whole list.
+G.NEWS_ICONS = {bounty = "Ability_Hunter_SniperShot", deed = "INV_Misc_Book_06", event = "INV_Misc_PocketWatch_01",
+    joined = "INV_Misc_GroupNeedMore", knighting = "INV_Sword_27", notice = "INV_Letter_02", poll = "INV_Misc_Note_01"}
+function G.drawHomeNews(parent, contentHeight)
+    G.homeNewsRows = G.homeNewsRows or {}
+    local function row(i)
+        local r = G.homeNewsRows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, parent)
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(16, 16)
+        r.icon:SetPoint("LEFT", 4, 0)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+        r.text:SetPoint("RIGHT", r, "RIGHT", -90, 0)
+        r.text:SetJustifyH("LEFT")
+        r.date = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.date:SetPoint("RIGHT", -6, 0)
+        r.date:SetJustifyH("RIGHT")
+        r.date:SetTextColor(.62, .56, .5)
+        for _, fs in ipairs({r.text, r.date}) do
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if fs.SetMaxLines then fs:SetMaxLines(1) end
+        end
+        r.band = r:CreateTexture(nil, "BACKGROUND")
+        r.band:SetAllPoints(r)
+        r.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .12)
+        r:SetScript("OnClick", function() if cards.news and cards.news:IsShown() then showView("news") end end)
+        G.homeNewsRows[i] = r
+        return r
+    end
+    local items = db and db.news or {}
+    local used = 0
+    local y = 12
+    local function place(r, h)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", G.homeHint, "BOTTOMLEFT", 0, -y)
+        r:SetPoint("RIGHT", G.homeHint, "RIGHT", 0, 0)
+        r:SetHeight(h)
+        r:Show()
+        y = y + h
+    end
+    used = used + 1
+    local head = row(used)
+    head.icon:Hide()
+    head.text:SetText("Guild News")
+    head.text:SetTextColor(.90, .80, .62)
+    head.date:SetText(#items > 0 and "all news >" or "")
+    head.band:SetVertexColor(.30, .22, .16, .55)
+    place(head, 22)
+    if #items == 0 then
+        used = used + 1
+        local r = row(used)
+        r.icon:Hide()
+        r.text:SetText("Nothing yet. Promotions, deeds, bounties, events and new members appear here.")
+        r.text:SetTextColor(.6, .56, .5)
+        r.date:SetText("")
+        r.band:SetVertexColor(0, 0, 0, 0)
+        place(r, 20)
+    end
+    for i, item in ipairs(items) do
+        if i > 6 then break end
+        used = used + 1
+        local r = row(used)
+        r.icon:Show()
+        G.setIcon(r.icon, G.NEWS_ICONS[item.kind] or "INV_Scroll_03")
+        r.text:SetText(safeText(item.text))
+        r.text:SetTextColor(.92, .88, .82)
+        local at = tostring(item.at or "")
+        local y2, mo, dd = tonumber(at:sub(1, 4)), tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
+        r.date:SetText(at:sub(1, 10) == G.today() and "today" or ((mo and dd) and (ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or at:sub(1, 10)))
+        r.band:SetVertexColor(1, 1, 1, i % 2 == 0 and .035 or 0)
+        place(r, 20)
+    end
+    for i = used + 1, #G.homeNewsRows do G.homeNewsRows[i]:Hide() end
+end
 G.homeEmblem = G.tabFrames.home:CreateTexture(nil, "ARTWORK")
 G.homeEmblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem256")
 G.homeEmblem:SetSize(150, 150)
@@ -5329,8 +5493,8 @@ function G.layout()
     local rowsTop = -48
     local listHeight = compact and 26 or 36
     local contentHeight = height + top - bottom
-    local function placeRow(item, index, parent)
-        local y = rowsTop - (index - 1) * (listHeight + 3)
+    local function placeRow(item, index, parent, offset)
+        local y = rowsTop - (offset or 0) - (index - 1) * (listHeight + 3)
         local fits = -y + listHeight <= contentHeight
         item:SetShown(fits)
         if not fits then return false end
@@ -5369,7 +5533,9 @@ function G.layout()
                 (waiting > 0 and ("  ·  " .. waiting .. " waiting") or ""))
         end
     end
-    -- Home: pinned screens, then anything waiting.
+    -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
+    -- anything waiting, then Guild News.
+    local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
     local homeKeys, listed = {}, {}
     for _, key in ipairs(ui.pins) do
         if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
@@ -5392,10 +5558,10 @@ function G.layout()
         local n = counts[key] or 0
         b.caption:SetText(n > 0 and (n .. " waiting for you") or "Pinned")
         b.badge:SetText(n > 0 and tostring(n) or "")
-        if placeRow(b, i, G.tabFrames.home) then shownRows = i end
+        if placeRow(b, i, G.tabFrames.home, homeTop) then shownRows = i end
     end
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
-    local used = -rowsTop + math.max(1, shownRows) * (listHeight + 3)
+    local used = -rowsTop + homeTop + shownRows * (listHeight + 3)
     G.homeHint:ClearAllPoints()
     G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
     -- The emblem shows only where it covers no row or text: the corner below Home's rows.
@@ -5405,12 +5571,11 @@ function G.layout()
     G.homeEmblem:SetShown(size >= 80)
     if size >= 80 then G.homeEmblem:SetSize(size, size) end
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
-    G.homeNews:ClearAllPoints()
-    G.homeNews:SetPoint("TOPLEFT", G.homeHint, "BOTTOMLEFT", 0, -12)
-    G.homeNews:SetPoint("RIGHT", G.homeHint, "RIGHT", 0, 0)
-    G.homeNews:SetText(G.newsLines(5, true))
+    G.homeNews:SetText("")
+    G.homeNews:Hide()
     G.homeHint:SetText(G.altLine() .. (#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
-        or "Pinned screens and anything waiting for you. Pin or unpin from each screen's header."))
+        or "Pin or unpin screens from each screen's header."))
+    G.drawHomeNews(G.tabFrames.home, contentHeight)
     -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
