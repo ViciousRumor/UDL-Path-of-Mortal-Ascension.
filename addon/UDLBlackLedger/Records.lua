@@ -319,9 +319,11 @@ end
 -- Decide whether to keep a record another character sent. The game confirms the sender's name;
 -- the guild roster gives the sender's rank. A record is kept only when its author is the sender
 -- and it is meant for this character. Returns kind, key on success, or nil and the reason.
-function ns.receive(db, json, sender, me, roster)
+function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
+    if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
+    if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
     local myRank = roster[me] and roster[me].rank
     local senderRank = roster[sender] and roster[sender].rank
     db.received = db.received or {}
@@ -341,6 +343,9 @@ function ns.receive(db, json, sender, me, roster)
     elseif record.schema == "udl.ascension-mentor-note" then
         local draft = record.draft
         if type(draft) ~= "table" or not pcall(ns.checkPlan, draft) then return nil, "invalid Path" end
+        if type(record.note) == "table" and ns.sameName(draft.character, me) then
+            return ns.receiveSharedNote(db, json, record, sender, me, senderRank)
+        end
         if not (record.note and ns.sameName(record.note.mentor, sender) and ns.sameName(draft.mentor, sender)) then
             return nil, "not written by the assigned Mentor"
         end
@@ -408,6 +413,8 @@ function ns.receive(db, json, sender, me, roster)
         end
         db.petitions[key] = entry
         return "petition", key
+    elseif record.schema == "udl.mentor-note-consent" or record.schema == "udl.mentor-note-approval" then
+        return ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)
     elseif record.schema == "udl.knight-examination" then
         return ns.receiveExamination(db, json, record, sender, myRank, senderRank)
     elseif record.schema == "udl.deed-review" then

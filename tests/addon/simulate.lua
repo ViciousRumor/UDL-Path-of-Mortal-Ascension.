@@ -14,13 +14,16 @@ local function check(condition, message)
     if not condition then error("FAILED: " .. message, 2) end
 end
 
--- The guild roster every client sees. Rank names follow UDL ranks; Grave holds the Guild Master rank.
+-- The guild roster every client sees. Rank names follow UDL ranks. Inner Council is the Arch Lich
+-- (Grave, who holds the Guild Master rank) and the Officers Rumor, Hollow and Wraith.
 local roster = {
     Vigil = {rank = "Squire", online = true},
     Ashen = {rank = "Initiate", online = true},
     Morth = {rank = "Knight", online = false},
-    Rumor = {rank = "Inner Council", online = true},  -- guild rank Officer
-    Grave = {rank = "Inner Council", online = false}, -- guild rank Arch Lich
+    Rumor = {rank = "Inner Council", seat = "Officer", online = true},
+    Hollow = {rank = "Inner Council", seat = "Officer", online = true},
+    Wraith = {rank = "Inner Council", seat = "Officer", online = false},
+    Grave = {rank = "Inner Council", seat = "Arch Lich", online = true},
     Liar = {rank = "Initiate", online = true},
     Bone = {rank = "Recruit", online = true},
 }
@@ -29,7 +32,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -39,7 +42,7 @@ local function client(name)
         random = function(n) return math.random(n) end,
         roster = function()
             local copy = {}
-            for k, v in pairs(roster) do copy[k] = {rank = v.rank, online = v.online, full = v.full} end
+            for k, v in pairs(roster) do copy[k] = {rank = v.rank, seat = v.seat, online = v.online, full = v.full} end
             return copy
         end,
         send = function(prefix, text, target)
@@ -69,7 +72,7 @@ local function client(name)
     clients[name] = c
     return c
 end
-for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Grave", "Liar", "Bone"}) do client(name) end
+for _, name in ipairs({"Vigil", "Ashen", "Morth", "Rumor", "Hollow", "Wraith", "Grave", "Liar", "Bone"}) do client(name) end
 
 local function settle()
     for _ = 1, 50 do
@@ -87,6 +90,27 @@ local function refusedFrom(c, sender, reason)
 end
 
 local vigil, ashen, morth, rumor, grave, liar = clients.Vigil, clients.Ashen, clients.Morth, clients.Rumor, clients.Grave, clients.Liar
+local hollow, wraith = clients.Hollow, clients.Wraith
+
+-- An approval takes effect only once the Arch Lich and two Officers seal the same record.
+-- The proposer seals first; then each other online seat-holder seals what reached them.
+local function rosterOf() local copy = {}; for k, v in pairs(roster) do copy[k] = {rank = v.rank, seat = v.seat, online = v.online, full = v.full} end; return copy end
+local function sealed(proposer, json, to, sealers)
+    local wrapper, recipients = proposer.ns.seal(proposer.db, json, to, proposer.name, rosterOf())
+    proposer.courier.post(wrapper, recipients, "Seal")
+    settle()
+    local key = proposer.ns.fingerprint(proposer.ns.minify(json))
+    for _, name in ipairs(sealers or {"Hollow", "Grave"}) do
+        local c = clients[name]
+        if c ~= proposer then
+            local entry = c.db.seals and c.db.seals[key]
+            check(entry, name .. " received the record to seal")
+            local w, r = c.ns.seal(c.db, entry.json, entry.to, c.name, rosterOf())
+            c.courier.post(w, r, "Seal")
+            settle()
+        end
+    end
+end
 local ns = vigil.ns
 -- Vigil has 100 lifetime honorable kills before the Path is approved.
 vigil.game.kills = 100
@@ -114,7 +138,7 @@ settle()
 check(rumor.db.received and rumor.db.received[ns.decode(plan).draftId], "online Inner Council received the Path")
 check(not morth.db.received, "an offline Mentor receives nothing yet")
 local delivered, waiting = vigil.courier.status(delivery)
-check(#delivered == 1 and delivered[1] == "Rumor" and #waiting == 2, "status shows Rumor delivered, two waiting")
+check(#delivered == 3 and #waiting == 2, "status shows the three online Inner Council members delivered, two waiting")
 
 -- 3. Nobody else keeps the Path, and resending is not reprocessed.
 check(not liar.db.received, "an Initiate who is not the Mentor does not receive the Path")
@@ -130,7 +154,7 @@ settle()
 local draftId = ns.decode(plan).draftId
 check(morth.db.received and morth.db.received[draftId].asMentor, "the Mentor receives the Path once online")
 delivered, waiting = vigil.courier.status(delivery)
-check(#delivered == 2 and #waiting == 1 and waiting[1] == "Grave", "only the offline Guild Master is waiting")
+check(#waiting == 1 and waiting[1] == "Wraith", "only the offline Officer is waiting")
 
 -- 5. A forged Path, claiming to be Vigil's but sent by Liar, is refused.
 local forged = ns.buildPlan({rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
@@ -156,28 +180,97 @@ check(refusedFrom(rumor, "Liar", "not written by the assigned Mentor"), "a note 
 local fake = liar.ns.buildDecision(plan, nil, {outcome = "Approved", reference = "FAKE", notes = "Approved", reviewer = "Liar"})
 liar.courier.post(fake, {Vigil = true}, "Fake decision")
 settle()
-check(refusedFrom(vigil, "Liar", "sender is not Inner Council"), "a decision from a non-Council character is refused")
+check(refusedFrom(vigil, "Liar", "needs the seals of the Arch Lich and two Officers"), "an approval sent without seals is refused")
 check(not vigil.db.path, "no Path is approved by the fake decision")
 
 -- 8. Inner Council approves. The member's addon loads the approved Path; the Mentor sees the outcome.
 local entry = rumor.db.received[draftId]
-local decision = rumor.ns.buildDecision(entry.plan, entry.note, {outcome = "Approved", reference = "BL-VIGIL-PATH",
+-- The decision never carries the Mentor's note: a Squire reads a note only once it is shared.
+local decision = rumor.ns.buildDecision(entry.plan, nil, {outcome = "Approved", reference = "BL-VIGIL-PATH",
     notes = "Approved. Begin with The Tithe of Souls.", reviewer = "Rumor", now = now()})
 write("council-decision.json", decision)
-rumor.ns.recordDecision(rumor.db, decision)
-rumor.courier.post(decision, {Vigil = true, Morth = true, Grave = true}, "Decision")
+-- Unsealed, even from Inner Council, the approval does nothing.
+rumor.courier.post(decision, {Vigil = true}, "Unsealed decision")
+settle()
+check(refusedFrom(vigil, "Rumor", "needs the seals of the Arch Lich and two Officers") and not vigil.db.path, "an unsealed approval is refused")
+-- Rumor proposes and Hollow seals: two Officers without the Arch Lich are not enough.
+local wrapper, to = rumor.ns.seal(rumor.db, decision, {Vigil = true, Morth = true}, "Rumor", rosterOf())
+rumor.courier.post(wrapper, to, "Seal")
+settle()
+local skey = ns.fingerprint(ns.minify(decision))
+local w2, t2 = hollow.ns.seal(hollow.db, hollow.db.seals[skey].json, hollow.db.seals[skey].to, "Hollow", rosterOf())
+hollow.courier.post(w2, t2, "Seal")
+-- A seal from someone without a seat counts for nothing, and a Knight cannot stand in for the Arch Lich.
+liar.courier.post(liar.ns.buildSeal(decision, {Vigil = true}), {Vigil = true}, "Forged seal")
+morth.courier.post(morth.ns.buildSeal(decision, {Vigil = true}), {Vigil = true}, "Knight's seal")
+settle()
+check(not vigil.db.path, "two Officers' seals without the Arch Lich approve nothing")
+check(refusedFrom(vigil, "Liar", "sender is not the Arch Lich or an Officer"), "a seal from someone without a seat is refused")
+check(refusedFrom(vigil, "Morth", "sender is not the Arch Lich or an Officer"), "a Knight's seal is refused")
+check(vigil.db.seals[skey] and not vigil.db.seals[skey].done, "the member holds the record unsealed")
+-- The Arch Lich seals; the record takes effect everywhere.
+local w3, t3 = grave.ns.seal(grave.db, grave.db.seals[skey].json, grave.db.seals[skey].to, "Grave", rosterOf())
+grave.courier.post(w3, t3, "Seal")
 settle()
 check(vigil.db.path and vigil.db.path.id == draftId and #vigil.db.path.quests > 15, "the member's addon loads the approved Path")
 check(vigil.db.decisions[draftId].status == "Approved", "the member sees the decision")
 check(morth.db.received[draftId].status == "Approved", "the Mentor sees the outcome")
 
--- 9. The Guild Master, offline until now, still receives the Path and note.
-roster.Grave.online = true
+-- 9. An Officer, offline until now, still receives the Path and note.
+roster.Wraith.online = true
 clock = clock + 121
 settle()
-check(grave.db.received and grave.db.received[draftId] and grave.db.received[draftId].note == note, "late Inner Council receives Path and note")
+check(wraith.db.received and wraith.db.received[draftId] and wraith.db.received[draftId].note == note, "late Inner Council receives Path and note")
 delivered, waiting = vigil.courier.status(delivery)
 check(#waiting == 0, "every recipient confirmed")
+
+-- 9a. A website approval loaded by hand carries no seals: one made before the rule stands, one made after is refused.
+local before = ns.decode(decision)
+check(ns.unsealedImportAllowed(before), "an approval recorded before December 11, 2026 6:20 PM Central stands")
+local afterRule = ns.decode(decision:gsub('"recordedAt":"[^"]*"', '"recordedAt":"2026-12-13T09:00:00.000Z"', 1))
+check(not ns.unsealedImportAllowed(afterRule), "an unsealed approval made under the rule is refused on import")
+local imported = ns.importInbox({judgments = {}}, "Vigil", {(decision:gsub('"recordedAt":"[^"]*"', '"recordedAt":"2026-12-13T09:00:00.000Z"'))})
+check(imported == 0, "the local inbox refuses it too")
+
+-- 9b. Sharing the Mentor note. The Squire holds none of its words until the Mentor allows it and
+-- Inner Council approves with the seals of the Arch Lich and two Officers.
+local function holds(value, needle, seen)
+    seen = seen or {}
+    if type(value) == "string" then return value:find(needle, 1, true) ~= nil end
+    if type(value) ~= "table" or seen[value] then return false end
+    seen[value] = true
+    for k, v in pairs(value) do if holds(k, needle, seen) or holds(v, needle, seen) then return true end end
+    return false
+end
+local noteWords = "watch the Legacy cap"
+check(not holds(vigil.db, noteWords), "the Squire's addon holds none of the Mentor note before it is shared")
+local approvalNote = rumor.ns.buildNoteApproval(rumor.db.received[draftId].note, "Rumor", "BL-VIGIL-NOTE-SHARE")
+write("mentor-note-approval.json", approvalNote)
+sealed(rumor, approvalNote, {Vigil = true})
+check(vigil.db.noteShares and not vigil.db.mentorNotes and not holds(vigil.db, noteWords), "approval alone shares nothing")
+-- Only the Mentor who wrote the note can allow it.
+local consent = morth.ns.buildNoteConsent(note, "Morth")
+check(not pcall(liar.ns.buildNoteConsent, note, "Liar"), "only the note's Mentor can allow sharing")
+liar.courier.post(consent, {Vigil = true, Rumor = true}, "Forged consent")
+settle()
+check(refusedFrom(vigil, "Liar", "not the Mentor who wrote the note") and not vigil.db.mentorNotes, "a consent from anyone else is refused")
+-- A note sent to the Squire before release is refused.
+rumor.courier.post(note, {Vigil = true}, "Early note")
+settle()
+check(refusedFrom(vigil, "Rumor", "note not released to this Squire") and not holds(vigil.db, noteWords), "an early note is refused and not kept")
+morth.courier.post(consent, morth.ns.recipientsFor({schema = "udl.mentor-note-consent"}, roster), "Consent")
+local consentTo = {Vigil = true}
+morth.courier.post(consent, consentTo, "Consent")
+settle()
+-- Each Inner Council addon now holds consent and the sealed approval, and sends the note to the Squire itself.
+for _, c in ipairs({rumor, hollow, grave, wraith}) do
+    for _, entry in ipairs(c.log) do
+        if entry.kind == "note-release" then c.courier.post(entry.reason, {Vigil = true}, "Shared note"); entry.kind = "note-released" end
+    end
+end
+settle()
+local shared = vigil.db.mentorNotes and vigil.db.mentorNotes[ns.noteId(note)]
+check(shared and shared.text:find(noteWords, 1, true) and shared.mentor == "Morth", "the Squire reads the note once the Mentor and sealed Inner Council allow it")
 
 -- 10. An Initiate's Path goes to Inner Council alone; a Revision required decision does not load a Path.
 local initiateElectives, initiateFavor, picks = ns.questsFor("Initiate", "Elective"), 0, {}
@@ -240,7 +333,7 @@ check(rumor.db.petitions[key].status == nil, "an examination decides nothing")
 local judgment = rumor.ns.buildJudgment(rumor.db.petitions[key].json, {outcome = "Verified", reference = "BL-VIGIL-DEED-1",
     notes = "Verified against the PvP log.", reviewer = "Rumor", now = now()})
 write("deed-judgment.json", judgment)
-rumor.courier.post(judgment, {Vigil = true, Grave = true}, "Judgment")
+sealed(rumor, judgment, {Vigil = true, Grave = true})
 settle()
 check(vigil.db.judgments[questId] and vigil.db.judgments[questId].status == "Verified", "the member's addon records the verified deed")
 check(grave.db.petitions[key].status == "Verified", "other Inner Council members see the judgment")
@@ -248,7 +341,7 @@ check(grave.db.petitions[key].status == "Verified", "other Inner Council members
 local fakeJudgment = morth.ns.buildJudgment(petition, {outcome = "Verified", reference = "FAKE", notes = "x", reviewer = "Morth"})
 morth.courier.post(fakeJudgment, {Vigil = true}, "Fake judgment")
 settle()
-check(refusedFrom(vigil, "Morth", "sender is not Inner Council"), "a judgment from a Knight is refused")
+check(refusedFrom(vigil, "Morth", "needs the seals of the Arch Lich and two Officers"), "a judgment from a Knight is refused")
 -- Once judged, a late examination is refused, and the Knight's Service Record lists the examination.
 morth.db.examinations[key].sent, morth.db.examinations[key].sentAt, morth.db.examinations[key].recommendation = true, now(), "Recommend approval"
 local late = morth.ns.buildExamination(morth.db.examinations[key].json, {knight = "Morth", recommendation = "Rejected",
@@ -262,21 +355,21 @@ check(#service.examinations == 1 and #service.squires == 1 and service.squires[1
 -- 14. Inner Council authorizes the Favor once. The member's ledger counts it once.
 local credit = rumor.ns.buildCredit(judgment, {reference = "BL-VIGIL-FAVOR-1", reviewer = "Rumor", now = now()})
 write("favor-credit.json", credit)
-rumor.courier.post(credit, {Vigil = true, Grave = true}, "Favor")
+sealed(rumor, credit, {Vigil = true, Grave = true})
 settle()
 local quest = ns.catalog[questId]
 check(vigil.db.credits[questId] and vigil.db.credits[questId].favor == quest.favor, "the member's ledger holds the Favor")
 local summary = vigil.ns.favorSummary(vigil.db)
 check(summary.oathFavor == quest.favor and summary.target.oathFavor == 400 and summary.mandatoryVerified == 1
     and summary.target.total == 500, "the ledger counts it as Oath Favor against 400, 500 with the Epic Quest")
-rumor.courier.post(credit, {Vigil = true}, "Favor again")
+sealed(rumor, credit, {Vigil = true})
 settle()
 check(vigil.ns.favorSummary(vigil.db).mandatory == quest.favor, "the same Favor never counts twice")
 check(grave.db.creditsIssued[key], "other Inner Council members know the Favor was issued")
 -- Favor for a deed this member has not had verified is refused.
 local otherQuest = vigil.db.path.quests[2]
 local unverified = credit:gsub(questId, otherQuest)
-rumor.courier.post(unverified, {Vigil = true}, "Unverified Favor")
+sealed(rumor, unverified, {Vigil = true})
 settle()
 check(not vigil.db.credits[otherQuest], "Favor without a verified deed is refused")
 
@@ -365,7 +458,7 @@ local epicReview = rumor.ns.buildEpicReview(rumor.db.epics[draftId].customizatio
     reference = "BL-VIGIL-EPIC-DECISION", notes = "Approved. Report after each chapter."})
 write("epic-review.json", epicReview)
 rumor.ns.receiveEpic(rumor.db, epicReview, rumor.ns.decode(epicReview), "Rumor", "Rumor", roster)
-rumor.courier.post(epicReview, {Vigil = true, Morth = true, Grave = true}, "Epic decision")
+sealed(rumor, epicReview, {Vigil = true, Morth = true, Grave = true})
 settle()
 check(vigil.db.epics[draftId].status == "Approved" and morth.db.epics[draftId].status == "Approved", "the Squire and Mentor see the approved trial")
 
@@ -384,18 +477,18 @@ local epicJudgment = rumor.ns.buildEpicJudgment(rumor.db.epics[draftId].petition
     reference = "BL-VIGIL-EPIC-JUDGMENT", notes = "Verified."})
 write("epic-judgment.json", epicJudgment)
 rumor.ns.receiveEpic(rumor.db, epicJudgment, rumor.ns.decode(epicJudgment), "Rumor", "Rumor", roster)
-rumor.courier.post(epicJudgment, {Vigil = true, Morth = true, Grave = true}, "Epic judgment")
+sealed(rumor, epicJudgment, {Vigil = true, Morth = true, Grave = true})
 settle()
 check(vigil.db.epicVerified, "the Squire's addon records the verified Epic Quest")
 check(rumor.db.members.vigil.epicVerified and grave.db.members.vigil.epicVerified, "every Inner Council addon knows it")
 local epicCredit = rumor.ns.buildEpicCredit(epicJudgment, {reviewer = "Rumor", reference = "BL-VIGIL-EPIC-FAVOR"})
 write("epic-credit.json", epicCredit)
-rumor.courier.post(epicCredit, {Vigil = true, Grave = true}, "Epic Favor")
+sealed(rumor, epicCredit, {Vigil = true, Grave = true})
 local fakeEpic = epicCredit:gsub('"reviewer":"Rumor"', '"reviewer":"Liar"')
 liar.courier.post(fakeEpic, {Vigil = true}, "Fake Epic Favor")
 settle()
 check(vigil.db.epicCredit and vigil.db.epicCredit.favor == 100, "the Squire's addon holds the Epic Quest's 100 Favor")
-check(refusedFrom(vigil, "Liar", "sender is not Inner Council"), "Epic Favor from someone else is refused")
+check(refusedFrom(vigil, "Liar", "needs the seals of the Arch Lich and two Officers"), "Epic Favor from someone else is refused")
 check(grave.db.creditsIssued["epic|" .. draftId], "every Inner Council addon knows the Epic Favor was issued")
 local squireReadiness = vigil.ns.myReadiness(vigil.db, "Squire")
 local epicGate
@@ -405,7 +498,7 @@ check(epicGate and epicGate.ok, "readiness counts the verified Epic Quest")
 -- 18c. Promotion to Knight is a promotion like any other once Inner Council records it.
 local knighting = rumor.ns.buildPromotion({character = "Vigil", from = "Squire", reviewer = "Rumor", reference = "BL-VIGIL-KNIGHT"})
 check(rumor.ns.decode(knighting).rank == "Knight", "a Squire's promotion names Knight")
-rumor.courier.post(knighting, {Vigil = true}, "Knighting")
+sealed(rumor, knighting, {Vigil = true})
 settle()
 check(vigil.db.udlRank == "Knight" and vigil.db.history[#vigil.db.history].rank == "Squire" and not vigil.db.epicCredit,
     "the new Knight's Squire Path, Epic Quest and Favor move to history")
@@ -415,7 +508,7 @@ local bone = clients.Bone
 local admission = rumor.ns.buildAdmission({character = "Bone", reviewer = "Rumor", reference = "BL-BONE-ADM"})
 write("admission.json", admission)
 rumor.ns.receiveRank(rumor.db, rumor.ns.decode(admission), "Rumor", "Rumor", roster)
-rumor.courier.post(admission, {Bone = true, Grave = true}, "Admission")
+sealed(rumor, admission, {Bone = true, Grave = true})
 settle()
 check(bone.db.rankEntry == ns.today() and bone.db.udlRank == "Initiate", "the new Initiate's addon records the admission date")
 check(grave.db.members.bone.entry == ns.today(), "other Inner Council members record it too")
@@ -426,7 +519,7 @@ check(not early.ready and not early.gates[2].ok, "a new Initiate has not yet ser
 local admittedOn = os.date("!%Y-%m-%d", os.time() - 40 * 86400)
 local ashenAdmission = rumor.ns.buildAdmission({character = "Ashen", reviewer = "Rumor", reference = "BL-ASHEN-ADM", admittedOn = admittedOn})
 rumor.ns.receiveRank(rumor.db, rumor.ns.decode(ashenAdmission), "Rumor", "Rumor", roster)
-rumor.courier.post(ashenAdmission, {Ashen = true}, "Admission")
+sealed(rumor, ashenAdmission, {Ashen = true})
 local ashenPlan = ns.buildPlan({rank = "Initiate", character = "Ashen", electives = picks, now = now() + 60, previousDraftId = initiateId})
 ashen.courier.post(ashenPlan, ns.recipientsFor(ns.decode(ashenPlan), roster), "Path")
 settle()
@@ -434,7 +527,7 @@ local ashenId = ns.decode(ashenPlan).draftId
 local approval = rumor.ns.buildDecision(rumor.db.received[ashenId].plan, nil, {outcome = "Approved", reference = "BL-ASHEN-PATH-2",
     notes = "Approved.", reviewer = "Rumor"})
 rumor.ns.recordDecision(rumor.db, approval)
-rumor.courier.post(approval, {Ashen = true}, "Decision")
+sealed(rumor, approval, {Ashen = true})
 settle()
 check(ashen.db.path and ashen.db.path.id == ashenId, "Ashen's revised Path is approved")
 for _, id in ipairs(ashen.db.path.quests) do
@@ -446,14 +539,14 @@ for _, id in ipairs(ashen.db.path.quests) do
     local k = ns.petitionKey({character = "Ashen", rank = "Initiate", draftId = ashenId, questId = id})
     local j = rumor.ns.buildJudgment(rumor.db.petitions[k].json, {outcome = "Verified", reference = "BL-" .. id, notes = "Verified.", reviewer = "Rumor"})
     rumor.db.petitions[k].judgment, rumor.db.petitions[k].status = j, "Verified"
-    rumor.courier.post(j, {Ashen = true}, "Judgment")
+    sealed(rumor, j, {Ashen = true})
 end
 settle()
 for _, id in ipairs(ashen.db.path.quests) do
     local k = ns.petitionKey({character = "Ashen", rank = "Initiate", draftId = ashenId, questId = id})
     local c = rumor.ns.buildCredit(rumor.db.petitions[k].judgment, {reference = "BL-F-" .. id, reviewer = "Rumor"})
     rumor.db.petitions[k].credit = c
-    rumor.courier.post(c, {Ashen = true}, "Favor")
+    sealed(rumor, c, {Ashen = true})
 end
 settle()
 local mine = ashen.ns.myReadiness(ashen.db, "Initiate")
@@ -468,17 +561,17 @@ local fakePromotion = liar.ns.buildPromotion({character = "Ashen", from = "Initi
 liar.courier.post(fakePromotion, {Ashen = true}, "Fake promotion")
 local skipped = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Rumor", reference = "X"})
     :gsub('"rank":"Squire"', '"rank":"Knight"')
-rumor.courier.post(skipped, {Ashen = true}, "Skipped rank")
+sealed(rumor, skipped, {Ashen = true})
 settle()
-check(refusedFrom(ashen, "Liar", "sender is not Inner Council"), "a promotion from someone else is refused")
-check(refusedFrom(ashen, "Rumor", "invalid promotion"), "a promotion that skips a rank is refused")
+check(refusedFrom(ashen, "Liar", "needs the seals of the Arch Lich and two Officers"), "a promotion from someone else is refused")
+check(refusedFrom(ashen, "Grave", "invalid promotion"), "a sealed promotion that skips a rank is still refused")
 check(not pcall(rumor.ns.buildPromotion, {character = "Ashen", from = "Initiate", reviewer = "Rumor", reference = "X"}),
     "a new Squire needs a Mentor")
 local promotion = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Rumor",
     reference = "BL-ASHEN-SQUIRE"})
 write("promotion.json", promotion)
 rumor.ns.receiveRank(rumor.db, rumor.ns.decode(promotion), "Rumor", "Rumor", roster)
-rumor.courier.post(promotion, {Ashen = true, Morth = true, Grave = true}, "Promotion")
+sealed(rumor, promotion, {Ashen = true, Morth = true, Grave = true})
 settle()
 check(ashen.db.udlRank == "Squire" and ashen.db.mentor == "Morth" and not ashen.db.path, "Ashen is a Squire with Mentor Morth, ready to plan anew")
 check(ashen.db.history[#ashen.db.history].rank == "Initiate" and ashen.db.history[#ashen.db.history].path.id == ashenId,
@@ -603,14 +696,14 @@ local cjudgment = rumor.ns.buildCampaignJudgment(deed.petition, deed.testimony, 
     reference = "BL-CAMP-1-JUDG", notes = "Verified with Morth's testimony."})
 write("campaign-judgment.json", cjudgment)
 rumor.ns.receiveCampaign(rumor.db, cjudgment, ns.decode(cjudgment), "Rumor", "Rumor", roster)
-rumor.courier.post(cjudgment, {Bone = true, Morth = true, Grave = true}, "Campaign judgment")
+sealed(rumor, cjudgment, {Bone = true, Morth = true, Grave = true})
 settle()
 check(bone.db.campaignDeeds[akey].status == "Verified", "the member's addon records the verified campaign deed")
 local ccredit = rumor.ns.buildCampaignCredit(cjudgment, {reviewer = "Rumor", reference = "BL-CAMP-1-FAVOR"})
 write("campaign-credit.json", ccredit)
-rumor.courier.post(ccredit, {Bone = true, Grave = true}, "Campaign Favor")
+sealed(rumor, ccredit, {Bone = true, Grave = true})
 settle()
-rumor.courier.post(ccredit, {Bone = true}, "Campaign Favor again")
+sealed(rumor, ccredit, {Bone = true})
 settle()
 local favor = ns.catalog[questIds[1]].favor
 check(bone.ns.campaignFavor(bone.db, "Bone") == favor, "the member's Campaign Favor counts once")

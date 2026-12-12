@@ -1,0 +1,206 @@
+-- Council seals. From December 11, 2026, every Inner Council approval and every Favor authorization
+-- needs three seals: the Arch Lich and two different Officers. The Guild Master counts as the Arch Lich.
+-- One member proposes the record; the others seal the very same record. Each seal is an addon whisper,
+-- so the game confirms who sent it. An addon acts on the record only once it holds the same record
+-- sealed by the Arch Lich and two Officers. Revision requests and rejections still need one member.
+local _, ns = ...
+
+ns.SEALS = {archLich = 1, officers = 2}
+
+-- The seat a guild rank holds on Inner Council.
+function ns.councilSeat(rankName, rankIndex)
+    if rankIndex == 0 then return "Arch Lich" end
+    local name = (tostring(rankName or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()
+    if name == "arch lich" then return "Arch Lich" end
+    if name == "officer" then return "Officer" end
+end
+
+-- The rule took effect on December 11, 2026 at 6:20 PM Central. Approvals recorded before then stand.
+ns.SEAL_RULE_FROM = "2026-12-12T00:20:00.000Z"
+
+-- A record loaded from a file or pasted in carries no seals: an approval made under the rule is refused.
+function ns.unsealedImportAllowed(record)
+    if not ns.needsSeals(record) then return true end
+    local review = (type(record.review) == "table" and record.review) or (type(record.authorization) == "table" and record.authorization) or {}
+    local at = review.recordedAt or record.recordedAt
+    return type(at) == "string" and at < ns.SEAL_RULE_FROM
+end
+local UNSEALED = "Approvals made since December 11, 2026 need the seals of the Arch Lich and two Officers; they arrive in game"
+ns.UNSEALED_IMPORT = UNSEALED
+
+-- Which records are approvals that need the seals.
+function ns.needsSeals(record)
+    local s = record.schema
+    if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval" then return true end
+    if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
+    if s == "udl.deed-review" or s == "udl.epic-judgment" or s == "udl.campaign-judgment" then return record.status == "Verified" end
+    return false
+end
+
+-- The Inner Council member a record names as its maker.
+function ns.reviewerOf(record)
+    for _, field in ipairs({"review", "authorization"}) do
+        local part = record[field]
+        if type(part) == "table" and type(part.reviewer) == "string" then return part.reviewer end
+    end
+    return record.approver or record.reviewer
+end
+
+-- The member a record is about, for display.
+function ns.subjectOf(record)
+    for _, field in ipairs({"self", "draft", "petition", "customization"}) do
+        local part = field == "self" and record or record[field]
+        if type(part) == "table" and type(part.character) == "string" then return part.character end
+        if type(part) == "table" and type(part.draft) == "table" and type(part.draft.character) == "string" then return part.draft.character end
+    end
+    return "?"
+end
+
+-- A short fingerprint of a record's text, used only to file seals; the text itself is always compared.
+local function fingerprint(text)
+    local a, b = 5381, 52711
+    for i = 1, #text do
+        local c = text:byte(i)
+        a = (a * 33 + c) % 4294967296
+        b = (b * 31 + c * 7) % 4294967296
+    end
+    return ("%08x%08x"):format(a, b) .. ":" .. #text
+end
+ns.fingerprint = fingerprint
+
+local function nameList(set)
+    local names = {}
+    for name in pairs(set) do names[#names+1] = name end
+    table.sort(names)
+    return names
+end
+
+function ns.buildSeal(recordJson, to, now)
+    local quoted = {}
+    for _, name in ipairs(nameList(to)) do quoted[#quoted+1] = ns.quote(name) end
+    return '{"schema":"udl.council-seal","version":1,"record":' .. ns.quote(ns.minify(recordJson))
+        .. ',"to":[' .. table.concat(quoted, ",") .. '],"sealedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+-- Who has sealed, and whether the Arch Lich and two Officers are among them.
+function ns.sealCount(entry)
+    local arch, officers = 0, 0
+    for _, seat in pairs(entry and entry.sealers or {}) do
+        if seat == "Arch Lich" then arch = arch + 1 elseif seat == "Officer" then officers = officers + 1 end
+    end
+    return arch, officers
+end
+
+function ns.sealsComplete(entry)
+    local arch, officers = ns.sealCount(entry)
+    return arch >= ns.SEALS.archLich and officers >= ns.SEALS.officers
+end
+
+function ns.sealsWanted(entry)
+    local arch, officers = ns.sealCount(entry)
+    local wanted = {}
+    if arch < ns.SEALS.archLich then wanted[#wanted+1] = "the Arch Lich" end
+    local more = ns.SEALS.officers - officers
+    if more > 0 then wanted[#wanted+1] = more .. (more == 1 and " Officer" or " Officers") end
+    return table.concat(wanted, " and ")
+end
+
+-- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
+function ns.receiveSeal(db, record, sender, me, roster)
+    local member = roster[sender]
+    local seat = member and member.rank == "Inner Council" and member.seat
+    if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
+    if record.version ~= 1 or type(record.record) ~= "string" or type(record.to) ~= "table" then return nil, "invalid seal" end
+    local ok, inner = pcall(ns.decode, record.record)
+    if not ok or type(inner) ~= "table" or not ns.needsSeals(inner) then return nil, "nothing to seal" end
+    local mine = roster[me] and roster[me].rank == "Inner Council"
+    local addressed = false
+    for _, name in ipairs(record.to) do if ns.sameName(name, me) then addressed = true end end
+    if not mine and not addressed then return nil, "not for this character" end
+    db.seals = db.seals or {}
+    -- Completed seals are kept 30 days, long enough to ignore late repeats, then cleared.
+    if (db.sealsPrunedAt or 0) + 86400 < time() then
+        db.sealsPrunedAt = time()
+        for k, e in pairs(db.seals) do
+            if e.done and (e.receivedAt or 0) + 30 * 86400 < time() then db.seals[k] = nil end
+        end
+    end
+    local key = fingerprint(record.record)
+    local entry = db.seals[key]
+    if entry and entry.json ~= record.record then return nil, "conflicting record" end
+    entry = entry or {json = record.record, schema = inner.schema, subject = ns.subjectOf(inner), sealers = {}, to = {},
+        receivedAt = time()}
+    db.seals[key] = entry
+    for _, name in ipairs(record.to) do entry.to[name] = true end
+    entry.sealers[tostring(sender)] = seat
+    if entry.done then return "sealed", key end
+    if not ns.sealsComplete(entry) then return "seal", key end
+    local reviewer = ns.reviewerOf(inner)
+    local maker
+    for name in pairs(entry.sealers) do if ns.sameName(name, reviewer) then maker = name end end
+    if not maker then return "seal", key end
+    entry.done = true
+    return ns.receive(db, record.record, maker, me, roster, true)
+end
+
+-- This Inner Council member proposes or seals a record. Returns the seal to post, its recipients,
+-- and the outcome if this seal completed it.
+function ns.seal(db, recordJson, to, me, roster)
+    local recipients = {}
+    for name in pairs(to) do recipients[name] = true end
+    for name, member in pairs(roster) do
+        if member.rank == "Inner Council" and not ns.sameName(name, me) then recipients[name] = true end
+    end
+    local wrapper = ns.buildSeal(recordJson, to)
+    local kind, reason = ns.receiveSeal(db, ns.decode(wrapper), me, me, roster)
+    local kept = db.seals and db.seals[fingerprint(ns.minify(recordJson))]
+    assert(kept and kept.sealers[tostring(me)], "Cannot seal: " .. tostring(reason))
+    recipients[me] = nil
+    for name in pairs(recipients) do if ns.sameName(name, me) then recipients[name] = nil end end
+    return wrapper, recipients, kind, reason
+end
+
+-- Seals awaiting this Inner Council member, oldest first.
+function ns.pendingSeals(db)
+    local rows = {}
+    for key, entry in pairs(db.seals or {}) do
+        if not entry.done then rows[#rows+1] = {key = key, entry = entry} end
+    end
+    table.sort(rows, function(a, b)
+        if (a.entry.receivedAt or 0) ~= (b.entry.receivedAt or 0) then return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end
+        return a.key < b.key
+    end)
+    return rows
+end
+
+local LABELS = {
+    ["udl.ascension-council-review"] = "Approve the Path",
+    ["udl.deed-review"] = "Verify the deed",
+    ["udl.favor-credit"] = "Authorize Favor",
+    ["udl.admission"] = "Admit as an Initiate",
+    ["udl.promotion"] = "Promote",
+    ["udl.epic-review"] = "Approve the Epic Quest chapters",
+    ["udl.epic-judgment"] = "Verify the Epic Quest",
+    ["udl.campaign-judgment"] = "Verify the campaign deed",
+    ["udl.mentor-note-approval"] = "Let the Squire read the Mentor note",
+}
+
+function ns.describeSeal(entry)
+    local ok, r = pcall(ns.decode, entry.json)
+    if not ok then return "Unreadable record" end
+    local lines = {(LABELS[r.schema] or r.schema) .. " · " .. tostring(ns.subjectOf(r))}
+    if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
+    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId)
+    local quest = questId and ns.catalog[questId]
+    if quest then lines[#lines+1] = tostring(quest.name) .. " · " .. tostring(quest.id) end
+    if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor · " .. tostring(r.category) end
+    if r.schema == "udl.mentor-note-approval" then lines[#lines+1] = "Mentor: " .. tostring(r.mentor) end
+    local review = (type(r.review) == "table" and r.review) or (type(r.authorization) == "table" and r.authorization) or {}
+    lines[#lines+1] = "Proposed by " .. tostring(ns.reviewerOf(r)) .. " · reference " .. tostring(review.reference or r.reference or "")
+    if type(review.notes) == "string" and review.notes ~= "" then lines[#lines+1] = "Notes: " .. review.notes end
+    local sealers = {}
+    for _, name in ipairs(nameList(entry.sealers)) do sealers[#sealers+1] = name .. " (" .. entry.sealers[name] .. ")" end
+    lines[#lines+1] = "\nSealed by: " .. table.concat(sealers, ", ")
+    lines[#lines+1] = entry.done and "Complete." or ("Still needs " .. ns.sealsWanted(entry) .. ".")
+    return table.concat(lines, "\n")
+end

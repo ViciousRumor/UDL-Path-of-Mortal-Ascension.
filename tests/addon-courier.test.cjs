@@ -44,7 +44,8 @@ test('The Inner Council decision made in game is accepted everywhere on the site
  const history=R.appendPathDecision([],record,quests);
  assert.equal(history.length,1);
  assert.equal(record.status,'Approved');
- assert.equal(record.mentorReview.schema,'udl.ascension-mentor-note');
+ // The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
+ assert.equal(record.mentorReview,null);
  // The approved Path supports deed petitions on the Mortal's Path.
  const quest=record.draft.mandatoryQuestIds[0];
  assert.equal(D.petition(record,quest,'Evidence BL-1',quests).questId,quest);

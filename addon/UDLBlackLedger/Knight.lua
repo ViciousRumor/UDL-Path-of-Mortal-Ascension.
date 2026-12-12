@@ -114,3 +114,92 @@ function ns.serviceRecord(db, me)
     table.sort(r.squires, function(a, b) return a.character < b.character end)
     return r
 end
+
+-- Sharing a Mentor note with the Squire. The note reaches the Squire only when the Mentor who wrote
+-- it allows it and Inner Council approves with the seals of the Arch Lich and two Officers (Seal.lua).
+-- Until then the Squire's addon never holds the note's words: consent and approval name the note but
+-- do not carry it.
+function ns.noteId(noteJson)
+    local record = type(noteJson) == "table" and noteJson or ns.decode(noteJson)
+    return tostring(record.draft.draftId) .. "|" .. tostring(record.note.mentor):lower() .. "|" .. tostring(record.note.recordedAt)
+end
+
+local function shareFields(record)
+    return '"noteId":' .. ns.quote(ns.noteId(record)) .. ',"character":' .. ns.quote(record.draft.character)
+        .. ',"draftId":' .. ns.quote(record.draft.draftId) .. ',"mentor":' .. ns.quote(record.note.mentor)
+end
+
+-- The Mentor allows the Squire to read the note, once Inner Council approves.
+function ns.buildNoteConsent(noteJson, mentor, now)
+    local record = ns.decode(noteJson)
+    assert(record.schema == "udl.ascension-mentor-note", "Send your note to Inner Council first")
+    assert(ns.sameName(record.note.mentor, mentor), "Only the Mentor who wrote the note can allow it")
+    return '{"schema":"udl.mentor-note-consent","version":1,' .. shareFields(record)
+        .. ',"consentedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+-- Inner Council's approval to share the note with the Squire. It takes effect once sealed.
+function ns.buildNoteApproval(noteJson, approver, reference, now)
+    local record = ns.decode(noteJson)
+    reference = trim(reference)
+    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
+    return '{"schema":"udl.mentor-note-approval","version":1,' .. shareFields(record)
+        .. ',"approver":' .. ns.quote(trim(approver)) .. ',"reference":' .. ns.quote(reference)
+        .. ',"approvedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+function ns.noteShareReady(share)
+    return share ~= nil and share.consent and share.approved and true or false
+end
+
+-- Inner Council's share state for a Path entry, reset whenever the Mentor writes a new note.
+function ns.noteShare(entry)
+    if not entry or not entry.note then return nil end
+    local id = ns.noteId(entry.note)
+    if not entry.share or entry.share.id ~= id then entry.share = {id = id} end
+    return entry.share
+end
+
+-- The Mentor's consent, and Inner Council's sealed approval.
+function ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)
+    if record.version ~= 1 or type(record.noteId) ~= "string" or type(record.character) ~= "string" then return nil, "invalid record" end
+    local isConsent = record.schema == "udl.mentor-note-consent"
+    if isConsent then
+        if not ns.sameName(record.mentor, sender) then return nil, "not the Mentor who wrote the note" end
+    else
+        if not sealed then return nil, "needs the seals of the Arch Lich and two Officers" end
+        if senderRank ~= "Inner Council" or not ns.sameName(record.approver, sender) then return nil, "not the sender's own approval" end
+    end
+    if ns.sameName(record.character, me) then
+        db.noteShares = db.noteShares or {}
+        local share = db.noteShares[record.noteId] or {}
+        if isConsent then share.consent = sender:lower() else share.approved = true end
+        db.noteShares[record.noteId] = share
+        return "note-share", record.noteId
+    end
+    if myRank ~= "Inner Council" then return nil, "not for this character" end
+    local entry = db.received and db.received[record.draftId]
+    local share = ns.noteShare(entry)
+    if not share or share.id ~= record.noteId then return nil, "no such Mentor note here" end
+    if isConsent then share.consent = true else share.approved = true end
+    if ns.noteShareReady(share) and not share.released then
+        share.released = true
+        return "note-release", entry.note
+    end
+    return "note-share", record.noteId
+end
+
+-- The Squire accepts the note's words only from Inner Council, after the Mentor's consent and the sealed approval.
+function ns.receiveSharedNote(db, json, record, sender, me, senderRank)
+    if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+    local id = ns.noteId(record)
+    local share = db.noteShares and db.noteShares[id]
+    if not (share and share.consent and share.approved and ns.sameName(share.consent, record.note.mentor)
+        and ns.sameName(record.draft.mentor, record.note.mentor)) then
+        return nil, "note not released to this Squire"
+    end
+    db.mentorNotes = db.mentorNotes or {}
+    if db.mentorNotes[id] then return "note-shared", id end
+    db.mentorNotes[id] = {mentor = record.note.mentor, text = record.note.text, recordedAt = record.note.recordedAt, from = sender}
+    return "note-shared", id
+end

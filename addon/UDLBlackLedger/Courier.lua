@@ -30,7 +30,13 @@ function ns.newCourier(db, env, onReceive)
     -- Send a record to a set of recipients ({Name = true}). Returns its delivery id.
     function courier.post(json, recipients, label)
         assert(#json <= CHUNK * MAX_PARTS, "Record is too large to send in game")
-        local id = ("%x%04x"):format(env.now(), env.random(65535))
+        -- A counter that never repeats keeps two messages from the same second apart.
+        db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
+        local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
+        while db.outbox[id] do
+            db.courierSeq = db.courierSeq + 1
+            id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
+        end
         local to = {}
         for name in pairs(recipients) do to[short(name)] = {done = false, last = 0} end
         db.outbox[id] = {json = json, to = to, created = env.now(), label = label}
@@ -154,7 +160,8 @@ function ns.readRoster()
     for index = 1, (GetNumGuildMembers() or 0) do
         local name, rankName, rankIndex, _, _, _, _, _, online = GetGuildRosterInfo(index)
         if name then
-            roster[short(name)] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false}
+            roster[short(name)] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
+                seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex)}
         end
     end
     return roster
