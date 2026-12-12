@@ -1831,5 +1831,27 @@ do
     local refused = false
     for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.text == "Choose where the event is from the Where list" then refused = true end end
     check(refused, "an event cannot be posted until a place is chosen")
+    -- Date and time pickers.
+    check(not vigil.env.UDLBlackLedgerEventDate.shown and not vigil.env.UDLBlackLedgerEventTime.shown, "date and time are picked, not typed")
+    VP.datePick.scripts.OnClick(VP.datePick)
+    check(VP.dateMenu.shown and not VP.placeMenu.shown, "the day button opens a small calendar")
+    local today = VP.realmNow():sub(1, 10)
+    local past, later
+    for _, d in ipairs(VP.dateDays) do
+        if d.date < today then past = d elseif d.date > today and not later then later = d end
+    end
+    if past then check(past.past, "days already gone cannot be chosen") end
+    VP.shiftDateMonth(1)
+    local pick = VP.dateDays[20]
+    pick.scripts.OnClick(pick)
+    check(vigil.env.UDLBlackLedgerEventDate.text == pick.date and not VP.dateMenu.shown, "choosing a day fills the date")
+    check(VP.datePick.text == VP.dateLabel(pick.date) and VP.dateLabel("2026-12-12") == "Sat, Dec 12, 2026", "the day button shows the chosen day")
+    VP.timePick.scripts.OnClick(VP.timePick)
+    check(VP.timeMenu.shown and not VP.dateMenu.shown and #VP.timeItems == 48, "the time button opens a list every half hour")
+    local seven
+    for _, t in ipairs(VP.timeItems) do if t.time == "19:30" then seven = t end end
+    seven.scripts.OnClick(seven)
+    check(vigil.env.UDLBlackLedgerEventTime.text == "19:30" and VP.timePick.text == "7:30 PM" and not VP.timeMenu.shown, "choosing a time fills it")
+    check(VP.timeLabel("00:00") == "12:00 AM" and VP.timeLabel("12:30") == "12:30 PM", "times read as the clock does")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

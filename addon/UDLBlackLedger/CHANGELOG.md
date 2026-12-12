@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.27.2
+- **Date** on Post Event opens a small calendar to pick the day (days already gone are greyed out), and **Time** opens a list every half hour. Both start at today, 8:00 PM, and nothing is typed.
+
 ## 0.27.1
 - **Where** on Post Event is now a list only: one button shows every dungeon, raid and battleground, whatever the kind. Choosing one sets the kind and group size, which can still be changed before posting. An event cannot be posted until a place is chosen.
 
