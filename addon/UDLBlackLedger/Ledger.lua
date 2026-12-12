@@ -127,6 +127,7 @@ function ns.importInbox(db, character, records)
         if type(draft) == "table" and type(draft.character) == "string"
             and draft.character:lower() == character:lower() then
             local ok, path = pcall(ns.approvedPath, row, character)
+            if ok and ns.unsealedImportAllowed and not ns.unsealedImportAllowed(row) then ok = false end
             if ok then
                 if not newest or (newest.recordedAt or "") < path.recordedAt then
                     newest = path
@@ -146,6 +147,7 @@ function ns.importInbox(db, character, records)
             if type(petition) == "table" and petition.character == db.path.character
                 and petition.draftId == db.path.id then
                 local ok, id, judgment = pcall(ns.judgment, db.path, row)
+                if ok and ns.unsealedImportAllowed and not ns.unsealedImportAllowed(row) then ok = false end
                 if ok then
                     if ns.storeJudgment(db, id, judgment) then imported = imported + 1 end
                 else

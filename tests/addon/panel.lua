@@ -14,6 +14,8 @@ local guild = {
     {name = "Vigil-Forever", rank = "Squire", index = 3, online = true},
     {name = "Morth-Forever", rank = "Knight", index = 2, online = true},
     {name = "Rumor-Forever", rank = "Officer", index = 1, online = true},
+    {name = "Hollow-Forever", rank = "Officer", index = 1, online = true},
+    {name = "Grave-Forever", rank = "Arch Lich", index = 0, online = true},
     {name = "Bone-Forever", rank = "Recruit", index = 5, online = true},
 }
 local clients = {}
@@ -96,7 +98,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -133,6 +135,7 @@ end
 
 local vigil, morth, rumor = newClient("Vigil"), newClient("Morth"), newClient("Rumor")
 local bone = newClient("Bone")
+local hollow, grave = newClient("Hollow"), newClient("Grave")
 
 -- Deliver every queued whisper, as the game would, until nothing is left to send.
 local function network()
@@ -149,6 +152,19 @@ local function network()
             end
         end
         if not moved then return end
+    end
+end
+
+-- The Officer Hollow and the Arch Lich Grave open Seals and seal whatever awaits them.
+local function sealAll()
+    for _, c in ipairs({hollow, grave}) do
+        if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        c.click("Seals")
+        for _ = 1, 10 do
+            if not c.button("Seal").shown then break end
+            c.click("Seal")
+            network()
+        end
     end
 end
 
@@ -219,9 +235,38 @@ rumor.env.UDLBlackLedgerDecisionNotes:SetText("Approved. Begin with The Tithe of
 rumor.click("Send decision")
 network()
 local db = vigil.env.UDLBlackLedgerCharDB
+check(not db.path, "the approval waits for the Arch Lich and two Officers")
+check(not vigil.button("Seals").shown and rumor.button("Seals").shown, "only Inner Council has Seals")
+sealAll()
 check(db.path and db.path.id == draftId, "the Squire's addon loads the approved Path")
 check(db.decisions[draftId].status == "Approved", "the Squire sees the decision")
 check(morth.env.UDLBlackLedgerCharDB.received[draftId].status == "Approved", "the Mentor sees the outcome")
+
+-- Sharing the Mentor note: Inner Council approves with three seals, the Mentor allows it, and only then
+-- does the Squire's Mentor Notes screen show it.
+check(not vigil.button("Mentor Notes").shown, "the Squire has no Mentor Notes before any is shared")
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Inner Council")
+reference:SetText("BL-VIGIL-NOTE-SHARE")
+rumor.click("Share Mentor note")
+network()
+sealAll()
+check(not db.mentorNotes, "Inner Council's approval alone shares nothing")
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.click("Mentor")
+morth.click("Let Squire read note")
+network()
+local notes = db.mentorNotes
+local only
+if notes then for _, n in pairs(notes) do only = n end end
+check(only and only.text == "Strong PvP choices." and only.mentor == "Morth", "the Squire receives the note once the Mentor and sealed Inner Council allow it")
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.click("Mentor Notes")
+local noteShown = false
+for _, w in ipairs(vigil.env.frames) do
+    if w.kind == "FontString" and w.text:find("Strong PvP choices.", 1, true) then noteShown = true end
+end
+check(noteShown, "the Squire's Mentor Notes screen shows the shared note")
 
 -- The Squire sends deed evidence from the quest journal; Inner Council receives it.
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
@@ -266,11 +311,16 @@ deedReference:SetText("BL-VIGIL-DEED-1")
 rumor.env.UDLBlackLedgerDeedNotes:SetText("Verified against the honor log.")
 rumor.click("Send judgment")
 network()
+check(not (db.judgments[questId] and db.judgments[questId].status == "Verified"), "a verification waits for the seals")
+sealAll()
 check(db.judgments[questId] and db.judgments[questId].status == "Verified", "the Squire's addon records the verified deed")
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.click("Deeds")
 check(rumor.button("Authorize Favor").shown, "Authorize Favor appears once the deed is verified")
 rumor.click("Authorize Favor")
-check(not council.creditsIssued[key] == false, "the Favor is marked as issued")
 network()
+sealAll()
+check(council.creditsIssued and council.creditsIssued[key], "the Favor is marked as issued once sealed")
 local favor = vigil.ns.catalog[questId].favor
 check(db.credits and db.credits[questId] and db.credits[questId].favor == favor, "the Squire's ledger holds the Favor")
 rumor.click("Authorize Favor")
@@ -357,6 +407,7 @@ end
 singleLine[4]:SetText("BL-BONE-ADM")
 rumor.click("Admit as Initiate")
 network()
+sealAll()
 check(bone.env.UDLBlackLedgerCharDB.udlRank == "Initiate" and bone.env.UDLBlackLedgerCharDB.rankEntry, "Bone's addon records the admission")
 check(bone.env.printed[#bone.env.printed]:find("admitted you as an Initiate"), "Bone is told in chat")
 
@@ -417,6 +468,7 @@ fields(rumor)[7]:SetText("BL-VIGIL-EPIC-DECISION")
 rumor.env.UDLBlackLedgerTrialNotes:SetText("Approved.")
 rumor.click("Send to Squire")
 network()
+sealAll()
 check(db.epics[draftId].status == "Approved", "the Squire's addon has the approved trial")
 
 -- The Squire completes all six chapters and sends the final offering.
@@ -437,10 +489,12 @@ fields(rumor)[7]:SetText("BL-VIGIL-EPIC-JUDGMENT")
 rumor.env.UDLBlackLedgerTrialNotes:SetText("Verified.")
 rumor.click("Send to Squire")
 network()
+sealAll()
 check(db.epicVerified, "the Squire's addon records the verified Epic Quest")
 fields(rumor)[7]:SetText("BL-VIGIL-EPIC-FAVOR")
 rumor.click("Authorize 100 Favor")
 network()
+sealAll()
 check(db.epicCredit and db.epicCredit.favor == 100, "the Squire's addon holds the 100 Favor")
 vigil.click("Favor ledger")
 local epicShown = false
@@ -530,9 +584,11 @@ rumor.env.UDLBlackLedgerCDeedReference:SetText("BL-CAMP-1-JUDG")
 rumor.env.UDLBlackLedgerCDeedNotes:SetText("Verified with Morth's testimony.")
 rumor.click("Send campaign judgment")
 network()
+sealAll()
 rumor.env.UDLBlackLedgerCDeedReference:SetText("BL-CAMP-1-FAVOR")
 rumor.click("Authorize Campaign Favor")
 network()
+sealAll()
 local campaignFavor = bone.ns.campaignFavor(bone.env.UDLBlackLedgerCharDB, "Bone")
 check(campaignFavor == 10, "Bone holds the Campaign Favor")
 if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end

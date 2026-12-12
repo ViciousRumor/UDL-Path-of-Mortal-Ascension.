@@ -1,4 +1,4 @@
-# The Black Ledger 0.11.0
+# The Black Ledger 0.12.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -6,7 +6,7 @@ Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/dat
 
 ## Guild ranks
 
-The addon reads each member's UDL rank from the guild roster. It expects the guild's ranks in game to be named **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. **Officer** and **Arch Lich** make up Inner Council: they receive Paths and send decisions. The Guild Master's rank always counts as Inner Council. **Disciple** is also a guild rank but has no part in the Path at present: a Disciple can use the addon but has no UDL role in it, like any other rank name.
+The addon reads each member's UDL rank from the guild roster. It expects the guild's ranks in game to be named **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. **Officer** and **Arch Lich** make up Inner Council: they receive Paths and send decisions. The Guild Master's rank always counts as Inner Council, and as the Arch Lich for seals. **Disciple** is also a guild rank but has no part in the Path at present: a Disciple can use the addon but has no UDL role in it, like any other rank name.
 
 ## Plan and send a Path (Initiates and Squires)
 
@@ -74,9 +74,20 @@ You can edit your own log, but not anyone else's, so a witness's answer is the r
 3. Inner Council sees each Knight's examination beside the deed under **Deeds**. It is advice: Inner Council alone judges and authorizes Favor. The member does not receive it. An examination sent after the deed is judged, or for older evidence, is refused, as is one sent by anyone who is not a Knight or signed for another Knight.
 4. **Service Record** lists the deeds you examined, the Squires you mentor and their Path status, the campaigns you lead, the campaign testimony you gave and how many Progress Report comments you wrote. It is gathered from the records your addon holds; the Black Ledger governs.
 
+## Seals: the Arch Lich and two Officers
+
+Every approval and every Favor authorization needs three seals: the Arch Lich and two different Officers. This covers approving a Path, verifying a deed, authorizing Favor (Oath, Epic or Campaign), approving and verifying an Epic Quest, admitting, promoting, verifying a campaign deed and sharing a Mentor note. One Inner Council member can still request revision or reject, assign campaign quests and advance campaigns.
+
+1. The first Inner Council member makes the approval as usual (for example **Send decision** with *Approved*, or **Authorize Favor**). It is proposed, not yet in effect, and goes to the rest of Inner Council and to the members it concerns.
+2. The others open **Seals**, read what is proposed and who has sealed it, and select **Seal**. Each seal re-sends the very same record.
+3. Every addon acts on the record only once it holds it sealed by the Arch Lich and two Officers, each confirmed by the game as the sender. A seal from anyone else counts for nothing. Two Officers without the Arch Lich are not enough.
+4. Approvals made on the websites or pasted in by hand carry no seals. Those recorded before December 11, 2026, 6:20 PM Central stand; later ones are refused and must be made in game.
+
 ## Mentors
 
-Paths from the Squires you mentor appear under **Mentor**. You can read them and send Inner Council a note. The note is advice; it approves nothing.
+Paths from the Squires you mentor appear under **Mentor**. You can read them and send Inner Council a note. The note is advice; it approves nothing, and the Squire does not see it.
+
+To let the Squire read your note, select **Let Squire read note**. Inner Council must also approve: on **Inner Council**, a member selects **Share Mentor note** with a reference, and the Arch Lich and two Officers seal it. Only when both have happened does an Inner Council addon send the note to the Squire, whose **Mentor Notes** screen then shows it. Until then the Squire's addon holds none of its words. Inner Council's Path decision never carries the note.
 
 ## Inner Council
 
@@ -84,7 +95,7 @@ Paths arrive under **Inner Council**, with any Mentor note. Choose **Decision** 
 
 ## How records are protected
 
-- The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Officer or Arch Lich.
+- The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Officer or Arch Lich. An approval takes effect only with the seals of the Arch Lich and two Officers.
 - The addon never awards Favor. Inner Council decides every Path and deed.
 - Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online; the addon retries every two minutes for up to two weeks.
 

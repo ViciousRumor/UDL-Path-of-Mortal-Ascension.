@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "mentor"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "mentor", "mentornotes"}
 local inset = 16
 local gap = 8
 
@@ -412,36 +412,36 @@ end
 local opsHeading = label(views.operations, 0, "GameFontNormalLarge")
 local opsDetails = scrollText(views.operations, "UDLBlackLedgerOpsScroll", -26, -132, "TOPRIGHT")
 small(views.operations, 0, -142, "Reference")
-local opReference = field(views.operations, 70, -138, 160, 200, "UDLBlackLedgerOpReference")
+field(views.operations, 70, -138, 160, 200, "UDLBlackLedgerOpReference")
 small(views.operations, 240, -142, "Leader")
-local opLeader = field(views.operations, 290, -138, 140, 100, "UDLBlackLedgerOpLeader")
+field(views.operations, 290, -138, 140, 100, "UDLBlackLedgerOpLeader")
 small(views.operations, 0, -168, "Start")
-local opStart = field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
+field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
 small(views.operations, 180, -168, "End")
-local opEnd = field(views.operations, 210, -164, 100, 10, "UDLBlackLedgerOpEnd")
+field(views.operations, 210, -164, 100, 10, "UDLBlackLedgerOpEnd")
 small(views.operations, 320, -168, "Member")
-local opMember = field(views.operations, 370, -164, 140, 100, "UDLBlackLedgerOpMember")
+field(views.operations, 370, -164, 140, 100, "UDLBlackLedgerOpMember")
 label(views.operations, -192):SetText("Campaign objectives (new campaigns)")
-local opObjectives = editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
+editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
 -- Inner Council: campaign deeds.
 local cdeedsHeading = label(views.cdeeds, 0, "GameFontNormalLarge")
 local cdeedsDetails = scrollText(views.cdeeds, "UDLBlackLedgerCDeedsScroll", -26, -180, "TOPRIGHT")
 small(views.cdeeds, 0, -196, "Black Ledger reference")
-local cdeedReference = field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
+field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
 label(views.cdeeds, -222):SetText("Judgment notes")
-local cdeedNotes = editor(views.cdeeds, "UDLBlackLedgerCDeedNotes", -242, 48)
+editor(views.cdeeds, "UDLBlackLedgerCDeedNotes", -242, 48)
 -- Appointed Knight: testimony.
 local witnessHeading = label(views.witness, 0, "GameFontNormalLarge")
 local witnessDetails = scrollText(views.witness, "UDLBlackLedgerWitnessScroll", -26, -180, "TOPRIGHT")
 small(views.witness, 0, -196, "Testimony reference")
-local witnessReference = field(views.witness, 150, -192, 200, 200, "UDLBlackLedgerWitnessReference")
+field(views.witness, 150, -192, 200, 200, "UDLBlackLedgerWitnessReference")
 label(views.witness, -222):SetText("What you observed")
-local witnessNotes = editor(views.witness, "UDLBlackLedgerWitnessNotes", -242, 48)
+editor(views.witness, "UDLBlackLedgerWitnessNotes", -242, 48)
 -- Member: campaign quests.
 local myCampaignHeading = label(views.campaign, 0, "GameFontNormalLarge")
 local myCampaignDetails = scrollText(views.campaign, "UDLBlackLedgerMyCampaignScroll", -26, -180, "TOPRIGHT")
 label(views.campaign, -192):SetText("Evidence for this campaign quest")
-local campaignEvidence = editor(views.campaign, "UDLBlackLedgerCampaignEvidence", -212, 48)
+editor(views.campaign, "UDLBlackLedgerCampaignEvidence", -212, 48)
 
 local function operationRows()
     local rows = {}
@@ -485,9 +485,9 @@ local examChecks = {original = false, objectives = false, duplicate = false}
 local examHeading = label(views.examine, 0, "GameFontNormalLarge")
 local examDetails = scrollText(views.examine, "UDLBlackLedgerExamScroll", -26, -180, "TOPRIGHT")
 small(views.examine, 0, -196, "Examination reference")
-local examReference = field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
+field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
 label(views.examine, -222):SetText("What you examined and found")
-local examNotes = editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
+editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
 local serviceHeading = label(views.service, 0, "GameFontNormalLarge")
 local serviceDetails = scrollText(views.service, "UDLBlackLedgerServiceScroll", -26, -40, "BOTTOMRIGHT")
 
@@ -499,6 +499,18 @@ local function examRows()
         return a.key < b.key
     end)
     return rows
+end
+
+-- Seals and shared Mentor notes ------------------------------------------------------------------
+local sealIndex, noteIndex = 1, 1
+local sealHeading = label(views.seals, 0, "GameFontNormalLarge")
+local sealDetails = scrollText(views.seals, "UDLBlackLedgerSealScroll", -26, -40, "BOTTOMRIGHT")
+local notesHeading = label(views.mentornotes, 0, "GameFontNormalLarge")
+local notesDetails = scrollText(views.mentornotes, "UDLBlackLedgerMentorNotesScroll", -26, -40, "BOTTOMRIGHT")
+
+local function sealedByMe(entry)
+    for name in pairs(entry.sealers or {}) do if ns.sameName(name, me) then return true end end
+    return false
 end
 
 -- Mentor -----------------------------------------------------------------------------------------
@@ -535,6 +547,11 @@ local function describePlan(entry)
     if entry.note then
         local okNote, note = pcall(ns.decode, entry.note)
         if okNote then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
+        local share = entry.asCouncil and ns.noteShare(entry)
+        if share then
+            rows[#rows+1] = "Sharing with the Squire: Mentor " .. (share.consent and "allows it" or "has not allowed it")
+                .. " · Inner Council " .. (share.approved and "approved (sealed)" or "has not approved") .. (share.released and " · shared" or "")
+        end
     end
     if entry.status then rows[#rows+1] = "\nDecision sent: " .. safeText(entry.status) end
     return table.concat(rows, "\n")
@@ -699,7 +716,7 @@ local function refreshDeeds()
         .. (" (%d of %d)"):format(deedIndex, #rows)) or "No deeds received")
     deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
-    views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit or false)
+    views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
     views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
 end
 
@@ -774,7 +791,7 @@ local function refreshTrials()
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
     trialOutcome = math.max(1, math.min(trialOutcome, #choices))
     views.trials.outcome:SetText((offered and "Judgment: " or "Decision: ") .. choices[trialOutcome])
-    views.trials.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit or false)
+    views.trials.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
     if not row then
         trialsHeading:SetText("No Epic Quests")
         trialsDetails("Customized Epic Quests from Mentors, and Squires' final offerings, arrive here automatically.")
@@ -851,7 +868,7 @@ local function refreshOperations()
     local op = row.op
     local nextState = ns.CAMPAIGN_STATES[({Prepared = 2, Scheduled = 3, Active = 4, ["Under Review"] = 5})[op.status] or 6]
     views.operations.advance:SetText(nextState and ("Advance to " .. nextState) or "Concluded")
-    local rank = memberRank(opMember:GetText())
+    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
     local quests = (rank == "Initiate" or rank == "Squire") and ns.campaignQuests(op.campaign, rank) or {}
     campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
     local quest = ns.catalog[quests[campaignQuestIndex] or ""]
@@ -870,7 +887,7 @@ local function refreshCampaignDeeds()
     local row = rows[cdeedIndex]
     local outcomes = {"Verified", "Revision required", "Rejected"}
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
-    views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit or false)
+    views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
     cdeedsHeading:SetText(row and ("Campaign deed" .. (" (%d of %d)"):format(cdeedIndex, #rows)) or "No campaign deeds")
     cdeedsDetails(row and describeCampaignDeed(row.deed) or "Members' campaign petitions, with the appointed Knight's testimony, arrive here automatically.")
 end
@@ -896,6 +913,29 @@ local function refreshMyCampaign()
     if row then lines[#lines+1] = "\n" .. describeCampaignDeed(row.deed) end
     myCampaignHeading:SetText(row and ("Your campaign quest" .. (" (%d of %d)"):format(myCampaignIndex, #rows)) or "Grand Campaigns")
     myCampaignDetails(table.concat(lines, "\n"))
+end
+
+local function refreshSeals()
+    local rows = ns.pendingSeals(db)
+    sealIndex = math.max(1, math.min(sealIndex, #rows))
+    local row = rows[sealIndex]
+    local seat = roster[me] and roster[me].seat
+    sealHeading:SetText(row and ("Awaiting seals" .. (" (%d of %d)"):format(sealIndex, #rows)) or "Nothing awaiting seals")
+    sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or ""))
+        or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
+            .. tostring(seat or "none") .. "."))
+    views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+end
+
+local function refreshMentorNotes()
+    local rows = {}
+    for id, n in pairs(db.mentorNotes or {}) do rows[#rows+1] = {id = id, note = n} end
+    table.sort(rows, function(a, b) return tostring(a.note.recordedAt) > tostring(b.note.recordedAt) end)
+    noteIndex = math.max(1, math.min(noteIndex, #rows))
+    local row = rows[noteIndex]
+    notesHeading:SetText(row and ("Mentor note" .. (" (%d of %d)"):format(noteIndex, #rows)) or "No Mentor notes shared")
+    notesDetails(row and (safeText(row.note.mentor) .. " · " .. safeText(row.note.recordedAt) .. "\n\n" .. safeText(row.note.text)
+        .. "\n\nShared with you by your Mentor and Inner Council. It is advice; Inner Council decides your Path.") or "")
 end
 
 local function refreshExamine()
@@ -952,6 +992,8 @@ function refresh()
     refreshPlan()
     refreshExamine()
     refreshService()
+    refreshSeals()
+    refreshMentorNotes()
     refreshOperations()
     refreshCampaignDeeds()
     refreshWitness()
@@ -975,6 +1017,8 @@ function refresh()
     cards.chronicles:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.operations:SetShown(myRank() == "Inner Council")
     cards.examine:SetShown(myRank() == "Knight")
+    cards.seals:SetShown(myRank() == "Inner Council")
+    cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.cdeeds:SetShown(myRank() == "Inner Council")
     cards.witness:SetShown(#deedRowsWhere(function(d) return ns.sameName(d.leader, me) end) > 0)
@@ -1080,7 +1124,21 @@ card("cdeeds", "Campaign Deeds", "Judge campaign evidence")
 card("witness", "Campaign Witness", "Testify as leader")
 card("examine", "Examinations", "Examine and recommend")
 card("service", "Service Record", "Your Knightly service")
+card("seals", "Seals", "Approvals to seal")
+card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
+
+-- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
+local afterReceive
+local function propose(json, to, label)
+    local wrapper, recipients, kind, reason = ns.seal(db, json, to, me, roster)
+    courier.post(wrapper, recipients, label)
+    if afterReceive then afterReceive(kind, reason) end
+    return kind
+end
+local function sealMessage(what)
+    return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
+end
 
 local function action(parent, x, width, name, callback, raise)
     local item = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -1098,7 +1156,9 @@ local function action(parent, x, width, name, callback, raise)
 end
 
 action(views.path, 0, 170, "Import approved Path", function()
-    local path = ns.approvedPath(ns.decode(pathInput:GetText()), UnitName("player"))
+    local record = ns.decode(pathInput:GetText())
+    assert(ns.unsealedImportAllowed(record), ns.UNSEALED_IMPORT)
+    local path = ns.approvedPath(record, UnitName("player"))
     ns.storePath(db, path)
     selected = 1
     pathInput:SetText("")
@@ -1148,7 +1208,9 @@ end)
 
 action(views.judgments, 0, 136, "Import judgment", function()
     assert(current(), "Import your approved Path first")
-    local id, judgment = ns.judgment(db.path, ns.decode(judgmentInput:GetText()))
+    local pasted = ns.decode(judgmentInput:GetText())
+    assert(ns.unsealedImportAllowed(pasted), ns.UNSEALED_IMPORT)
+    local id, judgment = ns.judgment(db.path, pasted)
     assert(ns.storeJudgment(db, id, judgment), "This judgment or a newer one is already loaded")
     for index, questId in ipairs(db.path.quests) do
         if questId == id then selected = index; break end
@@ -1203,16 +1265,23 @@ action(views.council, 322, 140, "Send decision", function()
     assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
     local row = entries("asCouncil")[councilIndex]
     assert(row, "No Path selected")
-    local json = ns.buildDecision(row.entry.plan, row.entry.note, {outcome = outcomes[outcomeIndex],
+    -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
+    local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
         reference = referenceInput:GetText(), notes = decisionNotes:GetText(), reviewer = me})
     local draft = ns.decode(row.entry.plan)
-    local to = councilOthers()
-    to[ns.shortName(draft.character)] = true
-    if type(draft.mentor) == "string" then to[draft.mentor] = true end
-    ns.recordDecision(db, json)
-    row.entry.delivery = courier.post(json, to, "Decision")
+    local members = {[ns.shortName(draft.character)] = true}
+    if type(draft.mentor) == "string" then members[draft.mentor] = true end
     referenceInput:SetText("")
     decisionNotes:SetText("")
+    if ns.needsSeals(ns.decode(json)) then
+        propose(json, members, "Decision")
+        refresh()
+        return sealMessage("Approval of " .. safeText(draft.character) .. "'s Path")
+    end
+    local to = councilOthers()
+    for name in pairs(members) do to[name] = true end
+    ns.recordDecision(db, json)
+    row.entry.delivery = courier.post(json, to, "Decision")
     refresh()
     return "Decision sent to " .. safeText(draft.character) .. ". Record it in the Black Ledger."
 end)
@@ -1232,11 +1301,16 @@ action(views.deeds, 296, 118, "Send judgment", function()
     assert(row.entry.status ~= "Verified", "This deed is already verified")
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
         reference = deedReference:GetText(), notes = deedNotes:GetText(), reviewer = me})
+    deedNotes:SetText("")
+    if ns.needsSeals(ns.decode(json)) then
+        propose(json, {[ns.shortName(row.entry.character)] = true}, "Judgment")
+        refresh()
+        return sealMessage("Verification of " .. safeText(row.entry.character) .. "'s deed")
+    end
     local to = councilOthers()
     to[ns.shortName(row.entry.character)] = true
     row.entry.judgment, row.entry.status = json, judgmentOutcomes[judgmentIndex]
     row.entry.judgmentDelivery = courier.post(json, to, "Judgment")
-    deedNotes:SetText("")
     refresh()
     return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
@@ -1266,24 +1340,20 @@ views.deeds.credit = action(views.deeds, 418, 126, "Authorize Favor", function()
     assert(row and row.entry.status == "Verified", "Verify the deed first")
     db.creditsIssued = db.creditsIssued or {}
     assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
+    assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
     local json = ns.buildCredit(row.entry.judgment, {reference = deedReference:GetText(), reviewer = me})
-    local to = councilOthers()
-    to[ns.shortName(row.entry.character)] = true
-    row.entry.credit = json
-    db.creditsIssued[row.key] = true
-    row.entry.creditDelivery = courier.post(json, to, "Favor")
+    row.entry.creditProposed = true
+    propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
     deedReference:SetText("")
     refresh()
-    return "Favor authorized for " .. safeText(row.entry.character) .. ". It counts once."
+    return sealMessage("Favor for " .. safeText(row.entry.character)) .. " It counts once."
 end)
 
 -- Inner Council rank actions
 local function sendRankRecord(json, name, extra)
-    ns.receiveRank(db, ns.decode(json), me, me, roster)
-    local to = councilOthers()
-    to[name] = true
+    local to = {[name] = true}
     if extra then to[extra] = true end
-    courier.post(json, to, "Rank")
+    propose(json, to, "Rank")
     rankReference:SetText("")
     rankMentor:SetText("")
     rankConfirmed = false
@@ -1373,12 +1443,18 @@ action(views.trials, 296, 118, "Send to Squire", function()
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
     local input = {outcome = choices[trialOutcome], reviewer = me, reference = trialReference:GetText(), notes = trialNotes:GetText()}
     local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
+    local members = {[ns.shortName(row.entry.character)] = true}
+    if row.entry.mentor then members[row.entry.mentor] = true end
+    trialNotes:SetText("")
+    if ns.needsSeals(ns.decode(json)) then
+        propose(json, members, "Epic Quest")
+        refresh()
+        return sealMessage((offered and "Verification" or "Approval") .. " of " .. safeText(row.entry.character) .. "'s Epic Quest")
+    end
     ns.receiveEpic(db, json, ns.decode(json), me, me, roster)
     local to = councilOthers()
-    to[ns.shortName(row.entry.character)] = true
-    if row.entry.mentor then to[row.entry.mentor] = true end
+    for name in pairs(members) do to[name] = true end
     courier.post(json, to, "Epic Quest")
-    trialNotes:SetText("")
     refresh()
     return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
@@ -1389,15 +1465,13 @@ views.trials.credit = action(views.trials, 418, 126, "Authorize 100 Favor", func
     assert(row and row.entry.status == "Verified", "Verify the Epic Quest first")
     db.creditsIssued = db.creditsIssued or {}
     assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
+    assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
     local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = trialReference:GetText()})
-    row.entry.credit = json
-    db.creditsIssued["epic|" .. row.draftId] = true
-    local to = councilOthers()
-    to[ns.shortName(row.entry.character)] = true
-    courier.post(json, to, "Epic Favor")
+    row.entry.creditProposed = true
+    propose(json, {[ns.shortName(row.entry.character)] = true}, "Epic Favor")
     trialReference:SetText("")
     refresh()
-    return "100 Favor authorized for " .. safeText(row.entry.character) .. "'s Epic Quest. It counts once."
+    return sealMessage("100 Favor for " .. safeText(row.entry.character) .. "'s Epic Quest") .. " It counts once."
 end)
 
 -- Chronicle actions (members)
@@ -1478,20 +1552,20 @@ end)
 views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council prepares campaigns")
-    local json = ns.buildOperation({campaign = ns.CAMPAIGNS[newCampaign], start = opStart:GetText(), ["end"] = opEnd:GetText(),
-        leader = opLeader:GetText(), objectives = opObjectives:GetText(), reviewer = me, reference = opReference:GetText()})
+    local json = ns.buildOperation({campaign = ns.CAMPAIGNS[newCampaign], start = UDLBlackLedgerOpStart:GetText(), ["end"] = UDLBlackLedgerOpEnd:GetText(),
+        leader = UDLBlackLedgerOpLeader:GetText(), objectives = UDLBlackLedgerOpObjectives:GetText(), reviewer = me, reference = UDLBlackLedgerOpReference:GetText()})
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local everyone = {}
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
     courier.post(json, everyone, "Campaign")
-    opObjectives:SetText(""); opReference:SetText("")
+    UDLBlackLedgerOpObjectives:SetText(""); UDLBlackLedgerOpReference:SetText("")
     refresh()
     return "Campaign prepared and sent to the guild. Advance it to Scheduled when ready."
 end)
 views.operations.quest = action(views.operations, 124, 220, "Quest", function()
     campaignQuestIndex = campaignQuestIndex + 1
     local row = opRow()
-    local rank = memberRank(opMember:GetText())
+    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
     local count = row and (rank == "Initiate" or rank == "Squire") and #ns.campaignQuests(row.op.campaign, rank) or 1
     if campaignQuestIndex > count then campaignQuestIndex = 1 end
     refresh()
@@ -1501,12 +1575,12 @@ views.operations.advance = action(views.operations, 348, 136, "Advance", functio
     assert(myRank() == "Inner Council", "Only Inner Council advances campaigns")
     local row = opRow()
     assert(row, "Choose a campaign")
-    local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = opReference:GetText()})
+    local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = UDLBlackLedgerOpReference:GetText()})
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local everyone = {}
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
     courier.post(json, everyone, "Campaign")
-    opReference:SetText("")
+    UDLBlackLedgerOpReference:SetText("")
     refresh()
     return safeText(row.op.campaign) .. " is now " .. state .. "."
 end)
@@ -1515,11 +1589,11 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     assert(myRank() == "Inner Council", "Only Inner Council assigns campaign quests")
     local row = opRow()
     assert(row, "Choose a campaign")
-    local member = (opMember:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    local member = (UDLBlackLedgerOpMember:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     local rank = memberRank(member)
     assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
     local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]
-    local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = opReference:GetText()})
+    local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = UDLBlackLedgerOpReference:GetText()})
     local record = ns.decode(json)
     ns.receiveCampaign(db, json, record, me, me, roster)
     local to = councilOthers()
@@ -1542,13 +1616,18 @@ action(views.cdeeds, 296, 118, "Send campaign judgment", function()
     assert(row.deed.status ~= "Verified", "This campaign deed is already verified")
     local outcomes = {"Verified", "Revision required", "Rejected"}
     local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
-        reference = cdeedReference:GetText(), notes = cdeedNotes:GetText()})
+        reference = UDLBlackLedgerCDeedReference:GetText(), notes = UDLBlackLedgerCDeedNotes:GetText()})
+    local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
+    UDLBlackLedgerCDeedNotes:SetText("")
+    if ns.needsSeals(ns.decode(json)) then
+        propose(json, members, "Campaign judgment")
+        refresh()
+        return sealMessage("Verification of " .. safeText(row.deed.character) .. "'s campaign deed")
+    end
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local to = councilOthers()
-    to[ns.shortName(row.deed.character)] = true
-    to[row.deed.leader] = true
+    for name in pairs(members) do to[name] = true end
     courier.post(json, to, "Campaign judgment")
-    cdeedNotes:SetText("")
     refresh()
     return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."
 end)
@@ -1559,15 +1638,13 @@ views.cdeeds.credit = action(views.cdeeds, 418, 170, "Authorize Campaign Favor",
     assert(row and row.deed.status == "Verified", "Verify the campaign deed first")
     db.creditsIssued = db.creditsIssued or {}
     assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
-    local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = cdeedReference:GetText()})
-    row.deed.credit = json
-    db.creditsIssued["campaign|" .. row.key] = true
-    local to = councilOthers()
-    to[ns.shortName(row.deed.character)] = true
-    courier.post(json, to, "Campaign Favor")
-    cdeedReference:SetText("")
+    assert(not row.deed.creditProposed, "This Campaign Favor is already awaiting seals")
+    local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = UDLBlackLedgerCDeedReference:GetText()})
+    row.deed.creditProposed = true
+    propose(json, {[ns.shortName(row.deed.character)] = true}, "Campaign Favor")
+    UDLBlackLedgerCDeedReference:SetText("")
     refresh()
-    return "Campaign Favor authorized for " .. safeText(row.deed.character) .. ". It counts once."
+    return sealMessage("Campaign Favor for " .. safeText(row.deed.character)) .. " It counts once."
 end)
 
 local function witnessRow() return deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)[witnessIndex] end
@@ -1579,10 +1656,10 @@ action(views.witness, 348, 140, "Send testimony", function()
     local row = witnessRow()
     assert(row, "No petition selected")
     local json = ns.buildCampaignWitness(row.deed.petition, {reviewer = me, outcome = ns.TESTIMONY[witnessOutcome],
-        observations = witnessNotes:GetText(), reference = witnessReference:GetText()})
+        observations = UDLBlackLedgerWitnessNotes:GetText(), reference = UDLBlackLedgerWitnessReference:GetText()})
     row.deed.testimony = json
     courier.post(json, ns.recipientsFor({schema = "udl.campaign-witness"}, roster), "Testimony")
-    witnessNotes:SetText(""); witnessReference:SetText("")
+    UDLBlackLedgerWitnessNotes:SetText(""); UDLBlackLedgerWitnessReference:SetText("")
     refresh()
     return "Testimony sent to Inner Council."
 end)
@@ -1595,15 +1672,15 @@ action(views.campaign, 124, 150, "Attach game log", function()
     assert(row, "You have no campaign quest")
     local lines = ns.logLines(db, row.deed.questId, 0)
     assert(#lines > 0, "Your game log has nothing for this quest")
-    local textValue = campaignEvidence:GetText():gsub("%s+$", "")
-    campaignEvidence:SetText(textValue .. (textValue ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n"))
+    local textValue = UDLBlackLedgerCampaignEvidence:GetText():gsub("%s+$", "")
+    UDLBlackLedgerCampaignEvidence:SetText(textValue .. (textValue ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n"))
     return #lines .. " log entries attached."
 end)
 action(views.campaign, 278, 190, "Send campaign evidence", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = myCampaignRow()
     assert(row, "You have no campaign quest")
-    local json = ns.buildCampaignPetition(row.deed.assignment, {evidence = campaignEvidence:GetText()})
+    local json = ns.buildCampaignPetition(row.deed.assignment, {evidence = UDLBlackLedgerCampaignEvidence:GetText()})
     row.deed.petition = json
     local to = ns.recipientsFor({schema = "udl.campaign-petition"}, roster)
     to[row.deed.leader] = true
@@ -1629,16 +1706,50 @@ action(views.examine, 308, 160, "Send examination", function()
     local row = examRow()
     assert(row, "No deed selected")
     local recommendation = ns.RECOMMENDATIONS[examRecommendation]
-    local json = ns.buildExamination(row.entry.json, {knight = me, recommendation = recommendation, reference = examReference:GetText(),
-        observations = examNotes:GetText(), checks = examChecks})
+    local json = ns.buildExamination(row.entry.json, {knight = me, recommendation = recommendation, reference = UDLBlackLedgerExamReference:GetText(),
+        observations = UDLBlackLedgerExamNotes:GetText(), checks = examChecks})
     local to = ns.recipientsFor({schema = "udl.knight-examination"}, roster)
     assert(next(to), "No Inner Council members found in the guild roster")
     courier.post(json, to, "Examination")
     row.entry.sent, row.entry.sentAt, row.entry.recommendation = true, time(), recommendation
-    examReference:SetText(""); examNotes:SetText("")
+    UDLBlackLedgerExamReference:SetText(""); UDLBlackLedgerExamNotes:SetText("")
     examChecks = {original = false, objectives = false, duplicate = false}
     refresh()
     return "Examination sent to Inner Council. It advises; Inner Council judges."
+end)
+
+-- Seal actions
+action(views.seals, 0, 64, "Previous", function() sealIndex = sealIndex - 1; refresh() end)
+action(views.seals, 68, 52, "Next", function() sealIndex = sealIndex + 1; refresh() end)
+views.seals.seal = action(views.seals, 124, 120, "Seal", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local seat = roster[me] and roster[me].seat
+    assert(seat == "Arch Lich" or seat == "Officer", "Only the Arch Lich and Officers seal")
+    local row = ns.pendingSeals(db)[sealIndex]
+    assert(row, "Nothing selected")
+    assert(not sealedByMe(row.entry), "You have already sealed this record")
+    local wrapper, recipients, kind, reason = ns.seal(db, row.entry.json, row.entry.to, me, roster)
+    courier.post(wrapper, recipients, "Seal")
+    if afterReceive then afterReceive(kind, reason) end
+    refresh()
+    return row.entry.done and "Sealed. The seals are complete and the record takes effect."
+        or ("Sealed. Still needs " .. ns.sealsWanted(row.entry) .. ".")
+end)
+action(views.mentornotes, 0, 64, "Previous", function() noteIndex = noteIndex - 1; refresh() end)
+action(views.mentornotes, 68, 52, "Next", function() noteIndex = noteIndex + 1; refresh() end)
+action(views.council, 466, 150, "Share Mentor note", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council shares Mentor notes")
+    local row = entries("asCouncil")[councilIndex]
+    assert(row and row.entry.note, "This Path has no Mentor note")
+    local share = ns.noteShare(row.entry)
+    assert(not share.approved and not share.proposed, "Sharing this note is already approved or awaiting seals")
+    local json = ns.buildNoteApproval(row.entry.note, me, referenceInput:GetText())
+    share.proposed = true
+    propose(json, {[ns.shortName(row.entry.character)] = true}, "Note sharing")
+    referenceInput:SetText("")
+    refresh()
+    return sealMessage("Sharing the Mentor note with " .. safeText(row.entry.character)) .. " The Mentor must also allow it."
 end)
 
 -- Mentor actions
@@ -1654,6 +1765,18 @@ action(views.mentor, 148, 200, "Send note to Inner Council", function()
     mentorNote:SetText("")
     refresh()
     return "Note sent to Inner Council. It approves nothing."
+end)
+action(views.mentor, 352, 180, "Let Squire read note", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = entries("asMentor")[mentorIndex]
+    assert(row and row.entry.myNote, "Send a note to Inner Council first")
+    local json = ns.buildNoteConsent(row.entry.myNote, me)
+    local to = ns.recipientsFor({schema = "udl.mentor-note-consent"}, roster)
+    to[ns.shortName(row.entry.character)] = true
+    courier.post(json, to, "Note consent")
+    row.entry.consentSent = true
+    refresh()
+    return "Your consent is sent. " .. safeText(row.entry.character) .. " reads the note only once Inner Council also approves."
 end)
 
 local function layout()
@@ -1741,6 +1864,19 @@ local function startObserver()
     for event in pairs(observed) do frame:RegisterEvent(event) end
 end
 
+-- What the addon does by itself after a record takes effect here.
+afterReceive = function(kind, reason)
+    if kind == "note-release" and courier then
+        local note = ns.decode(reason)
+        courier.post(reason, {[ns.shortName(note.draft.character)] = true}, "Shared Mentor note")
+        print("Black Ledger: the Mentor note for " .. tostring(note.draft.character) .. " is shared with them.")
+    elseif kind == "seal" then
+        print("Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
+    elseif kind == "note-shared" then
+        print("Black Ledger: your Mentor's note is shared with you under Mentor Notes.")
+    end
+end
+
 local function startCourier()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX) end
     courier = ns.newCourier(db, {
@@ -1750,6 +1886,7 @@ local function startCourier()
         send = function(prefix, text, target) C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target) end,
     }, function(json, sender)
         local kind, reason = ns.receive(db, json, sender, me, roster)
+        afterReceive(kind, reason)
         if kind == "witness-query" then
             courier.post(reason, {[sender] = true}, "Witness answer")
             return kind
