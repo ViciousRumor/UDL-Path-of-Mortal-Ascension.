@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.27.1
+- **Where** on Post Event is now a list only: one button shows every dungeon, raid and battleground, whatever the kind. Choosing one sets the kind and group size, which can still be changed before posting. An event cannot be posted until a place is chosen.
+
 ## 0.27.0
 - **Guild News** on Home and in the Guild tab: promotions, Knightings, completed deeds, bounties, new members, events, notices and polls. Officers announce an item, or welcome a new member, in guild chat with one button.
 - **The handbook in game**: the Sovereign Archive's 22 sections under Guild, Handbook, with Find, and **Read the rule** on each quest.
