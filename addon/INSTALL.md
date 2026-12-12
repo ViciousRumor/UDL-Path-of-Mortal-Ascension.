@@ -1,4 +1,4 @@
-# The Black Ledger 0.13.1
+# The Black Ledger 0.14.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -75,6 +75,15 @@ You can edit your own log, but not anyone else's, so a witness's answer is the r
 2. Choose **Recommend approval**, **Additional work required** or **Rejected**, enter a reference and what you examined and found. To recommend approval, first mark **Path confirmed**, **Objectives met** and **No duplicate**. Select **Send examination**.
 3. Inner Council sees each Knight's examination beside the deed under **Deeds**. It is advice: Inner Council alone judges and authorizes Favor. The member does not receive it. An examination sent after the deed is judged, or for older evidence, is refused, as is one sent by anyone who is not a Knight or signed for another Knight.
 4. **Service Record** lists the deeds you examined, the Squires you mentor and their Path status, the campaigns you lead, the campaign testimony you gave and how many Progress Report comments you wrote. It is gathered from the records your addon holds; the Black Ledger governs.
+
+## Calendar and sign-ups
+
+**Calendar** shows Blizzard's events for the next 14 days, read from the game's own calendar (if this client has none, the screen says so), then the guild's upcoming dungeons, raids and battlegrounds with how many are coming.
+
+- **Post an event (any member).** On **Post Event**, choose **Kind** (Dungeon, Raid, Battleground, Other) and **Group size**, enter where, the date (YYYY-MM-DD) and time (HH:MM, realm time), an optional title and notes, and select **Post event**. Every online guild member receives it at once and is told in chat.
+- **Sign up.** On **Calendar**, choose the event with **< Event** and **Event >**, choose **Role** (Tank, Healer, Damage) and select **Coming**, **Tentative** or **Decline**. Signing up again replaces your earlier answer. Places fill in sign-up order; past the group size, members wait and move up when someone declines.
+- **Change or cancel.** Only the organizer changes an event. The organizer or any Inner Council member can **Cancel event**; a cancelled event stays cancelled.
+- **Catching up.** Events and sign-ups go to whoever is online. When you log in, your addon asks the guild, and each online member re-sends the events and sign-ups they made; **Ask the guild** does the same at any time. Each event and sign-up is kept only from the character who made it, so nobody can post or sign up in someone else's name. Events are cleared a day after they start.
 
 ## Guild Roster (Knights and Inner Council)
 
