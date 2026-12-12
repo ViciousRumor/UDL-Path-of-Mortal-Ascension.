@@ -181,17 +181,18 @@ end
 
 -- Recruitment messages ---------------------------------------------------------------------------
 -- Starting lines in the guild's voice; Inner Council may replace them. Each fits one chat message.
+-- Ten messages, blank until a member writes their own or Inner Council seals the guild's wording.
 ns.RECRUITMENT = {
-    {channel = "Yell", topic = "General", text = "<Undead Lords> recruits! A guild since October 1994. PvP, raids, dungeons and roleplay in the service of Myrkul. Whisper me for an invitation."},
-    {channel = "Yell", topic = "PvP", text = "The Undead Lords hunt in the battlegrounds and the open world. Fight beside us. Whisper me to join <Undead Lords>."},
-    {channel = "General", topic = "General", text = "<Undead Lords>, a guild since October 1994, seeks the bold and the damned. Dungeons, raids, battlegrounds and world PvP, with roleplay in the shadow of Myrkul. Guildmates protected, agreements honored. Whisper me."},
-    {channel = "General", topic = "Roleplay", text = "Roleplayers: <Undead Lords> keeps a living covenant of Myrkul, Lord of the Dead. Ranks from Recruit to Knight are earned by deeds, with story and ceremony along the way. Whisper me for an invitation."},
-    {channel = "Trade", topic = "Raids and dungeons", text = "<Undead Lords> runs scheduled dungeons and raids with sign-ups in game, steady groups and fair loot. A guild since October 1994. Whisper me for an invitation."},
-    {channel = "Trade", topic = "PvP", text = "<Undead Lords> PvP: organized battlegrounds and world raids, every deed recorded in the Black Ledger. Founded 1994. Whisper me to join the hunt."},
-    {channel = "General", topic = "Dungeons", text = "<Undead Lords> seeks dungeon delvers of every level. Scheduled runs, sign-ups in game and guildmates who show up. A guild since October 1994. Whisper me for an invitation."},
-    {channel = "General", topic = "New players", text = "New to Azeroth? <Undead Lords> welcomes Recruits and shows the way: a first-week guide, Knights to learn from and a Path to earn your place. Whisper me."},
-    {channel = "Yell", topic = "Returning players", text = "Back in Azeroth? <Undead Lords> has kept the banner raised since 1994. Old hands and new blood welcome for raids, PvP and roleplay. Whisper me for an invitation."},
-    {channel = "Trade", topic = "Bounty hunters", text = "<Undead Lords> keeps a bounty board on our enemies. Hunt the marked, claim the reward and see your name on the standings. Whisper me to join the hunt."},
+    {channel = "General", topic = "Message 1", text = ""},
+    {channel = "General", topic = "Message 2", text = ""},
+    {channel = "General", topic = "Message 3", text = ""},
+    {channel = "General", topic = "Message 4", text = ""},
+    {channel = "General", topic = "Message 5", text = ""},
+    {channel = "General", topic = "Message 6", text = ""},
+    {channel = "General", topic = "Message 7", text = ""},
+    {channel = "General", topic = "Message 8", text = ""},
+    {channel = "General", topic = "Message 9", text = ""},
+    {channel = "General", topic = "Message 10", text = ""},
 }
 -- The channels a recruitment message can be posted to: General, Trade, Looking for Group, or a yell.
 ns.RECRUIT_CHANNELS = {{key = "General", label = "General", channel = "General"}, {key = "Trade", label = "Trade", channel = "Trade"},
@@ -205,8 +206,8 @@ local CHANNELS = {Yell = true, General = true, Trade = true}
 function ns.checkLines(lines)
     assert(type(lines) == "table" and #lines >= 1 and #lines <= 12, "Between 1 and 12 lines")
     for _, l in ipairs(lines) do
-        assert(type(l) == "table" and CHANNELS[l.channel] and type(l.text) == "string" and #l.text >= 10 and #l.text <= 255
-            and type(l.topic) == "string" and #l.topic <= 40, "A line must be 10 to 255 characters, for Yell, General or Trade")
+        assert(type(l) == "table" and CHANNELS[l.channel] and type(l.text) == "string" and (#l.text == 0 or #l.text >= 10) and #l.text <= 255
+            and type(l.topic) == "string" and #l.topic <= 40, "A line must be blank or 10 to 255 characters, for Yell, General or Trade")
     end
     return lines
 end

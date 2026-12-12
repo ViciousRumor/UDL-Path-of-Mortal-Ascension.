@@ -1,4 +1,4 @@
-# The Black Ledger 0.38.0
+# The Black Ledger 0.38.1
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -215,7 +215,7 @@ Recruits earn no Favor, but a Knight or Inner Council member can give a Recruit 
 
 ## Recruitment
 
-Any guild member can open **Recruitment**: ten messages, each in its own box with buttons for **General**, **Trade**, **LFG** (Looking for Group) and **Yell**. The message is sent from your own character. General, Trade and LFG work only where you have joined that channel (Trade is in cities). The addon waits a minute between posts to the same channel. You can edit any message in its box: your wording stays on your character only and is what you post (marked *your wording*); **Guild wording** puts the guild's text back. Inner Council can replace a message for the whole guild: on **Recruitment**, an Officer or the Arch Lich writes the new wording in the message's box, enters a reference at the bottom and selects **Propose for the guild**; the Arch Lich and two Officers seal it under **Seals**. Each sealer's addon then announces the new lines, and members' addons adopt them once the Arch Lich and two Officers have each announced the same lines.
+Any guild member can open **Recruitment**: ten messages, blank until you or Inner Council write them, each with an editable title and its own box with buttons for **General**, **Trade**, **LFG** (Looking for Group) and **Yell**. The message is sent from your own character. General, Trade and LFG work only where you have joined that channel (Trade is in cities). The addon waits a minute between posts to the same channel. You can edit any message and its title: your wording and titles stay on your character only and are what you post (marked *your wording*); **Guild wording** puts the guild's text and title back. Inner Council can replace a message for the whole guild: on **Recruitment**, an Officer or the Arch Lich writes the new title and wording in the message's boxes, enters a reference at the bottom and selects **Propose for the guild**; the Arch Lich and two Officers seal it under **Seals**. Each sealer's addon then announces the new lines, and members' addons adopt them once the Arch Lich and two Officers have each announced the same lines.
 
 ## Seals: the Arch Lich and two Officers
 

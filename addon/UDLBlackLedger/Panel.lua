@@ -5368,6 +5368,11 @@ function G.recruitText(i)
     local line = G.lines()[i]
     return own or (line and line.text) or "", own ~= nil
 end
+function G.recruitTitle(i)
+    local own = db.myRecruitTitle and db.myRecruitTitle[i]
+    local line = G.lines()[i]
+    return own or (line and line.topic) or ("Message " .. i)
+end
 function G.postRecruit(i, key)
     local spec
     for _, c in ipairs(ns.RECRUIT_CHANNELS) do if c.key == key then spec = c end end
@@ -5392,6 +5397,7 @@ function G.proposeRecruit(i)
     local lines = {}
     for k, l in ipairs(G.lines()) do lines[k] = {channel = l.channel, topic = l.topic, text = l.text} end
     lines[i].text = ((G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " "))
+    lines[i].topic = ((G.recruitTitle(i)):gsub("^%s+", ""):gsub("%s+$", ""))
     local json = ns.buildRecruitmentLines(lines, me, UDLBlackLedgerRecruitReference:GetText())
     propose(json, {}, "Recruitment lines")
     UDLBlackLedgerRecruitReference:SetText("")
@@ -5418,9 +5424,25 @@ function G.buildRecruit()
     for i = 1, 12 do
         local c = G.styledButton(G.recruitContent)
         c:EnableMouse(false)
-        c.title = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        c.title:SetPoint("TOPLEFT", 8, -6)
-        c.title:SetTextColor(.90, .80, .62)
+        -- The title is a box too: a member's own title stays on their character, like their wording.
+        c.num = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        c.num:SetPoint("TOPLEFT", 8, -6)
+        c.num:SetTextColor(.90, .80, .62)
+        c.num:SetText(i .. ".")
+        c.title = CreateFrame("EditBox", "UDLBlackLedgerRecruitTitle" .. i, c, "InputBoxTemplate")
+        c.title:SetSize(240, 18)
+        c.title:SetPoint("TOPLEFT", 30, -4)
+        c.title:SetAutoFocus(false)
+        c.title:SetMaxLetters(40)
+        c.title:SetScript("OnEscapePressed", c.title.ClearFocus)
+        c.title:SetScript("OnEnterPressed", c.title.ClearFocus)
+        c.title:SetScript("OnTextChanged", function(self, userInput)
+            if not userInput then return end
+            local text = self:GetText()
+            local line = G.lines()[i]
+            db.myRecruitTitle = db.myRecruitTitle or {}
+            if line and text == line.topic then db.myRecruitTitle[i] = nil else db.myRecruitTitle[i] = text end
+        end)
         c.tag = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         c.tag:SetPoint("TOPRIGHT", -8, -8)
         c.boxBg = c:CreateTexture(nil, "ARTWORK")
@@ -5445,7 +5467,7 @@ function G.buildRecruit()
             db.myRecruit = db.myRecruit or {}
             if line and text == line.text then db.myRecruit[i] = nil else db.myRecruit[i] = text end
             c.count:SetText(#text .. " / 255")
-            c.tag:SetText(db.myRecruit[i] and "your wording" or "guild wording")
+            c.tag:SetText(db.myRecruit[i] and "your wording" or (text == "" and "blank: write your message" or "guild wording"))
         end)
         c.count = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         c.count:SetPoint("TOPRIGHT", c.boxBg, "BOTTOMRIGHT", 0, -4)
@@ -5460,7 +5482,9 @@ function G.buildRecruit()
         end
         c.reset = G.recruitButton(c, "Guild wording", 110, function()
             if db.myRecruit then db.myRecruit[i] = nil end
+            if db.myRecruitTitle then db.myRecruitTitle[i] = nil end
             c.box:SetText((G.lines()[i] or {}).text or "")
+            c.title:SetText((G.lines()[i] or {}).topic or ("Message " .. i))
             return "Back to the guild's wording."
         end)
         c.reset:SetPoint("LEFT", c.post.Yell, "RIGHT", 12, 0)
@@ -5488,15 +5512,17 @@ function G.refreshRecruit(rank)
             c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -y)
             c:SetSize(width, 106)
             G.paint(c, false)
-            c.title:SetText(i .. " · " .. safeText(line.topic))
+            local title = G.recruitTitle(i)
+            if not c.title:HasFocus() and c.title:GetText() ~= title then c.title:SetText(title) end
             local text, own = G.recruitText(i)
             if not c.box:HasFocus() and c.box:GetText() ~= text then c.box:SetText(text) end
             c.count:SetText(#text .. " / 255")
-            c.tag:SetText(own and "your wording" or "guild wording")
+            c.tag:SetText(own and "your wording" or (text == "" and "blank: write your message" or "guild wording"))
             if own then c.tag:SetTextColor(1, .82, 0) else c.tag:SetTextColor(.62, .56, .5) end
-            c.reset:SetShown(own)
+            local ownTitle = db.myRecruitTitle and db.myRecruitTitle[i] ~= nil
+            c.reset:SetShown(own or ownTitle)
             c.propose:SetShown(council)
-            if not own then c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.post.Yell, "RIGHT", 12, 0)
+            if not (own or ownTitle) then c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.post.Yell, "RIGHT", 12, 0)
             else c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0) end
             y = y + 112
         end

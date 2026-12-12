@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.38.1
+- **Recruitment messages start blank** (titled *Message 1* to *Message 10*) for each member or Inner Council to write; a blank message cannot be posted. The four drafted messages are gone.
+- **Each message's title is editable**, kept on your character like your wording; **Guild wording** restores both, and **Propose for the guild** carries the title with the wording.
+
 ## 0.38.0
 - **Recruitment: ten messages, four channels.** Each message has its own box and buttons for **General**, **Trade**, **LFG** (Looking for Group) and **Yell**. Four new messages join the six (dungeons, new players, returning players, bounty hunters). Any member may edit a message: their wording stays on their own character and is what they post, and **Guild wording** restores the guild's text. Inner Council's **Propose for the guild** still needs the Arch Lich and two Officers to seal it. A minute between posts to the same channel, as before.
 
