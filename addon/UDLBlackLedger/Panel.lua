@@ -1522,23 +1522,21 @@ views.chronicles.share = action(views.chronicles, 258, 150, "Share feedback", fu
     assert(row, "No Progress Report selected")
     local shared = not row.entry.shared
     local json = ns.buildChronicleShare({character = row.entry.character, week = row.entry.week, shared = shared, by = me})
-    ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
     local member = ns.shortName(row.entry.character)
     local to = ns.chronicleReaders(roster, me)
     to[member] = true
-    courier.post(json, to, "Share")
     if shared then
-        for id, comment in pairs(row.entry.comments or {}) do
-            local forward = "{" .. table.concat({'"schema":"udl.chronicle-comment"', '"version":1',
-                '"character":' .. ns.quote(row.entry.character), '"week":' .. ns.quote(row.entry.week),
-                '"id":' .. ns.quote(id), '"author":' .. ns.quote(comment.author), '"text":' .. ns.quote(comment.text),
-                '"commentedAt":' .. ns.quote(comment.at or ns.timestamp())}, ",") .. "}"
-            courier.post(forward, {[member] = true}, "Shared comment")
-        end
+        -- Showing feedback needs the seals; once they are complete, Inner Council addons forward the comments.
+        local readers = {}
+        for name, member2 in pairs(to) do if not (roster[name] and roster[name].rank == "Inner Council") then readers[name] = true end end
+        propose(json, readers, "Share")
+        refresh()
+        return sealMessage("Showing the feedback to " .. safeText(row.entry.character))
     end
+    ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    courier.post(json, to, "Share")
     refresh()
-    return shared and ("Feedback shared with " .. safeText(row.entry.character) .. ". They see it if they choose to.")
-        or ("Feedback no longer shared with " .. safeText(row.entry.character) .. " for new comments.")
+    return "Feedback no longer shared with " .. safeText(row.entry.character) .. " for new comments."
 end)
 
 -- Grand Campaign actions
@@ -1870,6 +1868,19 @@ afterReceive = function(kind, reason)
         local note = ns.decode(reason)
         courier.post(reason, {[ns.shortName(note.draft.character)] = true}, "Shared Mentor note")
         print("Black Ledger: the Mentor note for " .. tostring(note.draft.character) .. " is shared with them.")
+    elseif kind == "share" and courier and roster[me] and roster[me].rank == "Inner Council" then
+        -- Feedback now shown: forward the comments this addon holds. The member keeps each comment once.
+        local c = db.chronicles and db.chronicles[reason]
+        if c and c.shared then
+            local member = ns.shortName(c.character)
+            for id, comment in pairs(c.comments or {}) do
+                local forward = "{" .. table.concat({'"schema":"udl.chronicle-comment"', '"version":1',
+                    '"character":' .. ns.quote(c.character), '"week":' .. ns.quote(c.week),
+                    '"id":' .. ns.quote(id), '"author":' .. ns.quote(comment.author), '"text":' .. ns.quote(comment.text),
+                    '"commentedAt":' .. ns.quote(comment.at or ns.timestamp())}, ",") .. "}"
+                courier.post(forward, {[member] = true}, "Shared comment")
+            end
+        end
     elseif kind == "seal" then
         print("Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
     elseif kind == "note-shared" then
