@@ -11,11 +11,13 @@ ns.NEWS_KEEP = 100
 -- An item: {key, kind, text, at, subject}. Items made by this addon from records it holds, or announced
 -- by Inner Council for records only Inner Council holds (admissions, promotions, verified deeds).
 ns.NEWS_KINDS = {joined = "Joined", promotion = "Promotion", admission = "Admission", deed = "Deed", knighting = "Knighting",
-    bounty = "Bounty", event = "Event", notice = "Notice", poll = "Poll"}
+    bounty = "Bounty", event = "Event", notice = "Notice", poll = "Poll", promoted = "Promoted", demoted = "Demoted",
+    level60 = "Level 60", left = "Left"}
 function ns.addNews(db, item)
     db.news = db.news or {}
     for _, n in ipairs(db.news) do if n.key == item.key then return false end end
-    table.insert(db.news, 1, {key = item.key, kind = item.kind, text = item.text, at = item.at or ns.timestamp(), subject = item.subject})
+    table.insert(db.news, 1, {key = item.key, kind = item.kind, text = item.text, at = item.at or ns.timestamp(), subject = item.subject,
+        class = item.class})
     table.sort(db.news, function(a, b) return a.at > b.at end)
     while #db.news > ns.NEWS_KEEP do table.remove(db.news) end
     return true
@@ -29,6 +31,73 @@ end
 function ns.newsAnnouncement(n)
     if n.kind == "joined" then return "Welcome to <Undead Lords>, " .. tostring(n.subject) .. "! Type /blackledger to begin your Path." end
     return "<Undead Lords> " .. tostring(n.text)
+end
+-- What changed on the guild roster since this addon last looked: who joined, who left, whose guild rank
+-- went up or down, and who reached level 60. The first roster only remembers who is there. A member
+-- counts as gone only after two reads at least a minute apart, and never while the roster looks partly
+-- loaded, so a slow roster never reports the guild leaving.
+function ns.rosterChanges(db, roster, nowSeconds)
+    local out = {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
+    local present, count = {}, 0
+    for name, m in pairs(roster) do
+        present[key(name)] = name
+        if m.display then present[key(m.display)] = name end
+        count = count + 1
+    end
+    if count == 0 then return out end
+    db.memberState = db.memberState or {}
+    -- Once: undo 0.29.0's first-name roster, which made existing members look new.
+    if not db.rosterFix29 and db.knownMembers then
+        db.rosterFix29 = true
+        local function hasFull(first)
+            for k in pairs(present) do if k:sub(1, #first + 1) == first .. " " then return true end end
+        end
+        for k in pairs(db.knownMembers) do if not k:find(" ", 1, true) and hasFull(k) then db.knownMembers[k] = nil end end
+        for i = #(db.news or {}), 1, -1 do
+            local n = db.news[i]
+            local subj = key(n.subject)
+            if n.kind == "joined" and subj ~= "" and not subj:find(" ", 1, true) and hasFull(subj) then table.remove(db.news, i) end
+        end
+    end
+    local first = not db.knownMembers
+    db.knownMembers = db.knownMembers or {}
+    for name, m in pairs(roster) do
+        local k = key(name)
+        local known = db.knownMembers[k] or (m.display and db.knownMembers[key(m.display)])
+        if not known and not first then out.joined[#out.joined+1] = name end
+        db.knownMembers[k] = true
+        if m.display then db.knownMembers[key(m.display)] = nil; db.knownMembers[k] = true end
+        local st = db.memberState[k]
+        if st then
+            if type(st.index) == "number" and type(m.index) == "number" and st.index ~= m.index then
+                local list = m.index < st.index and out.promoted or out.demoted
+                list[#list+1] = {name = name, from = st.rankName, to = m.rankName}
+            end
+            if tonumber(st.level) and tonumber(m.level) and st.level < 60 and m.level >= 60 then out.leveled[#out.leveled+1] = name end
+        end
+        db.memberState[k] = {index = m.index, rankName = m.rankName, level = m.level, class = m.classFile or m.class}
+    end
+    -- Leaving: only with a roster at least four-fifths the size of the guild this addon knew.
+    local knownCount = 0
+    for _ in pairs(db.knownMembers) do knownCount = knownCount + 1 end
+    db.missing = db.missing or {}
+    for k in pairs(db.missing) do if present[k] then db.missing[k] = nil end end
+    if count >= knownCount * 0.8 then
+        for k in pairs(db.knownMembers) do
+            if not present[k] then
+                local miss = db.missing[k] or {since = nowSeconds or 0, reads = 0}
+                miss.reads = miss.reads + 1
+                db.missing[k] = miss
+                if miss.reads >= 2 and (nowSeconds or 0) - miss.since >= 60 then
+                    local st = db.memberState[k] or {}
+                    out.left[#out.left+1] = {name = k, class = st.class}
+                    db.knownMembers[k], db.memberState[k], db.missing[k] = nil, nil, nil
+                end
+            end
+        end
+    end
+    table.sort(out.joined)
+    return out
 end
 -- New guild members, from the roster compared with the last one this addon saw. The first roster only
 -- remembers who is there.

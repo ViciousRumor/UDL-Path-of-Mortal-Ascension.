@@ -245,7 +245,7 @@ function ns.readRoster(me)
             end
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
-                class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway,
+                class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway, index = rankIndex,
                 display = s, classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil}
         end
     end

@@ -3393,17 +3393,53 @@ function G.newsFrom(kind, reason)
         end
     end
 end
+G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = {1, .82, 0}, demoted = {.85, .55, .35},
+    level60 = {.65, .55, 1}, knighting = {1, .82, 0}, promotion = {1, .82, 0}, admission = {.45, .85, .45}}
+-- A news time is kept in UTC; shown in this computer's own time.
+function G.newsLocal(at)
+    local y, mo, d, h, mi = tostring(at):match("^(%d+)%-(%d+)%-(%d+)T(%d+):(%d+)")
+    if not y then return tostring(at):sub(1, 10), "" end
+    local ok, t = pcall(function()
+        local now = time()
+        local offset = now - time(date("!*t", now))
+        return time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = 0}) + offset
+    end)
+    if not ok or type(t) ~= "number" then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    return date("%Y-%m-%d", t), date("%H:%M", t)
+end
+-- Guild News as a table: a group for each day, newest first, with the member in class colour.
 function G.refreshNews()
     local list = db.news or {}
     G.newsIndex = math.max(1, math.min(G.newsIndex, math.max(1, #list)))
     G.newsHeading:SetText("Guild News · " .. #list)
-    local rows = {}
-    if #list == 0 then rows[1] = "Nothing yet. Promotions, Knightings, completed deeds, bounties, new members, events, notices and polls appear here." end
-    for i, item in ipairs(list) do
-        rows[#rows+1] = (i == G.newsIndex and "> " or "  ") .. safeText(item.at:sub(1, 10)) .. " · " .. (ns.NEWS_KINDS[item.kind] or item.kind)
-            .. " · " .. safeText(item.text)
+    if not G.newsTable then
+        UDLBlackLedgerNewsScroll:Hide()
+        G.newsTable = G.newTable({view = views.news, name = "UDLBlackLedgerNewsTable", top = -50, bottom = 48, store = "news",
+            sortKey = "at", sortDesc = true, onSelect = function(id) G.newsIndex = tonumber(id) or G.newsIndex; refresh() end,
+            columns = {{"at", .10, "Time"}, {"kind", .14, "Kind"}, {"who", .22, "Who"}, {"text", .54, "News"}}})
     end
-    G.newsDetails(table.concat(rows, "\n"))
+    local today, groups, byDay = date("%Y-%m-%d"), {}, {}
+    for i, item in ipairs(list) do
+        local day, clockTime = G.newsLocal(item.at)
+        if not byDay[day] then
+            local y, mo, dd = tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7)), tonumber(day:sub(9, 10))
+            local title = day == today and "Today" or day == ns.shiftDay(today .. " 00:00", -1):sub(1, 10) and "Yesterday"
+                or ((y and mo and dd) and (ns.DAY_NAMES[ns.weekday(y, mo, dd) + 1] .. ", " .. ns.MONTH_NAMES[mo] .. " " .. dd) or day)
+            byDay[day] = {title = title, rows = {}}
+            groups[#groups+1] = byDay[day]
+        end
+        local m = roster[item.subject or ""] or {}
+        local cc = (item.class and G.classColor({classFile = tostring(item.class):upper():gsub("%s", "")})) or G.classColor(m)
+        local kc = G.NEWS_COLORS[item.kind] or {.80, .76, .70}
+        local time_ = clockTime
+        table.insert(byDay[day].rows, {id = i, selected = i == G.newsIndex,
+            cells = {at = {time_, {.62, .56, .5}}, kind = {ns.NEWS_KINDS[item.kind] or item.kind, kc},
+                who = {safeText(m.display or item.subject or ""), cc}, text = {safeText(item.text)}},
+            sort = {at = tostring(item.at), kind = tostring(item.kind), who = tostring(item.subject or ""):lower(), text = tostring(item.text):lower()},
+            detail = safeText(item.text) .. "\n" .. safeText(tostring(item.at))})
+    end
+    G.newsTable.draw(groups, #list == 0 and "Nothing yet. Promotions and demotions, new members and those who leave, level 60s, Knightings, completed deeds, bounties, events, notices and polls appear here."
+        or "Select an item to choose it (Officers can announce it in guild chat) and to read it in full. Columns sort and resize like the Guild Roster.")
     views.news.announce:SetShown(myRank() == "Inner Council" and list[G.newsIndex] ~= nil)
     local item = list[G.newsIndex]
     views.news.announce:SetText(item and item.kind == "joined" and "Welcome in guild chat" or "Announce in guild chat")
@@ -3741,7 +3777,11 @@ function G.newTable(opts)
         r:SetScript("OnClick", function(self)
             local st = t.state()
             if type(self.group) == "string" then st.folded[self.group] = not (st.folded[self.group] == true)
-            elseif type(self.member) == "string" then t.open = t.open or {}; t.open[self.member] = not t.open[self.member] end
+            elseif type(self.member) == "string" then
+                t.open = t.open or {}
+                t.open[self.member] = not t.open[self.member]
+                if opts.onSelect then t.keep = true; opts.onSelect(self.itemId); return end
+            end
             t.keep = true
             t.redraw()
         end)
@@ -3822,6 +3862,7 @@ function G.newTable(opts)
                     used = used + 1
                     local r = t.row(used)
                     r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
+                    r.itemId = item.id
                     for _, col in ipairs(opts.columns) do
                         local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
                         fs:Show()
@@ -3846,7 +3887,8 @@ function G.newTable(opts)
                         h = 24 + (tonumber(r.detail:GetStringHeight()) or 14)
                     else r.detail:Hide() end
                     shade = not shade
-                    r.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
+                    if item.selected then r.band:SetVertexColor(.55, .38, .12, .35)
+                    else r.band:SetVertexColor(1, 1, 1, shade and .035 or 0) end
                     place(r, h)
                 end
             end
@@ -5658,7 +5700,9 @@ function G.drawHomeTiles(parent, rowsTop)
 end
 -- Home's Guild News: the latest items with an icon for each kind, and a way to the whole list.
 G.NEWS_ICONS = {bounty = "Ability_Hunter_SniperShot", deed = "INV_Misc_Book_06", event = "INV_Misc_PocketWatch_01",
-    joined = "INV_Misc_GroupNeedMore", knighting = "INV_Sword_27", notice = "INV_Letter_02", poll = "INV_Misc_Note_01"}
+    joined = "INV_Misc_GroupNeedMore", knighting = "INV_Sword_27", notice = "INV_Letter_02", poll = "INV_Misc_Note_01",
+    promoted = "Spell_Holy_Righteousness", promotion = "Spell_Holy_Righteousness", demoted = "Spell_Shadow_RaiseDead",
+    level60 = "Spell_Holy_SealOfWisdom", left = "INV_Misc_Bone_HumanSkull_01", admission = "INV_Shield_06"}
 function G.drawHomeNews(parent, contentHeight)
     G.homeNewsRows = G.homeNewsRows or {}
     local function row(i)
@@ -5727,10 +5771,11 @@ function G.drawHomeNews(parent, contentHeight)
         r.icon:Show()
         G.setIcon(r.icon, G.NEWS_ICONS[item.kind] or "INV_Scroll_03")
         r.text:SetText(safeText(item.text))
-        r.text:SetTextColor(.92, .88, .82)
-        local at = tostring(item.at or "")
-        local y2, mo, dd = tonumber(at:sub(1, 4)), tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
-        r.date:SetText(at:sub(1, 10) == G.today() and "today" or ((mo and dd) and (ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or at:sub(1, 10)))
+        local kc = G.NEWS_COLORS and G.NEWS_COLORS[item.kind]
+        if kc then r.text:SetTextColor(kc[1], kc[2], kc[3]) else r.text:SetTextColor(.92, .88, .82) end
+        local at = G.newsLocal and G.newsLocal(item.at) or tostring(item.at or ""):sub(1, 10)
+        local mo, dd = tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
+        r.date:SetText(at == date("%Y-%m-%d") and "today" or ((mo and dd) and (ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or at))
         r.band:SetVertexColor(1, 1, 1, i % 2 == 0 and .035 or 0)
         place(r, 20)
     end
@@ -6548,9 +6593,35 @@ local function refreshRoster()
     for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end
     G.addSelf(roster)
     if db then
-        for _, name in ipairs(ns.newMembers(db, roster)) do
-            if ns.addNews(db, {key = "joined:" .. name:lower(), kind = "joined", subject = name, text = name .. " joined the guild."}) then
-                G.notice("guild", "Black Ledger: " .. name .. " joined the guild. Officers can welcome them from Guild News.")
+        local ch = ns.rosterChanges(db, roster, time())
+        local function cls(name) local m = roster[name]; return m and (m.classFile or m.class) or nil end
+        local function shown(name) local m = roster[name]; return m and m.display or name end
+        for _, name in ipairs(ch.joined) do
+            if ns.addNews(db, {key = "joined:" .. name:lower(), kind = "joined", subject = name, class = cls(name), text = shown(name) .. " joined the guild."}) then
+                G.notice("guild", "Black Ledger: " .. shown(name) .. " joined the guild. Officers can welcome them from Guild News.")
+            end
+        end
+        for _, c in ipairs(ch.promoted) do
+            local text = ("%s was promoted to %s%s."):format(shown(c.name), tostring(c.to), c.from and (" (was " .. tostring(c.from) .. ")") or "")
+            if ns.addNews(db, {key = "promoted:" .. c.name:lower() .. ":" .. tostring(c.to) .. ":" .. G.today(), kind = "promoted", subject = c.name, class = cls(c.name), text = text}) then
+                G.notice("guild", "Black Ledger: " .. text)
+            end
+        end
+        for _, c in ipairs(ch.demoted) do
+            local text = ("%s's guild rank is now %s%s."):format(shown(c.name), tostring(c.to), c.from and (" (was " .. tostring(c.from) .. ")") or "")
+            if ns.addNews(db, {key = "demoted:" .. c.name:lower() .. ":" .. tostring(c.to) .. ":" .. G.today(), kind = "demoted", subject = c.name, class = cls(c.name), text = text}) then
+                G.notice("guild", "Black Ledger: " .. text)
+            end
+        end
+        for _, name in ipairs(ch.leveled) do
+            if ns.addNews(db, {key = "level60:" .. name:lower(), kind = "level60", subject = name, class = cls(name), text = shown(name) .. " reached level 60!"}) then
+                G.notice("guild", "Black Ledger: " .. shown(name) .. " reached level 60!")
+            end
+        end
+        for _, c in ipairs(ch.left) do
+            local nice = c.name:gsub("(%a)([%w']*)", function(a, b) return a:upper() .. b end)
+            if ns.addNews(db, {key = "left:" .. c.name .. ":" .. G.today(), kind = "left", subject = nice, class = c.class, text = nice .. " left the guild."}) then
+                G.notice("guild", "Black Ledger: " .. nice .. " left the guild.")
             end
         end
     end
@@ -6569,7 +6640,7 @@ function G.addSelf(r)
     if not (okG and guild) then return end
     if issecretvalue and (issecretvalue(rankName) or issecretvalue(rankIndex)) then return end
     if IsGuildLeader and IsGuildLeader() then rankIndex = 0 end
-    r[me] = {full = me, rank = ns.udlRank(rankName, rankIndex), online = true, rankName = rankName,
+    r[me] = {full = me, rank = ns.udlRank(rankName, rankIndex), online = true, rankName = rankName, index = rankIndex,
         seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = UnitLevel and UnitLevel("player"),
         fromSelf = true}
     G.selfOnly = true
