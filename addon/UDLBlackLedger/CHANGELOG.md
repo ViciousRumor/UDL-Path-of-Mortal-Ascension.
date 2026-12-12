@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.27.3
+- **Right-click Where** on Post Event to clear it: Where, Kind and Group size go back to how a new event starts (Dungeon, 5). Its tooltip says so.
+
 ## 0.27.2
 - **Date** on Post Event opens a small calendar to pick the day (days already gone are greyed out), and **Time** opens a list every half hour. Both start at today, 8:00 PM, and nothing is typed.
 

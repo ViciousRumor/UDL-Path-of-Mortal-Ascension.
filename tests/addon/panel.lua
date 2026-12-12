@@ -1826,7 +1826,9 @@ do
     check(vigil.ns.EVENT_KINDS[VP.kind] == "Battleground" and vigil.ns.EVENT_SIZES[VP.size] == 10, "a battleground sets its kind and size")
     vigil.click("Group size: 10")
     check(vigil.ns.EVENT_SIZES[VP.size] == 15, "the group size can still be changed after choosing")
-    vigil.env.UDLBlackLedgerEventPlace:SetText("")
+    VP.placePick.scripts.OnClick(VP.placePick, "RightButton")
+    check(vigil.env.UDLBlackLedgerEventPlace.text == "" and VP.placePick.text == VP.PLACE_PROMPT and VP.kind == 1 and VP.size == 1,
+        "right-clicking Where puts it, Kind and Group size back to the start")
     vigil.click("Post event")
     local refused = false
     for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.text == "Choose where the event is from the Where list" then refused = true end end
