@@ -809,16 +809,15 @@ end
 local function refreshChronicle()
     local week = ns.chronicleWeek()
     chronicleHeading:SetText("Progress Report · week " .. week)
-    views.chronicle.feedback:SetText(db.showFeedback and "Feedback: shown" or "Feedback: hidden")
     local lines = {}
     local current = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
     if current and current.delivery then lines[#lines+1] = "Published. " .. deliveryText(current.delivery) .. "\n" end
-    lines[#lines+1] = "Knights and Inner Council read your Progress Report. Their feedback appears here only when Inner Council shares it and Feedback is shown."
+    lines[#lines+1] = "Knights and Inner Council read your Progress Report. Their feedback appears here once Inner Council shares it."
     for _, row in ipairs(ns.myChronicles(db, me)) do
         local c = row.entry
         lines[#lines+1] = "\nWeek " .. safeText(c.week) .. ": " .. safeText(c.text or "")
-        if db.showFeedback and c.shared then
+        if c.shared then
             for _, line in ipairs(commentLines(c)) do lines[#lines+1] = line end
         end
     end
@@ -1494,10 +1493,6 @@ action(views.chronicle, 154, 100, "Publish", function()
     refresh()
     return "Progress Report published for week " .. week .. ". Publishing again this week replaces it."
 end)
-views.chronicle.feedback = action(views.chronicle, 258, 150, "Feedback: hidden", function()
-    db.showFeedback = not db.showFeedback
-    refresh()
-end)
 
 -- Chronicles actions (Knights and Inner Council)
 action(views.chronicles, 0, 64, "Previous", function() chronicleIndex = chronicleIndex - 1; refresh() end)
@@ -1531,7 +1526,7 @@ views.chronicles.share = action(views.chronicles, 258, 150, "Share feedback", fu
         for name, member2 in pairs(to) do if not (roster[name] and roster[name].rank == "Inner Council") then readers[name] = true end end
         propose(json, readers, "Share")
         refresh()
-        return sealMessage("Showing the feedback to " .. safeText(row.entry.character))
+        return sealMessage("Showing the feedback to " .. safeText(row.entry.character)) .. " The member cannot hide it."
     end
     ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
     courier.post(json, to, "Share")

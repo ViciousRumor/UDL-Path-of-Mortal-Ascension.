@@ -533,14 +533,11 @@ check(not anyText(bone, "A good start"), "Bone does not see unshared feedback")
 rumor.click("Share feedback")
 network()
 bone.click("Progress Report")
-bone.click("Feedback: hidden")
 check(not anyText(bone, "A good start"), "one Inner Council member alone cannot show the feedback")
-bone.click("Feedback: shown")
 sealAll()
 bone.click("Progress Report")
-check(not anyText(bone, "A good start"), "shared feedback stays hidden until Bone chooses to see it")
-bone.click("Feedback: hidden")
-check(anyText(bone, "Morth: A good start"), "Bone sees the shared feedback once Feedback is shown")
+check(anyText(bone, "Morth: A good start"), "Bone sees the shared feedback once sealed")
+check(not pcall(bone.button, "Feedback: hidden") and not pcall(bone.button, "Feedback: shown"), "a member below Knight has no way to hide the feedback")
 
 -- Grand Campaigns: Inner Council prepares the Crimson Harvest led by Morth, makes it active and assigns Bone.
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
