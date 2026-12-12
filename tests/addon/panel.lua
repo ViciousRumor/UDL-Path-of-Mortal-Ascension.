@@ -771,6 +771,15 @@ do
     RPn.rosterHeads[1].grip.scripts.OnMouseUp(RPn.rosterHeads[1].grip)
     local after = RPn.rosterWidths()
     check(after.name.w > before and math.abs(after.name.w + after.level.w - before - 0.06) < 0.02, "dragging a heading's edge widens it and narrows the next")
+    rumor.click("Grouped by rank")
+    local heads, groupName = 0, nil
+    for _, r in ipairs(RPn.rosterRows) do if r.shown and type(r.group) == "string" then heads = heads + 1; groupName = r.group end end
+    check(heads == 1 and groupName == "All members" and rumor.button("One list"), "One list puts everyone under one header")
+    local flatOrder = names()
+    nameHead.scripts.OnClick(nameHead, "LeftButton")
+    check(names() ~= flatOrder, "the one list sorts as a whole")
+    rumor.click("One list")
+    check(rumor.button("Grouped by rank"), "the button switches back to ranks")
     nameHead.scripts.OnClick(nameHead, "RightButton")
     check(math.abs(RPn.rosterWidths().name.w - before) < 0.001, "right-click resets the widths")
 end
