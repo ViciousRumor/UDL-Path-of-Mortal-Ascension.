@@ -764,10 +764,13 @@ function G.drawRoster(rows, viewerRank)
     end
     local font, size, flags = G.rosterFont:GetFont()
     local folded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
+    -- Grouped under a header per rank, or one list of everyone when the member turns grouping off.
+    local flat = db.ui.rosterFlat == true
     local groups, order = {}, {}
     for _, r in ipairs(rows) do
-        if not groups[r.rank] then groups[r.rank] = {}; order[#order+1] = r.rank end
-        table.insert(groups[r.rank], r)
+        local g = flat and "All members" or r.rank
+        if not groups[g] then groups[g] = {}; order[#order+1] = g end
+        table.insert(groups[g], r)
     end
     local y, used, shade = 0, 0, false
     local function place(row, h)
@@ -878,7 +881,7 @@ function G.drawRoster(rows, viewerRank)
     foot.detail:ClearAllPoints()
     foot.detail:SetPoint("TOPLEFT", foot, "TOPLEFT", 2, -8)
     foot.detail:SetWidth(width - 4)
-    foot.detail:SetText("Select a rank to fold it, or a member to see more; hover a member to read anything cut off. Select a column heading to sort (again to reverse), drag the line at its right edge to resize, and right-click a heading to reset the widths. " .. (viewerRank == "Inner Council"
+    foot.detail:SetText("Select a rank to fold it, or a member to see more; hover a member to read anything cut off. Select a column heading to sort (again to reverse), drag the line at its right edge to resize, and right-click a heading to reset the widths. Grouped by rank or One list switches between a header per rank and everyone in one list. " .. (viewerRank == "Inner Council"
         and "Time in rank, Mentors and Path progress come from the records this addon holds."
         or "Inner Council's screen also shows time in rank and Path progress."))
     foot.detail:SetTextColor(.6, .56, .5)
@@ -2186,6 +2189,7 @@ function G.refresh()
     local rank = myRank()
     local filter = ns.ROSTER_FILTERS[G.filter]
     views.roster.filter:SetText("Show: " .. filter)
+    views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
     local rows = ns.rosterRows(db, roster, rank, filter, me)
     local have, older = 0, 0
     for name in pairs(roster) do
@@ -4369,6 +4373,10 @@ end)
 
 -- Guild tool actions
 views.roster.filter = action(views.roster, 0, 160, "Show: All", function() G.filter = G.filter % #ns.ROSTER_FILTERS + 1; refresh() end)
+views.roster.group = action(views.roster, 164, 170, "Grouped by rank", function()
+    db.ui.rosterFlat = not (db.ui.rosterFlat == true)
+    refresh()
+end)
 action(views.activities, 0, 64, "Previous", function() G.activity = G.activity - 1; refresh() end)
 action(views.activities, 68, 52, "Next", function() G.activity = G.activity + 1; refresh() end)
 views.activities.template = action(views.activities, 124, 200, "Template", function()
@@ -5541,7 +5549,7 @@ end)
 
 local function refreshRoster()
     local duplicates
-    local ok, r, d = pcall(ns.readRoster)
+    local ok, r, d = pcall(ns.readRoster, me)
     roster, duplicates = ok and r or {}, ok and d or {}
     G.rosterRead = 0
     for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end

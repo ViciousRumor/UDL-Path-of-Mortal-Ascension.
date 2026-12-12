@@ -771,6 +771,15 @@ do
     RPn.rosterHeads[1].grip.scripts.OnMouseUp(RPn.rosterHeads[1].grip)
     local after = RPn.rosterWidths()
     check(after.name.w > before and math.abs(after.name.w + after.level.w - before - 0.06) < 0.02, "dragging a heading's edge widens it and narrows the next")
+    rumor.click("Grouped by rank")
+    local heads, groupName = 0, nil
+    for _, r in ipairs(RPn.rosterRows) do if r.shown and type(r.group) == "string" then heads = heads + 1; groupName = r.group end end
+    check(heads == 1 and groupName == "All members" and rumor.button("One list"), "One list puts everyone under one header")
+    local flatOrder = names()
+    nameHead.scripts.OnClick(nameHead, "LeftButton")
+    check(names() ~= flatOrder, "the one list sorts as a whole")
+    rumor.click("One list")
+    check(rumor.button("Grouped by rank"), "the button switches back to ranks")
     nameHead.scripts.OnClick(nameHead, "RightButton")
     check(math.abs(RPn.rosterWidths().name.w - before) < 0.001, "right-click resets the widths")
 end
@@ -1959,9 +1968,16 @@ do
         if name and name:find("^Rumor") then name = "Rumor Iceblood-Forever" end
         return name, a, b2, c, d, e, f, g, h
     end
-    local r = rumor.ns.readRoster()
-    check(r.Rumor and r.Rumor.display == "Rumor Iceblood" and r.Rumor.full == "Rumor-Forever" and not r["Rumor Iceblood"],
-        "a surname shows on the roster without splitting the member in two")
+    local r = rumor.ns.readRoster("Rumor")
+    check(r.Rumor and r.Rumor.display == "Rumor Iceblood" and not r["Rumor Iceblood"],
+        "this character's own row is found by its first name, with the surname shown")
+    rumor.env.GetGuildRosterInfo = function(i)
+        local name, a, b2, c, d, e, f, g, h = real(i)
+        if name and name:find("^Morth") then name = "Syrric Mericles" elseif name and name:find("^Bone") then name = "Syrric Skysinger" end
+        return name, a, b2, c, d, e, f, g, h
+    end
+    r = rumor.ns.readRoster("Rumor")
+    check(r["Syrric Mericles"] and r["Syrric Skysinger"], "two members who share a first name both stay on the roster")
     rumor.env.GetGuildRosterInfo = real
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

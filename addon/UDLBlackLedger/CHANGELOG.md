@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.30.1
+- **Fixed: members who share a first name** (two "Syrric"s with different surnames) overwrote each other on the roster since 0.29.0, which could hide a member such as the Arch Lich. Each member keeps the whole roster name again; only your own row is matched by your first name. Black Ledger versions still match members whose roster name has a surname.
+- **Grouped by rank / One list** on the Guild Roster: switch between a header per rank and everyone in one list, which then sorts as a whole by the chosen column. The choice is remembered.
+
 ## 0.30.0
 - **Roster columns**: every cell stays on one line and is cut off when too long; hover a member to read every cell in full. Drag the line at a heading's right edge to make a column wider (the next one narrows), and right-click any heading to reset the widths. Widths are remembered.
 - **Sorting**: select a column heading to sort by it, and select it again to reverse (^ or v marks the sorted column). Members stay under their rank's header and are sorted within it. The sort is remembered.
