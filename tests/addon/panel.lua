@@ -1032,14 +1032,15 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 8, "the check names the game interface and seven things")
-check(checkLines[7]:find("Account: full account", 1, true) and checkLines[7]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
-check(checkLines[8]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 9, "the check names the game interface and eight things")
+check(checkLines[7]:find("you are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
+check(checkLines[8]:find("Account: full account", 1, true) and checkLines[8]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
+check(checkLines[9]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
 check(checkLines[2]:find("from honorable kills", 1, true), "the check says how bounties are claimed here")
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 8, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 9, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -1377,7 +1378,7 @@ do
     network()
     check(sentVia >= 1, "with ChatThrottleLib present, messages share its pacing")
     local lines7 = MP.check()
-    check(lines7[8]:find("LibDBIcon", 1, true) and lines7[8]:find("HereBeDragons", 1, true) and lines7[8]:find("ChatThrottleLib", 1, true),
+    check(lines7[9]:find("LibDBIcon", 1, true) and lines7[9]:find("HereBeDragons", 1, true) and lines7[9]:find("ChatThrottleLib", 1, true),
         "the check names the libraries it works with")
     morth.env.LibStub, morth.env.ChatThrottleLib = nil, nil
 end
@@ -1510,7 +1511,7 @@ do
     check(not dupRoster.Grave.seat and dupRoster.Grave.duplicate and not dupRoster.Grave.rank, "a name two members share holds no seat")
     -- A trial account is told, and the check says so.
     morth.env.IsTrialAccount = function() return true end
-    check(morth.ns.panel.check()[7]:find("trial account", 1, true), "the check names a trial account")
+    check(morth.ns.panel.check()[8]:find("trial account", 1, true), "the check names a trial account")
     morth.env.IsTrialAccount = nil
     -- When the game reports messaging blocked, nothing is lost: it waits.
     vigil.env.C_ChatInfo.InChatMessagingLockdown = function() return true end
@@ -1584,5 +1585,32 @@ do
     VP.pickDay("2026-12-20")
     vigil.click("New event")
     check(VP.nav.view == "postevent" and vigil.env.UDLBlackLedgerEventDate.text == "2026-12-20", "New event opens Post Event on the chosen day")
+end
+
+-- Finding this character's rank: straight from the game when the roster list lacks it, and rows the game
+-- hides are skipped instead of breaking the whole roster.
+do
+    local BP = bone.ns.panel
+    local real = bone.env.GetGuildRosterInfo
+    bone.env.GetGuildRosterInfo = function(i)
+        local name, rest = real(i)
+        if name == "Bone-Forever" then return nil end
+        return real(i)
+    end
+    bone.env.GetGuildInfo = function() return "Undead Lords", "Recruit", 5 end
+    BP.refreshRosterNow()
+    local line = BP.check()[7]
+    check(line:find("'Recruit'", 1, true) and line:find("from your own guild info", 1, true), "a character missing from the roster list still gets its rank from the game")
+    bone.env.GetGuildInfo = function() return "Undead Lords", "Guild Master", 0 end
+    BP.refreshRosterNow()
+    check(BP.check()[7]:find("(Guild Master), which the Black Ledger reads as Inner Council", 1, true), "the Guild Master is Inner Council whatever the rank is called")
+    bone.env.GetGuildRosterInfo = real
+    bone.env.GetGuildInfo = nil
+    BP.refreshRosterNow()
+    bone.env.issecretvalue = function(v) return v == "Morth-Forever" end
+    local r = bone.ns.readRoster()
+    check(r.Vigil and not r.Morth, "a roster row the game hides is skipped, and the rest still read")
+    bone.env.issecretvalue = nil
+    BP.refreshRosterNow()
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

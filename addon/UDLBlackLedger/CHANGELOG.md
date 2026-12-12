@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.25.2
+- Fixed: some members, the Guild Master included, saw only Calendar and Guild Map because the addon did not find them in the guild roster. It now reads your own rank straight from the game, skips roster rows the game hides instead of failing on them, and `/blackledger check` says which rank it read for you.
+- Fixed: the Guild Map icon showed a question mark.
+
 ## 0.25.1
 - Fixed: long messages at the bottom of the window ran off its edge. They now take up to two lines and end in "…" if longer.
 
