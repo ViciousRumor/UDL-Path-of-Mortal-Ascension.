@@ -11,8 +11,11 @@ local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "read
 local inset = 16
 local gap = 8
 
-local frame = CreateFrame("Frame", "UDLBlackLedgerFrame", UIParent, "BasicFrameTemplateWithInset")
-frame:SetSize(640, 560)
+-- The window is drawn by the Black Ledger itself: a banner with the emblem, a row of tabs, a list of screens
+-- on the left and the open screen on the right, framed in the bronze of the Undead Lords' shield.
+local frame = CreateFrame("Frame", "UDLBlackLedgerFrame", UIParent)
+frame:SetSize(860, 680)
+frame:SetFrameStrata("HIGH")
 frame:SetPoint("CENTER")
 frame:SetClampedToScreen(true)
 frame:SetMovable(true)
@@ -31,24 +34,37 @@ frame:SetScript("OnDragStop", function(self)
     end
 end)
 frame:Hide()
-frame.TitleText:SetText("The Black Ledger")
-frame.TitleText:SetTextColor(.85, .78, .68)
 -- The colors of the Undead Lords' shield: iron black, charcoal, blood red, bronze and bone.
-frame.ledgerBg = frame:CreateTexture(nil, "BACKGROUND", nil, 7)
-frame.ledgerBg:SetPoint("TOPLEFT", 4, -24)
-frame.ledgerBg:SetPoint("BOTTOMRIGHT", -4, 4)
+frame.ledgerBg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+frame.ledgerBg:SetAllPoints(frame)
 frame.ledgerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
 frame.ledgerBg:SetVertexColor(.067, .063, .055, 1)
+-- The banner across the top, with the shield's glow behind the emblem.
+frame.banner = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
+frame.banner:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Banner")
+frame.banner:SetPoint("TOPLEFT", 1, -1)
+frame.banner:SetPoint("TOPRIGHT", -1, -1)
+frame.banner:SetHeight(56)
 frame.ledgerRule = frame:CreateTexture(nil, "ARTWORK")
 frame.ledgerRule:SetTexture("Interface\\Buttons\\WHITE8X8")
-frame.ledgerRule:SetVertexColor(.38, .02, .02, 1)
-frame.ledgerRule:SetHeight(2)
-frame.ledgerRule:SetPoint("TOPLEFT", 12, -58)
-frame.ledgerRule:SetPoint("TOPRIGHT", -12, -58)
+frame.ledgerRule:SetVertexColor(.73, .64, .57, 1)
+frame.ledgerRule:SetHeight(1)
+frame.ledgerRule:SetPoint("TOPLEFT", 1, -57)
+frame.ledgerRule:SetPoint("TOPRIGHT", -1, -57)
+-- A thin bronze frame around the whole window.
+frame.edges = {}
+for i, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
+    local e = frame:CreateTexture(nil, "OVERLAY")
+    e:SetTexture("Interface\\Buttons\\WHITE8X8")
+    e:SetPoint(spec[1], 0, 0)
+    e:SetPoint(spec[2], 0, 0)
+    if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
+    frame.edges[i] = e
+end
 frame.emblem = frame:CreateTexture(nil, "OVERLAY")
 frame.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
-frame.emblem:SetSize(22, 22)
-frame.emblem:SetPoint("TOPLEFT", 5, -1)
+frame.emblem:SetSize(46, 46)
+frame.emblem:SetPoint("TOPLEFT", 10, -5)
 tinsert(UISpecialFrames, frame:GetName())
 
 local function safeText(text)
@@ -1599,44 +1615,89 @@ local function solidTexture(button, layer)
 end
 
 -- Tabs. Each card belongs to one tab; a tab appears only when it has a card for this character.
+G.ICON = "Interface\\Icons\\"
 G.TABS = {
-    {key = "home", title = "Home"},
-    {key = "mypath", title = "Path", cards = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic",
-        "chronicle", "campaign", "mentornotes", "myactivities"}},
-    {key = "guild", title = "Guild", cards = {"calendar", "postevent", "bounties", "placebounty", "guildmap", "recruitment"}},
-    {key = "order", title = "Order", cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities"}},
-    {key = "council", title = "Council", cards = {"seals", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
-    {key = "settings", title = "Settings"},
+    {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
+    {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"plan", "path", "quests",
+        "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities"}},
+    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
+        cards = {"calendar", "postevent", "bounties", "placebounty", "guildmap", "recruitment"}},
+    {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
+        cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities"}},
+    {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
+        cards = {"seals", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
+    {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
 }
+-- An icon for each screen, from the game's own icons.
+G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc_Book_08", evidence = "INV_Letter_15",
+    judgments = "Spell_Holy_SealOfWisdom", favor = "INV_Misc_Coin_02", readiness = "Spell_Holy_Righteousness",
+    epic = "INV_Sword_39", chronicle = "INV_Misc_Book_11", campaign = "INV_Misc_Map_01", mentornotes = "INV_Misc_Note_02",
+    myactivities = "INV_Misc_Book_07", calendar = "INV_Misc_PocketWatch_01", postevent = "INV_Letter_03",
+    bounties = "Ability_Hunter_SniperShot", placebounty = "INV_Misc_Bone_HumanSkull_01", guildmap = "INV_Misc_Map_02",
+    recruitment = "INV_Banner_03", examine = "INV_Misc_Spyglass_02", service = "INV_Shield_06", mentor = "Spell_Holy_PrayerOfHealing",
+    chronicles = "INV_Misc_Book_10", witness = "Spell_Holy_SealOfSacrifice", roster = "INV_Misc_GroupNeedMore",
+    activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
+    ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
+    settings = "INV_Misc_Gear_01"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
+G.sideFrames, G.rows, G.overview = {}, {}, {}
+-- The list of screens on the left; each tab has its own.
+G.side = CreateFrame("Frame", nil, frame)
 for _, tab in ipairs(G.TABS) do
     for _, key in ipairs(tab.cards or {}) do G.tabOf[key] = tab.key end
     G.tabFrames[tab.key] = CreateFrame("Frame", nil, frame)
     G.tabFrames[tab.key]:Hide()
+    G.sideFrames[tab.key] = CreateFrame("Frame", nil, G.side)
+    G.sideFrames[tab.key]:Hide()
 end
+-- accent: the bronze of borders, rules and the open tab; banner: the tint over the banner.
 G.THEMES = {
-    ["Undead Lords"] = {card = {.12, .10, .09}, active = {.38, .02, .02}, border = {.26, .17, .14}, activeBorder = {.67, .58, .51},
-        background = {.067, .063, .055}, rule = {.38, .02, .02}},
-    Crimson = {card = {.13, .10, .11}, active = {.28, .08, .09}, border = {.40, .25, .28}, activeBorder = {.83, .72, .55}},
-    Bone = {card = {.16, .15, .13}, active = {.34, .31, .25}, border = {.45, .42, .36}, activeBorder = {.92, .88, .78}},
-    Shadow = {card = {.06, .06, .07}, active = {.16, .16, .20}, border = {.25, .25, .30}, activeBorder = {.70, .70, .85}},
+    ["Undead Lords"] = {card = {.10, .085, .075}, active = {.30, .03, .03}, border = {.24, .18, .15}, activeBorder = {.73, .64, .57},
+        background = {.055, .05, .045}, rule = {.73, .64, .57}, accent = {.73, .64, .57}, banner = {1, 1, 1}},
+    Crimson = {card = {.13, .10, .11}, active = {.28, .08, .09}, border = {.40, .25, .28}, activeBorder = {.83, .72, .55},
+        accent = {.83, .72, .55}, banner = {1, .85, .85}},
+    Bone = {card = {.16, .15, .13}, active = {.34, .31, .25}, border = {.45, .42, .36}, activeBorder = {.92, .88, .78},
+        accent = {.92, .88, .78}, banner = {1.4, 1.35, 1.25}},
+    Shadow = {card = {.06, .06, .07}, active = {.16, .16, .20}, border = {.25, .25, .30}, activeBorder = {.70, .70, .85},
+        accent = {.70, .70, .85}, banner = {.55, .6, .8}},
 }
 G.THEME_ORDER = {"Undead Lords", "Crimson", "Bone", "Shadow"}
+function G.theme() return G.THEMES[db and db.ui and db.ui.theme or "Undead Lords"] or G.THEMES["Undead Lords"] end
 function G.paint(item, active)
-    local t = G.THEMES[db and db.ui and db.ui.theme or "Crimson"] or G.THEMES.Crimson
+    local t = G.theme()
     local bg, border = active and t.active or t.card, active and t.activeBorder or t.border
     item.background:SetVertexColor(bg[1], bg[2], bg[3], 1)
     item.border:SetVertexColor(border[1], border[2], border[3], 1)
+    if type(item.titleText) == "table" then
+        if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.86, .79, .69) end
+    end
+end
+-- A row in a list on the left: no box, a bronze bar beside the open one.
+function G.paintRow(item, active)
+    local t = G.theme()
+    item.border:SetVertexColor(0, 0, 0, 0)
+    if active then item.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .55)
+    else item.background:SetVertexColor(0, 0, 0, 0) end
+    if item.bar then item.bar:SetShown(active) ; item.bar:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1) end
     if item.titleText then
-        if active then item.titleText:SetTextColor(.95, .90, .82) else item.titleText:SetTextColor(.86, .79, .69) end
+        if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.80, .73, .64) end
     end
 end
 -- The window's own colors for the chosen theme.
 function G.paintWindow()
-    local t = G.THEMES[db.ui.theme] or G.THEMES["Undead Lords"]
-    local bg, rule = t.background or {.07, .06, .06}, t.rule or t.active
+    local t = G.theme()
+    local bg, rule, tint = t.background or {.07, .06, .06}, t.accent, t.banner
     frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
-    frame.ledgerRule:SetVertexColor(rule[1], rule[2], rule[3], 1)
+    frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
+    for _, line in ipairs({frame.ledgerRule, frame.edges[1], frame.edges[2], frame.edges[3], frame.edges[4], G.sideLine, G.tabRule, G.footRule}) do
+        if line then line:SetVertexColor(rule[1], rule[2], rule[3], line == G.sideLine and .35 or 1) end
+    end
+end
+-- An icon from the game; a question mark if this client lacks it.
+function G.setIcon(texture, name)
+    texture:SetTexture(G.ICON .. (name or "INV_Misc_QuestionMark"))
+    if texture.SetTexCoord then texture:SetTexCoord(.08, .92, .08, .92) end
+    if texture.GetTexture and not texture:GetTexture() then texture:SetTexture(G.ICON .. "INV_Misc_QuestionMark") end
 end
 
 function G.styledButton(parent)
@@ -1667,20 +1728,62 @@ function G.styledButton(parent)
     return item
 end
 
-local function card(key, title, caption)
-    local item = G.styledButton(G.tabFrames[G.tabOf[key] or "home"])
-    local name = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    name:SetPoint("TOP", 0, -11)
-    name:SetText(title)
-    item.titleText = name
-    detailTexts.headings[#detailTexts.headings+1] = {fs = name, size = 12, obj = "GameFontNormal"}
+-- A row with an icon, a title and, if wanted, a caption below it.
+function G.listRow(parent, iconName, withCaption)
+    local item = G.styledButton(parent)
+    item.icon = item:CreateTexture(nil, "ARTWORK")
+    G.setIcon(item.icon, iconName)
+    item.bar = item:CreateTexture(nil, "ARTWORK")
+    item.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+    item.bar:SetPoint("TOPLEFT", 0, 0)
+    item.bar:SetPoint("BOTTOMLEFT", 0, 0)
+    item.bar:SetWidth(3)
+    item.bar:Hide()
+    item.label = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    item.label:SetJustifyH("LEFT")
+    item.titleText = item.label
+    detailTexts.headings[#detailTexts.headings+1] = {fs = item.label, size = 12, obj = "GameFontNormal"}
     item.caption = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    item.caption:SetPoint("TOP", name, "BOTTOM", 0, -5)
+    item.caption:SetJustifyH("LEFT")
+    item.caption:SetTextColor(.62, .55, .48)
+    item.caption:SetShown(withCaption and true or false)
+    item.withCaption = withCaption
+    item.badgeBg:ClearAllPoints()
+    item.badgeBg:SetPoint("RIGHT", -8, 0)
+    return item
+end
+-- Size a row: icon at the left, the title beside it, the caption under the title.
+function G.fitRow(item, height)
+    local iconSize = math.min(height - 6, item.withCaption and 30 or 18)
+    item.icon:ClearAllPoints()
+    item.icon:SetPoint("LEFT", 8, 0)
+    item.icon:SetSize(iconSize, iconSize)
+    item.label:ClearAllPoints()
+    item.caption:ClearAllPoints()
+    local showCaption = item.withCaption and height >= 30
+    item.caption:SetShown(showCaption and true or false)
+    if showCaption then
+        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, 0)
+        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, -3)
+        item.caption:SetPoint("RIGHT", -40, 0)
+    else
+        item.label:SetPoint("LEFT", item.icon, "RIGHT", 8, 0)
+    end
+    item.label:SetPoint("RIGHT", -34, 0)
+end
+
+local function card(key, title, caption)
+    local item = G.listRow(G.sideFrames[G.tabOf[key] or "home"], G.ICONS[key])
+    item.label:SetText(title)
     item.caption:SetText(caption)
-    item.caption:SetTextColor(.67, .58, .51)
     item:SetScript("OnClick", function() showView(key) end)
     cards[key] = item
     G.titles[key] = title
+    -- The same screen as a row on its tab's overview page.
+    local row = G.listRow(G.tabFrames[G.tabOf[key] or "home"], G.ICONS[key], true)
+    row.label:SetText(title)
+    row:SetScript("OnClick", function() showView(key) end)
+    G.rows[key] = row
 end
 
 card("plan", "Plan my Path", "Send it to Inner Council")
@@ -2564,46 +2667,194 @@ refresh = function()
 end
 
 -- The tab bar, the screen header with Back and Pin, the settings screen and the resize grip.
+-- Runs setup inside a function, so its loop counters do not crowd the file's local names.
+function G.once(fn) fn() end
+-- The banner: the emblem, the name of the ledger and the guild beneath it, and the close button.
+G.bannerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+G.bannerTitle:SetPoint("TOPLEFT", frame.emblem, "TOPRIGHT", 10, -6)
+G.bannerTitle:SetText("The Black Ledger")
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerTitle, size = 19, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
+G.bannerSub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.bannerSub:SetPoint("TOPLEFT", G.bannerTitle, "BOTTOMLEFT", 1, -3)
+G.bannerSub:SetText("THE UNDEAD LORDS  ·  SINCE 1994")
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerSub, size = 9, obj = "GameFontHighlightSmall", color = {.73, .64, .57}}
+-- A small square button in the bronze frame, like those on the banner.
+function G.squareButton(parent, text, width)
+    local b = G.styledButton(parent)
+    b:SetSize(width or 24, 22)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.label:SetPoint("CENTER")
+    b.label:SetText(text)
+    b.label:SetTextColor(.86, .79, .69)
+    b.square = true
+    return b
+end
+G.close = G.squareButton(frame, "X")
+G.close:SetPoint("TOPRIGHT", -10, -10)
+G.close:SetScript("OnClick", function() frame:Hide() end)
+
+-- The row of tabs under the banner, each with its icon; Settings sits at the right end.
+G.once(function()
 for i, tab in ipairs(G.TABS) do
     local b = G.styledButton(frame)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    G.setIcon(b.icon, tab.icon)
+    b.icon:SetSize(16, 16)
+    b.icon:SetPoint("LEFT", 9, 0)
     b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    b.title:SetPoint("CENTER")
+    b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
     b.title:SetText(tab.title)
     b.titleText = b.title
     detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 12, obj = "GameFontNormal"}
+    b.underline = b:CreateTexture(nil, "OVERLAY")
+    b.underline:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.underline:SetPoint("BOTTOMLEFT", 6, 1)
+    b.underline:SetPoint("BOTTOMRIGHT", -6, 1)
+    b.underline:SetHeight(2)
     b:SetScript("OnClick", function() G.openTab(tab.key) end)
     G.tabButtons[tab.key] = b
 end
+end)
+G.tabRule = frame:CreateTexture(nil, "ARTWORK")
+G.tabRule:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.tabRule:SetHeight(1)
+
+-- The left list: the tab's name and icon, then its screens.
+G.sideIcon = G.side:CreateTexture(nil, "ARTWORK")
+G.sideIcon:SetSize(26, 26)
+G.sideIcon:SetPoint("TOPLEFT", 4, -2)
+G.sideTitle = G.side:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+G.sideTitle:SetPoint("LEFT", G.sideIcon, "RIGHT", 8, 0)
+G.sideTitle:SetPoint("RIGHT", G.side, "RIGHT", -6, 0)
+G.sideTitle:SetJustifyH("LEFT")
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.sideTitle, size = 14, obj = "GameFontNormalLarge", color = {.90, .82, .70}}
+G.sideLine = frame:CreateTexture(nil, "ARTWORK")
+G.sideLine:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.sideLine:SetWidth(1)
+G.homeSide, G.settingLinks = {}, {}
+
+-- Each tab's overview page: its icon, name and caption, then a row for every screen.
+G.once(function()
+for _, tab in ipairs(G.TABS) do
+    local f = G.tabFrames[tab.key]
+    local o = {}
+    o.icon = f:CreateTexture(nil, "ARTWORK")
+    G.setIcon(o.icon, tab.icon)
+    o.icon:SetSize(34, 34)
+    o.icon:SetPoint("TOPLEFT", 0, 0)
+    o.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    o.title:SetPoint("TOPLEFT", o.icon, "TOPRIGHT", 10, -1)
+    o.title:SetText(tab.key == "home" and "Welcome to the Black Ledger" or tab.title)
+    detailTexts.headings[#detailTexts.headings+1] = {fs = o.title, size = 16, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
+    o.caption = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    o.caption:SetPoint("TOPLEFT", o.title, "BOTTOMLEFT", 0, -4)
+    o.caption:SetTextColor(.62, .55, .48)
+    o.caption:SetText(tab.caption)
+    G.overview[tab.key] = o
+end
+end)
+
+-- An open screen's header: its icon, title and caption; beneath, Back on the left, Pin, Hide and Up/Down on the right.
 G.header = CreateFrame("Frame", nil, frame)
 G.header:Hide()
+G.headerIcon = G.header:CreateTexture(nil, "ARTWORK")
+G.headerIcon:SetSize(34, 34)
+G.headerIcon:SetPoint("TOPLEFT", 0, 0)
 G.headerTitle = G.header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-G.headerTitle:SetTextColor(.86, .79, .69)
-detailTexts.headings[#detailTexts.headings+1] = {fs = G.headerTitle, size = 15, obj = "GameFontNormalLarge", color = {.86, .79, .69}}
-G.headerTitle:SetPoint("LEFT", 96, 0)
+G.headerTitle:SetTextColor(.93, .87, .78)
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.headerTitle, size = 16, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
+G.headerTitle:SetPoint("TOPLEFT", G.headerIcon, "TOPRIGHT", 10, -1)
+G.headerCaption = G.header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.headerCaption:SetPoint("TOPLEFT", G.headerTitle, "BOTTOMLEFT", 0, -4)
+G.headerCaption:SetTextColor(.62, .55, .48)
 G.back = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
-G.back:SetSize(86, 24)
-G.back:SetPoint("LEFT", 0, 0)
+G.back:SetSize(80, 22)
+G.back:SetPoint("BOTTOMLEFT", 0, 0)
 G.back:SetText("< Back")
 G.back:SetScript("OnClick", function() G.goBack() end)
 G.pin = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
-G.pin:SetSize(130, 24)
-G.pin:SetPoint("RIGHT", 0, 0)
+G.pin:SetSize(124, 22)
+G.pin:SetPoint("BOTTOMRIGHT", 0, 0)
 G.pin:SetScript("OnClick", function() G.togglePin() end)
 G.hideCard = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
-G.hideCard:SetSize(60, 24)
+G.hideCard:SetSize(56, 22)
 G.hideCard:SetPoint("RIGHT", G.pin, "LEFT", -4, 0)
 G.hideCard:SetText("Hide")
 G.hideCard:SetScript("OnClick", function() G.hideOpenCard() end)
 G.moveRight = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
-G.moveRight:SetSize(28, 24)
+G.moveRight:SetSize(56, 22)
 G.moveRight:SetPoint("RIGHT", G.hideCard, "LEFT", -4, 0)
-G.moveRight:SetText(">")
+G.moveRight:SetText("Down")
 G.moveRight:SetScript("OnClick", function() G.moveOpenCard(1) end)
 G.moveLeft = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
-G.moveLeft:SetSize(28, 24)
+G.moveLeft:SetSize(44, 22)
 G.moveLeft:SetPoint("RIGHT", G.moveRight, "LEFT", -2, 0)
-G.moveLeft:SetText("<")
+G.moveLeft:SetText("Up")
 G.moveLeft:SetScript("OnClick", function() G.moveOpenCard(-1) end)
+
+-- The footer: messages on the left, the version on the right.
+G.footRule = frame:CreateTexture(nil, "ARTWORK")
+G.footRule:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.footRule:SetHeight(1)
+G.footRule:SetPoint("BOTTOMLEFT", 10, 28)
+G.footRule:SetPoint("BOTTOMRIGHT", -10, 28)
+G.version = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.version:SetPoint("BOTTOMRIGHT", -26, 10)
+G.version:SetTextColor(.55, .49, .43)
+G.once(function()
+    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    local v = get and get(addonName, "Version")
+    G.version:SetText(v and ("Version " .. v) or "")
+end)
+status:ClearAllPoints()
+status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 10)
+status:SetPoint("BOTTOMRIGHT", G.version, "BOTTOMLEFT", -12, 0)
+status:SetTextColor(.80, .73, .64)
+
+-- The game's red buttons, redrawn in the ledger's dark and bronze. Their text and behavior stay the same.
+function G.skin(b)
+    if rawget(b, "udlSkinned") or b.square then return end
+    local plain = false
+    for _, k in ipairs({"Left", "Middle", "Right"}) do
+        local part = rawget(b, k)
+        if type(part) == "table" and part.SetAlpha then part:SetAlpha(0); plain = true end
+    end
+    if not plain then return end
+    rawset(b, "udlSkinned", true)
+    for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
+        local t = b[get] and b[get](b)
+        if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+    end
+    b.udlBorder = b:CreateTexture(nil, "BACKGROUND")
+    b.udlBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.udlBorder:SetAllPoints(b)
+    b.udlFill = b:CreateTexture(nil, "BORDER")
+    b.udlFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.udlFill:SetPoint("TOPLEFT", 1, -1)
+    b.udlFill:SetPoint("BOTTOMRIGHT", -1, 1)
+    local glow = b:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    glow:SetAllPoints(b)
+    glow:SetVertexColor(.83, .72, .55, .14)
+    G.skinned = G.skinned or {}
+    G.skinned[#G.skinned+1] = b
+    G.paintSkin(b)
+end
+function G.paintSkin(b)
+    local t = G.theme()
+    b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
+    b.udlFill:SetVertexColor(t.card[1] * 1.5, t.card[2] * 1.4, t.card[3] * 1.4, 1)
+end
+-- Every game button inside the window, wherever it was made.
+function G.skinAll(parent)
+    if not parent.GetChildren then return end
+    for _, child in ipairs({parent:GetChildren()}) do
+        if type(child) == "table" then
+            if child.GetObjectType and child:GetObjectType() == "Button" then G.skin(child) end
+            G.skinAll(child)
+        end
+    end
+end
 G.homeEmblem = G.tabFrames.home:CreateTexture(nil, "ARTWORK")
 G.homeEmblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem256")
 G.homeEmblem:SetSize(150, 150)
@@ -2622,8 +2873,8 @@ G.grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 G.grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 G.grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 frame:SetResizable(true)
-if frame.SetResizeBounds then pcall(frame.SetResizeBounds, frame, 640, 520, 1400, 1000)
-elseif frame.SetMinResize then pcall(frame.SetMinResize, frame, 640, 520); pcall(frame.SetMaxResize, frame, 1400, 1000) end
+if frame.SetResizeBounds then pcall(frame.SetResizeBounds, frame, 810, 590, 1500, 1050)
+elseif frame.SetMinResize then pcall(frame.SetMinResize, frame, 810, 590); pcall(frame.SetMaxResize, frame, 1500, 1050) end
 G.grip:SetScript("OnMouseDown", function()
     if db and db.ui.locked then return end
     G.sizing = true
@@ -2633,17 +2884,19 @@ G.grip:SetScript("OnMouseUp", function()
     if not G.sizing then return end
     frame:StopMovingOrSizing()
     G.sizing = false
-    db.ui.width = math.max(640, math.min(1400, math.floor(frame:GetWidth() + 0.5)))
-    db.ui.height = math.max(520, math.min(1000, math.floor(frame:GetHeight() + 0.5)))
+    db.ui.width = math.max(810, math.min(1500, math.floor(frame:GetWidth() + 0.5)))
+    db.ui.height = math.max(590, math.min(1050, math.floor(frame:GetHeight() + 0.5)))
     G.saveShared()
     G.layout()
 end)
 frame:SetScript("OnSizeChanged", function() if G.sizing then G.layout() end end)
+-- Buttons made while the window was closed get the ledger's look when it opens.
+frame:HookScript("OnShow", function() G.skinDone = false end)
 
 function G.defaults()
     db.ui = db.ui or {}
     local ui = db.ui
-    ui.width, ui.height = ui.width or 660, ui.height or 600
+    ui.width, ui.height = math.max(810, ui.width or 860), math.max(590, ui.height or 680)
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
     if not ui.themeChosen then ui.theme = "Undead Lords" end
     ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Undead Lords"
@@ -2712,7 +2965,7 @@ function G.moveOpenCard(step)
                     list[i], list[j] = list[j], list[i]
                     db.ui.order[tabKey] = list
                     G.layout()
-                    status:SetText(G.titles[key] .. " moved " .. (step < 0 and "left." or "right."))
+                    status:SetText(G.titles[key] .. " moved " .. (step < 0 and "up." or "down."))
                     return
                 end
             end
@@ -2724,7 +2977,7 @@ function G.hideOpenCard()
     if not key or key == "settings" then return end
     db.ui.hidden[key] = true
     G.goBack()
-    status:SetText(G.titles[key] .. " is hidden. Settings, Show hidden cards brings it back.")
+    status:SetText(G.titles[key] .. " is hidden. Settings, Show hidden screens brings it back.")
 end
 -- The guild's fonts, or the game's.
 G.FONT_HEAD = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\Cinzel-SemiBold.ttf"
@@ -2766,7 +3019,8 @@ function G.apply()
     refresh()
 end
 
--- Whatever is open, the tab bar, the card grid or Home, sized to the window.
+-- Whatever is open, sized to the window: the banner, the tabs, the list on the left, and on the right
+-- the open screen, a tab's overview or Home.
 function G.layout()
     if not (db and db.ui and G.nav) then return end
     local ui = db.ui
@@ -2779,15 +3033,20 @@ function G.layout()
     end
     local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
     frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
+    if not G.skinDone then G.skinAll(frame); G.skinDone = true end
     G.paintWindow()
-    if type(frame.Bg) == "table" then pcall(frame.Bg.SetAlpha, frame.Bg, ui.opacity) end
-    if type(frame.Inset) == "table" and type(frame.Inset.Bg) == "table" then pcall(frame.Inset.Bg.SetAlpha, frame.Inset.Bg, ui.opacity) end
+    for _, b in ipairs(G.skinned or {}) do G.paintSkin(b) end
+    -- The banner picture keeps its shape: as the window widens, less of its height shows.
+    local frac = math.min(1, (1024 / 128) / ((width - 2) / 56))
+    frame.banner:SetTexCoord(0, 1, (1 - frac) / 2, (1 + frac) / 2)
     G.applyFonts()
     G.grip:SetShown(not ui.locked)
     local counts = G.badgeCounts()
     G.counts = counts
-    -- Tabs.
-    local visibleTabs = {}
+    local t = G.theme()
+    G.paint(G.close, false)
+    -- Tabs, each as wide as its name; Settings at the right end.
+    local x, compact = 10, ui.compact
     for _, tab in ipairs(G.TABS) do
         local any = not tab.cards
         local waiting = 0
@@ -2795,52 +3054,148 @@ function G.layout()
             if cards[key]:IsShown() and not ui.hidden[key] then any = true; waiting = waiting + (counts[key] or 0) end
         end
         if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
-        G.tabButtons[tab.key]:SetShown(any)
-        if any then visibleTabs[#visibleTabs+1] = tab end
-        G.tabButtons[tab.key].badge:SetText(waiting > 0 and tostring(waiting) or "")
-    end
-    local tabWidth = (width - inset * 2 - gap * (#visibleTabs - 1)) / #visibleTabs
-    for i, tab in ipairs(visibleTabs) do
         local b = G.tabButtons[tab.key]
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", frame, "TOPLEFT", inset + (i - 1) * (tabWidth + gap), -28)
-        b:SetSize(tabWidth, 26)
-        G.paint(b, G.nav.tab == tab.key)
-    end
-    -- Cards and their badges.
-    for _, key in ipairs(order) do
-        local n = counts[key] or 0
-        cards[key].badge:SetText(n > 0 and tostring(n) or "")
-        G.paint(cards[key], G.nav.view == key)
-    end
-    -- Compact cards are shorter, show only their title, and fit more to a row.
-    local compact = ui.compact
-    local cardHeight = compact and 32 or 52
-    local step = cardHeight + 8
-    local columns = math.max(2, math.floor((width - inset * 2 + gap) / ((compact and 118 or 150) + gap)))
-    local cardWidth = (width - inset * 2 - gap * (columns - 1)) / columns
-    local function place(item, index)
-        local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
-        item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", column * (cardWidth + gap), -row * step)
-        item:SetSize(cardWidth, cardHeight)
-        if item.titleText then
-            item.titleText:ClearAllPoints()
-            if compact then item.titleText:SetPoint("CENTER", 0, 0) else item.titleText:SetPoint("TOP", 0, -11) end
+        b:SetShown(any)
+        b.badge:SetText(waiting > 0 and tostring(waiting) or "")
+        if any then
+            local textWidth = b.title.GetStringWidth and b.title:GetStringWidth()
+            if type(textWidth) ~= "number" or textWidth <= 0 then textWidth = #tab.title * 7 end
+            local w = math.floor(textWidth + 44 + (waiting > 0 and 18 or 0))
+            b:ClearAllPoints()
+            if tab.key == "settings" then
+                b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -64)
+            else
+                b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -64)
+                x = x + w + 4
+            end
+            b:SetSize(w, 28)
+            local active = G.nav.tab == tab.key
+            G.paint(b, active)
+            b.underline:SetShown(active)
+            b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
         end
-        if item.caption then item.caption:SetShown(not compact) end
+    end
+    G.tabRule:ClearAllPoints()
+    G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96)
+    G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96)
+    -- The list on the left grows a little with the window.
+    local sideWidth = math.floor(G.clamp(width * 0.2, 150, 230))
+    local top, bottom = -100, 34
+    G.side:ClearAllPoints()
+    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, top)
+    G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, bottom)
+    G.side:SetWidth(sideWidth)
+    G.sideLine:ClearAllPoints()
+    G.sideLine:SetPoint("TOPLEFT", frame, "TOPLEFT", 10 + sideWidth + 6, top)
+    G.sideLine:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10 + sideWidth + 6, bottom)
+    local currentTab
+    for _, tab in ipairs(G.TABS) do if tab.key == G.nav.tab then currentTab = tab end end
+    currentTab = currentTab or G.TABS[1]
+    G.setIcon(G.sideIcon, currentTab.icon)
+    G.sideTitle:SetText(currentTab.title)
+    local rowHeight = compact and 22 or 28
+    local function placeSide(item, index)
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -38 - (index - 1) * (rowHeight + 2))
+        item:SetSize(sideWidth, rowHeight)
+        G.fitRow(item, rowHeight)
+    end
+    for _, tab in ipairs(G.TABS) do
+        local sf = G.sideFrames[tab.key]
+        sf:ClearAllPoints()
+        sf:SetAllPoints(G.side)
+        sf:SetShown(tab.key == currentTab.key)
+        local index = 0
+        for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
+            if cards[key]:IsShown() then
+                if ui.hidden[key] then cards[key]:Hide() else index = index + 1; placeSide(cards[key], index) end
+            end
+            local n = counts[key] or 0
+            cards[key].badge:SetText(n > 0 and tostring(n) or "")
+            G.paintRow(cards[key], G.nav.view == key)
+        end
+    end
+    -- Home's list: every tab and how much waits there.
+    local homeIndex = 0
+    for _, tab in ipairs(G.TABS) do
+        if tab.cards and G.tabButtons[tab.key]:IsShown() then
+            homeIndex = homeIndex + 1
+            local b = G.homeSide[homeIndex]
+            if not b then
+                b = G.listRow(G.sideFrames.home)
+                b:SetScript("OnClick", function(self) G.openTab(self.tabKey) end)
+                G.homeSide[homeIndex] = b
+                G.appliedText = nil
+            end
+            b.tabKey = tab.key
+            G.setIcon(b.icon, tab.icon)
+            b.label:SetText(tab.title)
+            b.badge:SetText(G.tabButtons[tab.key].badge:GetText())
+            G.paintRow(b, false)
+            placeSide(b, homeIndex)
+            b:Show()
+        end
+    end
+    for i = homeIndex + 1, #G.homeSide do G.homeSide[i]:Hide() end
+    -- Settings' list: its sections; choosing one scrolls there.
+    for i, section in ipairs(G.settingSections or {}) do
+        local b = G.settingLinks[i]
+        if not b then
+            b = G.listRow(G.sideFrames.settings, section.icon)
+            b.label:SetText(section.text)
+            b:SetScript("OnClick", function()
+                if G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((section.row - 1) * 30) end
+            end)
+            G.settingLinks[i] = b
+            G.appliedText = nil
+        end
+        G.paintRow(b, false)
+        placeSide(b, i)
+    end
+    -- The right side.
+    local left = 10 + sideWidth + 18
+    local open = G.nav.view
+    local rowsTop = -48
+    local listHeight = compact and 26 or 36
+    local contentHeight = height + top - bottom
+    local function placeRow(item, index, parent)
+        local y = rowsTop - (index - 1) * (listHeight + 3)
+        local fits = -y + listHeight <= contentHeight
+        item:SetShown(fits)
+        if not fits then return false end
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
+        item:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
+        item:SetHeight(listHeight)
+        G.fitRow(item, listHeight)
+        G.paint(item, false)
+        item.background:SetVertexColor(t.card[1] * (index % 2 == 0 and 1.25 or 1), t.card[2] * (index % 2 == 0 and 1.25 or 1),
+            t.card[3] * (index % 2 == 0 and 1.25 or 1), .9)
+        return true
     end
     for _, tab in ipairs(G.TABS) do
         local f = G.tabFrames[tab.key]
         f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -64)
-        f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 40)
-        f:SetShown(not G.nav.view and G.nav.tab == tab.key)
-        local index = 0
+        f:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
+        f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom)
+        f:SetShown(not open and G.nav.tab == tab.key)
+        local index, total, waiting = 0, 0, 0
         for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
-            if cards[key]:IsShown() then
-                if ui.hidden[key] then cards[key]:Hide() else index = index + 1; place(cards[key], index) end
+            local row = G.rows[key]
+            if cards[key]:IsShown() and not ui.hidden[key] then
+                index, total = index + 1, total + 1
+                local n = counts[key] or 0
+                waiting = waiting + n
+                row.caption:SetText(cards[key].caption:GetText() or "")
+                row.badge:SetText(n > 0 and tostring(n) or "")
+                if not placeRow(row, index, f) then index = index - 1 end
+            else
+                row:Hide()
             end
+        end
+        if tab.cards then
+            G.overview[tab.key].caption:SetText(tab.caption .. "  ·  " .. total .. (total == 1 and " screen" or " screens") ..
+                (waiting > 0 and ("  ·  " .. waiting .. " waiting") or ""))
         end
     end
     -- Home: pinned screens, then anything waiting.
@@ -2851,36 +3206,29 @@ function G.layout()
     for _, key in ipairs(order) do
         if (counts[key] or 0) > 0 and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
     end
+    local shownRows = 0
     for i, key in ipairs(homeKeys) do
         local b = G.homeButtons[i]
         if not b then
-            b = G.styledButton(G.tabFrames.home)
-            b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            b.title:SetPoint("TOP", 0, -11)
-            b.titleText = b.title
-            detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 12, obj = "GameFontNormal"}
-            G.appliedText = nil
-            b.caption = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            b.caption:SetPoint("TOP", b.title, "BOTTOM", 0, -5)
-            b.caption:SetTextColor(.67, .58, .51)
+            b = G.listRow(G.tabFrames.home, G.ICONS[key], true)
             b:SetScript("OnClick", function(self) showView(self.key) end)
             G.homeButtons[i] = b
+            G.appliedText = nil
         end
         b.key = key
-        b.title:SetText(G.titles[key])
+        G.setIcon(b.icon, G.ICONS[key])
+        b.label:SetText(G.titles[key])
         local n = counts[key] or 0
         b.caption:SetText(n > 0 and (n .. " waiting for you") or "Pinned")
         b.badge:SetText(n > 0 and tostring(n) or "")
-        G.paint(b, false)
-        place(b, i)
-        b:Show()
+        if placeRow(b, i, G.tabFrames.home) then shownRows = i end
     end
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
+    local used = -rowsTop + math.max(1, shownRows) * (listHeight + 3)
     G.homeHint:ClearAllPoints()
-    G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -math.ceil(math.max(1, #homeKeys) / columns) * step - (#homeKeys > 0 and 6 or 0))
-    -- The emblem shows only where it covers no card or text: the space below Home's cards.
-    local used = math.ceil(math.max(1, #homeKeys) / columns) * step + 50
-    local room = (height - 64 - 40) - used
+    G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
+    -- The emblem shows only where it covers no row or text: the corner below Home's rows.
+    local room = contentHeight - used - 50
     local size = math.min(ui.emblem == "Small" and 100 or 150, math.floor(room))
     if ui.emblem == "Hidden" then size = 0 end
     G.homeEmblem:SetShown(size >= 80)
@@ -2888,16 +3236,17 @@ function G.layout()
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
     G.homeHint:SetText(#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pinned screens and anything waiting for you. Pin or unpin from each screen's header.")
-    -- An open screen: header with Back, its title and Pin; the screen below.
-    local open = G.nav.view
+    -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
     if open then
         G.header:ClearAllPoints()
-        G.header:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -60)
-        G.header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -60)
-        G.header:SetHeight(26)
+        G.header:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
+        G.header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -12, top)
+        G.header:SetHeight(58)
+        G.setIcon(G.headerIcon, G.ICONS[open])
         G.headerTitle:SetText(G.titles[open] or "")
+        G.headerCaption:SetText(open == "settings" and G.TABS[#G.TABS].caption or (cards[open] and cards[open].caption:GetText()) or "")
         G.pin:SetShown(open ~= "settings")
         G.hideCard:SetShown(open ~= "settings")
         G.moveLeft:SetShown(open ~= "settings")
@@ -2905,8 +3254,8 @@ function G.layout()
         G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
     end
     body:ClearAllPoints()
-    body:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -92)
-    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 40)
+    body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - 64)
+    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
     body:SetShown(open ~= nil)
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
@@ -2920,12 +3269,20 @@ G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows = 0
+G.SECTION_ICONS = {Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
+    Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_02", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 function G.settingRow(text, heading)
     G.settingRows = G.settingRows + 1
     local f = G.settingsContent:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
     f:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 4, -10 - (G.settingRows - 1) * 30)
     f:SetText(text)
-    if heading then f:SetTextColor(.86, .79, .69) else f:SetTextColor(.92, .88, .82) end
+    if heading then
+        f:SetTextColor(.86, .79, .69)
+        G.settingSections = G.settingSections or {}
+        G.settingSections[#G.settingSections+1] = {text = text, row = G.settingRows, icon = G.SECTION_ICONS[text]}
+    else
+        f:SetTextColor(.92, .88, .82)
+    end
     G.settingLabels[G.settingRows] = f
     return f, G.settingRows
 end
@@ -2961,7 +3318,7 @@ function G.buildSettings()
     G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
         function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. "; drag the corner to resize", ui().locked and "Unlock window" or "Lock window" end)
     G.settingChoice("Size and place", "Reset window", function()
-        ui().width, ui().height, ui().scale, ui().point = 660, 600, 1, nil
+        ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
     end, function() return "Size and place", nil end)
@@ -2976,15 +3333,15 @@ function G.buildSettings()
     G.settingChoice("Fonts", "Use game fonts", function() ui().fonts = ui().fonts == "Game" and "Guild" or "Game" end,
         function() return "Fonts: " .. (ui().fonts == "Game" and "the game's" or "the guild's (Cinzel and Crimson Pro)"),
             ui().fonts == "Game" and "Use guild fonts" or "Use game fonts" end)
-    G.settingChoice("Cards", "Compact cards: off", function() ui().compact = not ui().compact end,
-        function() return "Cards: " .. (ui().compact and "compact" or "full size"), "Compact cards: " .. G.onOff(ui().compact) end)
+    G.settingChoice("Lists", "Compact lists: off", function() ui().compact = not ui().compact end,
+        function() return "Lists: " .. (ui().compact and "compact" or "full size"), "Compact lists: " .. G.onOff(ui().compact) end)
     G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
         function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
-    G.settingChoice("Hidden cards", "Show hidden cards", function() ui().hidden = {}; ui().order = {} end,
+    G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
         function()
             local n = 0
             for _ in pairs(ui().hidden) do n = n + 1 end
-            return ("Hidden cards: %d (Hide and < > are on each screen's header)"):format(n), "Show hidden cards"
+            return ("Hidden screens: %d (Hide, Up and Down are on each screen's header)"):format(n), "Show hidden screens"
         end)
 
     G.settingRow("Behavior", true)
@@ -3039,6 +3396,7 @@ function G.buildSettings()
         return "Look and behavior on every character of this account", "Same on all characters: " .. G.onOff(G.account().shared)
     end)
     G.settingsContent:SetHeight(20 + G.settingRows * 30)
+    G.skinAll(G.settingsContent)
 end
 function G.refreshSettings()
     if not (db and db.ui) then return end
