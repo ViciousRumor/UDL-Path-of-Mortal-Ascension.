@@ -1968,9 +1968,16 @@ do
         if name and name:find("^Rumor") then name = "Rumor Iceblood-Forever" end
         return name, a, b2, c, d, e, f, g, h
     end
-    local r = rumor.ns.readRoster()
-    check(r.Rumor and r.Rumor.display == "Rumor Iceblood" and r.Rumor.full == "Rumor-Forever" and not r["Rumor Iceblood"],
-        "a surname shows on the roster without splitting the member in two")
+    local r = rumor.ns.readRoster("Rumor")
+    check(r.Rumor and r.Rumor.display == "Rumor Iceblood" and not r["Rumor Iceblood"],
+        "this character's own row is found by its first name, with the surname shown")
+    rumor.env.GetGuildRosterInfo = function(i)
+        local name, a, b2, c, d, e, f, g, h = real(i)
+        if name and name:find("^Morth") then name = "Syrric Mericles" elseif name and name:find("^Bone") then name = "Syrric Skysinger" end
+        return name, a, b2, c, d, e, f, g, h
+    end
+    r = rumor.ns.readRoster("Rumor")
+    check(r["Syrric Mericles"] and r["Syrric Skysinger"], "two members who share a first name both stay on the roster")
     rumor.env.GetGuildRosterInfo = real
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

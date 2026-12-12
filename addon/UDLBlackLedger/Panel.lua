@@ -5549,7 +5549,7 @@ end)
 
 local function refreshRoster()
     local duplicates
-    local ok, r, d = pcall(ns.readRoster)
+    local ok, r, d = pcall(ns.readRoster, me)
     roster, duplicates = ok and r or {}, ok and d or {}
     G.rosterRead = 0
     for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end

@@ -226,16 +226,15 @@ end
 
 -- The guild roster by name. Also returns the names two members share (on connected realms): the game's
 -- sender name could be either of them, so neither may hold a seat.
-function ns.readRoster()
+function ns.readRoster(me)
     local roster, duplicates = {}, {}
     local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) end
     for index = 1, (GetNumGuildMembers() or 0) do
         local ok, name, rankName, rankIndex, level, class, zone, _, _, online, _, classFile = pcall(GetGuildRosterInfo, index)
         -- A row the game hides (Midnight's secret values) or that fails to read is skipped, not fatal.
         if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then
-            -- WoW: Forever's roster gives "Name Surname"; the game knows the character as "Name".
-            local shown = name
-            name = ns.characterName(name)
+            -- WoW: Forever's roster gives "Name Surname", and two members can share a first name,
+            -- so each member keeps the whole name the roster shows.
             local s = short(name)
             if roster[s] and roster[s].full ~= name then duplicates[s:lower()] = true end
             -- Days since an offline member was last online, where the game says.
@@ -247,7 +246,19 @@ function ns.readRoster()
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
                 class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway,
-                display = short(shown), classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil}
+                display = s, classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil}
+        end
+    end
+    -- The game calls this character by its first name alone: find its roster row by that, if only one matches.
+    if me and not roster[me] then
+        local found, count = nil, 0
+        for k in pairs(roster) do
+            if ns.characterName(k):lower() == tostring(me):lower() then found, count = k, count + 1 end
+        end
+        if count == 1 then
+            roster[me] = roster[found]
+            roster[found] = nil
+            roster[me].self = true
         end
     end
     return roster, duplicates

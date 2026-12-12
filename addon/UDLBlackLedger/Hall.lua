@@ -72,7 +72,9 @@ end
 
 -- What the addon knows of a member's copy: "0.22.0", "0.21.0 (older)", or nil if never heard from.
 function ns.addonStatus(db, name, mine)
-    local h = db.hellos and db.hellos[key(name)]
+    local k = key(name)
+    -- A roster name may carry a surname that the sender's name does not.
+    local h = db.hellos and (db.hellos[k] or (k:find(" ", 1, true) and db.hellos[k:match("^(%S+)")]))
     if not h then return nil end
     local cmp = ns.compareVersions(h.addon, mine)
     return h.addon .. (cmp < 0 and " (older)" or cmp > 0 and " (newer)" or ""), cmp
