@@ -3506,11 +3506,18 @@ G.hbBack:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
 G.hbBack:SetText("< Back")
 G.hbBack:SetScript("OnClick", function() G.hbIndex = 0; refresh() end)
 G.hbBack:Hide()
+G.hbNext = CreateFrame("Button", "UDLBlackLedgerHandbookNext", views.handbook, "UIPanelButtonTemplate")
+G.hbNext:SetSize(80, 22)
+G.hbNext:SetPoint("LEFT", G.hbBack, "RIGHT", 4, 0)
+G.hbNext:SetText("Next >")
+G.hbNext:SetScript("OnClick", function() G.hbIndex = G.hbIndex + 1; refresh() end)
+G.hbNext:Hide()
 function G.refreshHandbook()
     local list = ns.handbook or {}
     G.hbIndex = math.max(0, math.min(G.hbIndex, #list))
     local inSection = G.hbIndex > 0
     G.hbBack:SetShown(inSection)
+    G.hbNext:SetShown(inSection and G.hbIndex < #list)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, inSection and -54 or -26)
@@ -3530,12 +3537,7 @@ function G.refreshHandbook()
     else
         local s = list[G.hbIndex]
         G.hbHeading:SetText(safeText(s.title))
-        -- The next section is a line at the end; the < Back button above returns to the contents.
-        local nextOne = list[G.hbIndex + 1]
-        local toNext = nextOne and ("Next: " .. safeText(nextOne.title)) or nil
-        G.hbDetails(safeText(s.text) .. (toNext and ("\n\n" .. toNext .. ".") or ""), function(text)
-            if toNext and text == toNext .. "." then return function() G.hbIndex = G.hbIndex + 1; refresh() end end
-        end)
+        G.hbDetails(safeText(s.text))
         db.handbookRead = db.handbookRead or {}
         db.handbookRead[G.hbIndex] = true
     end
