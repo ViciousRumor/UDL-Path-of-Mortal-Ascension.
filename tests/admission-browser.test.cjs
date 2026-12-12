@@ -33,7 +33,10 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
   await page.locator('#admission-status').getByText('Your 30-day minimum service is met on',{exact:false}).waitFor();
   assert.equal(await page.locator('#rank').inputValue(),'Initiate');
   await page.reload();
-  await page.locator('#admission-member > summary').getByText('Your admission · Initiate since December 11, 2026',{exact:false}).waitFor();
+  // The admission date is the day the page filled in, so the test holds on any day.
+  const admittedOn=JSON.parse(record).admittedOn;
+  const since=new Date(admittedOn+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});
+  await page.locator('#admission-member > summary').getByText('Your admission · Initiate since '+since,{exact:false}).waitFor();
 
   await page.goto(base+'/knights/');
   const codex=page.locator('#admission-codex');
