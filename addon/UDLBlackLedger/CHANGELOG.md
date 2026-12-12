@@ -1,0 +1,76 @@
+# The Black Ledger: changes
+
+## 0.24.0
+- Guild messages wait while inside dungeons, raids and battlegrounds (where the game can drop them) and send on the way out; the guild is asked again for anything missed.
+- Attendance adds new group members whenever they appear, before entering and after leaving.
+- Guild Map dots use the map's own pin system (HereBeDragons, now included): no blocked-action errors, square minimaps supported. The minimap button follows the minimap's shape.
+- Lists the next WoW: Forever interface numbers so a minor patch does not mark it out of date.
+- Evidence codes for screenshots, integrity warnings for Inner Council on each deed, and the witness rule: evidence naming guildmates needs a Knight or Inner Council confirmation.
+- A sealed list of Inner Council's seats, so renaming a guild rank cannot create a seat. Two members sharing a name hold no seat.
+- Trial accounts are told the game may block their messages. `/blackledger check` reports the account and whether messages can go.
+
+## 0.23.0
+- Progress Report drafts are saved as you type and kept after reloads.
+- A copy of the week's report formatted to post on the guild's message board, split into parts that fit one message each.
+
+## 0.22.0
+- Who has the Black Ledger and which version, with a warning to update.
+- Mains and alts, linked only when both characters agree.
+- Guild Notices from Inner Council, with read receipts.
+- Attendance taken from the game's group list, shown on the Calendar, the Service Record and the roster, and citable as evidence.
+- Guild rank, main and version in guildmates' tooltips.
+- Works with minimap button collectors, map addons and shared message pacing when other addons bring those libraries.
+
+## 0.21.0
+- New window: banner with the guild's shield, tabs with icons, a list of screens on the left, overview pages and screen headers.
+
+## 0.20.0
+- Customization: guild fonts, compact lists, hiding and reordering screens, emblem size, hide in combat, quiet in instances, big alerts, open on login, event reminders and default role, Guild Map options, Inner Council edits to recruitment lines, and settings shared across characters.
+
+## 0.19.0
+- Built for WoW: Forever's current interface: `/blackledger check`, and honorable-kill bounty claims where the combat log is hidden.
+
+## 0.18.0
+- The Undead Lords theme in the colors of the guild's shield, with the shield as the addon's icon.
+
+## 0.17.0
+- Tabs, badges, Back, Pin to Home, minimap button, key binding, resizing, scale and a Settings page.
+
+## 0.16.0
+- Guild Map: class-colored dots for guildmates on the world map, zone map, minimap and battleground maps; who is in which dungeon.
+
+## 0.15.0
+- Bounty Hunter for <Undead Lords>: bounties with pledged gold, sightings, claims from the game, witnesses and payment by hand.
+
+## 0.14.0
+- Calendar: Blizzard's events and guild dungeon, raid and battleground events with sign-ups.
+
+## 0.13.0
+- Guild Roster, Recruit Activities and recruitment lines for Yell, General and Trade.
+
+## 0.12.0
+- Seals: every approval and Favor authorization needs the Arch Lich and two Officers. Feedback folding (+/-).
+
+## 0.11.0
+- Knight examinations and the Service Record.
+
+## 0.10.0
+- Grand Campaigns in game.
+
+## 0.9.0
+- The weekly Progress Report, with comments from Knights and Inner Council.
+
+## 0.8.0
+- The Epic Quest in game.
+
+## 0.7.0
+- Admission, Promotion Readiness and promotions.
+
+## 0.6.0
+- The game log with guildmates as witnesses.
+
+## 0.5.0
+- Deed evidence, judgments and Favor in game.
+
+## 0.4.0
+- Path planning and Inner Council approval in game.
