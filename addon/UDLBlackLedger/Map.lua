@@ -246,5 +246,35 @@ function ns.newMapPainter(gm, api)
         finish(set, used)
         return used
     end
+    -- When another map addon has loaded HereBeDragons, hand it the dots: it places them on the world map
+    -- and the minimap (rotation, zoom and edges included), and every addon using it shares those maps.
+    function painter.hbd(pins, show, size)
+        pins:RemoveAllWorldMapIcons(painter)
+        pins:RemoveAllMinimapIcons(painter)
+        local world = dotSet("hbd-world", api.UIParent, size)
+        local mini = dotSet("hbd-minimap", api.UIParent, math.max(6, size - 2))
+        world.size, mini.size = size, math.max(6, size - 2)
+        if not show then finish(world, 0); finish(mini, 0); return 0 end
+        local names = api.showNames and api.showNames()
+        local used = 0
+        for name, p in pairs(gm.members) do
+            if p.mapID and p.x and p.y then
+                used = used + 1
+                local d, m = dot(world, used), dot(mini, used)
+                for _, f in ipairs({d, m}) do
+                    f:SetSize(f == d and world.size or mini.size, f == d and world.size or mini.size)
+                    f.texture:SetVertexColor(color(p.class))
+                    f.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
+                end
+                d.nameText:SetText(names and name or "")
+                m.nameText:SetText("")
+                pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3)
+                pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false)
+            end
+        end
+        finish(world, used)
+        finish(mini, used)
+        return used
+    end
     return painter
 end

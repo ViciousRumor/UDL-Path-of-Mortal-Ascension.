@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1026,12 +1026,13 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 6, "the check names the game interface and five things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 7, "the check names the game interface and six things")
+check(checkLines[7]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
 check(checkLines[2]:find("from honorable kills", 1, true), "the check says how bounties are claimed here")
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 6, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 7, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -1061,9 +1062,9 @@ do
     G3.openTab("guild")
     ghoul.click("Calendar")
     ghoul.click("Down")
-    check(gui3.order.guild and gui3.order.guild[2] == "calendar", "a screen moves down its tab's list")
+    check(gui3.order.guild and gui3.order.guild[3] == "calendar", "a screen moves down its tab's list")
     ghoul.click("Up")
-    check(gui3.order.guild[1] == "calendar", "and back up")
+    check(gui3.order.guild[2] == "calendar", "and back up")
     ghoul.click("Down")
     ghoul.click("Hide")
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
@@ -1190,4 +1191,187 @@ check(udlRank("Knight", 2) == "Knight" and udlRank("Squire", 3) == "Squire" and 
 check(udlRank("Inner Council", 1) == nil and udlRank("Member", 3) == nil and udlRank("Disciple", 3) == nil,
     "Disciple and other rank names give no UDL role")
 check(udlRank("Anything", 0) == "Inner Council", "the Guild Master's rank always counts as Inner Council")
+
+-- The guild hall: who has the Black Ledger, mains and alts, guild notices with read receipts,
+-- attendance taken from the group, and working with shared libraries other addons bring.
+do
+    local function printedHas(c, needle)
+        for _, line in ipairs(c.env.printed) do if tostring(line):find(needle, 1, true) then return true end end
+    end
+    local function open(c) if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+    -- Hellos: every addon tells the guild its version.
+    clock = clock + 100
+    for _, c in pairs(clients) do c.ns.panel.sendHello() end
+    network()
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    check(rdb.hellos.vigil and rdb.hellos.vigil.addon == "test", "each guildmate's addon and version are known")
+    local HP = hollow.ns.panel
+    HP.myVersion = "9.9.9"
+    clock = clock + 1
+    HP.sendHello()
+    network()
+    check(printedHas(vigil, "guildmates use version 9.9.9"), "a member on an older version is told to update")
+    HP.myVersion = "test"
+    clock = clock + 1
+    HP.sendHello()
+    network()
+    open(rumor)
+    rumor.ns.panel.openTab("order")
+    rumor.click("Guild Roster")
+    check(anyText(rumor, "Black Ledger: 7 of") and anyText(rumor, "Black Ledger test"), "the roster shows who has the Black Ledger and which version")
+    -- Mains and alts: Bone names Ghoul as its main; Ghoul confirms.
+    local BP, GP = bone.ns.panel, ghoul.ns.panel
+    clock = clock + 1
+    BP.setMain("Ghoul")
+    network()
+    check(GP.pendingAlts()[1] == "Bone" and printedHas(ghoul, "Bone says it is your alt"), "the main is asked to confirm the alt")
+    check(bone.ns.mainOf(bone.env.UDLBlackLedgerCharDB, "Bone") == "Bone", "until it does, the alt is its own")
+    check(not pcall(BP.setMain, "Nobody"), "a main must be in the guild")
+    clock = clock + 1
+    GP.answerAlt(true)
+    network()
+    check(rumor.ns.mainOf(rdb, "Bone") == "Ghoul" and rumor.ns.altsOf(rdb, "Ghoul")[1] == "Bone", "once confirmed, the guild counts Bone as Ghoul's alt")
+    check(BP.altLine():find("alt of Ghoul", 1, true), "the alt's Home says where its Path is kept")
+    open(ghoul); GP.openTab("settings")
+    check(anyText(ghoul, "Alts: Bone"), "Settings shows the main's alts")
+    -- Tooltips name a guildmate's rank, main and Black Ledger.
+    local tt = {lines = {}, AddLine = function(self, t) self.lines[#self.lines+1] = t end}
+    rumor.env.game.target = "Bone"
+    rumor.ns.panel.tooltipLines(tt, "target")
+    rumor.env.game.target = nil
+    local joined = table.concat(tt.lines, "|")
+    check(joined:find("Undead Lords · Recruit", 1, true) and joined:find("Alt of Ghoul", 1, true) and joined:find("Black Ledger test", 1, true),
+        "a guildmate's tooltip shows their rank, main and Black Ledger")
+    -- Guild notices: an Officer posts; members read; the Officer sees who has.
+    open(rumor)
+    rumor.ns.panel.openTab("council")
+    rumor.click("Post Notice")
+    rumor.env.UDLBlackLedgerNoticeInput:SetText("Raid night moves to Friday.")
+    clock = clock + 1
+    rumor.click("Post notice")
+    network()
+    local VP = vigil.ns.panel
+    open(vigil)
+    VP.layout()
+    check((VP.counts.guildnotices or 0) == 1, "an unread notice shows a badge")
+    check(printedHas(vigil, "guild notice from Rumor"), "and a chat notice")
+    vigil.click("Guild Notices")
+    network()
+    check(anyText(vigil, "Raid night moves to Friday."), "members read the notice in the Black Ledger")
+    check(not VP.counts.guildnotices, "reading it clears the badge")
+    local id = next(rdb.guildNotices)
+    check(rdb.noticeReads[id] and rdb.noticeReads[id].vigil, "the Officer's addon learns who has read it")
+    rumor.click("Guild Notices")
+    check(anyText(rumor, "Read by "), "and shows how many have read it and who has not")
+    local forged = bone.ns.buildGuildNotice({author = "Bone", text = "Free gold"})
+    check(not rumor.ns.receiveHall(rdb, forged, rumor.ns.decode(forged), "Bone", "Rumor", rumor.ns.readRoster()), "only Inner Council posts guild notices")
+    rumor.click("Post Notice")
+    clock = clock + 1
+    rumor.click("Withdraw my latest")
+    network()
+    check(#vigil.ns.guildNotices(vigil.env.UDLBlackLedgerCharDB, "2026-12-11") == 0, "a withdrawn notice leaves every addon")
+    -- Attendance taken from the group by the game.
+    VP.openTab("guild")
+    vigil.click("Post Event")
+    clock = clock + 100
+    vigil.env.UDLBlackLedgerEventPlace:SetText("Wailing Caverns")
+    vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-11")
+    vigil.env.UDLBlackLedgerEventTime:SetText("20:10")
+    vigil.click("Post event")
+    network()
+    local event
+    for _, e in pairs(vigil.env.UDLBlackLedgerCharDB.events) do if e.place == "Wailing Caverns" then event = e end end
+    ghoul.ns.receiveCalendar(ghoul.env.UDLBlackLedgerCharDB, "", {}, "x", "x", {})  -- no-op keeps tables present
+    local signup = ghoul.ns.buildSignup(event, "Ghoul", "Damage", "Coming", "")
+    for _, c in pairs(clients) do c.ns.receiveCalendar(c.env.UDLBlackLedgerCharDB, signup, c.ns.decode(signup), "Ghoul", c.name, {}) end
+    vigil.env.game.party = {"Morth", "Bone"}
+    clock = clock + 1
+    VP.takeAttendance(event)
+    network()
+    vigil.env.game.party = {}
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    check(mdb.attendance[event.id] and mdb.attendance[event.id].present.bone, "attendance from the group reaches the guild")
+    local _, absent, unsigned = morth.ns.attendanceCompare(mdb, event)
+    check(absent[1] == "Ghoul" and #absent == 1 and unsigned[1] == "Bone", "it shows who signed up but was absent, and who came unsigned")
+    check(#morth.ns.attendedBy(mdb, "Ghoul") == 1, "an alt's attendance counts for its main")
+    vigil.click("Calendar")
+    for i, e in ipairs(VP.events()) do if e.id == event.id then VP.event = i end end
+    VP.layout(); vigil.click("Event >"); vigil.click("< Event")
+    check(anyText(vigil, "Signed up but absent: Ghoul"), "the Calendar shows the attendance")
+    local fake = morth.ns.buildAttendance({event = event, by = "Bone", present = {"Bone"}})
+    check(not morth.ns.receiveHall(mdb, fake, morth.ns.decode(fake), "Bone", "Morth", morth.ns.readRoster()),
+        "only the organizer or Inner Council takes attendance")
+    -- Ten minutes after the start, the organizer's addon takes it by itself.
+    clock = clock + 100
+    vigil.env.UDLBlackLedgerEventPlace:SetText("Deadmines")
+    vigil.env.UDLBlackLedgerEventTime:SetText("20:12")
+    vigil.click("Post Event"); vigil.click("Post event")
+    network()
+    local second
+    for _, e in pairs(vigil.env.UDLBlackLedgerCharDB.events) do if e.place == "Deadmines" then second = e end end
+    local realClock = vigil.env.C_DateAndTime.GetCurrentCalendarTime
+    vigil.env.C_DateAndTime.GetCurrentCalendarTime = function() return {year = 2026, month = 12, monthDay = 11, hour = 20, minute = 25} end
+    vigil.env.game.party = {"Morth"}
+    VP.autoAttendance()
+    vigil.env.game.party = {}
+    vigil.env.C_DateAndTime.GetCurrentCalendarTime = realClock
+    check(vigil.env.UDLBlackLedgerCharDB.attendance[second.id], "the organizer's addon takes attendance by itself once the event is under way")
+    network()
+    -- A member may cite the game's attendance as evidence.
+    vigil.click("Deed evidence")
+    local ok = pcall(vigil.click, "Cite attendance")
+    check(ok and tostring(vigil.env.UDLBlackLedgerEvidenceInput.text):find("Attendance: ", 1, true), "attendance can be cited as deed evidence")
+    -- Coming online later: the guild re-sends its hellos, notices and attendance.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    vdb.hellos, vdb.guildNotices = {}, {}
+    morth.env.UDLBlackLedgerCharDB.attendance = {}
+    clock = clock + 200
+    for _, c in pairs(clients) do c.ns.panel.lastSyncReply = 0 end
+    vigil.click("Calendar")
+    vigil.click("Ask the guild")
+    network()
+    check(vdb.hellos.rumor and vdb.hellos.ghoul and vdb.hellos.ghoul.alts.bone, "a member coming online learns the guild's hellos, mains and alts")
+    check(next(vdb.guildNotices), "and its notices, withdrawn ones included so they leave every addon")
+    clock = clock + 200
+    for _, c in pairs(clients) do c.ns.panel.lastSyncReply = 0 end
+    open(morth); morth.ns.panel.openTab("guild")
+    morth.click("Calendar")
+    morth.click("Ask the guild")
+    network()
+    check(next(morth.env.UDLBlackLedgerCharDB.attendance), "and attendance is re-sent by whoever took it")
+    -- Shared libraries other addons bring: minimap collectors, map pins and message pacing.
+    local MP = morth.ns.panel
+    local registered, hidden, worldPins, sentVia = nil, false, 0, 0
+    local fakes = {
+        ["LibDataBroker-1.1"] = {NewDataObject = function(_, name, t) t.name = name; return t end},
+        ["LibDBIcon-1.0"] = {Register = function(_, name) registered = name end, Hide = function() hidden = true end, Show = function() hidden = false end},
+        ["HereBeDragons-Pins-2.0"] = {RemoveAllWorldMapIcons = function() worldPins = 0 end, RemoveAllMinimapIcons = function() end,
+            AddWorldMapIconMap = function() worldPins = worldPins + 1 end, AddMinimapIconMap = function() end},
+    }
+    morth.env.LibStub = function(name) return fakes[name] end
+    morth.env.ChatThrottleLib = {SendAddonMessage = function(_, prio, prefix, text, chat, target)
+        sentVia = sentVia + 1
+        morth.env.C_ChatInfo.SendAddonMessage(prefix, text, chat, target)
+    end}
+    MP.minimapButton, MP.launcher, MP.ldbIcon = nil, nil, nil
+    MP.makeMinimapButton()
+    check(registered == "UDLBlackLedger" and MP.ldbIcon, "with LibDBIcon present, the minimap button joins button collectors")
+    morth.env.UDLBlackLedgerCharDB.ui.minimapHidden = true
+    MP.updateMinimapButton()
+    check(hidden, "and hiding it there works")
+    morth.env.UDLBlackLedgerCharDB.ui.minimapHidden = false
+    MP.updateMinimapButton()
+    for _, c in pairs(clients) do c.ns.mapTick() end
+    network()
+    MP.mapTick()
+    check(MP.mapVia == "HereBeDragons" and worldPins >= 1, "with HereBeDragons present, guildmates' dots go through the shared map pins")
+    clock = clock + 1
+    MP.sendHello()
+    network()
+    check(sentVia >= 1, "with ChatThrottleLib present, messages share its pacing")
+    local lines7 = MP.check()
+    check(lines7[7]:find("LibDBIcon", 1, true) and lines7[7]:find("HereBeDragons", 1, true) and lines7[7]:find("ChatThrottleLib", 1, true),
+        "the check names the libraries it works with")
+    morth.env.LibStub, morth.env.ChatThrottleLib = nil, nil
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -1,4 +1,4 @@
-# The Black Ledger 0.21.0
+# The Black Ledger 0.22.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -6,7 +6,7 @@ Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/dat
 
 ## Checking what your game allows
 
-Type `/blackledger check`. Five short lines say what this WoW: Forever client lets the Black Ledger do: how bounties are claimed (killing blows, or honorable kills if the game hides the combat log), whether your position can be shared on the Guild Map, whether Blizzard's calendar events can be shown, whether enemy names can be read for sightings, and whether honorable kills can be read. A line that says *not checked yet* fills in once you have fought or targeted an enemy player. Send the lines to whoever looks after the addon if something seems wrong.
+Type `/blackledger check`. Six short lines say what this WoW: Forever client lets the Black Ledger do: how bounties are claimed (killing blows, or honorable kills if the game hides the combat log), whether your position can be shared on the Guild Map, whether Blizzard's calendar events can be shown, whether enemy names can be read for sightings, whether honorable kills can be read, and which shared libraries from your other addons it works with (see *Working with other addons*). A line that says *not checked yet* fills in once you have fought or targeted an enemy player. Send the lines to whoever looks after the addon if something seems wrong.
 
 ## Finding your way
 
@@ -120,6 +120,14 @@ Guild members appear as small dots in their class color on the **world map**, th
 - **Change or cancel.** Only the organizer changes an event. The organizer or any Inner Council member can **Cancel event**; a cancelled event stays cancelled.
 - **Catching up.** Events and sign-ups go to whoever is online. When you log in, your addon asks the guild, and each online member re-sends the events and sign-ups they made; **Ask the guild** does the same at any time. Each event and sign-up is kept only from the character who made it, so nobody can post or sign up in someone else's name. Events are cleared a day after they start.
 
+## Guild Notices
+
+Officers and the Arch Lich post notices for the whole guild under **Council → Post Notice**: write it and select **Post notice**. Members see it under **Guild → Guild Notices**, with a badge and a chat notice. Opening the screen marks each new notice read, and the member's addon tells the guild so. Inner Council sees each notice's *Read by N of M* and the members who have not read it yet, counting a member's alts as the member. **Withdraw my latest** takes your newest notice back from every addon. Members who were offline receive notices, and the guild learns their receipts, when they log in. Notices are kept for 60 days. Turn the chat notices off under **Settings → Notices → Guild notices**.
+
+## Attendance
+
+The game takes attendance, not the members. Ten minutes after an event starts, the organizer's addon reads the game's own group list and records who is there, if the organizer is in a group. The organizer or any Officer or the Arch Lich can also select **Take attendance** on the **Calendar**, from half an hour before the start to six hours after. The event then shows who was present, who signed up as coming but was absent, and who came without signing up. Attendance is kept for 60 days, counts a member's alts as the member, appears on the Knights' **Service Record** and the **Guild Roster**, and can be cited as deed evidence: on **Deed evidence**, **Cite attendance** adds a line naming the event, who took the attendance and its reference (select it again for an earlier event). Inner Council still judges the deed.
+
 ## Bounty Hunter
 
 A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
@@ -134,7 +142,29 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 
 ## Guild Roster (Knights and Inner Council)
 
-**Guild Roster** lists every guild member with their rank, seat (Officer or Arch Lich), level, class and whether they are online and where. **Show** cycles through All, each rank and Online. Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met. When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so. A Knight's roster marks the Squires they mentor.
+**Guild Roster** lists every guild member with their rank, seat (Officer or Arch Lich), level, class and whether they are online and where. **Show** cycles through All, each rank and Online. Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met. When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so. A Knight's roster marks the Squires they mentor. Every roster also shows each member's Black Ledger version (or *no Black Ledger seen*), their main or alts, and how many guild events the game recorded them at in the last 60 days.
+
+## Who has the Black Ledger
+
+Each member's addon tells the guild, when they log in, that they have the Black Ledger and which version. The **Guild Roster** counts how many members have it (*Black Ledger: 18 of 25, 2 on older versions*) and shows each member's version, or *no Black Ledger seen*. If guildmates run a newer version than yours, your addon tells you once in chat to update it, because members on different versions can send records the other cannot read.
+
+## Mains and alts
+
+An alt names its main under **Settings → Characters**: type the main's name and select **Set main**. Log in on the main, open **Settings → Characters** and select **Confirm** (or **Refuse**) beside the alt; the main is also told in chat. The link holds only when both characters say so, so nobody can claim to be someone else's alt. The roster, tooltips, notice receipts and attendance then count the alt as the member. An alt's Home says where its Path is kept: Path, Favor and rank stay on the main. **This is my main** clears a main you named; **Release my alts** stops counting your alts as yours. *(your account)* marks claims from characters on the same WoW account.
+
+## Tooltips
+
+Pointing at a guildmate shows *Undead Lords · their guild rank*, their main or alts, and their Black Ledger version. Turn it off under **Settings → Behavior → Guild lines in tooltips**.
+
+## Working with other addons
+
+The Black Ledger works alongside other addons through the shared libraries they bring. Nothing needs setting up; `/blackledger check` says which it found.
+
+- **Minimap button collectors and full UI replacements** (through LibDBIcon and LibDataBroker): the Black Ledger's button joins the collector or data bar like any other, and **Hide minimap button** still works.
+- **Map addons** (through HereBeDragons): Guild Map dots go onto the world map and minimap through the same shared pins, so they sit correctly beside other addons' pins and follow zoom and rotation.
+- **Message pacing** (through ChatThrottleLib): the Black Ledger's messages queue with other addons' instead of competing for the game's limits.
+- Without these libraries, the Black Ledger draws its own minimap button and dots and paces its own messages, as before.
+- Other guild addons that overlap, such as ForeverGuild+ for loot and recipes, GuildForge for crafting and Uh-Oh! for nemesis lists, can be used alongside the Black Ledger; they do not share records with it yet.
 
 ## Recruit Activities
 
@@ -191,7 +221,7 @@ Run this once with real characters before the websites are reduced (Stage 5). Ev
 
 **Who takes part:** the Arch Lich (the Guild Master), two Officers, one Knight, one Squire whose Mentor is that Knight (or an Initiate if no Squire is available), and one or two Recruits. Step 15 needs an enemy player of the other faction to place a bounty on, and ideally to kill. One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
-**Before you start:** one officer types `/blackledger check` after a fight and records the five lines. Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon; note which screen). In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
+**Before you start:** one officer types `/blackledger check` after a fight and records the six lines. Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon; note which screen). In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
 
 Tick each step as it passes. When something goes wrong, write down the step, who saw it and the exact message in the window or chat.
 
@@ -210,7 +240,11 @@ Tick each step as it passes. When something goes wrong, write down the step, who
 13. [ ] **Calendar.** The Squire opens **Calendar** and checks that this week's Blizzard events appear (if the screen says the client has no calendar, note it). On **Post Event**, they post a dungeon for later today. Every other participant is told in chat. Each signs up on **Calendar** with a different **Role** and **Coming**, **Tentative** or **Decline**; with a group size of 5, the sixth "Coming" waits. One participant logs out and back in; within a minute their Calendar shows the event and sign-ups again. An Officer cancels it with **Cancel event**.
 14. [ ] **Guild Map.** Everyone stands in the open world, a short walk apart, in the same zone. Each sees the others as class-colored dots on the world map, the zone map (Shift+M in many clients) and the minimap. Pointing at a dot shows the name. Check that a dot north of you sits above your arrow on the minimap; if the minimap is set to rotate, check it turns with you. One participant selects **Share my location: on** to turn it off; their dot vanishes for everyone. One participant enters a dungeon; **Guild Map** lists them under *In <dungeon>*. If you can, check the dots on a battleground map with guildmates in the same battleground.
 15. [ ] **Bounty Hunter.** Any member opens **Place Bounty**, names an enemy player of the other faction, pledges a little gold and selects **Place bounty**; everyone is told in chat. Naming a guild member is refused. When anyone sees that player (target or mouseover), they get an alert and the guild learns the zone. If you can, kill that player in world PvP or a battleground with a guildmate in your group: the killer's addon claims the bounty by itself, and the guildmate's addon confirms it (the board shows *1 of 1 witnesses*). The placer mails the gold, then selects **Mark paid**. Try **Withdraw** on a second bounty, and an Officer's **Remove** on a third.
-16. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there: Paths, deeds, Favor, reports, activities, events, bounties and the sharing settings.
+16. [ ] **Who has it, mains and alts.** An Officer opens **Guild Roster**: every participant shows *Black Ledger 0.22.0*. One participant logs in on an alt, names their main under **Settings → Characters** and selects **Set main**, then logs in on the main and selects **Confirm**. The roster and the alt's tooltip show the link. Pointing at any guildmate shows their guild rank in the tooltip.
+17. [ ] **Guild notice.** An Officer posts a notice under **Post Notice**. Everyone online is told in chat; each opens **Guild Notices**. The Officer's **Guild Notices** shows *Read by* with the right names. One participant logs out, the Officer posts a second notice, and the participant logs back in: within a minute it is there. The Officer withdraws it with **Withdraw my latest**.
+18. [ ] **Attendance.** Post an event starting in 15 minutes, sign up some participants, form a group with others (one who did not sign up) and wait until ten minutes after the start: the organizer is told attendance was taken, and the **Calendar** shows who was present, absent and unsigned. The Squire cites it on **Deed evidence** with **Cite attendance**.
+19. [ ] **Other addons.** If anyone uses a minimap button collector, a full UI replacement or a map addon, check that the Black Ledger's button and Guild Map dots appear through it, and send their `/blackledger check` *Working with* line.
+20. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there: Paths, deeds, Favor, reports, activities, events, bounties, notices, attendance, mains and alts, and the sharing settings.
 
 **After the trial:** send the results and, for anything that failed, each affected character's saved file: `WTF/Account/<account>/<realm>/<character>/SavedVariables/UDLBlackLedger.lua` in the Forever client folder. It holds only that character's guild records.
 
