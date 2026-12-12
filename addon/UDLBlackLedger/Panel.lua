@@ -620,7 +620,20 @@ function G.lines() return db.recruitLines or ns.RECRUITMENT end
 -- Calendar
 G.event, G.role, G.kind, G.size, G.announced, G.lastSyncReply = 1, nil, 1, 1, {}, 0
 G.calHeading = label(views.calendar, 0, "GameFontNormalLarge")
-G.calDetails = scrollText(views.calendar, "UDLBlackLedgerCalendarScroll", -26, -90, "BOTTOMRIGHT")
+-- The selected day's details sit below the month grid; the grid's height follows the window.
+G.calArea = scrollArea(views.calendar, "UDLBlackLedgerCalendarScroll", -300, 70)
+G.calContent = CreateFrame("Frame", nil, G.calArea)
+G.calContent:SetSize(1, 1)
+G.calArea:SetScrollChild(G.calContent)
+G.calText = label(G.calContent, 0)
+detailTexts[#detailTexts+1] = G.calText
+function G.calDetails(value)
+    G.calText:SetText(value)
+    G.calContent:SetWidth(math.max(1, G.calArea:GetWidth() - 4))
+    G.calContent:SetHeight(math.max(1, G.calArea:GetHeight(), G.calText:GetStringHeight() + 8))
+    G.calArea:UpdateScrollChildRect()
+    G.calArea:SetVerticalScroll(0)
+end
 G.postHeading = label(views.postevent, 0, "GameFontNormalLarge")
 G.postHelp = label(views.postevent, -24)
 small(views.postevent, 0, -72, "Where")
@@ -640,24 +653,184 @@ function G.realmNow()
     return date("%Y-%m-%d %H:%M")
 end
 function G.events() return ns.upcomingEvents(db, G.realmNow()) end
-function G.refreshCalendar()
-    local now = G.realmNow()
-    local events = G.events()
-    G.event = math.max(1, math.min(G.event, #events))
-    local selected = events[G.event]
-    G.calHeading:SetText("Calendar · realm time " .. now)
-    local lines = {}
-    local blizzard = ns.blizzardEvents({calendar = C_Calendar, today = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime}, 14)
-    if blizzard == nil then
-        lines[#lines+1] = "This game client has no in-game calendar to read Blizzard's events from."
-    else
-        lines[#lines+1] = #blizzard > 0 and "Blizzard events, next 14 days:" or "No Blizzard events in the next 14 days."
-        for _, e in ipairs(blizzard) do lines[#lines+1] = "  " .. e.day .. " · " .. safeText(e.title) end
+-- The month grid, like the game's own calendar: built the first time the Calendar opens.
+G.KIND_COLORS = {Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Other = {.8, .8, .8}}
+function G.buildCalendarGrid()
+    if G.calCells then return end
+    G.calCells, G.calWeekdays = {}, {}
+    G.calPrev = G.squareButton(views.calendar, "<", 26)
+    G.calPrev:SetScript("OnClick", function() G.shiftMonth(-1) end)
+    G.calNext = G.squareButton(views.calendar, ">", 26)
+    G.calNext:SetScript("OnClick", function() G.shiftMonth(1) end)
+    G.calToday = G.squareButton(views.calendar, "Today", 60)
+    G.calToday:SetScript("OnClick", function()
+        local today = G.realmNow():sub(1, 10)
+        G.calMonth = {tonumber(today:sub(1, 4)), tonumber(today:sub(6, 7))}
+        G.pickDay(today)
+    end)
+    for i = 1, 7 do
+        local w = views.calendar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        w:SetText(ns.DAY_NAMES[i]:sub(1, 3))
+        w:SetTextColor(.73, .64, .57)
+        G.calWeekdays[i] = w
     end
-    lines[#lines+1] = #events > 0 and "\nGuild events:" or "\nNo guild events yet. Any member can post one under Post Event."
-    for i, e in ipairs(events) do
+    for i = 1, 42 do
+        local c = G.styledButton(views.calendar)
+        c.day = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.day:SetPoint("TOPLEFT", 4, -3)
+        c.lines = {}
+        for k = 1, 3 do
+            local l = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            l:SetPoint("TOPLEFT", 4, -3 - k * 11)
+            l:SetPoint("RIGHT", c, "RIGHT", -2, 0)
+            l:SetJustifyH("LEFT")
+            if l.SetWordWrap then l:SetWordWrap(false) end
+            c.lines[k] = l
+        end
+        c.badgeBg:ClearAllPoints()
+        c.badgeBg:SetPoint("TOPRIGHT", -2, -2)
+        c:SetScript("OnClick", function(self) G.pickDay(self.date) end)
+        G.calCells[i] = c
+    end
+end
+function G.shiftMonth(step)
+    G.calPicked = true
+    local y, m = G.calMonth[1], G.calMonth[2] + step
+    if m < 1 then y, m = y - 1, 12 elseif m > 12 then y, m = y + 1, 1 end
+    G.calMonth = {y, m}
+    refresh()
+end
+-- Choosing a day selects its first guild event, if it has one.
+function G.pickDay(day)
+    G.calPicked = true
+    G.calDay = day
+    G.calMonth = {tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7))}
+    G.event = 0
+    for i, e in ipairs(G.events()) do if e.startsAt:sub(1, 10) == day then G.event = i; break end end
+    G.calLastEvent = G.event
+    refresh()
+end
+-- Blizzard's events for one day from the game's calendar, if it has one and has loaded that month.
+function G.blizzardOn(y, m, d)
+    if not (C_Calendar and C_Calendar.GetNumDayEvents) then return nil end
+    local base = C_Calendar.GetMonthInfo and C_Calendar.GetMonthInfo(0)
+    if not (base and base.year) then
+        local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
+        base = t and {year = t.year, month = t.month}
+    end
+    if not base then return nil end
+    local offset = (y - base.year) * 12 + (m - base.month)
+    local out, seen = {}, {}
+    local ok, n = pcall(C_Calendar.GetNumDayEvents, offset, d)
+    for i = 1, (ok and n or 0) do
+        local e = C_Calendar.GetDayEvent(offset, d, i)
+        if e and e.title and not seen[e.title] and e.calendarType ~= "GUILD_ANNOUNCEMENT" then
+            seen[e.title] = true
+            out[#out+1] = e.title
+        end
+    end
+    return out
+end
+function G.selectedEvent() return G.events()[G.event] end
+function G.refreshCalendar()
+    G.postHeading:SetText("Post an event")
+    G.postHelp:SetText("Any member may post a dungeon, raid or battleground. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
+    views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
+    views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
+    -- The grid is drawn only while the Calendar is on screen.
+    if G.calCells and not (views.calendar:IsShown() and frame:IsShown()) then return end
+    G.buildCalendarGrid()
+    local now = G.realmNow()
+    local today = now:sub(1, 10)
+    local events = G.events()
+    -- Until the member picks a day, the Calendar shows the next guild event's day (or today).
+    -- Moving between events moves the calendar too.
+    if not G.calPicked and (G.event or 0) == 0 and #events > 0 then G.event = 1 end
+    if #events == 0 then G.event = 0 else G.event = math.max(0, math.min(G.event, #events)) end
+    local selected = events[G.event]
+    if G.calLastEvent ~= G.event then
+        G.calLastEvent = G.event
+        G.calDay = selected and selected.startsAt:sub(1, 10) or G.calDay or today
+        G.calMonth = {tonumber(G.calDay:sub(1, 4)), tonumber(G.calDay:sub(6, 7))}
+    end
+    G.calMonth = G.calMonth or {tonumber(today:sub(1, 4)), tonumber(today:sub(6, 7))}
+    local year, month = G.calMonth[1], G.calMonth[2]
+    G.calHeading:SetText(ns.MONTH_NAMES[month] .. " " .. year)
+    -- Geometry: the grid fills the width; its rows leave room for the day's details and the buttons.
+    local width = views.calendar:GetWidth()
+    if not width or width < 200 then width = 600 end
+    local height = views.calendar:GetHeight()
+    if not height or height < 200 then height = 420 end
+    local gap = 2
+    local cellW = math.floor((width - 6 * gap) / 7)
+    local cellH = math.floor(G.clamp((height - 46 - 70 - 96) / 6, 26, 58))
+    G.calNext:ClearAllPoints(); G.calNext:SetPoint("TOPRIGHT", views.calendar, "TOPRIGHT", 0, 0)
+    G.calPrev:ClearAllPoints(); G.calPrev:SetPoint("RIGHT", G.calNext, "LEFT", -4, 0)
+    G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
+    for _, b in ipairs({G.calPrev, G.calNext, G.calToday}) do G.paint(b, false) end
+    for i, w in ipairs(G.calWeekdays) do
+        w:ClearAllPoints()
+        w:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", (i - 1) * (cellW + gap) + 4, -28)
+    end
+    -- What falls on each day.
+    local byDay, myId = {}, tostring(me):lower()
+    for _, e in ipairs(events) do
+        local day = e.startsAt:sub(1, 10)
+        byDay[day] = byDay[day] or {}
+        table.insert(byDay[day], e)
+    end
+    local t = G.theme()
+    local lineCount = math.max(0, math.floor((cellH - 14) / 11))
+    for i, cell in ipairs(ns.monthGrid(year, month)) do
+        local c = G.calCells[i]
+        local row, col = math.floor((i - 1) / 7), (i - 1) % 7
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", col * (cellW + gap), -44 - row * (cellH + gap))
+        c:SetSize(cellW, cellH)
+        c.date = cell.date
+        c.day:SetText(tostring(cell.d))
+        local items = {}
+        for _, title in ipairs(G.blizzardOn(cell.y, cell.m, cell.d) or {}) do items[#items+1] = {text = title, color = {1, .82, .25}} end
+        local unanswered = 0
+        for _, e in ipairs(byDay[cell.date] or {}) do
+            local mine = db.signups and db.signups[e.id] and db.signups[e.id][myId]
+            if not e.cancelled and not mine and not ns.sameName(e.organizer, me) then unanswered = unanswered + 1 end
+            items[#items+1] = {text = e.startsAt:sub(12, 16) .. " " .. (e.cancelled and "(cancelled) " or "") .. e.title,
+                color = e.cancelled and {.5, .5, .5} or G.KIND_COLORS[e.kind] or G.KIND_COLORS.Other}
+        end
+        for k, l in ipairs(c.lines) do
+            local item = items[k]
+            if k == lineCount and #items > lineCount then item = {text = "+" .. (#items - lineCount + 1) .. " more", color = {.73, .64, .57}} end
+            l:SetShown(k <= lineCount and item ~= nil)
+            if item then l:SetText(safeText(item.text)); l:SetTextColor(item.color[1], item.color[2], item.color[3]) end
+        end
+        c.badge:SetText(unanswered > 0 and tostring(unanswered) or "")
+        G.paint(c, cell.date == G.calDay)
+        if not cell.inMonth and cell.date ~= G.calDay then
+            c.background:SetVertexColor(t.card[1] * .55, t.card[2] * .55, t.card[3] * .55, 1)
+            c.day:SetTextColor(.45, .42, .38)
+        else
+            c.day:SetTextColor(.92, .88, .82)
+        end
+        if cell.date == today then c.border:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1) end
+    end
+    local gridBottom = 44 + 6 * (cellH + gap)
+    G.calArea:ClearAllPoints()
+    G.calArea:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", 3, -gridBottom - 6)
+    G.calArea:SetPoint("BOTTOMRIGHT", views.calendar, "BOTTOMRIGHT", -26, 70)
+    -- The chosen day: Blizzard's events, the guild's events, and the chosen event in full.
+    local d = G.calDay
+    local y, m, dd = tonumber(d:sub(1, 4)), tonumber(d:sub(6, 7)), tonumber(d:sub(9, 10))
+    local lines = {ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.MONTH_NAMES[m] .. " " .. dd .. (d == today and " (today)" or "")
+        .. " · realm time " .. now:sub(12, 16)}
+    local blizzard = G.blizzardOn(y, m, dd)
+    if blizzard == nil then lines[#lines+1] = "This game client has no in-game calendar to read Blizzard's events from."
+    else for _, title in ipairs(blizzard) do lines[#lines+1] = "  " .. safeText(title) end end
+    local todays = byDay[d] or {}
+    if #todays == 0 then lines[#lines+1] = "No guild events this day. Select New event to post one." end
+    for _, e in ipairs(todays) do
         local r = ns.eventRoster(db, e)
-        lines[#lines+1] = (i == G.event and "> " or "  ") .. e.startsAt .. " · " .. e.kind .. " · " .. safeText(e.title)
+        lines[#lines+1] = (e == selected and "> " or "  ") .. e.startsAt:sub(12, 16) .. " · " .. e.kind .. " · " .. safeText(e.title)
             .. (e.cancelled and " · CANCELLED" or (" · %d/%d coming"):format(r.confirmed, e.size))
     end
     if selected then
@@ -674,8 +847,6 @@ function G.refreshCalendar()
                     .. (sgn.waiting and " · waiting" or "") .. (sgn.note and sgn.note ~= "" and (" · " .. safeText(sgn.note)) or "")
             end
         end
-    end
-    if selected then
         local a, absent, unsigned = ns.attendanceCompare(db, selected)
         if a then
             local present = {}
@@ -685,6 +856,15 @@ function G.refreshCalendar()
             lines[#lines+1] = "  Present: " .. safeText(table.concat(present, ", "))
             if #absent > 0 then lines[#lines+1] = "  Signed up but absent: " .. safeText(table.concat(absent, ", ")) end
             if #unsigned > 0 then lines[#lines+1] = "  Came without signing up: " .. safeText(table.concat(unsigned, ", ")) end
+        end
+    end
+    -- Every guild event still to come, so none is missed in another month.
+    if #events > 0 then
+        lines[#lines+1] = "\nUpcoming guild events (< Event and Event > move between them):"
+        for _, e in ipairs(events) do
+            local r = ns.eventRoster(db, e)
+            lines[#lines+1] = (e == selected and "> " or "  ") .. e.startsAt .. " · " .. e.kind .. " · " .. safeText(e.title)
+                .. (e.cancelled and " · CANCELLED" or (" · %d/%d coming"):format(r.confirmed, e.size))
         end
     end
     G.calDetails(table.concat(lines, "\n"))
@@ -703,8 +883,8 @@ function G.refreshCalendar()
 end
 function G.signUp(status)
     assert(courier, "Not ready yet. Try again in a moment.")
-    local e = G.events()[G.event]
-    assert(e, "No event selected")
+    local e = G.selectedEvent()
+    assert(e, "Choose a day with a guild event, or move to one with Event >")
     assert(not e.cancelled, "This event was cancelled")
     local json = ns.buildSignup(e, me, ns.SIGNUP_ROLES[G.role], status, "")
     ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
@@ -2745,7 +2925,7 @@ views.guildmap.show = action(views.guildmap, 204, 200, "Show guild on maps", fun
 end)
 
 -- Calendar actions
-action(views.calendar, 0, 70, "< Event", function() G.event = G.event - 1; refresh() end)
+action(views.calendar, 0, 70, "< Event", function() G.event = math.max(1, G.event - 1); refresh() end)
 action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
 views.calendar.role = action(views.calendar, 148, 120, "Role", function()
     G.role = G.role % #ns.SIGNUP_ROLES + 1
@@ -2758,7 +2938,7 @@ action(views.calendar, 356, 90, "Tentative", function() return G.signUp("Tentati
 action(views.calendar, 450, 80, "Decline", function() return G.signUp("Declined") end)
 views.calendar.cancel = action(views.calendar, 0, 130, "Cancel event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
-    local e = G.events()[G.event]
+    local e = G.selectedEvent()
     assert(e and not e.cancelled, "No event to cancel")
     assert(ns.sameName(e.organizer, me) or myRank() == "Inner Council", "Only the organizer or Inner Council cancels an event")
     local json = ns.cancelEvent(e.json, me)
@@ -2768,8 +2948,13 @@ views.calendar.cancel = action(views.calendar, 0, 130, "Cancel event", function(
     return safeText(e.title) .. " is cancelled. The guild is told."
 end, 32)
 views.calendar.attend = action(views.calendar, 288, 140, "Take attendance", function()
-    local e = G.events()[G.event]
+    local e = G.selectedEvent()
     return G.takeAttendance(e)
+end, 32)
+action(views.calendar, 432, 110, "New event", function()
+    showView("postevent")
+    if UDLBlackLedgerEventDate then UDLBlackLedgerEventDate:SetText(G.calDay or G.realmNow():sub(1, 10)) end
+    if UDLBlackLedgerEventTime and UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
 end, 32)
 action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -2788,6 +2973,9 @@ action(views.postevent, 308, 120, "Post event", function()
     G.announced[ns.decode(json).id] = true
     courier.broadcast(json)
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
+    -- The Calendar opens on the new event.
+    for i, e in ipairs(G.events()) do if e.id == ns.decode(json).id then G.event = i end end
+    G.calLastEvent = nil
     refresh()
     return "Event posted to the guild. Members sign up on the Calendar."
 end)

@@ -1,4 +1,4 @@
-# The Black Ledger 0.24.1
+# The Black Ledger 0.25.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -120,10 +120,10 @@ Guild members appear as small dots in their class color on the **world map**, th
 
 ## Calendar and sign-ups
 
-**Calendar** shows Blizzard's events for the next 14 days, read from the game's own calendar (if this client has none, the screen says so), then the guild's upcoming dungeons, raids and battlegrounds with how many are coming.
+**Calendar** is a month grid like the game's own calendar: a column for each weekday, today outlined in bronze, and in each day Blizzard's holidays (gold) and the guild's events with their start time (raids orange, dungeons blue, battlegrounds red, others grey; cancelled ones dimmed). A small red badge marks events you have not answered. **<** and **>** change the month, **Today** comes back. Choose a day to see it below the grid: Blizzard's events, the guild's events that day and the chosen event in full, with who is coming by role and any attendance. Beneath that, every upcoming guild event is listed so none is missed in another month. **< Event** and **Event >** jump between guild events, moving the calendar to each. **New event** opens Post Event with the chosen day filled in. Blizzard's events show for the months the game's calendar has loaded (usually this month and the next); if this client has no calendar, the screen says so.
 
 - **Post an event (any member).** On **Post Event**, choose **Kind** (Dungeon, Raid, Battleground, Other) and **Group size**, enter where, the date (YYYY-MM-DD) and time (HH:MM, realm time), an optional title and notes, and select **Post event**. Every online guild member receives it at once and is told in chat.
-- **Sign up.** On **Calendar**, choose the event with **< Event** and **Event >**, choose **Role** (Tank, Healer, Damage) and select **Coming**, **Tentative** or **Decline**. Signing up again replaces your earlier answer. Places fill in sign-up order; past the group size, members wait and move up when someone declines.
+- **Sign up.** On **Calendar**, choose the event's day (or move to it with **< Event** and **Event >**), choose **Role** (Tank, Healer, Damage) and select **Coming**, **Tentative** or **Decline**. Signing up again replaces your earlier answer. Places fill in sign-up order; past the group size, members wait and move up when someone declines.
 - **Change or cancel.** Only the organizer changes an event. The organizer or any Inner Council member can **Cancel event**; a cancelled event stays cancelled.
 - **Catching up.** Events and sign-ups go to whoever is online. When you log in, your addon asks the guild, and each online member re-sends the events and sign-ups they made; **Ask the guild** does the same at any time. Each event and sign-up is kept only from the character who made it, so nobody can post or sign up in someone else's name. Events are cleared a day after they start.
 

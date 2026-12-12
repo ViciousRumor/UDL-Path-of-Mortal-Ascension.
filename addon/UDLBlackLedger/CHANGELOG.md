@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.25.0
+- The Calendar is now a month grid like the game's own: weekday columns, today outlined, Blizzard's holidays and the guild's events inside each day (colored by kind, with a badge for events you have not answered), arrows and Today to change month, and the chosen day's events and sign-ups below. **New event** opens Post Event on the chosen day; **< Event** and **Event >** jump between guild events.
+
 ## 0.24.1
 - Fixed: "tried to call the protected function" at login on WoW: Forever. The addon no longer asks for the combat log where the game protects it, and claims bounties from honorable kills there.
 
