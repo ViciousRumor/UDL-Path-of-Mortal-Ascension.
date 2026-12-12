@@ -145,7 +145,7 @@ end
 -- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
 -- ending in ":") that fold when selected, checklists ([x] / [  ]), bullets (•), the chosen item (> ),
 -- and paragraphs. Every screen that writes text this way gets the same look.
-local function richParse(value)
+local function richParse(value, book)
     local out, first = {}, true
     for line in (tostring(value or "") .. "\n"):gmatch("([^\n]*)\n") do
         local seg
@@ -155,6 +155,8 @@ local function richParse(value)
         elseif stripped:match("^%s*%[%s*%] ") then seg = {kind = "check", done = false, text = stripped:gsub("^%s*%[%s*%] ", "")}
         elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
         elseif stripped:match("^%s*• ") then seg = {kind = "bullet", text = stripped:gsub("^%s*• ", ""), deep = stripped:match("^%s%s%s%s") ~= nil}
+        elseif book and stripped:match("^%- ") then seg = {kind = "bullet", text = stripped:sub(3)}
+        elseif book and stripped:match("^%d+%. ") then seg = {kind = "num", num = stripped:match("^(%d+)%. "), text = stripped:gsub("^%d+%. ", "")}
         elseif not stripped:match("^%s") and stripped:match(":$") and #stripped <= 90 then seg = {kind = "header", text = stripped:sub(1, -2)}
         elseif stripped:match("^%s%s") then seg = {kind = "indent", text = stripped:gsub("^%s+", "")}
         elseif first and #stripped <= 110 and not stripped:match("[%.!?]$") then seg = {kind = "title", text = stripped}
@@ -164,6 +166,28 @@ local function richParse(value)
         out[#out+1] = seg
     end
     while out[#out] and out[#out].kind == "gap" do out[#out] = nil end
+    if book then
+        -- The handbook's short lines that introduce a list are its subheadings; "Name | text" items show
+        -- the name in gold, and "Term: text" paragraphs their term.
+        for i, seg in ipairs(out) do
+            if (seg.kind == "text" or seg.kind == "title") and #seg.text <= 70 and not seg.text:match("[%.:;,!?]$") then
+                local k = i + 1
+                while out[k] and out[k].kind == "gap" do k = k + 1 end
+                if out[k] and (out[k].kind == "bullet" or out[k].kind == "num") then
+                    seg.kind = "header"
+                    for g = i + 1, k - 1 do out[g].kind = "skip" end
+                end
+            end
+            if seg.kind == "bullet" or seg.kind == "num" then
+                local name, rest = seg.text:match("^(.-) || (.*)$")
+                if not name then name, rest = seg.text:match("^(.-) | (.*)$") end
+                if name then seg.text = "|cffe8c27a" .. name .. "|r  " .. rest end
+            elseif seg.kind == "text" then
+                local term, rest = seg.text:match("^([^%.:]-:)(%s.*)$")
+                if term and #term <= 48 then seg.text = "|cffe8c27a" .. term .. "|r" .. rest end
+            end
+        end
+    end
     -- Each heading counts the items beneath it, up to the next gap or heading.
     for i, seg in ipairs(out) do
         if seg.kind == "header" then
@@ -171,7 +195,7 @@ local function richParse(value)
             for k = i + 1, #out do
                 local kk = out[k].kind
                 if kk == "gap" or kk == "header" then break end
-                n = n + 1
+                if kk ~= "skip" then n = n + 1 end
             end
             seg.count = n
         end
@@ -187,7 +211,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
     local text = label(content, 0)
     detailTexts[#detailTexts+1] = text
     text:Hide()
-    local rows, folds, last, lastTitle, linker = {}, {}, "", nil, nil
+    local rows, folds, last, lastTitle, linker, book = {}, {}, "", nil, nil, false
     local render
     local function row(i)
         local r = rows[i]
@@ -205,6 +229,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         r.mark = r:CreateTexture(nil, "ARTWORK")
         r.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         r.hl = r:CreateTexture(nil, "HIGHLIGHT")
         r.hl:SetAllPoints(r)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -221,12 +246,14 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
         content:SetWidth(width)
         local font, size, flags = text:GetFont()
-        local segs = richParse(value)
+        local segs = richParse(value, book)
         local y, used, folded, stripe = 0, 0, false, false
         for _, seg in ipairs(segs) do
             if seg.kind == "header" then folded = folds[seg.text] and true or false
             elseif seg.kind == "gap" then folded = false end
-            if seg.kind == "gap" then
+            if seg.kind == "skip" then
+                y = y + (folded and 0 or 2)
+            elseif seg.kind == "gap" then
                 y = y + 8
                 stripe = false
             elseif seg.kind == "header" or not folded then
@@ -238,7 +265,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 r.go = (k ~= "header" and linker and linker(seg.text, seg)) or false
                 r:EnableMouse(k == "header" or r.go ~= false)
                 r.raw = seg.raw
-                local indent = (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
+                local indent = (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
                 r.text:SetPoint("RIGHT", r, "RIGHT", k == "header" and -40 or -6, 0)
@@ -254,7 +281,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 -- Bands: headings shaded, list items striped, the chosen item marked in gold.
                 if k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
                 elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
-                elseif k == "bullet" or k == "check" or k == "indent" then
+                elseif k == "bullet" or k == "check" or k == "indent" or k == "num" then
                     stripe = not stripe
                     r.band:SetVertexColor(1, 1, 1, stripe and .035 or 0)
                 else r.band:SetVertexColor(0, 0, 0, 0) end
@@ -266,6 +293,10 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                     r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
                     r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
                 else r.mark:Hide() end
+                r.num:ClearAllPoints()
+                r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, -4)
+                r.num:SetText(k == "num" and (seg.num .. ".") or "")
+                r.num:SetTextColor(.91, .76, .48)
                 r.icon:ClearAllPoints()
                 if k == "check" then
                     r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
@@ -290,7 +321,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         lastTitle = title
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
-    return function(value, onLine) linker = onLine; render(value) end
+    return function(value, onLine, asBook) linker, book = onLine, asBook and true or false; render(value) end
 end
 
 local pathHeading = label(views.path, 0, "GameFontNormalLarge")
@@ -3537,7 +3568,11 @@ function G.refreshHandbook()
     else
         local s = list[G.hbIndex]
         G.hbHeading:SetText(safeText(s.title))
-        G.hbDetails(safeText(s.text))
+        -- The section's own first line repeats its title, which the heading already shows.
+        local body = safeText(s.text)
+        local firstLine, rest = body:match("^([^\n]*)\n(.*)$")
+        if firstLine and firstLine == safeText(s.title) then body = rest end
+        G.hbDetails(body, nil, true)
         db.handbookRead = db.handbookRead or {}
         db.handbookRead[G.hbIndex] = true
     end
