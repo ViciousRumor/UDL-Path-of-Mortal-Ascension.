@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: The Undead Lords Companion
+## Notes: Guild-wide gathering routes, nodes and zone coverage for The Undead Lords
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\UDLCompanion\Media\Emblem64
+## OptionalDeps: GatherMate2, GatherMate2_Data
+## SavedVariables: UDLCompanionDB
+Nodes.lua
+Import.lua
+Recorder.lua
+Sync.lua
+Routes.lua
+Draw.lua
+Panel.lua
