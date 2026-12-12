@@ -31,7 +31,8 @@ ns.UNSEALED_IMPORT = UNSEALED
 -- Which records are approvals that need the seals.
 function ns.needsSeals(record)
     local s = record.schema
-    if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval" then return true end
+    if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval"
+        or s == "udl.recruitment-lines" then return true end
     if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
     -- Showing Knights' feedback to a member is an approval; hiding it again needs one member.
     if s == "udl.chronicle-share" then return record.shared == true end
@@ -50,6 +51,7 @@ end
 
 -- The member a record is about, for display.
 function ns.subjectOf(record)
+    if record.schema == "udl.recruitment-lines" then return "the whole guild" end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
         if type(part) == "table" and type(part.character) == "string" then return part.character end
@@ -186,6 +188,7 @@ local LABELS = {
     ["udl.campaign-judgment"] = "Verify the campaign deed",
     ["udl.mentor-note-approval"] = "Let the Squire read the Mentor note",
     ["udl.chronicle-share"] = "Show Knights' Progress Report feedback to the member",
+    ["udl.recruitment-lines"] = "Replace the guild's recruitment lines",
 }
 
 function ns.describeSeal(entry)
@@ -199,6 +202,9 @@ function ns.describeSeal(entry)
     if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor · " .. tostring(r.category) end
     if r.schema == "udl.mentor-note-approval" then lines[#lines+1] = "Mentor: " .. tostring(r.mentor) end
     if r.schema == "udl.chronicle-share" then lines[#lines+1] = "Progress Report week " .. tostring(r.week) end
+    if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
+        for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s · %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
+    end
     local review = (type(r.review) == "table" and r.review) or (type(r.authorization) == "table" and r.authorization) or {}
     lines[#lines+1] = "Proposed by " .. tostring(ns.reviewerOf(r)) .. " · reference " .. tostring(review.reference or r.reference or "")
     if type(review.notes) == "string" and review.notes ~= "" then lines[#lines+1] = "Notes: " .. review.notes end

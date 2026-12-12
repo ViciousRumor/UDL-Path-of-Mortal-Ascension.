@@ -168,6 +168,57 @@ ns.RECRUITMENT = {
 }
 ns.RECRUITMENT_COOLDOWN = 60
 
+-- Inner Council may replace the lines for the whole guild. That is an approval: the Arch Lich and two
+-- Officers seal it (Seal.lua). Each sealer's addon then announces the lines on the guild channel, and a
+-- member's addon adopts them only when the Arch Lich and two Officers have each announced the same lines.
+local CHANNELS = {Yell = true, General = true, Trade = true}
+function ns.checkLines(lines)
+    assert(type(lines) == "table" and #lines >= 1 and #lines <= 12, "Between 1 and 12 lines")
+    for _, l in ipairs(lines) do
+        assert(type(l) == "table" and CHANNELS[l.channel] and type(l.text) == "string" and #l.text >= 10 and #l.text <= 255
+            and type(l.topic) == "string" and #l.topic <= 40, "A line must be 10 to 255 characters, for Yell, General or Trade")
+    end
+    return lines
+end
+function ns.buildRecruitmentLines(lines, approver, reference, clock)
+    ns.checkLines(lines)
+    reference = trim(reference)
+    assert(reference ~= "" and #reference <= 200, "Enter the Black Ledger reference")
+    local parts = {}
+    for _, l in ipairs(lines) do
+        parts[#parts+1] = '{"channel":' .. ns.quote(l.channel) .. ',"topic":' .. ns.quote(l.topic) .. ',"text":' .. ns.quote(l.text) .. "}"
+    end
+    return "{" .. table.concat({'"schema":"udl.recruitment-lines"', '"version":1', '"lines":[' .. table.concat(parts, ",") .. "]",
+        '"approver":' .. ns.quote(trim(approver)), '"reference":' .. ns.quote(reference),
+        '"updatedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+end
+local function adoptLines(db, json, record)
+    if db.recruitLinesAt and db.recruitLinesAt >= record.updatedAt then return "recruitment-lines-old", record.updatedAt end
+    local lines = {}
+    for _, l in ipairs(record.lines) do lines[#lines+1] = {channel = l.channel, topic = l.topic, text = l.text} end
+    db.recruitLines, db.recruitLinesAt, db.recruitLinesJson = lines, record.updatedAt, ns.minify(json)
+    return "recruitment-lines", ns.minify(json)
+end
+function ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed)
+    if record.version ~= 1 or type(record.updatedAt) ~= "string" or not pcall(ns.checkLines, record.lines) then
+        return nil, "invalid recruitment lines"
+    end
+    if sealed then return adoptLines(db, json, record) end
+    -- An announcement: counts only from the Arch Lich or an Officer, and only once three seats agree.
+    local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat
+    if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
+    db.linesVotes = db.linesVotes or {}
+    local key = ns.fingerprint(ns.minify(json))
+    local vote = db.linesVotes[key] or {json = ns.minify(json), sealers = {}}
+    if vote.json ~= ns.minify(json) then return nil, "conflicting record" end
+    vote.sealers[tostring(sender)] = seat
+    db.linesVotes[key] = vote
+    if not ns.sealsComplete(vote) then return "recruitment-lines-vote", key end
+    db.linesVotes[key] = nil
+    local kind, reason = adoptLines(db, json, record)
+    return kind == "recruitment-lines" and "recruitment-lines-adopted" or kind, reason
+end
+
 -- The chat channel number for General or Trade, if this character has joined it.
 function ns.findChannel(name, getChannelName)
     for i = 1, 20 do

@@ -1074,6 +1074,27 @@ do
     check(gm.minimapOffset({mapID = 1413, x = 0.5, y = 0.1}, 1413, 0.5, 0.5, 2000, 2000, 400, 140, nil) == nil, "beyond the minimap's edge shows nothing")
 end
 
+-- 31. Recruitment lines replaced by Inner Council: an announcement counts only from the Arch Lich or an
+-- Officer, and members adopt the lines only once the Arch Lich and two Officers have announced the same lines.
+do
+    local lines = {{channel = "Yell", topic = "General", text = "<Undead Lords> rises again. Whisper me."}}
+    local json = rumor.ns.buildRecruitmentLines(lines, "Rumor", "BL-LINES-1", clock + 500)
+    check(not pcall(rumor.ns.buildRecruitmentLines, {{channel = "Say", topic = "x", text = "too short"}}, "Rumor", "x"), "lines are checked")
+    liar.courier.broadcast(json)
+    rumor.courier.broadcast(json)
+    hollow.courier.broadcast(json)
+    settle()
+    check(refusedFrom(vigil, "Liar", "sender is not the Arch Lich or an Officer") and not vigil.db.recruitLines, "two Officers and an Initiate are not enough")
+    grave.courier.broadcast(json)
+    settle()
+    check(vigil.db.recruitLines and vigil.db.recruitLines[1].text:find("rises again", 1, true), "the Arch Lich's announcement completes it")
+    local older = rumor.ns.buildRecruitmentLines({{channel = "Yell", topic = "Old", text = "An older wording of the line."}}, "Rumor", "BL-OLD", clock + 100)
+    for _, c in ipairs({rumor, hollow, grave}) do c.courier.broadcast(older) end
+    settle()
+    check(vigil.db.recruitLines[1].text:find("rises again", 1, true), "an older set never replaces a newer one")
+    check(ns.whenToMinutes("2026-12-15 19:00") - ns.whenToMinutes("2026-12-14 23:30") == 19 * 60 + 30, "minutes between two realm times")
+end
+
 -- 27. Pacing. A message the game throttles waits at the front of the queue, and a record still
 -- waiting to go out is not queued again by the retry.
 do

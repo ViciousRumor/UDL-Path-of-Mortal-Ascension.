@@ -5,7 +5,7 @@ local activeView
 local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
-local detailTexts = {}
+local detailTexts = {headings = {}}
 local cards = {}
 local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
 local inset = 16
@@ -57,7 +57,12 @@ end
 
 local function label(parent, y, font)
     local item = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
-    if font == "GameFontNormalLarge" then item:SetTextColor(.86, .79, .69) else item:SetTextColor(.92, .88, .82) end
+    if font == "GameFontNormalLarge" then
+        item:SetTextColor(.86, .79, .69)
+        detailTexts.headings[#detailTexts.headings+1] = {fs = item, size = 15, obj = "GameFontNormalLarge", color = {.86, .79, .69}}
+    else
+        item:SetTextColor(.92, .88, .82)
+    end
     item:SetPoint("TOPLEFT", 0, y)
     item:SetPoint("TOPRIGHT", 0, y)
     item:SetJustifyH("LEFT")
@@ -583,10 +588,15 @@ G.myDetails = scrollText(views.myactivities, "UDLBlackLedgerMyActivityScroll", -
 label(views.myactivities, -192):SetText("What you did (your report to the Knight)")
 editor(views.myactivities, "UDLBlackLedgerActivityReport", -212, 48)
 G.recruitHeading = label(views.recruitment, 0, "GameFontNormalLarge")
-G.recruitDetails = scrollText(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, -40, "BOTTOMRIGHT")
+G.recruitDetails = scrollText(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, -150, "TOPRIGHT")
+G.recruitEditLabel = label(views.recruitment, -158)
+editor(views.recruitment, "UDLBlackLedgerRecruitEdit", -178, 74)
+small(views.recruitment, 0, -268, "Reference")
+field(views.recruitment, 70, -264, 180, 200, "UDLBlackLedgerRecruitReference")
+function G.lines() return db.recruitLines or ns.RECRUITMENT end
 
 -- Calendar
-G.event, G.role, G.kind, G.size, G.announced, G.lastSyncReply = 1, 3, 1, 1, {}, 0
+G.event, G.role, G.kind, G.size, G.announced, G.lastSyncReply = 1, nil, 1, 1, {}, 0
 G.calHeading = label(views.calendar, 0, "GameFontNormalLarge")
 G.calDetails = scrollText(views.calendar, "UDLBlackLedgerCalendarScroll", -26, -90, "BOTTOMRIGHT")
 G.postHeading = label(views.postevent, 0, "GameFontNormalLarge")
@@ -644,6 +654,10 @@ function G.refreshCalendar()
         end
     end
     G.calDetails(table.concat(lines, "\n"))
+    if not G.role then
+        G.role = 3
+        for i, r in ipairs(ns.SIGNUP_ROLES) do if r == db.ui.defaultRole then G.role = i end end
+    end
     views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.role])
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
@@ -815,22 +829,31 @@ function G.mapApi()
         GetWorldPosFromMapPos = C_Map and C_Map.GetWorldPosFromMapPos, GetMapPosFromWorldPos = C_Map and C_Map.GetMapPosFromWorldPos,
         GetMapWorldSize = C_Map and C_Map.GetMapWorldSize, vector = CreateVector2D, classColors = RAID_CLASS_COLORS,
         CreateFrame = CreateFrame, GameTooltip = GameTooltip, IsIndoors = IsIndoors, GetPlayerFacing = GetPlayerFacing,
-        rotating = function() return GetCVar and GetCVar("rotateMinimap") == "1" end}
+        rotating = function() return GetCVar and GetCVar("rotateMinimap") == "1" end,
+        showNames = function() return db and db.ui and db.ui.mapNames end}
 end
 -- Every two seconds: forget silent members, share this character's position, and redraw the dots.
 function G.mapTick()
     if not (db and G.gm) then return end
     local now = time()
     G.gm.expire(now)
-    local text = G.gm.toSend(db.shareLocation ~= false, now)
+    G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
+    local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
     if text and C_ChatInfo then C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
     local show = db.showGuildMap ~= false
-    pcall(G.painter.canvas, "world", show and WorldMapFrame, 10)
-    pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, 8)
-    pcall(G.painter.minimap, Minimap, show)
+    local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
+    pcall(G.painter.canvas, "world", show and WorldMapFrame, size)
+    pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, math.max(6, size - 2))
+    pcall(G.painter.minimap, Minimap, show, math.max(6, size - 2))
+end
+-- In a battleground or arena, or flagged for PvP.
+function G.inPvP()
+    local _, kind = IsInInstance()
+    return kind == "pvp" or kind == "arena" or (UnitIsPVP and UnitIsPVP("player")) and true or false
 end
 function G.refreshGuildMap()
     views.guildmap.share:SetText(db.shareLocation ~= false and "Share my location: on" or "Share my location: off")
+    if db.shareLocation ~= false and G.pvpPaused then views.guildmap.share:SetText("Share my location: paused (PvP)") end
     views.guildmap.show:SetText(db.showGuildMap ~= false and "Show guild on maps: on" or "Show guild on maps: off")
     local lines, names = {}, {}
     local members = G.gm and G.gm.members or {}
@@ -1333,10 +1356,23 @@ function G.refresh()
     G.myHeading:SetText(my and ("Your activity" .. (" (%d of %d)"):format(G.myActivity, #mine)) or "No activities yet")
     G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
 
-    G.message = math.max(1, math.min(G.message, #ns.RECRUITMENT))
-    local m = ns.RECRUITMENT[G.message]
-    G.recruitHeading:SetText(("Recruitment · %s · %s (%d of %d)"):format(m.channel, m.topic, G.message, #ns.RECRUITMENT))
-    G.recruitDetails(safeText(m.text) .. ("\n\n%d characters. Posting sends it from your character to %s. Wait a minute between posts to the same channel."):format(#m.text, m.channel))
+    local lines = G.lines()
+    G.message = math.max(1, math.min(G.message, #lines))
+    local m = lines[G.message]
+    G.recruitHeading:SetText(("Recruitment · %s · %s (%d of %d)"):format(m.channel, m.topic, G.message, #lines))
+    -- Inner Council may propose a new wording for this line; it takes effect for everyone once sealed.
+    local council = rank == "Inner Council"
+    G.recruitEditLabel:SetShown(council)
+    G.recruitEditLabel:SetText("New wording for this line (Inner Council; sealed by the Arch Lich and two Officers)")
+    UDLBlackLedgerRecruitEditScroll:SetShown(council)
+    UDLBlackLedgerRecruitReference:SetShown(council)
+    views.recruitment.propose:SetShown(council)
+    if council and G.editingLine ~= G.message then
+        G.editingLine = G.message
+        UDLBlackLedgerRecruitEdit:SetText(m.text)
+    end
+    G.recruitDetails(safeText(m.text) .. ("\n\n%d characters. Posting sends it from your character to %s. Wait a minute between posts to the same channel."):format(#m.text, m.channel)
+        .. (db.recruitLinesAt and ("\nLines set by Inner Council, " .. db.recruitLinesAt:sub(1, 10) .. ".") or ""))
     views.recruitment.post:SetText("Post to " .. m.channel)
 end
 
@@ -1450,7 +1486,9 @@ G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bount
 function G.notice(kind, text)
     local ui = db and db.ui
     if ui and ui.notices[kind] == false then return end
+    if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
     print(text)
+    if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text) end
     if ui and ui.sounds and kind ~= "records" and PlaySound then
         pcall(PlaySound, kind == "sightings" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
     end
@@ -1635,6 +1673,7 @@ local function card(key, title, caption)
     name:SetPoint("TOP", 0, -11)
     name:SetText(title)
     item.titleText = name
+    detailTexts.headings[#detailTexts.headings+1] = {fs = name, size = 12, obj = "GameFontNormal"}
     item.caption = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     item.caption:SetPoint("TOP", name, "BOTTOM", 0, -5)
     item.caption:SetText(caption)
@@ -2295,7 +2334,12 @@ end)
 -- Calendar actions
 action(views.calendar, 0, 70, "< Event", function() G.event = G.event - 1; refresh() end)
 action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
-views.calendar.role = action(views.calendar, 148, 120, "Role", function() G.role = G.role % #ns.SIGNUP_ROLES + 1; refresh() end)
+views.calendar.role = action(views.calendar, 148, 120, "Role", function()
+    G.role = G.role % #ns.SIGNUP_ROLES + 1
+    db.ui.defaultRole = ns.SIGNUP_ROLES[G.role]
+    G.saveShared()
+    refresh()
+end)
 action(views.calendar, 272, 80, "Coming", function() return G.signUp("Coming") end)
 action(views.calendar, 356, 90, "Tentative", function() return G.signUp("Tentative") end)
 action(views.calendar, 450, 80, "Decline", function() return G.signUp("Declined") end)
@@ -2426,8 +2470,19 @@ action(views.myactivities, 124, 130, "Send report", function()
 end)
 action(views.recruitment, 0, 64, "< Line", function() G.message = G.message - 1; refresh() end)
 action(views.recruitment, 68, 52, "Line >", function() G.message = G.message + 1; refresh() end)
+views.recruitment.propose = action(views.recruitment, 298, 170, "Propose this line", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council changes the recruitment lines")
+    local lines = {}
+    for i, l in ipairs(G.lines()) do lines[i] = {channel = l.channel, topic = l.topic, text = l.text} end
+    lines[G.message].text = (UDLBlackLedgerRecruitEdit:GetText():gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " "))
+    local json = ns.buildRecruitmentLines(lines, me, UDLBlackLedgerRecruitReference:GetText())
+    propose(json, {}, "Recruitment lines")
+    UDLBlackLedgerRecruitReference:SetText("")
+    return sealMessage("The new wording")
+end)
 views.recruitment.post = action(views.recruitment, 124, 170, "Post", function()
-    local m = ns.RECRUITMENT[G.message]
+    local m = G.lines()[G.message]
     local last = G.lastPost[m.channel]
     assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. m.channel .. " again")
     if m.channel == "Yell" then
@@ -2515,6 +2570,7 @@ for i, tab in ipairs(G.TABS) do
     b.title:SetPoint("CENTER")
     b.title:SetText(tab.title)
     b.titleText = b.title
+    detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 12, obj = "GameFontNormal"}
     b:SetScript("OnClick", function() G.openTab(tab.key) end)
     G.tabButtons[tab.key] = b
 end
@@ -2522,6 +2578,7 @@ G.header = CreateFrame("Frame", nil, frame)
 G.header:Hide()
 G.headerTitle = G.header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 G.headerTitle:SetTextColor(.86, .79, .69)
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.headerTitle, size = 15, obj = "GameFontNormalLarge", color = {.86, .79, .69}}
 G.headerTitle:SetPoint("LEFT", 96, 0)
 G.back = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.back:SetSize(86, 24)
@@ -2532,6 +2589,21 @@ G.pin = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.pin:SetSize(130, 24)
 G.pin:SetPoint("RIGHT", 0, 0)
 G.pin:SetScript("OnClick", function() G.togglePin() end)
+G.hideCard = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
+G.hideCard:SetSize(60, 24)
+G.hideCard:SetPoint("RIGHT", G.pin, "LEFT", -4, 0)
+G.hideCard:SetText("Hide")
+G.hideCard:SetScript("OnClick", function() G.hideOpenCard() end)
+G.moveRight = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
+G.moveRight:SetSize(28, 24)
+G.moveRight:SetPoint("RIGHT", G.hideCard, "LEFT", -4, 0)
+G.moveRight:SetText(">")
+G.moveRight:SetScript("OnClick", function() G.moveOpenCard(1) end)
+G.moveLeft = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
+G.moveLeft:SetSize(28, 24)
+G.moveLeft:SetPoint("RIGHT", G.moveRight, "LEFT", -2, 0)
+G.moveLeft:SetText("<")
+G.moveLeft:SetScript("OnClick", function() G.moveOpenCard(-1) end)
 G.homeEmblem = G.tabFrames.home:CreateTexture(nil, "ARTWORK")
 G.homeEmblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem256")
 G.homeEmblem:SetSize(150, 150)
@@ -2563,6 +2635,7 @@ G.grip:SetScript("OnMouseUp", function()
     G.sizing = false
     db.ui.width = math.max(640, math.min(1400, math.floor(frame:GetWidth() + 0.5)))
     db.ui.height = math.max(520, math.min(1000, math.floor(frame:GetHeight() + 0.5)))
+    G.saveShared()
     G.layout()
 end)
 frame:SetScript("OnSizeChanged", function() if G.sizing then G.layout() end end)
@@ -2577,6 +2650,9 @@ function G.defaults()
     ui.minimapAngle = ui.minimapAngle or 225
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
+    ui.hidden, ui.order, ui.reminded = ui.hidden or {}, ui.order or {}, ui.reminded or {}
+    ui.fonts, ui.emblem, ui.dotSize = ui.fonts or "Guild", ui.emblem or "Large", ui.dotSize or "Medium"
+    ui.reminder, ui.defaultRole = ui.reminder or 15, ui.defaultRole or "Damage"
     return ui
 end
 
@@ -2614,6 +2690,70 @@ function G.isPinned(key)
     return false
 end
 
+-- A tab's cards in this member's own order.
+function G.tabCards(tab)
+    local list, seen = {}, {}
+    for _, key in ipairs(db.ui.order[tab.key] or {}) do
+        if G.tabOf[key] == tab.key and not seen[key] then list[#list+1] = key; seen[key] = true end
+    end
+    for _, key in ipairs(tab.cards or {}) do if not seen[key] then list[#list+1] = key end end
+    return list
+end
+function G.moveOpenCard(step)
+    local key = G.nav and G.nav.view
+    local tabKey = key and G.tabOf[key]
+    if not tabKey then return end
+    for _, tab in ipairs(G.TABS) do
+        if tab.key == tabKey then
+            local list = G.tabCards(tab)
+            for i, k in ipairs(list) do
+                if k == key then
+                    local j = math.max(1, math.min(#list, i + step))
+                    list[i], list[j] = list[j], list[i]
+                    db.ui.order[tabKey] = list
+                    G.layout()
+                    status:SetText(G.titles[key] .. " moved " .. (step < 0 and "left." or "right."))
+                    return
+                end
+            end
+        end
+    end
+end
+function G.hideOpenCard()
+    local key = G.nav and G.nav.view
+    if not key or key == "settings" then return end
+    db.ui.hidden[key] = true
+    G.goBack()
+    status:SetText(G.titles[key] .. " is hidden. Settings, Show hidden cards brings it back.")
+end
+-- The guild's fonts, or the game's.
+G.FONT_HEAD = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\Cinzel-SemiBold.ttf"
+G.FONT_TEXT = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\CrimsonPro-Regular.ttf"
+function G.applyFonts()
+    local ui = db.ui
+    local key = tostring(ui.fonts) .. ui.textSize
+    if G.appliedText == key then return end
+    G.appliedText = key
+    local guild = ui.fonts ~= "Game"
+    for _, t in ipairs(detailTexts) do
+        if guild then
+            t:SetFont(G.FONT_TEXT, ui.textSize + 2, "")
+        else
+            if GameFontHighlight then t:SetFontObject(GameFontHighlight) end
+            local font, _, flags = t:GetFont()
+            if font then t:SetFont(font, ui.textSize, flags) end
+        end
+    end
+    for _, h in ipairs(detailTexts.headings) do
+        if guild then
+            h.fs:SetFont(G.FONT_HEAD, h.size, "")
+        elseif _G[h.obj] then
+            h.fs:SetFontObject(_G[h.obj])
+        end
+        if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
+    end
+end
+
 function G.apply()
     for _, box in ipairs(editors) do box:ClearFocus() end
     local nav = G.nav
@@ -2642,13 +2782,7 @@ function G.layout()
     G.paintWindow()
     if type(frame.Bg) == "table" then pcall(frame.Bg.SetAlpha, frame.Bg, ui.opacity) end
     if type(frame.Inset) == "table" and type(frame.Inset.Bg) == "table" then pcall(frame.Inset.Bg.SetAlpha, frame.Inset.Bg, ui.opacity) end
-    if G.appliedText ~= ui.textSize then
-        G.appliedText = ui.textSize
-        for _, t in ipairs(detailTexts) do
-            local font, _, flags = t:GetFont()
-            if font then t:SetFont(font, ui.textSize, flags) end
-        end
-    end
+    G.applyFonts()
     G.grip:SetShown(not ui.locked)
     local counts = G.badgeCounts()
     G.counts = counts
@@ -2658,7 +2792,7 @@ function G.layout()
         local any = not tab.cards
         local waiting = 0
         for _, key in ipairs(tab.cards or {}) do
-            if cards[key]:IsShown() then any = true; waiting = waiting + (counts[key] or 0) end
+            if cards[key]:IsShown() and not ui.hidden[key] then any = true; waiting = waiting + (counts[key] or 0) end
         end
         if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
         G.tabButtons[tab.key]:SetShown(any)
@@ -2679,13 +2813,22 @@ function G.layout()
         cards[key].badge:SetText(n > 0 and tostring(n) or "")
         G.paint(cards[key], G.nav.view == key)
     end
-    local columns = math.max(2, math.floor((width - inset * 2 + gap) / (150 + gap)))
+    -- Compact cards are shorter, show only their title, and fit more to a row.
+    local compact = ui.compact
+    local cardHeight = compact and 32 or 52
+    local step = cardHeight + 8
+    local columns = math.max(2, math.floor((width - inset * 2 + gap) / ((compact and 118 or 150) + gap)))
     local cardWidth = (width - inset * 2 - gap * (columns - 1)) / columns
     local function place(item, index)
         local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
         item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", column * (cardWidth + gap), -row * 60)
-        item:SetSize(cardWidth, 52)
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", column * (cardWidth + gap), -row * step)
+        item:SetSize(cardWidth, cardHeight)
+        if item.titleText then
+            item.titleText:ClearAllPoints()
+            if compact then item.titleText:SetPoint("CENTER", 0, 0) else item.titleText:SetPoint("TOP", 0, -11) end
+        end
+        if item.caption then item.caption:SetShown(not compact) end
     end
     for _, tab in ipairs(G.TABS) do
         local f = G.tabFrames[tab.key]
@@ -2694,8 +2837,10 @@ function G.layout()
         f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 40)
         f:SetShown(not G.nav.view and G.nav.tab == tab.key)
         local index = 0
-        for _, key in ipairs(tab.cards or {}) do
-            if cards[key]:IsShown() then index = index + 1; place(cards[key], index) end
+        for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
+            if cards[key]:IsShown() then
+                if ui.hidden[key] then cards[key]:Hide() else index = index + 1; place(cards[key], index) end
+            end
         end
     end
     -- Home: pinned screens, then anything waiting.
@@ -2713,6 +2858,8 @@ function G.layout()
             b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             b.title:SetPoint("TOP", 0, -11)
             b.titleText = b.title
+            detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 12, obj = "GameFontNormal"}
+            G.appliedText = nil
             b.caption = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             b.caption:SetPoint("TOP", b.title, "BOTTOM", 0, -5)
             b.caption:SetTextColor(.67, .58, .51)
@@ -2730,11 +2877,12 @@ function G.layout()
     end
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
     G.homeHint:ClearAllPoints()
-    G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -math.ceil(math.max(1, #homeKeys) / columns) * 60 - (#homeKeys > 0 and 6 or 0))
+    G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -math.ceil(math.max(1, #homeKeys) / columns) * step - (#homeKeys > 0 and 6 or 0))
     -- The emblem shows only where it covers no card or text: the space below Home's cards.
-    local used = math.ceil(math.max(1, #homeKeys) / columns) * 60 + 50
+    local used = math.ceil(math.max(1, #homeKeys) / columns) * step + 50
     local room = (height - 64 - 40) - used
-    local size = math.min(150, math.floor(room))
+    local size = math.min(ui.emblem == "Small" and 100 or 150, math.floor(room))
+    if ui.emblem == "Hidden" then size = 0 end
     G.homeEmblem:SetShown(size >= 80)
     if size >= 80 then G.homeEmblem:SetSize(size, size) end
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
@@ -2751,6 +2899,9 @@ function G.layout()
         G.header:SetHeight(26)
         G.headerTitle:SetText(G.titles[open] or "")
         G.pin:SetShown(open ~= "settings")
+        G.hideCard:SetShown(open ~= "settings")
+        G.moveLeft:SetShown(open ~= "settings")
+        G.moveRight:SetShown(open ~= "settings")
         G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
     end
     body:ClearAllPoints()
@@ -2760,74 +2911,205 @@ function G.layout()
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
 
--- Settings: each member's own look, window and notices, kept with their character.
-G.settingLabels = {}
-function G.settingRow(row, text)
-    local f = views.settings:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f:SetPoint("TOPLEFT", views.settings, "TOPLEFT", 4, -10 - (row - 1) * 32)
+-- Settings: each member's own look, window and notices, kept with their character. A scrolling page in sections.
+G.settingsScroll = CreateFrame("ScrollFrame", "UDLBlackLedgerSettingsScroll", views.settings, "UIPanelScrollFrameTemplate")
+G.settingsScroll:SetPoint("TOPLEFT", views.settings, "TOPLEFT", 0, 0)
+G.settingsScroll:SetPoint("BOTTOMRIGHT", views.settings, "BOTTOMRIGHT", -26, 0)
+G.settingsContent = CreateFrame("Frame", nil, G.settingsScroll)
+G.settingsContent:SetSize(560, 1000)
+G.settingsScroll:SetScrollChild(G.settingsContent)
+G.settingLabels, G.settingRefresh = {}, {}
+G.settingRows = 0
+function G.settingRow(text, heading)
+    G.settingRows = G.settingRows + 1
+    local f = G.settingsContent:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
+    f:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 4, -10 - (G.settingRows - 1) * 30)
     f:SetText(text)
-    G.settingLabels[row] = f
-    return f
+    if heading then f:SetTextColor(.86, .79, .69) else f:SetTextColor(.92, .88, .82) end
+    G.settingLabels[G.settingRows] = f
+    return f, G.settingRows
 end
 function G.settingButton(row, x, width, text, fn)
-    local b = CreateFrame("Button", nil, views.settings, "UIPanelButtonTemplate")
+    local b = CreateFrame("Button", nil, G.settingsContent, "UIPanelButtonTemplate")
     b:SetSize(width, 24)
-    b:SetPoint("TOPLEFT", views.settings, "TOPLEFT", x, -6 - (row - 1) * 32)
+    b:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", x, -6 - (row - 1) * 30)
     b:SetText(text)
-    b:SetScript("OnClick", function() fn(); G.layout(); G.refreshSettings() end)
+    b:SetScript("OnClick", function() fn(); G.saveShared(); G.layout(); G.refreshSettings() end)
+    return b
+end
+-- A label on the left and one button whose text shows the choice.
+function G.settingChoice(text, buttonText, fn, show)
+    local label, row = G.settingRow(text)
+    local b = G.settingButton(row, 300, 220, buttonText, fn)
+    G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t) end end
     return b
 end
 function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
-G.settingButton(1, 260, 90, "Scale -", function() db.ui.scale = G.clamp(db.ui.scale - 0.1, 0.7, 1.5) end)
-G.settingButton(1, 354, 90, "Scale +", function() db.ui.scale = G.clamp(db.ui.scale + 0.1, 0.7, 1.5) end)
-G.settingButton(2, 260, 90, "Opacity -", function() db.ui.opacity = G.clamp(db.ui.opacity - 0.1, 0.3, 1) end)
-G.settingButton(2, 354, 90, "Opacity +", function() db.ui.opacity = G.clamp(db.ui.opacity + 0.1, 0.3, 1) end)
-G.settingButton(3, 260, 90, "Text -", function() db.ui.textSize = G.clamp(db.ui.textSize - 1, 10, 18) end)
-G.settingButton(3, 354, 90, "Text +", function() db.ui.textSize = G.clamp(db.ui.textSize + 1, 10, 18) end)
-G.settingButton(4, 260, 184, "Next theme", function()
-    for i, name in ipairs(G.THEME_ORDER) do
-        if name == db.ui.theme then db.ui.theme = G.THEME_ORDER[i % #G.THEME_ORDER + 1]; db.ui.themeChosen = true; return end
-    end
-end)
-G.lockButton = G.settingButton(5, 260, 184, "Lock window", function() db.ui.locked = not db.ui.locked end)
-G.minimapToggle = G.settingButton(6, 260, 184, "Hide minimap button", function() db.ui.minimapHidden = not db.ui.minimapHidden end)
-G.soundButton = G.settingButton(7, 260, 184, "Sounds: on", function() db.ui.sounds = not db.ui.sounds end)
-G.noticeButtons = {}
-function G.makeNoticeButtons()
+function G.cycle(list, value) for i, v in ipairs(list) do if v == value then return list[i % #list + 1] end end return list[1] end
+function G.onOff(v) return v and "on" or "off" end
+function G.buildSettings()
+    local ui = function() return db.ui end
+    G.settingRow("Window", true)
+    local _, r = G.settingRow("Window scale")
+    G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.7, 1.5) end)
+    G.settingButton(r, 394, 90, "Scale +", function() ui().scale = G.clamp(ui().scale + 0.1, 0.7, 1.5) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r]:SetText(("Window scale: %d%%"):format(math.floor(ui().scale * 100 + 0.5))) end
+    local _, r2 = G.settingRow("Background opacity")
+    G.settingButton(r2, 300, 90, "Opacity -", function() ui().opacity = G.clamp(ui().opacity - 0.1, 0.3, 1) end)
+    G.settingButton(r2, 394, 90, "Opacity +", function() ui().opacity = G.clamp(ui().opacity + 0.1, 0.3, 1) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
+    G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
+        function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. "; drag the corner to resize", ui().locked and "Unlock window" or "Lock window" end)
+    G.settingChoice("Size and place", "Reset window", function()
+        ui().width, ui().height, ui().scale, ui().point = 660, 600, 1, nil
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER")
+    end, function() return "Size and place", nil end)
+
+    G.settingRow("Look", true)
+    local _, r3 = G.settingRow("Text size")
+    G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 10, 18) end)
+    G.settingButton(r3, 394, 90, "Text +", function() ui().textSize = G.clamp(ui().textSize + 1, 10, 18) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r3]:SetText(("Text size: %d"):format(ui().textSize)) end
+    G.settingChoice("Theme", "Next theme", function() ui().theme = G.cycle(G.THEME_ORDER, ui().theme); ui().themeChosen = true end,
+        function() return "Theme: " .. ui().theme, nil end)
+    G.settingChoice("Fonts", "Use game fonts", function() ui().fonts = ui().fonts == "Game" and "Guild" or "Game" end,
+        function() return "Fonts: " .. (ui().fonts == "Game" and "the game's" or "the guild's (Cinzel and Crimson Pro)"),
+            ui().fonts == "Game" and "Use guild fonts" or "Use game fonts" end)
+    G.settingChoice("Cards", "Compact cards: off", function() ui().compact = not ui().compact end,
+        function() return "Cards: " .. (ui().compact and "compact" or "full size"), "Compact cards: " .. G.onOff(ui().compact) end)
+    G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
+        function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
+    G.settingChoice("Hidden cards", "Show hidden cards", function() ui().hidden = {}; ui().order = {} end,
+        function()
+            local n = 0
+            for _ in pairs(ui().hidden) do n = n + 1 end
+            return ("Hidden cards: %d (Hide and < > are on each screen's header)"):format(n), "Show hidden cards"
+        end)
+
+    G.settingRow("Behavior", true)
+    G.settingChoice("Combat", "Hide in combat: off", function() ui().hideInCombat = not ui().hideInCombat end,
+        function() return "Close the window when a fight starts", "Hide in combat: " .. G.onOff(ui().hideInCombat) end)
+    G.settingChoice("Login", "Open on login: off", function() ui().openOnLogin = not ui().openOnLogin end,
+        function() return "Open when you log in, if something waits", "Open on login: " .. G.onOff(ui().openOnLogin) end)
+    G.minimapToggle = G.settingChoice("Minimap button", "Hide minimap button", function() ui().minimapHidden = not ui().minimapHidden end,
+        function() return "Minimap button: " .. (ui().minimapHidden and "hidden" or "shown"),
+            ui().minimapHidden and "Show minimap button" or "Hide minimap button" end)
+
+    G.settingRow("Notices", true)
+    G.soundButton = G.settingChoice("Sounds", "Sounds: on", function() ui().sounds = not ui().sounds end,
+        function() return "Sounds with notices", "Sounds: " .. G.onOff(ui().sounds) end)
+    G.settingChoice("Quiet", "Quiet in instances: off", function() ui().quietInInstances = not ui().quietInInstances end,
+        function() return "No notices in dungeons, raids, battlegrounds", "Quiet in instances: " .. G.onOff(ui().quietInInstances) end)
+    G.settingChoice("Big alerts", "Big alerts: off", function() ui().bigAlerts = not ui().bigAlerts end,
+        function() return "Flash important notices mid-screen", "Big alerts: " .. G.onOff(ui().bigAlerts) end)
+    G.settingRow("Chat notices (turn each kind on or off):")
+    G.noticeButtons = {}
+    local first = G.settingRows + 1
+    G.settingRows = G.settingRows + 2
     for i, kind in ipairs(G.NOTICE_KINDS) do
-        local col, row = (i - 1) % 3, 9 + math.floor((i - 1) / 3)
-        G.noticeButtons[kind] = G.settingButton(row, 4 + col * 150, 146, G.NOTICE_NAMES[kind] .. ": on", function()
-            db.ui.notices[kind] = db.ui.notices[kind] == false
+        local col, row = (i - 1) % 3, first + math.floor((i - 1) / 3)
+        G.noticeButtons[kind] = G.settingButton(row, 4 + col * 172, 168, G.NOTICE_NAMES[kind] .. ": on", function()
+            ui().notices[kind] = ui().notices[kind] == false
         end)
     end
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for kind, nb in pairs(G.noticeButtons) do nb:SetText(G.NOTICE_NAMES[kind] .. (ui().notices[kind] == false and ": off" or ": on")) end
+    end
+
+    G.settingRow("Guild Map", true)
+    G.settingChoice("Dots", "Dot size: Medium", function() ui().dotSize = G.cycle({"Small", "Medium", "Large"}, ui().dotSize) end,
+        function() return "Size of the dots", "Dot size: " .. ui().dotSize end)
+    G.settingChoice("Names", "Names: on mouse-over", function() ui().mapNames = not ui().mapNames end,
+        function() return "Names beside the dots", ui().mapNames and "Names: always" or "Names: on mouse-over" end)
+    G.settingChoice("PvP", "Pause in PvP: off", function() ui().pauseInPvP = not ui().pauseInPvP end,
+        function() return "Stop sharing in battlegrounds and when PvP-flagged", "Pause in PvP: " .. G.onOff(ui().pauseInPvP) end)
+
+    G.settingRow("Calendar", true)
+    G.settingChoice("Reminders", "Remind: 15 min before", function() ui().reminder = G.cycle({0, 15, 30, 60}, ui().reminder) end,
+        function() return "Before events you signed up for", ui().reminder == 0 and "Remind: off" or ("Remind: " .. ui().reminder .. " min before") end)
+    G.settingChoice("Role", "Default role: Damage", function() ui().defaultRole = G.cycle(ns.SIGNUP_ROLES, ui().defaultRole); G.role = nil end,
+        function() return "Role chosen first when you sign up", "Default role: " .. ui().defaultRole end)
+
+    G.settingRow("Characters", true)
+    G.settingChoice("Shared", "Same on all characters: off", function()
+        G.account().shared = not G.account().shared
+        if G.account().shared then G.account().ui = nil end
+    end, function()
+        return "Look and behavior on every character of this account", "Same on all characters: " .. G.onOff(G.account().shared)
+    end)
+    G.settingsContent:SetHeight(20 + G.settingRows * 30)
 end
-G.makeNoticeButtons()
-G.settingButton(11, 4, 184, "Reset window", function()
-    db.ui.width, db.ui.height, db.ui.scale, db.ui.point = 660, 600, 1, nil
-    frame:ClearAllPoints()
-    frame:SetPoint("CENTER")
-end)
-G.settingRow(1, "Window scale")
-G.settingRow(2, "Background opacity")
-G.settingRow(3, "Text size")
-G.settingRow(4, "Theme")
-G.settingRow(5, "Window position and size")
-G.settingRow(6, "Minimap button")
-G.settingRow(7, "Sounds with notices")
-G.settingRow(8, "Chat notices (turn each kind on or off):")
 function G.refreshSettings()
     if not (db and db.ui) then return end
-    local ui = db.ui
-    G.settingLabels[1]:SetText(("Window scale: %d%%"):format(math.floor(ui.scale * 100 + 0.5)))
-    G.settingLabels[2]:SetText(("Background opacity: %d%%"):format(math.floor(ui.opacity * 100 + 0.5)))
-    G.settingLabels[3]:SetText(("Text size: %d"):format(ui.textSize))
-    G.settingLabels[4]:SetText("Theme: " .. ui.theme)
-    G.settingLabels[5]:SetText("Window: " .. (ui.locked and "locked" or "unlocked") .. " · drag the corner to resize")
-    G.settingLabels[6]:SetText("Minimap button: " .. (ui.minimapHidden and "hidden" or "shown"))
-    G.lockButton:SetText(ui.locked and "Unlock window" or "Lock window")
-    G.minimapToggle:SetText(ui.minimapHidden and "Show minimap button" or "Hide minimap button")
-    G.soundButton:SetText(ui.sounds and "Sounds: on" or "Sounds: off")
-    for kind, b in pairs(G.noticeButtons) do b:SetText(G.NOTICE_NAMES[kind] .. (ui.notices[kind] == false and ": off" or ": on")) end
+    for _, f in ipairs(G.settingRefresh) do f() end
+end
+
+-- Settings shared by every character of this account, when the member chooses: look and behavior,
+-- not pins, hidden cards or card order, which follow each character's own screens.
+G.SHARED_KEYS = {"scale", "opacity", "textSize", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
+    "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
+    "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height"}
+function G.account()
+    UDLBlackLedgerAccountDB = UDLBlackLedgerAccountDB or {}
+    return UDLBlackLedgerAccountDB
+end
+function G.saveShared()
+    local account = G.account()
+    if not (account.shared and db and db.ui) then return end
+    account.ui = account.ui or {}
+    for _, key in ipairs(G.SHARED_KEYS) do account.ui[key] = db.ui[key] end
+end
+function G.loadShared()
+    local account = G.account()
+    if not (account.shared and account.ui and db and db.ui) then return end
+    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
+end
+G.buildSettings()
+
+-- Hide in combat, open on login, event reminders and big alerts.
+function G.onCombat(starting)
+    if not (db and db.ui) then return end
+    if starting then
+        if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
+    elseif G.combatHidden then
+        G.combatHidden = false
+        frame:Show()
+        G.apply()
+    end
+end
+function G.loginCheck()
+    if not (db and db.ui and db.ui.openOnLogin) or frame:IsShown() then return end
+    local total = 0
+    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    if total > 0 then
+        G.nav = {tab = "home"}
+        frame:Show()
+        G.apply()
+    end
+end
+function G.remind()
+    if not (db and db.ui) or db.ui.reminder == 0 then return end
+    local now = ns.whenToMinutes(G.realmNow())
+    local mine = tostring(me):lower()
+    for _, e in ipairs(G.events()) do
+        local signup = db.signups and db.signups[e.id] and db.signups[e.id][mine]
+        local going = ns.sameName(e.organizer, me) or (signup and signup.status ~= "Declined")
+        local left = ns.whenToMinutes(e.startsAt) - now
+        local key = e.id .. "|" .. e.startsAt
+        if going and not e.cancelled and left >= 0 and left <= db.ui.reminder and not db.ui.reminded[key] then
+            db.ui.reminded[key] = true
+            G.notice("events", ("Black Ledger: %s starts in %d minutes (%s, %s)."):format(tostring(e.title), left, e.startsAt, tostring(e.place)))
+        end
+    end
+end
+function G.bigAlert(text)
+    text = tostring(text):gsub("^Black Ledger: ", "")
+    if RaidNotice_AddMessage and RaidWarningFrame then
+        RaidNotice_AddMessage(RaidWarningFrame, text, (ChatTypeInfo and ChatTypeInfo.RAID_WARNING) or {r = .95, g = .30, b = .25})
+    elseif UIErrorsFrame then
+        UIErrorsFrame:AddMessage(text, .95, .30, .25)
+    end
 end
 
 -- The minimap button: click to open or close, right-click for Settings, drag it around the minimap's edge.
@@ -2983,6 +3265,7 @@ afterReceive = function(kind, reason)
             G.lastSyncReply = time()
             for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
+            if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -3025,6 +3308,12 @@ afterReceive = function(kind, reason)
         if seen and not ns.sameName(seen.by, me) then
             G.notice("sightings", "Black Ledger: bounty target " .. tostring(reason) .. " seen in " .. tostring(seen.zone) .. " by " .. tostring(seen.by) .. ".")
         end
+    elseif kind == "recruitment-lines" and courier and roster[me] and roster[me].rank == "Inner Council" then
+        -- Sealed: announce the new lines to the guild; members adopt them once three seats have announced them.
+        courier.broadcast(reason)
+        G.notice("records", "Black Ledger: the guild's recruitment lines are updated.")
+    elseif kind == "recruitment-lines-adopted" then
+        G.notice("records", "Black Ledger: Inner Council updated the guild's recruitment lines.")
     elseif kind == "seal" then
         G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
     elseif kind == "note-shared" then
@@ -3106,6 +3395,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end
+    if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)
         if not observed[event] then return end
@@ -3124,7 +3414,11 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
+        self:RegisterEvent("PLAYER_REGEN_DISABLED")
+        self:RegisterEvent("PLAYER_REGEN_ENABLED")
         pcall(G.makeMinimapButton)
+        C_Timer.NewTicker(30, function() pcall(G.remind) end)
+        C_Timer.After(20, function() pcall(G.loginCheck) end)
         for bountyEvent in pairs(G.bountyEvents) do
             local ok = pcall(self.RegisterEvent, self, bountyEvent)
             if bountyEvent == "COMBAT_LOG_EVENT_UNFILTERED" and not ok then G.can.combatLog = false end
@@ -3156,6 +3450,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     db = UDLBlackLedgerCharDB
     db.judgments = db.judgments or {}
     G.defaults()
+    G.loadShared()
     if db.ui.point then
         frame:ClearAllPoints()
         frame:SetPoint(db.ui.point[1], UIParent, db.ui.point[2], db.ui.point[3], db.ui.point[4])
