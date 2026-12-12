@@ -846,16 +846,27 @@ check(gdb.activities[gid].ackBy == "Morth", "the Recruit sees the acknowledgment
 vigil.env.SlashCmdList.UDLBLACKLEDGER()
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.click("Recruitment")
-vigil.click("Post to Yell")
+local RC = vigil.ns.panel.recruitCards
+check(#vigil.ns.RECRUITMENT == 10 and RC[10].shown and RC[10].post.LFG, "ten messages, each with General, Trade, LFG and Yell")
+RC[1].post.Yell.scripts.OnClick(RC[1].post.Yell)
 check(#vigil.env.chat == 1 and vigil.env.chat[1].kind == "YELL" and vigil.env.chat[1].text:find("Undead Lords", 1, true), "the line is yelled")
-vigil.click("Post to Yell")
+RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
 check(#vigil.env.chat == 1, "a second post within a minute is held back")
-vigil.click("Line >"); vigil.click("Line >")
-vigil.click("Post to General")
+RC[3].post.General.scripts.OnClick(RC[3].post.General)
 check(#vigil.env.chat == 2 and vigil.env.chat[2].kind == "CHANNEL" and vigil.env.chat[2].channel == 1, "the line goes to the General channel")
-vigil.click("Line >"); vigil.click("Line >")
-vigil.click("Post to Trade")
+RC[5].post.Trade.scripts.OnClick(RC[5].post.Trade)
 check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the Trade channel here"), "outside Trade, the addon says so")
+RC[6].post.LFG.scripts.OnClick(RC[6].post.LFG)
+check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the LFG channel here"), "outside Looking for Group, the addon says so")
+-- A member's own wording stays on their character and is what they post.
+RC[4].box:SetText("Roleplayers wanted for the Undead Lords covenant. Whisper me.")
+RC[4].box.scripts.OnTextChanged(RC[4].box, true)
+check(vigil.env.UDLBlackLedgerCharDB.myRecruit[4]:find("Roleplayers wanted", 1, true) and RC[4].tag.text == "your wording", "a member edits their own copy")
+vigil.ns.panel.lastPost.General = nil
+RC[4].post.General.scripts.OnClick(RC[4].post.General)
+check(vigil.env.chat[3] and vigil.env.chat[3].text:find("Roleplayers wanted", 1, true), "and posts their own wording")
+RC[4].reset.scripts.OnClick(RC[4].reset)
+check(not vigil.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].tag.text == "guild wording", "Guild wording restores the guild's text")
 
 -- The calendar: Blizzard's events from the game's calendar; Vigil posts a raid; members sign up; Inner Council cancels.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -1314,9 +1325,11 @@ do
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("guild")
     rumor.click("Recruitment")
-    rumor.env.UDLBlackLedgerRecruitEdit:SetText("<Undead Lords> rises again! Raids, battlegrounds and dark roleplay since 1994. Whisper me.")
+    local RRC = rumor.ns.panel.recruitCards
+    RRC[1].box:SetText("<Undead Lords> rises again! Raids, battlegrounds and dark roleplay since 1994. Whisper me.")
+    RRC[1].box.scripts.OnTextChanged(RRC[1].box, true)
     rumor.env.UDLBlackLedgerRecruitReference:SetText("BL-RECRUIT-1")
-    rumor.click("Propose this line")
+    RRC[1].propose.scripts.OnClick(RRC[1].propose)
     network()
     check(not vigil.env.UDLBlackLedgerCharDB.recruitLines, "a proposed line changes nothing yet")
     sealAll()
@@ -1326,7 +1339,8 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.message = 1
     vigil.click("Recruitment")
-    check(anyText(vigil, "rises again") and not pcall(function() assert(vigil.button("Propose this line").shown) end), "members post the new line but cannot change it")
+    check(vigil.ns.panel.recruitCards[1].box.text:find("rises again", 1, true) and not vigil.ns.panel.recruitCards[1].propose.shown,
+        "members post the new guild wording but cannot propose it")
 end
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
