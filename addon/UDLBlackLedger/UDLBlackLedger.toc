@@ -1,6 +1,9 @@
 ## Interface: 16001, 16002, 16100
 ## Title: The Black Ledger
 ## Notes: The Undead Lords quest and evidence journal
+## Author: Vicious Rumor
+## X-License: All Rights Reserved
+## X-Website: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension.
 ## Version: 0.24.0
 ## IconTexture: Interface\AddOns\UDLBlackLedger\Media\Emblem64
 ## SavedVariables: UDLBlackLedgerAccountDB
