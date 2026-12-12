@@ -86,6 +86,7 @@ local function newClient(player)
         NewTicker = function(_, fn) env.tickers[#env.tickers + 1] = fn; return {} end,
     }
     env.IsInGuild = function() return true end
+    env.IsInInstance = function() return env.game.instance ~= nil, env.game.instance or "none" end
     env.InCombatLockdown = function() return false end
     env.IsIndoors = function() return false end
     env.GetCVar = function() return "0" end
@@ -240,6 +241,18 @@ local catchMsg
 for _, m in ipairs(env.sent) do if m.text == "C:1411:21071:Raw Sagefish" then catchMsg = m end end
 check(catchMsg, "a catch is shared with the guild")
 check(env.UDLCompanionDB.catches[1411][21071] == "Raw Sagefish", "the catch is kept")
+
+-- Inside a dungeon, guild messages wait in the queue and go out after leaving.
+env.game.instance = "party"
+local beforeHeld = #env.sent
+rumor.fire("UNIT_SPELLCAST_SENT", "player", "Peacebloom", "Cast-3", 2366)
+env.game.x, env.game.y = 0.7, 0.7
+rumor.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 2366)
+rumor.tick(3)
+check(#env.sent == beforeHeld and #ns.sync.queue > 0, "guild messages are held inside a dungeon")
+env.game.instance = nil
+rumor.tick(3)
+check(#env.sent > beforeHeld and #ns.sync.queue == 0, "held messages go out after leaving")
 
 -- A guild member's find arrives.
 rumor.fire("CHAT_MSG_ADDON", "UDLGATH1", "N:o:1411:3000300000:1731:Copper Vein", "GUILD", "Hollow-Forever")

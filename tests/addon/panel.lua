@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -776,6 +776,10 @@ check(anyText(vigil, "That time has passed"), "an event in the past is refused")
 vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-14")
 vigil.click("Post event")
 network()
+-- Vigil is still inside the Deadmines, where the game may drop guild-channel messages: the event waits.
+check(not next(ghoul.env.UDLBlackLedgerCharDB.events or {}), "inside an instance, guild-channel messages are held, not lost")
+for _, c in ipairs({vigil, morth}) do c.env.game.inInstance = false end
+network()
 local evid, ev = next(ghoul.env.UDLBlackLedgerCharDB.events or {})
 check(ev and ev.title == "Onyxia's Lair" and ev.kind == "Raid" and ev.size == 10, "every member's addon has the event")
 check(ghoul.env.printed[#ghoul.env.printed]:find("new event: Onyxia's Lair", 1, true), "members are told in chat")
@@ -874,6 +878,8 @@ network()
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.click("Guild Map")
 check(anyText(vigil, "In The Deadmines: Morth"), "the Guild Map lists who is inside a dungeon")
+morth.env.game.inInstance = false  -- Morth leaves the dungeon
+network()
 -- Vigil hides the guild from her maps.
 vigil.click("Show guild on maps: on")
 check(#dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
@@ -1026,13 +1032,14 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 7, "the check names the game interface and six things")
-check(checkLines[7]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 8, "the check names the game interface and seven things")
+check(checkLines[7]:find("Account: full account", 1, true) and checkLines[7]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
+check(checkLines[8]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
 check(checkLines[2]:find("from honorable kills", 1, true), "the check says how bounties are claimed here")
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 7, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 8, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -1370,7 +1377,7 @@ do
     network()
     check(sentVia >= 1, "with ChatThrottleLib present, messages share its pacing")
     local lines7 = MP.check()
-    check(lines7[7]:find("LibDBIcon", 1, true) and lines7[7]:find("HereBeDragons", 1, true) and lines7[7]:find("ChatThrottleLib", 1, true),
+    check(lines7[8]:find("LibDBIcon", 1, true) and lines7[8]:find("HereBeDragons", 1, true) and lines7[8]:find("ChatThrottleLib", 1, true),
         "the check names the libraries it works with")
     morth.env.LibStub, morth.env.ChatThrottleLib = nil, nil
 end
@@ -1416,5 +1423,115 @@ do
     vigil.click("Publish")
     network()
     check(not vdb.chronicleDrafts[week], "publishing clears the draft")
+end
+
+-- Integrity: evidence codes, attendance standing, witness flags, duplicates, the witness rule, the sealed
+-- seat list, shared names, held messages and square minimaps.
+do
+    local VP, RP = vigil.ns.panel, rumor.ns.panel
+    local vdb, rdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local function open(c) if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+    open(vigil)
+    VP.openTab("mypath")
+    vigil.click("Deed evidence")
+    local key = vdb.path.id .. "/" .. vigil.env.UDLBlackLedgerCharDB.path.quests[1]
+    local code = vdb.evidenceCodes and next(vdb.evidenceCodes) and vdb.evidenceCodes[next(vdb.evidenceCodes)]
+    check(code and code:match("^UDL%-%w%w%w%w%w$") and anyText(vigil, "Evidence code UDL-"), "each deed has an evidence code to show in screenshots")
+    vigil.env.chat = {}
+    vigil.click("Say code")
+    check(vigil.env.chat[1] and vigil.env.chat[1].text:find("UDL-", 1, true) and vigil.env.chat[1].kind == "SAY", "Say code types it in /say")
+    -- A deed citing attendance Vigil took herself, with Morth (a Knight) never confirming anything.
+    local ns_ = rumor.ns
+    local att
+    for id, a in pairs(rdb.attendance or {}) do if ns_.sameName(a.by, "Vigil") then att = a end end
+    check(att, "Inner Council holds attendance Vigil took")
+    local roster = ns_.readRoster()
+    local entry = {character = "Vigil", questId = "Q1", json = ns_.exportPetition({schema = "udl.deed-petition", character = "Vigil",
+        rank = "Squire", draftId = "D", questId = "Q1", status = "Submitted", authority = "Unverified manual record",
+        evidence = "Ran it.\n" .. ns_.attendanceCitation(att) .. "\n\nEvidence code: UDL-AAAAA"})}
+    local other = {character = "Ashen", questId = "Q2", json = ns_.exportPetition({schema = "udl.deed-petition", character = "Ashen",
+        rank = "Initiate", draftId = "D2", questId = "Q2", status = "Submitted", authority = "Unverified manual record",
+        evidence = "Same run.\n" .. ns_.attendanceCitation(att) .. "\n\nEvidence code: UDL-AAAAA"})}
+    local lines, needed, met = ns_.integrityReport(rdb, entry, {entry, other}, roster)
+    local text = table.concat(lines, "\n")
+    check(text:find("taken by the member themselves; not independent", 1, true), "attendance the member took is marked not independent")
+    check(text:find("DUPLICATE: attendance", 1, true) and text:find("DUPLICATE: code UDL-AAAAA", 1, true), "evidence cited in another petition is flagged")
+    check(needed and not met and text:find("Witness rule NOT met", 1, true), "the witness rule is not met without a Knight or Inner Council")
+    -- Attendance taken by Inner Council meets the rule.
+    local byCouncil = ns_.buildAttendance({event = {id = "EV-test", title = "Strat", startsAt = "2026-12-11 19:00", organizer = "Rumor"},
+        by = "Rumor", present = {"Vigil", "Rumor"}})
+    ns_.receiveHall(rdb, byCouncil, ns_.decode(byCouncil), "Rumor", "Rumor", roster)
+    entry.json = entry.json:gsub("EV%-[^%)]+", "EV-test")
+    lines, needed, met = ns_.integrityReport(rdb, entry, {entry}, roster)
+    check(needed and met and table.concat(lines, "\n"):find("independent", 1, true), "attendance Inner Council took meets the witness rule")
+    -- Witness flags: a fellow candidate and the member's own alt.
+    rdb.witness = rdb.witness or {}
+    local log = "[BL-LOG ab12] 2026-12-11 18:00 · Boss: Mutanus · with UDL: Vigil, Bone"
+    local e3 = {character = "Ghoul", questId = "Q3", json = ns_.exportPetition({schema = "udl.deed-petition", character = "Ghoul",
+        rank = "Recruit", draftId = "D3", questId = "Q3", status = "Submitted", authority = "Unverified manual record", evidence = log})}
+    rdb.witness["ghoul|ab12"] = {Vigil = true, Bone = true}
+    lines, needed, met = ns_.integrityReport(rdb, e3, {e3}, roster)
+    text = table.concat(lines, "\n")
+    check(text:find("Witness Vigil: a fellow candidate (Squire)", 1, true), "a fellow candidate as witness is flagged")
+    check(text:find("Witness Bone: the member's own alt", 1, true), "the member's own alt as witness is flagged")
+    check(needed and not met, "candidates and alts do not meet the witness rule")
+    rdb.witness["ghoul|ab12"] = nil
+    -- Sealed seat list: renaming a rank no longer makes a seat.
+    RP.refreshRosterNow()
+    local arch, officers = ns_.seatsFromRoster(rumor.ns.panel and roster)
+    check(arch == "Grave" and #officers >= 2, "the seat list is proposed from the roster's seats")
+    open(rumor); RP.openTab("council"); rumor.click("Seals")
+    clock = clock + 1
+    rumor.click("Propose seat list")
+    network()
+    sealAll()
+    check(rdb.seatList and rdb.seatList.archLich == "Grave" and rdb.seatList.officers.hollow, "the seat list takes effect once sealed")
+    check(vdb.seatList and vdb.seatList.officers.rumor, "every addon holds it")
+    -- Morth's rank is renamed "Officer" in game: without being on the list, Morth holds no seat.
+    for _, c in pairs(clients) do
+        local real = c.env.GetGuildRosterInfo
+        c.env.GetGuildRosterInfo = function(i)
+            local name, rank, index, a, b, z, x, y, online = real(i)
+            if name == "Morth-Forever" then return name, "Officer", 4, a, b, z, x, y, online end
+            return name, rank, index, a, b, z, x, y, online
+        end
+        c.realRoster = real
+        c.ns.panel.refreshRosterNow()
+    end
+    local r2 = rumor.ns.readRoster()
+    rumor.ns.applySeats(rdb, r2)
+    check(not r2.Morth.seat and r2.Morth.unlisted == "Officer", "a renamed rank does not create a seat once the list is sealed")
+    rumor.click("Seals")
+    check(anyText(rumor, "Morth holds the Officer rank but is not on the sealed list"), "the Seals screen says so")
+    for _, c in pairs(clients) do c.env.GetGuildRosterInfo = c.realRoster; c.ns.panel.refreshRosterNow() end
+    -- Two members sharing a name: neither holds a seat.
+    local dupRoster = {Grave = {seat = "Arch Lich", rank = "Inner Council"}}
+    rumor.ns.applySeats({}, dupRoster, {grave = true})
+    check(not dupRoster.Grave.seat and dupRoster.Grave.duplicate and not dupRoster.Grave.rank, "a name two members share holds no seat")
+    -- A trial account is told, and the check says so.
+    morth.env.IsTrialAccount = function() return true end
+    check(morth.ns.panel.check()[7]:find("trial account", 1, true), "the check names a trial account")
+    morth.env.IsTrialAccount = nil
+    -- When the game reports messaging blocked, nothing is lost: it waits.
+    vigil.env.C_ChatInfo.InChatMessagingLockdown = function() return true end
+    clock = clock + 1
+    VP.sendHello()
+    network()
+    local before = rdb.hellos.vigil.sentAt
+    check(#vigil.env.sent == 0 and #vigil.ns.panel and true, "while the game blocks addon messages, nothing is sent")
+    vigil.env.C_ChatInfo.InChatMessagingLockdown = nil
+    network()
+    check(rdb.hellos.vigil.sentAt >= before, "and it goes once messaging is allowed")
+    -- Leaving an instance asks the guild again for what was missed.
+    vigil.env.game.inInstance = true; VP.onZone()
+    vigil.env.game.inInstance = false; VP.onZone()
+    check(VP.wasInside == false, "leaving an instance is noticed")
+    -- The minimap button follows a square minimap to its corner.
+    vigil.env.GetMinimapShape = function() return "SQUARE" end
+    local x, y = VP.minimapSpot(45)
+    check(x > 70 and y > 70 and x <= 80, "on a square minimap the button moves out toward the corner")
+    vigil.env.GetMinimapShape = nil
+    x, y = VP.minimapSpot(45)
+    check(math.abs(math.sqrt(x * x + y * y) - 80) < 1, "on a round minimap it stays on the circle")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

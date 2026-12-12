@@ -69,6 +69,16 @@ local function playerPosition()
     return mapID, x, y
 end
 
+function G.holdGuild()
+    local f = (C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) or InChatMessagingLockdown
+    if f then
+        local ok, locked = pcall(f)
+        if ok and locked ~= nil then return locked == true end
+    end
+    local inside, kind = IsInInstance()
+    return inside and (kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" or kind == "scenario") or false
+end
+
 local function facing()
     local f = GetPlayerFacing and GetPlayerFacing()
     if readable(f) then return f end
@@ -959,7 +969,9 @@ local function start()
     sync = ns.newSync(store, {
         now = now, me = me, random = function(n) return math.random(n) end,
         sendGuild = function(prefix, msg)
-            if not IsInGuild() then return end
+            -- Guild messages get no confirmation, so they wait (queued) while the game blocks addon
+            -- messages, or, when it cannot say, while inside a dungeon, raid, battleground or arena.
+            if not IsInGuild() or G.holdGuild() then return "throttled" end
             local result = C_ChatInfo.SendAddonMessage(prefix, msg, "GUILD")
             local codes = Enum and Enum.SendAddonMessageResult
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
@@ -1062,6 +1074,7 @@ SlashCmdList.UDLCOMPANION = function(msg)
         say("Position: " .. (mapID and ("%s (%d) %.1f, %.1f"):format(mapName(mapID), mapID, x * 100, y * 100) or "not available here")
             .. ". Zone size: " .. (mapID and mapSize(mapID) and "known" or "unknown") .. ".")
         say("Guild sharing: " .. (db.settings.share and "on" or "off") .. ", " .. (IsInGuild() and "in a guild" or "not in a guild")
+            .. (G.holdGuild() and ", messages held here (instance or game lockdown)" or "")
             .. ". Messages waiting: " .. #sync.queue .. ".")
     else G.toggle() end
 end

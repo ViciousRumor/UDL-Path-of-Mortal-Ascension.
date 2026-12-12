@@ -1,0 +1,218 @@
+-- Integrity: what Inner Council should know before judging a deed. It flags evidence that is not
+-- independent, witnesses who are not independent, evidence cited twice, and whether the witness rule is
+-- met. It only warns; Inner Council judges. Also the sealed list of Inner Council seats.
+local _, ns = ...
+
+local function key(name) return tostring(name or ""):gsub("%-.*$", ""):lower() end
+local CANDIDATE = {Recruit = true, Initiate = true, Squire = true}
+local SENIOR = {Knight = true, ["Inner Council"] = true}
+
+-- Evidence codes ------------------------------------------------------------------------------------
+-- A short code for one petition. The member shows it in their screenshots (typed in /say, for
+-- example), which proves the screenshot was taken for this petition by this character.
+local LETTERS = "ACDEFGHJKLMNPQRTUVWXY3479"
+function ns.newEvidenceCode(random)
+    local out = {}
+    for i = 1, 5 do
+        local n = random(#LETTERS)
+        out[i] = LETTERS:sub(n, n)
+    end
+    return "UDL-" .. table.concat(out)
+end
+function ns.evidenceCodeIn(evidence)
+    return tostring(evidence or ""):match("Evidence code: (UDL%-%w+)")
+end
+
+-- Attendance citations in evidence: the event references, in order.
+function ns.citedAttendance(evidence)
+    local ids = {}
+    for id in tostring(evidence or ""):gmatch("Attendance: [^\n]-%((EV%-[^%)]+)%)%.") do ids[#ids+1] = id end
+    return ids
+end
+
+-- How independent a piece of attendance is, for a petition by `member`.
+function ns.attendanceStanding(db, id, member, roster)
+    local a = db.attendance and db.attendance[id]
+    if not a then return "not found in this addon; ask the member or the organizer", false end
+    local inIt = false
+    for k in pairs(a.present) do if ns.sameName(ns.mainOf(db, k), ns.mainOf(db, member)) then inIt = true end end
+    if not inIt then return "the member is NOT in that attendance", false end
+    if ns.sameName(ns.mainOf(db, a.by), ns.mainOf(db, member)) then
+        return "taken by the member themselves; not independent", false
+    end
+    local rank = roster[a.by] and roster[a.by].rank
+    if SENIOR[rank] then return "taken by " .. (rank == "Knight" and "Knight " or "Inner Council member ") .. a.by .. "; independent", true end
+    if CANDIDATE[rank] then return "taken by " .. a.by .. ", a fellow candidate (" .. rank .. "); not independent", false end
+    return "taken by " .. a.by .. "; their rank is not known", false
+end
+
+-- Every place a piece of evidence is cited, across the petitions this addon holds.
+local function citations(entry)
+    local ok, p = pcall(ns.decode, entry.json or "")
+    local evidence = ok and type(p) == "table" and p.evidence or ""
+    local out = {}
+    for _, item in ipairs(ns.parseLogLines(evidence)) do out[#out+1] = "log:" .. item.id end
+    for _, id in ipairs(ns.citedAttendance(evidence)) do out[#out+1] = "attendance:" .. id end
+    local code = ns.evidenceCodeIn(evidence)
+    if code then out[#out+1] = "code:" .. code end
+    return out, evidence
+end
+
+-- Who confirmed whom, across the petitions this addon holds: counts[witness][member] = n.
+local function witnessCounts(db, petitions)
+    local counts = {}
+    for _, entry in ipairs(petitions) do
+        local ok, p = pcall(ns.decode, entry.json or "")
+        for _, item in ipairs(ok and type(p) == "table" and ns.parseLogLines(p.evidence) or {}) do
+            local answers = db.witness and db.witness[key(entry.character) .. "|" .. item.id] or {}
+            for name, yes in pairs(answers) do
+                if yes == true then
+                    local w, m = key(name), key(entry.character)
+                    counts[w] = counts[w] or {}
+                    counts[w][m] = (counts[w][m] or 0) + 1
+                end
+            end
+        end
+    end
+    return counts
+end
+
+-- The integrity report for one petition. petitions: every petition entry this addon holds.
+-- Returns lines to show, whether the witness rule applies, and whether it is met.
+function ns.integrityReport(db, entry, petitions, roster)
+    local lines = {}
+    local member = entry.character
+    local cited, evidence = citations(entry)
+    -- Duplicates: the same log entry, attendance or evidence code cited in another petition.
+    for _, other in ipairs(petitions) do
+        if other ~= entry and not (ns.sameName(other.character, member) and other.questId == entry.questId) then
+            local theirs = citations(other)
+            local set = {}
+            for _, c in ipairs(theirs) do set[c] = true end
+            for _, c in ipairs(cited) do
+                if set[c] then
+                    lines[#lines+1] = ("DUPLICATE: %s is also cited for %s by %s"):format(c:gsub("^(%a+):", "%1 "),
+                        tostring(other.questId), tostring(other.character))
+                end
+            end
+        end
+    end
+    -- The evidence code.
+    local code = ns.evidenceCodeIn(evidence)
+    lines[#lines+1] = code and ("Evidence code %s: check that it appears in the member's screenshots."):format(code)
+        or "No evidence code in this petition: screenshots cannot be tied to it."
+    -- Witnesses.
+    local needed, met = false, false
+    local counts = witnessCounts(db, petitions)
+    local ok, p = pcall(ns.decode, entry.json or "")
+    local seen = {}
+    for _, item in ipairs(ok and type(p) == "table" and ns.parseLogLines(p.evidence) or {}) do
+        local answers = db.witness and db.witness[key(member) .. "|" .. item.id] or {}
+        for _, name in ipairs(item.with) do
+            if not ns.sameName(name, member) then
+                needed = true
+                local rank = roster[name] and roster[name].rank
+                if answers[name] == true and SENIOR[rank] then met = true end
+                if not seen[key(name)] then
+                    seen[key(name)] = true
+                    local notes = {}
+                    if ns.sameName(ns.mainOf(db, name), ns.mainOf(db, member)) then notes[#notes+1] = "the member's own alt" end
+                    if CANDIDATE[rank] then notes[#notes+1] = "a fellow candidate (" .. rank .. ")" end
+                    if not rank then notes[#notes+1] = "not a ranked guild member" end
+                    local forMember = counts[key(name)] and counts[key(name)][key(member)] or 0
+                    local back = counts[key(member)] and counts[key(member)][key(name)] or 0
+                    if forMember >= 2 and back >= 2 then
+                        notes[#notes+1] = ("they often witness for each other (%d and %d times)"):format(forMember, back)
+                    end
+                    local others = 0
+                    for m, n in pairs(counts[key(name)] or {}) do if m ~= key(member) then others = others + n end end
+                    if forMember >= 2 and others == 0 then notes[#notes+1] = "has only ever witnessed for this member" end
+                    if #notes > 0 then lines[#lines+1] = "Witness " .. name .. ": " .. table.concat(notes, "; ") .. "." end
+                end
+            end
+        end
+    end
+    -- Attendance.
+    for _, id in ipairs(ns.citedAttendance(evidence)) do
+        local standing, independent = ns.attendanceStanding(db, id, member, roster)
+        needed = true
+        if independent then met = true end
+        lines[#lines+1] = "Attendance " .. id .. ": " .. standing .. "."
+    end
+    if needed then
+        lines[#lines+1] = met and "Witness rule met: a Knight or Inner Council member confirms it."
+            or "Witness rule NOT met: this evidence names guildmates, so a Knight or Inner Council member must confirm it (a witness answer, or attendance they took) before it can be verified."
+    end
+    return lines, needed, met
+end
+
+-- The sealed seat list ----------------------------------------------------------------------------------
+-- Once Inner Council seals a list of who holds the seats, a guild rank named Officer or Arch Lich no longer
+-- makes a seat by itself: the holder must also be on the list. The Guild Master always holds the Arch
+-- Lich's seat, since no rank name can make someone Guild Master. Until a list is sealed, rank names decide.
+function ns.buildSeatList(input)
+    local officers = {}
+    for _, n in ipairs(input.officers or {}) do officers[#officers+1] = ns.quote(n) end
+    assert(input.archLich and input.archLich ~= "", "The seat list needs the Arch Lich")
+    assert(#officers >= 2, "The seat list needs at least two Officers")
+    assert((input.reference or "") ~= "", "Enter a Black Ledger reference")
+    return "{" .. table.concat({'"schema":"udl.council-seats"', '"version":1', '"archLich":' .. ns.quote(input.archLich),
+        '"officers":[' .. table.concat(officers, ",") .. "]", '"reference":' .. ns.quote(input.reference),
+        '"by":' .. ns.quote(input.by), '"recordedAt":' .. ns.quote(ns.timestamp(input.clock))}, ",") .. "}"
+end
+-- Sealed among Inner Council, it applies at once. Each sealer's addon then announces it to the guild, and
+-- members adopt it once the Arch Lich and two Officers have each announced the very same list.
+function ns.receiveSeatList(db, json, record, sender, roster, sealed)
+    if record.version ~= 1 or type(record.archLich) ~= "string" or type(record.officers) ~= "table"
+        or type(record.recordedAt) ~= "string" then return nil, "invalid seat list" end
+    if not sealed then
+        local seat = roster[sender] and roster[sender].seat
+        if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
+        if db.seatList and db.seatList.json == ns.minify(json) then return "council-seats", "older" end
+        db.seatVotes = db.seatVotes or {}
+        local k = ns.fingerprint(ns.minify(json))
+        local vote = db.seatVotes[k] or {json = ns.minify(json), sealers = {}}
+        if vote.json ~= ns.minify(json) then return nil, "conflicting record" end
+        vote.sealers[tostring(sender)] = seat
+        db.seatVotes[k] = vote
+        if not ns.sealsComplete(vote) then return "council-seats-vote", k end
+        db.seatVotes[k] = nil
+    end
+    local old = db.seatList
+    if old and old.recordedAt >= record.recordedAt then return "council-seats", "older" end
+    local officers = {}
+    for _, n in ipairs(record.officers) do if type(n) == "string" then officers[key(n)] = n end end
+    db.seatList = {json = ns.minify(json), archLich = record.archLich, officers = officers, reference = record.reference,
+        recordedAt = record.recordedAt}
+    return "council-seats", record.recordedAt
+end
+-- The seats as the game shows them now, ready to propose as the list.
+function ns.seatsFromRoster(roster)
+    local arch, officers = nil, {}
+    for name, m in pairs(roster) do
+        local seat = m.seat or m.unlisted
+        if seat == "Arch Lich" and (not arch or m.gm) then arch = name end
+        if seat == "Officer" then officers[#officers+1] = name end
+    end
+    table.sort(officers)
+    return arch, officers
+end
+-- Apply the list to a roster read from the game. Also: two members sharing a name lose any seat and
+-- Inner Council standing, since the game's sender name could be either of them.
+function ns.applySeats(db, roster, duplicates)
+    for name, m in pairs(roster) do
+        if duplicates and duplicates[key(name)] then
+            m.duplicate = true
+            if m.seat then m.unlisted, m.seat = m.seat, nil end
+            if m.rank == "Inner Council" then m.rank = nil end
+        elseif db.seatList and m.seat and not m.gm then
+            local listed = (m.seat == "Arch Lich" and ns.sameName(db.seatList.archLich, name))
+                or (m.seat == "Officer" and db.seatList.officers[key(name)] ~= nil)
+            if not listed then
+                m.unlisted, m.seat = m.seat, nil
+                if m.rank == "Inner Council" then m.rank = nil end
+            end
+        end
+    end
+    return roster
+end

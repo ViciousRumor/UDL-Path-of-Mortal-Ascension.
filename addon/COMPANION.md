@@ -14,7 +14,7 @@ The addon has not yet been tested in the live WoW: Forever client. `/udlc check`
 
 - **Wowhead data, through GatherMate2_Data.** The Companion reads each member's own copy of GatherMate2_Data in game, and the member's own GatherMate2 database too. None of that data is copied into the Companion's files. For WoW: Forever the pack has herbs and ore; Wowhead has no fishing pool locations, so it has no fish. The pack is read again only when it changes (or with `/udlc import`).
 - **The guild's own finds.** Picking an herb, mining a vein, fishing a pool or opening a chest records the node where you stand (a fishing pool 15 yards ahead, where the bobber lands) and tells every guild member running the Companion over the hidden guild addon channel. A Wowhead node someone gathers becomes **found by the guild**. Fish you catch are kept as the zone's catches, so the guild learns which fish each zone has, open water included.
-- **Catching up.** Members who were offline catch up zone by zone: entering a zone asks the guild for it, and one member answers for everyone.
+- **Catching up.** Members who were offline catch up zone by zone: entering a zone asks the guild for it, and one member answers for everyone. Inside dungeons, raids and battlegrounds, or whenever the game blocks addon messages, your finds wait and go out once you leave.
 - **Doubtful nodes.** Once the guild has found 25 or more nodes of a kind in a zone, Wowhead nodes that nobody has found near any guild find are *doubtful*, and are hidden unless you turn that off.
 
 ## Routes

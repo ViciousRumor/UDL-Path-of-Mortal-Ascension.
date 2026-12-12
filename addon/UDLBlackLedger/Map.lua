@@ -248,7 +248,7 @@ function ns.newMapPainter(gm, api)
     end
     -- When another map addon has loaded HereBeDragons, hand it the dots: it places them on the world map
     -- and the minimap (rotation, zoom and edges included), and every addon using it shares those maps.
-    function painter.hbd(pins, show, size)
+    function painter.hbd(pins, show, size, skipMinimap)
         pins:RemoveAllWorldMapIcons(painter)
         pins:RemoveAllMinimapIcons(painter)
         local world = dotSet("hbd-world", api.UIParent, size)
@@ -269,7 +269,7 @@ function ns.newMapPainter(gm, api)
                 d.nameText:SetText(names and name or "")
                 m.nameText:SetText("")
                 pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3)
-                pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false)
+                if not skipMinimap then pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) end
             end
         end
         finish(world, used)

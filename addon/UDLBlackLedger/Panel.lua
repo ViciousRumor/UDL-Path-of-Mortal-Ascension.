@@ -172,7 +172,7 @@ local questMeta = label(views.quests, -27)
 local questDetails = scrollText(views.quests, "UDLBlackLedgerQuestScroll", -53, 49)
 
 local evidenceHeading = label(views.evidence, 0, "GameFontNormalLarge")
-label(views.evidence, -31):SetText("Evidence reference and description")
+views.evidence.codeLabel = label(views.evidence, -31)
 local petitionOutput
 local evidenceInput = editor(views.evidence, "UDLBlackLedgerEvidenceInput", -52, -138, "TOPRIGHT", function(text)
     if evidenceKey then evidenceDrafts[evidenceKey] = text end
@@ -875,7 +875,8 @@ function G.mapTick()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
     local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
-    if text and C_ChatInfo then
+    -- Positions are tried even inside instances: if the game drops one, the next replaces it.
+    if text and C_ChatInfo and G.chatLocked() ~= true then
         local ctl = G.libs().ctl
         if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
         else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
@@ -884,10 +885,14 @@ function G.mapTick()
     local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
     local pins = G.libs().pins
     if pins and G.painter.hbd then
-        -- Another map addon brought HereBeDragons: hand it the dots, so both draw on the same maps in peace.
-        pcall(G.painter.hbd, pins, show, size)
+        -- HereBeDragons (bundled, or brought by another map addon) places the dots through the map's own pins:
+        -- no frames of ours on the world map, square minimaps handled, and other map addons' pins in peace.
+        local hbd = LibStub and select(2, pcall(LibStub, "HereBeDragons-2.0", true))
+        local placed = type(hbd) == "table" and hbd.GetPlayerWorldPosition and hbd:GetPlayerWorldPosition()
+        local ownMinimap = placed == nil and pins.AddMinimapIconMap ~= nil and type(hbd) == "table"
+        pcall(G.painter.hbd, pins, show, size, ownMinimap)
         pcall(G.painter.canvas, "world", nil, size)
-        pcall(G.painter.minimap, Minimap, false, size)
+        pcall(G.painter.minimap, Minimap, show and ownMinimap, math.max(6, size - 2))
         G.mapVia = "HereBeDragons"
     else
         pcall(G.painter.canvas, "world", show and WorldMapFrame, size)
@@ -1055,6 +1060,11 @@ local function describePetition(entry)
             rows[#rows+1] = "  • " .. safeText(e.examiner.knight) .. ": " .. safeText(e.recommendation) .. " · " .. safeText(e.observations)
                 .. " (" .. safeText(e.examiner.reference) .. ")"
         end
+    end
+    local checks = ns.integrityReport(db, entry, G.allPetitions(), roster)
+    if #checks > 0 then
+        rows[#rows+1] = "\nIntegrity checks (warnings; Inner Council judges):"
+        for _, line in ipairs(checks) do rows[#rows+1] = "  • " .. safeText(line) end
     end
     if entry.status then rows[#rows+1] = "\nJudgment: " .. safeText(entry.status) end
     if entry.credit then rows[#rows+1] = "Favor authorized." end
@@ -1374,6 +1384,8 @@ local function refreshSeals()
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
     views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+    if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
+        :format(tostring(seat or "none"), G.seatText())) end
 end
 
 local function refreshMentorNotes()
@@ -1647,6 +1659,13 @@ function refresh()
     judgmentDetails(judgment and safeText(judgment.status) .. " · " .. safeText(judgment.reference) ..
         "\n\nCouncil feedback\n" .. safeText(judgment.notes) or "No imported judgment for this quest.")
     local key = id and path.id .. "/" .. id
+    if key then
+        db.evidenceCodes = db.evidenceCodes or {}
+        db.evidenceCodes[key] = db.evidenceCodes[key] or ns.newEvidenceCode(math.random)
+        views.evidence.codeLabel:SetText("Evidence code " .. db.evidenceCodes[key] .. ": show it in your screenshots (Say code). Then describe the evidence:")
+    else
+        views.evidence.codeLabel:SetText("Evidence reference and description")
+    end
     if evidenceKey ~= key then
         evidenceKey = key
         evidenceInput:SetText(evidenceDrafts[key] or "")
@@ -1949,7 +1968,7 @@ end)
 action(views.evidence, 0, 150, "Send evidence", function()
     assert(current(), "Import your approved Path first")
     assert(courier, "Not ready yet. Try again in a moment.")
-    local json = ns.exportPetition(ns.petition(db.path, current(), evidenceInput:GetText()))
+    local json = ns.exportPetition(ns.petition(db.path, current(), G.withCode(evidenceInput:GetText())))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
     local council = false
     for name in pairs(recipients) do if roster[name] and roster[name].rank == "Inner Council" then council = true end end
@@ -1961,6 +1980,13 @@ action(views.evidence, 0, 150, "Send evidence", function()
     return "Evidence sent to Inner Council and the Knights while online; keep your proof ready."
 end)
 
+action(views.evidence, 466, 110, "Say code", function()
+    assert(current(), "Import your approved Path first")
+    local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
+    assert(code, "Open the quest's evidence first")
+    SendChatMessage("Black Ledger evidence code " .. code, "SAY")
+    return "Code said in /say. Take your screenshot with it showing in chat."
+end)
 action(views.evidence, 312, 150, "Cite attendance", function()
     assert(current(), "Import your approved Path first")
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
@@ -2055,6 +2081,13 @@ function G.takeAttendance(e, quiet)
     assert(G.canTakeAttendance(e), "Attendance is taken by the organizer or Inner Council, from half an hour before the start")
     local names, n = G.groupNames()
     assert(n > 0, "You are not in a group. Take attendance once the group is formed.")
+    -- Taken more than once (before entering, after leaving): keep everyone seen in any of them.
+    local old = db.attendance and db.attendance[e.id]
+    if old and ns.sameName(old.by, me) then
+        local seen = {}
+        for _, name in ipairs(names) do seen[name:lower()] = true end
+        for k, name in pairs(old.names) do if not seen[k] then names[#names+1] = name end end
+    end
     local json = ns.buildAttendance({event = e, by = me, present = names})
     local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
@@ -2062,18 +2095,25 @@ function G.takeAttendance(e, quiet)
     if not quiet then refresh() end
     return ("Attendance taken: %d present at %s."):format(#names, safeText(e.title))
 end
--- Ten minutes after an event of mine starts, if I am in a group and none is taken yet, take it.
+-- From five minutes before an event of mine until three hours after, whenever my group has members the
+-- attendance does not have yet, add them (at most every five minutes). Inside a dungeon the game may hide
+-- groupmates' names; then attendance is taken before entering and again after leaving.
+G.lastAuto = {}
 function G.autoAttendance()
     if not (db and courier) then return end
     local now = ns.whenToMinutes(G.realmNow())
     for _, e in ipairs(G.events()) do
         local since = now - ns.whenToMinutes(e.startsAt)
-        if ns.sameName(e.organizer, me) and not e.cancelled and since >= 10 and since <= 180
-            and not (db.attendance and db.attendance[e.id]) then
-            local _, n = G.groupNames()
-            if n > 0 then
+        if ns.sameName(e.organizer, me) and not e.cancelled and since >= -5 and since <= 180
+            and time() - (G.lastAuto[e.id] or 0) >= 300 then
+            local names, n = G.groupNames()
+            local old = db.attendance and db.attendance[e.id]
+            local new = false
+            for _, name in ipairs(names) do if not (old and old.present[name:lower()]) then new = true end end
+            if n > 0 and #names > 1 and new then
+                G.lastAuto[e.id] = time()
                 local ok, message = pcall(G.takeAttendance, e, true)
-                if ok then G.notice("events", "Black Ledger: " .. message) end
+                if ok and not old then G.notice("events", "Black Ledger: " .. message) end
             end
         end
     end
@@ -2172,6 +2212,7 @@ action(views.deeds, 296, 118, "Send judgment", function()
     local row = petitionRows()[deedIndex]
     assert(row, "No deed selected")
     assert(row.entry.status ~= "Verified", "This deed is already verified")
+    if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
         reference = deedReference:GetText(), notes = deedNotes:GetText(), reviewer = me})
     deedNotes:SetText("")
@@ -2864,12 +2905,28 @@ views.seals.seal = action(views.seals, 124, 120, "Seal", function()
     local row = ns.pendingSeals(db)[sealIndex]
     assert(row, "Nothing selected")
     assert(not sealedByMe(row.entry), "You have already sealed this record")
+    local okR, rec = pcall(ns.decode, row.entry.json)
+    if okR and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
+        for _, p in pairs(db.petitions or {}) do
+            if ns.sameName(p.character, rec.petition.character) and p.questId == rec.petition.questId then G.assertWitnessRule(p) end
+        end
+    end
     local wrapper, recipients, kind, reason = ns.seal(db, row.entry.json, row.entry.to, me, roster)
     courier.post(wrapper, recipients, "Seal")
     if afterReceive then afterReceive(kind, reason) end
     refresh()
     return row.entry.done and "Sealed. The seals are complete and the record takes effect."
         or ("Sealed. Still needs " .. ns.sealsWanted(row.entry) .. ".")
+end)
+action(views.seals, 248, 150, "Propose seat list", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(roster[me] and roster[me].seat, "Only the Arch Lich and Officers propose the seat list")
+    local arch, officers = ns.seatsFromRoster(roster)
+    local json = ns.buildSeatList({archLich = arch, officers = officers, by = me,
+        reference = "Seats as shown in the guild roster on " .. ns.timestamp():sub(1, 10) .. ", proposed by " .. me})
+    propose(json, {}, "Seat list")
+    refresh()
+    return sealMessage("The seat list (Arch Lich " .. safeText(arch) .. "; Officers " .. safeText(table.concat(officers, ", ")) .. ")")
 end)
 action(views.mentornotes, 0, 64, "Previous", function() noteIndex = noteIndex - 1; refresh() end)
 action(views.mentornotes, 68, 52, "Next", function() noteIndex = noteIndex + 1; refresh() end)
@@ -3854,12 +3911,35 @@ function G.updateMinimapButton()
     local b = G.minimapButton
     if not (b and db and db.ui) then return end
     b:SetShown(not db.ui.minimapHidden)
-    local angle = math.rad(db.ui.minimapAngle or 225)
+    local x, y = G.minimapSpot(db.ui.minimapAngle or 225)
     b:ClearAllPoints()
-    b:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * 80, math.sin(angle) * 80)
+    b:SetPoint("CENTER", Minimap, "CENTER", x, y)
     local total = 0
     for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
     b.badge:SetText(total > 0 and tostring(total) or "")
+end
+
+-- Where the button sits for an angle, following the minimap's shape: round quarters keep it on the circle,
+-- square quarters (many UI replacements use a square minimap) slide it along the edge to the corner.
+G.MINIMAP_SHAPES = {ROUND = {true, true, true, true}, SQUARE = {false, false, false, false},
+    ["CORNER-TOPLEFT"] = {false, false, false, true}, ["CORNER-TOPRIGHT"] = {false, false, true, false},
+    ["CORNER-BOTTOMLEFT"] = {false, true, false, false}, ["CORNER-BOTTOMRIGHT"] = {true, false, false, false},
+    ["SIDE-LEFT"] = {false, true, false, true}, ["SIDE-RIGHT"] = {true, false, true, false},
+    ["SIDE-TOP"] = {false, false, true, true}, ["SIDE-BOTTOM"] = {true, true, false, false},
+    ["TRICORNER-TOPLEFT"] = {false, true, true, true}, ["TRICORNER-TOPRIGHT"] = {true, false, true, true},
+    ["TRICORNER-BOTTOMLEFT"] = {true, true, false, true}, ["TRICORNER-BOTTOMRIGHT"] = {true, true, true, false}}
+function G.minimapSpot(degrees)
+    local angle = math.rad(degrees)
+    local x, y = math.cos(angle), math.sin(angle)
+    local quarter = 1
+    if x < 0 then quarter = quarter + 1 end
+    if y > 0 then quarter = quarter + 2 end
+    local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
+    local round = (G.MINIMAP_SHAPES[shape] or G.MINIMAP_SHAPES.ROUND)[quarter]
+    local w = ((Minimap and Minimap:GetWidth() or 140) / 2) + 10
+    if round then return x * w, y * w end
+    local diagonal = math.sqrt(2 * w * w) - 10
+    return math.max(-w, math.min(x * diagonal, w)), math.max(-w, math.min(y * diagonal, w))
 end
 
 -- A key binding (Key Bindings → AddOns) opens and closes the Black Ledger.
@@ -3874,11 +3954,15 @@ UIParent:HookScript("OnSizeChanged", function()
 end)
 
 local function refreshRoster()
-    roster = ns.readRoster()
+    local duplicates
+    roster, duplicates = ns.readRoster()
+    ns.applySeats(db or {}, roster, duplicates)
+    G.duplicates = duplicates
     if courier then courier.pump() end
     if frame:IsShown() then refresh(); G.layout() end
 end
 
+G.refreshRosterNow = refreshRoster
 local observer
 local observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTER_END = true,
     UPDATE_BATTLEFIELD_SCORE = true, PLAYER_PVP_KILLS_CHANGED = true, PLAYER_LEVEL_UP = true,
@@ -3952,6 +4036,7 @@ afterReceive = function(kind, reason)
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
             for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
+            if db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -4000,6 +4085,11 @@ afterReceive = function(kind, reason)
         G.notice("records", "Black Ledger: the guild's recruitment lines are updated.")
     elseif kind == "recruitment-lines-adopted" then
         G.notice("records", "Black Ledger: Inner Council updated the guild's recruitment lines.")
+    elseif kind == "council-seats" and reason ~= "older" then
+        -- Inner Council: announce the sealed list so every member's addon checks seals by it too.
+        if courier and db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
+        if G.refreshRosterNow then G.refreshRosterNow() end
+        G.notice("seals", "Black Ledger: Inner Council's seat list is sealed. Only those on it hold seats.")
     elseif kind == "hello" and reason then
         G.onHello(reason)
     elseif kind == "guild-notice" and reason and not G.announced[reason] then
@@ -4022,6 +4112,7 @@ local function startCourier()
         random = function(n) return math.random(n) end,
         roster = function() return roster end,
         send = function(prefix, text, target)
+            if G.chatLocked() then return "throttled" end
             local ctl = G.libs().ctl
             if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "WHISPER", target); return end
             local result = C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target)
@@ -4029,6 +4120,7 @@ local function startCourier()
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
         end,
         sendGuild = function(prefix, text)
+            if G.holdGuild() then return "held" end
             local ctl = G.libs().ctl
             if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "GUILD"); return end
             local result = C_ChatInfo.SendAddonMessage(prefix, text, "GUILD")
@@ -4098,6 +4190,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         pcall(G.onBountyEvent, event, loaded)
         if not observed[event] then return end
     end
+    if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then pcall(G.onZone) end
     if observed[event] and observer then
         if event == "UPDATE_BATTLEFIELD_SCORE" then
             local winner = GetBattlefieldWinner and safely(GetBattlefieldWinner)
@@ -4116,6 +4209,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         pcall(G.makeMinimapButton)
         pcall(G.hookTooltip)
+        C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
         G.account().characters = G.account().characters or {}
         G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
@@ -4159,6 +4253,73 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     self:UnregisterEvent("ADDON_LOADED")
     self:RegisterEvent("PLAYER_LOGIN")
 end)
+
+-- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.
+function G.chatLocked()
+    local f = (C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) or InChatMessagingLockdown
+    if f then local ok, locked = pcall(f); if ok then return locked == true end end
+    return nil
+end
+-- Guild-channel messages get no confirmation, so they wait while they could be lost: when the game says
+-- messaging is blocked or, if it cannot say, while inside a dungeon, raid, battleground or arena.
+function G.holdGuild()
+    local locked = G.chatLocked()
+    if locked ~= nil then return locked end
+    local inside, kind = IsInInstance()
+    return inside and (kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" or kind == "scenario") or false
+end
+function G.trial()
+    return (IsTrialAccount and IsTrialAccount()) or (IsVeteranTrialAccount and IsVeteranTrialAccount()) or false
+end
+-- Leaving an instance: messages may have been missed there, so ask the guild again, and add to attendance.
+function G.onZone()
+    local inside = IsInInstance()
+    if G.wasInside and not inside and courier then
+        C_Timer.After(8, function()
+            pcall(G.sendHello)
+            courier.broadcast(ns.buildCalendarSync(me))
+            G.lastAuto = {}
+            pcall(G.autoAttendance)
+        end)
+    end
+    G.wasInside = inside and true or false
+end
+function G.allPetitions()
+    local list = {}
+    for _, entry in pairs(db.petitions or {}) do list[#list+1] = entry end
+    return list
+end
+-- The witness rule: evidence that names guildmates needs a Knight's or Inner Council's confirmation.
+function G.assertWitnessRule(entry)
+    local _, needed, met = ns.integrityReport(db, entry, G.allPetitions(), roster)
+    assert(not needed or met, "Witness rule: this evidence names guildmates, so a Knight or Inner Council member must confirm it "
+        .. "(a witness answer, or attendance they took) before it can be verified")
+end
+-- The petition's evidence with its evidence code, added if the member did not type it.
+function G.withCode(text)
+    local key = db.path and current() and (db.path.id .. "/" .. current())
+    local code = key and db.evidenceCodes and db.evidenceCodes[key]
+    if code and not ns.evidenceCodeIn(text) then text = text:gsub("%s+$", "") .. "\n\nEvidence code: " .. code end
+    return text
+end
+function G.seatText()
+    local list = db.seatList
+    local lines = {}
+    if list then
+        local officers = {}
+        for _, n in pairs(list.officers) do officers[#officers+1] = n end
+        table.sort(officers)
+        lines[1] = ("Sealed seat list (%s): Arch Lich %s; Officers %s. Only those on it hold seats; the Guild Master always holds the Arch Lich's."):format(
+            safeText(list.recordedAt:sub(1, 10)), safeText(list.archLich), safeText(table.concat(officers, ", ")))
+    else
+        lines[1] = "No sealed seat list yet: seats come from guild rank names. Propose seat list fixes the seats so renaming a rank cannot create one."
+    end
+    for name, m in pairs(roster) do
+        if m.unlisted and not m.duplicate then lines[#lines+1] = safeText(name) .. " holds the " .. m.unlisted .. " rank but is not on the sealed list: no seat." end
+        if m.duplicate then lines[#lines+1] = safeText(name) .. ": two guild members share this name, so neither holds a seat." end
+    end
+    return table.concat(lines, "\n")
+end
 
 -- Hello: tell the guild this character has the Black Ledger, which version, and its main or alts.
 G.once(function()
@@ -4295,6 +4456,13 @@ function G.check()
     if libs.ldb and not libs.icon then found[#found+1] = "data bars (LibDataBroker)" end
     if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
     if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
+    local account = G.trial() and "trial account (the game may block its addon messages)" or "full account"
+    local messaging = G.chatLocked() == true and "blocked by the game right now; the Black Ledger holds its messages until allowed"
+        or G.holdGuild() and "guild messages held while inside this instance" or "allowed"
+    local twins = {}
+    for name in pairs(G.duplicates or {}) do twins[#twins+1] = name end
+    lines[#lines+1] = "  Account: " .. account .. ". Messages: " .. messaging .. "."
+        .. (#twins > 0 and (" Shared names (no seats): " .. table.concat(twins, ", ") .. ".") or "")
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found; the Black Ledger uses its own button, map dots and pacing."
     for _, line in ipairs(lines) do print(line) end

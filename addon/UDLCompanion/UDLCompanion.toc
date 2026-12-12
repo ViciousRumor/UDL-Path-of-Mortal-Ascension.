@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 16002, 16100
 ## Title: The Undead Lords Companion
 ## Notes: Guild-wide gathering routes, nodes and zone coverage for The Undead Lords
 ## Version: 0.1.0

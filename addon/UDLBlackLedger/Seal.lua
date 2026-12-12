@@ -32,7 +32,7 @@ ns.UNSEALED_IMPORT = UNSEALED
 function ns.needsSeals(record)
     local s = record.schema
     if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval"
-        or s == "udl.recruitment-lines" then return true end
+        or s == "udl.recruitment-lines" or s == "udl.council-seats" then return true end
     if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
     -- Showing Knights' feedback to a member is an approval; hiding it again needs one member.
     if s == "udl.chronicle-share" then return record.shared == true end
@@ -52,6 +52,7 @@ end
 -- The member a record is about, for display.
 function ns.subjectOf(record)
     if record.schema == "udl.recruitment-lines" then return "the whole guild" end
+    if record.schema == "udl.council-seats" then return "Inner Council's seats" end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
         if type(part) == "table" and type(part.character) == "string" then return part.character end
