@@ -1891,7 +1891,10 @@ do
         VP.hbNext.scripts.OnClick(VP.hbNext)
         check(VP.hbIndex == 4, "Next opens the next section")
         VP.hbBack.scripts.OnClick(VP.hbBack)
-        check(VP.hbIndex == 0 and not VP.hbBack.shown, "< Back returns to the contents")
+        check(VP.hbIndex == 3, "< Back opens the section before")
+        VP.hbIndex = 1; VP.refreshHandbook()
+        VP.hbBack.scripts.OnClick(VP.hbBack)
+        check(VP.hbIndex == 0 and not VP.hbBack.shown, "< Back from the first section returns to the contents")
         VP.hbIndex = 1; VP.refreshHandbook()
         local sub, harvest, repeated
         for _, w in ipairs(vigil.env.frames) do

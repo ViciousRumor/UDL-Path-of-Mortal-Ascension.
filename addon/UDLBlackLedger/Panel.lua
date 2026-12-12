@@ -3530,12 +3530,13 @@ function G.findInHandbook()
     end
     error("Not found in the handbook")
 end
--- In a section, a < Back button under its title returns to the contents; the text starts below it.
+-- In a section, < Back opens the section before (from the first, the contents) and Next > the one after;
+-- Contents at the bottom returns to the list. The text starts below the buttons.
 G.hbBack = CreateFrame("Button", "UDLBlackLedgerHandbookBack", views.handbook, "UIPanelButtonTemplate")
 G.hbBack:SetSize(80, 22)
 G.hbBack:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
 G.hbBack:SetText("< Back")
-G.hbBack:SetScript("OnClick", function() G.hbIndex = 0; refresh() end)
+G.hbBack:SetScript("OnClick", function() G.hbIndex = math.max(0, G.hbIndex - 1); refresh() end)
 G.hbBack:Hide()
 G.hbNext = CreateFrame("Button", "UDLBlackLedgerHandbookNext", views.handbook, "UIPanelButtonTemplate")
 G.hbNext:SetSize(80, 22)
