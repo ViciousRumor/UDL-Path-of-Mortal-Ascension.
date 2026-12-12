@@ -538,7 +538,7 @@ field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
 label(views.examine, -222):SetText("What you examined and found")
 editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
 local serviceHeading = label(views.service, 0, "GameFontNormalLarge")
-local serviceDetails = scrollText(views.service, "UDLBlackLedgerServiceScroll", -26, -40, "BOTTOMRIGHT")
+local serviceArea = scrollArea(views.service, "UDLBlackLedgerServiceScroll", -160, -40, "BOTTOMRIGHT")
 
 local function examRows()
     local rows = {}
@@ -2258,38 +2258,161 @@ local function refreshExamine()
     examDetails(text)
 end
 
+-- The Service Record: a tile for each kind of service with its count, and the lists beneath.
+-- Selecting a tile shows only its list; selecting it again shows them all. A list's header folds it.
+G.SERVICE_KINDS = {
+    {key = "examinations", title = "Deeds examined", icon = "INV_Misc_Spyglass_02", heading = "Your examinations"},
+    {key = "squires", title = "Squires mentored", icon = "Spell_Holy_PrayerOfHealing", heading = "Squires you mentor"},
+    {key = "campaigns", title = "Campaigns led", icon = "INV_Misc_Map_01", heading = "Campaigns you lead"},
+    {key = "testimony", title = "Campaign testimony", icon = "INV_Scroll_03", heading = "Campaign testimony given"},
+    {key = "comments", title = "Report comments", icon = "INV_Letter_03", heading = "Progress Report comments"},
+    {key = "attended", title = "Events attended", icon = "INV_Misc_PocketWatch_01", heading = "Guild events attended (game's attendance, last 60 days)"},
+}
+function G.buildService()
+    if G.serviceTiles then return end
+    G.serviceTiles = {}
+    for i, kind in ipairs(G.SERVICE_KINDS) do
+        local t = G.styledButton(views.service)
+        t.icon = t:CreateTexture(nil, "ARTWORK")
+        t.icon:SetSize(34, 34)
+        t.icon:SetPoint("LEFT", 10, 0)
+        t.icon:SetTexture(G.ICON .. kind.icon)
+        t.icon:SetTexCoord(.08, .92, .08, .92)
+        t.value = t:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 10, 2)
+        t.value:SetTextColor(1, .82, 0)
+        t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 10, 1)
+        t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+        t.label:SetJustifyH("LEFT")
+        if t.label.SetWordWrap then t.label:SetWordWrap(false) end
+        t.label:SetText(kind.title)
+        t.label:SetTextColor(.80, .74, .66)
+        t.key = kind.key
+        t:SetScript("OnClick", function(self)
+            G.serviceFocus = (G.serviceFocus ~= self.key) and self.key or false
+            refresh()
+        end)
+        G.serviceTiles[i] = t
+    end
+    G.serviceContent = CreateFrame("Frame", nil, serviceArea)
+    G.serviceContent:SetSize(1, 1)
+    serviceArea:SetScrollChild(G.serviceContent)
+    G.serviceFont = label(G.serviceContent, 0)
+    detailTexts[#detailTexts+1] = G.serviceFont
+    G.serviceFont:Hide()
+    G.serviceRows, G.serviceFolded = {}, {}
+end
+function G.serviceRow(i)
+    local row = G.serviceRows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, G.serviceContent)
+    row.left = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.left:SetPoint("LEFT", 6, 0)
+    row.left:SetJustifyH("LEFT")
+    row.right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.right:SetPoint("RIGHT", -6, 0)
+    row.right:SetJustifyH("RIGHT")
+    for _, fs in ipairs({row.left, row.right}) do
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
+    end
+    row.band = row:CreateTexture(nil, "BACKGROUND")
+    row.band:SetAllPoints(row)
+    row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row:SetScript("OnClick", function(self)
+        if type(self.section) == "string" then
+            G.serviceFolded[self.section] = not G.serviceFolded[self.section]
+            refresh()
+        end
+    end)
+    G.serviceRows[i] = row
+    return row
+end
 local function refreshService()
+    G.buildService()
     local r = ns.serviceRecord(db, me)
     serviceHeading:SetText("Service Record of " .. safeText(me))
-    local lines = {("Deeds examined: %d · Squires mentored: %d · Campaigns led: %d · Campaign testimony: %d · Progress Report comments: %d")
-        :format(#r.examinations, #r.squires, #r.campaigns, #r.testimony, r.comments)}
-    if #r.squires > 0 then
-        lines[#lines+1] = "\nSquires you mentor:"
-        for _, sq in ipairs(r.squires) do lines[#lines+1] = "  • " .. safeText(sq.character) .. " · Path: " .. safeText(sq.status) end
-    end
-    if #r.examinations > 0 then
-        lines[#lines+1] = "\nYour examinations:"
-        for _, e in ipairs(r.examinations) do
-            local quest = ns.catalog[e.questId]
-            lines[#lines+1] = "  • " .. safeText(e.character) .. " · " .. safeText(quest and quest.name or e.questId) .. ": " .. safeText(e.recommendation)
-        end
-    end
-    if #r.campaigns > 0 then
-        lines[#lines+1] = "\nCampaigns you lead:"
-        for _, op in ipairs(r.campaigns) do lines[#lines+1] = "  • " .. safeText(op.campaign) .. " · " .. safeText(op.status) end
-    end
-    if #r.testimony > 0 then
-        lines[#lines+1] = "\nCampaign testimony given:"
-        for _, d in ipairs(r.testimony) do
-            local quest = ns.catalog[d.questId]
-            lines[#lines+1] = "  • " .. safeText(d.character) .. " · " .. safeText(quest and quest.name or d.questId)
-        end
-    end
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
-    lines[#lines+1] = ("\nGuild events attended, by the game's attendance (%d days): %d"):format(ns.HALL_KEEP_DAYS, #attended)
-    for i, a in ipairs(attended) do if i <= 8 then lines[#lines+1] = "  • " .. safeText(a.startsAt) .. " · " .. safeText(a.title) end end
-    lines[#lines+1] = "\nKept in this character's addon from the records it holds. The Black Ledger governs."
-    serviceDetails(table.concat(lines, "\n"))
+    local items = {examinations = {}, squires = {}, campaigns = {}, testimony = {}, comments = {}, attended = {}}
+    for _, e in ipairs(r.examinations) do
+        local quest = ns.catalog[e.questId]
+        items.examinations[#items.examinations+1] = {safeText(e.character) .. " · " .. safeText(quest and quest.name or e.questId), safeText(e.recommendation)}
+    end
+    for _, sq in ipairs(r.squires) do items.squires[#items.squires+1] = {safeText(sq.character), "Path: " .. safeText(sq.status)} end
+    for _, op in ipairs(r.campaigns) do items.campaigns[#items.campaigns+1] = {safeText(op.campaign), safeText(op.status)} end
+    for _, d in ipairs(r.testimony) do
+        local quest = ns.catalog[d.questId]
+        items.testimony[#items.testimony+1] = {safeText(d.character), safeText(quest and quest.name or d.questId)}
+    end
+    for _, c in ipairs(r.commentList) do items.comments[#items.comments+1] = {safeText(c.character) .. "'s report · week " .. safeText(c.week), safeText(c.at)} end
+    for _, a in ipairs(attended) do items.attended[#items.attended+1] = {safeText(a.title), safeText(a.startsAt)} end
+    local counts = {examinations = #r.examinations, squires = #r.squires, campaigns = #r.campaigns, testimony = #r.testimony,
+        comments = r.comments, attended = #attended}
+    -- Tiles: three across, two rows.
+    local width = math.max(300, (tonumber(views.service:GetWidth()) or 600))
+    local tileW = math.floor((width - 2 * 8) / 3)
+    for i, t in ipairs(G.serviceTiles) do
+        local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", views.service, "TOPLEFT", col * (tileW + 8), -30 - row * 62)
+        t:SetSize(tileW, 56)
+        t.value:SetText(tostring(counts[t.key] or 0))
+        G.paint(t, G.serviceFocus == t.key)
+    end
+    -- The lists.
+    local listWidth = math.max(1, (tonumber(serviceArea:GetWidth()) or 600) - 4)
+    G.serviceContent:SetWidth(listWidth)
+    local font, size, flags = G.serviceFont:GetFont()
+    local y, used = 0, 0
+    local function put(left, right, opts)
+        used = used + 1
+        local row = G.serviceRow(used)
+        row.section = opts.section or false
+        row:EnableMouse(opts.section ~= nil)
+        if type(font) == "string" then
+            row.left:SetFont(font, math.max(9, (size or 12) + (opts.section and 1 or -1)), flags)
+            row.right:SetFont(font, math.max(9, (size or 12) - 1), flags)
+        end
+        if row.left.SetWordWrap then row.left:SetWordWrap(false) end
+        if row.left.SetMaxLines then row.left:SetMaxLines(1) end
+        row.left:SetText(left)
+        row.right:SetText(right or "")
+        row.left:SetPoint("RIGHT", row, "RIGHT", -math.floor(listWidth * .38), 0)
+        row.right:SetWidth(math.floor(listWidth * .36))
+        local c = opts.color or {.92, .88, .82}
+        row.left:SetTextColor(c[1], c[2], c[3])
+        row.right:SetTextColor(.73, .64, .57)
+        row.band:SetVertexColor(opts.band[1], opts.band[2], opts.band[3], opts.band[4])
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", G.serviceContent, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", G.serviceContent, "RIGHT", 0, 0)
+        row:SetHeight(opts.h or 18)
+        row:Show()
+        y = y + (opts.h or 18) + (opts.gap or 0)
+    end
+    for _, kind in ipairs(G.SERVICE_KINDS) do
+        if not G.serviceFocus or G.serviceFocus == kind.key then
+            local list = items[kind.key]
+            local folded = G.serviceFolded[kind.key]
+            if used > 0 then y = y + 6 end
+            put((folded and "+ " or "- ") .. kind.heading, tostring(counts[kind.key]), {section = kind.key, h = 22,
+                color = {.90, .80, .62}, band = {.30, .22, .16, .55}})
+            if not folded then
+                if #list == 0 then put("    None yet.", "", {band = {0, 0, 0, 0}, color = {.55, .52, .48}}) end
+                for i, it in ipairs(list) do put("    " .. it[1], it[2], {band = {1, 1, 1, i % 2 == 0 and .035 or 0}}) end
+            end
+        end
+    end
+    y = y + 8
+    put("Select a tile to show only its list, again to show all; select a list's header to fold it. Kept in this character's addon from the records it holds. The Black Ledger governs.",
+        "", {band = {0, 0, 0, 0}, color = {.6, .56, .5}, h = 32})
+    G.serviceRows[used].left:SetPoint("RIGHT", G.serviceRows[used], "RIGHT", -6, 0)
+    if G.serviceRows[used].left.SetWordWrap then G.serviceRows[used].left:SetWordWrap(true) end
+    if G.serviceRows[used].left.SetMaxLines then G.serviceRows[used].left:SetMaxLines(2) end
+    for i = used + 1, #G.serviceRows do G.serviceRows[i]:Hide() end
+    G.serviceContent:SetHeight(math.max(1, y + 8))
+    serviceArea:UpdateScrollChildRect()
 end
 
 -- What is waiting for this character, by screen. Things to read count until the screen is opened.
