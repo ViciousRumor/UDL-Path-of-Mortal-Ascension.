@@ -633,6 +633,22 @@ local laterTo = ns.chronicleReaders(roster, "Grave"); laterTo.Ashen = true
 grave.courier.post(later, laterTo, "Comment")
 settle()
 check(ashen.db.chronicles[ckey].shared and count(ashen.db.chronicles[ckey].comments) == 2, "the member receives the shared feedback")
+-- Only Inner Council (an Officer or the Arch Lich) may hide feedback or reject: no rank below, Knights included.
+local hideByKnight = morth.ns.buildChronicleShare({character = "Ashen", week = week, shared = false, by = "Morth"})
+morth.courier.post(hideByKnight, {Ashen = true}, "Knight hides")
+local hideByInitiate = liar.ns.buildChronicleShare({character = "Ashen", week = week, shared = false, by = "Liar"})
+liar.courier.post(hideByInitiate, {Ashen = true, Morth = true}, "Initiate hides")
+local rejectByInitiate = liar.ns.buildDecision(rumor.db.received[ashenId].plan, nil, {outcome = "Rejected", reference = "X", notes = "No.", reviewer = "Liar"})
+liar.courier.post(rejectByInitiate, {Ashen = true}, "Initiate rejects")
+local deedKey = next(rumor.db.petitions)
+local rejectDeedByKnight = morth.ns.buildJudgment(rumor.db.petitions[deedKey].json, {outcome = "Rejected", reference = "X", notes = "No.", reviewer = "Morth"})
+morth.courier.post(rejectDeedByKnight, {Ashen = true, Vigil = true}, "Knight rejects")
+settle()
+check(refusedFrom(ashen, "Morth", "only Inner Council shares feedback") and refusedFrom(ashen, "Liar", "only Inner Council shares feedback")
+    and ashen.db.chronicles[ckey].shared, "a Knight or Initiate cannot hide feedback")
+check(refusedFrom(ashen, "Liar", "sender is not Inner Council"), "an Initiate cannot reject a Path")
+check(refusedFrom(clients[ns.decode(rumor.db.petitions[deedKey].json).character].db and clients[ns.decode(rumor.db.petitions[deedKey].json).character] or vigil, "Morth", "sender is not Inner Council"),
+    "a Knight cannot reject a deed")
 -- Publishing again that week replaces the Chronicle.
 local revised = ashen.ns.buildChronicle({character = "Ashen", rank = "Initiate", text = "Revised: also helped Bone with a quest.", log = summary})
 ashen.courier.post(revised, readers, "Chronicle")
