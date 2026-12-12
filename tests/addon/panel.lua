@@ -750,6 +750,30 @@ ghoulRow.scripts.OnClick(ghoulRow)
 rumor.click("Show: All")
 rs = rosterShown(rumor)
 check(pcall(rumor.button, "Show: Recruit") and rs:find("Ghoul | 60", 1, true) and not rs:find("Rumor | 60", 1, true), "the roster filters by rank")
+do
+    -- Sorting, resizing and cutting off.
+    rumor.click("Show: Recruit")
+    rumor.click("Show: Initiate"); rumor.click("Show: Squire"); rumor.click("Show: Knight"); rumor.click("Show: Inner Council"); rumor.click("Show: Online")
+    local function names()
+        local out = {}
+        for _, r in ipairs(RPn.rosterRows) do if r.shown and type(r.member) == "string" then out[#out+1] = r.member end end
+        return table.concat(out, ",")
+    end
+    local nameHead = RPn.rosterHeads[1]
+    nameHead.scripts.OnClick(nameHead, "LeftButton")
+    check(rumor.env.UDLBlackLedgerCharDB.ui.rosterSort.key == "name" and nameHead.text.text == "Name ^", "a heading sorts by its column")
+    local up = names()
+    nameHead.scripts.OnClick(nameHead, "LeftButton")
+    check(nameHead.text.text == "Name v" and names() ~= up, "selecting it again reverses the order")
+    local before = RPn.rosterWidths().name.w
+    RPn.rosterHeads[1].grip.scripts.OnMouseDown(RPn.rosterHeads[1].grip)
+    RPn.rosterDragTo(RPn.rosterDrag.x + 60)
+    RPn.rosterHeads[1].grip.scripts.OnMouseUp(RPn.rosterHeads[1].grip)
+    local after = RPn.rosterWidths()
+    check(after.name.w > before and math.abs(after.name.w + after.level.w - before - 0.06) < 0.02, "dragging a heading's edge widens it and narrows the next")
+    nameHead.scripts.OnClick(nameHead, "RightButton")
+    check(math.abs(RPn.rosterWidths().name.w - before) < 0.001, "right-click resets the widths")
+end
 check(rumor.ns.characterName("Zelax Iceblood") == "Zelax" and rumor.ns.characterName("Zelax Iceblood-Area 52") == "Zelax-Area 52",
     "a roster surname is not part of the character's name")
 
