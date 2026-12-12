@@ -32,6 +32,23 @@ frame:SetScript("OnDragStop", function(self)
 end)
 frame:Hide()
 frame.TitleText:SetText("The Black Ledger")
+frame.TitleText:SetTextColor(.85, .78, .68)
+-- The colors of the Undead Lords' shield: iron black, charcoal, blood red, bronze and bone.
+frame.ledgerBg = frame:CreateTexture(nil, "BACKGROUND", nil, 7)
+frame.ledgerBg:SetPoint("TOPLEFT", 4, -24)
+frame.ledgerBg:SetPoint("BOTTOMRIGHT", -4, 4)
+frame.ledgerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+frame.ledgerBg:SetVertexColor(.067, .063, .055, 1)
+frame.ledgerRule = frame:CreateTexture(nil, "ARTWORK")
+frame.ledgerRule:SetTexture("Interface\\Buttons\\WHITE8X8")
+frame.ledgerRule:SetVertexColor(.38, .02, .02, 1)
+frame.ledgerRule:SetHeight(2)
+frame.ledgerRule:SetPoint("TOPLEFT", 12, -58)
+frame.ledgerRule:SetPoint("TOPRIGHT", -12, -58)
+frame.emblem = frame:CreateTexture(nil, "OVERLAY")
+frame.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
+frame.emblem:SetSize(22, 22)
+frame.emblem:SetPoint("TOPLEFT", 5, -1)
 tinsert(UISpecialFrames, frame:GetName())
 
 local function safeText(text)
@@ -40,6 +57,7 @@ end
 
 local function label(parent, y, font)
     local item = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    if font == "GameFontNormalLarge" then item:SetTextColor(.86, .79, .69) else item:SetTextColor(.92, .88, .82) end
     item:SetPoint("TOPLEFT", 0, y)
     item:SetPoint("TOPRIGHT", 0, y)
     item:SetJustifyH("LEFT")
@@ -1524,16 +1542,28 @@ for _, tab in ipairs(G.TABS) do
     G.tabFrames[tab.key]:Hide()
 end
 G.THEMES = {
+    ["Undead Lords"] = {card = {.12, .10, .09}, active = {.38, .02, .02}, border = {.26, .17, .14}, activeBorder = {.67, .58, .51},
+        background = {.067, .063, .055}, rule = {.38, .02, .02}},
     Crimson = {card = {.13, .10, .11}, active = {.28, .08, .09}, border = {.40, .25, .28}, activeBorder = {.83, .72, .55}},
     Bone = {card = {.16, .15, .13}, active = {.34, .31, .25}, border = {.45, .42, .36}, activeBorder = {.92, .88, .78}},
     Shadow = {card = {.06, .06, .07}, active = {.16, .16, .20}, border = {.25, .25, .30}, activeBorder = {.70, .70, .85}},
 }
-G.THEME_ORDER = {"Crimson", "Bone", "Shadow"}
+G.THEME_ORDER = {"Undead Lords", "Crimson", "Bone", "Shadow"}
 function G.paint(item, active)
     local t = G.THEMES[db and db.ui and db.ui.theme or "Crimson"] or G.THEMES.Crimson
     local bg, border = active and t.active or t.card, active and t.activeBorder or t.border
     item.background:SetVertexColor(bg[1], bg[2], bg[3], 1)
     item.border:SetVertexColor(border[1], border[2], border[3], 1)
+    if item.titleText then
+        if active then item.titleText:SetTextColor(.95, .90, .82) else item.titleText:SetTextColor(.86, .79, .69) end
+    end
+end
+-- The window's own colors for the chosen theme.
+function G.paintWindow()
+    local t = G.THEMES[db.ui.theme] or G.THEMES["Undead Lords"]
+    local bg, rule = t.background or {.07, .06, .06}, t.rule or t.active
+    frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
+    frame.ledgerRule:SetVertexColor(rule[1], rule[2], rule[3], 1)
 end
 
 function G.styledButton(parent)
@@ -1546,9 +1576,21 @@ function G.styledButton(parent)
     local highlight = solidTexture(item, "HIGHLIGHT")
     highlight:SetAllPoints(item)
     highlight:SetVertexColor(.83, .72, .55, .15)
+    item.badgeBg = item:CreateTexture(nil, "ARTWORK")
+    item.badgeBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    item.badgeBg:SetVertexColor(.53, .02, .02, 1)
+    item.badgeBg:SetPoint("TOPRIGHT", -4, -4)
+    item.badgeBg:SetSize(20, 14)
+    item.badgeBg:Hide()
     item.badge = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    item.badge:SetPoint("TOPRIGHT", -6, -5)
-    item.badge:SetTextColor(1, .35, .30)
+    item.badge:SetPoint("CENTER", item.badgeBg, "CENTER", 0, 0)
+    item.badge:SetTextColor(.95, .90, .82)
+    local setBadge = item.badge.SetText
+    item.badge.SetText = function(self, value)
+        setBadge(self, value)
+        item.badgeBg:SetShown(value ~= nil and value ~= "")
+        if value and value ~= "" then item.badgeBg:SetWidth(math.max(16, 8 + 7 * #tostring(value))) end
+    end
     return item
 end
 
@@ -1557,9 +1599,11 @@ local function card(key, title, caption)
     local name = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     name:SetPoint("TOP", 0, -11)
     name:SetText(title)
+    item.titleText = name
     item.caption = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     item.caption:SetPoint("TOP", name, "BOTTOM", 0, -5)
     item.caption:SetText(caption)
+    item.caption:SetTextColor(.67, .58, .51)
     item:SetScript("OnClick", function() showView(key) end)
     cards[key] = item
     G.titles[key] = title
@@ -2435,12 +2479,14 @@ for i, tab in ipairs(G.TABS) do
     b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     b.title:SetPoint("CENTER")
     b.title:SetText(tab.title)
+    b.titleText = b.title
     b:SetScript("OnClick", function() G.openTab(tab.key) end)
     G.tabButtons[tab.key] = b
 end
 G.header = CreateFrame("Frame", nil, frame)
 G.header:Hide()
 G.headerTitle = G.header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+G.headerTitle:SetTextColor(.86, .79, .69)
 G.headerTitle:SetPoint("LEFT", 96, 0)
 G.back = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.back:SetSize(86, 24)
@@ -2451,6 +2497,10 @@ G.pin = CreateFrame("Button", nil, G.header, "UIPanelButtonTemplate")
 G.pin:SetSize(130, 24)
 G.pin:SetPoint("RIGHT", 0, 0)
 G.pin:SetScript("OnClick", function() G.togglePin() end)
+G.homeEmblem = G.tabFrames.home:CreateTexture(nil, "ARTWORK")
+G.homeEmblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem256")
+G.homeEmblem:SetSize(150, 150)
+G.homeEmblem:SetPoint("BOTTOMRIGHT", G.tabFrames.home, "BOTTOMRIGHT", 0, 0)
 G.homeHint = G.tabFrames.home:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 G.homeHint:SetJustifyH("LEFT")
 G.homeHint:SetJustifyV("TOP")
@@ -2487,7 +2537,8 @@ function G.defaults()
     local ui = db.ui
     ui.width, ui.height = ui.width or 660, ui.height or 600
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
-    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Crimson"
+    if not ui.themeChosen then ui.theme = "Undead Lords" end
+    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Undead Lords"
     ui.minimapAngle = ui.minimapAngle or 225
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
@@ -2553,6 +2604,7 @@ function G.layout()
     end
     local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
     frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
+    G.paintWindow()
     if type(frame.Bg) == "table" then pcall(frame.Bg.SetAlpha, frame.Bg, ui.opacity) end
     if type(frame.Inset) == "table" and type(frame.Inset.Bg) == "table" then pcall(frame.Inset.Bg.SetAlpha, frame.Inset.Bg, ui.opacity) end
     if G.appliedText ~= ui.textSize then
@@ -2625,8 +2677,10 @@ function G.layout()
             b = G.styledButton(G.tabFrames.home)
             b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             b.title:SetPoint("TOP", 0, -11)
+            b.titleText = b.title
             b.caption = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             b.caption:SetPoint("TOP", b.title, "BOTTOM", 0, -5)
+            b.caption:SetTextColor(.67, .58, .51)
             b:SetScript("OnClick", function(self) showView(self.key) end)
             G.homeButtons[i] = b
         end
@@ -2642,7 +2696,13 @@ function G.layout()
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
     G.homeHint:ClearAllPoints()
     G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -math.ceil(math.max(1, #homeKeys) / columns) * 60 - (#homeKeys > 0 and 6 or 0))
-    G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", 0, 0)
+    -- The emblem shows only where it covers no card or text: the space below Home's cards.
+    local used = math.ceil(math.max(1, #homeKeys) / columns) * 60 + 50
+    local room = (height - 64 - 40) - used
+    local size = math.min(150, math.floor(room))
+    G.homeEmblem:SetShown(size >= 80)
+    if size >= 80 then G.homeEmblem:SetSize(size, size) end
+    G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
     G.homeHint:SetText(#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pinned screens and anything waiting for you. Pin or unpin from each screen's header.")
     -- An open screen: header with Back, its title and Pin; the screen below.
@@ -2691,7 +2751,7 @@ G.settingButton(3, 260, 90, "Text -", function() db.ui.textSize = G.clamp(db.ui.
 G.settingButton(3, 354, 90, "Text +", function() db.ui.textSize = G.clamp(db.ui.textSize + 1, 10, 18) end)
 G.settingButton(4, 260, 184, "Next theme", function()
     for i, name in ipairs(G.THEME_ORDER) do
-        if name == db.ui.theme then db.ui.theme = G.THEME_ORDER[i % #G.THEME_ORDER + 1]; return end
+        if name == db.ui.theme then db.ui.theme = G.THEME_ORDER[i % #G.THEME_ORDER + 1]; db.ui.themeChosen = true; return end
     end
 end)
 G.lockButton = G.settingButton(5, 260, 184, "Lock window", function() db.ui.locked = not db.ui.locked end)
@@ -2745,8 +2805,8 @@ function G.makeMinimapButton()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:RegisterForDrag("LeftButton")
     local icon = b:CreateTexture(nil, "BACKGROUND")
-    icon:SetTexture("Interface\\Icons\\INV_Misc_Book_06")
-    icon:SetSize(20, 20)
+    icon:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
+    icon:SetSize(22, 22)
     icon:SetPoint("CENTER", 0, 1)
     local ring = b:CreateTexture(nil, "OVERLAY")
     ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")

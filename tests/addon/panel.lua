@@ -50,6 +50,7 @@ local function newClient(player)
         function methods:CreateFontString() local f = widget("FontString"); f.parent = self; return f end
         function methods:CreateTexture() return widget("Texture") end
         function methods:SetPoint(...) rawset(self, "point", {...}) end
+        function methods:SetTexture(path) rawset(self, "texturePath", path) end
         function methods:SetVertexColor(r, g, b) rawset(self, "color", {r, g, b}) end
         function methods:RegisterEvent(event) local e = rawget(self, "events") or {}; rawset(self, "events", e); e[event] = true end
         function methods:UnregisterEvent(event) local e = rawget(self, "events"); if e then e[event] = nil end end
@@ -902,9 +903,20 @@ G2.openTab("settings")
 check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Settings opens from its tab")
 ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
 local gui = ghoul.env.UDLBlackLedgerCharDB.ui
-check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Bone" and math.abs(gui.opacity - 0.9) < 1e-9,
+check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Crimson" and math.abs(gui.opacity - 0.9) < 1e-9,
     "scale, text size, theme and opacity are each member's own")
-check(anyText(ghoul, "Window scale: 110%") and anyText(ghoul, "Theme: Bone"), "Settings shows the current choices")
+check(anyText(ghoul, "Window scale: 110%") and anyText(ghoul, "Theme: Crimson"), "Settings shows the current choices")
+check(vigil.env.UDLBlackLedgerCharDB.ui.theme == "Undead Lords", "the Undead Lords colors are the default")
+local emblems = {}
+for _, w in ipairs(ghoul.env.frames) do
+    local path = rawget(w, "texturePath")
+    if w.kind == "Texture" and type(path) == "string" and path:find("UDLBlackLedger\\Media\\Emblem", 1, true) then emblems[#emblems+1] = w end
+end
+check(#emblems >= 3, "the emblem is in the title bar, on Home and on the minimap button")
+G2.openTab("home")
+check(G2.homeEmblem.shown and G2.homeEmblem.width <= 150, "on Home the emblem sits in the free corner")
+local hint = rawget(G2.homeHint, "point")
+check(G2.homeEmblem.width >= 80, "and is large enough to see")
 ghoul.click("Lock window")
 check(gui.locked and G2.grip.shown == false, "a locked window has no resize grip")
 ghoul.click("Unlock window")

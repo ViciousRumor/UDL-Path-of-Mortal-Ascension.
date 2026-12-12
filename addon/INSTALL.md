@@ -1,4 +1,4 @@
-# The Black Ledger 0.17.0
+# The Black Ledger 0.18.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -12,7 +12,8 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 - **Badges** count what is waiting for you: seals to sign, Paths and deeds to judge, examinations, testimony, events you have not answered, new bounties, Progress Reports, judgments and Mentor notes not yet read, activities to report or acknowledge. They show on cards, on tabs and on the minimap button, and clear when you deal with them or open the screen.
 - Choosing a card opens its screen. **< Back** returns to the screen before, then to the tab's cards. **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you. The Black Ledger reopens where you left it, even after a reload.
 - **Resize** the window by dragging its bottom-right corner; the cards reflow. Drag the title bar to move it.
-- **Settings**: window scale, background opacity, text size, theme (Crimson, Bone, Shadow), locking the window's position and size, showing or hiding the minimap button, sounds, and turning each kind of chat notice on or off (Records, Seals, Events, Bounties, Sightings). **Reset window** restores the size and position. Settings are kept per character.
+- **Settings**: window scale, background opacity, text size, theme (**Undead Lords**, the default in the iron black, blood red, bronze and bone of the guild's shield; or Crimson, Bone, Shadow), locking the window's position and size, showing or hiding the minimap button, sounds, and turning each kind of chat notice on or off (Records, Seals, Events, Bounties, Sightings). **Reset window** restores the size and position. Settings are kept per character.
+- The guild's shield is the addon's icon: on the minimap button, small at the left of the title bar, and larger in the free lower-right corner of **Home**, where it steps aside when pinned screens need the room.
 - The minimap button: click to open or close, right-click for Settings, drag to move it around the minimap.
 
 ## Guild ranks
