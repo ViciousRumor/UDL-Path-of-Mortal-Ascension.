@@ -1069,11 +1069,13 @@ G.myDetails = scrollText(views.myactivities, "UDLBlackLedgerMyActivityScroll", -
 label(views.myactivities, -192):SetText("What you did (your report to the Knight)")
 editor(views.myactivities, "UDLBlackLedgerActivityReport", -212, 48)
 G.recruitHeading = label(views.recruitment, 0, "GameFontNormalLarge")
-G.recruitDetails = scrollText(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, -150, "TOPRIGHT")
-G.recruitEditLabel = label(views.recruitment, -158)
-editor(views.recruitment, "UDLBlackLedgerRecruitEdit", -178, 74)
-small(views.recruitment, 0, -268, "Reference")
-field(views.recruitment, 70, -264, 180, 200, "UDLBlackLedgerRecruitReference")
+G.recruitArea = scrollArea(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, 40, "BOTTOMRIGHT")
+G.recruitRefLabel = views.recruitment:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.recruitRefLabel:SetPoint("BOTTOMLEFT", views.recruitment, "BOTTOMLEFT", 0, 14)
+G.recruitRefLabel:SetText("Reference for a proposed guild wording")
+field(views.recruitment, 230, 0, 180, 200, "UDLBlackLedgerRecruitReference")
+UDLBlackLedgerRecruitReference:ClearAllPoints()
+UDLBlackLedgerRecruitReference:SetPoint("BOTTOMLEFT", views.recruitment, "BOTTOMLEFT", 236, 10)
 function G.lines() return db.recruitLines or ns.RECRUITMENT end
 
 -- Calendar
@@ -2539,24 +2541,7 @@ function G.refresh()
     G.myHeading:SetText(my and ("Your activity" .. (" (%d of %d)"):format(G.myActivity, #mine)) or "No activities yet")
     G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
 
-    local lines = G.lines()
-    G.message = math.max(1, math.min(G.message, #lines))
-    local m = lines[G.message]
-    G.recruitHeading:SetText(("Recruitment · %s · %s (%d of %d)"):format(m.channel, m.topic, G.message, #lines))
-    -- Inner Council may propose a new wording for this line; it takes effect for everyone once sealed.
-    local council = rank == "Inner Council"
-    G.recruitEditLabel:SetShown(council)
-    G.recruitEditLabel:SetText("New wording for this line (Inner Council; sealed by the Arch Lich and two Officers)")
-    UDLBlackLedgerRecruitEditScroll:SetShown(council)
-    UDLBlackLedgerRecruitReference:SetShown(council)
-    views.recruitment.propose:SetShown(council)
-    if council and G.editingLine ~= G.message then
-        G.editingLine = G.message
-        UDLBlackLedgerRecruitEdit:SetText(m.text)
-    end
-    G.recruitDetails(safeText(m.text) .. ("\n\n%d characters. Posting sends it from your character to %s. Wait a minute between posts to the same channel."):format(#m.text, m.channel)
-        .. (db.recruitLinesAt and ("\nLines set by Inner Council, " .. db.recruitLinesAt:sub(1, 10) .. ".") or ""))
-    views.recruitment.post:SetText("Post to " .. m.channel)
+    G.refreshRecruit(rank)
 end
 
 local function refreshExamine()
@@ -5375,33 +5360,150 @@ action(views.myactivities, 124, 130, "Send report", function()
     refresh()
     return "Report sent to " .. safeText(row.a.knight) .. " and the other Knights."
 end)
-action(views.recruitment, 0, 64, "< Line", function() G.message = G.message - 1; refresh() end)
-action(views.recruitment, 68, 52, "Line >", function() G.message = G.message + 1; refresh() end)
-views.recruitment.propose = action(views.recruitment, 298, 170, "Propose this line", function()
+-- Recruitment: ten messages, each with its own box and a button for each channel. The guild's wording is
+-- sealed by Inner Council; each member may change their own copy, which stays on their character.
+-- Inner Council may also propose a message's wording for the whole guild.
+function G.recruitText(i)
+    local own = db.myRecruit and db.myRecruit[i]
+    local line = G.lines()[i]
+    return own or (line and line.text) or "", own ~= nil
+end
+function G.postRecruit(i, key)
+    local spec
+    for _, c in ipairs(ns.RECRUIT_CHANNELS) do if c.key == key then spec = c end end
+    local text = (G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " ")
+    assert(#text >= 10, "Write the message first")
+    assert(#text <= 255, "A message must be 255 characters or fewer")
+    local last = G.lastPost[key]
+    assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. spec.label .. " again")
+    if key == "Yell" then
+        SendChatMessage(text, "YELL")
+    else
+        local id = ns.findChannel(spec.channel, GetChannelName)
+        assert(id, "You are not in the " .. spec.label .. " channel here")
+        SendChatMessage(text, "CHANNEL", nil, id)
+    end
+    G.lastPost[key] = time()
+    return "Posted to " .. spec.label .. "."
+end
+function G.proposeRecruit(i)
     assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council changes the recruitment lines")
+    assert(myRank() == "Inner Council", "Only Inner Council changes the guild's wording")
     local lines = {}
-    for i, l in ipairs(G.lines()) do lines[i] = {channel = l.channel, topic = l.topic, text = l.text} end
-    lines[G.message].text = (UDLBlackLedgerRecruitEdit:GetText():gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " "))
+    for k, l in ipairs(G.lines()) do lines[k] = {channel = l.channel, topic = l.topic, text = l.text} end
+    lines[i].text = ((G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " "))
     local json = ns.buildRecruitmentLines(lines, me, UDLBlackLedgerRecruitReference:GetText())
     propose(json, {}, "Recruitment lines")
     UDLBlackLedgerRecruitReference:SetText("")
     return sealMessage("The new wording")
-end)
-views.recruitment.post = action(views.recruitment, 124, 170, "Post", function()
-    local m = G.lines()[G.message]
-    local last = G.lastPost[m.channel]
-    assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. m.channel .. " again")
-    if m.channel == "Yell" then
-        SendChatMessage(m.text, "YELL")
-    else
-        local id = ns.findChannel(m.channel, GetChannelName)
-        assert(id, "You are not in the " .. m.channel .. " channel here")
-        SendChatMessage(m.text, "CHANNEL", nil, id)
+end
+function G.recruitButton(parent, text, width, fn)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width, 22)
+    b:SetText(text)
+    b:SetScript("OnClick", function()
+        local ok, message = pcall(fn)
+        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        status:SetText(safeText(message or ""))
+        refresh()
+    end)
+    return b
+end
+function G.buildRecruit()
+    if G.recruitCards then return end
+    G.recruitCards = {}
+    G.recruitContent = CreateFrame("Frame", nil, G.recruitArea)
+    G.recruitContent:SetSize(1, 1)
+    G.recruitArea:SetScrollChild(G.recruitContent)
+    for i = 1, 12 do
+        local c = G.styledButton(G.recruitContent)
+        c:EnableMouse(false)
+        c.title = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        c.title:SetPoint("TOPLEFT", 8, -6)
+        c.title:SetTextColor(.90, .80, .62)
+        c.tag = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.tag:SetPoint("TOPRIGHT", -8, -8)
+        c.boxBg = c:CreateTexture(nil, "ARTWORK")
+        c.boxBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        c.boxBg:SetVertexColor(.10, .08, .09, 1)
+        c.boxBg:SetPoint("TOPLEFT", 8, -24)
+        c.boxBg:SetPoint("TOPRIGHT", -8, -24)
+        c.boxBg:SetHeight(44)
+        c.box = CreateFrame("EditBox", "UDLBlackLedgerRecruitBox" .. i, c)
+        c.box:SetMultiLine(true)
+        c.box:SetFontObject(ChatFontNormal)
+        c.box:SetAutoFocus(false)
+        c.box:SetMaxLetters(255)
+        c.box:SetPoint("TOPLEFT", c.boxBg, "TOPLEFT", 4, -4)
+        c.box:SetPoint("BOTTOMRIGHT", c.boxBg, "BOTTOMRIGHT", -4, 4)
+        c.box:SetScript("OnEscapePressed", c.box.ClearFocus)
+        c.box:SetScript("OnEnterPressed", c.box.ClearFocus)
+        c.box:SetScript("OnTextChanged", function(self, userInput)
+            if not userInput then return end
+            local text = self:GetText()
+            local line = G.lines()[i]
+            db.myRecruit = db.myRecruit or {}
+            if line and text == line.text then db.myRecruit[i] = nil else db.myRecruit[i] = text end
+            c.count:SetText(#text .. " / 255")
+            c.tag:SetText(db.myRecruit[i] and "your wording" or "guild wording")
+        end)
+        c.count = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.count:SetPoint("TOPRIGHT", c.boxBg, "BOTTOMRIGHT", 0, -4)
+        c.count:SetTextColor(.62, .56, .5)
+        c.post = {}
+        local x = 8
+        for _, ch in ipairs(ns.RECRUIT_CHANNELS) do
+            local b = G.recruitButton(c, ch.label, 72, function() return G.postRecruit(i, ch.key) end)
+            b:SetPoint("TOPLEFT", c.boxBg, "BOTTOMLEFT", x - 8, -4)
+            c.post[ch.key] = b
+            x = x + 76
+        end
+        c.reset = G.recruitButton(c, "Guild wording", 110, function()
+            if db.myRecruit then db.myRecruit[i] = nil end
+            c.box:SetText((G.lines()[i] or {}).text or "")
+            return "Back to the guild's wording."
+        end)
+        c.reset:SetPoint("LEFT", c.post.Yell, "RIGHT", 12, 0)
+        c.propose = G.recruitButton(c, "Propose for the guild", 160, function() return G.proposeRecruit(i) end)
+        c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0)
+        G.recruitCards[i] = c
     end
-    G.lastPost[m.channel] = time()
-    return "Posted to " .. m.channel .. "."
-end)
+end
+function G.refreshRecruit(rank)
+    G.buildRecruit()
+    local lines = G.lines()
+    local council = rank == "Inner Council"
+    G.recruitHeading:SetText(("Recruitment · %d messages"):format(#lines)
+        .. (db.recruitLinesAt and (" · guild wording set " .. db.recruitLinesAt:sub(1, 10)) or ""))
+    G.recruitRefLabel:SetShown(council)
+    UDLBlackLedgerRecruitReference:SetShown(council)
+    local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
+    G.recruitContent:SetWidth(width)
+    local y = 0
+    for i, c in ipairs(G.recruitCards) do
+        local line = lines[i]
+        c:SetShown(line ~= nil)
+        if line then
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -y)
+            c:SetSize(width, 106)
+            G.paint(c, false)
+            c.title:SetText(i .. " · " .. safeText(line.topic))
+            local text, own = G.recruitText(i)
+            if not c.box:HasFocus() and c.box:GetText() ~= text then c.box:SetText(text) end
+            c.count:SetText(#text .. " / 255")
+            c.tag:SetText(own and "your wording" or "guild wording")
+            if own then c.tag:SetTextColor(1, .82, 0) else c.tag:SetTextColor(.62, .56, .5) end
+            c.reset:SetShown(own)
+            c.propose:SetShown(council)
+            if not own then c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.post.Yell, "RIGHT", 12, 0)
+            else c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0) end
+            y = y + 112
+        end
+    end
+    G.recruitContent:SetHeight(math.max(1, y))
+    G.recruitArea:UpdateScrollChildRect()
+end
 
 -- Seal actions
 action(views.seals, 0, 64, "Previous", function() sealIndex = sealIndex - 1; refresh() end)

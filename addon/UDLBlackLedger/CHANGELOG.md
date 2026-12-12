@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.38.0
+- **Recruitment: ten messages, four channels.** Each message has its own box and buttons for **General**, **Trade**, **LFG** (Looking for Group) and **Yell**. Four new messages join the six (dungeons, new players, returning players, bounty hunters). Any member may edit a message: their wording stays on their own character and is what they post, and **Guild wording** restores the guild's text. Inner Council's **Propose for the guild** still needs the Arch Lich and two Officers to seal it. A minute between posts to the same channel, as before.
+
 ## 0.37.0
 - **Calendar and Post Event are one screen.** Post Event no longer has its own place in the lists: select **New event** on the Calendar, or right-click any day, and the Calendar's event form opens on that day. **Post event** returns to the Calendar on the new event; **Cancel** returns without posting.
 

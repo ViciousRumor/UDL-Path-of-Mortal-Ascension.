@@ -188,7 +188,14 @@ ns.RECRUITMENT = {
     {channel = "General", topic = "Roleplay", text = "Roleplayers: <Undead Lords> keeps a living covenant of Myrkul, Lord of the Dead. Ranks from Recruit to Knight are earned by deeds, with story and ceremony along the way. Whisper me for an invitation."},
     {channel = "Trade", topic = "Raids and dungeons", text = "<Undead Lords> runs scheduled dungeons and raids with sign-ups in game, steady groups and fair loot. A guild since October 1994. Whisper me for an invitation."},
     {channel = "Trade", topic = "PvP", text = "<Undead Lords> PvP: organized battlegrounds and world raids, every deed recorded in the Black Ledger. Founded 1994. Whisper me to join the hunt."},
+    {channel = "General", topic = "Dungeons", text = "<Undead Lords> seeks dungeon delvers of every level. Scheduled runs, sign-ups in game and guildmates who show up. A guild since October 1994. Whisper me for an invitation."},
+    {channel = "General", topic = "New players", text = "New to Azeroth? <Undead Lords> welcomes Recruits and shows the way: a first-week guide, Knights to learn from and a Path to earn your place. Whisper me."},
+    {channel = "Yell", topic = "Returning players", text = "Back in Azeroth? <Undead Lords> has kept the banner raised since 1994. Old hands and new blood welcome for raids, PvP and roleplay. Whisper me for an invitation."},
+    {channel = "Trade", topic = "Bounty hunters", text = "<Undead Lords> keeps a bounty board on our enemies. Hunt the marked, claim the reward and see your name on the standings. Whisper me to join the hunt."},
 }
+-- The channels a recruitment message can be posted to: General, Trade, Looking for Group, or a yell.
+ns.RECRUIT_CHANNELS = {{key = "General", label = "General", channel = "General"}, {key = "Trade", label = "Trade", channel = "Trade"},
+    {key = "LFG", label = "LFG", channel = "LookingForGroup"}, {key = "Yell", label = "Yell"}}
 ns.RECRUITMENT_COOLDOWN = 60
 
 -- Inner Council may replace the lines for the whole guild. That is an approval: the Arch Lich and two
