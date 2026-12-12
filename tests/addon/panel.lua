@@ -1892,6 +1892,19 @@ do
         check(VP.hbIndex == 4, "Next opens the next section")
         VP.hbBack.scripts.OnClick(VP.hbBack)
         check(VP.hbIndex == 0 and not VP.hbBack.shown, "< Back returns to the contents")
+        VP.hbIndex = 1; VP.refreshHandbook()
+        local sub, harvest, repeated
+        for _, w in ipairs(vigil.env.frames) do
+            if w.kind == "Button" and w.shown and rawget(w, "fold") == "The Seven Sacred Objectives" then sub = w end
+            if w.kind == "Button" and w.shown and type(rawget(w, "text")) == "table" then
+                local t = w.text.text or ""
+                if t:find("The Harvest|r", 1, true) then harvest = w end
+                if t == "I. Purpose of the Path of Mortal Ascension" then repeated = w end
+            end
+        end
+        check(sub and sub.count.text == "7", "a handbook list's introducing line is a folding subheading with its count")
+        check(harvest and harvest.text.text:find("^|cffe8c27aThe Harvest|r  Slay"), "list items show their name in gold")
+        check(not repeated, "the section's title is not repeated in its text")
         VP.hbIndex = 4; VP.refreshHandbook()
         VP.goBack()
         check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")

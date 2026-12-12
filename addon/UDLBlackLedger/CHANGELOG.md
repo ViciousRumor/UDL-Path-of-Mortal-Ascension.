@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.36.5
+- **Handbook sections read better**: a line that introduces a list (such as *The Seven Sacred Objectives*) is a shaded subheading with its count that folds; list items get gold dots, numbered items their number in gold, and in "Name | text" items and "Term: text" paragraphs the name or term shows in gold. Lists are striped, and the section no longer repeats its title under the heading. The words are unchanged.
+
 ## 0.36.4
 - **Handbook**: the *Next:* line at the end of a section is now a **Next >** button beside **< Back**, shown until the last section.
 
