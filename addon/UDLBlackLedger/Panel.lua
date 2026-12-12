@@ -3517,7 +3517,13 @@ function G.refreshHandbook()
     else
         local s = list[G.hbIndex]
         G.hbHeading:SetText(safeText(s.title))
-        G.hbDetails(safeText(s.text))
+        -- A link back to the contents above and below the text, and to the next section at the end.
+        local nextOne = list[G.hbIndex + 1]
+        local toContents, toNext = "< Back to the contents", nextOne and ("Next: " .. safeText(nextOne.title)) or nil
+        G.hbDetails(toContents .. ".\n\n" .. safeText(s.text) .. "\n\n" .. toContents .. "." .. (toNext and ("\n" .. toNext .. ".") or ""), function(text)
+            if text == toContents .. "." then return function() G.hbIndex = 0; refresh() end end
+            if toNext and text == toNext .. "." then return function() G.hbIndex = G.hbIndex + 1; refresh() end end
+        end)
         db.handbookRead = db.handbookRead or {}
         db.handbookRead[G.hbIndex] = true
     end
@@ -5859,6 +5865,8 @@ function G.openTab(key)
 end
 
 function G.goBack()
+    -- In a handbook section, Back returns to the handbook's contents first.
+    if G.nav and G.nav.view == "handbook" and (G.hbIndex or 0) > 0 then G.hbIndex = 0; refresh(); return end
     local last = table.remove(G.history)
     if not last then last = {tab = G.nav and G.nav.tab ~= "settings" and G.nav.tab or "home"} end
     if last.view then G.nav = {tab = last.tab, view = last.view} else G.nav = {tab = last.tab} end

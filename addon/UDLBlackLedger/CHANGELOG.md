@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.36.2
+- **Back to the handbook contents**: each section has a **< Back to the contents** line above and below its text, and a **Next:** line to the following section. The header's **< Back** also returns from a section to the contents first.
+
 ## 0.36.1
 - **Handbook contents are clickable**: select any section in the list to open it (a > marks each). Sections you have read stay dimmed. Contents brings the list back.
 

@@ -1882,6 +1882,18 @@ do
         check(link and link.count.text == ">", "each handbook section in the contents can be selected")
         link.scripts.OnClick(link)
         check(VP.hbIndex == 3, "selecting a section opens it")
+        local back, nxt
+        for _, w in ipairs(vigil.env.frames) do
+            if w.kind == "Button" and w.shown and type(rawget(w, "go")) == "function" then
+                if w.text.text == "< Back to the contents." then back = w end
+                if w.text.text:find("^Next: IV%.") then nxt = w end
+            end
+        end
+        check(back and nxt, "a section links back to the contents and on to the next section")
+        nxt.scripts.OnClick(nxt)
+        check(VP.hbIndex == 4, "Next opens the next section")
+        VP.goBack()
+        check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")
         vigil.click("Contents")
     end
     check(anyText(vigil, "The Sovereign Archive · 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
