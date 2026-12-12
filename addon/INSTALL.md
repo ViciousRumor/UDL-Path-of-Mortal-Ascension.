@@ -1,4 +1,4 @@
-# The Black Ledger 0.12.3
+# The Black Ledger 0.13.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -75,6 +75,18 @@ You can edit your own log, but not anyone else's, so a witness's answer is the r
 2. Choose **Recommend approval**, **Additional work required** or **Rejected**, enter a reference and what you examined and found. To recommend approval, first mark **Path confirmed**, **Objectives met** and **No duplicate**. Select **Send examination**.
 3. Inner Council sees each Knight's examination beside the deed under **Deeds**. It is advice: Inner Council alone judges and authorizes Favor. The member does not receive it. An examination sent after the deed is judged, or for older evidence, is refused, as is one sent by anyone who is not a Knight or signed for another Knight.
 4. **Service Record** lists the deeds you examined, the Squires you mentor and their Path status, the campaigns you lead, the campaign testimony you gave and how many Progress Report comments you wrote. It is gathered from the records your addon holds; the Black Ledger governs.
+
+## Guild Roster (Knights and Inner Council)
+
+**Guild Roster** lists every guild member with their rank, seat (Officer or Arch Lich), level, class and whether they are online and where. **Show** cycles through All, each rank and Online. Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met. When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so. A Knight's roster marks the Squires they mentor.
+
+## Recruit Activities
+
+Recruits earn no Favor, but a Knight or Inner Council member can give a Recruit a voluntary activity to learn the guild. On **Recruit Activities**, enter the Recruit's name, choose a template with **Template** (Meet the Covenant, Stand with the Guild, Aid a Guildmate) or write your own, and select **Give activity**. The Recruit sees it under **My Activities**, writes what they did and selects **Send report**. Every Knight and Inner Council member sees the report; the giver or another Knight selects **Acknowledge**. Only Knights and Inner Council give or acknowledge activities, and only Recruits receive them.
+
+## Recruitment
+
+Any guild member can open **Recruitment**, page through the lines with **< Line** and **Line >**, and select **Post to Yell**, **Post to General** or **Post to Trade**. The line is sent from your own character. General and Trade work only where you have joined that channel (Trade is in cities). The addon waits a minute between posts to the same channel. The lines in this version are a starting set; Inner Council may ask for them to be replaced.
 
 ## Seals: the Arch Lich and two Officers
 

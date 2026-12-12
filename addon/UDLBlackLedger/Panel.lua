@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "mentor", "mentornotes"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
 local inset = 16
 local gap = 8
 
@@ -538,6 +538,38 @@ local function sealedByMe(entry)
     return false
 end
 
+-- Guild tools: roster, Recruit activities, recruitment -------------------------------------------
+local G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
+G.rosterHeading = label(views.roster, 0, "GameFontNormalLarge")
+G.rosterDetails = scrollText(views.roster, "UDLBlackLedgerRosterScroll", -26, -40, "BOTTOMRIGHT")
+G.activityHeading = label(views.activities, 0, "GameFontNormalLarge")
+G.activityDetails = scrollText(views.activities, "UDLBlackLedgerActivityScroll", -26, -150, "TOPRIGHT")
+small(views.activities, 0, -162, "Recruit")
+field(views.activities, 60, -158, 160, 100, "UDLBlackLedgerActivityRecruit")
+label(views.activities, -186):SetText("Activity (pick a template, or write your own)")
+editor(views.activities, "UDLBlackLedgerActivityText", -206, 60)
+G.myHeading = label(views.myactivities, 0, "GameFontNormalLarge")
+G.myDetails = scrollText(views.myactivities, "UDLBlackLedgerMyActivityScroll", -26, -180, "TOPRIGHT")
+label(views.myactivities, -192):SetText("What you did (your report to the Knight)")
+editor(views.myactivities, "UDLBlackLedgerActivityReport", -212, 48)
+G.recruitHeading = label(views.recruitment, 0, "GameFontNormalLarge")
+G.recruitDetails = scrollText(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, -40, "BOTTOMRIGHT")
+
+function G.activityRows(test)
+    local rows = {}
+    for id, a in pairs(db.activities or {}) do if not test or test(a) then rows[#rows+1] = {id = id, a = a} end end
+    table.sort(rows, function(x, y) return tostring(x.a.assignedAt) > tostring(y.a.assignedAt) end)
+    return rows
+end
+function G.describeActivity(a)
+    local lines = {safeText(a.title) .. " · for " .. safeText(a.recruit) .. " · from " .. safeText(a.knight),
+        "Given " .. safeText(a.assignedAt) .. " · no Favor", "", safeText(a.objectives)}
+    if a.proof and a.proof ~= "" then lines[#lines+1] = "Proof: " .. safeText(a.proof) end
+    lines[#lines+1] = "\n" .. (a.report and ("Report: " .. safeText(a.report)) or "No report yet.")
+    if a.ack then lines[#lines+1] = "Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
+    return table.concat(lines, "\n")
+end
+
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
@@ -973,6 +1005,40 @@ local function refreshMentorNotes()
         .. "\n\nShared with you by your Mentor and Inner Council. It is advice; Inner Council decides your Path.") or "")
 end
 
+function G.refresh()
+    local rank = myRank()
+    local filter = ns.ROSTER_FILTERS[G.filter]
+    views.roster.filter:SetText("Show: " .. filter)
+    local rows = ns.rosterRows(db, roster, rank, filter, me)
+    G.rosterHeading:SetText(("Guild roster · %d shown"):format(#rows))
+    local lines = {}
+    for _, row in ipairs(rows) do lines[#lines+1] = safeText(ns.rosterLine(row)) end
+    lines[#lines+1] = rank == "Inner Council" and "\nTime in rank, Mentors and Path progress come from the records this addon holds."
+        or "\nInner Council's screen also shows time in rank and Path progress."
+    G.rosterDetails(table.concat(lines, "\n"))
+
+    local given = G.activityRows()
+    G.activity = math.max(1, math.min(G.activity, #given))
+    local current = given[G.activity]
+    G.activityHeading:SetText(current and ("Recruit activities" .. (" (%d of %d)"):format(G.activity, #given)) or "No Recruit activities yet")
+    G.activityDetails(current and G.describeActivity(current.a) or "Give a Recruit a voluntary activity. Recruits earn no Favor; the activity helps them learn the guild.")
+    local template = ns.RECRUIT_TEMPLATES[G.template]
+    views.activities.template:SetText(template and ("Template: " .. template.name) or "Template: your own")
+    views.activities.ack:SetShown(current ~= nil and current.a.report ~= nil and not current.a.ack)
+
+    local mine = G.activityRows(function(a) return ns.sameName(a.recruit, me) end)
+    G.myActivity = math.max(1, math.min(G.myActivity, #mine))
+    local my = mine[G.myActivity]
+    G.myHeading:SetText(my and ("Your activity" .. (" (%d of %d)"):format(G.myActivity, #mine)) or "No activities yet")
+    G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
+
+    G.message = math.max(1, math.min(G.message, #ns.RECRUITMENT))
+    local m = ns.RECRUITMENT[G.message]
+    G.recruitHeading:SetText(("Recruitment · %s · %s (%d of %d)"):format(m.channel, m.topic, G.message, #ns.RECRUITMENT))
+    G.recruitDetails(safeText(m.text) .. ("\n\n%d characters. Posting sends it from your character to %s. Wait a minute between posts to the same channel."):format(#m.text, m.channel))
+    views.recruitment.post:SetText("Post to " .. m.channel)
+end
+
 local function refreshExamine()
     local rows = examRows()
     examIndex = math.max(1, math.min(examIndex, #rows))
@@ -1029,6 +1095,7 @@ function refresh()
     refreshService()
     refreshSeals()
     refreshMentorNotes()
+    G.refresh()
     refreshOperations()
     refreshCampaignDeeds()
     refreshWitness()
@@ -1053,6 +1120,10 @@ function refresh()
     cards.operations:SetShown(myRank() == "Inner Council")
     cards.examine:SetShown(myRank() == "Knight")
     cards.seals:SetShown(myRank() == "Inner Council")
+    cards.roster:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
+    cards.recruitment:SetShown(myRank() ~= nil)
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.cdeeds:SetShown(myRank() == "Inner Council")
@@ -1160,6 +1231,10 @@ card("witness", "Campaign Witness", "Testify as leader")
 card("examine", "Examinations", "Examine and recommend")
 card("service", "Service Record", "Your Knightly service")
 card("seals", "Seals", "Approvals to seal")
+card("roster", "Guild Roster", "Members and progress")
+card("activities", "Recruit Activities", "Give and review")
+card("myactivities", "My Activities", "From your Knights")
+card("recruitment", "Recruitment", "Call the living")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
 
@@ -1763,6 +1838,74 @@ action(views.examine, 308, 160, "Send examination", function()
     examChecks = {original = false, objectives = false, duplicate = false}
     refresh()
     return "Examination sent to Inner Council. It advises; Inner Council judges."
+end)
+
+-- Guild tool actions
+views.roster.filter = action(views.roster, 0, 160, "Show: All", function() G.filter = G.filter % #ns.ROSTER_FILTERS + 1; refresh() end)
+action(views.activities, 0, 64, "Previous", function() G.activity = G.activity - 1; refresh() end)
+action(views.activities, 68, 52, "Next", function() G.activity = G.activity + 1; refresh() end)
+views.activities.template = action(views.activities, 124, 200, "Template", function()
+    G.template = G.template % (#ns.RECRUIT_TEMPLATES + 1) + 1
+    local t = ns.RECRUIT_TEMPLATES[G.template]
+    UDLBlackLedgerActivityText:SetText(t and (t.name .. "\n" .. t.objectives) or "")
+    refresh()
+end)
+action(views.activities, 328, 120, "Give activity", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Knight" or myRank() == "Inner Council", "Knights and Inner Council give Recruit activities")
+    local recruit = (UDLBlackLedgerActivityRecruit:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    local member = roster[ns.shortName(recruit)]
+    assert(member and member.rank == "Recruit", "Enter a Recruit in the guild")
+    local text = UDLBlackLedgerActivityText:GetText()
+    local title, objectives = text:match("^([^\n]+)\n(.+)$")
+    local t = ns.RECRUIT_TEMPLATES[G.template]
+    if not title then title, objectives = t and t.name or "Voluntary activity", text end
+    if (objectives or ""):match("^%s*$") and t then title, objectives = t.name, t.objectives end
+    local json = ns.buildRecruitActivity({recruit = recruit, knight = me, title = title, objectives = objectives, proof = t and t.proof or ""})
+    ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    courier.post(json, ns.recruitReaders(roster, me, recruit), "Recruit activity")
+    UDLBlackLedgerActivityText:SetText("")
+    refresh()
+    return "Activity sent to " .. safeText(recruit) .. ". It carries no Favor."
+end)
+views.activities.ack = action(views.activities, 452, 130, "Acknowledge", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = G.activityRows()[G.activity]
+    assert(row and row.a.report, "No report to acknowledge")
+    local json = ns.buildRecruitAck(row.a.json, me, "")
+    ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    courier.post(json, ns.recruitReaders(roster, me, row.a.recruit), "Acknowledgment")
+    refresh()
+    return "Acknowledged. " .. safeText(row.a.recruit) .. " sees it."
+end)
+action(views.myactivities, 0, 64, "Previous", function() G.myActivity = G.myActivity - 1; refresh() end)
+action(views.myactivities, 68, 52, "Next", function() G.myActivity = G.myActivity + 1; refresh() end)
+action(views.myactivities, 124, 130, "Send report", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local row = G.activityRows(function(a) return ns.sameName(a.recruit, me) end)[G.myActivity]
+    assert(row, "You have no activity")
+    local json = ns.buildRecruitReport(row.a.json, me, UDLBlackLedgerActivityReport:GetText())
+    ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    courier.post(json, ns.recruitReaders(roster, me, nil), "Recruit report")
+    UDLBlackLedgerActivityReport:SetText("")
+    refresh()
+    return "Report sent to " .. safeText(row.a.knight) .. " and the other Knights."
+end)
+action(views.recruitment, 0, 64, "< Line", function() G.message = G.message - 1; refresh() end)
+action(views.recruitment, 68, 52, "Line >", function() G.message = G.message + 1; refresh() end)
+views.recruitment.post = action(views.recruitment, 124, 170, "Post", function()
+    local m = ns.RECRUITMENT[G.message]
+    local last = G.lastPost[m.channel]
+    assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. m.channel .. " again")
+    if m.channel == "Yell" then
+        SendChatMessage(m.text, "YELL")
+    else
+        local id = ns.findChannel(m.channel, GetChannelName)
+        assert(id, "You are not in the " .. m.channel .. " channel here")
+        SendChatMessage(m.text, "CHANNEL", nil, id)
+    end
+    G.lastPost[m.channel] = time()
+    return "Posted to " .. m.channel .. "."
 end)
 
 -- Seal actions

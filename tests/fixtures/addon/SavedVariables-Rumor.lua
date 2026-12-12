@@ -1,25 +1,41 @@
 
 UDLBlackLedgerCharDB = {
+	["activities"] = {
+		["RA-ghoul-20261212021934000"] = {
+			["ack"] = "2026-12-12T02:19:34.000Z",
+			["ackBy"] = "Morth",
+			["ackNote"] = "Well done.",
+			["assignedAt"] = "2026-12-12T02:19:34.000Z",
+			["json"] = "{\"schema\":\"udl.recruit-activity\",\"version\":1,\"id\":\"RA-ghoul-20261212021934000\",\"recruit\":\"Ghoul\",\"knight\":\"Morth\",\"title\":\"Meet the Covenant\",\"objectives\":\"Play alongside guild members and ask a Knight about UDL history, conduct and joining.\",\"proof\":\"Knight or member testimony.\",\"assignedAt\":\"2026-12-12T02:19:34.000Z\",\"favor\":0,\"authority\":\"Voluntary activity, no Favor\"}",
+			["knight"] = "Morth",
+			["objectives"] = "Play alongside guild members and ask a Knight about UDL history, conduct and joining.",
+			["proof"] = "Knight or member testimony.",
+			["recruit"] = "Ghoul",
+			["report"] = "Ran Ragefire Chasm with Vigil and Morth; asked about the Covenant.",
+			["reportedAt"] = "2026-12-12T02:19:34.000Z",
+			["title"] = "Meet the Covenant",
+		},
+	},
 	["campaignDeeds"] = {
-		["2026-12-12T01:01:40.000Z|bone|UDL-C-0001"] = {
-			["assignment"] = "{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false}",
+		["2026-12-12T02:19:33.000Z|bone|UDL-C-0001"] = {
+			["assignment"] = "{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false}",
 			["campaign"] = "The Month of the Crimson Harvest",
 			["character"] = "Bone",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"category\":\"Campaign\",\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"favor\":10,\"deedReference\":\"BL-CAMP-1-JUDG\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-FAVOR\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["judgment"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"category\":\"Campaign\",\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"favor\":10,\"deedReference\":\"BL-CAMP-1-JUDG\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-FAVOR\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["judgment"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
 			["leader"] = "Morth",
-			["operationCreatedAt"] = "2026-12-12T01:01:40.000Z",
-			["petition"] = "{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["operationCreatedAt"] = "2026-12-12T02:19:33.000Z",
+			["petition"] = "{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["questId"] = "UDL-C-0001",
 			["status"] = "Verified",
-			["testimony"] = "{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["testimony"] = "{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 		},
 	},
 	["campaigns"] = {
-		["2026-12-12T01:01:40.000Z"] = {
+		["2026-12-12T02:19:33.000Z"] = {
 			["campaign"] = "The Month of the Crimson Harvest",
 			["end"] = "2026-12-31",
-			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Active\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"}]}",
+			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Active\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"}]}",
 			["leader"] = "Morth",
 			["objectives"] = "Raid the Barrens crossroads twice a week.",
 			["start"] = "2026-12-01",
@@ -30,22 +46,22 @@ UDLBlackLedgerCharDB = {
 		["ashen|2026-W49"] = {
 			["character"] = "Ashen",
 			["comments"] = {
-				["6b1c9cf429fa"] = {
-					["at"] = "2026-12-12T01:01:40.000Z",
+				["6b1caf3529fa"] = {
+					["at"] = "2026-12-12T02:19:33.000Z",
 					["author"] = "Morth",
 					["text"] = "Good scouting; lead the next run.",
 				},
-				["6b1c9cf43b3f"] = {
-					["at"] = "2026-12-12T01:01:40.000Z",
+				["6b1caf353b3f"] = {
+					["at"] = "2026-12-12T02:19:33.000Z",
 					["author"] = "Grave",
 					["text"] = "Well done.",
 				},
 			},
-			["json"] = "{\"schema\":\"udl.chronicle\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"week\":\"2026-W49\",\"text\":\"Revised: also helped Bone with a quest.\",\"log\":\"Dungeons and raids entered: 1 (Shadowfang Keep)\\u000aBosses defeated: 1 (Archmage Arugal)\\u000aNew zones explored: 1\",\"publishedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"week\":\"2026-W49\",\"text\":\"Revised: also helped Bone with a quest.\",\"log\":\"Dungeons and raids entered: 1 (Shadowfang Keep)\\u000aBosses defeated: 1 (Archmage Arugal)\\u000aNew zones explored: 1\",\"publishedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["log"] = "Dungeons and raids entered: 1 (Shadowfang Keep)\
 Bosses defeated: 1 (Archmage Arugal)\
 New zones explored: 1",
-			["publishedAt"] = "2026-12-12T01:01:40.000Z",
+			["publishedAt"] = "2026-12-12T02:19:33.000Z",
 			["rank"] = "Initiate",
 			["shared"] = true,
 			["text"] = "Revised: also helped Bone with a quest.",
@@ -71,20 +87,20 @@ New zones explored: 1",
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0002"] = true,
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0003"] = true,
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0004"] = true,
-		["campaign|2026-12-12T01:01:40.000Z|bone|UDL-C-0001"] = true,
+		["campaign|2026-12-12T02:19:33.000Z|bone|UDL-C-0001"] = true,
 		["epic|bl-1765400000-Vigil"] = true,
 		["vigil|Squire|bl-1765400000-Vigil|UDL-S-0001"] = true,
 	},
 	["epics"] = {
 		["bl-1765400000-Vigil"] = {
 			["character"] = "Vigil",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-E-0004\",\"category\":\"Epic\",\"favor\":100,\"deedReference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-FAVOR\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["customization"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"}",
-			["judgment"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-E-0004\",\"category\":\"Epic\",\"favor\":100,\"deedReference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-FAVOR\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["customization"] = "{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"}",
+			["judgment"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
 			["mentor"] = "Morth",
-			["petition"] = "{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"}",
+			["petition"] = "{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"}",
 			["questId"] = "UDL-E-0004",
-			["review"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["review"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["status"] = "Verified",
 		},
 	},
@@ -130,7 +146,7 @@ New zones explored: 1",
 		},
 		["6939de5755d12"] = {
 			["created"] = 1765400151,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.ascension-council-review\\\",\\\"version\\\":1,\\\"draft\\\":{\\\"schema\\\":\\\"udl.ascension-plan\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"createdAt\\\":\\\"2025-12-10T20:53:20.000Z\\\",\\\"previousDraftId\\\":null,\\\"proposedOrder\\\":null,\\\"proposedEpicQuestId\\\":\\\"UDL-E-0004\\\",\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"mandatoryQuestIds\\\":[\\\"UDL-S-0001\\\",\\\"UDL-S-0002\\\",\\\"UDL-S-0003\\\",\\\"UDL-S-0004\\\",\\\"UDL-S-0005\\\",\\\"UDL-S-0006\\\",\\\"UDL-S-0007\\\",\\\"UDL-S-0008\\\",\\\"UDL-S-0009\\\",\\\"UDL-S-0010\\\",\\\"UDL-S-0011\\\",\\\"UDL-S-0012\\\",\\\"UDL-S-0013\\\",\\\"UDL-S-0014\\\",\\\"UDL-S-0015\\\"],\\\"electiveQuestIds\\\":[\\\"UDL-SE-0001\\\",\\\"UDL-SE-0002\\\",\\\"UDL-SE-0003\\\",\\\"UDL-SE-0004\\\",\\\"UDL-SE-0005\\\"],\\\"plannedElectiveFavor\\\":80,\\\"status\\\":\\\"Draft\\\",\\\"requiredApprovals\\\":[\\\"Inner Council\\\"]},\\\"mentorReview\\\":null,\\\"review\\\":{\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-PATH\\\",\\\"notes\\\":\\\"Approved. Begin with The Tithe of Souls.\\\",\\\"outcome\\\":\\\"Approved\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:55:51.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Morth\",\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.ascension-council-review\\\",\\\"version\\\":1,\\\"draft\\\":{\\\"schema\\\":\\\"udl.ascension-plan\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"createdAt\\\":\\\"2025-12-10T20:53:20.000Z\\\",\\\"previousDraftId\\\":null,\\\"proposedOrder\\\":null,\\\"proposedEpicQuestId\\\":\\\"UDL-E-0004\\\",\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"mandatoryQuestIds\\\":[\\\"UDL-S-0001\\\",\\\"UDL-S-0002\\\",\\\"UDL-S-0003\\\",\\\"UDL-S-0004\\\",\\\"UDL-S-0005\\\",\\\"UDL-S-0006\\\",\\\"UDL-S-0007\\\",\\\"UDL-S-0008\\\",\\\"UDL-S-0009\\\",\\\"UDL-S-0010\\\",\\\"UDL-S-0011\\\",\\\"UDL-S-0012\\\",\\\"UDL-S-0013\\\",\\\"UDL-S-0014\\\",\\\"UDL-S-0015\\\"],\\\"electiveQuestIds\\\":[\\\"UDL-SE-0001\\\",\\\"UDL-SE-0002\\\",\\\"UDL-SE-0003\\\",\\\"UDL-SE-0004\\\",\\\"UDL-SE-0005\\\"],\\\"plannedElectiveFavor\\\":80,\\\"status\\\":\\\"Draft\\\",\\\"requiredApprovals\\\":[\\\"Inner Council\\\"]},\\\"mentorReview\\\":null,\\\"review\\\":{\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-PATH\\\",\\\"notes\\\":\\\"Approved. Begin with The Tithe of Souls.\\\",\\\"outcome\\\":\\\"Approved\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:55:51.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Morth\",\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -162,7 +178,7 @@ New zones explored: 1",
 		},
 		["6939ded024405"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
+			["json"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
 			["label"] = "Shared note",
 			["to"] = {
 				["Vigil"] = {
@@ -174,7 +190,7 @@ New zones explored: 1",
 		},
 		["6939ded037e07"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Vigil\\\",\\\"evidence\\\":\\\"Tithe evidence BL-VIGIL-EV-1\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Squire\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"notes\\\":\\\"Verified against the PvP log.\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Grave\",\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Vigil\\\",\\\"evidence\\\":\\\"Tithe evidence BL-VIGIL-EV-1\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Squire\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"notes\\\":\\\"Verified against the PvP log.\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Grave\",\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -201,7 +217,7 @@ New zones explored: 1",
 		},
 		["6939ded086d9a"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-FAVOR-1\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-FAVOR-1\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -228,7 +244,7 @@ New zones explored: 1",
 		},
 		["6939ded0a0fe3"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.mentor-note-approval\\\",\\\"version\\\":1,\\\"noteId\\\":\\\"bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z\\\",\\\"character\\\":\\\"Vigil\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"approver\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-NOTE-SHARE\\\",\\\"approvedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.mentor-note-approval\\\",\\\"version\\\":1,\\\"noteId\\\":\\\"bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z\\\",\\\"character\\\":\\\"Vigil\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"approver\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-NOTE-SHARE\\\",\\\"approvedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -255,7 +271,7 @@ New zones explored: 1",
 		},
 		["6939ded0a3368"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-FAVOR-1\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Grave\",\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-FAVOR-1\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Grave\",\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -294,7 +310,7 @@ New zones explored: 1",
 		},
 		["6939ded0ea8b4"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
+			["json"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
 			["label"] = "Early note",
 			["to"] = {
 				["Vigil"] = {
@@ -307,7 +323,7 @@ New zones explored: 1",
 		},
 		["6939ded0f9079"] = {
 			["created"] = 1765400272,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-FAVOR-1\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-S-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-VIGIL-DEED-1\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-FAVOR-1\\\",\\\"recordedAt\\\":\\\"2025-12-10T20:57:52.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -334,7 +350,7 @@ New zones explored: 1",
 		},
 		["6939e5da091236"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0004\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-IE-0004\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0004\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0004\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-IE-0004\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0004\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -361,7 +377,7 @@ New zones explored: 1",
 		},
 		["6939e5da0a0f13"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.admission\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"previousRank\\\":\\\"Recruit\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"admittedOn\\\":\\\"2026-11-02\\\",\\\"minimumServiceMet\\\":\\\"2026-12-02\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-ASHEN-ADM\\\",\\\"notes\\\":\\\"\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"status\\\":\\\"Admitted\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.admission\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"previousRank\\\":\\\"Recruit\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"admittedOn\\\":\\\"2026-11-02\\\",\\\"minimumServiceMet\\\":\\\"2026-12-02\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-ASHEN-ADM\\\",\\\"notes\\\":\\\"\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"status\\\":\\\"Admitted\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -388,7 +404,7 @@ New zones explored: 1",
 		},
 		["6939e5da131524"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0003\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0003\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0003\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":5,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0003\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0003\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0003\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":5,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -415,7 +431,7 @@ New zones explored: 1",
 		},
 		["6939e5da140729"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0004\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0004\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0004\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0004\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0004\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0004\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -442,7 +458,7 @@ New zones explored: 1",
 		},
 		["6939e5da17ef28"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0003\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0003\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0003\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0003\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0003\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0003\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -469,7 +485,7 @@ New zones explored: 1",
 		},
 		["6939e5da198233"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0001\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-IE-0001\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0001\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0001\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-IE-0001\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0001\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -496,7 +512,7 @@ New zones explored: 1",
 		},
 		["6939e5da201f2d"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0008\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0008\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0008\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0008\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0008\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0008\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -523,7 +539,7 @@ New zones explored: 1",
 		},
 		["6939e5da25cd18"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0004\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0004\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0004\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0004\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0004\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0004\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -550,7 +566,7 @@ New zones explored: 1",
 		},
 		["6939e5da270322"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0001\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0001\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0001\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0001\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0001\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0001\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -577,7 +593,7 @@ New zones explored: 1",
 		},
 		["6939e5da29c330"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0011\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0011\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0011\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0011\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0011\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0011\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -604,7 +620,7 @@ New zones explored: 1",
 		},
 		["6939e5da374117"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0003\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0003\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0003\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0003\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0003\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0003\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -631,7 +647,7 @@ New zones explored: 1",
 		},
 		["6939e5da39e21b"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0007\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0007\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0007\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0007\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0007\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0007\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -658,7 +674,7 @@ New zones explored: 1",
 		},
 		["6939e5da3aa93a"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.chronicle-share\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"week\\\":\\\"2026-W49\\\",\\\"shared\\\":true,\\\"by\\\":\\\"Rumor\\\",\\\"at\\\":\\\"2026-12-12T01:01:40.000Z\\\"}\",\"to\":[\"Ashen\",\"Morth\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.chronicle-share\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"week\\\":\\\"2026-W49\\\",\\\"shared\\\":true,\\\"by\\\":\\\"Rumor\\\",\\\"at\\\":\\\"2026-12-12T02:19:33.000Z\\\"}\",\"to\":[\"Ashen\",\"Morth\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -690,7 +706,7 @@ New zones explored: 1",
 		},
 		["6939e5da3b7621"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0013\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0013\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0013\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0013\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0013\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0013\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -717,7 +733,7 @@ New zones explored: 1",
 		},
 		["6939e5da47b13c"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Active\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"}]}",
+			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Active\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"}]}",
 			["label"] = "Campaign",
 			["to"] = {
 				["Ashen"] = {
@@ -726,6 +742,11 @@ New zones explored: 1",
 					["last"] = 1765402074,
 				},
 				["Bone"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Ghoul"] = {
 					["attempts"] = 1,
 					["done"] = true,
 					["last"] = 1765402074,
@@ -776,7 +797,7 @@ New zones explored: 1",
 		},
 		["6939e5da4de634"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0002\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":5,\\\"deedReference\\\":\\\"BL-UDL-IE-0002\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0002\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0002\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":5,\\\"deedReference\\\":\\\"BL-UDL-IE-0002\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0002\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -803,7 +824,7 @@ New zones explored: 1",
 		},
 		["6939e5da542b3b"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.chronicle-comment\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"id\":\"6b1c9cf429fa\",\"author\":\"Morth\",\"text\":\"Good scouting; lead the next run.\",\"commentedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle-comment\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"id\":\"6b1caf3529fa\",\"author\":\"Morth\",\"text\":\"Good scouting; lead the next run.\",\"commentedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Shared comment",
 			["to"] = {
 				["Ashen"] = {
@@ -827,7 +848,7 @@ New zones explored: 1",
 		},
 		["6939e5da6e9519"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0005\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0005\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0005\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0005\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0005\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0005\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -854,7 +875,7 @@ New zones explored: 1",
 		},
 		["6939e5da6f3c3f"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"category\\\":\\\"Campaign\\\",\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-CAMP-1-JUDG\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-FAVOR\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\",\"Grave\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"category\\\":\\\"Campaign\\\",\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-CAMP-1-JUDG\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-FAVOR\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\",\"Grave\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Bone"] = {
@@ -881,7 +902,7 @@ New zones explored: 1",
 		},
 		["6939e5da736f3e"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.campaign-judgment\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"schema\\\":\\\"udl.campaign-petition\\\",\\\"version\\\":1,\\\"assignment\\\":{\\\"schema\\\":\\\"udl.campaign-assignment\\\",\\\"version\\\":1,\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"leader\\\":\\\"Morth\\\",\\\"potentialFavor\\\":10,\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-BONE\\\"},\\\"status\\\":\\\"Authorized\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"favorAwarded\\\":false},\\\"objectives\\\":[\\\"Earn 50 legitimate honorable kill credits during approved campaign activity.\\\"],\\\"evidence\\\":\\\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"status\\\":\\\"Prepared\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"testimony\\\":{\\\"schema\\\":\\\"udl.campaign-witness\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"schema\\\":\\\"udl.campaign-petition\\\",\\\"version\\\":1,\\\"assignment\\\":{\\\"schema\\\":\\\"udl.campaign-assignment\\\",\\\"version\\\":1,\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"leader\\\":\\\"Morth\\\",\\\"potentialFavor\\\":10,\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-BONE\\\"},\\\"status\\\":\\\"Authorized\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"favorAwarded\\\":false},\\\"objectives\\\":[\\\"Earn 50 legitimate honorable kill credits during approved campaign activity.\\\"],\\\"evidence\\\":\\\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"status\\\":\\\"Prepared\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"reviewer\\\":\\\"Morth\\\",\\\"role\\\":\\\"Knight\\\",\\\"outcome\\\":\\\"Supports completion\\\",\\\"observations\\\":\\\"Fought beside Bone at the crossroads both nights.\\\",\\\"reference\\\":\\\"BL-CAMP-1-WIT\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-JUDG\\\",\\\"notes\\\":\\\"Verified with Morth's testimony.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":10,\\\"favorAwarded\\\":false,\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\",\"Grave\",\"Morth\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.campaign-judgment\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"schema\\\":\\\"udl.campaign-petition\\\",\\\"version\\\":1,\\\"assignment\\\":{\\\"schema\\\":\\\"udl.campaign-assignment\\\",\\\"version\\\":1,\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"leader\\\":\\\"Morth\\\",\\\"potentialFavor\\\":10,\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-BONE\\\"},\\\"status\\\":\\\"Authorized\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"favorAwarded\\\":false},\\\"objectives\\\":[\\\"Earn 50 legitimate honorable kill credits during approved campaign activity.\\\"],\\\"evidence\\\":\\\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"status\\\":\\\"Prepared\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"testimony\\\":{\\\"schema\\\":\\\"udl.campaign-witness\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"schema\\\":\\\"udl.campaign-petition\\\",\\\"version\\\":1,\\\"assignment\\\":{\\\"schema\\\":\\\"udl.campaign-assignment\\\",\\\"version\\\":1,\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"leader\\\":\\\"Morth\\\",\\\"potentialFavor\\\":10,\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-BONE\\\"},\\\"status\\\":\\\"Authorized\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"favorAwarded\\\":false},\\\"objectives\\\":[\\\"Earn 50 legitimate honorable kill credits during approved campaign activity.\\\"],\\\"evidence\\\":\\\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"status\\\":\\\"Prepared\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"reviewer\\\":\\\"Morth\\\",\\\"role\\\":\\\"Knight\\\",\\\"outcome\\\":\\\"Supports completion\\\",\\\"observations\\\":\\\"Fought beside Bone at the crossroads both nights.\\\",\\\"reference\\\":\\\"BL-CAMP-1-WIT\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-JUDG\\\",\\\"notes\\\":\\\"Verified with Morth's testimony.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"favorAwarded\\\":false,\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\",\"Grave\",\"Morth\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Bone"] = {
@@ -913,7 +934,7 @@ New zones explored: 1",
 		},
 		["6939e5da752cf"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.epic-judgment\\\",\\\"version\\\":1,\\\"packet\\\":{\\\"schema\\\":\\\"udl.epic-petition\\\",\\\"version\\\":1,\\\"review\\\":{\\\"schema\\\":\\\"udl.epic-review\\\",\\\"version\\\":1,\\\"customization\\\":{\\\"schema\\\":\\\"udl.epic-customization\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"character\\\":\\\"Vigil\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"questId\\\":\\\"UDL-E-0004\\\",\\\"frameworkObjectives\\\":[\\\"Conduct reconnaissance;\\\",\\\"develop in-game intelligence dossier;\\\",\\\"identify PvP opportunities;\\\",\\\"lead two operations;\\\",\\\"establish reporting system.\\\"],\\\"chapters\\\":[{\\\"name\\\":\\\"Revelation\\\",\\\"objective\\\":\\\"Revelation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Preparation\\\",\\\"objective\\\":\\\"Preparation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ordeal\\\",\\\"objective\\\":\\\"Ordeal objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Offering\\\",\\\"objective\\\":\\\"Offering objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Judgment\\\",\\\"objective\\\":\\\"Judgment objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ascension\\\",\\\"objective\\\":\\\"Ascension objective for the Unseen Hand\\\"}],\\\"benefit\\\":\\\"A network of scouts for the guild\\\",\\\"evidence\\\":\\\"Reports and Knight witnesses for each chapter\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-PLAN\\\",\\\"plannedFavor\\\":100,\\\"status\\\":\\\"Awaiting Inner Council\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-DECISION\\\",\\\"notes\\\":\\\"Approved. Report after each chapter.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"chapters\\\":[\\\"Revelation\\\",\\\"Preparation\\\",\\\"Ordeal\\\",\\\"Offering\\\",\\\"Judgment\\\",\\\"Ascension\\\"],\\\"evidence\\\":\\\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:39.000Z\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"status\\\":\\\"Prepared\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-JUDGMENT\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":100,\\\"favorAwarded\\\":false,\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Grave\",\"Morth\",\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.epic-judgment\\\",\\\"version\\\":1,\\\"packet\\\":{\\\"schema\\\":\\\"udl.epic-petition\\\",\\\"version\\\":1,\\\"review\\\":{\\\"schema\\\":\\\"udl.epic-review\\\",\\\"version\\\":1,\\\"customization\\\":{\\\"schema\\\":\\\"udl.epic-customization\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"character\\\":\\\"Vigil\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"questId\\\":\\\"UDL-E-0004\\\",\\\"frameworkObjectives\\\":[\\\"Conduct reconnaissance;\\\",\\\"develop in-game intelligence dossier;\\\",\\\"identify PvP opportunities;\\\",\\\"lead two operations;\\\",\\\"establish reporting system.\\\"],\\\"chapters\\\":[{\\\"name\\\":\\\"Revelation\\\",\\\"objective\\\":\\\"Revelation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Preparation\\\",\\\"objective\\\":\\\"Preparation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ordeal\\\",\\\"objective\\\":\\\"Ordeal objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Offering\\\",\\\"objective\\\":\\\"Offering objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Judgment\\\",\\\"objective\\\":\\\"Judgment objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ascension\\\",\\\"objective\\\":\\\"Ascension objective for the Unseen Hand\\\"}],\\\"benefit\\\":\\\"A network of scouts for the guild\\\",\\\"evidence\\\":\\\"Reports and Knight witnesses for each chapter\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-PLAN\\\",\\\"plannedFavor\\\":100,\\\"status\\\":\\\"Awaiting Inner Council\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-DECISION\\\",\\\"notes\\\":\\\"Approved. Report after each chapter.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false},\\\"chapters\\\":[\\\"Revelation\\\",\\\"Preparation\\\",\\\"Ordeal\\\",\\\"Offering\\\",\\\"Judgment\\\",\\\"Ascension\\\"],\\\"evidence\\\":\\\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:32.000Z\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"status\\\":\\\"Prepared\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-JUDGMENT\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"favorProposed\\\":100,\\\"favorAwarded\\\":false,\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Grave\",\"Morth\",\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -945,7 +966,7 @@ New zones explored: 1",
 		},
 		["6939e5da76202a"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0005\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0005\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0005\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0005\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0005\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0005\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -972,7 +993,7 @@ New zones explored: 1",
 		},
 		["6939e5da7ed51e"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0010\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0010\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0010\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0010\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0010\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0010\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -999,7 +1020,7 @@ New zones explored: 1",
 		},
 		["6939e5da833612"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.admission\\\",\\\"version\\\":1,\\\"character\\\":\\\"Bone\\\",\\\"previousRank\\\":\\\"Recruit\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"admittedOn\\\":\\\"2026-12-12\\\",\\\"minimumServiceMet\\\":\\\"2027-01-11\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-BONE-ADM\\\",\\\"notes\\\":\\\"\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"status\\\":\\\"Admitted\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\",\"Grave\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.admission\\\",\\\"version\\\":1,\\\"character\\\":\\\"Bone\\\",\\\"previousRank\\\":\\\"Recruit\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"admittedOn\\\":\\\"2026-12-12\\\",\\\"minimumServiceMet\\\":\\\"2027-01-11\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-BONE-ADM\\\",\\\"notes\\\":\\\"\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"status\\\":\\\"Admitted\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\",\"Grave\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Bone"] = {
@@ -1026,7 +1047,7 @@ New zones explored: 1",
 		},
 		["6939e5da858525"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0004\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0004\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0004\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0004\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0004\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0004\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1053,7 +1074,7 @@ New zones explored: 1",
 		},
 		["6939e5da8a2e11"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.promotion\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"previousRank\\\":\\\"Squire\\\",\\\"rank\\\":\\\"Knight\\\",\\\"effectiveOn\\\":\\\"2026-12-12\\\",\\\"mentor\\\":null,\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-KNIGHT\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.promotion\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"previousRank\\\":\\\"Squire\\\",\\\"rank\\\":\\\"Knight\\\",\\\"effectiveOn\\\":\\\"2026-12-12\\\",\\\"mentor\\\":null,\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-KNIGHT\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -1080,7 +1101,7 @@ New zones explored: 1",
 		},
 		["6939e5da8e731c"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0008\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0008\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0008\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0008\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0008\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0008\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1107,7 +1128,7 @@ New zones explored: 1",
 		},
 		["6939e5da945532"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0013\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0013\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0013\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0013\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0013\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0013\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1134,7 +1155,7 @@ New zones explored: 1",
 		},
 		["6939e5da993640"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"category\\\":\\\"Campaign\\\",\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-CAMP-1-JUDG\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-FAVOR\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Bone\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"questId\\\":\\\"UDL-C-0001\\\",\\\"category\\\":\\\"Campaign\\\",\\\"campaign\\\":\\\"The Month of the Crimson Harvest\\\",\\\"operationCreatedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-CAMP-1-JUDG\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-CAMP-1-FAVOR\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Bone\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Bone"] = {
@@ -1161,7 +1182,7 @@ New zones explored: 1",
 		},
 		["6939e5daa12539"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Rumor\",\"at\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Rumor\",\"at\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Unsealed share",
 			["to"] = {
 				["Ashen"] = {
@@ -1174,7 +1195,7 @@ New zones explored: 1",
 		},
 		["6939e5daacec41"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Concluded\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Active\",\"to\":\"Under Review\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Under Review\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},{\"from\":\"Under Review\",\"to\":\"Concluded\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Concluded\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"}]}",
+			["json"] = "{\"schema\":\"udl.campaign-operation\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"start\":\"2026-12-01\",\"end\":\"2026-12-31\",\"leader\":\"Morth\",\"objectives\":\"Raid the Barrens crossroads twice a week.\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1\"},\"status\":\"Concluded\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false,\"history\":[{\"from\":\"Prepared\",\"to\":\"Scheduled\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Scheduled\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Scheduled\",\"to\":\"Active\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Active\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},{\"from\":\"Active\",\"to\":\"Under Review\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Under Review\",\"recordedAt\":\"2026-12-12T02:19:34.000Z\"},{\"from\":\"Under Review\",\"to\":\"Concluded\",\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-Concluded\",\"recordedAt\":\"2026-12-12T02:19:34.000Z\"}]}",
 			["label"] = "Campaign",
 			["to"] = {
 				["Ashen"] = {
@@ -1183,6 +1204,11 @@ New zones explored: 1",
 					["last"] = 1765402074,
 				},
 				["Bone"] = {
+					["attempts"] = 1,
+					["done"] = true,
+					["last"] = 1765402074,
+				},
+				["Ghoul"] = {
 					["attempts"] = 1,
 					["done"] = true,
 					["last"] = 1765402074,
@@ -1221,7 +1247,7 @@ New zones explored: 1",
 		},
 		["6939e5daaf2916"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0002\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0002\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0002\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0002\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0002\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0002\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"favorProposed\\\":15,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1248,7 +1274,7 @@ New zones explored: 1",
 		},
 		["6939e5dab8223d"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false}",
+			["json"] = "{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false}",
 			["label"] = "Assignment",
 			["to"] = {
 				["Bone"] = {
@@ -1270,7 +1296,7 @@ New zones explored: 1",
 		},
 		["6939e5dab89014"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.ascension-council-review\\\",\\\"version\\\":1,\\\"draft\\\":{\\\"schema\\\":\\\"udl.ascension-plan\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"createdAt\\\":\\\"2025-12-10T21:28:54.000Z\\\",\\\"previousDraftId\\\":\\\"bl-1765400272-Ashen\\\",\\\"proposedOrder\\\":null,\\\"proposedEpicQuestId\\\":null,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"mentor\\\":null,\\\"mandatoryQuestIds\\\":[\\\"UDL-I-0001\\\",\\\"UDL-I-0002\\\",\\\"UDL-I-0003\\\",\\\"UDL-I-0004\\\",\\\"UDL-I-0005\\\",\\\"UDL-I-0006\\\",\\\"UDL-I-0007\\\",\\\"UDL-I-0008\\\",\\\"UDL-I-0009\\\",\\\"UDL-I-0010\\\",\\\"UDL-I-0011\\\",\\\"UDL-I-0012\\\",\\\"UDL-I-0013\\\"],\\\"electiveQuestIds\\\":[\\\"UDL-IE-0001\\\",\\\"UDL-IE-0002\\\",\\\"UDL-IE-0003\\\",\\\"UDL-IE-0004\\\"],\\\"plannedElectiveFavor\\\":30,\\\"status\\\":\\\"Draft\\\",\\\"requiredApprovals\\\":[\\\"Inner Council\\\"]},\\\"mentorReview\\\":null,\\\"review\\\":{\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-ASHEN-PATH-2\\\",\\\"notes\\\":\\\"Approved.\\\",\\\"outcome\\\":\\\"Approved\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.ascension-council-review\\\",\\\"version\\\":1,\\\"draft\\\":{\\\"schema\\\":\\\"udl.ascension-plan\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"createdAt\\\":\\\"2025-12-10T21:28:54.000Z\\\",\\\"previousDraftId\\\":\\\"bl-1765400272-Ashen\\\",\\\"proposedOrder\\\":null,\\\"proposedEpicQuestId\\\":null,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"mentor\\\":null,\\\"mandatoryQuestIds\\\":[\\\"UDL-I-0001\\\",\\\"UDL-I-0002\\\",\\\"UDL-I-0003\\\",\\\"UDL-I-0004\\\",\\\"UDL-I-0005\\\",\\\"UDL-I-0006\\\",\\\"UDL-I-0007\\\",\\\"UDL-I-0008\\\",\\\"UDL-I-0009\\\",\\\"UDL-I-0010\\\",\\\"UDL-I-0011\\\",\\\"UDL-I-0012\\\",\\\"UDL-I-0013\\\"],\\\"electiveQuestIds\\\":[\\\"UDL-IE-0001\\\",\\\"UDL-IE-0002\\\",\\\"UDL-IE-0003\\\",\\\"UDL-IE-0004\\\"],\\\"plannedElectiveFavor\\\":30,\\\"status\\\":\\\"Draft\\\",\\\"requiredApprovals\\\":[\\\"Inner Council\\\"]},\\\"mentorReview\\\":null,\\\"review\\\":{\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-ASHEN-PATH-2\\\",\\\"notes\\\":\\\"Approved.\\\",\\\"outcome\\\":\\\"Approved\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1297,7 +1323,7 @@ New zones explored: 1",
 		},
 		["6939e5dabe6a38"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.promotion\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"previousRank\\\":\\\"Initiate\\\",\\\"rank\\\":\\\"Squire\\\",\\\"effectiveOn\\\":\\\"2026-12-12\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-ASHEN-SQUIRE\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\",\"Grave\",\"Morth\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.promotion\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"previousRank\\\":\\\"Initiate\\\",\\\"rank\\\":\\\"Squire\\\",\\\"effectiveOn\\\":\\\"2026-12-12\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-ASHEN-SQUIRE\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\",\"Grave\",\"Morth\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1329,7 +1355,7 @@ New zones explored: 1",
 		},
 		["6939e5dabff120"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0012\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0012\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0012\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0012\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0012\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0012\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1356,7 +1382,7 @@ New zones explored: 1",
 		},
 		["6939e5dac16d2b"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0006\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0006\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0006\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0006\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0006\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0006\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1383,7 +1409,7 @@ New zones explored: 1",
 		},
 		["6939e5dac9371a"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0006\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0006\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0006\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0006\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0006\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0006\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1410,7 +1436,7 @@ New zones explored: 1",
 		},
 		["6939e5dacb2123"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0002\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0002\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0002\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":5,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-IE-0002\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-IE-0002\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-IE-0002\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":5,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1437,7 +1463,7 @@ New zones explored: 1",
 		},
 		["6939e5dacc3c26"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0001\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0001\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0001\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0001\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0001\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1476,7 +1502,7 @@ New zones explored: 1",
 		},
 		["6939e5dad1d731"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0012\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0012\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0012\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0012\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0012\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0012\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1503,7 +1529,7 @@ New zones explored: 1",
 		},
 		["6939e5dadedb2e"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0009\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0009\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0009\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0009\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0009\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0009\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1530,7 +1556,7 @@ New zones explored: 1",
 		},
 		["6939e5dadf8e37"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.promotion\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"previousRank\\\":\\\"Initiate\\\",\\\"rank\\\":\\\"Knight\\\",\\\"effectiveOn\\\":\\\"2026-12-12\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"X\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.promotion\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"previousRank\\\":\\\"Initiate\\\",\\\"rank\\\":\\\"Knight\\\",\\\"effectiveOn\\\":\\\"2026-12-12\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"X\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1557,7 +1583,7 @@ New zones explored: 1",
 		},
 		["6939e5dae0ab35"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0003\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":5,\\\"deedReference\\\":\\\"BL-UDL-IE-0003\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0003\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-IE-0003\\\",\\\"category\\\":\\\"Elective\\\",\\\"favor\\\":5,\\\"deedReference\\\":\\\"BL-UDL-IE-0003\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-IE-0003\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1584,7 +1610,7 @@ New zones explored: 1",
 		},
 		["6939e5dae3e6e"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.epic-review\\\",\\\"version\\\":1,\\\"customization\\\":{\\\"schema\\\":\\\"udl.epic-customization\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"character\\\":\\\"Vigil\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"questId\\\":\\\"UDL-E-0004\\\",\\\"frameworkObjectives\\\":[\\\"Conduct reconnaissance;\\\",\\\"develop in-game intelligence dossier;\\\",\\\"identify PvP opportunities;\\\",\\\"lead two operations;\\\",\\\"establish reporting system.\\\"],\\\"chapters\\\":[{\\\"name\\\":\\\"Revelation\\\",\\\"objective\\\":\\\"Revelation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Preparation\\\",\\\"objective\\\":\\\"Preparation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ordeal\\\",\\\"objective\\\":\\\"Ordeal objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Offering\\\",\\\"objective\\\":\\\"Offering objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Judgment\\\",\\\"objective\\\":\\\"Judgment objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ascension\\\",\\\"objective\\\":\\\"Ascension objective for the Unseen Hand\\\"}],\\\"benefit\\\":\\\"A network of scouts for the guild\\\",\\\"evidence\\\":\\\"Reports and Knight witnesses for each chapter\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-PLAN\\\",\\\"plannedFavor\\\":100,\\\"status\\\":\\\"Awaiting Inner Council\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-DECISION\\\",\\\"notes\\\":\\\"Approved. Report after each chapter.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Grave\",\"Morth\",\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.epic-review\\\",\\\"version\\\":1,\\\"customization\\\":{\\\"schema\\\":\\\"udl.epic-customization\\\",\\\"version\\\":1,\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"character\\\":\\\"Vigil\\\",\\\"mentor\\\":\\\"Morth\\\",\\\"questId\\\":\\\"UDL-E-0004\\\",\\\"frameworkObjectives\\\":[\\\"Conduct reconnaissance;\\\",\\\"develop in-game intelligence dossier;\\\",\\\"identify PvP opportunities;\\\",\\\"lead two operations;\\\",\\\"establish reporting system.\\\"],\\\"chapters\\\":[{\\\"name\\\":\\\"Revelation\\\",\\\"objective\\\":\\\"Revelation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Preparation\\\",\\\"objective\\\":\\\"Preparation objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ordeal\\\",\\\"objective\\\":\\\"Ordeal objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Offering\\\",\\\"objective\\\":\\\"Offering objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Judgment\\\",\\\"objective\\\":\\\"Judgment objective for the Unseen Hand\\\"},{\\\"name\\\":\\\"Ascension\\\",\\\"objective\\\":\\\"Ascension objective for the Unseen Hand\\\"}],\\\"benefit\\\":\\\"A network of scouts for the guild\\\",\\\"evidence\\\":\\\"Reports and Knight witnesses for each chapter\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-PLAN\\\",\\\"plannedFavor\\\":100,\\\"status\\\":\\\"Awaiting Inner Council\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"createdAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"status\\\":\\\"Approved\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-DECISION\\\",\\\"notes\\\":\\\"Approved. Report after each chapter.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Grave\",\"Morth\",\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -1616,7 +1642,7 @@ New zones explored: 1",
 		},
 		["6939e5dae8241d"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0009\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0009\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0009\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0009\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0009\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0009\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1643,7 +1669,7 @@ New zones explored: 1",
 		},
 		["6939e5daec4e2f"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0010\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0010\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0010\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0010\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0010\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0010\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1670,7 +1696,7 @@ New zones explored: 1",
 		},
 		["6939e5daec8915"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0001\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0001\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0001\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0001\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0001\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0001\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1697,7 +1723,7 @@ New zones explored: 1",
 		},
 		["6939e5daef5c1f"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0011\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0011\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0011\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.deed-review\\\",\\\"version\\\":1,\\\"petition\\\":{\\\"version\\\":1,\\\"questId\\\":\\\"UDL-I-0011\\\",\\\"authority\\\":\\\"Unverified manual record\\\",\\\"character\\\":\\\"Ashen\\\",\\\"evidence\\\":\\\"Evidence for UDL-I-0011\\\",\\\"status\\\":\\\"Submitted\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"schema\\\":\\\"udl.deed-petition\\\",\\\"rank\\\":\\\"Initiate\\\"},\\\"status\\\":\\\"Verified\\\",\\\"review\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-UDL-I-0011\\\",\\\"notes\\\":\\\"Verified.\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"favorProposed\\\":10,\\\"authority\\\":\\\"Unverified manual record\\\",\\\"favorAwarded\\\":false}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1724,7 +1750,7 @@ New zones explored: 1",
 		},
 		["6939e5daf7a727"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0002\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0002\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0002\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0002\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":15,\\\"deedReference\\\":\\\"BL-UDL-I-0002\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0002\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1751,7 +1777,7 @@ New zones explored: 1",
 		},
 		["6939e5daf87b10"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-E-0004\\\",\\\"category\\\":\\\"Epic\\\",\\\"favor\\\":100,\\\"deedReference\\\":\\\"BL-VIGIL-EPIC-JUDGMENT\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-FAVOR\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:39.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Grave\",\"Vigil\"],\"sealedAt\":\"2026-12-12T01:01:39.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Vigil\\\",\\\"rank\\\":\\\"Squire\\\",\\\"draftId\\\":\\\"bl-1765400000-Vigil\\\",\\\"questId\\\":\\\"UDL-E-0004\\\",\\\"category\\\":\\\"Epic\\\",\\\"favor\\\":100,\\\"deedReference\\\":\\\"BL-VIGIL-EPIC-JUDGMENT\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-VIGIL-EPIC-FAVOR\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:32.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Grave\",\"Vigil\"],\"sealedAt\":\"2026-12-12T02:19:32.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Grave"] = {
@@ -1778,7 +1804,7 @@ New zones explored: 1",
 		},
 		["6939e5daffff2c"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0007\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0007\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0007\\\",\\\"recordedAt\\\":\\\"2026-12-12T01:01:40.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T01:01:40.000Z\"}",
+			["json"] = "{\"schema\":\"udl.council-seal\",\"version\":1,\"record\":\"{\\\"schema\\\":\\\"udl.favor-credit\\\",\\\"version\\\":1,\\\"character\\\":\\\"Ashen\\\",\\\"rank\\\":\\\"Initiate\\\",\\\"draftId\\\":\\\"bl-1765402134-Ashen\\\",\\\"questId\\\":\\\"UDL-I-0007\\\",\\\"category\\\":\\\"Mandatory\\\",\\\"favor\\\":10,\\\"deedReference\\\":\\\"BL-UDL-I-0007\\\",\\\"authorization\\\":{\\\"role\\\":\\\"Inner Council\\\",\\\"reviewer\\\":\\\"Rumor\\\",\\\"reference\\\":\\\"BL-F-UDL-I-0007\\\",\\\"recordedAt\\\":\\\"2026-12-12T02:19:33.000Z\\\"},\\\"authority\\\":\\\"Unverified manual record\\\"}\",\"to\":[\"Ashen\"],\"sealedAt\":\"2026-12-12T02:19:33.000Z\"}",
 			["label"] = "Seal",
 			["to"] = {
 				["Ashen"] = {
@@ -1807,223 +1833,223 @@ New zones explored: 1",
 	["petitions"] = {
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0001"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0001\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0001\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0001\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0001\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0001",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0002"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0002\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0002\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0002\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0002\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0002",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0003"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0003\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0003\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0003\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0003\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0003",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0004"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0004\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0004\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0004\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0004\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0004",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0005"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0005\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0005\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0005\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0005\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0005\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0005\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0005\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0005\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0005\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0005\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0005\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0005\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0005\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0005\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0005",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0006"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0006\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0006\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0006\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0006\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0006\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0006\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0006\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0006\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0006\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0006\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0006\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0006\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0006\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0006\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0006",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0007"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0007\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0007\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0007\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0007\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0007\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0007\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0007\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0007\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0007\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0007\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0007\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0007\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0007\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0007\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0007",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0008"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0008\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0008\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0008\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0008\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0008\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0008\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0008\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0008\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0008\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0008\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0008\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0008\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0008\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0008\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0008",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0009"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0009\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0009\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0009\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0009\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0009\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0009\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0009\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0009\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0009\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0009\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0009\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0009\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0009\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0009\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0009",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0010"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0010\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0010\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0010\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0010\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0010\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0010\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0010\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0010\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0010\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0010\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0010\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0010\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0010\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0010\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0010",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0011"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0011\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0011\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0011\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0011\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0011\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0011\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0011\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0011\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0011\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0011\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0011\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0011\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0011\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0011\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0011",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0012"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0012\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0012\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0012\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0012\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0012\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0012\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0012\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0012\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0012\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0012\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0012\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0012\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0012\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0012\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0012",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-I-0013"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0013\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0013\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0013\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0013\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0013\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0013\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-I-0013\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0013\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0013\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0013\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0013\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0013\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0013\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0013\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-I-0013",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0001"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0001\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0001\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0001\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0001\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-IE-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-IE-0001",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0002"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0002\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0002\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0002\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0002\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-IE-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-IE-0002",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0003"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0003\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0003\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0003\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0003\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-IE-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-IE-0003",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["ashen|Initiate|bl-1765402134-Ashen|UDL-IE-0004"] = {
 			["character"] = "Ashen",
-			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0004\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0004\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["credit"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0004\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0004\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
 			["draftId"] = "bl-1765402134-Ashen",
 			["from"] = "Ashen",
 			["json"] = "{\"version\":1,\"questId\":\"UDL-IE-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"}",
-			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["judgment"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
 			["pathApproved"] = true,
 			["questId"] = "UDL-IE-0004",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["vigil|Squire|bl-1765400000-Vigil|UDL-S-0001"] = {
@@ -2039,7 +2065,7 @@ New zones explored: 1",
 			["pathApproved"] = true,
 			["questId"] = "UDL-S-0001",
 			["rank"] = "Squire",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Verified",
 		},
 		["vigil|Squire|bl-1765400000-Vigil|UDL-S-0004"] = {
@@ -2050,7 +2076,7 @@ New zones explored: 1",
 			["pathApproved"] = true,
 			["questId"] = "UDL-S-0004",
 			["rank"] = "Squire",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 		},
 	},
 	["received"] = {
@@ -2059,14 +2085,14 @@ New zones explored: 1",
 			["character"] = "Vigil",
 			["decision"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
 			["from"] = "Vigil",
-			["note"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
+			["note"] = "{\"schema\":\"udl.ascension-mentor-note\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"note\":{\"mentor\":\"Morth\",\"text\":\"Strong PvP choices; watch the Legacy cap.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Non-binding Mentor note\"}",
 			["plan"] = "{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]}",
 			["rank"] = "Squire",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["share"] = {
 				["approved"] = true,
 				["consent"] = true,
-				["id"] = "bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z",
+				["id"] = "bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z",
 				["released"] = true,
 			},
 			["status"] = "Approved",
@@ -2077,211 +2103,24 @@ New zones explored: 1",
 			["from"] = "Ashen",
 			["plan"] = "{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400272-Ashen\",\"createdAt\":\"2025-12-10T20:57:52.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":null,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"mentor\":null,\"mandatoryQuestIds\":[\"UDL-I-0001\",\"UDL-I-0002\",\"UDL-I-0003\",\"UDL-I-0004\",\"UDL-I-0005\",\"UDL-I-0006\",\"UDL-I-0007\",\"UDL-I-0008\",\"UDL-I-0009\",\"UDL-I-0010\",\"UDL-I-0011\",\"UDL-I-0012\",\"UDL-I-0013\"],\"electiveQuestIds\":[\"UDL-IE-0001\",\"UDL-IE-0002\",\"UDL-IE-0003\",\"UDL-IE-0004\"],\"plannedElectiveFavor\":30,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]}",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 		},
 		["bl-1765402134-Ashen"] = {
 			["asCouncil"] = true,
 			["character"] = "Ashen",
-			["decision"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765402134-Ashen\",\"createdAt\":\"2025-12-10T21:28:54.000Z\",\"previousDraftId\":\"bl-1765400272-Ashen\",\"proposedOrder\":null,\"proposedEpicQuestId\":null,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"mentor\":null,\"mandatoryQuestIds\":[\"UDL-I-0001\",\"UDL-I-0002\",\"UDL-I-0003\",\"UDL-I-0004\",\"UDL-I-0005\",\"UDL-I-0006\",\"UDL-I-0007\",\"UDL-I-0008\",\"UDL-I-0009\",\"UDL-I-0010\",\"UDL-I-0011\",\"UDL-I-0012\",\"UDL-I-0013\"],\"electiveQuestIds\":[\"UDL-IE-0001\",\"UDL-IE-0002\",\"UDL-IE-0003\",\"UDL-IE-0004\"],\"plannedElectiveFavor\":30,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-PATH-2\",\"notes\":\"Approved.\",\"outcome\":\"Approved\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["decision"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765402134-Ashen\",\"createdAt\":\"2025-12-10T21:28:54.000Z\",\"previousDraftId\":\"bl-1765400272-Ashen\",\"proposedOrder\":null,\"proposedEpicQuestId\":null,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"mentor\":null,\"mandatoryQuestIds\":[\"UDL-I-0001\",\"UDL-I-0002\",\"UDL-I-0003\",\"UDL-I-0004\",\"UDL-I-0005\",\"UDL-I-0006\",\"UDL-I-0007\",\"UDL-I-0008\",\"UDL-I-0009\",\"UDL-I-0010\",\"UDL-I-0011\",\"UDL-I-0012\",\"UDL-I-0013\"],\"electiveQuestIds\":[\"UDL-IE-0001\",\"UDL-IE-0002\",\"UDL-IE-0003\",\"UDL-IE-0004\"],\"plannedElectiveFavor\":30,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-PATH-2\",\"notes\":\"Approved.\",\"outcome\":\"Approved\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
 			["from"] = "Ashen",
 			["plan"] = "{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765402134-Ashen\",\"createdAt\":\"2025-12-10T21:28:54.000Z\",\"previousDraftId\":\"bl-1765400272-Ashen\",\"proposedOrder\":null,\"proposedEpicQuestId\":null,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"mentor\":null,\"mandatoryQuestIds\":[\"UDL-I-0001\",\"UDL-I-0002\",\"UDL-I-0003\",\"UDL-I-0004\",\"UDL-I-0005\",\"UDL-I-0006\",\"UDL-I-0007\",\"UDL-I-0008\",\"UDL-I-0009\",\"UDL-I-0010\",\"UDL-I-0011\",\"UDL-I-0012\",\"UDL-I-0013\"],\"electiveQuestIds\":[\"UDL-IE-0001\",\"UDL-IE-0002\",\"UDL-IE-0003\",\"UDL-IE-0004\"],\"plannedElectiveFavor\":30,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]}",
 			["rank"] = "Initiate",
-			["receivedAt"] = 1797037299,
+			["receivedAt"] = 1797041972,
 			["status"] = "Approved",
 		},
 	},
 	["seals"] = {
-		["03ab7c7001257ace:1965"] = {
+		["02a96d85b2803cc5:376"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T01:01:39.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.epic-judgment",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "?",
-			["to"] = {
-				["Grave"] = true,
-				["Morth"] = true,
-				["Vigil"] = true,
-			},
-		},
-		["0a7ca1b6fa18b63e:527"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["18e7c1673b8742c1:292"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Initiate\",\"rank\":\"Knight\",\"effectiveOn\":\"2026-12-12\",\"mentor\":\"Morth\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"X\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.promotion",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["191f674b94ee505d:549"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-DEED-1\",\"notes\":\"Verified against the PvP log.\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Vigil",
-			["to"] = {
-				["Grave"] = true,
-				["Vigil"] = true,
-			},
-		},
-		["23c173f10df4d849:946"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.ascension-council-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Vigil",
-			["to"] = {
-				["Morth"] = true,
-				["Vigil"] = true,
-			},
-		},
-		["25f46dcec0361052:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0002\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0002\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["38538b3cf0fe0372:430"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"category\":\"Campaign\",\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"favor\":10,\"deedReference\":\"BL-CAMP-1-JUDG\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-FAVOR\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Bone",
-			["to"] = {
-				["Bone"] = true,
-				["Grave"] = true,
-			},
-		},
-		["39667df09e87961a:526"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["422a2311f76c5d8b:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0003\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0003\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["448534301542492e:2237"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T01:01:40.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T01:01:40.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.campaign-judgment",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "?",
-			["to"] = {
-				["Bone"] = true,
-				["Grave"] = true,
-				["Morth"] = true,
-			},
-		},
-		["46f70b5217b24f9a:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0005\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0005\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0005\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["473a210061757bda:371"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0004\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0004\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["48a7eec83c0b5b88:370"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-S-0001\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-VIGIL-DEED-1\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-FAVOR-1\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-E-0004\",\"category\":\"Epic\",\"favor\":100,\"deedReference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-FAVOR\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.favor-credit",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2294,329 +2133,10 @@ New zones explored: 1",
 				["Vigil"] = true,
 			},
 		},
-		["49e5900e0afc6dbc:370"] = {
+		["0a36b3c834a7d44c:1354"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0002\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0002\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["4da6cecfc3833929:348"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.admission\",\"version\":1,\"character\":\"Bone\",\"previousRank\":\"Recruit\",\"rank\":\"Initiate\",\"admittedOn\":\"2026-12-12\",\"minimumServiceMet\":\"2027-01-11\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-BONE-ADM\",\"notes\":\"\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Admitted\",\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.admission",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Bone",
-			["to"] = {
-				["Bone"] = true,
-				["Grave"] = true,
-			},
-		},
-		["4dd17171cdb44ae3:370"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0003\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0003\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["53b446ecae502416:141"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Rumor\",\"at\":\"2026-12-12T01:01:40.000Z\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.chronicle-share",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-				["Morth"] = true,
-			},
-		},
-		["5e5fd8542ea2aac4:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0004\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0004\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["627cba872d7cb5f1:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0009\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0009\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0009\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["632cc0954ee89cd3:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0006\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0006\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0006\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["6352ea70b85f2368:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0013\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0013\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0013\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["75243304900b29f8:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0008\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0008\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0008\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["75fa62ed1aed976f:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0012\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0012\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0012\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["790c93e9ea6c749d:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0011\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0011\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0011\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["7f6275d8861eea0c:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0007\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0007\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0007\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["87cbab81f2999dff:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0007\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0007\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0007\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["88a1db6a7d7c0b76:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0011\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0011\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0011\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["8f0dc6c05f03b8ec:273"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.mentor-note-approval\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T01:01:39.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"approver\":\"Rumor\",\"reference\":\"BL-VIGIL-NOTE-SHARE\",\"approvedAt\":\"2026-12-12T01:01:39.000Z\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.mentor-note-approval",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Vigil",
-			["to"] = {
-				["Vigil"] = true,
-			},
-		},
-		["907560eb015ccfc7:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0010\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0010\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0010\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["93fbc9b37079851b:306"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Initiate\",\"rank\":\"Squire\",\"effectiveOn\":\"2026-12-12\",\"mentor\":\"Morth\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-SQUIRE\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.promotion",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-				["Grave"] = true,
-				["Morth"] = true,
-			},
-		},
-		["9542492c21a2c1d6:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0012\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0012\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0012\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["987f8cf4f9c80014:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0010\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0010\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0010\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["9a7323fe55281206:524"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0006\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0006\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0006\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["9b982b1bbd553745:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0008\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0008\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0008\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["a54ee662b05b452c:1354"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.epic-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2630,10 +2150,10 @@ New zones explored: 1",
 				["Vigil"] = true,
 			},
 		},
-		["ad1a9c7bb7b6860d:524"] = {
+		["0b3bdf1ceea793ec:526"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0005\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0005\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0005\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2645,10 +2165,10 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["ae44815fce6c7c33:527"] = {
+		["0d71187def8a8f53:524"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2660,10 +2180,10 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["b177fe6f58d90f0f:369"] = {
+		["116c20f2b9d05d24:369"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0013\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0013\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0013\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0001\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0001\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
 			["schema"] = "udl.favor-credit",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2675,10 +2195,10 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["b578331d5ece3cd1:524"] = {
+		["16fe2862adf872ac:527"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2690,26 +2210,11 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["b7cde05ef48b847e:369"] = {
+		["191f674b94ee505d:549"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0009\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0009\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0009\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["c482739aa54aa58c:301"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Vigil\",\"previousRank\":\"Squire\",\"rank\":\"Knight\",\"effectiveOn\":\"2026-12-12\",\"mentor\":null,\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-KNIGHT\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.promotion",
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-S-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Tithe evidence BL-VIGIL-EV-1\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-DEED-1\",\"notes\":\"Verified against the PvP log.\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
 				["Hollow"] = "Officer",
@@ -2717,13 +2222,14 @@ New zones explored: 1",
 			},
 			["subject"] = "Vigil",
 			["to"] = {
+				["Grave"] = true,
 				["Vigil"] = true,
 			},
 		},
-		["c81fab9ac15cb0d8:524"] = {
+		["201890fa5219035a:524"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0003\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0003\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0003\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2735,25 +2241,10 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["cdb9ce6dfc9733a1:526"] = {
+		["223a4b23fc7c9189:371"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.deed-review",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["d62036463ad91ab6:369"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0001\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0001\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0001\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0001\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
 			["schema"] = "udl.favor-credit",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2765,10 +2256,59 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["dac7241723eb24df:524"] = {
+		["23c173f10df4d849:946"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"createdAt\":\"2025-12-10T20:53:20.000Z\",\"previousDraftId\":null,\"proposedOrder\":null,\"proposedEpicQuestId\":\"UDL-E-0004\",\"character\":\"Vigil\",\"rank\":\"Squire\",\"mentor\":\"Morth\",\"mandatoryQuestIds\":[\"UDL-S-0001\",\"UDL-S-0002\",\"UDL-S-0003\",\"UDL-S-0004\",\"UDL-S-0005\",\"UDL-S-0006\",\"UDL-S-0007\",\"UDL-S-0008\",\"UDL-S-0009\",\"UDL-S-0010\",\"UDL-S-0011\",\"UDL-S-0012\",\"UDL-S-0013\",\"UDL-S-0014\",\"UDL-S-0015\"],\"electiveQuestIds\":[\"UDL-SE-0001\",\"UDL-SE-0002\",\"UDL-SE-0003\",\"UDL-SE-0004\",\"UDL-SE-0005\"],\"plannedElectiveFavor\":80,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-PATH\",\"notes\":\"Approved. Begin with The Tithe of Souls.\",\"outcome\":\"Approved\",\"recordedAt\":\"2025-12-10T20:55:51.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.ascension-council-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Vigil",
+			["to"] = {
+				["Morth"] = true,
+				["Vigil"] = true,
+			},
+		},
+		["39070a905fe3c8ae:2237"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.campaign-judgment\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"testimony\":{\"schema\":\"udl.campaign-witness\",\"version\":1,\"petition\":{\"schema\":\"udl.campaign-petition\",\"version\":1,\"assignment\":{\"schema\":\"udl.campaign-assignment\",\"version\":1,\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"leader\":\"Morth\",\"potentialFavor\":10,\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-BONE\"},\"status\":\"Authorized\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"favorAwarded\":false},\"objectives\":[\"Earn 50 legitimate honorable kill credits during approved campaign activity.\"],\"evidence\":\"52 honorable kills at the crossroads, HK log BL-BONE-HK.\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"status\":\"Prepared\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"reviewer\":\"Morth\",\"role\":\"Knight\",\"outcome\":\"Supports completion\",\"observations\":\"Fought beside Bone at the crossroads both nights.\",\"reference\":\"BL-CAMP-1-WIT\",\"createdAt\":\"2026-12-12T02:19:33.000Z\",\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-JUDG\",\"notes\":\"Verified with Morth's testimony.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.campaign-judgment",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "?",
+			["to"] = {
+				["Bone"] = true,
+				["Grave"] = true,
+				["Morth"] = true,
+			},
+		},
+		["3b1695981adcec84:141"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.chronicle-share\",\"version\":1,\"character\":\"Ashen\",\"week\":\"2026-W49\",\"shared\":true,\"by\":\"Rumor\",\"at\":\"2026-12-12T02:19:33.000Z\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.chronicle-share",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+				["Morth"] = true,
+			},
+		},
+		["3d09eb52701e34a4:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2780,40 +2320,10 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["e6ee60777d854f1b:371"] = {
+		["48a7eec83c0b5b88:370"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0001\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0001\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0001\",\"recordedAt\":\"2026-12-12T01:01:40.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037300,
-			["schema"] = "udl.favor-credit",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["e7a44b24b5a23812:350"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.admission\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Recruit\",\"rank\":\"Initiate\",\"admittedOn\":\"2026-11-02\",\"minimumServiceMet\":\"2026-12-02\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-ADM\",\"notes\":\"\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Admitted\",\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.admission",
-			["sealers"] = {
-				["Grave"] = "Arch Lich",
-				["Hollow"] = "Officer",
-				["Rumor"] = "Officer",
-			},
-			["subject"] = "Ashen",
-			["to"] = {
-				["Ashen"] = true,
-			},
-		},
-		["f3bfffa2042e074a:376"] = {
-			["done"] = true,
-			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-E-0004\",\"category\":\"Epic\",\"favor\":100,\"deedReference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-FAVOR\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Vigil\",\"rank\":\"Squire\",\"draftId\":\"bl-1765400000-Vigil\",\"questId\":\"UDL-S-0001\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-VIGIL-DEED-1\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-FAVOR-1\",\"recordedAt\":\"2025-12-10T20:57:52.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
 			["schema"] = "udl.favor-credit",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2826,11 +2336,11 @@ New zones explored: 1",
 				["Vigil"] = true,
 			},
 		},
-		["f79fe258dd9dd816:885"] = {
+		["5433ac13ba7e852f:292"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765402134-Ashen\",\"createdAt\":\"2025-12-10T21:28:54.000Z\",\"previousDraftId\":\"bl-1765400272-Ashen\",\"proposedOrder\":null,\"proposedEpicQuestId\":null,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"mentor\":null,\"mandatoryQuestIds\":[\"UDL-I-0001\",\"UDL-I-0002\",\"UDL-I-0003\",\"UDL-I-0004\",\"UDL-I-0005\",\"UDL-I-0006\",\"UDL-I-0007\",\"UDL-I-0008\",\"UDL-I-0009\",\"UDL-I-0010\",\"UDL-I-0011\",\"UDL-I-0012\",\"UDL-I-0013\"],\"electiveQuestIds\":[\"UDL-IE-0001\",\"UDL-IE-0002\",\"UDL-IE-0003\",\"UDL-IE-0004\"],\"plannedElectiveFavor\":30,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-PATH-2\",\"notes\":\"Approved.\",\"outcome\":\"Approved\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
-			["receivedAt"] = 1797037299,
-			["schema"] = "udl.ascension-council-review",
+			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Initiate\",\"rank\":\"Knight\",\"effectiveOn\":\"2026-12-12\",\"mentor\":\"Morth\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"X\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.promotion",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
 				["Hollow"] = "Officer",
@@ -2841,10 +2351,40 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
-		["f7b87e6f41f05629:524"] = {
+		["5a385887bf45e20d:350"] = {
 			["done"] = true,
-			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0001\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0001\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0001\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T01:01:39.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
-			["receivedAt"] = 1797037299,
+			["json"] = "{\"schema\":\"udl.admission\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Recruit\",\"rank\":\"Initiate\",\"admittedOn\":\"2026-11-02\",\"minimumServiceMet\":\"2026-12-02\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-ADM\",\"notes\":\"\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Admitted\",\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.admission",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["6140587a3f2d52c0:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0002\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0002\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["677e264b0c283485:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0009\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0009\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0009\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
 			["schema"] = "udl.deed-review",
 			["sealers"] = {
 				["Grave"] = "Arch Lich",
@@ -2856,8 +2396,494 @@ New zones explored: 1",
 				["Ashen"] = true,
 			},
 		},
+		["6a33efbbe7418211:885"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.ascension-council-review\",\"version\":1,\"draft\":{\"schema\":\"udl.ascension-plan\",\"version\":1,\"draftId\":\"bl-1765402134-Ashen\",\"createdAt\":\"2025-12-10T21:28:54.000Z\",\"previousDraftId\":\"bl-1765400272-Ashen\",\"proposedOrder\":null,\"proposedEpicQuestId\":null,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"mentor\":null,\"mandatoryQuestIds\":[\"UDL-I-0001\",\"UDL-I-0002\",\"UDL-I-0003\",\"UDL-I-0004\",\"UDL-I-0005\",\"UDL-I-0006\",\"UDL-I-0007\",\"UDL-I-0008\",\"UDL-I-0009\",\"UDL-I-0010\",\"UDL-I-0011\",\"UDL-I-0012\",\"UDL-I-0013\"],\"electiveQuestIds\":[\"UDL-IE-0001\",\"UDL-IE-0002\",\"UDL-IE-0003\",\"UDL-IE-0004\"],\"plannedElectiveFavor\":30,\"status\":\"Draft\",\"requiredApprovals\":[\"Inner Council\"]},\"mentorReview\":null,\"review\":{\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-PATH-2\",\"notes\":\"Approved.\",\"outcome\":\"Approved\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.ascension-council-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["6fd4711c6c3edfd6:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0013\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0013\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0013\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["7a259ec86eb6a88c:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0008\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0008\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0008\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["7d760dbd76639ff9:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0003\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0003\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["8242f5fe96a99208:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0005\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0005\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0005\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["827be999cecd53dd:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0012\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0012\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0012\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["82860bace06cbe48:371"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0004\",\"category\":\"Elective\",\"favor\":10,\"deedReference\":\"BL-UDL-IE-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0004\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["8322e54646214322:273"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.mentor-note-approval\",\"version\":1,\"noteId\":\"bl-1765400000-Vigil|morth|2026-12-12T02:19:32.000Z\",\"character\":\"Vigil\",\"draftId\":\"bl-1765400000-Vigil\",\"mentor\":\"Morth\",\"approver\":\"Rumor\",\"reference\":\"BL-VIGIL-NOTE-SHARE\",\"approvedAt\":\"2026-12-12T02:19:32.000Z\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.mentor-note-approval",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Vigil",
+			["to"] = {
+				["Vigil"] = true,
+			},
+		},
+		["85317aba89f3b02a:370"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0002\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0002\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0002\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["891d5c1d4cab8d51:370"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-IE-0003\",\"category\":\"Elective\",\"favor\":5,\"deedReference\":\"BL-UDL-IE-0003\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-IE-0003\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["8ccd1745d1451c93:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0007\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0007\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0007\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["95236216315bc7e4:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0011\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0011\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0011\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["99abc300ad99ed32:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0004\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0004\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0004\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["9d80f8b8d8737ea8:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0010\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0010\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0010\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["9e78ab41cddfdf41:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0006\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0006\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0006\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["9f748fc233d3909a:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0006\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0006\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0006\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["9f8f2f994cb73173:526"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0002\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0002\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0002\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":5,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["ab32c81447e8fe32:430"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Bone\",\"rank\":\"Initiate\",\"questId\":\"UDL-C-0001\",\"category\":\"Campaign\",\"campaign\":\"The Month of the Crimson Harvest\",\"operationCreatedAt\":\"2026-12-12T02:19:33.000Z\",\"favor\":10,\"deedReference\":\"BL-CAMP-1-JUDG\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-CAMP-1-FAVOR\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Bone",
+			["to"] = {
+				["Bone"] = true,
+				["Grave"] = true,
+			},
+		},
+		["b21c083f966204a1:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0005\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0005\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0005\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["b4587e956963b70b:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0011\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0011\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0011\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["ba799ee13d79bb65:524"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-I-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-I-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-I-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":15,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["baae608405162c7a:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0007\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0007\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0007\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["bac6080b824c38a1:527"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.deed-review\",\"version\":1,\"petition\":{\"version\":1,\"questId\":\"UDL-IE-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Ashen\",\"evidence\":\"Evidence for UDL-IE-0004\",\"status\":\"Submitted\",\"draftId\":\"bl-1765402134-Ashen\",\"schema\":\"udl.deed-petition\",\"rank\":\"Initiate\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-UDL-IE-0004\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"favorProposed\":10,\"authority\":\"Unverified manual record\",\"favorAwarded\":false}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.deed-review",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["c03adc32cd26e324:348"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.admission\",\"version\":1,\"character\":\"Bone\",\"previousRank\":\"Recruit\",\"rank\":\"Initiate\",\"admittedOn\":\"2026-12-12\",\"minimumServiceMet\":\"2027-01-11\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-BONE-ADM\",\"notes\":\"\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Admitted\",\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.admission",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Bone",
+			["to"] = {
+				["Bone"] = true,
+				["Grave"] = true,
+			},
+		},
+		["c9133bfc5cee52ce:1965"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.epic-judgment\",\"version\":1,\"packet\":{\"schema\":\"udl.epic-petition\",\"version\":1,\"review\":{\"schema\":\"udl.epic-review\",\"version\":1,\"customization\":{\"schema\":\"udl.epic-customization\",\"version\":1,\"draftId\":\"bl-1765400000-Vigil\",\"character\":\"Vigil\",\"mentor\":\"Morth\",\"questId\":\"UDL-E-0004\",\"frameworkObjectives\":[\"Conduct reconnaissance;\",\"develop in-game intelligence dossier;\",\"identify PvP opportunities;\",\"lead two operations;\",\"establish reporting system.\"],\"chapters\":[{\"name\":\"Revelation\",\"objective\":\"Revelation objective for the Unseen Hand\"},{\"name\":\"Preparation\",\"objective\":\"Preparation objective for the Unseen Hand\"},{\"name\":\"Ordeal\",\"objective\":\"Ordeal objective for the Unseen Hand\"},{\"name\":\"Offering\",\"objective\":\"Offering objective for the Unseen Hand\"},{\"name\":\"Judgment\",\"objective\":\"Judgment objective for the Unseen Hand\"},{\"name\":\"Ascension\",\"objective\":\"Ascension objective for the Unseen Hand\"}],\"benefit\":\"A network of scouts for the guild\",\"evidence\":\"Reports and Knight witnesses for each chapter\",\"reference\":\"BL-VIGIL-EPIC-PLAN\",\"plannedFavor\":100,\"status\":\"Awaiting Inner Council\",\"authority\":\"Unverified manual record\",\"createdAt\":\"2026-12-12T02:19:32.000Z\"},\"status\":\"Approved\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-DECISION\",\"notes\":\"Approved. Report after each chapter.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\",\"favorAwarded\":false},\"chapters\":[\"Revelation\",\"Preparation\",\"Ordeal\",\"Offering\",\"Judgment\",\"Ascension\"],\"evidence\":\"Six chapter reports: BL-VIGIL-EPIC-1 to 6, witnessed by Morth.\",\"createdAt\":\"2026-12-12T02:19:32.000Z\",\"authority\":\"Unverified manual record\",\"status\":\"Prepared\"},\"status\":\"Verified\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-EPIC-JUDGMENT\",\"notes\":\"Verified.\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"favorProposed\":100,\"favorAwarded\":false,\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.epic-judgment",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "?",
+			["to"] = {
+				["Grave"] = true,
+				["Morth"] = true,
+				["Vigil"] = true,
+			},
+		},
+		["cbc14b9780541235:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0010\",\"category\":\"Mandatory\",\"favor\":15,\"deedReference\":\"BL-UDL-I-0010\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0010\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["cf47b45fef70c789:306"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Ashen\",\"previousRank\":\"Initiate\",\"rank\":\"Squire\",\"effectiveOn\":\"2026-12-12\",\"mentor\":\"Morth\",\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-ASHEN-SQUIRE\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.promotion",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+				["Grave"] = true,
+				["Morth"] = true,
+			},
+		},
+		["d08e33d8a09a0444:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0012\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0012\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0012\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["d36be17d539cdb07:301"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.promotion\",\"version\":1,\"character\":\"Vigil\",\"previousRank\":\"Squire\",\"rank\":\"Knight\",\"effectiveOn\":\"2026-12-12\",\"mentor\":null,\"review\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-VIGIL-KNIGHT\",\"recordedAt\":\"2026-12-12T02:19:32.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041972,
+			["schema"] = "udl.promotion",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Vigil",
+			["to"] = {
+				["Vigil"] = true,
+			},
+		},
+		["d6e415c73c4c79b3:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0008\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0008\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0008\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["ecc3e91bd7d0517d:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0013\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0013\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0013\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
+		["f319cb0a7382c6ec:369"] = {
+			["done"] = true,
+			["json"] = "{\"schema\":\"udl.favor-credit\",\"version\":1,\"character\":\"Ashen\",\"rank\":\"Initiate\",\"draftId\":\"bl-1765402134-Ashen\",\"questId\":\"UDL-I-0009\",\"category\":\"Mandatory\",\"favor\":10,\"deedReference\":\"BL-UDL-I-0009\",\"authorization\":{\"role\":\"Inner Council\",\"reviewer\":\"Rumor\",\"reference\":\"BL-F-UDL-I-0009\",\"recordedAt\":\"2026-12-12T02:19:33.000Z\"},\"authority\":\"Unverified manual record\"}",
+			["receivedAt"] = 1797041973,
+			["schema"] = "udl.favor-credit",
+			["sealers"] = {
+				["Grave"] = "Arch Lich",
+				["Hollow"] = "Officer",
+				["Rumor"] = "Officer",
+			},
+			["subject"] = "Ashen",
+			["to"] = {
+				["Ashen"] = true,
+			},
+		},
 	},
-	["sealsPrunedAt"] = 1797037299,
+	["sealsPrunedAt"] = 1797041972,
 	["seen"] = {
 		["Ashen:6939ded023221"] = 1765400272,
 		["Ashen:6939e5da2a7e7"] = 1765402074,
@@ -2882,6 +2908,7 @@ New zones explored: 1",
 		["Ashen:6939e5daf4db10"] = 1765402074,
 		["Ashen:6939e5daf8b216"] = 1765402074,
 		["Bone:6939e5da1d001"] = 1765402074,
+		["Ghoul:6939e5da2ebc1"] = 1765402074,
 		["Grave:6939de577a371"] = 1765400151,
 		["Grave:6939ded066757"] = 1765400272,
 		["Grave:6939ded07e5b5"] = 1765400272,
@@ -2991,8 +3018,10 @@ New zones explored: 1",
 		["Morth:6939de57c8791"] = 1765400151,
 		["Morth:6939ded0213a5"] = 1765400272,
 		["Morth:6939ded0a2be3"] = 1765400272,
+		["Morth:6939e5da0a7714"] = 1765402074,
 		["Morth:6939e5da11dca"] = 1765402074,
 		["Morth:6939e5da3135b"] = 1765402074,
+		["Morth:6939e5da7ba312"] = 1765402074,
 		["Morth:6939e5da97b111"] = 1765402074,
 		["Morth:6939e5dad47bc"] = 1765402074,
 		["Morth:6939e5daeb459"] = 1765402074,

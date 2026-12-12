@@ -21,7 +21,7 @@ test('The TOC loads files that exist, for the Forever interface',()=>{
  assert.match(toc,/^## Interface: 16001$/m);
  assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
- assert.deepEqual(files,['Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Inbox.lua','Panel.lua']);
+ assert.deepEqual(files,['Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Inbox.lua','Panel.lua']);
  for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,f)),f);
 });
 
