@@ -1,4 +1,4 @@
-# The Black Ledger 0.28.0
+# The Black Ledger 0.29.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -180,11 +180,11 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 
 ## Guild Roster (Knights and Inner Council)
 
-**Guild Roster** lists every guild member with their rank, seat (Officer or Arch Lich), level, class and whether they are online and where. **Show** cycles through All, each rank and Online. Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met. When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so. A Knight's roster marks the Squires they mentor. Every roster also shows each member's Black Ledger version (or *no Black Ledger seen*), their main or alts, and how many guild events the game recorded them at in the last 60 days.
+**Guild Roster** is a table under a header for each rank (Inner Council first), with columns for name (in class colour, with the surname the roster shows), level, class, rank or seat, where they are (online members first, in green; offline members with days away) and their Black Ledger version. Select a rank's header to fold or unfold it, and select a member to see more beneath them. **Show** cycles through All, each rank and Online. Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met. When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so. A Knight's roster marks the Squires they mentor. Every roster also shows each member's Black Ledger version, and on selecting them, their main or alts, and how many guild events the game recorded them at in the last 60 days.
 
 ## Who has the Black Ledger
 
-Each member's addon tells the guild, when they log in, that they have the Black Ledger and which version. The **Guild Roster** counts how many members have it (*Black Ledger: 18 of 25, 2 on older versions*) and shows each member's version, or *no Black Ledger seen*. If guildmates run a newer version than yours, your addon tells you once in chat to update it, because members on different versions can send records the other cannot read.
+Each member's addon tells the guild, when they log in, that they have the Black Ledger and which version. The **Guild Roster** counts how many members have it (*Black Ledger: 18 of 25, 2 on older versions*) and shows each member's version (green when current, amber and *(old)* when older), or *none*. If guildmates run a newer version than yours, your addon tells you once in chat to update it, because members on different versions can send records the other cannot read.
 
 ## Mains and alts
 

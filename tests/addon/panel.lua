@@ -718,9 +718,40 @@ if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKL
 check(rumor.button("Guild Roster").shown and morth.button("Guild Roster").shown and not vigil.button("Guild Roster").shown,
     "Knights and Inner Council have the Guild Roster")
 rumor.click("Guild Roster")
-check(anyText(rumor, "Ghoul · Recruit") and anyText(rumor, "Rumor · Inner Council · Officer"), "the roster lists every member with rank and seat")
+local function rosterShown(c)
+    local out = {}
+    for _, r in ipairs(c.ns.panel.rosterRows) do
+        if r.shown then
+            local parts = {}
+            for _, k in ipairs({"name", "level", "class", "rank", "status", "ledger"}) do
+                if r.cells[k].shown and r.cells[k].text ~= "" then parts[#parts+1] = r.cells[k].text end
+            end
+            if r.detail.shown then parts[#parts+1] = r.detail.text end
+            out[#out+1] = table.concat(parts, " | ")
+        end
+    end
+    return table.concat(out, "\n")
+end
+local rs = rosterShown(rumor)
+check(rs:find("- Recruit", 1, true) and rs:find("- Inner Council", 1, true) and rs:find("Ghoul | 60 | Warrior | Recruit", 1, true)
+    and rs:find("Rumor | 60 | Warrior | Officer", 1, true), "the roster is a table grouped by rank, with seat")
+check(rs:find("- Inner Council") < rs:find("- Recruit"), "ranks run from Inner Council down")
+local RPn = rumor.ns.panel
+local head
+for _, r in ipairs(RPn.rosterRows) do if r.shown and r.group == "Recruit" then head = r end end
+head.scripts.OnClick(head)
+check(rosterShown(rumor):find("+ Recruit", 1, true) and not rosterShown(rumor):find("Ghoul | 60", 1, true), "a rank folds")
+head.scripts.OnClick(head)
+local ghoulRow
+for _, r in ipairs(RPn.rosterRows) do if r.shown and r.member == "Ghoul" then ghoulRow = r end end
+ghoulRow.scripts.OnClick(ghoulRow)
+check(ghoulRow.detail.shown and ghoulRow.detail.text ~= "", "a member's row opens to more")
+ghoulRow.scripts.OnClick(ghoulRow)
 rumor.click("Show: All")
-check(pcall(rumor.button, "Show: Recruit") and anyText(rumor, "Ghoul · Recruit") and not anyText(rumor, "Rumor · Inner Council"), "the roster filters by rank")
+rs = rosterShown(rumor)
+check(pcall(rumor.button, "Show: Recruit") and rs:find("Ghoul | 60", 1, true) and not rs:find("Rumor | 60", 1, true), "the roster filters by rank")
+check(rumor.ns.characterName("Zelax Iceblood") == "Zelax" and rumor.ns.characterName("Zelax Iceblood-Area 52") == "Zelax-Area 52",
+    "a roster surname is not part of the character's name")
 
 -- Recruit activities: Morth gives Ghoul an activity; Ghoul reports; Morth acknowledges. No Favor.
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -1264,7 +1295,8 @@ do
     open(rumor)
     rumor.ns.panel.openTab("order")
     rumor.click("Guild Roster")
-    check(anyText(rumor, "Black Ledger: 7 of") and anyText(rumor, "Black Ledger test"), "the roster shows who has the Black Ledger and which version")
+    check(anyText(rumor, "Black Ledger: 7 of") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online · Orgrimmar | test", 1, true),
+        "the roster shows who has the Black Ledger and which version")
     -- Mains and alts: Bone names Ghoul as its main; Ghoul confirms.
     local BP, GP = bone.ns.panel, ghoul.ns.panel
     clock = clock + 1
@@ -1894,5 +1926,18 @@ do
     seven.scripts.OnClick(seven)
     check(vigil.env.UDLBlackLedgerEventTime.text == "19:30" and VP.timePick.text == "7:30 PM" and not VP.timeMenu.shown, "choosing a time fills it")
     check(VP.timeLabel("00:00") == "12:00 AM" and VP.timeLabel("12:30") == "12:30 PM", "times read as the clock does")
+end
+do
+    -- WoW: Forever's roster shows surnames; the character is still known by its name alone.
+    local real = rumor.env.GetGuildRosterInfo
+    rumor.env.GetGuildRosterInfo = function(i)
+        local name, a, b2, c, d, e, f, g, h = real(i)
+        if name and name:find("^Rumor") then name = "Rumor Iceblood-Forever" end
+        return name, a, b2, c, d, e, f, g, h
+    end
+    local r = rumor.ns.readRoster()
+    check(r.Rumor and r.Rumor.display == "Rumor Iceblood" and r.Rumor.full == "Rumor-Forever" and not r["Rumor Iceblood"],
+        "a surname shows on the roster without splitting the member in two")
+    rumor.env.GetGuildRosterInfo = real
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

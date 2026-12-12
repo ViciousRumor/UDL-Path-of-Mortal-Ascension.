@@ -565,7 +565,204 @@ end
 -- Guild tools: roster, Recruit activities, recruitment -------------------------------------------
 local G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
 G.rosterHeading = label(views.roster, 0, "GameFontNormalLarge")
-G.rosterDetails = scrollText(views.roster, "UDLBlackLedgerRosterScroll", -26, -40, "BOTTOMRIGHT")
+-- The roster is a table: one row per member under a header per rank; a member's row opens to more.
+G.rosterArea = scrollArea(views.roster, "UDLBlackLedgerRosterScroll", -50, -40, "BOTTOMRIGHT")
+G.rosterContent = CreateFrame("Frame", nil, G.rosterArea)
+G.rosterContent:SetSize(1, 1)
+G.rosterArea:SetScrollChild(G.rosterContent)
+G.rosterFont = label(G.rosterContent, 0)
+detailTexts[#detailTexts+1] = G.rosterFont
+G.rosterFont:Hide()
+G.rosterRows, G.rosterOpen = {}, {}
+G.ROSTER_COLUMNS = {{"name", 0, .27, "Name"}, {"level", .27, .06, "Level"}, {"class", .33, .11, "Class"},
+    {"rank", .44, .14, "Rank"}, {"status", .58, .28, "Where"}, {"ledger", .86, .14, "Black Ledger"}}
+G.rosterHeads = {}
+for i, col in ipairs(G.ROSTER_COLUMNS) do
+    local h = views.roster:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h:SetJustifyH("LEFT")
+    h:SetText(col[4])
+    h:SetTextColor(.73, .64, .57)
+    G.rosterHeads[i] = h
+end
+G.rosterRule = views.roster:CreateTexture(nil, "ARTWORK")
+G.rosterRule:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.rosterRule:SetVertexColor(.73, .64, .57, .5)
+G.rosterRule:SetHeight(1)
+G.rosterRule:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 0, -46)
+G.rosterRule:SetPoint("TOPRIGHT", views.roster, "TOPRIGHT", -26, -46)
+function G.classColor(row)
+    local colors = RAID_CLASS_COLORS
+    if type(colors) ~= "table" then return {.92, .88, .82} end
+    local key = row.classFile or (row.class and tostring(row.class):upper():gsub("%s", ""))
+    local c = key and colors[key]
+    if type(c) == "table" and c.r then return {c.r, c.g, c.b} end
+    return {.92, .88, .82}
+end
+function G.rosterRow(i)
+    local row = G.rosterRows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, G.rosterContent)
+    row.cells = {}
+    for k, col in ipairs(G.ROSTER_COLUMNS) do
+        local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        fs:SetJustifyH("LEFT")
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        row.cells[col[1]] = fs
+    end
+    row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.detail:SetJustifyH("LEFT")
+    row.detail:SetJustifyV("TOP")
+    row.band = row:CreateTexture(nil, "BACKGROUND")
+    row.band:SetAllPoints(row)
+    row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+    row.hl:SetAllPoints(row)
+    row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.hl:SetVertexColor(.83, .72, .55, .12)
+    row:SetScript("OnClick", function(self)
+        if type(self.group) == "string" then
+            db.ui.rosterFolded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
+            db.ui.rosterFolded[self.group] = not (db.ui.rosterFolded[self.group] == true)
+        elseif type(self.member) == "string" then
+            G.rosterOpen[self.member] = not G.rosterOpen[self.member]
+        end
+        G.rosterKeepScroll = true
+        refresh()
+    end)
+    G.rosterRows[i] = row
+    return row
+end
+function G.drawRoster(rows, viewerRank)
+    local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
+    G.rosterContent:SetWidth(width)
+    for i, col in ipairs(G.ROSTER_COLUMNS) do
+        G.rosterHeads[i]:ClearAllPoints()
+        G.rosterHeads[i]:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(col[2] * width), -32)
+    end
+    local font, size, flags = G.rosterFont:GetFont()
+    local folded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
+    local groups, order = {}, {}
+    for _, r in ipairs(rows) do
+        if not groups[r.rank] then groups[r.rank] = {}; order[#order+1] = r.rank end
+        table.insert(groups[r.rank], r)
+    end
+    local y, used, shade = 0, 0, false
+    local function place(row, h)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", G.rosterContent, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", G.rosterContent, "RIGHT", 0, 0)
+        row:SetHeight(h)
+        row:Show()
+        y = y + h
+    end
+    local function fontFor(fs) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) - 1), flags) end end
+    for _, g in ipairs(order) do
+        local list = groups[g]
+        table.sort(list, function(a, b)
+            if (a.online and 1 or 0) ~= (b.online and 1 or 0) then return a.online and true or false end
+            return tostring(a.display or a.name) < tostring(b.display or b.name)
+        end)
+        local on = 0
+        for _, r in ipairs(list) do if r.online then on = on + 1 end end
+        used = used + 1
+        local head = G.rosterRow(used)
+        head.group, head.member = g, false
+        for key, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+        head.detail:Hide()
+        local hc = head.cells.name
+        hc:Show()
+        hc:ClearAllPoints()
+        hc:SetPoint("LEFT", head, "LEFT", 2, 0)
+        hc:SetPoint("RIGHT", head, "RIGHT", -2, 0)
+        if type(font) == "string" then hc:SetFont(font, (size or 12) + 1, flags) end
+        hc:SetText((folded[g] and "+ " or "- ") .. g .. ("   %d member%s · %d online"):format(#list, #list == 1 and "" or "s", on))
+        hc:SetTextColor(.90, .80, .62)
+        head.band:SetVertexColor(.30, .22, .16, .55)
+        place(head, 22)
+        shade = false
+        if not folded[g] then
+            for _, r in ipairs(list) do
+                used = used + 1
+                local row = G.rosterRow(used)
+                row.group, row.member = false, r.name
+                local c = row.cells
+                for k, col in ipairs(G.ROSTER_COLUMNS) do
+                    local fs = c[col[1]]
+                    fs:Show()
+                    fontFor(fs)
+                    fs:ClearAllPoints()
+                    fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(col[2] * width), -3)
+                    fs:SetWidth(math.floor(col[3] * width) - 6)
+                end
+                local cc = G.classColor(r)
+                c.name:SetText(safeText(r.display or r.name) .. (r.main and "  (alt)" or ""))
+                c.name:SetTextColor(cc[1], cc[2], cc[3])
+                c.level:SetText(r.level and tostring(r.level) or "")
+                c.level:SetTextColor(.92, .88, .82)
+                c.class:SetText(safeText(r.class or ""))
+                c.class:SetTextColor(cc[1], cc[2], cc[3])
+                c.rank:SetText(safeText(r.seat or r.guildRank or r.rank))
+                c.rank:SetTextColor(.92, .88, .82)
+                if r.online then
+                    c.status:SetText("Online" .. (r.zone and r.zone ~= "" and (" · " .. safeText(r.zone)) or ""))
+                    c.status:SetTextColor(.45, .85, .45)
+                else
+                    local away = tonumber(r.daysAway)
+                    c.status:SetText("Offline" .. (away and away > 0 and (" · %d day%s"):format(away, away == 1 and "" or "s") or ""))
+                    c.status:SetTextColor(.55, .52, .48)
+                end
+                if r.addon then
+                    local _, cmp = ns.addonStatus(db, r.name, G.myVersion)
+                    c.ledger:SetText(tostring(r.addon) .. ((cmp or 0) < 0 and " (old)" or ""))
+                    if (cmp or 0) < 0 then c.ledger:SetTextColor(1, .72, .25) else c.ledger:SetTextColor(.45, .85, .45) end
+                else
+                    c.ledger:SetText("none")
+                    c.ledger:SetTextColor(.45, .42, .40)
+                end
+                local more = ns.rosterDetail(r)
+                local h = 20
+                if G.rosterOpen[r.name] then
+                    if #more == 0 then more = {"Nothing more on record."} end
+                    fontFor(row.detail)
+                    row.detail:ClearAllPoints()
+                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18, -20)
+                    row.detail:SetWidth(width - 24)
+                    row.detail:SetText(safeText(table.concat(more, "\n")))
+                    row.detail:SetTextColor(.80, .76, .70)
+                    row.detail:Show()
+                    h = 24 + (tonumber(row.detail:GetStringHeight()) or 14)
+                else
+                    row.detail:Hide()
+                end
+                shade = not shade
+                row.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
+                place(row, h)
+            end
+        end
+    end
+    used = used + 1
+    local foot = G.rosterRow(used)
+    foot.group, foot.member = false, false
+    for _, fs in pairs(foot.cells) do fs:Hide() end
+    foot.detail:Show()
+    fontFor(foot.detail)
+    foot.detail:ClearAllPoints()
+    foot.detail:SetPoint("TOPLEFT", foot, "TOPLEFT", 2, -8)
+    foot.detail:SetWidth(width - 4)
+    foot.detail:SetText("Select a rank to fold it, or a member to see more. " .. (viewerRank == "Inner Council"
+        and "Time in rank, Mentors and Path progress come from the records this addon holds."
+        or "Inner Council's screen also shows time in rank and Path progress."))
+    foot.detail:SetTextColor(.6, .56, .5)
+    foot.band:SetVertexColor(0, 0, 0, 0)
+    place(foot, 24 + (tonumber(foot.detail:GetStringHeight()) or 14))
+    foot:EnableMouse(false)
+    for i = 1, used - 1 do G.rosterRows[i]:EnableMouse(true) end
+    for i = used + 1, #G.rosterRows do G.rosterRows[i]:Hide() end
+    G.rosterContent:SetHeight(math.max(1, y + 8))
+    G.rosterArea:UpdateScrollChildRect()
+    if not G.rosterKeepScroll and G.rosterLastFilter ~= G.filter then G.rosterArea:SetVerticalScroll(0) end
+    G.rosterKeepScroll, G.rosterLastFilter = nil, G.filter
+end
 G.activityHeading = label(views.activities, 0, "GameFontNormalLarge")
 G.activityDetails = scrollText(views.activities, "UDLBlackLedgerActivityScroll", -26, -150, "TOPRIGHT")
 small(views.activities, 0, -162, "Recruit")
@@ -1870,11 +2067,10 @@ function G.refresh()
     for _ in pairs(roster) do total = total + 1 end
     G.rosterHeading:SetText(("Guild roster · %d shown · Black Ledger: %d of %d%s"):format(#rows, have, total,
         older > 0 and (", " .. older .. " on older versions") or ""))
-    local lines = {}
-    for _, row in ipairs(rows) do lines[#lines+1] = safeText(ns.rosterLine(row)) end
-    lines[#lines+1] = rank == "Inner Council" and "\nTime in rank, Mentors and Path progress come from the records this addon holds."
-        or "\nInner Council's screen also shows time in rank and Path progress."
-    G.rosterDetails(table.concat(lines, "\n"))
+    if views.roster:IsShown() or not G.rosterDrawn then
+        G.rosterDrawn = true
+        G.drawRoster(rows, rank)
+    end
 
     local given = G.activityRows()
     G.activity = math.max(1, math.min(G.activity, #given))
