@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.35.0
+- **Watch** is a table like the Guild Roster: a folding header for each group (away 14 days or more, no new deed evidence, missing Progress Report, Recruits' first steps) with its count, and columns for name in class colour, rank, why they are listed, where they are and their Black Ledger version. Columns sort and resize, cells cut off with the whole row on hover, and selecting a member shows more about them.
+- **The Guild Roster is for everyone.** Every guild member now has it, on Home (always the first row there) and still under the Order tab. Time in rank, Mentors and Path progress remain Inner Council's only.
+
 ## 0.34.0
 - **Every details screen in the new style.** Thirty screens (Readiness, Favor ledger, Quest journal, Deeds, Seals, Watch, Standings, Polls, Bounties, Guild Map, Handbook, Guild News, Notices, Mentor, Examinations, Campaigns and the rest) now draw their details as rows: a title, section headings in a shaded band with their item count that fold and unfold when selected, bullets, checklists with ready and waiting marks, the chosen item marked in gold, and striped lists. A refresh keeps your place unless you move to something else.
 - **Member lists for name boxes.** Beside the Knight Mentor (Plan my Path and Ranks), the campaign leader and member, the Recruit for an activity, and Member Notes, a **v** button lists the guild's members of the right ranks, online first, in class colour. Choosing one fills the box; typing still works.

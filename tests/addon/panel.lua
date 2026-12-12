@@ -744,8 +744,8 @@ check(not morth.button("Deeds").shown and not morth.button("Inner Council").show
 check(rumor.button("Deeds").shown, "Inner Council has the Deeds screen")
 -- The guild roster: Knights and Inner Council see it; members below do not.
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-check(rumor.button("Guild Roster").shown and morth.button("Guild Roster").shown and not vigil.button("Guild Roster").shown,
-    "Knights and Inner Council have the Guild Roster")
+check(rumor.button("Guild Roster").shown and morth.button("Guild Roster").shown and vigil.button("Guild Roster").shown,
+    "every guild member has the Guild Roster")
 rumor.click("Guild Roster")
 local function rosterShown(c)
     local out = {}
@@ -1068,6 +1068,7 @@ G2.openTab("home")
 check(G2.homeEmblem.shown and G2.homeEmblem.width <= 150, "on Home the emblem sits in the free corner")
 local hint = rawget(G2.homeHint, "point")
 check(G2.homeEmblem.width >= 80, "and is large enough to see")
+check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
 check(#G2.homeTiles == 4 and G2.homeTiles[2].label.text == "guildmates online" and G2.homeTiles[2].value.text:find("^%d+ / %d+$")
     and G2.homeTiles[4].label.text:find("have the Black Ledger", 1, true), "Home shows tiles for you, the guild, the next event and the Black Ledger")
 check(G2.homeTiles[3].open == "calendar" and G2.homeNewsRows[1].text.text == "Guild News", "the event tile opens the Calendar, and Guild News has its own rows")
@@ -1895,15 +1896,20 @@ do
     check(anyText(rumor, "Away 14 days or more") and anyText(rumor, "Recruits' first steps"), "Inner Council sees who needs looking after")
     do
         -- Every details screen draws headings that fold, bullets, checklists and a title.
+        local WT = rumor.ns.panel.watchTable
         local head
-        for _, w in ipairs(rumor.env.frames) do
-            if w.kind == "Button" and w.shown and rawget(w, "fold") == "Recruits' first steps" then head = w end
-        end
-        check(head and head.text.text == "- Recruits' first steps" and head.count.text == "2", "a heading shows its item count")
+        for _, r in ipairs(WT.rows) do if r.shown and r.group == "Recruits' first steps" then head = r end end
+        check(head and head.cells.name.text == "- Recruits' first steps   2", "Watch is a table with a header per group and its count")
+        local ghoulRow
+        for _, r in ipairs(WT.rows) do if r.shown and r.member == "Recruits' first steps|Ghoul" then ghoulRow = r end end
+        check(ghoulRow and ghoulRow.cells.issue.text == "first steps 3/6" and ghoulRow.cells.rank.text == "Recruit", "each member is a row with columns")
         head.scripts.OnClick(head)
-        check(head.text.text == "+ Recruits' first steps" and not anyText(rumor, "Ghoul · 3/6"), "selecting a heading folds its items")
+        local still = false
+        for _, r in ipairs(WT.rows) do if r.shown and r.member == "Recruits' first steps|Ghoul" then still = true end end
+        check(head.cells.name.text:find("^%+ ") and not still, "selecting a group's header folds it")
         head.scripts.OnClick(head)
-        check(anyText(rumor, "Ghoul · 3/6"), "and again unfolds them")
+        WT.heads[1].scripts.OnClick(WT.heads[1], "LeftButton")
+        check(WT.heads[1].text.text == "Name ^", "Watch's columns sort")
     end
     -- Member notes stay within Inner Council; a conduct warning needs the seals and reaches the member.
     rumor.click("Member Notes")
