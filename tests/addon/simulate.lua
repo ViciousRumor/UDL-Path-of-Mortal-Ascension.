@@ -805,6 +805,29 @@ local channels = {[1] = {1, "General - Orgrimmar"}, [2] = {2, "Trade - City"}}
 local function gcn(i) local c = channels[i]; if c then return c[1], c[2] end return 0 end
 check(ns.findChannel("Trade", gcn) == 2 and ns.findChannel("General", gcn) == 1 and not ns.findChannel("LookingForGroup", gcn), "the addon finds General and Trade by name")
 
+-- 27. Pacing. A message the game throttles waits at the front of the queue, and a record still
+-- waiting to go out is not queued again by the retry.
+do
+    local paced, throttle, sentNow, t0 = {}, true, {}, 1765900000
+    local pacedCourier = ns.newCourier(paced, {
+        now = function() return t0 end, random = function() return 7 end,
+        roster = function() return {Morth = {rank = "Knight", online = true, full = "Morth-Forever"}} end,
+        send = function(_, text) if throttle then return "throttled" end sentNow[#sentNow+1] = text end,
+    }, function() end)
+    pacedCourier.post(string.rep("x", 900), {Morth = true}, "Long record")
+    local queued = #pacedCourier.queue
+    check(queued == 5, "a 900-character record is five parts")
+    pacedCourier.flush(1)
+    check(#pacedCourier.queue == queued and #sentNow == 0, "a throttled part stays queued")
+    throttle = false
+    pacedCourier.flush(1)
+    t0 = t0 + 600
+    pacedCourier.pump()
+    check(#pacedCourier.queue == queued - 1, "the retry does not queue a record that is still going out")
+    pacedCourier.flush(10)
+    check(#sentNow == queued and #pacedCourier.queue == 0, "every part goes out once")
+end
+
 for _, name in ipairs({"Vigil", "Morth", "Rumor"}) do
     write("SavedVariables-" .. name .. ".lua", "\nUDLBlackLedgerCharDB = " .. serialize(clients[name].db) .. "\n")
 end

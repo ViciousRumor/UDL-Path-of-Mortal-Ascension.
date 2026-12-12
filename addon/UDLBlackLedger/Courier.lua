@@ -23,7 +23,7 @@ ns.shortName = short
 
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
 function ns.newCourier(db, env, onReceive)
-    local courier = {queue = {}, partial = {}}
+    local courier = {queue = {}, partial = {}, pending = {}}
     db.outbox = db.outbox or {}
     db.seen = db.seen or {}
 
@@ -55,13 +55,16 @@ function ns.newCourier(db, env, onReceive)
                 local parts = math.max(1, math.ceil(#item.json / CHUNK))
                 for name, state in pairs(item.to) do
                     local member = roster[name]
-                    if not state.done and member and member.online and now - state.last >= RETRY then
-                        state.last = now
+                    -- No new copy while the last one is still waiting to go out; the retry clock
+                    -- starts when its final part is sent.
+                    if not state.done and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
+                        and now - state.last >= RETRY then
                         state.attempts = (state.attempts or 0) + 1
+                        courier.pending[id .. "|" .. name] = parts
                         for part = 1, parts do
                             local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
                             courier.queue[#courier.queue+1] = {member.full or name,
-                                ("D:%s:%d:%d:%s"):format(id, part, parts, text)}
+                                ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state}
                         end
                     end
                 end
@@ -75,12 +78,23 @@ function ns.newCourier(db, env, onReceive)
         end
     end
 
-    -- Send up to `count` queued messages. Call a few times a second to stay under the game's limits.
+    -- Send up to `count` queued messages. The game allows each addon a burst of 10 hidden messages,
+    -- then one a second, so the addon sends one a second. If the game still reports throttling, the
+    -- message waits at the front of the queue for the next turn.
     function courier.flush(count)
         for _ = 1, count do
-            local message = table.remove(courier.queue, 1)
+            local message = courier.queue[1]
             if not message then return end
-            env.send(ns.PREFIX, message[2], message[1])
+            if env.send(ns.PREFIX, message[2], message[1]) == "throttled" then return end
+            table.remove(courier.queue, 1)
+            local key, state = message[3], message[4]
+            if key then
+                courier.pending[key] = (courier.pending[key] or 1) - 1
+                if courier.pending[key] <= 0 then
+                    courier.pending[key] = nil
+                    if state then state.last = env.now() end
+                end
+            end
         end
     end
 

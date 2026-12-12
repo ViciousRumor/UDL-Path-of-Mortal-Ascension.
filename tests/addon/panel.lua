@@ -155,7 +155,7 @@ local ghoul = newClient("Ghoul")
 
 -- Deliver every queued whisper, as the game would, until nothing is left to send.
 local function network()
-    for _ = 1, 40 do
+    for _ = 1, 3000 do
         local moved = false
         for _, c in pairs(clients) do
             for _, tick in ipairs(c.env.tickers) do tick() end
