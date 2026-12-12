@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.25.1
+- Fixed: long messages at the bottom of the window ran off its edge. They now take up to two lines and end in "…" if longer.
+
 ## 0.25.0
 - The Calendar is now a month grid like the game's own: weekday columns, today outlined, Blizzard's holidays and the guild's events inside each day (colored by kind, with a badge for events you have not answered), arrows and Today to change month, and the chosen day's events and sign-ups below. **New event** opens Post Event on the chosen day; **< Event** and **Event >** jump between guild events.
 
