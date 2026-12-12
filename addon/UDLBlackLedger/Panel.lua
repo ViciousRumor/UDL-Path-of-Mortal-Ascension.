@@ -155,6 +155,7 @@ local function richParse(value, book)
         elseif stripped:match("^%s*%[%s*%] ") then seg = {kind = "check", done = false, text = stripped:gsub("^%s*%[%s*%] ", "")}
         elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
         elseif stripped:match("^%s*• ") then seg = {kind = "bullet", text = stripped:gsub("^%s*• ", ""), deep = stripped:match("^%s%s%s%s") ~= nil}
+        elseif book and stripped:match("^@@note ") then seg = {kind = "note", text = stripped:sub(8)}
         elseif book and stripped:match("^%- ") then seg = {kind = "bullet", text = stripped:sub(3)}
         elseif book and stripped:match("^%d+%. ") then seg = {kind = "num", num = stripped:match("^(%d+)%. "), text = stripped:gsub("^%d+%. ", "")}
         elseif not stripped:match("^%s") and stripped:match(":$") and #stripped <= 90 then seg = {kind = "header", text = stripped:sub(1, -2)}
@@ -167,6 +168,78 @@ local function richParse(value, book)
     end
     while out[#out] and out[#out].kind == "gap" do out[#out] = nil end
     if book then
+        -- Runs of "Term: text" paragraphs read as a list; a paragraph that walks through "Week 1: ...
+        -- Week 2: ..." becomes its own items beneath the term. Only the layout changes, never the words.
+        local function termOf(seg) return seg and seg.kind == "text" and seg.text:match("^[^%.:]-:%s") and #seg.text:match("^([^%.:]-:)") <= 48 end
+        local function nextReal(i, step)
+            local k = i + step
+            while out[k] and (out[k].kind == "gap" or out[k].kind == "skip") do k = k + step end
+            return out[k], k
+        end
+        local runs = {}
+        for i, seg in ipairs(out) do
+            if termOf(seg) and (termOf((nextReal(i, 1))) or termOf((nextReal(i, -1)))) then runs[#runs+1] = i end
+        end
+        for _, i in ipairs(runs) do
+            out[i].kind = "bullet"
+            local nxt, k = nextReal(i, 1)
+            if termOf(nxt) or (nxt and nxt.kind == "bullet") then for g = i + 1, k - 1 do out[g].kind = "skip" end end
+        end
+        -- "1. Name: 15 Favor" starts a quest: a heading of its own, with its Favor at the right; quotes are
+        -- set apart as quotes rather than marked as chosen.
+        for _, seg in ipairs(out) do
+            if seg.kind == "num" or seg.kind == "text" or seg.kind == "title" then
+                local name, favor = seg.text:match("^(.-): (%d+) Favor$")
+                if name and #name <= 70 then
+                    seg.kind, seg.text, seg.right = "quest", (seg.num and (seg.num .. ". ") or "") .. name, favor .. " Favor"
+                elseif seg.kind == "num" and #seg.text <= 70 and not seg.text:match("[%.:;,!?%)]$") then
+                    seg.kind, seg.text = "quest", seg.num .. ". " .. seg.text
+                end
+            elseif seg.kind == "chosen" and seg.text:match("^[\226\128\156\"]") then
+                seg.kind = "quote"
+            end
+        end
+        -- Sentences, split where a full stop is followed by a capital letter or a number.
+        local function sentences(text)
+            local list = {}
+            for part in (text .. " "):gmatch("(.-[%.!?])%s+%f[%u%d\226]") do list[#list+1] = part end
+            local done = table.concat(list, " ")
+            local tail = text:sub(#done + 1):gsub("^%s+", "")
+            if tail ~= "" then list[#list+1] = tail end
+            return list
+        end
+        local expanded = {}
+        local function add(seg) expanded[#expanded+1] = seg end
+        for _, seg in ipairs(out) do
+            local term, rest
+            if seg.text then term, rest = seg.text:match("^([^%.:]-:)%s(.*)$") end
+            local blanks = seg.text and select(2, seg.text:gsub("____+", ""))
+            if (seg.kind == "bullet" or seg.kind == "text") and blanks and blanks >= 2 then
+                -- A fill-in form: each blank's label is a line of its own.
+                for label in seg.text:gmatch("%s*([^_]-):%s*_+") do add({kind = "bullet", text = label, raw = label}) end
+            elseif (seg.kind == "bullet" or seg.kind == "text") and term and #term <= 48 and #sentences(rest) >= 3 then
+                -- "Term: one. Two. Three." reads as the term with its points beneath.
+                add({kind = "header", text = term:sub(1, -2), raw = seg.raw, weeks = true})
+                for _, part in ipairs(sentences(rest)) do add({kind = "bullet", deep = true, text = part, raw = part}) end
+            elseif seg.kind == "text" and #seg.text > 280 and #seg.text / #sentences(seg.text) < 75 then
+                -- A run of short rules reads as a list.
+                for _, part in ipairs(sentences(seg.text)) do add({kind = "bullet", text = part, raw = part}) end
+            elseif seg.kind == "text" and #seg.text > 280 then
+                -- Long prose breaks into short paragraphs of two sentences.
+                local list, chunk = sentences(seg.text), {}
+                for i, part in ipairs(list) do
+                    chunk[#chunk+1] = part
+                    if #chunk == 2 or i == #list then
+                        add({kind = "text", text = table.concat(chunk, " "), raw = seg.raw})
+                        if i < #list then add({kind = "gap", raw = ""}) end
+                        chunk = {}
+                    end
+                end
+            else
+                add(seg)
+            end
+        end
+        out = expanded
         -- The handbook's short lines that introduce a list are its subheadings; "Name | text" items show
         -- the name in gold, and "Term: text" paragraphs their term.
         for i, seg in ipairs(out) do
@@ -178,12 +251,24 @@ local function richParse(value, book)
                     for g = i + 1, k - 1 do out[g].kind = "skip" end
                 end
             end
-            if seg.kind == "bullet" or seg.kind == "num" then
+            if seg.weeks or seg.kind == "header" or seg.kind == "quest" then
+                -- Headings are already set apart; nothing more to colour.
+            elseif seg.kind == "bullet" or seg.kind == "num" then
                 local name, rest = seg.text:match("^(.-) || (.*)$")
                 if not name then name, rest = seg.text:match("^(.-) | (.*)$") end
-                if name then seg.text = "|cffe8c27a" .. name .. "|r  " .. rest end
-            elseif seg.kind == "text" then
-                local term, rest = seg.text:match("^([^%.:]-:)(%s.*)$")
+                -- "Name | what to do | Favor": the Favor (or a score line) goes to the right edge.
+                local what, favor
+                if name then what, favor = rest:match("^(.-) || (.*)$") end
+                if name and not what then what, favor = rest:match("^(.-) | (.*)$") end
+                if what then seg.text = "|cffe8c27a" .. name .. "|r  " .. what; seg.right = favor:match("^%d+$") and (favor .. " Favor") or favor
+                elseif name then seg.text = "|cffe8c27a" .. name .. "|r  " .. rest
+                else
+                    local n2, d2 = seg.text:match("^([%a' ]+) (%b())$")
+                    if n2 then seg.text = "|cffe8c27a" .. n2 .. "|r  " .. d2 end
+                end
+            end
+            if (seg.kind == "text" or seg.kind == "bullet") and not seg.weeks and not seg.text:find("|cff", 1, true) then
+                local term, rest = seg.text:match("^([^%.:|]-:)(%s.*)$")
                 if term and #term <= 48 then seg.text = "|cffe8c27a" .. term .. "|r" .. rest end
             end
         end
@@ -247,55 +332,62 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         content:SetWidth(width)
         local font, size, flags = text:GetFont()
         local segs = richParse(value, book)
-        local y, used, folded, stripe = 0, 0, false, false
+        local y, used, folded, stripe, questFolded = 0, 0, false, false, false
         for _, seg in ipairs(segs) do
-            if seg.kind == "header" then folded = folds[seg.text] and true or false
-            elseif seg.kind == "gap" then folded = false end
+            if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
+            elseif seg.kind == "header" then folded = questFolded or (folds[seg.text] and true or false)
+            elseif seg.kind == "gap" then folded = questFolded end
             if seg.kind == "skip" then
                 y = y + (folded and 0 or 2)
             elseif seg.kind == "gap" then
                 y = y + 8
                 stripe = false
-            elseif seg.kind == "header" or not folded then
+            elseif seg.kind == "quest" or (seg.kind == "header" and not questFolded) or not folded then
                 used = used + 1
                 local r = row(used)
                 local k = seg.kind
-                r.fold = k == "header" and seg.text or false
+                if k == "quest" and used > 1 then y = y + 10 end
+                r.fold = (k == "header" or k == "quest") and seg.text or false
+                r.rowKind = k
                 -- A screen may make a line clickable: it then opens what the line names.
-                r.go = (k ~= "header" and linker and linker(seg.text, seg)) or false
-                r:EnableMouse(k == "header" or r.go ~= false)
+                r.go = (k ~= "header" and k ~= "quest" and linker and linker(seg.text, seg)) or false
+                r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
-                local indent = (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
+                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
-                r.text:SetPoint("RIGHT", r, "RIGHT", k == "header" and -40 or -6, 0)
+                r.text:SetPoint("RIGHT", r, "RIGHT", (seg.right and -80) or (k == "header" and -40) or -6, 0)
                 if type(font) == "string" then
-                    local sz = (size or 12) + ((k == "title") and 2 or (k == "header") and 1 or 0)
+                    local sz = (size or 12) + ((k == "title" or k == "quest") and 2 or (k == "header") and 1 or 0)
                     r.text:SetFont(font, sz, flags)
                 end
-                r.text:SetText(k == "header" and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
-                local c = (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
+                r.text:SetText((k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
+                local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
-                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or (r.go and ">") or "")
+                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and ">") or "")
                 -- Bands: headings shaded, list items striped, the chosen item marked in gold.
-                if k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
+                if k == "quest" then r.band:SetVertexColor(.36, .24, .12, .75)
+                elseif k == "quote" then r.band:SetVertexColor(0, 0, 0, 0)
+                elseif k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
+                elseif k == "note" then r.band:SetVertexColor(.42, .30, .14, .28)
                 elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
                 elseif k == "bullet" or k == "check" or k == "indent" or k == "num" then
                     stripe = not stripe
                     r.band:SetVertexColor(1, 1, 1, stripe and .035 or 0)
                 else r.band:SetVertexColor(0, 0, 0, 0) end
                 r.mark:ClearAllPoints()
-                if k == "chosen" then
+                if k == "chosen" or k == "note" then
                     r.mark:SetPoint("TOPLEFT", 0, 0); r.mark:SetPoint("BOTTOMLEFT", 0, 0); r.mark:SetWidth(3)
-                    r.mark:SetVertexColor(1, .82, 0, 1); r.mark:Show()
+                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
+                    r.mark:Show()
                 elseif k == "bullet" then
                     r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
                     r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
                 else r.mark:Hide() end
                 r.num:ClearAllPoints()
                 r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, -4)
-                r.num:SetText(k == "num" and (seg.num .. ".") or "")
+                r.num:SetText(k == "num" and seg.num and (seg.num .. ".") or "")
                 r.num:SetTextColor(.91, .76, .48)
                 r.icon:ClearAllPoints()
                 if k == "check" then
@@ -307,7 +399,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
                 r:SetPoint("RIGHT", content, "RIGHT", 0, 0)
-                local h = math.max(k == "header" and 22 or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
+                local h = math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
@@ -321,7 +413,11 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         lastTitle = title
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
-    return function(value, onLine, asBook) linker, book = onLine, asBook and true or false; render(value) end
+    return function(value, onLine, asBook)
+        if onLine == "rows" then return rows end
+        linker, book = onLine, asBook and true or false
+        render(value)
+    end
 end
 
 local pathHeading = label(views.path, 0, "GameFontNormalLarge")
@@ -3521,6 +3617,41 @@ function G.findInHandbook()
     end
     error("Not found in the handbook")
 end
+-- Some sections are long run-on paragraphs; these lay them out as lists without changing a word.
+G.HANDBOOK_LAYOUT = {
+    ["path-11"] = function(body)
+        local ok, out = pcall(function()
+            local intro, classes, rewards, rest = body:match("^(.-)%s*Classifications: (.-)%. Rewards %(Initiate / Squire%): (.-%.)%s*(Set rewards.*)$")
+            if not intro then return body end
+            local lines = {intro, "", "Classifications"}
+            for item in (classes .. ","):gmatch("%s*(.-),") do lines[#lines+1] = "- " .. item end
+            lines[#lines+1] = ""
+            lines[#lines+1] = "Rewards (Initiate / Squire)"
+            for item in rewards:gmatch("%s*(.-)%.") do if item ~= "" then lines[#lines+1] = "- " .. item end end
+            local setLine, examples, blank = rest:match("^(Set rewards before beginning%.)%s*(.-)%s*\n\nBlank Decree\n\n(.*)$")
+            if not setLine then return body end
+            lines[#lines+1] = ""
+            lines[#lines+1] = setLine
+            for name, text in examples:gmatch("Example: (.-Decree): (.-)%f[E%z]") do
+                lines[#lines+1] = ""
+                lines[#lines+1] = "Example: " .. name
+                local first, more = text:match("^(.-)%.%s*(.*)$")
+                for item in ((first or text) .. ","):gmatch("%s*(.-),") do lines[#lines+1] = "- " .. item end
+                for item in (more or ""):gmatch("%s*(.-%.)") do lines[#lines+1] = "- " .. item end
+            end
+            lines[#lines+1] = ""
+            lines[#lines+1] = "Blank Decree"
+            for field in blank:gmatch("%s*([^_]-):%s*_+") do lines[#lines+1] = "- " .. field end
+            return table.concat(lines, "\n")
+        end)
+        return ok and out or body
+    end,
+}
+G.HANDBOOK_NOTES = {
+    ["path-09"] = "About the Sacred Orders (a Black Ledger note, not the handbook's text): an Order is the area a Squire chooses to focus on, not a rank. Joining one gives no authority over other members and does not change anyone's guild rank. Each Squire picks an Order with their Knight Mentor during The Master's Burden, and the Order shapes the Epic Quest the Mentor designs (each Epic Quest in section X belongs to an Order). Whatever their Order, every Squire must still show basic skill in both PvP and PvE before Knighthood.",
+    ["path-11"] = "About the Board (a Black Ledger note, not the handbook's text): a Decree is a guild assignment a Knight posts when the guild needs something done. The Knight picks a classification (what kind of work it is), sets the Favor reward for Initiates and for Squires before it begins, and says how completion will be verified. Use Write a Decree (Order tab) to fill in the Blank Decree and copy it out ready to post.",
+    ["path-12"] = "About the Grand Campaigns (a Black Ledger note, not the handbook's text): a Grand Campaign of Myrkul is a guild-wide operation built around one theme, from PvP to crafting to the guild's traditions. Inner Council prepares it, appoints a Knight to lead it and sets its dates; it then moves through Prepared, Scheduled, Active, Under Review and Concluded. Initiates and Squires are assigned campaign quests and petition with their evidence; the appointed Knight testifies, and Inner Council judges and authorizes Campaign Favor, which is kept apart from Path Favor. The six campaigns follow.",
+}
 -- In a section, < Back opens the section before (from the first, the contents) and Next > the one after;
 -- Contents at the bottom returns to the list. The text starts below the buttons.
 G.hbBack = CreateFrame("Button", "UDLBlackLedgerHandbookBack", views.handbook, "UIPanelButtonTemplate")
@@ -3564,6 +3695,10 @@ function G.refreshHandbook()
         local body = safeText(s.text)
         local firstLine, rest = body:match("^([^\n]*)\n(.*)$")
         if firstLine and firstLine == safeText(s.title) then body = rest end
+        if G.HANDBOOK_LAYOUT[s.id] then body = G.HANDBOOK_LAYOUT[s.id](body) end
+        -- A Black Ledger note may introduce a section; it is shown apart from the handbook's own words.
+        local note = G.HANDBOOK_NOTES[s.id]
+        if note then body = "@@note " .. note .. "\n" .. body end
         G.hbDetails(body, nil, true)
         db.handbookRead = db.handbookRead or {}
         db.handbookRead[G.hbIndex] = true

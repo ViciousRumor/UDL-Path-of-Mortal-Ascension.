@@ -1,6 +1,11 @@
 # The Black Ledger: changes
 
-## 0.38.1
+## 0.39.0
+- **The whole handbook laid out cleanly in game**, with every word kept: each quest is a heading with its Favor at the right that folds to the next quest; quotes are set apart; electives show the name in gold, the task beside it and the Favor in its own column; "Term: one. Two. Three." becomes a heading with its points; long rule paragraphs become lists and long prose short paragraphs; fill-in forms list their fields.
+- **Section XI (the Board)** is laid out as classifications, rewards, the two examples and the Blank Decree's fields. **Section XII**'s Great Inheritance is a week-by-week list.
+- **Black Ledger notes** explain the Grand Campaigns (XII), the Sacred Orders (IX) and the Board (XI) at the top of those sections, shown apart from the handbook's own text.
+- **The "Amended December 11, 2026" notices are removed** from the handbook everywhere (the Sovereign Archive's text, the definitive edition's content and the addon). The decisions themselves stay in the Policy Register.
+
 - **Recruitment messages start blank** (titled *Message 1* to *Message 10*) for each member or Inner Council to write; a blank message cannot be posted. The four drafted messages are gone.
 - **Each message's title is editable**, kept on your character like your wording; **Guild wording** restores both, and **Propose for the guild** carries the title with the wording.
 

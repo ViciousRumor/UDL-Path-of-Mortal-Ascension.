@@ -1944,6 +1944,47 @@ do
         check(sub and sub.count.text == "7", "a handbook list's introducing line is a folding subheading with its count")
         check(harvest and harvest.text.text:find("^|cffe8c27aThe Harvest|r  Slay"), "list items show their name in gold")
         check(not repeated, "the section's title is not repeated in its text")
+        local function bookRows()
+            local out = {}
+            for _, w in ipairs(vigil.env.frames) do
+                if w.kind == "Button" and w.shown and type(rawget(w, "raw")) == "string" and type(rawget(w, "text")) == "table" then
+                    out[#out+1] = {w = w, text = w.text.text or "", right = w.count.text or ""}
+                end
+            end
+            return out
+        end
+        local function findRow(pattern)
+            for _, r in ipairs(bookRows()) do if r.text:find(pattern) then return r end end
+        end
+        VP.hbIndex = 5; VP.refreshHandbook()
+        local quest = findRow("^%- 1%. The Covenant of Bones$")
+        check(quest and quest.right == "10 Favor", "a quest is a heading with its Favor at the right")
+        quest.w.scripts.OnClick(quest.w)
+        check(not findRow("Attend an in%-character meeting"), "folding a quest hides it to the next quest")
+        quest.w.scripts.OnClick(quest.w)
+        VP.hbIndex = 6; VP.refreshHandbook()
+        local debt = findRow("A Debt of Blood")
+        check(debt and debt.right == "10 Favor" and not debt.text:find("10$"), "an elective's Favor sits at the right")
+        check(not anyText(vigil, "Amended December"), "no amendment notices in the handbook")
+        VP.hbIndex = 11; VP.refreshHandbook()
+        check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^%- Classifications"), "the Board's run-on text is laid out as lists")
+        VP.hbIndex = 12; VP.refreshHandbook()
+        check(findRow("Week 1:.*Awakening of Mortals") and findRow("Conclude with Ceremony of Inheritance") and findRow("About the Grand Campaigns"), "the Great Inheritance is a list, under a note on what a campaign is")
+        VP.hbIndex = 9; VP.refreshHandbook()
+        check(findRow("About the Sacred Orders"), "the Sacred Orders have a note explaining them")
+        if os.getenv("HBDUMP") then
+            local f = io.open("/tmp/hbdump.txt", "w")
+            for i = 1, 22 do
+                VP.hbIndex = i; VP.refreshHandbook()
+                f:write("##### ", i, "\n")
+                for _, w in ipairs(VP.hbDetails(nil, "rows")) do
+                    if w.shown then
+                        f:write("[", tostring(rawget(w, "rowKind")), "] ", (w.text.text or ""):sub(1, 160), "  {", w.count.text or "", "}\n")
+                    end
+                end
+            end
+            f:close()
+        end
         VP.hbIndex = 4; VP.refreshHandbook()
         VP.goBack()
         check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")

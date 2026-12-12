@@ -11,6 +11,3 @@
 - [ ] No serious unresolved conduct concerns
 - [ ] Final approval from authorized Knights
 - [ ] Knighting ceremony arranged
-
-
-> **Amended December 11, 2026:** final approval comes from the Inner Council. See the Policy Register.

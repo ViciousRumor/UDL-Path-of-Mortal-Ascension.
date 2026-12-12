@@ -18,6 +18,3 @@
 16. Follow server rules.
 17. Favor separate from DKP and Soft Reserve.
 18. No financial requirement for membership.
-
-
-> **Amended December 11, 2026:** the Inner Council verifies Favor. Knights examine evidence, witness and recommend. See the Policy Register.
