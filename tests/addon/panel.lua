@@ -861,7 +861,7 @@ check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the Trade channel 
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.click("Calendar")
 check(anyText(vigil, "Darkmoon Faire") and anyText(vigil, "December 2026"), "Blizzard's events show on the Calendar")
-vigil.click("Post Event")
+vigil.click("Calendar"); vigil.click("New event")
 vigil.click("Kind: Dungeon")
 vigil.click("Group size: 5")
 vigil.env.UDLBlackLedgerEventPlace:SetText("Onyxia's Lair")
@@ -1084,7 +1084,7 @@ ghoul.click("Events: on")
 local before = #ghoul.env.printed
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
 vigil.ns.panel.openTab("guild")
-vigil.click("Post Event")
+vigil.click("Calendar"); vigil.click("New event")
 clock = clock + 100  -- a later moment, so the new event has its own id
 vigil.env.UDLBlackLedgerEventPlace:SetText("Ragefire Chasm")
 vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-15")
@@ -1420,7 +1420,7 @@ do
     check(#vigil.ns.guildNotices(vigil.env.UDLBlackLedgerCharDB, "2026-12-11") == 0, "a withdrawn notice leaves every addon")
     -- Attendance taken from the group by the game.
     VP.openTab("guild")
-    vigil.click("Post Event")
+    vigil.click("Calendar"); vigil.click("New event")
     clock = clock + 100
     vigil.env.UDLBlackLedgerEventPlace:SetText("Wailing Caverns")
     vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-11")
@@ -1453,7 +1453,7 @@ do
     clock = clock + 100
     vigil.env.UDLBlackLedgerEventPlace:SetText("Deadmines")
     vigil.env.UDLBlackLedgerEventTime:SetText("20:12")
-    vigil.click("Post Event"); vigil.click("Post event")
+    vigil.click("Calendar"); vigil.click("New event"); vigil.click("Post event")
     network()
     local second
     for _, e in pairs(vigil.env.UDLBlackLedgerCharDB.events) do if e.place == "Deadmines" then second = e end end
@@ -1725,6 +1725,18 @@ do
     VP.pickDay("2026-12-20")
     vigil.click("New event")
     check(VP.nav.view == "postevent" and vigil.env.UDLBlackLedgerEventDate.text == "2026-12-20", "New event opens Post Event on the chosen day")
+    vigil.click("Cancel")
+    check(VP.nav.view == "calendar", "Cancel returns to the Calendar")
+    local cell
+    for _, c in ipairs(VP.calCells) do if c.date == "2026-12-22" then cell = c end end
+    cell.scripts.OnClick(cell, "RightButton")
+    check(VP.nav.view == "postevent" and vigil.env.UDLBlackLedgerEventDate.text == "2026-12-22", "right-clicking a day starts a new event on it")
+    vigil.click("Cancel")
+    local listed = false
+    for _, w in ipairs(vigil.env.frames) do
+        if w.kind == "FontString" and w.text == "New event" and w.parent and w.parent.shown and w.parent ~= vigil.button("New event") then listed = true end
+    end
+    check(not listed, "New event is part of the Calendar, not a separate screen in the lists")
 end
 
 -- Finding this character's rank: straight from the game when the roster list lacks it, and rows the game
@@ -2025,7 +2037,7 @@ do
     check(#invited >= 2 and msg:find("Invited", 1, true), "the organizer invites those coming with one button")
     vigil.env.C_PartyInfo = nil
     -- The Where list on Post Event.
-    VP.openTab("guild"); vigil.click("Post Event")
+    VP.openTab("guild"); vigil.click("Calendar"); vigil.click("New event")
     check(not vigil.env.UDLBlackLedgerEventPlace.shown, "Where cannot be typed; the list is the only choice")
     VP.kind = 4
     vigil.click("Choose a dungeon, raid or battleground")

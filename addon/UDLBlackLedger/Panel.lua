@@ -1206,7 +1206,12 @@ function G.buildCalendarGrid()
         end
         c.badgeBg:ClearAllPoints()
         c.badgeBg:SetPoint("TOPRIGHT", -2, -2)
-        c:SetScript("OnClick", function(self) G.pickDay(self.date) end)
+        c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        -- Left-click picks the day; right-click starts a new event on it.
+        c:SetScript("OnClick", function(self, button)
+            G.pickDay(self.date)
+            if button == "RightButton" and roster[me] and roster[me].rank then G.newEvent(self.date) end
+        end)
         G.calCells[i] = c
     end
 end
@@ -1278,7 +1283,7 @@ function G.eventDetails(e)
     return table.concat(lines, "\n")
 end
 function G.refreshCalendar()
-    G.postHeading:SetText("Post an event")
+    G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Pick where from the list (right-click it to clear); the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
@@ -1411,7 +1416,7 @@ function G.refreshCalendar()
     views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.role])
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
-    G.postHeading:SetText("Post an event")
+    G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Pick where from the list (right-click it to clear); the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
@@ -2843,7 +2848,8 @@ function refresh()
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
     cards.recruitment:SetShown(myRank() ~= nil)
     cards.calendar:SetShown(true)
-    cards.postevent:SetShown(myRank() ~= nil)
+    -- Posting an event is part of the Calendar (New event), not a screen of its own in the lists.
+    cards.postevent:SetShown(false)
     cards.bounties:SetShown(myRank() ~= nil)
     cards.guildmap:SetShown(true)
     cards.guildnotices:SetShown(myRank() ~= nil)
@@ -3122,8 +3128,8 @@ card("examine", "Examinations", "Examine and recommend")
 card("service", "Service Record", "Your Knightly service")
 card("seals", "Seals", "Approvals to seal")
 card("guildmap", "Guild Map", "Members on your maps")
-card("calendar", "Calendar", "Events and sign-ups")
-card("postevent", "Post Event", "Dungeon, raid or battleground")
+card("calendar", "Calendar", "Events, sign-ups and new events")
+card("postevent", "New event", "Calendar · post a dungeon, raid or battleground")
 card("bounties", "Bounties", "The hunt and its hunters")
 card("placebounty", "Place Bounty", "Mark an enemy for death")
 card("roster", "Guild Roster", "Members and progress")
@@ -5232,17 +5238,26 @@ views.calendar.attend = action(views.calendar, 288, 140, "Take attendance", func
     return G.takeAttendance(e)
 end, 32)
 views.calendar.invite = action(views.calendar, 0, 170, "Invite those coming", function() return G.inviteComing() end, 64)
-action(views.calendar, 432, 110, "New event", function()
+-- New event opens the Calendar's own form on the chosen day; it returns to the Calendar when posted or cancelled.
+function G.newEvent(day)
+    assert(myRank() ~= nil, "Guild members post events")
     showView("postevent")
-    if UDLBlackLedgerEventDate then UDLBlackLedgerEventDate:SetText(G.calDay or G.realmNow():sub(1, 10)) end
+    if UDLBlackLedgerEventDate then UDLBlackLedgerEventDate:SetText(day or G.calDay or G.realmNow():sub(1, 10)) end
     if UDLBlackLedgerEventTime and UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
-end, 32)
+    refresh()
+end
+views.calendar.newEvent = action(views.calendar, 432, 110, "New event", function() G.newEvent() end, 32)
 action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     courier.broadcast(ns.buildCalendarSync(me))
     return "Asked the guild for its events. Online members send theirs."
 end, 32)
 views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kind = G.kind % #ns.EVENT_KINDS + 1; refresh() end)
+action(views.postevent, 432, 90, "Cancel", function()
+    for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
+    G.closePopups()
+    showView("calendar")
+end)
 views.postevent.size = action(views.postevent, 154, 150, "Group size", function() G.size = G.size % #ns.EVENT_SIZES + 1; refresh() end)
 action(views.postevent, 308, 120, "Post event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -5259,7 +5274,7 @@ action(views.postevent, 308, 120, "Post event", function()
     -- The Calendar opens on the new event.
     for i, e in ipairs(G.events()) do if e.id == ns.decode(json).id then G.event = i end end
     G.calLastEvent = nil
-    refresh()
+    showView("calendar")
     return "Event posted to the guild. Members sign up on the Calendar."
 end)
 
