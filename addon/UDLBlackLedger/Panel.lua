@@ -701,7 +701,7 @@ end
 function G.selectedEvent() return G.events()[G.event] end
 function G.refreshCalendar()
     G.postHeading:SetText("Post an event")
-    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
+    G.postHelp:SetText("Pick where from the list (right-click it to clear); the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     -- The grid is drawn only while the Calendar is on screen.
@@ -848,7 +848,7 @@ function G.refreshCalendar()
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
     G.postHeading:SetText("Post an event")
-    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
+    G.postHelp:SetText("Pick where from the list (right-click it to clear); the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     if G.placePick then
@@ -3059,7 +3059,25 @@ function G.fillPlaceMenu()
     G.placeContent:SetHeight(math.max(1, y))
     G.placeArea:UpdateScrollChildRect()
 end
-G.placePick:SetScript("OnClick", function()
+G.placePick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+-- Right-click puts Where, Kind and Group size back to how a new event starts.
+function G.clearPlace()
+    UDLBlackLedgerEventPlace:SetText("")
+    G.placePick:SetText(G.PLACE_PROMPT)
+    G.kind, G.size = 1, 1
+    G.placeMenu:Hide()
+    refresh()
+end
+G.placePick:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Where")
+    GameTooltip:AddLine("Left-click to choose. Right-click to clear.", .95, .90, .82, true)
+    GameTooltip:Show()
+end)
+G.placePick:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+G.placePick:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then G.clearPlace(); return end
     if G.placeMenu:IsShown() then G.placeMenu:Hide(); return end
     if G.closePopups then G.closePopups(G.placeMenu) end
     G.fillPlaceMenu()
