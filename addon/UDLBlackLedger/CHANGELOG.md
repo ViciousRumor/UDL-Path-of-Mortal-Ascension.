@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.36.3
+- **Handbook**: the *< Back to the contents* lines above and below each section are gone. A **< Back** button under the section's title returns to the contents; the **Next:** line at the end stays.
+
 ## 0.36.2
 - **Back to the handbook contents**: each section has a **< Back to the contents** line above and below its text, and a **Next:** line to the following section. The header's **< Back** also returns from a section to the contents first.
 
