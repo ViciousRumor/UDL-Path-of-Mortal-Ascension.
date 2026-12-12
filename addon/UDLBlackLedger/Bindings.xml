@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="UDLBLACKLEDGER_TOGGLE" header="UDLBLACKLEDGER" category="ADDONS">
+        UDLBlackLedger_Toggle()
+    </Binding>
+</Bindings>

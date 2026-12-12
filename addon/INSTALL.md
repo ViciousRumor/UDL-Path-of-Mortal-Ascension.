@@ -1,8 +1,19 @@
-# The Black Ledger 0.16.0
+# The Black Ledger 0.17.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
 Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
+
+## Finding your way
+
+Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book on the minimap's edge), or a key you choose under **Key Bindings → AddOns → The Black Ledger**.
+
+- **Tabs** along the top group the screens: **Home**, **Path** (your Path, quests, deeds, Favor, Epic Quest, reports), **Guild** (Calendar, Bounties, Guild Map, Recruitment), **Order** (Knights' screens, the roster and Recruit activities) and **Council** (Seals, Paths, Deeds, Ranks, Epic Trials, Campaigns), then **Settings**. You see only the tabs with something for you.
+- **Badges** count what is waiting for you: seals to sign, Paths and deeds to judge, examinations, testimony, events you have not answered, new bounties, Progress Reports, judgments and Mentor notes not yet read, activities to report or acknowledge. They show on cards, on tabs and on the minimap button, and clear when you deal with them or open the screen.
+- Choosing a card opens its screen. **< Back** returns to the screen before, then to the tab's cards. **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you. The Black Ledger reopens where you left it, even after a reload.
+- **Resize** the window by dragging its bottom-right corner; the cards reflow. Drag the title bar to move it.
+- **Settings**: window scale, background opacity, text size, theme (Crimson, Bone, Shadow), locking the window's position and size, showing or hiding the minimap button, sounds, and turning each kind of chat notice on or off (Records, Seals, Events, Bounties, Sightings). **Reset window** restores the size and position. Settings are kept per character.
+- The minimap button: click to open or close, right-click for Settings, drag to move it around the minimap.
 
 ## Guild ranks
 
@@ -162,7 +173,7 @@ Run this once with real characters before the websites are reduced (Stage 5). Ev
 
 **Who takes part:** the Arch Lich (the Guild Master), two Officers, one Knight, one Squire whose Mentor is that Knight (or an Initiate if no Squire is available), and one or two Recruits. Step 15 needs an enemy player of the other faction to place a bounty on, and ideally to kill. One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
-**Before you start:** in the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
+**Before you start:** everyone opens the Black Ledger from the minimap button and checks that the tabs, Back, Pin to Home, resizing and Settings work for them. In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
 
 Tick each step as it passes. When something goes wrong, write down the step, who saw it and the exact message in the window or chat.
 

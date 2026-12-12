@@ -863,6 +863,87 @@ check(anyText(vigil, "In The Deadmines: Morth"), "the Guild Map lists who is ins
 vigil.click("Show guild on maps: on")
 check(#dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
 
+-- Navigation: tabs by area, each person seeing only theirs.
+local function tabShown(c, title)
+    for _, w in ipairs(c.env.frames) do
+        if w.kind == "FontString" and w.text == title and w.parent and rawget(w.parent, "title") == w then return w.parent.shown end
+    end
+end
+for _, c in ipairs({vigil, morth, rumor, ghoul}) do if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+check(tabShown(vigil, "Path") and tabShown(vigil, "Guild") and not tabShown(vigil, "Council"), "a Squire sees Path and Guild, not Council")
+check(tabShown(rumor, "Council") and tabShown(rumor, "Order") and tabShown(rumor, "Settings"), "Inner Council sees Council and Order")
+check(tabShown(morth, "Order") and not tabShown(morth, "Council"), "a Knight sees Order, not Council")
+-- Badges: Ghoul has not looked at the bounty board since bounties were placed.
+local G2 = ghoul.ns.panel
+check((G2.counts.bounties or 0) >= 1 and ghoul.button("Bounties").badge.text ~= "", "an unread bounty board shows a badge")
+ghoul.click("Bounties")
+check(not G2.counts.bounties and ghoul.button("Bounties").badge.text == "", "opening it clears the badge")
+-- Back returns to the screen before; with nowhere left, to the tab's cards.
+ghoul.click("Calendar")
+ghoul.click("< Back")
+check(G2.nav.view == "bounties", "Back returns to the previous screen")
+for _ = 1, 40 do if not G2.nav.view then break end; ghoul.click("< Back") end
+check(not G2.nav.view and G2.header.shown == false and G2.tabFrames[G2.nav.tab].shown, "Back from the first screen shows the tab's cards")
+-- Pin a screen to Home.
+ghoul.click("Calendar")
+ghoul.click("Pin to Home")
+check(ghoul.env.UDLBlackLedgerCharDB.ui.pins[1] == "calendar" and pcall(ghoul.button, "Unpin from Home"), "a screen can be pinned to Home")
+G2.openTab("home")
+check(G2.tabFrames.home.shown and anyText(ghoul, "Pinned"), "Home shows the pinned screen")
+-- Reopening goes back where the member left off, even after a reload.
+G2.openTab("guild")
+ghoul.click("Guild Map")
+ghoul.env.SlashCmdList.UDLBLACKLEDGER()
+G2.nav = nil
+ghoul.env.SlashCmdList.UDLBLACKLEDGER()
+check(G2.nav.view == "guildmap", "the Black Ledger reopens where it was left")
+-- Settings.
+G2.openTab("settings")
+check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Settings opens from its tab")
+ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
+local gui = ghoul.env.UDLBlackLedgerCharDB.ui
+check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Bone" and math.abs(gui.opacity - 0.9) < 1e-9,
+    "scale, text size, theme and opacity are each member's own")
+check(anyText(ghoul, "Window scale: 110%") and anyText(ghoul, "Theme: Bone"), "Settings shows the current choices")
+ghoul.click("Lock window")
+check(gui.locked and G2.grip.shown == false, "a locked window has no resize grip")
+ghoul.click("Unlock window")
+-- Turning off event notices silences them; others still arrive.
+ghoul.click("Events: on")
+local before = #ghoul.env.printed
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.ns.panel.openTab("guild")
+vigil.click("Post Event")
+clock = clock + 100  -- a later moment, so the new event has its own id
+vigil.env.UDLBlackLedgerEventPlace:SetText("Ragefire Chasm")
+vigil.env.UDLBlackLedgerEventDate:SetText("2026-12-15")
+vigil.env.UDLBlackLedgerEventTime:SetText("19:00")
+vigil.click("Post event")
+network()
+check(#ghoul.env.printed == before and next(ghoul.env.UDLBlackLedgerCharDB.events), "a member who turned off event notices is not told, but still has the event")
+check((G2.counts.calendar or 0) >= 1, "and the Calendar badge shows it waits for an answer")
+-- Resize: drag the corner; the cards reflow into more columns.
+G2.openTab("guild")
+local calendarCard = ghoul.button("Calendar")
+local narrow = calendarCard.width
+G2.grip.scripts.OnMouseDown()
+ghoul.env.UDLBlackLedgerFrame:SetSize(1000, 700)
+G2.grip.scripts.OnMouseUp()
+check(gui.width == 1000 and gui.height == 700, "the new size is kept")
+check(calendarCard.width ~= narrow and calendarCard.width < 300, "the cards reflow to the new width")
+-- The minimap button opens and closes the window and can be hidden.
+local mm = ghoul.env.UDLBlackLedgerMinimapButton
+check(mm and mm.shown, "a minimap button appears")
+local wasShown = ghoul.env.UDLBlackLedgerFrame.shown
+mm.scripts.OnClick(mm, "LeftButton")
+check(ghoul.env.UDLBlackLedgerFrame.shown ~= wasShown, "clicking it opens or closes the Black Ledger")
+if not ghoul.env.UDLBlackLedgerFrame.shown then mm.scripts.OnClick(mm, "LeftButton") end
+mm.scripts.OnClick(mm, "RightButton")
+check(G2.nav.view == "settings", "right-clicking it opens Settings")
+ghoul.click("Hide minimap button")
+check(not mm.shown, "the minimap button can be hidden")
+check(type(ghoul.env.UDLBlackLedger_Toggle) == "function" and ghoul.env.BINDING_NAME_UDLBLACKLEDGER_TOGGLE, "a key binding can open it")
+
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank
 check(udlRank("Officer", 1) == "Inner Council" and udlRank("Arch Lich", 0) == "Inner Council"
