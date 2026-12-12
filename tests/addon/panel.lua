@@ -1802,19 +1802,34 @@ do
     vigil.env.C_PartyInfo = nil
     -- The Where list on Post Event.
     VP.openTab("guild"); vigil.click("Post Event")
-    VP.kind = 2
-    vigil.click("Choose...")
-    check(VP.placeMenu.shown, "Choose... opens the list of places")
+    check(not vigil.env.UDLBlackLedgerEventPlace.shown, "Where cannot be typed; the list is the only choice")
+    VP.kind = 4
+    vigil.click("Choose a dungeon, raid or battleground")
+    check(VP.placeMenu.shown, "the Where button opens the list of places")
     local ony
     for _, b in ipairs(VP.placeItems) do if b.shown and tostring(b.place):find("Onyxia's Lair", 1, true) then ony = b end end
     check(ony, "raids are listed")
     ony.scripts.OnClick(ony)
     check(vigil.env.UDLBlackLedgerEventPlace.text == "Onyxia's Lair" and vigil.ns.EVENT_KINDS[VP.kind] == "Raid" and vigil.ns.EVENT_SIZES[VP.size] == 40 and not VP.placeMenu.shown,
         "choosing a place fills Where and sets the kind and group size")
-    VP.kind = 1
+    check(VP.placePick.text == "Onyxia's Lair", "the Where button shows the choice")
     VP.fillPlaceMenu()
-    local thanes
-    for _, b in ipairs(VP.placeItems) do if b.shown and tostring(b.place):find("Hall of Thanes", 1, true) then thanes = b end end
-    check(thanes, "dungeons include Forever's new ones")
+    local thanes, wsg
+    for _, b in ipairs(VP.placeItems) do
+        if b.shown and tostring(b.place):find("Hall of Thanes", 1, true) then thanes = b end
+        if b.shown and tostring(b.place):find("Warsong Gulch", 1, true) then wsg = b end
+    end
+    check(thanes and wsg, "the full list shows dungeons, raids and battlegrounds whatever the kind")
+    thanes.scripts.OnClick(thanes)
+    check(vigil.ns.EVENT_KINDS[VP.kind] == "Dungeon" and vigil.ns.EVENT_SIZES[VP.size] == 5, "a dungeon sets Dungeon and 5")
+    wsg.scripts.OnClick(wsg)
+    check(vigil.ns.EVENT_KINDS[VP.kind] == "Battleground" and vigil.ns.EVENT_SIZES[VP.size] == 10, "a battleground sets its kind and size")
+    vigil.click("Group size: 10")
+    check(vigil.ns.EVENT_SIZES[VP.size] == 15, "the group size can still be changed after choosing")
+    vigil.env.UDLBlackLedgerEventPlace:SetText("")
+    vigil.click("Post event")
+    local refused = false
+    for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.text == "Choose where the event is from the Where list" then refused = true end end
+    check(refused, "an event cannot be posted until a place is chosen")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -701,7 +701,7 @@ end
 function G.selectedEvent() return G.events()[G.event] end
 function G.refreshCalendar()
     G.postHeading:SetText("Post an event")
-    G.postHelp:SetText("Any member may post a dungeon, raid or battleground. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
+    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     -- The grid is drawn only while the Calendar is on screen.
@@ -848,9 +848,13 @@ function G.refreshCalendar()
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
     G.postHeading:SetText("Post an event")
-    G.postHelp:SetText("Any member may post a dungeon, raid or battleground. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
+    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
+    if G.placePick then
+        local place = UDLBlackLedgerEventPlace:GetText()
+        G.placePick:SetText(place ~= "" and place or G.PLACE_PROMPT)
+    end
 end
 function G.signUp(status)
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -2963,14 +2967,18 @@ function G.inviteComing()
     return ("Invited %d member%s who %s coming."):format(limit, limit == 1 and "" or "s", limit == 1 and "is" or "are")
 end
 
--- Post Event's Where list: Forever's dungeons, raids and battlegrounds; choosing one also sets the kind and size.
+-- Post Event's Where list: Forever's dungeons, raids and battlegrounds are the only choices.
+-- Choosing one sets the kind and group size, which can still be changed before posting.
+G.PLACE_PROMPT = "Choose a dungeon, raid or battleground"
+UDLBlackLedgerEventPlace:Hide()
 G.placePick = CreateFrame("Button", "UDLBlackLedgerPlacePick", views.postevent, "UIPanelButtonTemplate")
-G.placePick:SetSize(110, 22)
-G.placePick:SetPoint("TOPLEFT", views.postevent, "TOPLEFT", 316, -67)
-G.placePick:SetText("Choose...")
+G.placePick:SetSize(336, 22)
+G.placePick:SetPoint("TOPLEFT", views.postevent, "TOPLEFT", 90, -67)
+G.placePick:SetText(G.PLACE_PROMPT)
 G.placeMenu = CreateFrame("Frame", "UDLBlackLedgerPlaceMenu", views.postevent)
-G.placeMenu:SetSize(320, 280)
-G.placeMenu:SetPoint("TOPLEFT", views.postevent, "TOPLEFT", 90, -90)
+G.placeMenu:SetWidth(336)
+G.placeMenu:SetPoint("TOPLEFT", views.postevent, "TOPLEFT", 90, -91)
+G.placeMenu:SetPoint("BOTTOMLEFT", views.postevent, "BOTTOMLEFT", 90, 40)
 G.placeMenu:SetFrameLevel(60)
 G.placeMenu:EnableMouse(true)
 G.placeMenu:Hide()
@@ -2990,11 +2998,12 @@ G.once(function()
 end)
 G.placeArea = scrollArea(G.placeMenu, "UDLBlackLedgerPlaceScroll", -6, 6)
 G.placeContent = CreateFrame("Frame", nil, G.placeArea)
-G.placeContent:SetSize(280, 1)
+G.placeContent:SetSize(300, 1)
 G.placeArea:SetScrollChild(G.placeContent)
 G.placeItems = {}
 function G.choosePlace(kind, place)
     UDLBlackLedgerEventPlace:SetText(place.name)
+    G.placePick:SetText(place.name)
     for i, k in ipairs(ns.EVENT_KINDS) do if k == kind then G.kind = i end end
     local size = place.size or (kind == "Dungeon" and 5) or nil
     if size then for i, s in ipairs(ns.EVENT_SIZES) do if s == size then G.size = i end end end
@@ -3002,10 +3011,10 @@ function G.choosePlace(kind, place)
     refresh()
 end
 function G.fillPlaceMenu()
-    local kind = ns.EVENT_KINDS[G.kind]
-    local kinds = (kind == "Other") and {"Dungeon", "Raid", "Battleground"} or {kind}
+    local kinds = {"Dungeon", "Raid", "Battleground"}
+    local chosen = UDLBlackLedgerEventPlace:GetText()
     local y, used = 0, 0
-    local function item(text, isHeader, onClick)
+    local function item(text, isHeader, onClick, name)
         used = used + 1
         local b = G.placeItems[used]
         if not b then
@@ -3024,7 +3033,9 @@ function G.fillPlaceMenu()
         b:SetPoint("TOPLEFT", G.placeContent, "TOPLEFT", 0, -y)
         b:SetPoint("RIGHT", G.placeContent, "RIGHT", 0, 0)
         b.text:SetText(text)
-        if isHeader then b.text:SetTextColor(.73, .64, .57) else b.text:SetTextColor(.95, .90, .82) end
+        if isHeader then b.text:SetTextColor(.73, .64, .57)
+        elseif name and name == chosen then b.text:SetTextColor(1, .82, 0)
+        else b.text:SetTextColor(.95, .90, .82) end
         b:EnableMouse(not isHeader)
         b.place = text
         b:SetScript("OnClick", onClick)
@@ -3035,7 +3046,7 @@ function G.fillPlaceMenu()
         item(k == "Dungeon" and "Dungeons" or k == "Raid" and "Raids" or "Battlegrounds", true)
         for _, p in ipairs(ns.EVENT_PLACES[k] or {}) do
             if p.group then item("  " .. p.group, true)
-            else item("    " .. p.name .. (p.size and (" (" .. p.size .. ")") or ""), false, function() G.choosePlace(k, p) end) end
+            else item("    " .. p.name .. (p.size and (" (" .. p.size .. ")") or ""), false, function() G.choosePlace(k, p) end, p.name) end
         end
     end
     for i = used + 1, #G.placeItems do G.placeItems[i]:Hide() end
@@ -3702,6 +3713,7 @@ views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kind
 views.postevent.size = action(views.postevent, 154, 150, "Group size", function() G.size = G.size % #ns.EVENT_SIZES + 1; refresh() end)
 action(views.postevent, 308, 120, "Post event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(UDLBlackLedgerEventPlace:GetText() ~= "", "Choose where the event is from the Where list")
     local when = UDLBlackLedgerEventDate:GetText():gsub("%s", "") .. " " .. UDLBlackLedgerEventTime:GetText():gsub("%s", "")
     local json = ns.buildEvent({organizer = me, kind = ns.EVENT_KINDS[G.kind], place = UDLBlackLedgerEventPlace:GetText(),
         title = UDLBlackLedgerEventTitle:GetText(), startsAt = when, size = ns.EVENT_SIZES[G.size],
@@ -3710,6 +3722,7 @@ action(views.postevent, 308, 120, "Post event", function()
     G.announced[ns.decode(json).id] = true
     courier.broadcast(json)
     for _, f in ipairs({UDLBlackLedgerEventPlace, UDLBlackLedgerEventTitle, UDLBlackLedgerEventNotes}) do f:SetText("") end
+    G.placePick:SetText(G.PLACE_PROMPT)
     -- The Calendar opens on the new event.
     for i, e in ipairs(G.events()) do if e.id == ns.decode(json).id then G.event = i end end
     G.calLastEvent = nil
