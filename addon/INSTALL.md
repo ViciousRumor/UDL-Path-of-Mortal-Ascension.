@@ -1,4 +1,4 @@
-# The Black Ledger 0.23.0
+# The Black Ledger 0.24.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -6,7 +6,7 @@ Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/dat
 
 ## Checking what your game allows
 
-Type `/blackledger check`. Six short lines say what this WoW: Forever client lets the Black Ledger do: how bounties are claimed (killing blows, or honorable kills if the game hides the combat log), whether your position can be shared on the Guild Map, whether Blizzard's calendar events can be shown, whether enemy names can be read for sightings, whether honorable kills can be read, and which shared libraries from your other addons it works with (see *Working with other addons*). A line that says *not checked yet* fills in once you have fought or targeted an enemy player. Send the lines to whoever looks after the addon if something seems wrong.
+Type `/blackledger check`. Seven short lines say what this WoW: Forever client lets the Black Ledger do: how bounties are claimed (killing blows, or honorable kills if the game hides the combat log), whether your position can be shared on the Guild Map, whether Blizzard's calendar events can be shown, whether enemy names can be read for sightings, whether honorable kills can be read, whether this is a trial account and whether the game is letting addon messages through right now (and any guild names two members share), and which shared libraries from your other addons it works with (see *Working with other addons*). A line that says *not checked yet* fills in once you have fought or targeted an enemy player. Send the lines to whoever looks after the addon if something seems wrong.
 
 ## Finding your way
 
@@ -49,6 +49,12 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 2. Inner Council opens **Deeds**, reads the quest, its objectives and your evidence, and sends **Verified**, **Revision required** or **Rejected** with a Black Ledger reference and notes. The judgment arrives in your **Judgments**; if revision is required, update the evidence and send it again.
 3. For a verified deed, Inner Council selects **Authorize Favor**. Favor can be authorized only once per quest, and your addon accepts it only for a deed it has verified.
 4. **Favor ledger** shows your authorized **Oath Favor**: all Favor from your Path's quests, mandatory quests and Sworn Oaths alike, out of 180 for an Initiate or 400 for a Squire. A Squire's Epic Quest adds 100, for 500. It also shows how many mandatory quests and Sworn Oaths are verified. Every Inner Council member's addon keeps the same judgments and credits.
+
+## Evidence codes, integrity checks and the witness rule
+
+- **Evidence code.** Each deed on your Path has its own code, shown on **Deed evidence** (for example *UDL-K7QXA*). Show it in your screenshots: **Say code** types it in `/say` so it appears in chat when you take them. The code is added to your petition automatically. It ties the screenshots to this petition and this character, so old or borrowed screenshots stand out.
+- **Integrity checks.** On **Deeds**, Inner Council sees warnings under each petition: the same game-log entry, attendance or evidence code cited in another petition; no evidence code; a witness who is a fellow Recruit, Initiate or Squire, the member's own alt, not a ranked member, who often witnesses for the member while the member witnesses back, or who has only ever witnessed for this member; and attendance the member took themselves, that a fellow candidate took, that the member is not in, or that this addon does not hold. They are warnings: Inner Council judges.
+- **The witness rule.** When a deed's evidence names guildmates (game-log entries with them, or attendance), it cannot be verified until a Knight or Inner Council member confirms it: a confirming witness answer, or attendance a Knight or Inner Council member took with the member in it. Deeds done alone are not affected; screenshots with the evidence code carry them. **Send judgment** with *Verified*, and each **Seal** on it, refuse a deed that does not meet the rule.
 
 ## Readiness, admission and promotions
 
@@ -162,9 +168,11 @@ Pointing at a guildmate shows *Undead Lords · their guild rank*, their main or 
 The Black Ledger works alongside other addons through the shared libraries they bring. Nothing needs setting up; `/blackledger check` says which it found.
 
 - **Minimap button collectors and full UI replacements** (through LibDBIcon and LibDataBroker): the Black Ledger's button joins the collector or data bar like any other, and **Hide minimap button** still works.
-- **Map addons** (through HereBeDragons): Guild Map dots go onto the world map and minimap through the same shared pins, so they sit correctly beside other addons' pins and follow zoom and rotation.
+- **Maps** (through HereBeDragons, now included in the addon): Guild Map dots go onto the world map and minimap through the map's own pin system rather than frames of the addon's own, which avoids "action blocked" errors when the map opens in combat, follows zoom and rotation, works on square minimaps and sits correctly beside other map addons' pins. If HereBeDragons cannot place you on the minimap, the addon draws those dots itself.
+- **Square minimaps**: the Black Ledger's own minimap button follows the minimap's shape, sliding out to the corners of a square one.
 - **Message pacing** (through ChatThrottleLib): the Black Ledger's messages queue with other addons' instead of competing for the game's limits.
-- Without these libraries, the Black Ledger draws its own minimap button and dots and paces its own messages, as before.
+- Without LibDBIcon or ChatThrottleLib from another addon, the Black Ledger draws its own minimap button and paces its own messages.
+- **Patches**: the addon lists the next Forever interface numbers too, so a minor patch does not mark it out of date.
 - Other guild addons that overlap, such as ForeverGuild+ for loot and recipes, GuildForge for crafting and Uh-Oh! for nemesis lists, can be used alongside the Black Ledger; they do not share records with it yet.
 
 ## Recruit Activities
@@ -182,7 +190,8 @@ Every approval and every Favor authorization needs three seals: the Arch Lich an
 1. The first Inner Council member makes the approval as usual (for example **Send decision** with *Approved*, or **Authorize Favor**). It is proposed, not yet in effect, and goes to the rest of Inner Council and to the members it concerns.
 2. The others open **Seals**, read what is proposed and who has sealed it, and select **Seal**. Each seal re-sends the very same record.
 3. Every addon acts on the record only once it holds it sealed by the Arch Lich and two Officers, each confirmed by the game as the sender. A seal from anyone else counts for nothing. Two Officers without the Arch Lich are not enough.
-4. Approvals made on the websites or pasted in by hand carry no seals. Those recorded before December 11, 2026, 6:20 PM Central stand; later ones are refused and must be made in game.
+4. **The sealed seat list.** At first, seats come from guild rank names. Any Officer or the Arch Lich selects **Propose seat list** on **Seals** (it lists the seats the roster shows now); once the Arch Lich and two Officers seal it, each sealer's addon announces it, and every member's addon follows it once three seats have announced the same list. From then on a rank named Officer or Arch Lich gives a seat only to those on the list, so renaming a rank cannot create one. The Guild Master always holds the Arch Lich's seat. When Inner Council appoints a new Officer, change their rank in game, then propose and seal a new list. **Seals** shows the list and anyone holding a seat rank who is not on it.
+5. Approvals made on the websites or pasted in by hand carry no seals. Those recorded before December 11, 2026, 6:20 PM Central stand; later ones are refused and must be made in game.
 
 ## Mentors
 
@@ -199,11 +208,14 @@ Paths arrive under **Inner Council**, with any Mentor note. Choose **Decision** 
 - The game tells each addon which character sent a message. A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Officer or Arch Lich. An approval takes effect only with the seals of the Arch Lich and two Officers.
 - The addon never awards Favor. Inner Council decides every Path and deed.
 - Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online; the addon retries every two minutes for up to two weeks.
+- **Inside dungeons, raids, battlegrounds and arenas** the game may silently drop addon messages. Records sent by whisper are confirmed and retried, so they are not lost. Guild-channel messages (events, notices, read receipts, attendance, hellos) get no confirmation, so the Black Ledger holds them while you are inside and sends them once you are out; it also asks the guild for anything you missed. Where the game says when messaging is blocked, the addon follows that instead. Guild Map positions are still tried, since the next one replaces any that is lost.
+- **Two guild members with the same name** (from connected realms): the game's sender name could be either, so neither holds a seat or Inner Council standing until one is renamed. `/blackledger check`, the roster and **Seals** name them.
+- **Trial accounts**: the game may not let trial accounts send addon messages. The addon says so at login and in `/blackledger check`.
 - The game lets an addon send a burst of 10 hidden messages, then one a second, so the Black Ledger sends one a second. A record of about 1,000 characters is five messages per recipient, so a busy moment (several approvals and seals at once) can take a few minutes to reach everyone. Leave the game running until the window's delivery line says each recipient has confirmed.
 
 ## Install
 
-The addon includes two fonts, Cinzel and Crimson Pro, under the SIL Open Font License (see `Fonts/OFL.txt`).
+The addon includes two fonts, Cinzel and Crimson Pro, under the SIL Open Font License (see `Fonts/OFL.txt`), and three shared libraries in `Libs/`: LibStub (public domain), CallbackHandler-1.0 (BSD, from Ace3) and HereBeDragons (BSD). See `Libs/README.md`.
 
 Close World of Warcraft: Forever. Copy the `UDLBlackLedger` folder into the `Interface/AddOns/` directory for the Forever client you launch. If you are upgrading, update the existing addon folder and keep your SavedVariables. Check that the AddOns menu lists The Black Ledger, log into the character named on your approved Path, and type `/blackledger`.
 
@@ -222,7 +234,7 @@ Run this once with real characters before the websites are reduced (Stage 5). Ev
 
 **Who takes part:** the Arch Lich (the Guild Master), two Officers, one Knight, one Squire whose Mentor is that Knight (or an Initiate if no Squire is available), and one or two Recruits. Step 15 needs an enemy player of the other faction to place a bounty on, and ideally to kill. One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
-**Before you start:** one officer types `/blackledger check` after a fight and records the six lines. Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon; note which screen). In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
+**Before you start:** one officer types `/blackledger check` after a fight and records the seven lines. Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon; note which screen). In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**. Each player types `/blackledger`. The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*. If it says *none*, the rank name is wrong.
 
 Tick each step as it passes. When something goes wrong, write down the step, who saw it and the exact message in the window or chat.
 
@@ -245,7 +257,10 @@ Tick each step as it passes. When something goes wrong, write down the step, who
 17. [ ] **Guild notice.** An Officer posts a notice under **Post Notice**. Everyone online is told in chat; each opens **Guild Notices**. The Officer's **Guild Notices** shows *Read by* with the right names. One participant logs out, the Officer posts a second notice, and the participant logs back in: within a minute it is there. The Officer withdraws it with **Withdraw my latest**.
 18. [ ] **Attendance.** Post an event starting in 15 minutes, sign up some participants, form a group with others (one who did not sign up) and wait until ten minutes after the start: the organizer is told attendance was taken, and the **Calendar** shows who was present, absent and unsigned. The Squire cites it on **Deed evidence** with **Cite attendance**.
 19. [ ] **Other addons.** If anyone uses a minimap button collector, a full UI replacement or a map addon, check that the Black Ledger's button and Guild Map dots appear through it, and send their `/blackledger check` *Working with* line.
-20. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there: Paths, deeds, Favor, reports, activities, events, bounties, notices, attendance, mains and alts, and the sharing settings.
+20. [ ] **Evidence code and witness rule.** The Squire opens **Deed evidence**, selects **Say code**, takes a screenshot showing the code in chat and sends evidence naming a guildmate in the game log. An Officer's **Deeds** shows the integrity checks. Try **Send judgment** with *Verified* before any Knight or Inner Council member confirms: it is refused. Then have the Knight confirm as a witness (or take attendance on a group with the Squire) and verify.
+21. [ ] **Seat list.** An Officer selects **Propose seat list** on **Seals**; the other Officer and the Arch Lich seal it. Every participant's addon then holds it (**Seals** shows it). Temporarily rename the Knight's rank to *Officer* in the guild's rank settings: the Knight still cannot seal, and **Seals** says they are not on the list. Rename it back.
+22. [ ] **Inside an instance.** Enter a dungeon with a guildmate and post a Calendar event from inside: guildmates outside do not get it until you leave, then they do. If `/blackledger check` inside says messages are blocked by the game, note it.
+23. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in. Every record from the steps above is still there: Paths, deeds, Favor, reports, activities, events, bounties, notices, attendance, mains and alts, evidence codes, the seat list and the sharing settings.
 
 **After the trial:** send the results and, for anything that failed, each affected character's saved file: `WTF/Account/<account>/<realm>/<character>/SavedVariables/UDLBlackLedger.lua` in the Forever client folder. It holds only that character's guild records.
 

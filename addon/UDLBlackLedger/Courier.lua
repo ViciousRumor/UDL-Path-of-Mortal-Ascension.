@@ -84,8 +84,9 @@ function ns.newCourier(db, env, onReceive)
     -- then one a second, so the addon sends one a second. If the game still reports throttling, the
     -- message waits at the front of the queue for the next turn.
     function courier.flush(count)
-        for _ = 1, count do
-            local message = courier.queue[1]
+        local i, sent = 1, 0
+        while sent < count do
+            local message = courier.queue[i]
             if not message then return end
             local result
             if message[1] == GUILD then
@@ -94,13 +95,20 @@ function ns.newCourier(db, env, onReceive)
                 result = env.send(ns.PREFIX, message[2], message[1])
             end
             if result == "throttled" then return end
-            table.remove(courier.queue, 1)
-            local key, state = message[3], message[4]
-            if key then
-                courier.pending[key] = (courier.pending[key] or 1) - 1
-                if courier.pending[key] <= 0 then
-                    courier.pending[key] = nil
-                    if state then state.last = env.now() end
+            if result == "held" then
+                -- The game blocks guild messages here (inside an instance): keep this one, in order,
+                -- and let the whispers behind it go. Whispers are confirmed and retried anyway.
+                i = i + 1
+            else
+                table.remove(courier.queue, i)
+                sent = sent + 1
+                local key, state = message[3], message[4]
+                if key then
+                    courier.pending[key] = (courier.pending[key] or 1) - 1
+                    if courier.pending[key] <= 0 then
+                        courier.pending[key] = nil
+                        if state then state.last = env.now() end
+                    end
                 end
             end
         end
@@ -208,15 +216,19 @@ function ns.udlRank(rankName, rankIndex)
     return RANKS[(tostring(rankName or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()]
 end
 
+-- The guild roster by name. Also returns the names two members share (on connected realms): the game's
+-- sender name could be either of them, so neither may hold a seat.
 function ns.readRoster()
-    local roster = {}
+    local roster, duplicates = {}, {}
     for index = 1, (GetNumGuildMembers() or 0) do
         local name, rankName, rankIndex, level, class, zone, _, _, online = GetGuildRosterInfo(index)
         if name then
-            roster[short(name)] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
+            local s = short(name)
+            if roster[s] and roster[s].full ~= name then duplicates[s:lower()] = true end
+            roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
-                class = class, zone = zone}
+                class = class, zone = zone, gm = rankIndex == 0}
         end
     end
-    return roster
+    return roster, duplicates
 end

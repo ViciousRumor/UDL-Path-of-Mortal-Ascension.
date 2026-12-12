@@ -18,11 +18,11 @@ function catalog(){
 
 test('The TOC loads files that exist, for the Forever interface',()=>{
  const toc=read(addon+'UDLBlackLedger.toc');
- assert.match(toc,/^## Interface: 16001$/m);
+ assert.match(toc,/^## Interface: 16001(, \d+)*$/m);
  assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
- assert.deepEqual(files,['Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Inbox.lua','Panel.lua']);
- for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,f)),f);
+ assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Inbox.lua','Panel.lua']);
+ for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,...f.split('\\'))),f);
 });
 
 test('The addon catalog matches the site catalog quest for quest',()=>{
