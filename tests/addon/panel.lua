@@ -792,6 +792,27 @@ network()
 vigil.click("Calendar")
 check(anyText(vigil, "Coming: Ghoul (Tank)") and anyText(vigil, "Tentative: Morth (Damage)") and anyText(vigil, "1/10 coming"),
     "the organizer sees who is coming, by role")
+do
+    local VPc = vigil.ns.panel
+    local function calShown()
+        local out = {}
+        for _, r in ipairs(VPc.calRows) do if r.shown then out[#out+1] = r.text.text end end
+        return table.concat(out, "\n")
+    end
+    local row
+    for _, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "day" then row = r end end
+    check(row and calShown():find("Coming: Ghoul (Tank)", 1, true), "the chosen event opens with its details under it")
+    row.scripts.OnClick(row)
+    check(not calShown():find("Coming: Ghoul (Tank)", 1, true) and row.text.text:sub(1, 1) == "+", "clicking the event closes its details")
+    row.scripts.OnClick(row)
+    check(calShown():find("Coming: Ghoul (Tank)", 1, true), "clicking it again opens them")
+    local up
+    for _, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then up = r end end
+    up.scripts.OnClick(up)
+    local under
+    for i, r in ipairs(VPc.calRows) do if r.shown and r.eventIndex == VPc.event and r.where == "up" then under = VPc.calRows[i + 1] end end
+    check(under and under.text.text:find("Coming: Ghoul (Tank)", 1, true), "an upcoming event opens beneath its own line")
+end
 check(not pcall(function() local b = ghoul.button("Cancel event"); assert(b.shown) end), "a member who did not post it cannot cancel it")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Calendar")
@@ -799,6 +820,24 @@ check(rumor.button("Cancel event").shown, "Inner Council may cancel any event")
 rumor.click("Cancel event")
 network()
 check(ghoul.env.UDLBlackLedgerCharDB.events[evid].cancelled, "everyone sees the cancellation")
+do
+    local GP = ghoul.ns.panel
+    local function calShown(c)
+        local out = {}
+        for _, r in ipairs(c.ns.panel.calRows) do if r.shown then out[#out+1] = r.text.text end end
+        return table.concat(out, "\n")
+    end
+    if not ghoul.env.UDLBlackLedgerFrame.shown then ghoul.env.SlashCmdList.UDLBLACKLEDGER() end
+    ghoul.click("Calendar")
+    local hiddenFound = true
+    for _, e in ipairs(GP.events()) do if e.id == evid then hiddenFound = false end end
+    check(hiddenFound and not calShown(ghoul):find("CANCELLED", 1, true) and calShown(ghoul):find("cancelled event hidden", 1, true),
+        "cancelled events drop off the Calendar on their own")
+    ghoul.click("Show cancelled")
+    check(calShown(ghoul):find("CANCELLED", 1, true) and ghoul.button("Hide cancelled"), "Show cancelled brings them back")
+    ghoul.click("Hide cancelled")
+    check(not calShown(ghoul):find("CANCELLED", 1, true), "Hide cancelled hides them again")
+end
 
 -- The Bounty Hunter: Vigil places a bounty; Morth's killing blow claims it from the combat log; Vigil marks it paid.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end

@@ -594,12 +594,57 @@ G.calContent:SetSize(1, 1)
 G.calArea:SetScrollChild(G.calContent)
 G.calText = label(G.calContent, 0)
 detailTexts[#detailTexts+1] = G.calText
-function G.calDetails(value)
-    G.calText:SetText(value)
-    G.calContent:SetWidth(math.max(1, G.calArea:GetWidth() - 4))
-    G.calContent:SetHeight(math.max(1, G.calArea:GetHeight(), G.calText:GetStringHeight() + 8))
+G.calText:Hide()
+G.calRows = {}
+-- The details under the grid are rows: event rows open and close their details when clicked.
+function G.calDetails(segments, keepScroll)
+    local width = math.max(1, G.calArea:GetWidth() - 4)
+    G.calContent:SetWidth(width)
+    local font, size, flags = G.calText:GetFont()
+    local y = 0
+    for i, seg in ipairs(segments) do
+        local row = G.calRows[i]
+        if not row then
+            row = CreateFrame("Button", nil, G.calContent)
+            row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            row.text:SetPoint("TOPLEFT", 0, 0)
+            row.text:SetPoint("TOPRIGHT", 0, 0)
+            row.text:SetJustifyH("LEFT")
+            row.text:SetJustifyV("TOP")
+            row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+            row.hl:SetAllPoints(row)
+            row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            row.hl:SetVertexColor(.83, .72, .55, .12)
+            row:SetScript("OnClick", function(self) if self.eventIndex then G.calClick(self.eventIndex, self.where) end end)
+            G.calRows[i] = row
+        end
+        if type(font) == "string" then row.text:SetFont(font, size, flags) end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", G.calContent, "RIGHT", 0, 0)
+        row.text:SetText(seg.text)
+        local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
+        row.text:SetTextColor(c[1], c[2], c[3])
+        row.eventIndex, row.where = seg.event, seg.where
+        row:EnableMouse(seg.event ~= nil)
+        local h = math.max(14, (tonumber(row.text:GetStringHeight()) or 14) + 2)
+        row:SetHeight(h)
+        row:Show()
+        y = y + h
+    end
+    for i = #segments + 1, #G.calRows do G.calRows[i]:Hide() end
+    G.calContent:SetHeight(math.max(1, G.calArea:GetHeight(), y + 8))
     G.calArea:UpdateScrollChildRect()
-    G.calArea:SetVerticalScroll(0)
+    if not keepScroll then G.calArea:SetVerticalScroll(0) end
+end
+-- Clicking an event opens its details beneath it; clicking it again closes them.
+function G.calClick(index, where)
+    if index == G.event and G.calOpenAt == where then
+        G.calCollapsed = not G.calCollapsed
+    else
+        G.event, G.calOpenAt, G.calCollapsed, G.calRowClick = index, where, false, true
+    end
+    refresh()
 end
 G.postHeading = label(views.postevent, 0, "GameFontNormalLarge")
 G.postHelp = label(views.postevent, -24)
@@ -619,7 +664,15 @@ function G.realmNow()
     if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
     return date("%Y-%m-%d %H:%M")
 end
-function G.events() return ns.upcomingEvents(db, G.realmNow()) end
+-- Cancelled events drop off the Calendar unless the member chooses to see them.
+function G.events()
+    local all = ns.upcomingEvents(db, G.realmNow())
+    if db and db.ui and db.ui.showCancelled == true then return all end
+    local out = {}
+    for _, e in ipairs(all) do if not e.cancelled then out[#out+1] = e end end
+    G.hiddenCancelled = #all - #out
+    return out
+end
 -- The month grid, like the game's own calendar: built the first time the Calendar opens.
 G.KIND_COLORS = {Raid = {1, .55, .2}, Dungeon = {.45, .7, 1}, Battleground = {1, .35, .3}, Other = {.8, .8, .8}}
 function G.buildCalendarGrid()
@@ -629,6 +682,11 @@ function G.buildCalendarGrid()
     G.calPrev:SetScript("OnClick", function() G.shiftMonth(-1) end)
     G.calNext = G.squareButton(views.calendar, ">", 26)
     G.calNext:SetScript("OnClick", function() G.shiftMonth(1) end)
+    G.calCancelled = G.squareButton(views.calendar, "Show cancelled", 120)
+    G.calCancelled:SetScript("OnClick", function()
+        db.ui.showCancelled = not (db.ui.showCancelled == true)
+        refresh()
+    end)
     G.calToday = G.squareButton(views.calendar, "Today", 60)
     G.calToday:SetScript("OnClick", function()
         local today = G.realmNow():sub(1, 10)
@@ -699,6 +757,34 @@ function G.blizzardOn(y, m, d)
     return out
 end
 function G.selectedEvent() return G.events()[G.event] end
+function G.eventDetails(e)
+    local r = ns.eventRoster(db, e)
+    local lines = {"    " .. safeText(e.place) .. " · " .. e.startsAt .. " · organized by " .. safeText(e.organizer)}
+    if e.cancelled then lines[#lines+1] = "    Cancelled by " .. safeText(e.cancelledBy or e.organizer) .. "." end
+    if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
+    lines[#lines+1] = ("    Coming %d of %d · Tank %d · Healer %d · Damage %d%s"):format(r.confirmed, e.size,
+        r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" · %d waiting"):format(r.waiting) or "")
+    for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
+        for _, sgn in ipairs(group[2]) do
+            lines[#lines+1] = "      " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
+                .. (sgn.waiting and " · waiting" or "") .. (sgn.note and sgn.note ~= "" and (" · " .. safeText(sgn.note)) or "")
+        end
+    end
+    local standby = {}
+    for _, sgn in ipairs(r.coming) do if sgn.waiting then standby[#standby+1] = safeText(sgn.character) .. " (" .. sgn.role .. ")" end end
+    if #standby > 0 then lines[#lines+1] = "    Standby: " .. table.concat(standby, ", ") end
+    local a, absent, unsigned = ns.attendanceCompare(db, e)
+    if a then
+        local present = {}
+        for _, n in pairs(a.names) do present[#present+1] = n end
+        table.sort(present)
+        lines[#lines+1] = "    Attendance taken from the group by " .. safeText(a.by) .. " at " .. safeText(a.takenAt) .. ":"
+        lines[#lines+1] = "      Present: " .. safeText(table.concat(present, ", "))
+        if #absent > 0 then lines[#lines+1] = "      Signed up but absent: " .. safeText(table.concat(absent, ", ")) end
+        if #unsigned > 0 then lines[#lines+1] = "      Came without signing up: " .. safeText(table.concat(unsigned, ", ")) end
+    end
+    return table.concat(lines, "\n")
+end
 function G.refreshCalendar()
     G.postHeading:SetText("Post an event")
     G.postHelp:SetText("Pick where from the list (right-click it to clear); the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
@@ -717,9 +803,12 @@ function G.refreshCalendar()
     local selected = events[G.event]
     if G.calLastEvent ~= G.event then
         G.calLastEvent = G.event
+        if not G.calRowClick then G.calOpenAt, G.calCollapsed = "day", false end
         G.calDay = selected and selected.startsAt:sub(1, 10) or G.calDay or today
         G.calMonth = {tonumber(G.calDay:sub(1, 4)), tonumber(G.calDay:sub(6, 7))}
     end
+    G.calRowClick = nil
+    G.calOpenAt = G.calOpenAt or "day"
     G.calMonth = G.calMonth or {tonumber(today:sub(1, 4)), tonumber(today:sub(6, 7))}
     local year, month = G.calMonth[1], G.calMonth[2]
     G.calHeading:SetText(ns.MONTH_NAMES[month] .. " " .. year)
@@ -734,7 +823,9 @@ function G.refreshCalendar()
     G.calNext:ClearAllPoints(); G.calNext:SetPoint("TOPRIGHT", views.calendar, "TOPRIGHT", 0, 0)
     G.calPrev:ClearAllPoints(); G.calPrev:SetPoint("RIGHT", G.calNext, "LEFT", -4, 0)
     G.calToday:ClearAllPoints(); G.calToday:SetPoint("RIGHT", G.calPrev, "LEFT", -8, 0)
-    for _, b in ipairs({G.calPrev, G.calNext, G.calToday}) do G.paint(b, false) end
+    G.calCancelled:ClearAllPoints(); G.calCancelled:SetPoint("RIGHT", G.calToday, "LEFT", -8, 0)
+    G.calCancelled.label:SetText(db.ui.showCancelled == true and "Hide cancelled" or "Show cancelled")
+    for _, b in ipairs({G.calPrev, G.calNext, G.calToday, G.calCancelled}) do G.paint(b, false) end
     for i, w in ipairs(G.calWeekdays) do
         w:ClearAllPoints()
         w:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", (i - 1) * (cellW + gap) + 4, -28)
@@ -785,59 +876,40 @@ function G.refreshCalendar()
     G.calArea:ClearAllPoints()
     G.calArea:SetPoint("TOPLEFT", views.calendar, "TOPLEFT", 3, -gridBottom - 6)
     G.calArea:SetPoint("BOTTOMRIGHT", views.calendar, "BOTTOMRIGHT", -26, 102)
-    -- The chosen day: Blizzard's events, the guild's events, and the chosen event in full.
+    -- The chosen day: Blizzard's events, then the guild's events; each event opens to its details.
     local d = G.calDay
     local y, m, dd = tonumber(d:sub(1, 4)), tonumber(d:sub(6, 7)), tonumber(d:sub(9, 10))
-    local lines = {ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.MONTH_NAMES[m] .. " " .. dd .. (d == today and " (today)" or "")
-        .. " · realm time " .. now:sub(12, 16)}
+    local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.MONTH_NAMES[m] .. " " .. dd .. (d == today and " (today)" or "")
+        .. " · realm time " .. now:sub(12, 16)}}
     local blizzard = G.blizzardOn(y, m, dd)
-    if blizzard == nil then lines[#lines+1] = "This game client has no in-game calendar to read Blizzard's events from."
-    else for _, title in ipairs(blizzard) do lines[#lines+1] = "  " .. safeText(title) end end
-    local todays = byDay[d] or {}
-    if #todays == 0 then lines[#lines+1] = "No guild events this day. Select New event to post one." end
-    for _, e in ipairs(todays) do
+    if blizzard == nil then segs[#segs+1] = {text = "This game client has no in-game calendar to read Blizzard's events from."}
+    else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  " .. safeText(title), color = {1, .82, .25}} end end
+    local indexOf = {}
+    for i, e in ipairs(events) do indexOf[e] = i end
+    local function eventRow(e, when, where)
         local r = ns.eventRoster(db, e)
-        lines[#lines+1] = (e == selected and "> " or "  ") .. e.startsAt:sub(12, 16) .. " · " .. e.kind .. " · " .. safeText(e.title)
-            .. (e.cancelled and " · CANCELLED" or (" · %d/%d coming"):format(r.confirmed, e.size))
+        local open = e == selected and G.calOpenAt == where and not G.calCollapsed
+        segs[#segs+1] = {text = (open and "- " or "+ ") .. when .. " · " .. e.kind .. " · " .. safeText(e.title)
+            .. (e.cancelled and " · CANCELLED" or (" · %d/%d coming"):format(r.confirmed, e.size)),
+            event = indexOf[e], where = where,
+            color = e.cancelled and {.55, .55, .55} or (e == selected and {1, .82, 0}) or G.KIND_COLORS[e.kind] or G.KIND_COLORS.Other}
+        if open then segs[#segs+1] = {text = G.eventDetails(e), detail = true} end
     end
-    if selected then
-        local r = ns.eventRoster(db, selected)
-        lines[#lines+1] = "\n" .. safeText(selected.title) .. " · " .. safeText(selected.place) .. " · " .. selected.startsAt
-            .. " · organized by " .. safeText(selected.organizer)
-        if selected.cancelled then lines[#lines+1] = "Cancelled by " .. safeText(selected.cancelledBy or selected.organizer) .. "." end
-        if selected.notes and selected.notes ~= "" then lines[#lines+1] = safeText(selected.notes) end
-        lines[#lines+1] = ("Coming %d of %d · Tank %d · Healer %d · Damage %d%s"):format(r.confirmed, selected.size,
-            r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" · %d waiting"):format(r.waiting) or "")
-        for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
-            for _, sgn in ipairs(group[2]) do
-                lines[#lines+1] = "  " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
-                    .. (sgn.waiting and " · waiting" or "") .. (sgn.note and sgn.note ~= "" and (" · " .. safeText(sgn.note)) or "")
-            end
-        end
-        local standby = {}
-        for _, sgn in ipairs(r.coming) do if sgn.waiting then standby[#standby+1] = safeText(sgn.character) .. " (" .. sgn.role .. ")" end end
-        if #standby > 0 then lines[#lines+1] = "Standby: " .. table.concat(standby, ", ") end
-        local a, absent, unsigned = ns.attendanceCompare(db, selected)
-        if a then
-            local present = {}
-            for _, n in pairs(a.names) do present[#present+1] = n end
-            table.sort(present)
-            lines[#lines+1] = "\nAttendance taken from the group by " .. safeText(a.by) .. " at " .. safeText(a.takenAt) .. ":"
-            lines[#lines+1] = "  Present: " .. safeText(table.concat(present, ", "))
-            if #absent > 0 then lines[#lines+1] = "  Signed up but absent: " .. safeText(table.concat(absent, ", ")) end
-            if #unsigned > 0 then lines[#lines+1] = "  Came without signing up: " .. safeText(table.concat(unsigned, ", ")) end
-        end
-    end
+    local todays = byDay[d] or {}
+    if #todays == 0 then segs[#segs+1] = {text = "No guild events this day. Select New event to post one."} end
+    for _, e in ipairs(todays) do eventRow(e, e.startsAt:sub(12, 16), "day") end
     -- Every guild event still to come, so none is missed in another month.
     if #events > 0 then
-        lines[#lines+1] = "\nUpcoming guild events (< Event and Event > move between them):"
-        for _, e in ipairs(events) do
-            local r = ns.eventRoster(db, e)
-            lines[#lines+1] = (e == selected and "> " or "  ") .. e.startsAt .. " · " .. e.kind .. " · " .. safeText(e.title)
-                .. (e.cancelled and " · CANCELLED" or (" · %d/%d coming"):format(r.confirmed, e.size))
-        end
+        segs[#segs+1] = {text = " "}
+        segs[#segs+1] = {text = "Upcoming guild events (select one to open or close it; < Event and Event > move between them):"}
+        for _, e in ipairs(events) do eventRow(e, e.startsAt, "up") end
     end
-    G.calDetails(table.concat(lines, "\n"))
+    if (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
+        segs[#segs+1] = {text = (" \n%d cancelled event%s hidden. Select Show cancelled to see %s."):format(G.hiddenCancelled,
+            G.hiddenCancelled == 1 and "" or "s", G.hiddenCancelled == 1 and "it" or "them"), color = {.6, .56, .5}}
+    end
+    G.calDetails(segs, G.calShownDay == d)
+    G.calShownDay = d
     views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     views.calendar.invite:SetShown(selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council") or false)
     if not G.role then

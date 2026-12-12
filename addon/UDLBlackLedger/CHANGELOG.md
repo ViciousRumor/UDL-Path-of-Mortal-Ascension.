@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.28.0
+- **Cancelled events drop off the Calendar** on their own, from the month grid, the day and the upcoming list. A line says how many are hidden, and **Show cancelled** beside Today brings them back (**Hide cancelled** hides them again). Members are still told in chat when an event is cancelled.
+- **Events open and close** under the grid: select an event to show its details (place, organizer, notes, who is coming by role, standby, attendance) right beneath it, and select it again to close them. A + or - shows which are open.
+- The Calendar keeps your scroll place when it refreshes itself every 30 seconds.
+
 ## 0.27.3
 - **Right-click Where** on Post Event to clear it: Where, Kind and Group size go back to how a new event starts (Dungeon, 5). Its tooltip says so.
 
