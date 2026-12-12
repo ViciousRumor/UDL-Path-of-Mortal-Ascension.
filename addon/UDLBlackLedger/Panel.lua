@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice"}
 local inset = 16
 local gap = 8
 
@@ -669,7 +669,20 @@ function G.refreshCalendar()
             end
         end
     end
+    if selected then
+        local a, absent, unsigned = ns.attendanceCompare(db, selected)
+        if a then
+            local present = {}
+            for _, n in pairs(a.names) do present[#present+1] = n end
+            table.sort(present)
+            lines[#lines+1] = "\nAttendance taken from the group by " .. safeText(a.by) .. " at " .. safeText(a.takenAt) .. ":"
+            lines[#lines+1] = "  Present: " .. safeText(table.concat(present, ", "))
+            if #absent > 0 then lines[#lines+1] = "  Signed up but absent: " .. safeText(table.concat(absent, ", ")) end
+            if #unsigned > 0 then lines[#lines+1] = "  Came without signing up: " .. safeText(table.concat(unsigned, ", ")) end
+        end
+    end
     G.calDetails(table.concat(lines, "\n"))
+    views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     if not G.role then
         G.role = 3
         for i, r in ipairs(ns.SIGNUP_ROLES) do if r == db.ui.defaultRole then G.role = i end end
@@ -846,7 +859,8 @@ function G.mapApi()
         GetMapWorldSize = C_Map and C_Map.GetMapWorldSize, vector = CreateVector2D, classColors = RAID_CLASS_COLORS,
         CreateFrame = CreateFrame, GameTooltip = GameTooltip, IsIndoors = IsIndoors, GetPlayerFacing = GetPlayerFacing,
         rotating = function() return GetCVar and GetCVar("rotateMinimap") == "1" end,
-        showNames = function() return db and db.ui and db.ui.mapNames end}
+        showNames = function() return db and db.ui and db.ui.mapNames end,
+        UIParent = UIParent, HBD_SHOW_WORLD = HBD_PINS_WORLDMAP_SHOW_WORLD}
 end
 -- Every two seconds: forget silent members, share this character's position, and redraw the dots.
 function G.mapTick()
@@ -855,12 +869,26 @@ function G.mapTick()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
     local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
-    if text and C_ChatInfo then C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
+    if text and C_ChatInfo then
+        local ctl = G.libs().ctl
+        if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
+        else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
+    end
     local show = db.showGuildMap ~= false
     local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
-    pcall(G.painter.canvas, "world", show and WorldMapFrame, size)
+    local pins = G.libs().pins
+    if pins and G.painter.hbd then
+        -- Another map addon brought HereBeDragons: hand it the dots, so both draw on the same maps in peace.
+        pcall(G.painter.hbd, pins, show, size)
+        pcall(G.painter.canvas, "world", nil, size)
+        pcall(G.painter.minimap, Minimap, false, size)
+        G.mapVia = "HereBeDragons"
+    else
+        pcall(G.painter.canvas, "world", show and WorldMapFrame, size)
+        pcall(G.painter.minimap, Minimap, show, math.max(6, size - 2))
+        G.mapVia = nil
+    end
     pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, math.max(6, size - 2))
-    pcall(G.painter.minimap, Minimap, show, math.max(6, size - 2))
 end
 -- In a battleground or arena, or flagged for PvP.
 function G.inPvP()
@@ -1350,7 +1378,15 @@ function G.refresh()
     local filter = ns.ROSTER_FILTERS[G.filter]
     views.roster.filter:SetText("Show: " .. filter)
     local rows = ns.rosterRows(db, roster, rank, filter, me)
-    G.rosterHeading:SetText(("Guild roster · %d shown"):format(#rows))
+    local have, older = 0, 0
+    for name in pairs(roster) do
+        local st, cmp = ns.addonStatus(db, name, G.myVersion)
+        if st then have = have + 1; if cmp < 0 then older = older + 1 end end
+    end
+    local total = 0
+    for _ in pairs(roster) do total = total + 1 end
+    G.rosterHeading:SetText(("Guild roster · %d shown · Black Ledger: %d of %d%s"):format(#rows, have, total,
+        older > 0 and (", " .. older .. " on older versions") or ""))
     local lines = {}
     for _, row in ipairs(rows) do lines[#lines+1] = safeText(ns.rosterLine(row)) end
     lines[#lines+1] = rank == "Inner Council" and "\nTime in rank, Mentors and Path progress come from the records this addon holds."
@@ -1437,6 +1473,9 @@ local function refreshService()
             lines[#lines+1] = "  • " .. safeText(d.character) .. " · " .. safeText(quest and quest.name or d.questId)
         end
     end
+    local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
+    lines[#lines+1] = ("\nGuild events attended, by the game's attendance (%d days): %d"):format(ns.HALL_KEEP_DAYS, #attended)
+    for i, a in ipairs(attended) do if i <= 8 then lines[#lines+1] = "  • " .. safeText(a.startsAt) .. " · " .. safeText(a.title) end end
     lines[#lines+1] = "\nKept in this character's addon from the records it holds. The Black Ledger governs."
     serviceDetails(table.concat(lines, "\n"))
 end
@@ -1485,6 +1524,7 @@ function G.badgeCounts()
     c.mentornotes = G.unseen("mentornotes")
     c.judgments = G.unseen("judgments")
     c.bounties = G.unseen("bounties")
+    c.guildnotices = #ns.unreadNotices(db, me, G.today())
     local me2 = tostring(me):lower()
     c.calendar = 0
     for _, e in ipairs(G.events()) do
@@ -1497,8 +1537,8 @@ function G.badgeCounts()
 end
 
 -- Chat notices, each kind of which a member may turn off; some ring a sound too.
-G.NOTICE_KINDS = {"records", "seals", "events", "bounties", "sightings"}
-G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bounties = "Bounties", sightings = "Sightings"}
+G.NOTICE_KINDS = {"records", "seals", "events", "bounties", "sightings", "guild"}
+G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bounties = "Bounties", sightings = "Sightings", guild = "Guild notices"}
 function G.notice(kind, text)
     local ui = db and db.ui
     if ui and ui.notices[kind] == false then return end
@@ -1553,6 +1593,8 @@ function refresh()
     cards.postevent:SetShown(myRank() ~= nil)
     cards.bounties:SetShown(myRank() ~= nil)
     cards.guildmap:SetShown(true)
+    cards.guildnotices:SetShown(myRank() ~= nil)
+    cards.postnotice:SetShown(myRank() == "Inner Council")
     cards.placebounty:SetShown(myRank() ~= nil)
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
@@ -1621,11 +1663,11 @@ G.TABS = {
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
-        cards = {"calendar", "postevent", "bounties", "placebounty", "guildmap", "recruitment"}},
+        cards = {"guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "recruitment"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
-        cards = {"seals", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
+        cards = {"seals", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
 }
 -- An icon for each screen, from the game's own icons.
@@ -1638,7 +1680,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     chronicles = "INV_Misc_Book_10", witness = "Spell_Holy_SealOfSacrifice", roster = "INV_Misc_GroupNeedMore",
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
-    settings = "INV_Misc_Gear_01"}
+    settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -1818,6 +1860,8 @@ card("myactivities", "My Activities", "From your Knights")
 card("recruitment", "Recruitment", "Call the living")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
+card("guildnotices", "Guild Notices", "From Inner Council")
+card("postnotice", "Post Notice", "Tell the whole guild")
 
 -- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
 local afterReceive
@@ -1896,6 +1940,124 @@ action(views.evidence, 0, 150, "Send evidence", function()
     refresh()
     return "Evidence sent to Inner Council and the Knights while online; keep your proof ready."
 end)
+
+action(views.evidence, 312, 150, "Cite attendance", function()
+    assert(current(), "Import your approved Path first")
+    local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
+    assert(#attended > 0, "No guild event attendance is recorded for you yet")
+    G.citeIndex = (G.citeIndex or 0) % #attended + 1
+    local a = attended[G.citeIndex]
+    local text = evidenceInput:GetText():gsub("%s+$", "")
+    evidenceInput:SetText(text .. (text ~= "" and "\n" or "") .. ns.attendanceCitation(a))
+    return "Cited " .. safeText(a.title) .. ". Select again to cite an earlier event."
+end)
+
+-- Guild notices: Inner Council tells the guild; each member's addon says when they have read it.
+G.noticeHeading = label(views.guildnotices, 0, "GameFontNormalLarge")
+G.noticeDetails = scrollText(views.guildnotices, "UDLBlackLedgerNoticeScroll", -26, 48)
+G.postNoticeHelp = label(views.postnotice, 0)
+G.postNoticeInput = editor(views.postnotice, "UDLBlackLedgerNoticeInput", -48, 48)
+function G.refreshNotices()
+    local today = G.today()
+    local council = myRank() == "Inner Council"
+    local rows = ns.guildNotices(db, today)
+    G.noticeHeading:SetText("Guild notices · " .. #rows)
+    local lines = {}
+    if #rows == 0 then lines[1] = "No notices. Officers and the Arch Lich post them under Council, Post Notice." end
+    local reading = G.nav and G.nav.view == "guildnotices"
+    for _, n in ipairs(rows) do
+        local reads = db.noticeReads and db.noticeReads[n.id]
+        local mine = reads and reads[tostring(me):lower()]
+        lines[#lines+1] = (mine or ns.sameName(n.author, me)) and "" or "NEW"
+        lines[#lines+1] = safeText(n.author) .. " · " .. safeText(n.postedAt)
+        lines[#lines+1] = safeText(n.text)
+        if council then
+            local read, notYet = ns.noticeReaders(db, n, roster)
+            lines[#lines+1] = ("Read by %d of %d%s"):format(#read, #read + #notYet,
+                #notYet > 0 and (" · not yet: " .. safeText(table.concat(notYet, ", "))) or "")
+        end
+        lines[#lines+1] = ""
+        -- Opening the screen marks each new notice read and tells the guild so.
+        if reading and not mine and not ns.sameName(n.author, me) and courier then
+            local json = ns.buildNoticeRead(n.id, me)
+            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            courier.broadcast(json)
+        end
+    end
+    G.noticeDetails(table.concat(lines, "\n"))
+    G.postNoticeHelp:SetText("Write a notice for the whole guild. Members see it under Guild, Guild Notices, and you see who has read it.")
+end
+action(views.postnotice, 0, 130, "Post notice", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Officers and the Arch Lich post guild notices")
+    local json = ns.buildGuildNotice({author = me, text = G.postNoticeInput:GetText()})
+    local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
+    courier.broadcast(json)
+    G.postNoticeInput:SetText("")
+    refresh()
+    return "Notice posted. Members online now see it; others receive it when they log in."
+end)
+action(views.postnotice, 134, 170, "Withdraw my latest", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    for _, n in ipairs(ns.guildNotices(db, G.today())) do
+        if ns.sameName(n.author, me) then
+            local json = ns.withdrawGuildNotice(n)
+            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            courier.broadcast(json)
+            refresh()
+            return "Your notice of " .. safeText(n.postedAt) .. " is withdrawn."
+        end
+    end
+    error("You have no notice to withdraw")
+end)
+
+-- Attendance: the event's organizer, or an Officer or the Arch Lich, takes it from the game's group list.
+function G.groupNames()
+    local names = {}
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    if IsInRaid and IsInRaid() then
+        for i = 1, n do local name = UnitName("raid" .. i); if G.readable(name) and name then names[#names+1] = name end end
+    else
+        names[1] = me
+        for i = 1, math.max(0, n - 1) do local name = UnitName("party" .. i); if G.readable(name) and name then names[#names+1] = name end end
+    end
+    return names, n
+end
+function G.canTakeAttendance(e)
+    if not (e and not e.cancelled) then return false end
+    if not (ns.sameName(e.organizer, me) or myRank() == "Inner Council") then return false end
+    local left = ns.whenToMinutes(e.startsAt) - ns.whenToMinutes(G.realmNow())
+    return left <= 30 and left >= -360
+end
+function G.takeAttendance(e, quiet)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.canTakeAttendance(e), "Attendance is taken by the organizer or Inner Council, from half an hour before the start")
+    local names, n = G.groupNames()
+    assert(n > 0, "You are not in a group. Take attendance once the group is formed.")
+    local json = ns.buildAttendance({event = e, by = me, present = names})
+    local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
+    courier.broadcast(json)
+    if not quiet then refresh() end
+    return ("Attendance taken: %d present at %s."):format(#names, safeText(e.title))
+end
+-- Ten minutes after an event of mine starts, if I am in a group and none is taken yet, take it.
+function G.autoAttendance()
+    if not (db and courier) then return end
+    local now = ns.whenToMinutes(G.realmNow())
+    for _, e in ipairs(G.events()) do
+        local since = now - ns.whenToMinutes(e.startsAt)
+        if ns.sameName(e.organizer, me) and not e.cancelled and since >= 10 and since <= 180
+            and not (db.attendance and db.attendance[e.id]) then
+            local _, n = G.groupNames()
+            if n > 0 then
+                local ok, message = pcall(G.takeAttendance, e, true)
+                if ok then G.notice("events", "Black Ledger: " .. message) end
+            end
+        end
+    end
+end
 
 action(views.judgments, 0, 136, "Import judgment", function()
     assert(current(), "Import your approved Path first")
@@ -2457,6 +2619,10 @@ views.calendar.cancel = action(views.calendar, 0, 130, "Cancel event", function(
     refresh()
     return safeText(e.title) .. " is cancelled. The guild is told."
 end, 32)
+views.calendar.attend = action(views.calendar, 288, 140, "Take attendance", function()
+    local e = G.events()[G.event]
+    return G.takeAttendance(e)
+end, 32)
 action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     courier.broadcast(ns.buildCalendarSync(me))
@@ -2663,6 +2829,7 @@ end)
 G.baseRefresh = refresh
 refresh = function()
     G.baseRefresh()
+    if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if G.nav and db and db.ui then G.layout() end
 end
 
@@ -3234,8 +3401,8 @@ function G.layout()
     G.homeEmblem:SetShown(size >= 80)
     if size >= 80 then G.homeEmblem:SetSize(size, size) end
     G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
-    G.homeHint:SetText(#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
-        or "Pinned screens and anything waiting for you. Pin or unpin from each screen's header.")
+    G.homeHint:SetText(G.altLine() .. (#homeKeys == 0 and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
+        or "Pinned screens and anything waiting for you. Pin or unpin from each screen's header."))
     -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
@@ -3353,6 +3520,9 @@ function G.buildSettings()
         function() return "Minimap button: " .. (ui().minimapHidden and "hidden" or "shown"),
             ui().minimapHidden and "Show minimap button" or "Hide minimap button" end)
 
+    G.settingChoice("Tooltips", "Guild lines in tooltips: on", function() ui().tooltips = ui().tooltips == false end,
+        function() return "Guild rank and main in player tooltips", "Guild lines in tooltips: " .. G.onOff(ui().tooltips ~= false) end)
+
     G.settingRow("Notices", true)
     G.soundButton = G.settingChoice("Sounds", "Sounds: on", function() ui().sounds = not ui().sounds end,
         function() return "Sounds with notices", "Sounds: " .. G.onOff(ui().sounds) end)
@@ -3395,6 +3565,28 @@ function G.buildSettings()
     end, function()
         return "Look and behavior on every character of this account", "Same on all characters: " .. G.onOff(G.account().shared)
     end)
+    -- Mains and alts: an alt names its main here; the main confirms it. Both sides must say so.
+    local mainLabel, mainRow = G.settingRow("Main character")
+    G.mainBox = CreateFrame("EditBox", "UDLBlackLedgerMainName", G.settingsContent, "InputBoxTemplate")
+    G.mainBox:SetSize(120, 20)
+    G.mainBox:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 306, -8 - (mainRow - 1) * 30)
+    G.mainBox:SetAutoFocus(false)
+    G.settingButton(mainRow, 432, 88, "Set main", function() G.setMain(G.mainBox:GetText()) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() mainLabel:SetText(G.mainText()) end
+    G.settingChoice("Clear main", "This is my main", function() G.setMain(nil) end,
+        function() return "Is this character your main? Clear the main above", nil end)
+    local altLabel, altRow = G.settingRow("Alts")
+    G.confirmAltButton = G.settingButton(altRow, 300, 110, "Confirm alt", function() G.answerAlt(true) end)
+    G.refuseAltButton = G.settingButton(altRow, 414, 106, "Refuse alt", function() G.answerAlt(false) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local claims = G.pendingAlts()
+        altLabel:SetText(G.altsText())
+        G.confirmAltButton:SetShown(#claims > 0)
+        G.refuseAltButton:SetShown(#claims > 0)
+        if claims[1] then G.confirmAltButton:SetText("Confirm " .. claims[1]); G.refuseAltButton:SetText("Refuse " .. claims[1]) end
+    end
+    G.settingChoice("Release alts", "Release my alts", function() db.myAlts = {}; pcall(G.sendHello) end,
+        function() return "Stop counting your confirmed alts as yours", nil end)
     G.settingsContent:SetHeight(20 + G.settingRows * 30)
     G.skinAll(G.settingsContent)
 end
@@ -3471,8 +3663,48 @@ function G.bigAlert(text)
 end
 
 -- The minimap button: click to open or close, right-click for Settings, drag it around the minimap's edge.
+-- Minimap button collectors and full UI replacements gather buttons through LibDBIcon and LibDataBroker.
+-- When another addon has loaded them, the Black Ledger joins in; otherwise it draws its own button.
+function G.onLauncherClick(mouse)
+    if mouse == "RightButton" then
+        if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+        G.openTab("settings")
+    else
+        SlashCmdList.UDLBLACKLEDGER()
+    end
+end
+function G.launcherTooltip(tt)
+    tt:AddLine("The Black Ledger")
+    local total = 0
+    for _, n in pairs(G.counts or {}) do total = total + n end
+    tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
+    tt:AddLine("Click to open, right-click for Settings.", .8, .8, .8)
+end
+function G.libs()
+    local stub = LibStub
+    local function get(name) if stub then local ok, lib = pcall(stub, name, true); if ok then return lib end end end
+    return {ldb = get("LibDataBroker-1.1"), icon = get("LibDBIcon-1.0"), pins = get("HereBeDragons-Pins-2.0"),
+        ctl = ChatThrottleLib}
+end
+function G.makeLauncher()
+    local libs = G.libs()
+    if not libs.ldb or G.launcher then return G.launcher ~= nil end
+    G.launcher = libs.ldb:NewDataObject("UDLBlackLedger", {type = "launcher", label = "The Black Ledger",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
+        OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
+    if libs.icon then
+        db.ui.ldbIcon = db.ui.ldbIcon or {}
+        db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
+        libs.icon:Register("UDLBlackLedger", G.launcher, db.ui.ldbIcon)
+        G.ldbIcon = libs.icon
+    end
+    return true
+end
 function G.makeMinimapButton()
     if G.minimapButton or not Minimap then return end
+    pcall(G.makeLauncher)
+    if G.ldbIcon then G.updateMinimapButton(); return end
     local b = CreateFrame("Button", "UDLBlackLedgerMinimapButton", Minimap)
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
@@ -3524,6 +3756,14 @@ function G.makeMinimapButton()
     G.updateMinimapButton()
 end
 function G.updateMinimapButton()
+    if G.ldbIcon and db and db.ui then
+        db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
+        if db.ui.minimapHidden then G.ldbIcon:Hide("UDLBlackLedger") else G.ldbIcon:Show("UDLBlackLedger") end
+        local total = 0
+        for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+        if G.launcher then G.launcher.text = total > 0 and tostring(total) or "" end
+        return
+    end
     local b = G.minimapButton
     if not (b and db and db.ui) then return end
     b:SetShown(not db.ui.minimapHidden)
@@ -3623,6 +3863,7 @@ afterReceive = function(kind, reason)
             G.lastSyncReply = time()
             for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
+            for _, json in ipairs(ns.myHallRecords(db, me, G.today())) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
@@ -3672,6 +3913,14 @@ afterReceive = function(kind, reason)
         G.notice("records", "Black Ledger: the guild's recruitment lines are updated.")
     elseif kind == "recruitment-lines-adopted" then
         G.notice("records", "Black Ledger: Inner Council updated the guild's recruitment lines.")
+    elseif kind == "hello" and reason then
+        G.onHello(reason)
+    elseif kind == "guild-notice" and reason and not G.announced[reason] then
+        G.announced[reason] = true
+        local n = db.guildNotices and db.guildNotices[reason]
+        if n and not n.withdrawn and not ns.sameName(n.author, me) then
+            G.notice("guild", "Black Ledger: guild notice from " .. tostring(n.author) .. ": " .. tostring(n.text):sub(1, 120))
+        end
     elseif kind == "seal" then
         G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
     elseif kind == "note-shared" then
@@ -3686,11 +3935,15 @@ local function startCourier()
         random = function(n) return math.random(n) end,
         roster = function() return roster end,
         send = function(prefix, text, target)
+            local ctl = G.libs().ctl
+            if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "WHISPER", target); return end
             local result = C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target)
             local codes = Enum and Enum.SendAddonMessageResult
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
         end,
         sendGuild = function(prefix, text)
+            local ctl = G.libs().ctl
+            if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "GUILD"); return end
             local result = C_ChatInfo.SendAddonMessage(prefix, text, "GUILD")
             local codes = Enum and Enum.SendAddonMessageResult
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
@@ -3729,7 +3982,7 @@ local function startCourier()
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
-    C_Timer.After(15, function() courier.broadcast(ns.buildCalendarSync(me)) end)
+    C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
@@ -3775,7 +4028,10 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         pcall(G.makeMinimapButton)
-        C_Timer.NewTicker(30, function() pcall(G.remind) end)
+        pcall(G.hookTooltip)
+        G.account().characters = G.account().characters or {}
+        G.account().characters[me:lower()] = me
+        C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
         for bountyEvent in pairs(G.bountyEvents) do
             local ok = pcall(self.RegisterEvent, self, bountyEvent)
@@ -3817,6 +4073,116 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     self:RegisterEvent("PLAYER_LOGIN")
 end)
 
+-- Hello: tell the guild this character has the Black Ledger, which version, and its main or alts.
+G.once(function()
+    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    G.myVersion = get and get(addonName, "Version") or "unknown"
+    ns.ADDON_VERSION = G.myVersion
+end)
+function G.sendHello()
+    if not (db and courier and me) then return end
+    local alts = {}
+    for _, name in pairs(db.myAlts or {}) do alts[#alts+1] = name end
+    table.sort(alts)
+    local json = ns.buildHello(me, G.myVersion, db.myMain, alts)
+    ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+end
+G.claimNoted = {}
+function G.onHello(sender)
+    local newer = ns.newestVersion(db, G.myVersion)
+    if newer and G.warnedVersion ~= newer then
+        G.warnedVersion = newer
+        G.notice("records", ("Black Ledger: guildmates use version %s; yours is %s. Update the addon so everyone's records stay readable."):format(newer, tostring(G.myVersion)))
+    end
+    for _, name in ipairs(G.pendingAlts()) do
+        if ns.sameName(name, sender) and not G.claimNoted[name:lower()] then
+            G.claimNoted[name:lower()] = true
+            G.notice("records", "Black Ledger: " .. name .. " says it is your alt. Confirm or refuse under Settings, Characters.")
+        end
+    end
+end
+function G.pendingAlts()
+    local out = {}
+    for _, name in ipairs(ns.altClaims(db, me)) do
+        if not (db.refusedAlts and db.refusedAlts[name:lower()]) then out[#out+1] = name end
+    end
+    return out
+end
+function G.answerAlt(yes)
+    local name = G.pendingAlts()[1]
+    assert(name, "No character waits for you to confirm it")
+    if yes then
+        db.myAlts = db.myAlts or {}
+        db.myAlts[name:lower()] = name
+        pcall(G.sendHello)
+    else
+        db.refusedAlts = db.refusedAlts or {}
+        db.refusedAlts[name:lower()] = true
+    end
+end
+function G.setMain(name)
+    name = name and tostring(name):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%-.*$", "") or ""
+    if name == "" then db.myMain = nil
+    else
+        assert(not ns.sameName(name, me), "That is this character")
+        local found
+        for member in pairs(roster) do if ns.sameName(member, name) then found = member end end
+        assert(found, name .. " is not in the guild roster")
+        db.myMain = found
+    end
+    if G.mainBox then G.mainBox:SetText("") end
+    pcall(G.sendHello)
+end
+function G.mainText()
+    if not db.myMain then return "Main character: this one (an alt? name its main)" end
+    local confirmed = ns.sameName(ns.mainOf(db, me), db.myMain)
+    return "Main character: " .. db.myMain .. (confirmed and " (confirmed)" or " (waiting for " .. db.myMain .. " to confirm)")
+end
+function G.altsText()
+    local alts = ns.altsOf(db, me)
+    local claims = G.pendingAlts()
+    local mine = G.account().characters or {}
+    for i, c in ipairs(claims) do if mine[c:lower()] then claims[i] = c .. " (your account)" end end
+    return "Alts: " .. (#alts > 0 and table.concat(alts, ", ") or "none") .. (#claims > 0 and (" · waiting: " .. table.concat(claims, ", ")) or "")
+end
+function G.altLine()
+    if not (db and me) then return "" end
+    local main = ns.mainOf(db, me)
+    if ns.sameName(main, me) then return "" end
+    return "This character is an alt of " .. main .. ". Your Path, Favor and rank are kept on " .. main .. ".\n\n"
+end
+-- Guildmates' tooltips: their guild rank, their main, and their Black Ledger.
+function G.tooltipLines(tt, unit)
+    if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
+    if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local name = UnitName(unit)
+    if not (G.readable(name) and name) then return end
+    local m = roster[name]
+    if not m then return end
+    tt:AddLine("Undead Lords · " .. tostring(m.rankName or m.rank), .73, .64, .57)
+    local main = ns.mainOf(db, name)
+    if not ns.sameName(main, name) then tt:AddLine("Alt of " .. main, .73, .64, .57) end
+    local alts = ns.altsOf(db, name)
+    if #alts > 0 then tt:AddLine("Alts: " .. table.concat(alts, ", "), .62, .55, .48) end
+    local st = ns.addonStatus(db, name, G.myVersion)
+    if st then tt:AddLine("Black Ledger " .. st, .62, .55, .48) end
+end
+function G.hookTooltip()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt)
+            if tt ~= GameTooltip or not tt.GetUnit then return end
+            local _, unit = tt:GetUnit()
+            pcall(G.tooltipLines, tt, unit)
+        end)
+    elseif GameTooltip and GameTooltip.HookScript then
+        GameTooltip:HookScript("OnTooltipSetUnit", function(tt)
+            local _, unit = tt:GetUnit()
+            pcall(G.tooltipLines, tt, unit)
+        end)
+    end
+end
+
 SLASH_UDLBLACKLEDGER1 = "/blackledger"
 -- /blackledger check: what this game client lets the Black Ledger do, in plain words.
 function G.check()
@@ -3837,6 +4203,13 @@ function G.check()
         or "  Sightings: not checked yet; target an enemy player and check again."
     local hk = G.honorKills()
     lines[#lines+1] = hk and ("  Honorable kills: readable (" .. hk .. ").") or "  Honorable kills: not readable."
+    local libs, found = G.libs(), {}
+    if libs.icon then found[#found+1] = "minimap collectors (LibDBIcon)" end
+    if libs.ldb and not libs.icon then found[#found+1] = "data bars (LibDataBroker)" end
+    if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
+    if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
+    lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
+        or "  Working with: no shared libraries found; the Black Ledger uses its own button, map dots and pacing."
     for _, line in ipairs(lines) do print(line) end
     return lines
 end

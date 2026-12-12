@@ -1,0 +1,276 @@
+-- The guild hall: who has the Black Ledger and which version, mains and their alts, guild notices with
+-- read receipts, and attendance taken from the group by the game. All of it travels on the guild's hidden
+-- addon channel, and each record is kept only from the character it speaks for, as the game reports.
+local _, ns = ...
+
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function key(name) return tostring(name or ""):gsub("%-.*$", ""):lower() end
+ns.HALL_KEEP_DAYS = 60
+
+-- Versions -----------------------------------------------------------------------------------------
+-- "0.22.0" against "0.21.3": 1 if a is newer, -1 if older, 0 if the same.
+function ns.compareVersions(a, b)
+    local pa, pb = {}, {}
+    for n in tostring(a or ""):gmatch("%d+") do pa[#pa+1] = tonumber(n) end
+    for n in tostring(b or ""):gmatch("%d+") do pb[#pb+1] = tonumber(n) end
+    for i = 1, math.max(#pa, #pb) do
+        local x, y = pa[i] or 0, pb[i] or 0
+        if x ~= y then return x > y and 1 or -1 end
+    end
+    return 0
+end
+
+-- Hello: this character has the addon, at this version. It also names this character's main, if it is
+-- an alt, and the alts this character confirms as its own. A link holds only when both sides say so.
+function ns.buildHello(character, addon, main, alts, clock)
+    local list = {}
+    for _, a in ipairs(alts or {}) do list[#list+1] = ns.quote(a) end
+    return "{" .. table.concat({'"schema":"udl.hello"', '"version":1', '"character":' .. ns.quote(character),
+        '"addon":' .. ns.quote(addon or "unknown"), '"main":' .. (main and main ~= "" and ns.quote(main) or "null"),
+        '"alts":[' .. table.concat(list, ",") .. "]", '"sentAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+end
+
+-- A character's main: the main it names, if that main confirms it; otherwise itself.
+function ns.mainOf(db, name)
+    local h = db.hellos and db.hellos[key(name)]
+    if not (h and h.main) then return name end
+    local m = db.hellos[key(h.main)]
+    if m and m.alts and m.alts[key(name)] then return m.character or h.main end
+    return name
+end
+-- The confirmed alts of a main, by name.
+function ns.altsOf(db, main)
+    local out = {}
+    for k, h in pairs(db.hellos or {}) do
+        if k ~= key(main) and h.main and key(h.main) == key(main) and ns.sameName(ns.mainOf(db, h.character), main) then
+            out[#out+1] = h.character
+        end
+    end
+    table.sort(out)
+    return out
+end
+-- Characters who name this one as their main and wait for it to confirm them.
+function ns.altClaims(db, main)
+    local out = {}
+    local mine = db.hellos and db.hellos[key(main)]
+    for k, h in pairs(db.hellos or {}) do
+        if k ~= key(main) and h.main and key(h.main) == key(main) and not (mine and mine.alts and mine.alts[k])
+            and not (db.myAlts and db.myAlts[k]) then
+            out[#out+1] = h.character
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+-- What the addon knows of a member's copy: "0.22.0", "0.21.0 (older)", or nil if never heard from.
+function ns.addonStatus(db, name, mine)
+    local h = db.hellos and db.hellos[key(name)]
+    if not h then return nil end
+    local cmp = ns.compareVersions(h.addon, mine)
+    return h.addon .. (cmp < 0 and " (older)" or cmp > 0 and " (newer)" or ""), cmp
+end
+-- The newest version anyone in the guild runs, if newer than this one.
+function ns.newestVersion(db, mine)
+    local best
+    for _, h in pairs(db.hellos or {}) do
+        if ns.compareVersions(h.addon, mine) > 0 and (not best or ns.compareVersions(h.addon, best) > 0) then best = h.addon end
+    end
+    return best
+end
+
+-- Guild notices ------------------------------------------------------------------------------------
+-- An Officer or the Arch Lich posts a notice to the guild; members' addons say when they have read it.
+function ns.buildGuildNotice(input)
+    local text = trim(input.text)
+    assert(text ~= "", "Write the notice first")
+    assert(#text <= 600, "Keep the notice under 600 letters")
+    local at = ns.timestamp(input.clock)
+    local id = input.id or ("GN-%s-%s"):format(key(input.author), at:gsub("[^%d]", ""))
+    return "{" .. table.concat({'"schema":"udl.guild-notice"', '"version":1', '"id":' .. ns.quote(id),
+        '"author":' .. ns.quote(input.author), '"text":' .. ns.quote(text), '"postedAt":' .. ns.quote(at),
+        '"withdrawn":' .. (input.withdrawn and "true" or "false")}, ",") .. "}"
+end
+function ns.withdrawGuildNotice(n, clock)
+    return ns.buildGuildNotice({id = n.id, author = n.author, text = n.text, withdrawn = true, clock = clock})
+end
+function ns.buildNoticeRead(noticeId, reader, clock)
+    return "{" .. table.concat({'"schema":"udl.notice-read"', '"version":1', '"noticeId":' .. ns.quote(noticeId),
+        '"reader":' .. ns.quote(reader), '"readAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+end
+-- Notices newest first, dropping those older than the keeping time.
+-- Notices are dated by the clock that stamps them, so they are kept by that same clock.
+local function noticeCutoff() return ns.shiftDay(ns.timestamp():sub(1, 10), -ns.HALL_KEEP_DAYS) end
+function ns.guildNotices(db)
+    local cutoff = noticeCutoff()
+    local rows = {}
+    for id, n in pairs(db.guildNotices or {}) do
+        if n.postedAt:sub(1, 10) < cutoff then
+            db.guildNotices[id] = nil
+            if db.noticeReads then db.noticeReads[id] = nil end
+        elseif not n.withdrawn then
+            rows[#rows+1] = n
+        end
+    end
+    table.sort(rows, function(a, b) if a.postedAt ~= b.postedAt then return a.postedAt > b.postedAt end return a.id > b.id end)
+    return rows
+end
+function ns.unreadNotices(db, me, today)
+    local out = {}
+    for _, n in ipairs(ns.guildNotices(db, today)) do
+        local reads = db.noticeReads and db.noticeReads[n.id]
+        if not (reads and reads[key(me)]) and not ns.sameName(n.author, me) then out[#out+1] = n end
+    end
+    return out
+end
+-- Who has read a notice, and which guild members have not, by their mains.
+function ns.noticeReaders(db, notice, roster)
+    local read, notYet, seenMain = {}, {}, {}
+    local reads = db.noticeReads and db.noticeReads[notice.id] or {}
+    for name in pairs(roster or {}) do
+        local main = ns.mainOf(db, name)
+        if not seenMain[key(main)] then
+            local done = false
+            for r in pairs(reads) do if ns.sameName(ns.mainOf(db, r), main) then done = true end end
+            if ns.sameName(main, notice.author) then done = true end
+            seenMain[key(main)] = true
+            if done then read[#read+1] = main else notYet[#notYet+1] = main end
+        end
+    end
+    table.sort(read); table.sort(notYet)
+    return read, notYet
+end
+
+-- Attendance ---------------------------------------------------------------------------------------
+-- Taken from the game's own group list by the event's organizer, or by an Officer or the Arch Lich.
+function ns.buildAttendance(input)
+    assert(input.event and input.event.id, "Choose an event")
+    local names, seen = {}, {}
+    for _, n in ipairs(input.present or {}) do
+        local s = trim(n):gsub("%-.*$", "")
+        if s ~= "" and not seen[s:lower()] then seen[s:lower()] = true; names[#names+1] = ns.quote(s) end
+    end
+    assert(#names > 0, "Nobody is in your group. Take attendance once the group is formed.")
+    return "{" .. table.concat({'"schema":"udl.attendance"', '"version":1', '"eventId":' .. ns.quote(input.event.id),
+        '"title":' .. ns.quote(input.event.title), '"startsAt":' .. ns.quote(input.event.startsAt),
+        '"organizer":' .. ns.quote(input.event.organizer), '"by":' .. ns.quote(input.by),
+        '"present":[' .. table.concat(names, ",") .. "]", '"takenAt":' .. ns.quote(ns.timestamp(input.clock))}, ",") .. "}"
+end
+-- Who signed up as coming but was not there, and who came without signing up.
+function ns.attendanceCompare(db, event)
+    local a = db.attendance and db.attendance[event.id]
+    if not a then return nil end
+    local absent, unsigned, signed = {}, {}, {}
+    for k, s in pairs(db.signups and db.signups[event.id] or {}) do
+        if s.status == "Coming" then signed[k] = true; if not a.present[k] then absent[#absent+1] = s.character end end
+    end
+    for k, name in pairs(a.names) do if not signed[k] then unsigned[#unsigned+1] = name end end
+    table.sort(absent); table.sort(unsigned)
+    return a, absent, unsigned
+end
+-- Events a person attended (on any of their characters) within the keeping time, newest first.
+function ns.attendedBy(db, person, today)
+    local out = {}
+    local cutoff = today and ns.shiftDay(today, -ns.HALL_KEEP_DAYS) or ""
+    for id, a in pairs(db.attendance or {}) do
+        if a.startsAt:sub(1, 10) < cutoff then
+            db.attendance[id] = nil
+        else
+            for k, name in pairs(a.names) do
+                if ns.sameName(ns.mainOf(db, name), person) or ns.sameName(name, person) then out[#out+1] = a; break end
+            end
+        end
+    end
+    table.sort(out, function(x, y) return x.startsAt > y.startsAt end)
+    return out
+end
+-- The line a member may cite as evidence: the game took this attendance.
+function ns.attendanceCitation(a)
+    return ("Attendance: %s on %s, taken from the group by %s (%s)."):format(a.title, a.startsAt, a.by, a.eventId)
+end
+
+-- Receiving ----------------------------------------------------------------------------------------
+function ns.receiveHall(db, json, record, sender, me, roster)
+    if record.version ~= 1 then return nil, "invalid record" end
+    if record.schema == "udl.hello" then
+        if not (type(record.character) == "string" and type(record.addon) == "string" and type(record.sentAt) == "string") then
+            return nil, "invalid hello"
+        end
+        if not ns.sameName(record.character, sender) then return nil, "not the sender's own hello" end
+        db.hellos = db.hellos or {}
+        local old = db.hellos[key(sender)]
+        if old and old.sentAt > record.sentAt then return "hello", sender end
+        local alts = {}
+        for _, a in ipairs(type(record.alts) == "table" and record.alts or {}) do
+            if type(a) == "string" and key(a) ~= key(sender) then alts[key(a)] = true end
+        end
+        db.hellos[key(sender)] = {json = ns.minify(json), character = record.character, addon = record.addon:sub(1, 20),
+            main = type(record.main) == "string" and key(record.main) ~= key(sender) and record.main or nil,
+            alts = alts, sentAt = record.sentAt}
+        return "hello", sender
+    elseif record.schema == "udl.guild-notice" then
+        if not (type(record.id) == "string" and type(record.text) == "string" and type(record.postedAt) == "string"
+            and #record.text <= 600) then
+            return nil, "invalid notice"
+        end
+        if not ns.sameName(record.author, sender) then return nil, "only the author posts or withdraws a notice" end
+        if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council posts guild notices" end
+        db.guildNotices = db.guildNotices or {}
+        local old = db.guildNotices[record.id]
+        if old and not ns.sameName(old.author, record.author) then return nil, "notice belongs to someone else" end
+        if old and (old.withdrawn or not record.withdrawn) then return "guild-notice", record.id end
+        db.guildNotices[record.id] = {json = ns.minify(json), id = record.id, author = record.author, text = record.text,
+            postedAt = record.postedAt, withdrawn = record.withdrawn == true}
+        return "guild-notice", record.id
+    elseif record.schema == "udl.notice-read" then
+        if not (type(record.noticeId) == "string" and type(record.readAt) == "string") then return nil, "invalid receipt" end
+        if not ns.sameName(record.reader, sender) then return nil, "not the sender's own receipt" end
+        db.noticeReads = db.noticeReads or {}
+        db.noticeReads[record.noticeId] = db.noticeReads[record.noticeId] or {}
+        local reads = db.noticeReads[record.noticeId]
+        if not reads[key(sender)] then reads[key(sender)] = {at = record.readAt, json = ns.minify(json)} end
+        return "notice-read", record.noticeId
+    elseif record.schema == "udl.attendance" then
+        if not (type(record.eventId) == "string" and type(record.present) == "table" and type(record.takenAt) == "string"
+            and type(record.startsAt) == "string" and ns.validWhen(record.startsAt) and type(record.title) == "string") then
+            return nil, "invalid attendance"
+        end
+        if not ns.sameName(record.by, sender) then return nil, "not the sender's own attendance" end
+        local byOrganizer = ns.sameName(record.organizer, sender)
+        local event = db.events and db.events[record.eventId]
+        if event and not ns.sameName(event.organizer, record.organizer) then return nil, "wrong organizer" end
+        local byCouncil = roster[sender] and roster[sender].rank == "Inner Council"
+        if not (byOrganizer or byCouncil) then return nil, "only the organizer or Inner Council takes attendance" end
+        db.attendance = db.attendance or {}
+        local old = db.attendance[record.eventId]
+        if old and old.takenAt >= record.takenAt then return "attendance", record.eventId end
+        local present, names = {}, {}
+        for _, n in ipairs(record.present) do
+            if type(n) == "string" and #n <= 40 then present[key(n)] = true; names[key(n)] = n end
+        end
+        db.attendance[record.eventId] = {json = ns.minify(json), eventId = record.eventId, title = record.title,
+            startsAt = record.startsAt, organizer = record.organizer, by = record.by, present = present, names = names,
+            takenAt = record.takenAt}
+        return "attendance", record.eventId
+    end
+    return nil, "unsupported record"
+end
+
+-- What this character re-sends when someone comes online: its hello, its notices, its receipts and the
+-- attendance it took, all within the keeping time.
+function ns.myHallRecords(db, me, today)
+    local out = {}
+    local h = db.hellos and db.hellos[key(me)]
+    if h then out[#out+1] = h.json end
+    for _, n in pairs(db.guildNotices or {}) do
+        if ns.sameName(n.author, me) and n.postedAt:sub(1, 10) >= noticeCutoff() then out[#out+1] = n.json end
+    end
+    for id, reads in pairs(db.noticeReads or {}) do
+        local r = reads[key(me)]
+        if r and db.guildNotices and db.guildNotices[id] then out[#out+1] = r.json end
+    end
+    for _, a in pairs(db.attendance or {}) do
+        if ns.sameName(a.by, me) and (not today or a.startsAt:sub(1, 10) >= ns.shiftDay(today, -ns.HALL_KEEP_DAYS)) then out[#out+1] = a.json end
+    end
+    return out
+end

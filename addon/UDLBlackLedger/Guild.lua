@@ -38,6 +38,15 @@ function ns.rosterRows(db, roster, viewerRank, filter, me)
                 end
             end
             if mentees[name:lower()] then row.mentee = mentees[name:lower()] end
+            -- Their Black Ledger, their main or alts, and the guild events the game recorded them at.
+            if ns.addonStatus then
+                row.addon = ns.addonStatus(db, name, ns.ADDON_VERSION) or false
+                local main = ns.mainOf(db, name)
+                if not ns.sameName(main, name) then row.main = main end
+                local alts = ns.altsOf(db, name)
+                if #alts > 0 then row.alts = alts end
+                if not row.main then row.attended = #ns.attendedBy(db, name) end
+            end
             rows[#rows+1] = row
         end
     end
@@ -65,6 +74,11 @@ function ns.rosterLine(row)
     if row.favor then more[#more+1] = "Oath Favor " .. row.favor end
     if row.gates then more[#more+1] = ("%d of %d requirements met%s"):format(row.gatesMet, row.gates, row.ready and " · ready for Inner Council" or "") end
     if row.mentee then more[#more+1] = "you mentor them · Path: " .. row.mentee end
+    if row.main then more[#more+1] = "alt of " .. row.main end
+    if row.alts then more[#more+1] = "alts: " .. table.concat(row.alts, ", ") end
+    if row.attended and row.attended > 0 then more[#more+1] = "guild events attended: " .. row.attended end
+    if row.addon == false then more[#more+1] = "no Black Ledger seen"
+    elseif row.addon then more[#more+1] = "Black Ledger " .. row.addon end
     if #more > 0 then line = line .. "\n      " .. table.concat(more, " · ") end
     return line
 end
