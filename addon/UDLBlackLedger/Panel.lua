@@ -607,7 +607,7 @@ small(views.postevent, 0, -72, "Where")
 field(views.postevent, 90, -68, 220, 80, "UDLBlackLedgerEventPlace")
 small(views.postevent, 0, -98, "Date")
 field(views.postevent, 90, -94, 110, 10, "UDLBlackLedgerEventDate")
-small(views.postevent, 210, -98, "Time")
+small(views.postevent, 252, -98, "Time")
 field(views.postevent, 250, -94, 70, 5, "UDLBlackLedgerEventTime")
 small(views.postevent, 0, -124, "Title")
 field(views.postevent, 90, -120, 300, 100, "UDLBlackLedgerEventTitle")
@@ -701,7 +701,7 @@ end
 function G.selectedEvent() return G.events()[G.event] end
 function G.refreshCalendar()
     G.postHeading:SetText("Post an event")
-    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
+    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     -- The grid is drawn only while the Calendar is on screen.
@@ -848,12 +848,18 @@ function G.refreshCalendar()
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
     G.postHeading:SetText("Post an event")
-    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Date YYYY-MM-DD and time HH:MM, realm time. Title is optional.")
+    G.postHelp:SetText("Pick where from the list; the kind and group size follow it and can still be changed. Pick the day and the time (realm time). Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
     if G.placePick then
         local place = UDLBlackLedgerEventPlace:GetText()
         G.placePick:SetText(place ~= "" and place or G.PLACE_PROMPT)
+    end
+    if G.datePick then
+        if UDLBlackLedgerEventDate:GetText() == "" then UDLBlackLedgerEventDate:SetText(G.realmNow():sub(1, 10)) end
+        if UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
+        G.datePick:SetText(G.dateLabel(UDLBlackLedgerEventDate:GetText()))
+        G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
     end
 end
 function G.signUp(status)
@@ -3055,8 +3061,182 @@ function G.fillPlaceMenu()
 end
 G.placePick:SetScript("OnClick", function()
     if G.placeMenu:IsShown() then G.placeMenu:Hide(); return end
+    if G.closePopups then G.closePopups(G.placeMenu) end
     G.fillPlaceMenu()
     G.placeMenu:Show()
+end)
+
+-- Post Event's Date and Time: a small calendar pops up for the day, and a list gives the time.
+function G.popupSkin(f)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(f)
+    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bg:SetVertexColor(.05, .045, .04, .98)
+    for _, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
+        local e = f:CreateTexture(nil, "OVERLAY")
+        e:SetTexture("Interface\\Buttons\\WHITE8X8")
+        e:SetPoint(spec[1], 0, 0)
+        e:SetPoint(spec[2], 0, 0)
+        if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
+        e:SetVertexColor(.73, .64, .57, 1)
+    end
+end
+function G.closePopups(except)
+    for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu}) do if f and f ~= except then f:Hide() end end
+end
+function G.dateLabel(text)
+    local y, m, d = tostring(text or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    if not y then return "Choose a day" end
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    return ("%s, %s %d, %d"):format(ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3), ns.MONTH_NAMES[m]:sub(1, 3), d, y)
+end
+function G.timeLabel(text)
+    local h, mi = tostring(text or ""):match("^(%d%d?):(%d%d)$")
+    if not h then return "Choose a time" end
+    h = tonumber(h)
+    return ("%d:%s %s"):format((h % 12 == 0) and 12 or h % 12, mi, h < 12 and "AM" or "PM")
+end
+G.datePick = CreateFrame("Button", "UDLBlackLedgerDatePick", views.postevent, "UIPanelButtonTemplate")
+G.datePick:SetSize(150, 22)
+G.datePick:SetPoint("TOPLEFT", views.postevent, "TOPLEFT", 90, -93)
+G.datePick:SetText("Choose a day")
+G.timePick = CreateFrame("Button", "UDLBlackLedgerTimePick", views.postevent, "UIPanelButtonTemplate")
+G.timePick:SetSize(110, 22)
+G.timePick:SetPoint("TOPLEFT", views.postevent, "TOPLEFT", 290, -93)
+G.timePick:SetText("Choose a time")
+UDLBlackLedgerEventDate:Hide()
+UDLBlackLedgerEventTime:Hide()
+
+G.dateMenu = CreateFrame("Frame", "UDLBlackLedgerDateMenu", views.postevent)
+G.dateMenu:SetSize(7 * 30 + 12, 196)
+G.dateMenu:SetPoint("TOPLEFT", G.datePick, "BOTTOMLEFT", 0, -2)
+G.dateMenu:SetFrameLevel(60)
+G.dateMenu:EnableMouse(true)
+G.dateMenu:Hide()
+G.dateDays = {}
+G.once(function()
+    G.popupSkin(G.dateMenu)
+    G.dateTitle = G.dateMenu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    G.dateTitle:SetPoint("TOP", 0, -8)
+    for i, spec in ipairs({{"<", -1, "TOPLEFT", 6}, {">", 1, "TOPRIGHT", -6}}) do
+        local b = CreateFrame("Button", "UDLBlackLedgerDateMonth" .. i, G.dateMenu, "UIPanelButtonTemplate")
+        b:SetSize(26, 20)
+        b:SetPoint(spec[3], spec[4], -5)
+        b:SetText(spec[1])
+        b:SetScript("OnClick", function() G.shiftDateMonth(spec[2]) end)
+    end
+    for i = 1, 7 do
+        local h = G.dateMenu:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        h:SetPoint("TOPLEFT", 6 + (i - 1) * 30, -32)
+        h:SetWidth(30)
+        h:SetText(ns.DAY_NAMES[i]:sub(1, 2))
+        h:SetTextColor(.73, .64, .57)
+    end
+    for i = 1, 42 do
+        local b = CreateFrame("Button", nil, G.dateMenu)
+        b:SetSize(28, 22)
+        b:SetPoint("TOPLEFT", 7 + ((i - 1) % 7) * 30, -48 - math.floor((i - 1) / 7) * 24)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetPoint("CENTER", 0, 0)
+        b.mark = b:CreateTexture(nil, "BACKGROUND")
+        b.mark:SetAllPoints(b)
+        b.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+        b.hl:SetAllPoints(b)
+        b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.hl:SetVertexColor(.83, .72, .55, .18)
+        b:SetScript("OnClick", function(self) G.chooseDate(self.date) end)
+        G.dateDays[i] = b
+    end
+end)
+function G.shiftDateMonth(step)
+    local m = G.dateMonth.m + step
+    G.dateMonth = {y = G.dateMonth.y + math.floor((m - 1) / 12), m = (m - 1) % 12 + 1}
+    G.fillDateMenu()
+end
+function G.fillDateMenu()
+    local y, m = G.dateMonth.y, G.dateMonth.m
+    G.dateTitle:SetText(ns.MONTH_NAMES[m] .. " " .. y)
+    local today = G.realmNow():sub(1, 10)
+    local chosen = UDLBlackLedgerEventDate:GetText()
+    for i, cell in ipairs(ns.monthGrid(y, m)) do
+        local b = G.dateDays[i]
+        b.date = cell.date
+        b.text:SetText(cell.d)
+        local past = cell.date < today
+        b.past = past
+        b:EnableMouse(not past)
+        if cell.date == chosen then b.mark:SetVertexColor(.55, .38, .12, .9)
+        elseif cell.date == today then b.mark:SetVertexColor(.30, .22, .16, .9)
+        else b.mark:SetVertexColor(0, 0, 0, 0) end
+        if past then b.text:SetTextColor(.35, .32, .30)
+        elseif cell.date == chosen then b.text:SetTextColor(1, .82, 0)
+        elseif cell.inMonth then b.text:SetTextColor(.95, .90, .82)
+        else b.text:SetTextColor(.55, .50, .45) end
+    end
+end
+function G.chooseDate(when)
+    UDLBlackLedgerEventDate:SetText(when)
+    G.datePick:SetText(G.dateLabel(when))
+    G.dateMenu:Hide()
+end
+G.datePick:SetScript("OnClick", function()
+    if G.dateMenu:IsShown() then G.dateMenu:Hide(); return end
+    G.closePopups(G.dateMenu)
+    local y, m = UDLBlackLedgerEventDate:GetText():match("^(%d%d%d%d)%-(%d%d)")
+    if not y then y, m = G.realmNow():match("^(%d%d%d%d)%-(%d%d)") end
+    G.dateMonth = {y = tonumber(y), m = tonumber(m)}
+    G.fillDateMenu()
+    G.dateMenu:Show()
+end)
+
+G.TIMES = {}
+for i = 0, 47 do G.TIMES[#G.TIMES+1] = ("%02d:%02d"):format(math.floor(i / 2), (i % 2) * 30) end
+G.timeMenu = CreateFrame("Frame", "UDLBlackLedgerTimeMenu", views.postevent)
+G.timeMenu:SetSize(130, 260)
+G.timeMenu:SetPoint("TOPLEFT", G.timePick, "BOTTOMLEFT", 0, -2)
+G.timeMenu:SetFrameLevel(60)
+G.timeMenu:EnableMouse(true)
+G.timeMenu:Hide()
+G.once(function() G.popupSkin(G.timeMenu) end)
+G.timeArea = scrollArea(G.timeMenu, "UDLBlackLedgerTimeScroll", -6, 6)
+G.timeContent = CreateFrame("Frame", nil, G.timeArea)
+G.timeContent:SetSize(96, #G.TIMES * 18)
+G.timeArea:SetScrollChild(G.timeContent)
+G.timeItems = {}
+G.once(function()
+    for i, t in ipairs(G.TIMES) do
+        local b = CreateFrame("Button", nil, G.timeContent)
+        b:SetHeight(18)
+        b:SetPoint("TOPLEFT", G.timeContent, "TOPLEFT", 0, -(i - 1) * 18)
+        b:SetPoint("RIGHT", G.timeContent, "RIGHT", 0, 0)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetPoint("LEFT", 8, 0)
+        b.text:SetText(G.timeLabel(t))
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+        b.hl:SetAllPoints(b)
+        b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.hl:SetVertexColor(.83, .72, .55, .18)
+        b.time = t
+        b:SetScript("OnClick", function(self) G.chooseTime(self.time) end)
+        G.timeItems[i] = b
+    end
+end)
+function G.chooseTime(t)
+    UDLBlackLedgerEventTime:SetText(t)
+    G.timePick:SetText(G.timeLabel(t))
+    G.timeMenu:Hide()
+end
+G.timePick:SetScript("OnClick", function()
+    if G.timeMenu:IsShown() then G.timeMenu:Hide(); return end
+    G.closePopups(G.timeMenu)
+    local chosen, at = UDLBlackLedgerEventTime:GetText(), 1
+    for i, b in ipairs(G.timeItems) do
+        if b.time == chosen then b.text:SetTextColor(1, .82, 0); at = i else b.text:SetTextColor(.95, .90, .82) end
+    end
+    G.timeMenu:Show()
+    G.timeArea:UpdateScrollChildRect()
+    G.timeArea:SetVerticalScroll(math.max(0, (at - 4) * 18))
 end)
 
 action(views.judgments, 0, 136, "Import judgment", function()
