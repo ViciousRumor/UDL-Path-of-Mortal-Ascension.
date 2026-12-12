@@ -5,7 +5,7 @@
 -- Optional: UDL_GM2_DATA=<GatherMate2_Data folder> also imports the real Forever pack files.
 
 local root = "addon/UDLCompanion/"
-local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua", "Professions.lua", "Macros.lua", "Integrations.lua"}
+local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua", "Professions.lua", "Macros.lua", "Integrations.lua", "Alts.lua"}
 local clock = 1765500000
 local function now() return clock end
 local passed = 0
@@ -717,6 +717,96 @@ do
     local fewer = ns.tooltipLines(17063, "Band of Accuria", {list = list, lib = lib, sources = index, nodes = nodes, me = "Rumor", show = show})
     check(#fewer == 3, "tooltip parts can be turned off")
     check(#ns.tooltipLines(12345, "Nothing", {lib = lib, show = show, me = "Rumor"}) == 0, "items the guild knows nothing about get no lines")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Route polish: resource counts, gathering professions, zones needing routes.
+do
+    local store = ns.newNodeStore({}, {mapSize = mapSize, now = now})
+    for i = 1, 6 do store.addSeen("herb", 1411, 0.1 * i, 0.2, "Peacebloom", "Rumor") end
+    for i = 1, 3 do store.addSeen("herb", 1411, 0.1 * i, 0.5, "Silverleaf", "Rumor") end
+    for i = 1, 7 do store.addSeen("ore", 1411, 0.1 * i, 0.8, "Copper Vein", "Rumor") end
+    for i = 1, 2 do store.addSeen("ore", 1413, 0.1 * i, 0.8, "Copper Vein", "Rumor") end
+    for i = 1, 8 do store.addSeen("herb", 2521, 0.1 * i, 0.3, "Mageroyal", "Rumor") end
+    local counts = ns.nodeNameCounts(store, 1411, {herb = true})
+    check(#counts == 2 and counts[1].name == "Peacebloom" and counts[1].count == 6 and counts[2].count == 3, "resources are counted, most common first")
+    local both = ns.nodeNameCounts(store, 1411, {herb = true, ore = true})
+    check(both[1].name == "Copper Vein" and both[1].kind == "ore", "counts cover every kind chosen")
+    local kinds = ns.gatherKinds({182, 186, 164}, nil)
+    check(kinds.herb and kinds.ore and not kinds.fish, "gathering kinds come from profession skill lines")
+    check(ns.gatherKinds(nil, {"Fishing", "Tailoring"}).fish, "or from profession names on older clients")
+    check(next(ns.gatherKinds({164, 197})) == nil, "crafting professions gather nothing")
+    local zones = ns.zonesNeedingRoutes(store, {}, {herb = true}, 5)
+    check(#zones == 2 and zones[1] == 1411 and zones[2] == 2521, "zones with enough nodes need routes")
+    zones = ns.zonesNeedingRoutes(store, {{map = 1411}}, {herb = true, ore = true}, 5)
+    check(#zones == 1 and zones[1] == 2521, "zones with a route already, or too few nodes, are left out")
+    check(#ns.zonesNeedingRoutes(store, {}, {ore = true}, 5, {1413}) == 0, "a zone with too few nodes gets no route")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Black Ledger evidence texts.
+do
+    check(ns.surveyLog("herb", "Durotar", "Peacebloom", 2) == "Survey: found Peacebloom in Durotar (herbs 2 of 5)", "a survey find is described")
+    check(ns.surveyLog("ore", "Durotar", "Tin Vein", 5) == "Survey: Ore confirmed in Durotar (5 guild finds)", "the fifth find confirms the zone")
+    check(ns.surveyLog("herb", "Durotar", "Peacebloom", 6) == nil, "finds in a confirmed zone are not survey evidence")
+    check(ns.craftLog("Lionheart Helm", {"Hollow", "Liar"}) == "Crafted [Lionheart Helm], needed by Hollow, Liar", "crafting for needs is described")
+    local function whoNeeds(id) return id == 12640 and {"Hollow"} or {} end
+    local logs = ns.tradeLogs({{id = 12640, name = "Lionheart Helm"}, {id = 2770, name = "Copper Ore"}}, {}, "Hollow-Forever", "Rumor", whoNeeds, {})
+    check(#logs == 1 and logs[1].detail == "Delivered [Lionheart Helm] from Rumor to Hollow" and logs[1].witness == "Hollow-Forever",
+        "giving a guildmate an item they need is a delivery, with them as witness")
+    local theirs = ns.tradeLogs({}, {{id = 12640, name = "Lionheart Helm"}}, "Rumor", "Hollow", function() return {} end, {[12640] = true})
+    check(#theirs == 1 and theirs[1].detail == logs[1].detail, "the receiver logs the same words, so either side's addon can witness")
+    check(#ns.tradeLogs({{id = 2770, name = "Copper Ore"}}, {}, "Hollow", "Rumor", whoNeeds, {}) == 0, "ordinary trades are not logged")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Your characters.
+do
+    check(ns.formatMoney(1234567) == "123g 45s 67c" and ns.formatMoney(123456789) == "12,345g 67s 89c" and ns.formatMoney(95) == "95c", "money is formatted")
+    check(ns.formatDuration(90061) == "1d 1h" and ns.formatDuration(3720) == "1h 2m" and ns.formatDuration(59) == "0m", "durations are formatted")
+    check(ns.restPercent(25000, 50000) == 50 and ns.restPercent(90000, 50000) == 150 and ns.restPercent(nil, 1) == 0, "rested experience as a share of a level")
+    local db = {}
+    local alts = ns.newAltStore(db, {now = now})
+    local rumorKey, bankKey = alts.key("Rumor", "Forever"), alts.key("Grimbank", "Forever")
+    alts.update(rumorKey, {level = 60, gold = 5000000, played = 400000, classFile = "PRIEST"})
+    alts.update(bankKey, {level = 12, gold = 250000, played = 20000})
+    alts.setItems(rumorKey, "bags", {{id = 2770, count = 3, name = "Copper Ore"}, {id = 2770, count = 2}, {id = 12640, count = 1, name = "Lionheart Helm"}})
+    alts.setItems(bankKey, "bank", {{id = 2770, count = 20, name = "Copper Ore"}})
+    alts.setItems(bankKey, "mail", {{id = 2770, count = 5, name = "Copper Ore"}})
+    local counts = alts.counts(2770)
+    check(#counts == 2 and counts[1].name == "Grimbank" and counts[1].total == 25 and counts[1].places.bank == 20 and counts[1].places.mail == 5,
+        "an item is counted on every character, by place")
+    check(counts[2].total == 5, "stacks in one place add up")
+    local others, list = alts.countOthers(2770, rumorKey)
+    check(others == 25 and #list == 1, "your other characters' counts leave out this one")
+    local found, total = alts.search("ore")
+    check(total == 1 and found[1].name == "Copper Ore" and found[1].total == 30, "items are searched by name across characters")
+    check(#alts.search("  ") == 0, "an empty search finds nothing")
+    alts.setItems(rumorKey, "bags", {})
+    check(alts.counts(12640)[1] == nil, "a fresh scan replaces what was in that place")
+    local gold, played, n = alts.totals()
+    check(gold == 5250000 and played == 420000 and n == 2, "gold and played time add up across characters")
+    check(alts.list()[1].name == "Rumor", "characters are listed by level")
+    local c = alts.char(rumorKey)
+    c.lockouts = {{name = "Molten Core", resetAt = now() + 100}, {name = "Onyxia's Lair", resetAt = now() - 1}}
+    c.cooldowns = {Transmute = now() - 5, ["Mooncloth"] = now() + 3600}
+    check(#alts.lockouts(c, now()) == 1, "lockouts that have reset are dropped")
+    local cds = alts.cooldowns(c, now())
+    check(cds[1].name == "Transmute" and cds[1].ready and not cds[2].ready, "cooldowns show ready or how long")
+    alts.char(bankKey).mailExpires = now() + 86400
+    check(#alts.mailWarnings(now(), 3 * 86400) == 1 and alts.mailWarnings(now(), 3 * 86400)[1].name == "Grimbank", "mail about to expire is flagged")
+    c.reps = {Orgrimmar = {reaction = 6, value = 500, max = 12000}, ["Thunder Bluff"] = {reaction = 5, value = 0, max = 6000}}
+    alts.char(bankKey).reps = {Orgrimmar = {reaction = 4, value = 0, max = 3000}}
+    local matrix = alts.repMatrix("org")
+    check(#matrix == 1 and matrix[1].byChar[rumorKey].reaction == 6 and matrix[1].byChar[bankKey].reaction == 4, "reputation is compared across characters")
+    alts.forget(bankKey)
+    check(db.chars[bankKey] == nil, "a character can be forgotten")
+    -- Tooltips count your characters.
+    alts.update(bankKey, {level = 1})
+    alts.setItems(bankKey, "bank", {{id = 2770, count = 20, name = "Copper Ore"}})
+    alts.setItems(rumorKey, "bags", {{id = 2770, count = 4}})
+    local lines = ns.tooltipLines(2770, "Copper Ore", {alts = alts.counts, show = {alts = true}})
+    check(#lines == 1 and lines[1][1] == "UDL: Your characters: Grimbank 20 (bank), Rumor 4 (bags)  [24]", "tooltips count the item on your characters")
 end
 
 print(("companion simulation: %d checks passed, %d guild messages, longest %d characters"):format(passed, sentCount, longest))

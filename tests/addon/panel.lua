@@ -1675,4 +1675,23 @@ do
     check(mandatory.lit and anyText(vigil, "Mandatory quests are always on your Path."), "a mandatory quest cannot be removed")
     vigil.click("Show my Path")
 end
+-- The small API other guild addons (The Undead Lords Companion) use: log entries and guild events.
+do
+    local api = rumor.env.UDLBlackLedgerAPI
+    check(api and api.version == 1 and api.ready(), "the Black Ledger offers its API once ready")
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    local id = api.log("crafting", "Delivered [Lionheart Helm] from Rumor to Hollow\nsecond line", {item = 12640}, {"Hollow-Forever", "Stranger"})
+    local entry = rdb.log[#rdb.log]
+    check(entry.id == id and entry.kind == "crafting" and not entry.detail:find("\n"), "an addon adds a game log entry, on one line")
+    local named = {}
+    for _, n in ipairs(entry.with) do named[n] = true end
+    check(named.Hollow and not named.Stranger, "named witnesses are kept only when they are guild members")
+    check(not pcall(api.log, "bad kind!", "x"), "a malformed entry is refused")
+    local kinds = rumor.ns.logKindsFor and rumor.ns.catalog and nil
+    local evId = api.postEvent({kind = "Other", place = "Durotar", title = "Gathering run: Durotar herbs",
+        startsAt = api.realmNow():sub(1, 10) .. " 23:59", size = 5, notes = "Route in the guild's Shared routes."})
+    network()
+    check(rdb.events[evId] and rdb.events[evId].kind == "Other", "an addon posts a guild event as this character")
+    check(vigil.env.UDLBlackLedgerCharDB.events[evId], "the event reaches the guild")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

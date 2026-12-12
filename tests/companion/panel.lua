@@ -6,8 +6,8 @@
 
 local root = "addon/UDLCompanion/"
 local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua",
-    "Professions.lua", "Macros.lua", "Integrations.lua", "Panel.lua", "GearUI.lua", "ProfessionsUI.lua", "MacrosUI.lua",
-    "IntegrationsUI.lua"}
+    "Professions.lua", "Macros.lua", "Integrations.lua", "Alts.lua", "Panel.lua", "GearUI.lua", "ProfessionsUI.lua", "MacrosUI.lua",
+    "IntegrationsUI.lua", "LedgerUI.lua", "AltsUI.lua"}
 local clock = 1765500000
 local passed = 0
 local function check(cond, message)
@@ -188,8 +188,8 @@ local function newClient(player)
     env.counts = {[2770] = 4}
     env.GetInventoryItemID = function(_, slot) return env.equip[slot] end
     env.C_Container = {
-        GetContainerNumSlots = function(bag) return bag == 0 and #env.bag or 0 end,
-        GetContainerItemInfo = function(bag, slot) return bag == 0 and env.bag[slot] or nil end,
+        GetContainerNumSlots = function(bag) return bag == 0 and #env.bag or (bag == -1 and #env.bank) or 0 end,
+        GetContainerItemInfo = function(bag, slot) if bag == 0 then return env.bag[slot] elseif bag == -1 then return env.bank[slot] end end,
     }
     env.C_Item = {
         GetItemInfo = function(id) local it = env.items[id]; if it then return it[1], "|cff|Hitem:" .. id .. "::|h[" .. it[1] .. "]|h|r" end end,
@@ -249,6 +249,7 @@ local function newClient(player)
         GetSpellBookItemInfo = function(slot) return ({{name = "Heroic Strike", iconID = 132282}, {name = "Battle Shout", iconID = 132333}})[slot] end,
     }
     env.Enum.SpellBookSpellBank = {Player = 0}
+    env.Enum.BagIndex = {Backpack = 0, ReagentBag = 5, Bank = -1, BankBag_1 = 6, AccountBankTab_1 = 13}
     -- This client lacks one of the profession events; registering it would be an error.
     env.C_EventUtils = {IsEventValid = function(name) return name ~= "TRADE_SKILL_DATA_SOURCE_CHANGED" end}
     -- Item tooltips (modern post-call hooks), and chat link insertion.
@@ -257,6 +258,39 @@ local function newClient(player)
     env.TooltipDataProcessor = {AddTooltipPostCall = function(kind, fn) if kind == 0 then table.insert(env.tooltipCallbacks, fn) end end}
     env.ChatEdit_InsertLink = function() return false end
     env.GetCurrentKeyBoardFocus = function() return env.focus end
+
+    -- The character record: level, money, professions, reputations, lockouts, mail, bank, played time.
+    env.char = {level = 42, money = 1234567, xp = 1000, xpMax = 50000, rest = 25000, played = nil}
+    env.UnitLevel = function() return env.char.level end
+    env.UnitRace = function() return "Undead" end
+    env.UnitFactionGroup = function() return "Horde" end
+    env.GetMoney = function() return env.char.money end
+    env.UnitXP = function() return env.char.xp end
+    env.UnitXPMax = function() return env.char.xpMax end
+    env.GetXPExhaustion = function() return env.char.rest end
+    env.GetRealZoneText = function() return "Durotar" end
+    env.GetGuildInfo = function() return "Undead Lords" end
+    env.GetNormalizedRealmName = function() return "Forever" end
+    env.GetInventoryItemLink = function(_, slot) local id = env.equip[slot]; return id and env.items[id] and ("|Hitem:" .. id .. "|h[" .. env.items[id][1] .. "]|h") end
+    env.profsKnown = {{"Herbalism", 182, 120, 150}, {"Mining", 186, 40, 75}}
+    env.GetProfessions = function() if #env.profsKnown == 0 then return nil end return 1, (env.profsKnown[2] and 2 or nil) end
+    env.GetProfessionInfo = function(i) local p = env.profsKnown[i]; return p[1], nil, p[3], p[4], 0, 0, p[2] end
+    env.C_Reputation = {GetNumFactions = function() return 2 end, GetFactionDataByIndex = function(i)
+        return ({{name = "Orgrimmar", reaction = 6, currentStanding = 9500, currentReactionThreshold = 9000, nextReactionThreshold = 21000},
+            {name = "Horde", isHeader = true}})[i] end}
+    env.GetNumSavedInstances = function() return 1 end
+    env.GetSavedInstanceInfo = function() return "Molten Core", 1, 3 * 86400, 9, true, false, 0, true, 40, "40 Player", 10, 4 end
+    env.RequestRaidInfo = function() env.raidInfoAsked = true end
+    env.RequestTimePlayed = function() env.playedAsked = (env.playedAsked or 0) + 1 end
+    env.chatPlayed = {}
+    env.ChatFrame_DisplayTimePlayed = function(...) table.insert(env.chatPlayed, {...}) end
+    env.inbox = {}
+    env.GetInboxNumItems = function() return #env.inbox end
+    env.GetInboxHeaderInfo = function(i) return nil, nil, "Grave", "Ore", 0, 0, env.inbox[i].days end
+    env.GetInboxItem = function(i, a) local it = env.inbox[i].items[a]; if it then return it.name, it.id, 0, it.count end end
+    env.ATTACHMENTS_MAX_RECEIVE = 12
+    env.bank = {{itemID = 2770, stackCount = 20, hyperlink = "|Hitem:2770|h[Copper Ore]|h"}}
+    env.RAID_CLASS_COLORS = {WARRIOR = {r = 0.78, g = 0.61, b = 0.43, colorStr = "ffc79c6e"}}
 
     local ns = {strict = true}
     for _, file in ipairs(FILES) do
@@ -698,6 +732,180 @@ env.focus = nil
 
 env.SlashCmdList.UDLCOMPANION("check")
 check(rumor.said("AtlasLoot: AtlasLootClassic r2026; item sources known: 2. TomTom: following routes. Tooltips: post%-call."), "/udlc check reports the other addons")
+
+-- ---------------------------------------------------------------------------------------------
+-- Route polish: the resource picker, auto-routes from professions, routes for every zone.
+ns.G.showPage("routes")
+ns.G.selected = 1
+local pickRoute = env.UDLCompanionDB.routes[1]
+pickRoute.names = nil
+local pickerCounts = ns.G.resourcePicker(pickRoute)
+check(env.UDLCompanionResourcePicker.shown and #pickerCounts >= 2, "the resource picker lists the zone's resources")
+local box1 = rumor.findWidget("CheckButton", function(f) return f.name == pickerCounts[1].name and f.shown end)
+check(box1 and box1.label.text:find(pickerCounts[1].count .. " node"), "each resource shows how many nodes it has")
+box1.checked = true; box1.scripts.OnClick(box1)
+check(pickRoute.names and pickRoute.names[pickerCounts[1].name], "ticking a resource limits the route to it")
+box1.checked = false; box1.scripts.OnClick(box1)
+check(pickRoute.names == nil, "unticking every resource gathers everything again")
+env.UDLCompanionResourcePicker:Hide()
+-- Entering a zone with enough nodes and no route makes one from your gathering professions.
+for i = 1, 6 do ns.store.addSeen("herb", 2521, 0.1 * i, 0.4, "Mageroyal", "Hollow") end
+local before = #env.UDLCompanionDB.routes
+env.game.map, env.game.x, env.game.y = 2521, 0.5, 0.5
+rumor.fire("ZONE_CHANGED_NEW_AREA")
+local auto = env.UDLCompanionDB.routes[before + 1]
+check(auto and auto.map == 2521 and auto.auto and auto.kinds.herb and auto.kinds.ore, "entering a zone makes a route from your gathering professions")
+rumor.tick(3)
+check(#auto.points >= 6, "the new route is optimized in the background")
+rumor.fire("ZONE_CHANGED_NEW_AREA")
+check(#env.UDLCompanionDB.routes == before + 1, "a zone with a route gets no second one")
+env.UDLCompanionDB.settings.autoRoute = false
+for i = 1, 6 do ns.store.addSeen("ore", 1413, 0.1 * i, 0.6, "Tin Vein", "Hollow") end
+env.game.map = 1413
+rumor.fire("ZONE_CHANGED_NEW_AREA")
+check(#env.UDLCompanionDB.routes == before + 1, "auto-routes can be turned off")
+-- Routes for every zone: one at a time, in the background.
+env.printed = {}
+rumor.click("Routes for every zone")
+check(rumor.said("making 1 routes"), "routes are made for every zone that needs one")
+rumor.tick(5)
+local barrens = env.UDLCompanionDB.routes[#env.UDLCompanionDB.routes]
+check(barrens.map == 1413 and #barrens.points >= 6, "each queued route is optimized in turn")
+env.profsKnown = {}
+env.printed = {}
+rumor.click("Routes for every zone")
+check(rumor.said("no gathering profession"), "a character without gathering professions is told why")
+env.profsKnown = {{"Herbalism", 182, 120, 150}, {"Mining", 186, 40, 75}}
+env.game.map, env.game.x, env.game.y = 1411, 0.5, 0.5
+
+-- ---------------------------------------------------------------------------------------------
+-- The Black Ledger tie-in, through its API.
+env.ledger = {log = {}, events = {}}
+env.UDLBlackLedgerAPI = {version = 1, ready = function() return true end,
+    log = function(kind, detail, data, witnesses) table.insert(env.ledger.log, {kind = kind, detail = detail, data = data, with = witnesses}); return "id" .. #env.ledger.log end,
+    postEvent = function(input)
+        assert(input.startsAt:match("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d$"), "Enter the date and time as YYYY-MM-DD HH:MM (realm time)")
+        table.insert(env.ledger.events, input); return "EV-1"
+    end,
+    realmNow = function() return "2026-12-12 03:00" end}
+-- A new find in a zone not yet confirmed is survey evidence.
+env.game.map, env.game.x, env.game.y = 1413, 0.9, 0.9
+rumor.fire("UNIT_SPELLCAST_SENT", "player", "Silverleaf", "Cast-9", 2366)
+rumor.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-9", 2366)
+local surveyEntry = env.ledger.log[#env.ledger.log]
+check(surveyEntry and surveyEntry.kind == "gathering" and surveyEntry.detail == "Survey: found Silverleaf in Map 1413 (herbs 1 of 5)"
+    and surveyEntry.data.map == 1413, "a survey find goes to the Black Ledger's game log")
+local logged = #env.ledger.log
+env.game.map, env.game.x = 2521, 0.95
+rumor.fire("UNIT_SPELLCAST_SENT", "player", "Silverleaf", "Cast-10", 2366)
+rumor.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-10", 2366)
+check(#env.ledger.log == logged, "finds in a confirmed zone are not logged")
+-- Crafting an item a guildmate needs.
+env.UDLCompanionDB.profs.Rumor.Mining.recipes[1].product = 12640
+rumor.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-11", 2657)
+local craftEntry = env.ledger.log[#env.ledger.log]
+check(craftEntry.kind == "crafting" and craftEntry.detail == "Crafted [Lionheart Helm], needed by Hollow", "crafting an item a guildmate needs is logged")
+env.UDLCompanionDB.profs.Rumor.Mining.recipes[1].product = 2840
+-- Trading it to them.
+env.UnitName = function(unit) if unit == "NPC" then return "Hollow" end return "Rumor" end
+env.GetTradePlayerItemLink = function(i) if i == 1 then return "|cffa335ee|Hitem:12640::|h[Lionheart Helm]|h|r" end end
+env.GetTradeTargetItemLink = function() return nil end
+env.ERR_TRADE_COMPLETE = "Trade complete."
+rumor.fire("TRADE_SHOW")
+rumor.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+rumor.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+local tradeEntry = env.ledger.log[#env.ledger.log]
+check(tradeEntry.detail == "Delivered [Lionheart Helm] from Rumor to Hollow" and tradeEntry.with[1] == "Hollow", "delivering it is logged, with the receiver as witness")
+env.UnitName = function() return "Rumor" end
+-- A route posted as a gathering run.
+ns.G.showPage("routes")
+ns.G.selected = 1
+rumor.click("Post a gathering run")
+check(env.UDLCompanionTextPopup.box.text == "2026-12-12 20:00", "the time is suggested in realm time")
+env.UDLCompanionTextPopup.box.text = "tomorrow"
+env.UDLCompanionTextPopup.ok.scripts.OnClick(env.UDLCompanionTextPopup.ok)
+check(#env.ledger.events == 0 and rumor.said("Enter the date and time as YYYY%-MM%-DD HH:MM"), "a bad time is refused with the Black Ledger's own words")
+rumor.click("Post a gathering run")
+env.UDLCompanionTextPopup.box.text = "2026-12-13 20:00"
+local runSent = #env.sent
+env.UDLCompanionTextPopup.ok.scripts.OnClick(env.UDLCompanionTextPopup.ok)
+local ev = env.ledger.events[1]
+check(ev and ev.kind == "Other" and ev.title:find("^Gathering run: ") and ev.startsAt == "2026-12-13 20:00", "a route goes on the guild Calendar as a gathering run")
+rumor.tick(10)
+local routeShared = false
+for i = runSent + 1, #env.sent do if env.sent[i].text:match("^P:") then routeShared = true end end
+check(routeShared, "the route is shared with the guild alongside")
+env.UDLCompanionDB.settings.ledgerLog = false
+local n0 = #env.ledger.log
+rumor.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+rumor.fire("TRADE_SHOW"); rumor.fire("TRADE_ACCEPT_UPDATE", 1, 1); rumor.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+check(#env.ledger.log == n0, "evidence logging can be turned off")
+env.UDLCompanionDB.settings.ledgerLog = true
+
+-- ---------------------------------------------------------------------------------------------
+-- Characters: the record of every character on the account.
+local altsUI = ns.altsUI
+local key = altsUI.meKey()
+local me = env.UDLCompanionDB.chars[key]
+check(key == "Rumor-Forever" and me and me.level == 42 and me.gold == 1234567 and me.classFile == "WARRIOR", "this character is recorded at login")
+check(me.items.equipped[10000] == 1, "worn gear is recorded")
+check(me.professions[1].name == "Herbalism" and me.professions[2].skill == 40, "professions are recorded")
+check(me.reps.Orgrimmar and me.reps.Orgrimmar.reaction == 6 and not me.reps.Horde, "reputations are recorded (headers left out)")
+check(env.raidInfoAsked and env.playedAsked == 1, "lockouts and played time are asked for at login")
+rumor.fire("TIME_PLAYED_MSG", 360000, 7200)
+check(me.played == 360000, "played time is kept")
+env.ChatFrame_DisplayTimePlayed(nil, 1, 2)
+check(#env.chatPlayed == 0, "the login request for played time is not printed to chat")
+env.ChatFrame_DisplayTimePlayed(nil, 3, 4)
+check(#env.chatPlayed == 1, "a player's own /played still prints")
+rumor.fire("UPDATE_INSTANCE_INFO")
+check(#me.lockouts == 1 and me.lockouts[1].name == "Molten Core" and me.lockouts[1].progress == 4, "lockouts are recorded")
+rumor.fire("BANKFRAME_OPENED")
+check(me.items.bank[2770] == 20, "the bank is read when it opens")
+env.inbox = {{days = 1.5, items = {{id = 2770, name = "Copper Ore", count = 5}}}}
+rumor.fire("MAIL_INBOX_UPDATE")
+check(me.items.mail[2770] == 5 and me.mailExpires and me.mailExpires > 0, "mail and its expiry are read")
+-- Another character's record, as if played earlier on this account.
+local alt = altsUI.store.update("Grimbank-Forever", {level = 12, gold = 5000, played = 9000, lastSeen = env.time() - 7200})
+altsUI.store.setItems("Grimbank-Forever", "bank", {{id = 2770, count = 40, name = "Copper Ore"}, {id = 12640, count = 1, name = "Lionheart Helm"}})
+env.UDLCompanionDB.profs.Grimbank = {Tailoring = {name = "Tailoring", skill = 150, max = 225, recipes = {{id = 1, name = "Bolt of Linen", product = 2996, reagents = {}}}}}
+env.SlashCmdList.UDLCOMPANION("")
+env.SlashCmdList.UDLCOMPANION("")
+ns.G.showPage("chars")
+check(rumor.findWidget("FontString", function(f) return f.text:find("2 characters") and f.text:find("123g") end), "the overview totals gold and characters")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Grimbank") and f.text:find("2h 0m ago") end), "the overview shows when each character was last seen")
+ns.G.showPage("chars-items")
+altsUI.query = "ore"
+ns.G.refreshAll()
+local itemsText = rumor.findWidget("FontString", function(f) return f.text:find("Copper Ore") and f.text:find("x65") end)
+check(itemsText and itemsText.text:find("Grimbank 40 %(bank 40%)") and itemsText.text:find("Rumor 25 %(bank 20, mail 5%)"), "item search shows every character and place")
+check(itemsText.text:find("Mail on Rumor returns or is lost in"), "mail about to expire is flagged")
+ns.G.showPage("chars-profs")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Herbalism 120/150") end), "professions show for every character")
+ns.G.showPage("chars-reps")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Molten Core %(40 Player%) 4/10, resets in 3d") and f.text:find("Orgrimmar:  Rumor Honored 500/12000") end),
+    "lockouts and reputations show")
+-- The record feeds the other screens (this account only).
+tip.lines = {}
+env.tooltipCallbacks[1](tip, {id = 2770})
+check(table.concat(tip.lines, "\n"):find("UDL: Your characters: Grimbank 40 %(bank%), Rumor"), "tooltips count the item on your characters")
+ns.G.showPage("leveling")
+check(rumor.findWidget("FontString", function(f) return f.text:find("%(40 on your other characters%)") end), "shopping lists count your other characters' materials")
+ns.G.showPage("gear")
+check(rumor.findWidget("FontString", function(f) return f.text:find("Aim for: Lionheart Helm") and f.text:find("%(on Grimbank%)") end), "My gear says which character holds a BiS item")
+ns.G.showPage("crafters")
+ns.profUI.search = "tailoring"
+ns.G.refreshAll()
+check(rumor.findWidget("FontString", function(f) return f.text:find("Grimbank %(your character%) 150/225") end), "your other characters' professions show on Crafters, to you")
+local sentBefore = #env.sent
+rumor.tick(5)
+for i = sentBefore + 1, #env.sent do check(not env.sent[i].text:find("Grimbank"), "nothing about your other characters goes to the guild") end
+ns.G.showPage("chars")
+local forget = rumor.findWidget("Button", function(f) return f.text == "Forget" and rawget(f, "parent") and rawget(f.parent, "key") == "Grimbank-Forever" end)
+forget.scripts.OnClick(forget)
+check(env.UDLCompanionDB.chars["Grimbank-Forever"], "forgetting asks to be pressed again")
+forget.scripts.OnClick(forget)
+check(env.UDLCompanionDB.chars["Grimbank-Forever"] == nil, "a character can be forgotten")
 
 -- Settings show every module's options.
 ns.G.toggle("settings")

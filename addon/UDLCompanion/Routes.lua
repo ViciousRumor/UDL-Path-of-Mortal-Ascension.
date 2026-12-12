@@ -508,3 +508,52 @@ function ns.importRoute(text, author, now)
     end
     return route
 end
+
+-- Node names in a zone for the chosen kinds, with how many of each: list of {name, count, kind},
+-- most common first. Doubtful Wowhead nodes are left out when asked.
+function ns.nodeNameCounts(store, mapID, kinds, hideDoubtful)
+    local counts, kindOf = {}, {}
+    for _, node in ipairs(store.list(mapID, kinds, {hideDoubtful = hideDoubtful})) do
+        if node.rec.n then
+            counts[node.rec.n] = (counts[node.rec.n] or 0) + 1
+            kindOf[node.rec.n] = node.kind
+        end
+    end
+    local out = {}
+    for name, n in pairs(counts) do out[#out + 1] = {name = name, count = n, kind = kindOf[name]} end
+    table.sort(out, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.name < b.name end)
+    return out
+end
+
+-- The kinds a character gathers, from its professions: skill line IDs (modern client) or names.
+ns.GATHER_SKILL_LINES = {[182] = "herb", [186] = "ore", [356] = "fish"}
+ns.GATHER_SKILL_NAMES = {Herbalism = "herb", Mining = "ore", Fishing = "fish"}
+function ns.gatherKinds(skillLines, skillNames)
+    local kinds = {}
+    for _, id in ipairs(skillLines or {}) do if ns.GATHER_SKILL_LINES[id] then kinds[ns.GATHER_SKILL_LINES[id]] = true end end
+    for _, name in ipairs(skillNames or {}) do if ns.GATHER_SKILL_NAMES[name] then kinds[ns.GATHER_SKILL_NAMES[name]] = true end end
+    return kinds
+end
+
+-- Zones with at least minNodes nodes of the kinds and no route of this character's there yet.
+-- mapIDs: the zones to consider (nil: every zone with nodes). Returns a sorted list of map IDs.
+function ns.zonesNeedingRoutes(store, routes, kinds, minNodes, mapIDs)
+    local have = {}
+    for _, r in ipairs(routes) do have[r.map] = true end
+    local candidates = {}
+    if mapIDs then
+        for _, m in ipairs(mapIDs) do candidates[m] = true end
+    else
+        for kind in pairs(kinds) do
+            for m in pairs(store.allZones and store.allZones(kind) or {}) do candidates[m] = true end
+        end
+    end
+    local out = {}
+    for m in pairs(candidates) do
+        if not have[m] and #ns.routeNodes(store, {map = m, kinds = kinds, hideDoubtful = true, skip = {}}) >= (minNodes or 5) then
+            out[#out + 1] = m
+        end
+    end
+    table.sort(out)
+    return out
+end

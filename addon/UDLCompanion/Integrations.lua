@@ -172,6 +172,23 @@ function ns.tooltipLines(itemID, itemName, ctx)
         for _, c in ipairs(ctx.lib.craftersOf(itemID)) do makers[#makers + 1] = ns.sameName(c.name, ctx.me) and "you" or c.name end
         if #makers > 0 then add("UDL: Crafted by " .. names(makers, max), BLUE) end
     end
+    -- Your characters (this account only).
+    if ctx.alts and ctx.show.alts then
+        local holders = ctx.alts(itemID)
+        if #holders > 0 then
+            local parts, total = {}, 0
+            for i, h in ipairs(holders) do
+                total = total + h.total
+                if i <= max + 1 then
+                    local where = {}
+                    for _, place in ipairs(ns.ITEM_PLACES or {}) do if h.places[place] then where[#where + 1] = place end end
+                    parts[#parts + 1] = ("%s %d (%s)"):format(h.name, h.total, table.concat(where, ", "))
+                end
+            end
+            add(("UDL: Your characters: %s%s"):format(table.concat(parts, ", "), #holders > max + 1 and " ..." or "")
+                .. (#holders > 1 and ("  [%d]"):format(total) or ""), BLUE)
+        end
+    end
     -- Where it drops.
     if ctx.sources and ctx.show.sources and ctx.sources[itemID] then add("UDL: Drops from " .. ctx.sources[itemID], BONE) end
     -- Where the guild gathers it.
@@ -197,4 +214,42 @@ function ns.tooltipLines(itemID, itemName, ctx)
         end
     end
     return lines
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Black Ledger evidence. The Companion adds entries to the member's Black Ledger game log; the
+-- member may attach them to deed evidence, and Inner Council judges. A delivery is logged with the
+-- same words by both sides of the trade, so either side's addon can answer Inner Council's witness question.
+
+-- A survey find: only while the zone and kind is not yet confirmed (the fifth find confirms it).
+function ns.surveyLog(kind, zoneName, nodeName, seenAfter)
+    if not seenAfter or seenAfter > ns.CONFIRMED_AT then return nil end
+    local label = ns.KIND_LABEL[kind] or kind
+    if seenAfter == ns.CONFIRMED_AT then
+        return ("Survey: %s confirmed in %s (%d guild finds)"):format(label, zoneName, seenAfter)
+    end
+    return ("Survey: found %s in %s (%s %d of %d)"):format(nodeName or label, zoneName, label:lower(), seenAfter, ns.CONFIRMED_AT)
+end
+
+function ns.deliveryLog(itemName, giver, receiver)
+    return ("Delivered [%s] from %s to %s"):format(itemName, ns.shortName(giver), ns.shortName(receiver))
+end
+
+function ns.craftLog(itemName, needers)
+    return ("Crafted [%s], needed by %s"):format(itemName, names(needers, 3))
+end
+
+-- A finished trade: which items count. given/received: lists of {id, name}; whoNeeds(itemID) -> names;
+-- myNeeds = {itemID = true}. Returns log entries {detail, witness}.
+function ns.tradeLogs(given, received, partner, me, whoNeeds, myNeeds)
+    local out = {}
+    for _, item in ipairs(given or {}) do
+        for _, n in ipairs(whoNeeds(item.id)) do
+            if ns.sameName(n, partner) then out[#out + 1] = {detail = ns.deliveryLog(item.name, me, partner), witness = partner}; break end
+        end
+    end
+    for _, item in ipairs(received or {}) do
+        if myNeeds and myNeeds[item.id] then out[#out + 1] = {detail = ns.deliveryLog(item.name, partner, me), witness = partner} end
+    end
+    return out
 end

@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.26.1
+- A small API for the guild's other addon, The Undead Lords Companion (`UDLBlackLedgerAPI`: `log`, `postEvent`, `ready`, `realmNow`). The Companion adds survey, crafting and delivery entries to your game log and can post gathering runs to the Calendar. Game log entries may name guild witnesses beyond the group (the other side of a trade); the log knows two new kinds, gathering and crafting, which quests about gathering, surveying, crafting or delivering pick up for evidence.
+
 ## 0.26.0
 - **Plan my Path is a talent tree**, like the game's talent calculator: three panes by kind of deed, required quests on top in gold, Sworn Oaths below in tiers by Favor. Click to swear or release an Oath. Once your Path is approved, the tree shows it as built, with verified quests checked; click a quest to open it in the Quest journal.
 

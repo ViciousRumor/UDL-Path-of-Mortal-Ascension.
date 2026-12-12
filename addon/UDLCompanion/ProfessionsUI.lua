@@ -26,6 +26,10 @@ function prof.read()
             if info and info.learned then
                 local r = {id = id, name = info.name, difficulty = DIFF[info.relativeDifficulty] or "trivial",
                     skillUps = math.max(1, info.numSkillUps or 1), reagents = {}}
+                if T.GetRecipeCooldown then
+                    local ok, cd = pcall(T.GetRecipeCooldown, id)
+                    if ok and type(cd) == "number" and cd > 0 then r.cooldown = cd end
+                end
                 local sch = T.GetRecipeSchematic and T.GetRecipeSchematic(id, false)
                 if sch then
                     r.product = sch.outputItemID
@@ -51,6 +55,8 @@ function prof.read()
                 local link = GetTradeSkillItemLink and GetTradeSkillItemLink(i)
                 local r = {id = i, name = rname, difficulty = kind, skillUps = 1, reagents = {},
                     product = link and tonumber(link:match("item:(%d+)"))}
+                local cd = GetTradeSkillCooldown and GetTradeSkillCooldown(i)
+                if type(cd) == "number" and cd > 0 then r.cooldown = cd end
                 for j = 1, GetTradeSkillNumReagents(i) do
                     local rn, _, count = GetTradeSkillReagentInfo(i, j)
                     local rl = GetTradeSkillReagentItemLink(i, j)
@@ -95,6 +101,7 @@ function prof.capture()
     local snap = prof.read()
     if not snap then return nil end
     local db = G.db()
+    snap.at = G.now()
     prof.mine()[snap.name] = snap
     prof.chosen = prof.chosen or snap.name
     local items = ns.craftableItems(snap)
@@ -227,8 +234,10 @@ local function levelingPage(page)
             lines[#lines + 1] = "|cffffd100Materials|r"
             for _, m in ipairs(plan.shopping) do
                 local p = prof.price(m.id)
-                lines[#lines + 1] = ("%s: need %d, have %d%s%s"):format(m.name or prof.itemName(m.id), m.need, m.have,
+                local onAlts = ns.altsUI and ns.altsUI.others(m.id) or 0
+                lines[#lines + 1] = ("%s: need %d, have %d%s%s%s"):format(m.name or prof.itemName(m.id), m.need, m.have,
                     m.missing > 0 and (", |cffd04040get " .. m.missing .. "|r") or ", |cff6fd66fready|r",
+                    (m.missing > 0 and onAlts > 0) and ("  |cff6fa8ff(%d on your other characters)|r"):format(onAlts) or "",
                     (m.missing > 0 and p) and ("  |cff8f8a80about " .. money(p * m.missing) .. "|r") or "")
             end
         end
@@ -275,6 +284,15 @@ local function craftersPage(page)
             for p, e in pairs(profs) do
                 byProf[p] = byProf[p] or {}
                 table.insert(byProf[p], {name = member, skill = e.skill or 0, max = e.max or 0, items = e.items})
+            end
+        end
+        -- Your other characters' professions, from their profession windows (shown only to you).
+        for name, snaps in pairs(db.profs or {}) do
+            if not ns.sameName(name, G.me()) and not db.crafters[name] then
+                for p, snap in pairs(snaps) do
+                    byProf[p] = byProf[p] or {}
+                    table.insert(byProf[p], {name = name .. " (your character)", skill = snap.skill or 0, max = snap.max or 0, items = ns.craftableItems(snap)})
+                end
             end
         end
         local profNames = {}
