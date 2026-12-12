@@ -1534,4 +1534,23 @@ do
     x, y = VP.minimapSpot(45)
     check(math.abs(math.sqrt(x * x + y * y) - 80) < 1, "on a round minimap it stays on the circle")
 end
+
+-- Where Midnight's restrictions apply (the game has issecretvalue), the combat log is never even requested:
+-- asking for it is a forbidden action there. Bounties are claimed from honorable kills instead.
+do
+    local MP = morth.ns.panel
+    local asked = {}
+    local f = {RegisterEvent = function(_, e) asked[e] = true end}
+    morth.env.issecretvalue = function() return false end
+    MP.can.combatLog = nil
+    MP.registerBountyEvents(f)
+    check(not asked.COMBAT_LOG_EVENT_UNFILTERED and asked.PLAYER_TARGET_CHANGED and MP.can.combatLog == false,
+        "with Midnight's restrictions, the combat log is not requested and honorable kills are used")
+    check(MP.check()[2]:find("from honorable kills", 1, true), "and /blackledger check says so")
+    morth.env.issecretvalue = nil
+    asked = {}
+    MP.can.combatLog = nil
+    MP.registerBountyEvents(f)
+    check(asked.COMBAT_LOG_EVENT_UNFILTERED, "without them, the combat log is still used")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

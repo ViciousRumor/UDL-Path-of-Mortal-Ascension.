@@ -1149,7 +1149,11 @@ events:SetScript("OnEvent", function(_, event, ...)
         events:RegisterEvent("PLAYER_REGEN_DISABLED")
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
         events:RegisterEvent("GUILD_ROSTER_UPDATE")
-        for name in pairs(G.listeners) do events:RegisterEvent(name) end
+        -- Module events: only those this client has. An unknown event name is an error at login.
+        for name in pairs(G.listeners) do
+            local valid = not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(name)
+            if valid then pcall(events.RegisterEvent, events, name) end
+        end
     elseif event == "GUILD_ROSTER_UPDATE" then
         G.readRoster()
     elseif event == "UNIT_SPELLCAST_SENT" then

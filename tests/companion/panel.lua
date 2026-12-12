@@ -55,6 +55,8 @@ local function newClient(player)
         function m:SetThickness(v) rawset(self, "thickness", v) end
         function m:SetColorTexture(r, g, b, a) rawset(self, "rgba", {r, g, b, a}) end
         function m:GetZoom() return 1 end
+        function m:RegisterEvent(e) local t = rawget(self, "events") or {}; rawset(self, "events", t); t[e] = true end
+        function m:RegisterUnitEvent(e) local t = rawget(self, "events") or {}; rawset(self, "events", t); t[e] = true end
         setmetatable(w, {__index = function(_, key)
             if m[key] then return m[key] end
             return function() end
@@ -228,6 +230,8 @@ local function newClient(player)
         GetSpellBookItemInfo = function(slot) return ({{name = "Heroic Strike", iconID = 132282}, {name = "Battle Shout", iconID = 132333}})[slot] end,
     }
     env.Enum.SpellBookSpellBank = {Player = 0}
+    -- This client lacks one of the profession events; registering it would be an error.
+    env.C_EventUtils = {IsEventValid = function(name) return name ~= "TRADE_SKILL_DATA_SOURCE_CHANGED" end}
 
     local ns = {strict = true}
     for _, file in ipairs(FILES) do
@@ -298,6 +302,11 @@ env.GatherMateData2MineDB = {[1411] = {[2000200000] = 201, [2500250000] = 202}}
 rumor.fire("ADDON_LOADED", "UDLCompanion")
 rumor.fire("PLAYER_LOGIN")
 check(env.UDLCompanionDB and env.UDLCompanionDB.settings.share, "saved data and settings are set up at login")
+local registered = {}
+for _, f in ipairs(env.frames) do for e in pairs(rawget(f, "events") or {}) do registered[e] = true end end
+check(registered.TRADE_SKILL_SHOW and registered.PLAYER_EQUIPMENT_CHANGED, "module events are registered")
+check(not registered.TRADE_SKILL_DATA_SOURCE_CHANGED, "events this client lacks are not registered")
+check(not registered.COMBAT_LOG_EVENT_UNFILTERED, "the protected combat log is never registered")
 rumor.timers()
 check(rumor.said("read 10 nodes from GatherMate2"), "the pack is read a few seconds after login")
 check(ns.store.counts("herb", 1411) == 0 and select(2, ns.store.counts("herb", 1411)) == 7, "Durotar has 7 Wowhead herbs")

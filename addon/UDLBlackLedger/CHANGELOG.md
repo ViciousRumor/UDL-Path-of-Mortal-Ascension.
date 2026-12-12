@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.24.1
+- Fixed: "tried to call the protected function" at login on WoW: Forever. The addon no longer asks for the combat log where the game protects it, and claims bounties from honorable kills there.
+
 ## 0.24.0
 - Guild messages wait while inside dungeons, raids and battlegrounds (where the game can drop them) and send on the way out; the guild is asked again for anything missed.
 - Attendance adds new group members whenever they appear, before entering and after leaving.
