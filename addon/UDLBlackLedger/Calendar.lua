@@ -213,3 +213,22 @@ function ns.blizzardEvents(api, days)
     end
     return lines
 end
+
+-- A month as the game's calendar shows it: six weeks of seven days, Sunday first, with the days of the
+-- months before and after filling the first and last weeks.
+function ns.weekday(y, m, d) return (toDays(y, m, d) + 4) % 7 end  -- 0 Sunday ... 6 Saturday
+function ns.daysInMonth(y, m)
+    local ny, nm = (m == 12) and y + 1 or y, (m == 12) and 1 or m + 1
+    return toDays(ny, nm, 1) - toDays(y, m, 1)
+end
+function ns.monthGrid(y, m)
+    local cells = {}
+    local start = toDays(y, m, 1) - ns.weekday(y, m, 1)
+    for i = 0, 41 do
+        local cy, cm, cd = fromDays(start + i)
+        cells[#cells+1] = {y = cy, m = cm, d = cd, inMonth = (cm == m), date = ("%04d-%02d-%02d"):format(cy, cm, cd)}
+    end
+    return cells
+end
+ns.MONTH_NAMES = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
+ns.DAY_NAMES = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
