@@ -701,7 +701,7 @@ field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
 label(views.examine, -222):SetText("What you examined and found")
 editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
 local serviceHeading = label(views.service, 0, "GameFontNormalLarge")
-local serviceArea = scrollArea(views.service, "UDLBlackLedgerServiceScroll", -160, -40, "BOTTOMRIGHT")
+local serviceArea = scrollArea(views.service, "UDLBlackLedgerServiceScroll", -160, 8, "BOTTOMRIGHT")
 
 local function examRows()
     local rows = {}
@@ -716,9 +716,9 @@ end
 -- Seals and shared Mentor notes ------------------------------------------------------------------
 local sealIndex, noteIndex = 1, 1
 local sealHeading = label(views.seals, 0, "GameFontNormalLarge")
-local sealDetails = scrollText(views.seals, "UDLBlackLedgerSealScroll", -26, -40, "BOTTOMRIGHT")
+local sealDetails = scrollText(views.seals, "UDLBlackLedgerSealScroll", -26, 40, "BOTTOMRIGHT")
 local notesHeading = label(views.mentornotes, 0, "GameFontNormalLarge")
-local notesDetails = scrollText(views.mentornotes, "UDLBlackLedgerMentorNotesScroll", -26, -40, "BOTTOMRIGHT")
+local notesDetails = scrollText(views.mentornotes, "UDLBlackLedgerMentorNotesScroll", -26, 40, "BOTTOMRIGHT")
 
 local function sealedByMe(entry)
     for name in pairs(entry.sealers or {}) do if ns.sameName(name, me) then return true end end
@@ -729,7 +729,7 @@ end
 local G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
 G.rosterHeading = label(views.roster, 0, "GameFontNormalLarge")
 -- The roster is a table: one row per member under a header per rank; a member's row opens to more.
-G.rosterArea = scrollArea(views.roster, "UDLBlackLedgerRosterScroll", -50, -40, "BOTTOMRIGHT")
+G.rosterArea = scrollArea(views.roster, "UDLBlackLedgerRosterScroll", -50, 40, "BOTTOMRIGHT")
 G.rosterContent = CreateFrame("Frame", nil, G.rosterArea)
 G.rosterContent:SetSize(1, 1)
 G.rosterArea:SetScrollChild(G.rosterContent)
@@ -1441,7 +1441,7 @@ end
 -- Bounty Hunter
 G.bounty, G.days, G.seen = 1, 3, {}
 G.bountyHeading = label(views.bounties, 0, "GameFontNormalLarge")
-G.bountyDetails = scrollText(views.bounties, "UDLBlackLedgerBountyScroll", -26, -90, "BOTTOMRIGHT")
+G.bountyDetails = scrollText(views.bounties, "UDLBlackLedgerBountyScroll", -26, 40, "BOTTOMRIGHT")
 G.placeHelp = label(views.placebounty, 0)
 small(views.placebounty, 0, -52, "Enemy player")
 field(views.placebounty, 110, -48, 200, 60, "UDLBlackLedgerBountyTarget")
@@ -1600,7 +1600,7 @@ end
 
 -- Guild map
 G.mapHeading = label(views.guildmap, 0, "GameFontNormalLarge")
-G.mapDetails = scrollText(views.guildmap, "UDLBlackLedgerGuildMapScroll", -26, -40, "BOTTOMRIGHT")
+G.mapDetails = scrollText(views.guildmap, "UDLBlackLedgerGuildMapScroll", -26, 40, "BOTTOMRIGHT")
 function G.mapApi()
     return {UnitClass = UnitClass, UnitLevel = UnitLevel, IsInInstance = IsInInstance, GetInstanceInfo = GetInstanceInfo,
         GetBestMapForUnit = C_Map and C_Map.GetBestMapForUnit, GetPlayerMapPosition = C_Map and C_Map.GetPlayerMapPosition,
@@ -3530,12 +3530,13 @@ function G.findInHandbook()
     end
     error("Not found in the handbook")
 end
--- In a section, a < Back button under its title returns to the contents; the text starts below it.
+-- In a section, < Back opens the section before (from the first, the contents) and Next > the one after;
+-- Contents at the bottom returns to the list. The text starts below the buttons.
 G.hbBack = CreateFrame("Button", "UDLBlackLedgerHandbookBack", views.handbook, "UIPanelButtonTemplate")
 G.hbBack:SetSize(80, 22)
 G.hbBack:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -26)
 G.hbBack:SetText("< Back")
-G.hbBack:SetScript("OnClick", function() G.hbIndex = 0; refresh() end)
+G.hbBack:SetScript("OnClick", function() G.hbIndex = math.max(0, G.hbIndex - 1); refresh() end)
 G.hbBack:Hide()
 G.hbNext = CreateFrame("Button", "UDLBlackLedgerHandbookNext", views.handbook, "UIPanelButtonTemplate")
 G.hbNext:SetSize(80, 22)
