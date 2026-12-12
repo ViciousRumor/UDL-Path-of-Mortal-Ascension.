@@ -19,7 +19,7 @@ A guild ledger for ranks, Paths, deeds and Favor, approved by Inner Council's se
 It is made for <Undead Lords>. Its screens follow the guild's ranks (Recruit, Initiate, Squire, Knight, Officer and Arch Lich); in another guild most of it will have nothing to show.
 
 ### The Path of Mortal Ascension
-- Initiates and Squires plan their Path in game and send it to Inner Council, which approves it in game.
+- Initiates and Squires plan their Path on a talent tree, like the game's talent calculator, and send it to Inner Council, which approves it in game.
 - Deed evidence with the character's own game log (dungeons, bosses, battlegrounds, honorable kills, zones, levels, skills, quests), confirmed by the guildmates who were there.
 - Knights examine evidence and recommend; Inner Council judges and authorizes Favor. The addon never awards Favor itself.
 - Promotion readiness, admission and promotions, the Squire's Epic Quest and the Grand Campaigns.

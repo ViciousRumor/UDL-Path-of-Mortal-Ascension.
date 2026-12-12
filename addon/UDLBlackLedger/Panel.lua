@@ -214,7 +214,6 @@ local electiveArea = scrollArea(views.plan, "UDLBlackLedgerElectiveScroll", -100
 local electiveContent = CreateFrame("Frame", nil, electiveArea)
 electiveContent:SetSize(1, 1)
 electiveArea:SetScrollChild(electiveContent)
-local electiveRows = {}
 
 local function planChoices()
     db.planChoices = db.planChoices or {}
@@ -234,38 +233,6 @@ local function epicIds()
 end
 
 local refresh
-
-local function drawElectives()
-    local ids = ns.questsFor(planRank, "Elective")
-    local width = math.max(1, electiveArea:GetWidth() - 4)
-    electiveContent:SetWidth(width)
-    for index, id in ipairs(ids) do
-        local row = electiveRows[index]
-        if not row then
-            row = CreateFrame("CheckButton", nil, electiveContent, "UICheckButtonTemplate")
-            row:SetSize(22, 22)
-            row.label = electiveContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            row.label:SetPoint("LEFT", row, "RIGHT", 2, 0)
-            row.label:SetJustifyH("LEFT")
-            row:SetScript("OnClick", function(self)
-                planChoices()[self.questId] = self:GetChecked() and true or nil
-                refresh()
-            end)
-            electiveRows[index] = row
-        end
-        local quest = ns.catalog[id]
-        row.questId = id
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", 0, -(index - 1) * 22)
-        row.label:SetWidth(math.max(1, width - 28))
-        row.label:SetText(safeText(quest.name) .. " · " .. quest.favor .. " Favor")
-        row:SetChecked(planChoices()[id] and true or false)
-        row:Show()
-    end
-    for index = #ids + 1, #electiveRows do electiveRows[index]:Hide() end
-    electiveContent:SetHeight(math.max(1, #ids * 22))
-    electiveArea:UpdateScrollChildRect()
-end
 
 -- Inner Council ----------------------------------------------------------------------------------
 local councilHeading = label(views.council, 0, "GameFontNormalLarge")
@@ -1277,6 +1244,208 @@ local function current()
     return db and db.path and db.path.quests[selected]
 end
 
+-- The Path as a talent tree, like the game's talent calculator. Three panes group the quests by kind of
+-- deed; within each, the required quests sit at the top and the Sworn Oaths below in tiers by Favor.
+-- Planning, a click swears or releases an Oath. Once the Path is approved, the tree shows the build:
+-- quests on the Path lit, verified ones marked, and a click opens the quest in the journal.
+G.TREE_PANES = {
+    {title = "Legacy and Roleplay", activities = {Legacy = 1, Roleplay = 2}},
+    {title = "PvP, PvE and Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
+    {title = "Guild Service and Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
+}
+G.TREE_ICONS = {Legacy = "INV_Misc_Bone_HumanSkull_01", Roleplay = "INV_Misc_Book_11", PvP = "INV_Sword_04",
+    PvE = "INV_Misc_Head_Dragon_01", Reconnaissance = "INV_Misc_Spyglass_02", ["Guild service"] = "INV_Banner_02",
+    Logistics = "INV_Misc_Bag_10"}
+G.treeNodes, G.treeDecor, G.treeLabels = {}, {}, {}
+function G.treePane(activity)
+    for i, pane in ipairs(G.TREE_PANES) do if pane.activities[activity] then return i end end
+    return 3
+end
+-- The tree's mode: the planner, or the approved Path's progress.
+function G.treeProgress()
+    return db.path and db.path.rank == planRank and not G.treePlanning
+end
+function G.treeNode(i)
+    local n = G.treeNodes[i]
+    if n then return n end
+    n = CreateFrame("Button", nil, electiveContent)
+    n.edge = n:CreateTexture(nil, "BACKGROUND")
+    n.edge:SetAllPoints(n)
+    n.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+    n.icon = n:CreateTexture(nil, "ARTWORK")
+    n.icon:SetPoint("TOPLEFT", 2, -2)
+    n.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+    n.glow = n:CreateTexture(nil, "HIGHLIGHT")
+    n.glow:SetAllPoints(n)
+    n.glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    n.glow:SetVertexColor(1, .9, .6, .25)
+    n.check = n:CreateTexture(nil, "OVERLAY")
+    n.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    n.check:SetSize(16, 16)
+    n.check:SetPoint("TOPRIGHT", 4, 4)
+    n.favor = n:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    n.favor:SetPoint("BOTTOMRIGHT", -1, 2)
+    n:SetScript("OnClick", function(self) G.treeClick(self) end)
+    n:SetScript("OnEnter", function(self) pcall(G.treeTooltip, self) end)
+    n:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    G.treeNodes[i] = n
+    return n
+end
+function G.treeClick(n)
+    local id = n.questId
+    if G.treeProgress() then
+        for index, q in ipairs(db.path.quests) do
+            if q == id then selected = index; G.showView("quests"); return end
+        end
+        status:SetText("That quest is not on your approved Path.")
+        return
+    end
+    if not n.treeOath then status:SetText("Mandatory quests are always on your Path."); return end
+    planChoices()[id] = not planChoices()[id] or nil
+    refresh()
+end
+function G.treeTooltip(n)
+    if not GameTooltip then return end
+    local q = ns.catalog[n.questId]
+    GameTooltip:SetOwner(n, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(q.name, 1, .82, .25)
+    GameTooltip:AddLine((q.category == "Elective" and "Sworn Oath" or q.category) .. " · " .. q.favor .. " Favor · " .. tostring(q.activity), .9, .9, .9)
+    for _, o in ipairs(q.objectives) do GameTooltip:AddLine("• " .. o, .8, .8, .8, true) end
+    if q.evidence and q.evidence ~= "" then GameTooltip:AddLine("Evidence: " .. q.evidence, .6, .8, 1, true) end
+    GameTooltip:AddLine(n.hint or "", .5, 1, .5, true)
+    GameTooltip:Show()
+end
+function G.treeTexture(key, layer)
+    local t = G.treeDecor[key]
+    if not t then
+        t = electiveContent:CreateTexture(nil, layer or "BACKGROUND")
+        t:SetTexture("Interface\\Buttons\\WHITE8X8")
+        G.treeDecor[key] = t
+    end
+    t:Show()
+    return t
+end
+function G.treeLabel(key, font)
+    local f = G.treeLabels[key]
+    if not f then
+        f = electiveContent:CreateFontString(nil, "OVERLAY", font or "GameFontNormalSmall")
+        f:SetJustifyH("LEFT")
+        G.treeLabels[key] = f
+    end
+    f:Show()
+    return f
+end
+function G.drawPlanTree()
+    local rank = planRank or "Initiate"
+    local progress = G.treeProgress()
+    local onPath, verified = {}, {}
+    if progress then
+        for _, q in ipairs(db.path.quests) do onPath[q] = true end
+        for q, j in pairs(db.judgments or {}) do if j.status == "Verified" then verified[q] = true end end
+    end
+    views.plan.treeMode:SetShown(db.path and db.path.rank == rank and true or false)
+    views.plan.treeMode:SetText(progress and "Show planner" or "Show my Path")
+    -- Gather the quests into panes and tiers.
+    local panes = {{}, {}, {}}
+    for _, kind in ipairs({"Mandatory", "Elective"}) do
+        for _, id in ipairs(ns.questsFor(rank, kind)) do
+            local q = ns.catalog[id]
+            local p = panes[G.treePane(q.activity)]
+            local tier = kind == "Mandatory" and 0 or q.favor
+            p[tier] = p[tier] or {}
+            table.insert(p[tier], id)
+        end
+    end
+    local width = math.max(300, electiveArea:GetWidth() - 4)
+    electiveContent:SetWidth(width)
+    local gap, node, colsPer = 10, 34, 4
+    local paneW = math.floor((width - gap * 2) / 3)
+    local step = math.floor((paneW - 12) / colsPer)
+    local t = G.theme()
+    local used, tallest = 0, 0
+    for k in pairs(G.treeDecor) do G.treeDecor[k]:Hide() end
+    for k in pairs(G.treeLabels) do G.treeLabels[k]:Hide() end
+    for pi, pane in ipairs(G.TREE_PANES) do
+        local x0 = (pi - 1) * (paneW + gap)
+        local head = G.treeLabel("head" .. pi, "GameFontNormal")
+        head:ClearAllPoints()
+        head:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -6)
+        head:SetWidth(paneW - 16)
+        head:SetText(pane.title)
+        head:SetTextColor(.93, .87, .78)
+        local y = 28
+        local tiers = {}
+        for tier in pairs(panes[pi]) do tiers[#tiers+1] = tier end
+        table.sort(tiers)
+        local lastRowY
+        for _, tier in ipairs(tiers) do
+            local ids = panes[pi][tier]
+            table.sort(ids, function(a, b)
+                local qa, qb = ns.catalog[a], ns.catalog[b]
+                local oa, ob = pane.activities[qa.activity] or 9, pane.activities[qb.activity] or 9
+                if oa ~= ob then return oa < ob end
+                return qa.name < qb.name
+            end)
+            local lab = G.treeLabel("tier" .. pi .. "-" .. tier)
+            lab:ClearAllPoints()
+            lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -y)
+            lab:SetText(tier == 0 and "Required" or (tier .. " Favor"))
+            lab:SetTextColor(.73, .64, .57)
+            y = y + 14
+            for i, id in ipairs(ids) do
+                local col, row = (i - 1) % colsPer, math.floor((i - 1) / colsPer)
+                used = used + 1
+                local n = G.treeNode(used)
+                local q = ns.catalog[id]
+                n.questId, n.treeOath = id, q.category == "Elective"
+                n:ClearAllPoints()
+                n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 6 + col * step + math.floor((step - node) / 2), -(y + row * (node + 10)))
+                n:SetSize(node, node)
+                G.setIcon(n.icon, G.TREE_ICONS[q.activity])
+                n.favor:SetText(tostring(q.favor))
+                local lit, edge, hint
+                if progress then
+                    lit = onPath[id]
+                    edge = verified[id] and {1, .82, .25} or lit and {t.accent[1], t.accent[2], t.accent[3]} or {.2, .2, .2}
+                    hint = verified[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path."
+                elseif n.treeOath then
+                    lit = planChoices()[id] and true or false
+                    edge = lit and {.25, .9, .3} or {.25, .25, .25}
+                    hint = lit and "Sworn. Click to release this Oath." or "Click to swear this Oath."
+                else
+                    lit, edge, hint = true, {1, .82, .25}, "Mandatory: always on your Path."
+                end
+                n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
+                if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
+                n.icon:SetAlpha(lit and 1 or .55)
+                n.favor:SetTextColor(lit and 1 or .6, lit and .82 or .6, lit and .25 or .6)
+                n.check:SetShown(progress and verified[id] and true or false)
+                n.hint, n.lit = hint, lit and true or false
+                n:Show()
+                lastRowY = y + row * (node + 10)
+            end
+            y = y + math.ceil(#ids / colsPer) * (node + 10) + 4
+        end
+        -- The pane's frame, and a faint trunk down each column, as in the game's talent trees.
+        local bg = G.treeTexture("pane" .. pi, "BACKGROUND")
+        bg:ClearAllPoints()
+        bg:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0, 0)
+        bg:SetSize(paneW, y + 6)
+        bg:SetVertexColor(t.card[1], t.card[2], t.card[3], .9)
+        for c = 0, colsPer - 1 do
+            local trunk = G.treeTexture("trunk" .. pi .. "-" .. c, "BORDER")
+            trunk:ClearAllPoints()
+            trunk:SetPoint("TOP", electiveContent, "TOPLEFT", x0 + 6 + c * step + math.floor(step / 2), -42)
+            trunk:SetSize(2, math.max(1, (lastRowY or 42) - 42 + node))
+            trunk:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], .18)
+        end
+        tallest = math.max(tallest, y + 6)
+    end
+    for i = used + 1, #G.treeNodes do G.treeNodes[i]:Hide() end
+    electiveContent:SetHeight(math.max(1, tallest))
+    electiveArea:UpdateScrollChildRect()
+end
+
 local function refreshPlan()
     -- A recorded admission or promotion counts even before an officer changes the guild rank.
     local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
@@ -1297,7 +1466,7 @@ local function refreshPlan()
     mentorInput:SetShown(planRank == "Squire")
     views.plan.epicPrev:SetShown(planRank == "Squire")
     views.plan.epicNext:SetShown(planRank == "Squire")
-    drawElectives()
+    G.drawPlanTree()
 end
 
 local function refreshCouncil()
@@ -1884,6 +2053,7 @@ local function showView(key, fromBack)
     G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
     G.apply()
 end
+G.showView = showView
 
 local function solidTexture(button, layer)
     local texture = button:CreateTexture(nil, layer)
@@ -2357,6 +2527,10 @@ action(views.plan, 0, 190, "Send to Inner Council", function()
 end)
 views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
     epicIndex = epicIndex > 1 and epicIndex - 1 or #epicIds()
+    refresh()
+end)
+views.plan.treeMode = action(views.plan, 346, 140, "Show my Path", function()
+    G.treePlanning = not G.treePlanning
     refresh()
 end)
 views.plan.epicNext = action(views.plan, 272, 70, "Epic >", function()
