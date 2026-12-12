@@ -391,13 +391,38 @@ local function chronicleRows()
     return rows
 end
 
-local function commentLines(c)
+-- Folding (+/-): each character may fold feedback, comments and notes on their own screen. It changes
+-- nothing anyone else sees and nothing is refused. Anything new shows unfolded until it is folded.
+local function foldSet(scope)
+    db.folded = db.folded or {}
+    db.folded[scope] = db.folded[scope] or {}
+    return db.folded[scope]
+end
+
+-- Comment lines on this screen, leaving out the ones folded here. Returns lines, shown ids, folded count.
+local function commentLines(c, scope)
     local list = {}
-    for _, comment in pairs(c.comments or {}) do list[#list+1] = comment end
-    table.sort(list, function(a, b) return tostring(a.at) < tostring(b.at) end)
-    local lines = {}
-    for _, comment in ipairs(list) do lines[#lines+1] = "  • " .. safeText(comment.author) .. ": " .. safeText(comment.text) end
-    return lines
+    for id, comment in pairs(c.comments or {}) do list[#list+1] = {id = id, comment = comment} end
+    table.sort(list, function(a, b) return tostring(a.comment.at) < tostring(b.comment.at) end)
+    local folded = scope and foldSet(scope) or {}
+    local lines, shown, hidden = {}, {}, {}
+    for _, item in ipairs(list) do
+        if folded[item.id] then
+            hidden[#hidden+1] = item.id
+        else
+            shown[#shown+1] = item.id
+            lines[#lines+1] = "  • " .. safeText(item.comment.author) .. ": " .. safeText(item.comment.text)
+        end
+    end
+    if #hidden > 0 then lines[#lines+1] = ("  (+ %d folded)"):format(#hidden) end
+    return lines, shown, hidden
+end
+
+-- The +/- button: fold what is shown, or, when everything is folded, show it all again.
+local function setFold(button, scope, shown, hidden)
+    button.foldScope, button.foldShown, button.foldHidden = scope, shown, hidden
+    button:SetShown(#shown + #hidden > 0)
+    button:SetText(#shown > 0 and "- Hide" or ("+ Show (" .. #hidden .. ")"))
 end
 
 -- Grand Campaigns ------------------------------------------------------------------------------
@@ -814,13 +839,18 @@ local function refreshChronicle()
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
     if current and current.delivery then lines[#lines+1] = "Published. " .. deliveryText(current.delivery) .. "\n" end
     lines[#lines+1] = "Knights and Inner Council read your Progress Report. Their feedback appears here once Inner Council shares it."
+    local allShown, allHidden = {}, {}
     for _, row in ipairs(ns.myChronicles(db, me)) do
         local c = row.entry
         lines[#lines+1] = "\nWeek " .. safeText(c.week) .. ": " .. safeText(c.text or "")
         if c.shared then
-            for _, line in ipairs(commentLines(c)) do lines[#lines+1] = line end
+            local feedback, shown, hidden = commentLines(c, "my-feedback")
+            for _, line in ipairs(feedback) do lines[#lines+1] = line end
+            for _, id in ipairs(shown) do allShown[#allShown+1] = id end
+            for _, id in ipairs(hidden) do allHidden[#allHidden+1] = id end
         end
     end
+    setFold(views.chronicle.fold, "my-feedback", allShown, allHidden)
     chronicleDetails(table.concat(lines, "\n"))
 end
 
@@ -830,6 +860,7 @@ local function refreshChronicles()
     local row = rows[chronicleIndex]
     views.chronicles.share:SetShown(myRank() == "Inner Council" and row ~= nil)
     views.chronicles.share:SetText(row and row.entry.shared and "Stop sharing" or "Share feedback")
+    views.chronicles.fold:SetShown(false)
     if not row then
         chroniclesHeading:SetText("No Progress Reports")
         chroniclesDetails("Weekly Progress Reports from Recruits, Initiates and Squires arrive here automatically.")
@@ -841,9 +872,10 @@ local function refreshChronicles()
     local lines = {safeText(c.text)}
     if c.log and c.log ~= "" then lines[#lines+1] = "\nGame log this week:\n" .. safeText(c.log) end
     lines[#lines+1] = "\nFeedback shared with " .. safeText(c.character) .. ": " .. (c.shared and "yes" or "no")
-    local comments = commentLines(c)
+    local comments, shown, hidden = commentLines(c, "report|" .. row.key)
     lines[#lines+1] = #comments > 0 and "Comments:" or "No comments yet."
     for _, line in ipairs(comments) do lines[#lines+1] = line end
+    setFold(views.chronicles.fold, "report|" .. row.key, shown, hidden)
     chroniclesDetails(table.concat(lines, "\n"))
 end
 
@@ -933,7 +965,11 @@ local function refreshMentorNotes()
     noteIndex = math.max(1, math.min(noteIndex, #rows))
     local row = rows[noteIndex]
     notesHeading:SetText(row and ("Mentor note" .. (" (%d of %d)"):format(noteIndex, #rows)) or "No Mentor notes shared")
-    notesDetails(row and (safeText(row.note.mentor) .. " · " .. safeText(row.note.recordedAt) .. "\n\n" .. safeText(row.note.text)
+    local folded = row and foldSet("mentor-notes")[row.id]
+    if row then setFold(views.mentornotes.fold, "mentor-notes", folded and {} or {row.id}, folded and {row.id} or {})
+    else views.mentornotes.fold:SetShown(false) end
+    notesDetails(row and (safeText(row.note.mentor) .. " · " .. safeText(row.note.recordedAt) .. "\n\n"
+        .. (folded and "(+ note folded)" or safeText(row.note.text))
         .. "\n\nShared with you by your Mentor and Inner Council. It is advice; Inner Council decides your Path.") or "")
 end
 
@@ -1493,6 +1529,24 @@ action(views.chronicle, 154, 100, "Publish", function()
     refresh()
     return "Progress Report published for week " .. week .. ". Publishing again this week replaces it."
 end)
+
+-- Fold buttons: on this character's screen only.
+local function foldAction(view, x)
+    local button
+    button = action(view, x, 110, "- Hide", function()
+        local set = foldSet(button.foldScope)
+        if #button.foldShown > 0 then
+            for _, id in ipairs(button.foldShown) do set[id] = true end
+        else
+            for _, id in ipairs(button.foldHidden) do set[id] = nil end
+        end
+        refresh()
+    end)
+    return button
+end
+views.chronicle.fold = foldAction(views.chronicle, 258)
+views.chronicles.fold = foldAction(views.chronicles, 412)
+views.mentornotes.fold = foldAction(views.mentornotes, 124)
 
 -- Chronicles actions (Knights and Inner Council)
 action(views.chronicles, 0, 64, "Previous", function() chronicleIndex = chronicleIndex - 1; refresh() end)
