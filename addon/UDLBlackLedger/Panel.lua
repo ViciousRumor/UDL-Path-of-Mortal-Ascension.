@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "calendar", "postevent", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
 local inset = 16
 local gap = 8
 
@@ -634,6 +634,114 @@ function G.signUp(status)
     return status .. " for " .. safeText(e.title) .. "."
 end
 
+-- Bounty Hunter
+G.bounty, G.days, G.seen = 1, 3, {}
+G.bountyHeading = label(views.bounties, 0, "GameFontNormalLarge")
+G.bountyDetails = scrollText(views.bounties, "UDLBlackLedgerBountyScroll", -26, -90, "BOTTOMRIGHT")
+G.placeHelp = label(views.placebounty, 0)
+small(views.placebounty, 0, -52, "Enemy player")
+field(views.placebounty, 110, -48, 200, 60, "UDLBlackLedgerBountyTarget")
+small(views.placebounty, 0, -78, "Gold pledged")
+field(views.placebounty, 110, -74, 90, 6, "UDLBlackLedgerBountyGold")
+label(views.placebounty, -104):SetText("Why (optional)")
+editor(views.placebounty, "UDLBlackLedgerBountyReason", -124, 60)
+
+function G.today() return G.realmNow():sub(1, 10) end
+function G.boardRows() return (ns.bountyBoard(db, G.today())) end
+function G.refreshBounties()
+    local today = G.today()
+    local rows, rankOf = ns.bountyBoard(db, today)
+    G.bounty = math.max(1, math.min(G.bounty, #rows))
+    local selected = rows[G.bounty]
+    G.bountyHeading:SetText("Bounty board of <Undead Lords>")
+    local lines = {}
+    if #rows == 0 then lines[#lines+1] = "No bounties. Any member may place one under Place Bounty." end
+    for i, b in ipairs(rows) do
+        local state
+        local c = b.claim and b.claims and b.claims[b.claim]
+        if b.status == "Withdrawn" then state = "withdrawn"
+        elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
+        elseif c then
+            local ok, named = ns.claimWitnessed(c)
+            state = "claimed by " .. safeText(c.hunter) .. (named > 0 and (" (%d of %d witnesses)"):format(ok, named) or " (no witnesses)")
+                .. (b.paid and " · paid" or " · not yet paid")
+        elseif b.expiresOn < today then state = "expired"
+        else state = "open until " .. b.expiresOn end
+        lines[#lines+1] = (i == G.bounty and "> " or "  ") .. safeText(b.target) .. " · " .. b.gold .. "g · placed by " .. safeText(b.placer) .. " · " .. state
+    end
+    if selected then
+        lines[#lines+1] = "\n" .. safeText(selected.target) .. ": " .. (selected.reason ~= "" and safeText(selected.reason) or "no reason given")
+        local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
+        if seen then lines[#lines+1] = "Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
+        for _, c in pairs(selected.claims or {}) do
+            local ok, named = ns.claimWitnessed(c)
+            lines[#lines+1] = "Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. safeText(c.killedAt)
+                .. ("; %d of %d named witnesses confirmed"):format(ok, named)
+        end
+    end
+    local hunters = ns.hunters(db)
+    if #hunters > 0 then
+        lines[#lines+1] = "\nHunters:"
+        for _, h in ipairs(hunters) do lines[#lines+1] = ("  %s · %d claimed · %dg paid"):format(safeText(h.name), h.claims, h.gold) end
+    end
+    G.bountyDetails(table.concat(lines, "\n"))
+    local open = selected and selected.status == "Open" and not selected.claim
+    views.bounties.withdraw:SetShown(open and ns.sameName(selected.placer, me) or false)
+    views.bounties.remove:SetShown(open and (roster[me] and roster[me].rank) == "Inner Council" or false)
+    views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and ns.sameName(selected.placer, me) or false)
+    G.placeHelp:SetText("Any member may put a bounty on an enemy player and pledge gold. The addon records the killing blow from the "
+        .. "combat log; you mail the gold yourself.")
+    views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
+end
+
+-- Guildmates in this character's group, for naming witnesses.
+function G.groupGuildmates()
+    local names = {}
+    local raid = IsInRaid and IsInRaid()
+    local count = GetNumGroupMembers and GetNumGroupMembers() or 0
+    for i = 1, count do
+        local unit = raid and ("raid" .. i) or ("party" .. i)
+        local name = UnitName(unit)
+        if name and roster[ns.shortName(name)] and not ns.sameName(name, me) then names[#names+1] = ns.shortName(name) end
+    end
+    return names
+end
+G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true}
+function G.onBountyEvent(event, unitArg)
+    if not (db and courier) then return end
+    if event == "COMBAT_LOG_EVENT_UNFILTERED" then
+        local _, sub, _, srcGUID, srcName, _, _, dstGUID, dstName, dstFlags = CombatLogGetCurrentEventInfo()
+        if sub ~= "PARTY_KILL" or type(dstGUID) ~= "string" or not dstGUID:find("^Player%-") then return end
+        if bit and dstFlags and bit.band(dstFlags, 0x40) == 0 then return end
+        if srcGUID == UnitGUID("player") then
+            for _, b in ipairs(ns.openBountiesOn(db, dstName, G.today())) do
+                if not ns.sameName(b.placer, me) then
+                    local json = ns.buildBountyClaim(b, me, {target = dstName, zone = GetRealZoneText and GetRealZoneText() or "",
+                        at = time(), witnesses = G.groupGuildmates()})
+                    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+                    courier.broadcast(json)
+                    print("Black Ledger: bounty claimed! You slew " .. tostring(dstName) .. "; " .. tostring(b.placer)
+                        .. " pledged " .. b.gold .. " gold.")
+                end
+            end
+        elseif srcName and roster[ns.shortName(srcName)] then
+            ns.rememberKill(db, srcName, dstName, time())
+        end
+        return
+    end
+    local unit = event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unitArg
+    if not (unit and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
+    local name = UnitName(unit)
+    if not name or #ns.openBountiesOn(db, name, G.today()) == 0 then return end
+    local key = ns.bountyName(name)
+    if G.seen[key] and time() - G.seen[key] < ns.SIGHTING_GAP then return end
+    G.seen[key] = time()
+    local zone = GetRealZoneText and GetRealZoneText() or ""
+    print("Black Ledger: bounty target " .. name .. " is here in " .. zone .. "!")
+    if PlaySound then pcall(PlaySound, 8959) end
+    courier.broadcast(ns.buildSighting(name, me, zone))
+end
+
 function G.activityRows(test)
     local rows = {}
     for id, a in pairs(db.activities or {}) do if not test or test(a) then rows[#rows+1] = {id = id, a = a} end end
@@ -1176,6 +1284,7 @@ function refresh()
     refreshMentorNotes()
     G.refresh()
     G.refreshCalendar()
+    G.refreshBounties()
     refreshOperations()
     refreshCampaignDeeds()
     refreshWitness()
@@ -1206,6 +1315,8 @@ function refresh()
     cards.recruitment:SetShown(myRank() ~= nil)
     cards.calendar:SetShown(true)
     cards.postevent:SetShown(myRank() ~= nil)
+    cards.bounties:SetShown(myRank() ~= nil)
+    cards.placebounty:SetShown(myRank() ~= nil)
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.cdeeds:SetShown(myRank() == "Inner Council")
@@ -1315,6 +1426,8 @@ card("service", "Service Record", "Your Knightly service")
 card("seals", "Seals", "Approvals to seal")
 card("calendar", "Calendar", "Events and sign-ups")
 card("postevent", "Post Event", "Dungeon, raid or battleground")
+card("bounties", "Bounties", "The hunt and its hunters")
+card("placebounty", "Place Bounty", "Mark an enemy for death")
 card("roster", "Guild Roster", "Members and progress")
 card("activities", "Recruit Activities", "Give and review")
 card("myactivities", "My Activities", "From your Knights")
@@ -1963,6 +2076,48 @@ action(views.postevent, 308, 120, "Post event", function()
     return "Event posted to the guild. Members sign up on the Calendar."
 end)
 
+-- Bounty actions
+action(views.bounties, 0, 80, "< Bounty", function() G.bounty = G.bounty - 1; refresh() end)
+action(views.bounties, 84, 80, "Bounty >", function() G.bounty = G.bounty + 1; refresh() end)
+function G.closeSelected(status)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local b = G.boardRows()[G.bounty]
+    assert(b and b.status == "Open" and not b.claim, "No open bounty selected")
+    local json = ns.closeBounty(b.json, status, me)
+    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return "The bounty on " .. safeText(b.target) .. " is " .. status:lower() .. "."
+end
+views.bounties.withdraw = action(views.bounties, 168, 100, "Withdraw", function() return G.closeSelected("Withdrawn") end)
+views.bounties.remove = action(views.bounties, 272, 100, "Remove", function()
+    assert((roster[me] and roster[me].rank) == "Inner Council", "Only Inner Council removes a bounty")
+    return G.closeSelected("Removed")
+end)
+views.bounties.paid = action(views.bounties, 376, 110, "Mark paid", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local b = G.boardRows()[G.bounty]
+    assert(b and b.claim and ns.sameName(b.placer, me), "Only the placer marks a claimed bounty paid")
+    local json = ns.buildBountyPaid(b, b.claim, me)
+    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return "Marked paid. Mail the gold to " .. safeText(b.claims[b.claim].hunter) .. " if you have not already."
+end)
+views.placebounty.days = action(views.placebounty, 0, 130, "Lasts", function() G.days = G.days % #ns.BOUNTY_DAYS + 1; refresh() end)
+action(views.placebounty, 134, 140, "Place bounty", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    assert(not roster[ns.shortName(target)], "That is a guild member, not an enemy")
+    local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
+        reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today()})
+    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    for _, f in ipairs({UDLBlackLedgerBountyTarget, UDLBlackLedgerBountyGold, UDLBlackLedgerBountyReason}) do f:SetText("") end
+    refresh()
+    return "Bounty placed on " .. safeText(target) .. ". The guild is told."
+end)
+
 -- Guild tool actions
 views.roster.filter = action(views.roster, 0, 160, "Show: All", function() G.filter = G.filter % #ns.ROSTER_FILTERS + 1; refresh() end)
 action(views.activities, 0, 64, "Previous", function() G.activity = G.activity - 1; refresh() end)
@@ -2201,6 +2356,7 @@ afterReceive = function(kind, reason)
         if time() - G.lastSyncReply >= 60 then
             G.lastSyncReply = time()
             for _, json in ipairs(ns.myCalendarRecords(db, me, G.realmNow())) do courier.broadcast(json) end
+            for _, json in ipairs(ns.myBountyRecords(db, me)) do courier.broadcast(json) end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -2208,6 +2364,35 @@ afterReceive = function(kind, reason)
         if e and not ns.sameName(e.organizer, me) then
             print("Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt)
                 .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
+        end
+    elseif kind == "bounty-claim" and courier and reason then
+        -- Named as a witness? Confirm only if this character's own combat log saw that killing blow.
+        for _, b in pairs(db.bounties or {}) do
+            local c = b.claims and b.claims[reason]
+            if c and c.witnesses[ns.bountyName(me)] == false then
+                for _, k in ipairs(db.recentKills or {}) do
+                    if k.source == ns.bountyName(c.hunter) and k.dest == ns.bountyName(b.target) then
+                        local json = ns.buildBountyWitness(ns.decode(c.json), me)
+                        ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+                        courier.broadcast(json)
+                        break
+                    end
+                end
+            end
+            if c and not ns.sameName(c.hunter, me) then
+                print("Black Ledger: " .. tostring(c.hunter) .. " claimed the bounty on " .. tostring(b.target) .. ".")
+            end
+        end
+    elseif kind == "bounty" and reason and not G.announced[reason] then
+        G.announced[reason] = true
+        local b = db.bounties and db.bounties[reason]
+        if b and b.status == "Open" and not ns.sameName(b.placer, me) then
+            print("Black Ledger: " .. tostring(b.placer) .. " placed a " .. b.gold .. " gold bounty on " .. tostring(b.target) .. ".")
+        end
+    elseif kind == "bounty-sighting" and reason then
+        local seen = db.sightings and db.sightings[ns.bountyName(reason)]
+        if seen and not ns.sameName(seen.by, me) then
+            print("Black Ledger: bounty target " .. tostring(reason) .. " seen in " .. tostring(seen.zone) .. " by " .. tostring(seen.by) .. ".")
         end
     elseif kind == "seal" then
         print("Black Ledger: an approval awaits your seal under Seals. Open /blackledger.")
@@ -2279,6 +2464,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if event == "GUILD_ROSTER_UPDATE" then refreshRoster(); return end
+    if G.bountyEvents[event] then pcall(G.onBountyEvent, event, loaded); return end
     if observed[event] and observer then
         if event == "UPDATE_BATTLEFIELD_SCORE" then
             local winner = GetBattlefieldWinner and safely(GetBattlefieldWinner)
@@ -2293,6 +2479,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
+        for bountyEvent in pairs(G.bountyEvents) do pcall(self.RegisterEvent, self, bountyEvent) end
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
         refreshRoster()

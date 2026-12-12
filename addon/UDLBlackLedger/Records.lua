@@ -415,6 +415,11 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return "petition", key
     elseif record.schema == "udl.mentor-note-consent" or record.schema == "udl.mentor-note-approval" then
         return ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)
+    elseif record.schema == "udl.bounty-sighting" then
+        return ns.receiveSighting(db, record, sender)
+    elseif record.schema == "udl.bounty" or record.schema == "udl.bounty-claim" or record.schema == "udl.bounty-witness"
+        or record.schema == "udl.bounty-paid" then
+        return ns.receiveBounty(db, json, record, sender, me, roster)
     elseif record.schema == "udl.event" or record.schema == "udl.event-signup" or record.schema == "udl.calendar-sync" then
         return ns.receiveCalendar(db, json, record, sender, me, roster)
     elseif record.schema == "udl.recruit-activity" or record.schema == "udl.recruit-report" or record.schema == "udl.recruit-ack" then

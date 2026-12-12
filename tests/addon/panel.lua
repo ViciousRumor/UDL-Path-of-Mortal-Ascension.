@@ -92,9 +92,16 @@ local function newClient(player)
     env.GetNumGroupMembers = function() return #env.game.party > 0 and #env.game.party + 1 or 0 end
     env.UnitName = function(unit)
         if unit == "player" then return player end
+        if unit == "target" then return env.game.target end
         local i = tonumber(tostring(unit):match("^party(%d)$"))
         return i and env.game.party[i] or nil
     end
+    -- The combat log and enemy units, for the Bounty Hunter.
+    env.UnitGUID = function(unit) return unit == "player" and ("Player-1-" .. player) or nil end
+    env.CombatLogGetCurrentEventInfo = function() return unpack(env.game.combat or {}) end
+    env.UnitIsPlayer = function(unit) return unit == "target" and env.game.target ~= nil end
+    env.UnitIsEnemy = function(_, unit) return unit == "target" and env.game.target ~= nil end
+    env.bit = {band = function(a, b) return (a % (b * 2) >= b) and b or 0 end}
     env.GetPVPLifetimeStats = function() return env.game.kills, 0, 0 end
     env.C_Timer = {NewTicker = function(_, fn) env.tickers[#env.tickers+1] = fn end, After = function() end}
     env.C_ChatInfo = {
@@ -110,7 +117,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -749,6 +756,40 @@ check(rumor.button("Cancel event").shown, "Inner Council may cancel any event")
 rumor.click("Cancel event")
 network()
 check(ghoul.env.UDLBlackLedgerCharDB.events[evid].cancelled, "everyone sees the cancellation")
+
+-- The Bounty Hunter: Vigil places a bounty; Morth's killing blow claims it from the combat log; Vigil marks it paid.
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.click("Place Bounty")
+vigil.env.UDLBlackLedgerBountyTarget:SetText("Morth")
+vigil.env.UDLBlackLedgerBountyGold:SetText("200")
+vigil.click("Place bounty")
+check(anyText(vigil, "That is a guild member, not an enemy"), "a guild member cannot be given a bounty")
+vigil.env.UDLBlackLedgerBountyTarget:SetText("Gorehowl")
+vigil.env.UDLBlackLedgerBountyReason:SetText("Camps the Crossroads.")
+vigil.click("Place bounty")
+network()
+local bid2, b2 = next(morth.env.UDLBlackLedgerCharDB.bounties or {})
+check(b2 and b2.target == "Gorehowl" and b2.gold == 200, "every member's addon has the bounty")
+check(morth.env.printed[#morth.env.printed]:find("200 gold bounty on Gorehowl", 1, true), "members are told in chat")
+-- Morth sees Gorehowl: an alert, and the guild is told where.
+morth.env.game.target, morth.env.game.zone = "Gorehowl", "The Barrens"
+morth.event("PLAYER_TARGET_CHANGED")
+network()
+check(morth.env.printed[#morth.env.printed]:find("bounty target Gorehowl is here in The Barrens", 1, true), "the hunter is alerted")
+check(vigil.env.UDLBlackLedgerCharDB.sightings.gorehowl.zone == "The Barrens", "the guild learns where the target was seen")
+-- Morth lands the killing blow; the claim comes from the combat log.
+morth.env.game.combat = {0, "PARTY_KILL", false, "Player-1-Morth", "Morth", 0, 0, "Player-2-Gorehowl", "Gorehowl", 0x548}
+morth.event("COMBAT_LOG_EVENT_UNFILTERED")
+network()
+local vb = vigil.env.UDLBlackLedgerCharDB.bounties[bid2]
+check(vb.claim and vb.claims[vb.claim].hunter == "Morth" and vb.claims[vb.claim].zone == "The Barrens", "the killing blow claims the bounty")
+vigil.click("Bounties")
+check(anyText(vigil, "claimed by Morth") and vigil.button("Mark paid").shown, "the placer sees the claim and can mark it paid")
+vigil.click("Mark paid")
+network()
+check(morth.env.UDLBlackLedgerCharDB.bounties[bid2].paid, "everyone sees it paid")
+morth.click("Bounties")
+check(anyText(morth, "Morth · 1 claimed · 200g paid"), "the hunters' board counts it")
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank
