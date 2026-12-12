@@ -29,7 +29,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -215,6 +215,27 @@ check(rumor.db.petitions[key] and rumor.db.petitions[key].pathApproved, "Inner C
 check(refusedFrom(rumor, "Liar", "not the sender's own deed"), "a petition sent by someone else is refused")
 check(grave.db.petitions and grave.db.petitions[key], "every Inner Council member receives the petition")
 
+-- 12b. Knight records. Morth, a Knight, receives the evidence, examines it and recommends.
+check(morth.db.examinations and morth.db.examinations[key], "Knights receive deed evidence to examine")
+check(not (liar.db.examinations or {})[key] and not (liar.db.petitions or {})[key], "an Initiate does not receive another member's evidence")
+check(not pcall(morth.ns.buildExamination, morth.db.examinations[key].json, {knight = "Morth", recommendation = "Recommend approval",
+    reference = "BL-EX-1", observations = "Looked fine.", checks = {original = true}}), "approval needs all three checks")
+local examination = morth.ns.buildExamination(morth.db.examinations[key].json, {knight = "Morth", recommendation = "Recommend approval",
+    reference = "BL-VIGIL-EX-1", observations = "Tithe receipt matches the guild bank log.",
+    checks = {original = true, objectives = true, duplicate = true}, now = now()})
+write("knight-examination.json", examination)
+morth.courier.post(examination, morth.ns.recipientsFor({schema = "udl.knight-examination"}, roster), "Examination")
+-- An Initiate cannot pose as an examining Knight, and a Knight cannot sign for another Knight.
+liar.courier.post((examination:gsub('"knight":"Morth"', '"knight":"Liar"')), {Rumor = true}, "Forged examination")
+morth.courier.post((examination:gsub('"knight":"Morth"', '"knight":"Grave"')), {Rumor = true}, "Signed for another")
+settle()
+check(rumor.db.petitions[key].examinations and rumor.db.petitions[key].examinations.morth, "Inner Council keeps the Knight's examination beside the deed")
+check(grave.db.petitions[key].examinations.morth, "every Inner Council member receives the examination")
+check(refusedFrom(rumor, "Liar", "sender is not a Knight"), "an examination from a non-Knight is refused")
+check(refusedFrom(rumor, "Morth", "not the sender's own examination"), "a Knight cannot sign another Knight's examination")
+check(not vigil.db.examinations and not (vigil.db.petitions or {})[key], "the member does not receive the examination")
+check(rumor.db.petitions[key].status == nil, "an examination decides nothing")
+
 -- 13. Inner Council verifies the deed. The judgment goes to the member and the other Inner Council members.
 local judgment = rumor.ns.buildJudgment(rumor.db.petitions[key].json, {outcome = "Verified", reference = "BL-VIGIL-DEED-1",
     notes = "Verified against the PvP log.", reviewer = "Rumor", now = now()})
@@ -228,6 +249,15 @@ local fakeJudgment = morth.ns.buildJudgment(petition, {outcome = "Verified", ref
 morth.courier.post(fakeJudgment, {Vigil = true}, "Fake judgment")
 settle()
 check(refusedFrom(vigil, "Morth", "sender is not Inner Council"), "a judgment from a Knight is refused")
+-- Once judged, a late examination is refused, and the Knight's Service Record lists the examination.
+morth.db.examinations[key].sent, morth.db.examinations[key].sentAt, morth.db.examinations[key].recommendation = true, now(), "Recommend approval"
+local late = morth.ns.buildExamination(morth.db.examinations[key].json, {knight = "Morth", recommendation = "Rejected",
+    reference = "BL-VIGIL-EX-2", observations = "Second look.", now = now() + 60})
+morth.courier.post(late, {Grave = true}, "Late examination")
+settle()
+check(refusedFrom(grave, "Morth", "deed already judged"), "an examination after judgment is refused")
+local service = morth.ns.serviceRecord(morth.db, "Morth")
+check(#service.examinations == 1 and #service.squires == 1 and service.squires[1].character == "Vigil", "the Service Record lists examinations and Squires mentored")
 
 -- 14. Inner Council authorizes the Favor once. The member's ledger counts it once.
 local credit = rumor.ns.buildCredit(judgment, {reference = "BL-VIGIL-FAVOR-1", reviewer = "Rumor", now = now()})

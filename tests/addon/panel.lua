@@ -96,7 +96,7 @@ local function newClient(player)
         end,
     }
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -235,6 +235,29 @@ local key = vigil.ns.petitionKey({character = "Vigil", rank = "Squire", draftId 
 local council = rumor.env.UDLBlackLedgerCharDB
 check(council.petitions and council.petitions[key] and council.petitions[key].pathApproved, "Inner Council receives the deed against the approved Path")
 check(rumor.env.printed[#rumor.env.printed]:find("deed evidence received from Vigil"), "Inner Council is told in chat")
+
+-- Morth, a Knight, examines the evidence and recommends approval; Inner Council sees it beside the deed.
+morth.env.SlashCmdList.UDLBLACKLEDGER()
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+check(morth.button("Examinations").shown and morth.button("Service Record").shown, "a Knight has Examinations and a Service Record")
+check(not vigil.button("Examinations").shown and not rumor.button("Examinations").shown, "only Knights examine")
+morth.click("Examinations")
+morth.env.UDLBlackLedgerExamReference:SetText("BL-VIGIL-EX-1")
+morth.env.UDLBlackLedgerExamNotes:SetText("The honor log matches the guild record.")
+morth.click("Send examination")
+check(not morth.env.UDLBlackLedgerCharDB.examinations[key].sent, "approval is refused until the three checks are made")
+morth.click("[ ] Path confirmed"); morth.click("[ ] Objectives met"); morth.click("[ ] No duplicate")
+morth.click("Send examination")
+network()
+check(morth.env.UDLBlackLedgerCharDB.examinations[key].sent, "the examination is sent")
+check(council.petitions[key].examinations and council.petitions[key].examinations.morth, "Inner Council holds the Knight's examination")
+check(council.petitions[key].status == nil, "the examination judges nothing")
+morth.click("Service Record")
+local serviceShown = false
+for _, w in ipairs(morth.env.frames) do
+    if w.kind == "FontString" and w.text:find("Deeds examined: 1 · Squires mentored: 1", 1, true) then serviceShown = true end
+end
+check(serviceShown, "the Service Record counts the examination and the Squire mentored")
 
 -- Inner Council verifies it and authorizes the Favor in game.
 rumor.env.SlashCmdList.UDLBLACKLEDGER()

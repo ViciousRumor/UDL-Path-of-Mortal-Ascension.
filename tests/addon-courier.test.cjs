@@ -140,3 +140,16 @@ test('The addon loads the Path and courier files in order',()=>{
  for(const f of ['Records.lua','Courier.lua'])assert.ok(files.indexOf(f)>files.indexOf('Catalog.lua'),f+' loads after the catalog');
  assert.ok(files.indexOf('Panel.lua')===files.length-1,'the panel loads last');
 });
+
+test('A Knight examination made in game carries the member’s evidence unchanged and awards nothing',()=>{
+ const petition=read('deed-petition.json'),{text,record}=read('knight-examination.json');
+ assert.equal(record.schema,'udl.knight-examination');
+ assert.ok(text.includes('"petition":'+petition.text.trim()),'the evidence is embedded byte for byte');
+ assert.deepEqual(record.examiner.role,'Knight');
+ assert.equal(record.recommendation,'Recommend approval');
+ assert.deepEqual(record.checks,{pathConfirmed:true,objectivesVerified:true,duplicateCheckClear:true});
+ assert.equal(record.authority,'Recommendation only');
+ assert.equal(record.favorAwarded,false);
+ const quest=JSON.parse(fs.readFileSync('editions/data.json','utf8')).quests.find(q=>q.id===petition.record.questId);
+ assert.equal(record.favorRecommended,quest.favor,'the recommended Favor is the quest’s own');
+});
