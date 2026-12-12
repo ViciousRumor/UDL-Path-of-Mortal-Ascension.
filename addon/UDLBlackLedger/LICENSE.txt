@@ -1,0 +1,18 @@
+The Black Ledger
+Copyright (c) 2026 Vicious Rumor and The Undead Lords. All rights reserved.
+
+You may download, install and use this addon in World of Warcraft, and read its code, as Blizzard's
+UI Add-On Development Policy requires add-on code to be visible. You may not copy, modify, redistribute,
+republish or sell it, in whole or in part, without written permission from the copyright holders.
+
+The Undead Lords' name, shield emblem and artwork (Media/) are the guild's own and may not be reused.
+
+Parts of this addon are made by others and keep their own licenses:
+- Fonts/Cinzel-SemiBold.ttf and Fonts/CrimsonPro-Regular.ttf: SIL Open Font License 1.1 (Fonts/OFL.txt).
+- Libs/LibStub: public domain.
+- Libs/CallbackHandler-1.0: BSD license, Ace3 Development Team (Libs/CallbackHandler-1.0/LICENSE.txt).
+- Libs/HereBeDragons: BSD license, Hendrik "nevcairiel" Leppkes.
+See Libs/README.md.
+
+THIS ADDON IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. World of Warcraft is a trademark of
+Blizzard Entertainment, Inc.; this addon is not made or endorsed by Blizzard.
