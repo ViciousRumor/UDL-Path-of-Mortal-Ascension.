@@ -22,12 +22,19 @@ end
 
 -- Hello: this character has the addon, at this version. It also names this character's main, if it is
 -- an alt, and the alts this character confirms as its own. A link holds only when both sides say so.
-function ns.buildHello(character, addon, main, alts, clock)
+-- extra (optional): standings = true to appear on the standings, progress = "220/500" (shared only then),
+-- steps = "3/6" (a Recruit's first steps).
+function ns.buildHello(character, addon, main, alts, clock, extra)
     local list = {}
     for _, a in ipairs(alts or {}) do list[#list+1] = ns.quote(a) end
-    return "{" .. table.concat({'"schema":"udl.hello"', '"version":1', '"character":' .. ns.quote(character),
+    extra = extra or {}
+    local parts = {'"schema":"udl.hello"', '"version":1', '"character":' .. ns.quote(character),
         '"addon":' .. ns.quote(addon or "unknown"), '"main":' .. (main and main ~= "" and ns.quote(main) or "null"),
-        '"alts":[' .. table.concat(list, ",") .. "]", '"sentAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"alts":[' .. table.concat(list, ",") .. "]", '"sentAt":' .. ns.quote(ns.timestamp(clock))}
+    if extra.standings then parts[#parts+1] = '"standings":true' end
+    if extra.standings and extra.progress then parts[#parts+1] = '"progress":' .. ns.quote(extra.progress) end
+    if extra.steps then parts[#parts+1] = '"steps":' .. ns.quote(extra.steps) end
+    return "{" .. table.concat(parts, ",") .. "}"
 end
 
 -- A character's main: the main it names, if that main confirms it; otherwise itself.
@@ -206,7 +213,9 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         end
         db.hellos[key(sender)] = {json = ns.minify(json), character = record.character, addon = record.addon:sub(1, 20),
             main = type(record.main) == "string" and key(record.main) ~= key(sender) and record.main or nil,
-            alts = alts, sentAt = record.sentAt}
+            alts = alts, sentAt = record.sentAt, standings = record.standings == true,
+            progress = type(record.progress) == "string" and record.progress:sub(1, 20) or nil,
+            steps = type(record.steps) == "string" and record.steps:sub(1, 10) or nil}
         return "hello", sender
     elseif record.schema == "udl.guild-notice" then
         if not (type(record.id) == "string" and type(record.text) == "string" and type(record.postedAt) == "string"

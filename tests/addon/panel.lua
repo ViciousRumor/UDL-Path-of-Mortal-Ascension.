@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1069,9 +1069,9 @@ do
     G3.openTab("guild")
     ghoul.click("Calendar")
     ghoul.click("Down")
-    check(gui3.order.guild and gui3.order.guild[3] == "calendar", "a screen moves down its tab's list")
+    check(gui3.order.guild and gui3.order.guild[4] == "calendar", "a screen moves down its tab's list")
     ghoul.click("Up")
-    check(gui3.order.guild[2] == "calendar", "and back up")
+    check(gui3.order.guild[3] == "calendar", "and back up")
     ghoul.click("Down")
     ghoul.click("Hide")
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
@@ -1674,5 +1674,147 @@ do
     mandatory.scripts.OnClick(mandatory)
     check(mandatory.lit and anyText(vigil, "Mandatory quests are always on your Path."), "a mandatory quest cannot be removed")
     vigil.click("Show my Path")
+end
+
+-- Guild News, the handbook, polls, standings, first steps, the watch list, member notes, calls to arms,
+-- raid invites and the Where list.
+do
+    local function open(c) if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+    local VP, RP, GP, BP = vigil.ns.panel, rumor.ns.panel, ghoul.ns.panel, bone.ns.panel
+    local vdb, rdb, gdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, ghoul.env.UDLBlackLedgerCharDB
+    local function newsHas(db, kind) for _, n in ipairs(db.news or {}) do if n.kind == kind then return n end end end
+    -- News: Inner Council announces what only it holds; every addon makes news from what it sees.
+    check(newsHas(gdb, "bounty") and newsHas(gdb, "event"), "Guild News gathers bounties and events")
+    check(newsHas(gdb, "deed") or newsHas(gdb, "admission") or newsHas(gdb, "promotion"), "Inner Council's addons announce deeds and ranks to everyone")
+    local real = rumor.env.GetGuildRosterInfo
+    local n = rumor.env.GetNumGuildMembers()
+    rumor.env.GetNumGuildMembers = function() return n + 1 end
+    rumor.env.GetGuildRosterInfo = function(i) if i == n + 1 then return "Newbie-Forever", "Recruit", 5, 10, "Rogue", "Durotar", "", "", true end return real(i) end
+    RP.refreshRosterNow()
+    local joined = newsHas(rdb, "joined")
+    check(joined and joined.subject == "Newbie", "a new guild member appears in Guild News")
+    open(rumor); RP.openTab("guild"); rumor.click("Guild News")
+    for i, item in ipairs(rdb.news) do if item.kind == "joined" then RP.newsIndex = i end end
+    rumor.env.chat = {}
+    rumor.click("Event >"); rumor.click("< News")
+    for i, item in ipairs(rdb.news) do if item.kind == "joined" then RP.newsIndex = i end end
+    RP.layout()
+    rumor.click("Welcome in guild chat")
+    check(rumor.env.chat[1] and rumor.env.chat[1].kind == "GUILD" and rumor.env.chat[1].text:find("Welcome to <Undead Lords>, Newbie", 1, true),
+        "an Officer welcomes a new member in guild chat with one button")
+    rumor.env.GetNumGuildMembers, rumor.env.GetGuildRosterInfo = function() return n end, real
+    RP.refreshRosterNow()
+    -- The handbook in game.
+    open(vigil); VP.openTab("guild"); vigil.click("Handbook")
+    check(anyText(vigil, "The Sovereign Archive · 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
+    vigil.click("Section >")
+    check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
+    vigil.env.UDLBlackLedgerHandbookFind:SetText("Sacred Orders")
+    vigil.click("Find")
+    check(VP.hbIndex > 1 and vigil.ns.handbook[VP.hbIndex].text:lower():find("sacred orders", 1, true), "Find opens the next section with the words")
+    VP.openTab("mypath"); vigil.click("Quest journal")
+    vigil.click("Read the rule")
+    local sec = vigil.ns.handbook[VP.hbIndex]
+    check(VP.nav.view == "handbook" and sec and (sec.title:find("^VII%.") or sec.title:find("^VIII%.") or sec.title:find("^X%.")), "Read the rule opens the quest's section")
+    -- Polls: one vote per person, alts counted with their main.
+    open(rumor); RP.openTab("guild"); rumor.click("Polls")
+    rumor.env.UDLBlackLedgerPollQuestion:SetText("Which night for Onyxia?")
+    rumor.env.UDLBlackLedgerPollOptions:SetText("Friday, Saturday, Sunday")
+    clock = clock + 1
+    rumor.click("Post poll")
+    network()
+    open(ghoul); GP.openTab("guild")
+    GP.layout()
+    check((GP.counts.polls or 0) >= 1, "an open poll shows a badge until you vote")
+    ghoul.click("Polls")
+    ghoul.click("Choice >")
+    clock = clock + 1
+    ghoul.click("Cast vote")
+    open(bone); BP.openTab("guild"); bone.click("Polls"); clock = clock + 1; bone.click("Cast vote")
+    open(vigil); VP.openTab("guild"); vigil.click("Polls"); clock = clock + 1; vigil.click("Cast vote")
+    network()
+    local poll = rumor.ns.polls(rdb)[1]
+    local counts, total = rumor.ns.pollResults(rdb, poll)
+    check(total == 2 and counts[1] == 2 and counts[2] == 0, "votes count each person once, an alt with its main (Bone's latest vote counts for Ghoul)")
+    rumor.click("Polls"); rumor.click("Close poll")
+    network()
+    check(vigil.ns.polls(vdb)[1].closed, "the asker closes the poll for everyone")
+    -- Standings: only those who choose to appear.
+    vigil.click("Standings")
+    check(anyText(vigil, "You do not appear on the standings"), "nobody appears until they choose to")
+    clock = clock + 1
+    vigil.click("Appear on standings: off")
+    network()
+    check(rdb.hellos.vigil.standings and rdb.hellos.vigil.progress, "choosing to appear shares Path progress with the guild")
+    rumor.click("Standings")
+    check(anyText(rumor, "Path progress (Oath Favor):") and anyText(rumor, "1. Vigil"), "the standings rank those who appear")
+    -- First steps and the welcome for a Recruit.
+    bone.env.UDLBlackLedgerCharDB.welcomed = nil
+    bone.env.UDLBlackLedgerFrame:Hide()
+    BP.welcome()
+    check(BP.nav.view == "firststeps" and anyText(bone, "first steps"), "a Recruit is welcomed on First Steps")
+    check(anyText(bone, "[x] Sign up for a guild event on the Calendar") or anyText(bone, "[  ] Sign up"), "the steps tick themselves")
+    -- Watch, for Inner Council.
+    RP.openTab("council"); rumor.click("Watch")
+    check(anyText(rumor, "Away 14 days or more:") and anyText(rumor, "Recruits' first steps:"), "Inner Council sees who needs looking after")
+    -- Member notes stay within Inner Council; a conduct warning needs the seals and reaches the member.
+    rumor.click("Member Notes")
+    rumor.env.UDLBlackLedgerNoteMember:SetText("Vigil")
+    rumor.env.UDLBlackLedgerCouncilNote:SetText("Strong leader in Warsong Gulch.")
+    clock = clock + 1
+    rumor.click("Add note")
+    network()
+    local hn = hollow.env.UDLBlackLedgerCharDB.councilNotes
+    check(hn and hn.vigil and next(hn.vigil) and not (vdb.councilNotes and vdb.councilNotes.vigil), "notes reach Inner Council only")
+    rumor.env.UDLBlackLedgerCouncilNote:SetText("Left the raid without notice.")
+    rumor.env.UDLBlackLedgerNoteReference:SetText("BL-CW-1")
+    clock = clock + 1
+    rumor.click("Propose warning")
+    network()
+    check(not (vdb.conduct and vdb.conduct.vigil), "a warning waits for the seals")
+    sealAll()
+    network()
+    check(vdb.conduct and vdb.conduct.vigil and next(vdb.conduct.vigil), "once sealed, the member receives the warning")
+    VP.openTab("mypath"); vigil.click("Readiness")
+    check(anyText(vigil, "Left the raid without notice."), "and sees it on Readiness")
+    -- Call to arms.
+    morth.env.game.inInstance = false
+    clock = clock + 1
+    local before = #vigil.env.alerts
+    morth.ns.panel.callToArms()
+    network()
+    check(#vigil.env.alerts > before and vigil.env.alerts[#vigil.env.alerts]:find("CALL TO ARMS", 1, true), "a call to arms alerts the guild")
+    check(VP.gm.members["Call: Morth"], "and marks the Guild Map")
+    check(not pcall(morth.ns.panel.callToArms), "calls are limited to one a minute")
+    -- Raid invites from an event's sign-ups.
+    local invited = {}
+    vigil.env.C_PartyInfo = {InviteUnit = function(name) invited[#invited+1] = name end}
+    vigil.env.IsInGroup = function() return false end
+    local e
+    for i, ev in ipairs(VP.events()) do if not ev.cancelled and vigil.ns.sameName(ev.organizer, "Vigil") then VP.event = i; e = ev end end
+    for _, name in ipairs({"Ghoul", "Morth"}) do
+        local sj = vigil.ns.buildSignup(e, name, "Damage", "Coming", "")
+        vigil.ns.receiveCalendar(vdb, sj, vigil.ns.decode(sj), name, "Vigil", {})
+    end
+    VP.calLastEvent = VP.event
+    local msg = VP.inviteComing()
+    check(#invited >= 2 and msg:find("Invited", 1, true), "the organizer invites those coming with one button")
+    vigil.env.C_PartyInfo = nil
+    -- The Where list on Post Event.
+    VP.openTab("guild"); vigil.click("Post Event")
+    VP.kind = 2
+    vigil.click("Choose...")
+    check(VP.placeMenu.shown, "Choose... opens the list of places")
+    local ony
+    for _, b in ipairs(VP.placeItems) do if b.shown and tostring(b.place):find("Onyxia's Lair", 1, true) then ony = b end end
+    check(ony, "raids are listed")
+    ony.scripts.OnClick(ony)
+    check(vigil.env.UDLBlackLedgerEventPlace.text == "Onyxia's Lair" and vigil.ns.EVENT_KINDS[VP.kind] == "Raid" and vigil.ns.EVENT_SIZES[VP.size] == 40 and not VP.placeMenu.shown,
+        "choosing a place fills Where and sets the kind and group size")
+    VP.kind = 1
+    VP.fillPlaceMenu()
+    local thanes
+    for _, b in ipairs(VP.placeItems) do if b.shown and tostring(b.place):find("Hall of Thanes", 1, true) then thanes = b end end
+    check(thanes, "dungeons include Forever's new ones")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

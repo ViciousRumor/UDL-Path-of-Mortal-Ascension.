@@ -142,6 +142,7 @@ end
 function ns.newMapPainter(gm, api)
     local painter = {sets = {}}
     local function color(class)
+        if class == "UDL_CALL" then return 1, 0.12, 0.08 end
         local c = api.classColors and api.classColors[class]
         if c then return c.r, c.g, c.b end
         return 0.8, 0.8, 0.8
