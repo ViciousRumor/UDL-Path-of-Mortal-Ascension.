@@ -21,7 +21,7 @@ test('The TOC loads files that exist, for the Forever interface',()=>{
  assert.match(toc,/^## Interface: 16001(, \d+)*$/m);
  assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
- assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Inbox.lua','Panel.lua']);
+ assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Community.lua','Handbook.lua','Inbox.lua','Panel.lua']);
  for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,...f.split('\\'))),f);
 });
 
@@ -50,4 +50,19 @@ test('Petitions and judgments use the site record formats',()=>{
 
 test('The inbox stub stays empty in the repository',()=>{
  assert.equal(read(addon+'Inbox.lua').trim(),'local _, ns = ...\nns.inbox = {}');
+});
+
+test('The addon handbook matches the Sovereign Archive section for section',()=>{
+ const page=read('leadership/index.html');
+ const start=page.indexOf('window.UDL_DATA=')+'window.UDL_DATA='.length;
+ let depth=0,end=start,inStr=false,esc=false;
+ for(let i=start;i<page.length;i++){const c=page[i];
+  if(inStr){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')inStr=false;continue;}
+  if(c==='"')inStr=true;else if(c==='{')depth++;else if(c==='}'){depth--;if(depth===0){end=i+1;break;}}}
+ const sections=JSON.parse(page.slice(start,end)).source.sections;
+ const lua=read(addon+'Handbook.lua');
+ const titles=[...lua.matchAll(/title="((?:[^"\\]|\\.)*)"/g)].map(m=>m[1].replace(/\\(.)/g,'$1'));
+ assert.deepEqual(titles,sections.map(s=>s.title),'run python3 tools/build-addon-handbook.py');
+ const ids=[...lua.matchAll(/\{id="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(ids,sections.map(s=>s.id));
 });

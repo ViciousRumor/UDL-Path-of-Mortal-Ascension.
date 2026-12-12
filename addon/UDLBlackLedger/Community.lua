@@ -1,0 +1,317 @@
+-- The guild's common life: Guild News, polls, calls to arms, standings, a Recruit's first steps, who needs
+-- looking after, and Inner Council's private notes and sealed conduct warnings. Records are kept only
+-- from the character the game confirms sent them.
+local _, ns = ...
+
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function key(name) return tostring(name or ""):gsub("%-.*$", ""):lower() end
+ns.NEWS_KEEP = 100
+
+-- Guild News -----------------------------------------------------------------------------------------
+-- An item: {key, kind, text, at, subject}. Items made by this addon from records it holds, or announced
+-- by Inner Council for records only Inner Council holds (admissions, promotions, verified deeds).
+ns.NEWS_KINDS = {joined = "Joined", promotion = "Promotion", admission = "Admission", deed = "Deed", knighting = "Knighting",
+    bounty = "Bounty", event = "Event", notice = "Notice", poll = "Poll"}
+function ns.addNews(db, item)
+    db.news = db.news or {}
+    for _, n in ipairs(db.news) do if n.key == item.key then return false end end
+    table.insert(db.news, 1, {key = item.key, kind = item.kind, text = item.text, at = item.at or ns.timestamp(), subject = item.subject})
+    table.sort(db.news, function(a, b) return a.at > b.at end)
+    while #db.news > ns.NEWS_KEEP do table.remove(db.news) end
+    return true
+end
+function ns.buildNews(item, by, clock)
+    return "{" .. table.concat({'"schema":"udl.news"', '"version":1', '"key":' .. ns.quote(item.key), '"kind":' .. ns.quote(item.kind),
+        '"text":' .. ns.quote(item.text), '"subject":' .. ns.quote(item.subject or ""), '"by":' .. ns.quote(by),
+        '"at":' .. ns.quote(item.at or ns.timestamp(clock))}, ",") .. "}"
+end
+-- The line an Officer may post in guild chat for a news item.
+function ns.newsAnnouncement(n)
+    if n.kind == "joined" then return "Welcome to <Undead Lords>, " .. tostring(n.subject) .. "! Type /blackledger to begin your Path." end
+    return "<Undead Lords> " .. tostring(n.text)
+end
+-- New guild members, from the roster compared with the last one this addon saw. The first roster only
+-- remembers who is there.
+function ns.newMembers(db, roster)
+    local out = {}
+    if not db.knownMembers then
+        db.knownMembers = {}
+        for name in pairs(roster) do db.knownMembers[key(name)] = true end
+        return out
+    end
+    for name in pairs(roster) do
+        if not db.knownMembers[key(name)] then db.knownMembers[key(name)] = true; out[#out+1] = name end
+    end
+    table.sort(out)
+    return out
+end
+
+-- Polls ----------------------------------------------------------------------------------------------
+-- Advisory votes: an Officer or the Arch Lich asks; each person votes once (their alts count as them).
+function ns.buildPoll(input)
+    local q = trim(input.question)
+    assert(q ~= "" and #q <= 200, "Write the question (up to 200 letters)")
+    local options = {}
+    for o in tostring(input.options or ""):gmatch("[^,;\n]+") do
+        local t = trim(o)
+        if t ~= "" then options[#options+1] = ns.quote(t:sub(1, 40)) end
+    end
+    assert(#options >= 2 and #options <= 6, "Give two to six choices, separated by commas")
+    local at = ns.timestamp(input.clock)
+    local id = input.id or ("PL-%s-%s"):format(key(input.by), at:gsub("[^%d]", ""))
+    return "{" .. table.concat({'"schema":"udl.poll"', '"version":1', '"id":' .. ns.quote(id), '"question":' .. ns.quote(q),
+        '"options":[' .. table.concat(options, ",") .. "]", '"by":' .. ns.quote(input.by), '"postedAt":' .. ns.quote(at),
+        '"closed":' .. (input.closed and "true" or "false")}, ",") .. "}"
+end
+function ns.closePoll(p, clock)
+    local opts = {}
+    for _, o in ipairs(p.options) do opts[#opts+1] = o end
+    return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, closed = true, clock = clock})
+end
+function ns.buildVote(pollId, voter, choice, clock)
+    return "{" .. table.concat({'"schema":"udl.vote"', '"version":1', '"pollId":' .. ns.quote(pollId), '"voter":' .. ns.quote(voter),
+        '"choice":' .. tonumber(choice), '"votedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+end
+-- Results by choice, counting each person once (their latest vote on any of their characters).
+function ns.pollResults(db, poll)
+    local counts, byPerson = {}, {}
+    for i = 1, #poll.options do counts[i] = 0 end
+    for voter, v in pairs(db.votes and db.votes[poll.id] or {}) do
+        local person = key(ns.mainOf(db, voter))
+        if not byPerson[person] or byPerson[person].votedAt < v.votedAt then byPerson[person] = v end
+    end
+    local total = 0
+    for _, v in pairs(byPerson) do
+        if counts[v.choice] then counts[v.choice] = counts[v.choice] + 1; total = total + 1 end
+    end
+    return counts, total
+end
+function ns.polls(db)
+    local rows = {}
+    for _, p in pairs(db.polls or {}) do rows[#rows+1] = p end
+    table.sort(rows, function(a, b)
+        if a.closed ~= b.closed then return not a.closed end
+        return a.postedAt > b.postedAt
+    end)
+    return rows
+end
+
+-- Call to arms ---------------------------------------------------------------------------------------
+-- A member under attack asks the guild for help: where they are, kept for five minutes.
+ns.CALL_LASTS = 300
+function ns.buildCall(by, zone, pos, clock)
+    return "{" .. table.concat({'"schema":"udl.call"', '"version":1', '"by":' .. ns.quote(by), '"zone":' .. ns.quote(zone or ""),
+        '"mapID":' .. (pos and pos.mapID or 0), '"x":' .. (pos and pos.x or 0), '"y":' .. (pos and pos.y or 0),
+        '"at":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+end
+
+-- Standings ------------------------------------------------------------------------------------------
+-- Only members who choose to appear. Each board is built from records every addon holds: bounties
+-- claimed, guild events attended, and the Path progress each member's own hello shares.
+function ns.standings(db, today)
+    local opted = {}
+    for k, h in pairs(db.hellos or {}) do if h.standings then opted[k] = h end end
+    local function board(score)
+        local rows = {}
+        for k, h in pairs(opted) do
+            local main = key(ns.mainOf(db, h.character))
+            if main == k then
+                local v, text = score(h)
+                if v and v > 0 then rows[#rows+1] = {name = h.character, value = v, text = text} end
+            end
+        end
+        table.sort(rows, function(a, b) if a.value ~= b.value then return a.value > b.value end return a.name < b.name end)
+        return rows
+    end
+    local claims = {}
+    for _, b in pairs(db.bounties or {}) do
+        local c = b.claim and b.claims and b.claims[b.claim]
+        if c then local m = key(ns.mainOf(db, c.hunter)); claims[m] = (claims[m] or 0) + 1 end
+    end
+    return {
+        bounties = board(function(h) local n = claims[key(h.character)] or 0; return n, n .. (n == 1 and " bounty" or " bounties") end),
+        attendance = board(function(h) local n = #ns.attendedBy(db, h.character, today); return n, n .. (n == 1 and " event" or " events") end),
+        path = board(function(h)
+            local p = h.progress
+            if type(p) ~= "string" then return nil end
+            local have, need = p:match("(%d+)/(%d+)")
+            if not have then return nil end
+            return math.floor(tonumber(have) * 100 / math.max(1, tonumber(need))), p
+        end),
+    }
+end
+
+-- A Recruit's first steps ----------------------------------------------------------------------------
+-- Each is found from what the addon already sees; none awards Favor.
+ns.FIRST_STEPS = {
+    {key = "handbook", text = "Read the first three sections of the handbook (Guild, Handbook)"},
+    {key = "event", text = "Sign up for a guild event on the Calendar"},
+    {key = "map", text = "Find your guildmates on the Guild Map"},
+    {key = "activity", text = "Meet a Knight: report a Recruit activity, if one was given to you"},
+    {key = "report", text = "Publish your first weekly Progress Report"},
+    {key = "notices", text = "Read the Guild Notices"},
+}
+function ns.firstSteps(db, me)
+    local done = db.firstSteps or {}
+    local mine = tostring(me):lower()
+    local read = 0
+    for i = 1, 3 do if db.handbookRead and db.handbookRead[i] then read = read + 1 end end
+    local auto = {handbook = read >= 3, map = done.map, notices = done.notices}
+    for _, list in pairs(db.signups or {}) do if list[mine] then auto.event = true end end
+    for _, a in pairs(db.activities or {}) do if ns.sameName(a.recruit, me) and a.report then auto.activity = true end end
+    for _, c in pairs(db.chronicles or {}) do if ns.sameName(c.character, me) and c.json then auto.report = true end end
+    local rows, count = {}, 0
+    for _, step in ipairs(ns.FIRST_STEPS) do
+        local ok = auto[step.key] and true or false
+        if ok then count = count + 1 end
+        rows[#rows+1] = {text = step.text, done = ok}
+    end
+    return rows, count, #ns.FIRST_STEPS
+end
+
+-- Who needs looking after (Inner Council) -----------------------------------------------------------
+-- Members away for two weeks, Paths with nothing new for three, and weekly reports overdue.
+function ns.watchList(db, roster, nowSeconds, today)
+    local away, stalled, overdue = {}, {}, {}
+    for name, m in pairs(roster) do
+        if m.daysAway and m.daysAway >= 14 then away[#away+1] = {name = name, days = m.daysAway, rank = m.rank} end
+    end
+    local lastWeek = ns.chronicleWeek((nowSeconds or time()) - 7 * 86400)
+    local todayDays = today and math.floor(ns.whenToMinutes(today .. " 00:00") / 1440) or nil
+    for name, m in pairs(roster) do
+        if m.rank == "Initiate" or m.rank == "Squire" or m.rank == "Recruit" then
+            local latest
+            for _, c in pairs(db.chronicles or {}) do
+                if ns.sameName(c.character, name) and (not latest or c.week > latest) then latest = c.week end
+            end
+            if not latest or latest < lastWeek then overdue[#overdue+1] = {name = name, last = latest} end
+        end
+        if m.rank == "Initiate" or m.rank == "Squire" then
+            -- Days since their latest deed evidence reached Inner Council, or since they entered the rank.
+            local days
+            for _, p in pairs(db.petitions or {}) do
+                if ns.sameName(p.character, name) and p.receivedAt then
+                    local d = math.floor((nowSeconds - p.receivedAt) / 86400)
+                    if not days or d < days then days = d end
+                end
+            end
+            local member = db.members and db.members[name:lower()]
+            if not days and member and type(member.entry) == "string" and todayDays then
+                days = todayDays - math.floor(ns.whenToMinutes(member.entry:sub(1, 10) .. " 00:00") / 1440)
+            end
+            if days and days >= 21 then stalled[#stalled+1] = {name = name, days = days, rank = m.rank} end
+        end
+    end
+    table.sort(away, function(a, b) return a.days > b.days end)
+    table.sort(stalled, function(a, b) return a.days > b.days end)
+    table.sort(overdue, function(a, b) return a.name < b.name end)
+    return away, stalled, overdue
+end
+
+-- Inner Council's private notes, and sealed conduct warnings --------------------------------------
+function ns.buildCouncilNote(input)
+    local text = trim(input.text)
+    assert(trim(input.member) ~= "", "Name the member")
+    assert(text ~= "" and #text <= 1000, "Write the note (up to 1,000 letters)")
+    local at = ns.timestamp(input.clock)
+    local id = input.id or ("CN-%s-%s"):format(key(input.author), at:gsub("[^%d]", ""))
+    return "{" .. table.concat({'"schema":"udl.council-note"', '"version":1', '"id":' .. ns.quote(id),
+        '"member":' .. ns.quote(trim(input.member)), '"author":' .. ns.quote(input.author), '"text":' .. ns.quote(text),
+        '"at":' .. ns.quote(at), '"withdrawn":' .. (input.withdrawn and "true" or "false")}, ",") .. "}"
+end
+function ns.buildConductWarning(input)
+    local reason, reference = trim(input.reason), trim(input.reference)
+    assert(trim(input.member) ~= "", "Name the member")
+    assert(reason ~= "" and #reason <= 1000, "Write what the warning is for")
+    assert(reference ~= "", "Enter a Black Ledger reference")
+    local at = ns.timestamp(input.clock)
+    return "{" .. table.concat({'"schema":"udl.conduct-warning"', '"version":1',
+        '"id":' .. ns.quote(input.id or ("CW-%s-%s"):format(key(input.member), at:gsub("[^%d]", ""))),
+        '"member":' .. ns.quote(trim(input.member)), '"reason":' .. ns.quote(reason), '"reference":' .. ns.quote(reference),
+        '"by":' .. ns.quote(input.by), '"recordedAt":' .. ns.quote(at)}, ",") .. "}"
+end
+
+-- Receiving ------------------------------------------------------------------------------------------
+function ns.receiveCommunity(db, json, record, sender, me, roster)
+    if record.version ~= 1 then return nil, "invalid record" end
+    local council = roster[sender] and roster[sender].rank == "Inner Council"
+    if record.schema == "udl.news" then
+        if not (type(record.key) == "string" and ns.NEWS_KINDS[record.kind] and type(record.text) == "string" and #record.text <= 200) then
+            return nil, "invalid news"
+        end
+        if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council announces news" end
+        local added = ns.addNews(db, {key = record.key, kind = record.kind, text = record.text, at = record.at, subject = record.subject})
+        db.newsJson = db.newsJson or {}
+        db.newsJson[record.key] = ns.minify(json)
+        return "news", added and record.key or nil
+    elseif record.schema == "udl.poll" then
+        if not (type(record.id) == "string" and type(record.question) == "string" and type(record.options) == "table"
+            and #record.options >= 2 and #record.options <= 6) then return nil, "invalid poll" end
+        if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council asks the guild" end
+        db.polls = db.polls or {}
+        local old = db.polls[record.id]
+        if old and not ns.sameName(old.by, record.by) then return nil, "poll belongs to someone else" end
+        if old and (old.closed or not record.closed) then return "poll", record.id end
+        db.polls[record.id] = {json = ns.minify(json), id = record.id, question = record.question, options = record.options,
+            by = record.by, postedAt = record.postedAt, closed = record.closed == true}
+        return "poll", record.id
+    elseif record.schema == "udl.vote" then
+        if not (type(record.pollId) == "string" and type(record.choice) == "number" and type(record.votedAt) == "string") then
+            return nil, "invalid vote"
+        end
+        if not ns.sameName(record.voter, sender) then return nil, "not the sender's own vote" end
+        local poll = db.polls and db.polls[record.pollId]
+        if poll and (poll.closed or record.choice < 1 or record.choice > #poll.options) then return nil, "poll closed or no such choice" end
+        db.votes = db.votes or {}
+        db.votes[record.pollId] = db.votes[record.pollId] or {}
+        local old = db.votes[record.pollId][key(sender)]
+        if old and old.votedAt >= record.votedAt then return "vote", record.pollId end
+        db.votes[record.pollId][key(sender)] = {choice = record.choice, votedAt = record.votedAt, json = ns.minify(json)}
+        return "vote", record.pollId
+    elseif record.schema == "udl.call" then
+        if not (ns.sameName(record.by, sender) and type(record.at) == "string") then return nil, "not the sender's own call" end
+        db.calls = db.calls or {}
+        db.calls[key(sender)] = {by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at}
+        return "call", sender
+    elseif record.schema == "udl.council-note" then
+        if not (ns.sameName(record.author, sender) and council) then return nil, "only Inner Council writes member notes" end
+        if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
+        if not (type(record.id) == "string" and type(record.member) == "string" and type(record.text) == "string") then return nil, "invalid note" end
+        db.councilNotes = db.councilNotes or {}
+        local list = db.councilNotes[key(record.member)] or {}
+        local old = list[record.id]
+        if old and not ns.sameName(old.author, record.author) then return nil, "note belongs to someone else" end
+        list[record.id] = {json = ns.minify(json), id = record.id, member = record.member, author = record.author, text = record.text,
+            at = record.at, withdrawn = record.withdrawn == true}
+        db.councilNotes[key(record.member)] = list
+        return "council-note", record.member
+    elseif record.schema == "udl.conduct-warning" then
+        -- Arrives only sealed (the Arch Lich and two Officers); kept by Inner Council and by the member it concerns.
+        local isCouncil = roster[me] and roster[me].rank == "Inner Council"
+        if not (isCouncil or ns.sameName(record.member, me)) then return nil, "not for this character" end
+        if not (type(record.id) == "string" and type(record.reason) == "string") then return nil, "invalid warning" end
+        db.conduct = db.conduct or {}
+        local list = db.conduct[key(record.member)] or {}
+        if list[record.id] then return "conduct-warning", record.member end
+        list[record.id] = {json = ns.minify(json), id = record.id, member = record.member, reason = record.reason,
+            reference = record.reference, by = record.by, recordedAt = record.recordedAt}
+        db.conduct[key(record.member)] = list
+        return "conduct-warning", record.member
+    end
+    return nil, "unsupported record"
+end
+
+-- What this character re-sends when someone comes online: news it announced, polls it asked, its votes.
+function ns.myCommunityRecords(db, me)
+    local out = {}
+    for _, p in pairs(db.polls or {}) do if ns.sameName(p.by, me) then out[#out+1] = p.json end end
+    for _, votes in pairs(db.votes or {}) do
+        local v = votes[key(me)]
+        if v then out[#out+1] = v.json end
+    end
+    for _, j in pairs(db.newsJson or {}) do
+        local ok, r = pcall(ns.decode, j)
+        if ok and ns.sameName(r.by, me) then out[#out+1] = j end
+    end
+    return out
+end

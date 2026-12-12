@@ -36,6 +36,8 @@ It is made for <Undead Lords>. Its screens follow the guild's ranks (Recruit, In
 - **Guild Map:** guildmates as class-colored dots on the world map, zone map, minimap and battleground maps, and who is in which dungeon. Sharing can be turned off.
 - **Guild Notices** from Inner Council with read receipts, the **Guild Roster** with who has the addon and which version, mains and alts, Recruit activities and recruitment lines for Yell, General and Trade.
 - Guild rank, main and version in guildmates' tooltips.
+- **Guild News**, the guild's **handbook** in game, **polls**, a **Call to Arms** button, opt-in **standings**, **First Steps** for Recruits, and for Inner Council a **Watch** list and private **Member Notes**.
+- Post Event picks from WoW: Forever's dungeons, raids and battlegrounds; the Calendar invites those coming.
 
 ### Made to fit
 - A window with the guild's shield on the banner, tabs, a list of screens and overview pages; badges for anything waiting; Back and Pin to Home.
