@@ -33,7 +33,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -992,6 +992,71 @@ settle()
 local hb = hollow.db.bounties and hollow.db.bounties[bid]
 check(hb and hb.claim == cid and hb.paid and select(1, ns.claimWitnessed(hb.claims[cid])) == 1, "the returning member has the bounty, claim, witness and payment")
 check(hollow.db.bounties[sid].status == "Removed", "and the removal")
+
+-- 30. The guild map. Positions are short messages; only guild members are kept; dots go after 90 seconds.
+do
+    local function near(a, b) return math.abs(a - b) < 1e-6 end
+    check(ns.encodePosition({mapID = 1413, x = 0.51234, y = 0.25, class = "WARRIOR", level = 60}) == "P:1413:5123:2500:WARRIOR:60", "a position fits in one short message")
+    local back = ns.decodePosition("P:1413:5123:2500:WARRIOR:60")
+    check(back.mapID == 1413 and near(back.x, 0.5123) and back.class == "WARRIOR" and back.level == 60, "and reads back")
+    check(ns.decodePosition("P:1413:15000:2500:WARRIOR:60") == nil and ns.decodePosition("junk") == nil, "nonsense is ignored")
+    check(ns.encodePosition({instance = "The Deadmines", class = "MAGE", level = 20}) == "I:The Deadmines:MAGE:20", "an instance is named instead")
+    check(ns.encodePosition(nil) == "O", "no position means stopped sharing")
+    -- The game as one character sees it: the Barrens, a 2,000-yard-wide zone inside a continent.
+    local here = {mapID = 1413, x = 0.5, y = 0.5, inside = false}
+    local api = {
+        UnitClass = function() return "Warrior", "WARRIOR" end, UnitLevel = function() return 60 end,
+        GetBestMapForUnit = function() return not here.inside and here.mapID or nil end,
+        GetPlayerMapPosition = function() return not here.inside and {x = here.x, y = here.y} or nil end,
+        IsInInstance = function() return here.inside end, GetInstanceInfo = function() return "The Deadmines" end,
+        -- Zone 1413 covers continent 1414 from (0.4, 0.4) to (0.6, 0.6).
+        GetWorldPosFromMapPos = function(mapID, v) if mapID == 1413 then return 1414, {x = 0.4 + v.x * 0.2, y = 0.4 + v.y * 0.2} end end,
+        GetMapPosFromWorldPos = function(_, w, mapID)
+            if mapID == 1414 then return 1414, {x = w.x, y = w.y} end
+            if mapID == 1413 then return 1414, {x = (w.x - 0.4) / 0.2, y = (w.y - 0.4) / 0.2} end
+        end,
+    }
+    local gm = ns.newGuildMap(api)
+    local guild = rosterOf()
+    check(gm.receive("P:1413:5000:2500:MAGE:58", "Vigil-Forever", "Rumor", guild, 100), "a guild member's position is kept")
+    check(not gm.receive("P:1413:5000:2500:MAGE:58", "Stranger-Forever", "Rumor", guild, 100), "a stranger's is not")
+    check(not gm.receive("P:1413:5000:2500:MAGE:58", "Rumor-Forever", "Rumor", guild, 100), "nor this character's own")
+    gm.receive("I:The Deadmines:PRIEST:22", "Ghoul-Forever", "Rumor", guild, 100)
+    gm.receive("I:The Deadmines:ROGUE:24", "Bone-Forever", "Rumor", guild, 100)
+    local inside = gm.instances()
+    check(#inside["The Deadmines"] == 2 and inside["The Deadmines"][1] == "Bone", "the addon lists who is in which dungeon")
+    gm.receive("O", "Ghoul-Forever", "Rumor", guild, 101)
+    check(not gm.members.Ghoul, "stopping sharing removes the dot at once")
+    gm.expire(180)
+    check(gm.members.Vigil and gm.members.Bone, "dots stay while members keep sharing")
+    gm.expire(191)
+    check(not gm.members.Vigil, "a member silent for 90 seconds disappears")
+    -- Sending: right away, then only when moved and 10 seconds passed, or every 30 seconds.
+    check(gm.toSend(true, 1000) == "P:1413:5000:5000:WARRIOR:60", "the first position goes out")
+    check(gm.toSend(true, 1005) == nil, "standing still sends nothing for a while")
+    here.x = 0.52
+    check(gm.toSend(true, 1006) == nil and gm.toSend(true, 1011) ~= nil, "moving sends at most every 10 seconds")
+    check(gm.toSend(true, 1020) == nil and gm.toSend(true, 1042) ~= nil, "a heartbeat every 30 seconds")
+    here.inside = true
+    check(gm.toSend(true, 1080) == "I:The Deadmines:WARRIOR:60", "inside a dungeon only the dungeon is sent")
+    check(gm.toSend(false, 1081) == "O" and gm.toSend(false, 1200) == nil, "turning sharing off says so once")
+    -- Maps: the same zone directly, the continent through world coordinates, elsewhere not at all.
+    local p = {mapID = 1413, x = 0.5, y = 0.25}
+    local x, y = gm.onMap(p, 1413)
+    check(near(x, 0.5) and near(y, 0.25), "a dot on the member's own zone map")
+    x, y = gm.onMap(p, 1414)
+    check(near(x, 0.5) and near(y, 0.45), "and on the continent map")
+    check(gm.onMap(p, 1429) == nil and gm.onMap({instance = "x"}, 1413) == nil, "not on other maps, and not from inside a dungeon")
+    -- Minimap: a member 100 yards north shows straight up; east shows right; a rotating minimap turns with the player.
+    local north = {mapID = 1413, x = 0.5, y = 0.45}
+    local dx, dy = gm.minimapOffset(north, 1413, 0.5, 0.5, 2000, 2000, 400, 140, nil)
+    check(near(dx, 0) and near(dy, 35), "a member 100 yards north is 35 pixels up on a 140-pixel minimap at 400 yards")
+    dx, dy = gm.minimapOffset({mapID = 1413, x = 0.55, y = 0.5}, 1413, 0.5, 0.5, 2000, 2000, 400, 140, nil)
+    check(near(dx, 35) and near(dy, 0), "a member 100 yards east is to the right")
+    dx, dy = gm.minimapOffset(north, 1413, 0.5, 0.5, 2000, 2000, 400, 140, math.pi / 2)
+    check(near(dx, 35) and near(dy, 0), "facing west on a rotating minimap, north is to the right")
+    check(gm.minimapOffset({mapID = 1413, x = 0.5, y = 0.1}, 1413, 0.5, 0.5, 2000, 2000, 400, 140, nil) == nil, "beyond the minimap's edge shows nothing")
+end
 
 -- 27. Pacing. A message the game throttles waits at the front of the queue, and a record still
 -- waiting to go out is not queued again by the retry.

@@ -1,0 +1,241 @@
+-- The guild map: class-colored dots for guild members on the world map, the zone map (the small battlefield
+-- map), the minimap and battleground maps. The game tells an addon where only group members are, so each
+-- member's addon shares its own position with the guild, on a prefix of its own, at most every 10 seconds.
+-- Inside dungeons and raids the game hides every position, so there the addon only says which instance.
+-- Sharing is on unless a member turns it off.
+local _, ns = ...
+
+ns.POS_PREFIX = "UDLBLPOS"
+ns.POS_EVERY = 10      -- seconds between position messages while moving
+ns.POS_HEARTBEAT = 30  -- seconds between messages while standing still
+ns.POS_EXPIRE = 90     -- a member's dot goes after this long without word
+
+-- Minimap view diameter in yards at each zoom level (the game's fixed values).
+ns.MINIMAP_YARDS = {
+    indoor = {[0] = 300, [1] = 240, [2] = 180, [3] = 120, [4] = 80, [5] = 50},
+    outdoor = {[0] = 466 + 2 / 3, [1] = 400, [2] = 333 + 1 / 3, [3] = 266 + 2 / 3, [4] = 200, [5] = 133 + 1 / 3},
+}
+
+-- Messages: "P:map:x:y:class:level" (x and y in ten-thousandths), "I:instance:class:level", "O" (stopped sharing).
+function ns.encodePosition(p)
+    if not p then return "O" end
+    local class, level = tostring(p.class or ""):gsub("[^%u]", ""), math.floor(tonumber(p.level) or 0)
+    if p.mapID and p.x and p.y then
+        return ("P:%d:%d:%d:%s:%d"):format(p.mapID, math.floor(p.x * 10000 + 0.5), math.floor(p.y * 10000 + 0.5), class, level)
+    elseif p.instance then
+        return ("I:%s:%s:%d"):format(tostring(p.instance):gsub("[:\r\n]", ""):sub(1, 60), class, level)
+    end
+    return "O"
+end
+
+function ns.decodePosition(text)
+    if text == "O" then return {off = true} end
+    local m, x, y, class, level = tostring(text):match("^P:(%d+):(%d+):(%d+):(%u*):(%d+)$")
+    if m then
+        x, y = tonumber(x) / 10000, tonumber(y) / 10000
+        if x > 1 or y > 1 then return nil end
+        return {mapID = tonumber(m), x = x, y = y, class = class, level = tonumber(level)}
+    end
+    local instance, c2, l2 = tostring(text):match("^I:([^:]+):(%u*):(%d+)$")
+    if instance then return {instance = instance, class = c2, level = tonumber(l2)} end
+end
+
+-- api: the game functions this needs, so tests can stand in for them.
+function ns.newGuildMap(api)
+    local gm = {members = {}, last = nil, lastAt = 0}
+
+    -- Keep a guild member's message. Only guild members; never this character.
+    function gm.receive(text, sender, me, roster, now)
+        local name = ns.shortName(sender)
+        if not roster[name] or ns.sameName(name, me) then return false end
+        local p = ns.decodePosition(text)
+        if not p then return false end
+        if p.off then gm.members[name] = nil; return true end
+        p.at = now
+        gm.members[name] = p
+        return true
+    end
+
+    function gm.expire(now)
+        for name, p in pairs(gm.members) do
+            if now - p.at > ns.POS_EXPIRE then gm.members[name] = nil end
+        end
+    end
+
+    -- Where this character is: a map position, or the instance whose positions the game hides.
+    function gm.myPosition()
+        local class = select(2, api.UnitClass("player"))
+        local level = api.UnitLevel("player")
+        local mapID = api.GetBestMapForUnit("player")
+        local pos = mapID and api.GetPlayerMapPosition(mapID, "player")
+        local x, y
+        if pos then
+            if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+        end
+        if mapID and x and y and (x > 0 or y > 0) then return {mapID = mapID, x = x, y = y, class = class, level = level} end
+        local inInstance = api.IsInInstance()
+        if inInstance then return {instance = (api.GetInstanceInfo()), class = class, level = level} end
+        return nil
+    end
+
+    -- The message to send now, or nil: when the position changed and 10 seconds passed, or every 30 seconds.
+    function gm.toSend(sharing, now)
+        if not sharing then
+            if gm.last and gm.last ~= "O" then gm.last, gm.lastAt = "O", now; return "O" end
+            return nil
+        end
+        local text = ns.encodePosition(gm.myPosition())
+        local due = (text ~= gm.last and now - gm.lastAt >= ns.POS_EVERY) or now - gm.lastAt >= ns.POS_HEARTBEAT
+        if due then gm.last, gm.lastAt = text, now; return text end
+    end
+
+    -- A member's position on another map, through world coordinates; nil if not on that map.
+    function gm.onMap(p, mapID)
+        if not (p and p.mapID) then return nil end
+        if p.mapID == mapID then return p.x, p.y end
+        local continent, world = api.GetWorldPosFromMapPos(p.mapID, api.vector and api.vector(p.x, p.y) or {x = p.x, y = p.y})
+        if not (continent and world) then return nil end
+        local _, pos = api.GetMapPosFromWorldPos(continent, world, mapID)
+        if not pos then return nil end
+        local x, y = pos.x, pos.y
+        if pos.GetXY then x, y = pos:GetXY() end
+        if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then return x, y end
+    end
+
+    -- Where a member's dot goes on the minimap, in minimap pixels from its center, or nil if off its edge.
+    -- The player's map and position, the map's size in yards, the view diameter in yards, the minimap's
+    -- size in pixels and, when the minimap rotates, the player's facing.
+    function gm.minimapOffset(p, mapID, px, py, mapWidth, mapHeight, diameter, pixels, facing)
+        local x, y = gm.onMap(p, mapID)
+        if not x then return nil end
+        -- Map x grows east and y grows south. Facing is measured counterclockwise from north; a rotating
+        -- minimap turns the world by minus that, so what the player faces points up.
+        local east, north = (x - px) * mapWidth, -(y - py) * mapHeight
+        if facing then
+            local c, s = math.cos(facing), math.sin(facing)
+            east, north = east * c + north * s, -east * s + north * c
+        end
+        local scale = pixels / diameter
+        local dx, dy = east * scale, north * scale
+        if math.sqrt(dx * dx + dy * dy) > pixels / 2 then return nil end
+        return dx, dy
+    end
+
+    -- Who is inside which dungeon or raid.
+    function gm.instances()
+        local by = {}
+        for name, p in pairs(gm.members) do
+            if p.instance then
+                by[p.instance] = by[p.instance] or {}
+                table.insert(by[p.instance], name)
+            end
+        end
+        for _, list in pairs(by) do table.sort(list) end
+        return by
+    end
+
+    return gm
+end
+
+-- Drawing. Each map gets an overlay of small class-colored dots with the member's name on mouseover.
+-- Every call is guarded: a map this client lacks is simply skipped.
+function ns.newMapPainter(gm, api)
+    local painter = {sets = {}}
+    local function color(class)
+        local c = api.classColors and api.classColors[class]
+        if c then return c.r, c.g, c.b end
+        return 0.8, 0.8, 0.8
+    end
+    local function dotSet(key, parent, size)
+        local set = painter.sets[key]
+        if not set then
+            set = {parent = parent, dots = {}, size = size}
+            painter.sets[key] = set
+        end
+        return set
+    end
+    local function dot(set, i)
+        local d = set.dots[i]
+        if not d then
+            d = api.CreateFrame("Frame", nil, set.parent)
+            d:SetSize(set.size, set.size)
+            d:SetFrameLevel((set.parent.GetFrameLevel and set.parent:GetFrameLevel() or 1) + 20)
+            d.texture = d:CreateTexture(nil, "OVERLAY")
+            d.texture:SetAllPoints(d)
+            d.texture:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+            d:EnableMouse(true)
+            d:SetScript("OnEnter", function(self)
+                if api.GameTooltip then
+                    api.GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    api.GameTooltip:SetText(self.label or "")
+                    api.GameTooltip:Show()
+                end
+            end)
+            d:SetScript("OnLeave", function() if api.GameTooltip then api.GameTooltip:Hide() end end)
+            set.dots[i] = d
+        end
+        return d
+    end
+    local function finish(set, used)
+        for i = used + 1, #set.dots do set.dots[i]:Hide() end
+    end
+
+    -- A map canvas: the world map, or the small zone map.
+    function painter.canvas(key, mapFrame, size)
+        if not (mapFrame and mapFrame.IsShown and mapFrame:IsShown() and mapFrame.GetCanvas and mapFrame.GetMapID) then
+            local set = painter.sets[key]
+            if set then finish(set, 0) end
+            return 0
+        end
+        local canvas = mapFrame:GetCanvas()
+        local mapID = mapFrame:GetMapID()
+        local set = dotSet(key, canvas, size)
+        local width, height = canvas:GetWidth(), canvas:GetHeight()
+        local used = 0
+        for name, p in pairs(gm.members) do
+            local x, y = gm.onMap(p, mapID)
+            if x then
+                used = used + 1
+                local d = dot(set, used)
+                d:ClearAllPoints()
+                d:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
+                d.texture:SetVertexColor(color(p.class))
+                d.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
+                d:Show()
+            end
+        end
+        finish(set, used)
+        return used
+    end
+
+    function painter.minimap(minimap, show)
+        local set = dotSet("minimap", minimap, 8)
+        if not (show and minimap) then finish(set, 0); return 0 end
+        local mapID = api.GetBestMapForUnit("player")
+        local pos = mapID and api.GetPlayerMapPosition(mapID, "player")
+        if not pos then finish(set, 0); return 0 end
+        local px, py = pos.x, pos.y
+        if pos.GetXY then px, py = pos:GetXY() end
+        local w, h = api.GetMapWorldSize(mapID)
+        if not (w and h and w > 0) then finish(set, 0); return 0 end
+        local indoors = api.IsIndoors and api.IsIndoors()
+        local diameter = ns.MINIMAP_YARDS[indoors and "indoor" or "outdoor"][minimap:GetZoom()] or 400
+        local facing = api.rotating and api.rotating() and api.GetPlayerFacing and api.GetPlayerFacing() or nil
+        local used = 0
+        for name, p in pairs(gm.members) do
+            local dx, dy = gm.minimapOffset(p, mapID, px, py, w, h, diameter, minimap:GetWidth(), facing)
+            if dx then
+                used = used + 1
+                local d = dot(set, used)
+                d:ClearAllPoints()
+                d:SetPoint("CENTER", minimap, "CENTER", dx, dy)
+                d.texture:SetVertexColor(color(p.class))
+                d.label = name
+                d:Show()
+            end
+        end
+        finish(set, used)
+        return used
+    end
+    return painter
+end

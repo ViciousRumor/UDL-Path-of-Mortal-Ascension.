@@ -1,4 +1,4 @@
-# The Black Ledger 0.15.0
+# The Black Ledger 0.16.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -75,6 +75,15 @@ You can edit your own log, but not anyone else's, so a witness's answer is the r
 2. Choose **Recommend approval**, **Additional work required** or **Rejected**, enter a reference and what you examined and found. To recommend approval, first mark **Path confirmed**, **Objectives met** and **No duplicate**. Select **Send examination**.
 3. Inner Council sees each Knight's examination beside the deed under **Deeds**. It is advice: Inner Council alone judges and authorizes Favor. The member does not receive it. An examination sent after the deed is judged, or for older evidence, is refused, as is one sent by anyone who is not a Knight or signed for another Knight.
 4. **Service Record** lists the deeds you examined, the Squires you mentor and their Path status, the campaigns you lead, the campaign testimony you gave and how many Progress Report comments you wrote. It is gathered from the records your addon holds; the Black Ledger governs.
+
+## Guild Map
+
+Guild members appear as small dots in their class color on the **world map**, the **zone map** (the small battlefield map), the **minimap** and **battleground maps**. Point at a dot to see the member's name and level.
+
+- Each member's addon shares its own position with the guild every 10 seconds while moving (every 30 seconds while still), because the game tells an addon where only group members are. Only members running the Black Ledger appear.
+- Sharing is on for everyone. **Guild Map → Share my location** turns yours off, and your dot leaves everyone's maps at once. **Show guild on maps** hides the dots from your own maps. A member who logs off disappears after 90 seconds.
+- Inside dungeons and raids the game hides every player's position, so no dots can be shown there. Instead, **Guild Map** lists who is inside which dungeon or raid.
+- **Guild Map** also lists everyone sharing, with their level, class and zone.
 
 ## Calendar and sign-ups
 

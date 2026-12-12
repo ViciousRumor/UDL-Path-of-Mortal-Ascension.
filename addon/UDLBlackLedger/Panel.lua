@@ -6,7 +6,7 @@ local evidenceKey
 local evidenceDrafts = {}
 local editors = {}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes"}
 local inset = 16
 local gap = 8
 
@@ -742,6 +742,56 @@ function G.onBountyEvent(event, unitArg)
     courier.broadcast(ns.buildSighting(name, me, zone))
 end
 
+-- Guild map
+G.mapHeading = label(views.guildmap, 0, "GameFontNormalLarge")
+G.mapDetails = scrollText(views.guildmap, "UDLBlackLedgerGuildMapScroll", -26, -40, "BOTTOMRIGHT")
+function G.mapApi()
+    return {UnitClass = UnitClass, UnitLevel = UnitLevel, IsInInstance = IsInInstance, GetInstanceInfo = GetInstanceInfo,
+        GetBestMapForUnit = C_Map and C_Map.GetBestMapForUnit, GetPlayerMapPosition = C_Map and C_Map.GetPlayerMapPosition,
+        GetWorldPosFromMapPos = C_Map and C_Map.GetWorldPosFromMapPos, GetMapPosFromWorldPos = C_Map and C_Map.GetMapPosFromWorldPos,
+        GetMapWorldSize = C_Map and C_Map.GetMapWorldSize, vector = CreateVector2D, classColors = RAID_CLASS_COLORS,
+        CreateFrame = CreateFrame, GameTooltip = GameTooltip, IsIndoors = IsIndoors, GetPlayerFacing = GetPlayerFacing,
+        rotating = function() return GetCVar and GetCVar("rotateMinimap") == "1" end}
+end
+-- Every two seconds: forget silent members, share this character's position, and redraw the dots.
+function G.mapTick()
+    if not (db and G.gm) then return end
+    local now = time()
+    G.gm.expire(now)
+    local text = G.gm.toSend(db.shareLocation ~= false, now)
+    if text and C_ChatInfo then C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
+    local show = db.showGuildMap ~= false
+    pcall(G.painter.canvas, "world", show and WorldMapFrame, 10)
+    pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, 8)
+    pcall(G.painter.minimap, Minimap, show)
+end
+function G.refreshGuildMap()
+    views.guildmap.share:SetText(db.shareLocation ~= false and "Share my location: on" or "Share my location: off")
+    views.guildmap.show:SetText(db.showGuildMap ~= false and "Show guild on maps: on" or "Show guild on maps: off")
+    local lines, names = {}, {}
+    local members = G.gm and G.gm.members or {}
+    for name in pairs(members) do names[#names+1] = name end
+    table.sort(names)
+    G.mapHeading:SetText(("Guild map · %d members sharing"):format(#names))
+    for _, name in ipairs(names) do
+        local p = members[name]
+        local info = p.mapID and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
+        if p.mapID then
+            lines[#lines+1] = ("%s · level %d %s · %s"):format(safeText(name), p.level or 0, (p.class or ""):lower(),
+                info and info.name or ("map " .. p.mapID))
+        end
+    end
+    local inside = G.gm and G.gm.instances() or {}
+    local places = {}
+    for place in pairs(inside) do places[#places+1] = place end
+    table.sort(places)
+    if #places > 0 then lines[#lines+1] = "\nInside dungeons and raids, where the game hides positions:" end
+    for _, place in ipairs(places) do lines[#lines+1] = "  In " .. safeText(place) .. ": " .. table.concat(inside[place], ", ") end
+    lines[#lines+1] = "\nGuild members appear as class-colored dots on the world map, the zone map, the minimap and battleground maps."
+        .. " Only members running the Black Ledger and sharing appear. Turning sharing off removes your dot from everyone's maps."
+    G.mapDetails(table.concat(lines, "\n"))
+end
+
 function G.activityRows(test)
     local rows = {}
     for id, a in pairs(db.activities or {}) do if not test or test(a) then rows[#rows+1] = {id = id, a = a} end end
@@ -1285,6 +1335,7 @@ function refresh()
     G.refresh()
     G.refreshCalendar()
     G.refreshBounties()
+    G.refreshGuildMap()
     refreshOperations()
     refreshCampaignDeeds()
     refreshWitness()
@@ -1316,6 +1367,7 @@ function refresh()
     cards.calendar:SetShown(true)
     cards.postevent:SetShown(myRank() ~= nil)
     cards.bounties:SetShown(myRank() ~= nil)
+    cards.guildmap:SetShown(true)
     cards.placebounty:SetShown(myRank() ~= nil)
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
@@ -1424,6 +1476,7 @@ card("witness", "Campaign Witness", "Testify as leader")
 card("examine", "Examinations", "Examine and recommend")
 card("service", "Service Record", "Your Knightly service")
 card("seals", "Seals", "Approvals to seal")
+card("guildmap", "Guild Map", "Members on your maps")
 card("calendar", "Calendar", "Events and sign-ups")
 card("postevent", "Post Event", "Dungeon, raid or battleground")
 card("bounties", "Bounties", "The hunt and its hunters")
@@ -2037,6 +2090,19 @@ action(views.examine, 308, 160, "Send examination", function()
     return "Examination sent to Inner Council. It advises; Inner Council judges."
 end)
 
+-- Guild map actions
+views.guildmap.share = action(views.guildmap, 0, 200, "Share my location", function()
+    db.shareLocation = db.shareLocation == false
+    G.mapTick()
+    refresh()
+    return db.shareLocation and "Your location is shared with the guild." or "Your location is no longer shared; your dot leaves everyone's maps."
+end)
+views.guildmap.show = action(views.guildmap, 204, 200, "Show guild on maps", function()
+    db.showGuildMap = db.showGuildMap == false
+    G.mapTick()
+    refresh()
+end)
+
 -- Calendar actions
 action(views.calendar, 0, 70, "< Event", function() G.event = G.event - 1; refresh() end)
 action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
@@ -2443,6 +2509,12 @@ local function startCourier()
         return kind, reason
     end)
     C_Timer.NewTicker(1, function() courier.flush(1) end)
+    -- The guild map.
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.POS_PREFIX) end
+    G.gm = ns.newGuildMap(G.mapApi())
+    G.painter = ns.newMapPainter(G.gm, G.mapApi())
+    ns.guildMap, ns.mapTick = G.gm, G.mapTick
+    C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() courier.broadcast(ns.buildCalendarSync(me)) end)
@@ -2457,6 +2529,11 @@ end
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
     if event == "CHAT_MSG_ADDON" then
+        -- Guild members' positions, on a prefix of their own.
+        if loaded == ns.POS_PREFIX then
+            if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
+            return
+        end
         -- Records come by whisper; the calendar and bounty board by the guild channel.
         if courier and (channel == "WHISPER" or (channel == "GUILD" and type(text) == "string" and text:sub(1, 2) == "B:")) then
             courier.onMessage(loaded, text, sender)

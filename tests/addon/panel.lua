@@ -49,6 +49,8 @@ local function newClient(player)
         function methods:GetStringHeight() return 14 end
         function methods:CreateFontString() local f = widget("FontString"); f.parent = self; return f end
         function methods:CreateTexture() return widget("Texture") end
+        function methods:SetPoint(...) rawset(self, "point", {...}) end
+        function methods:SetVertexColor(r, g, b) rawset(self, "color", {r, g, b}) end
         function methods:RegisterEvent(event) local e = rawget(self, "events") or {}; rawset(self, "events", e); e[event] = true end
         function methods:UnregisterEvent(event) local e = rawget(self, "events"); if e then e[event] = nil end end
         setmetatable(w, {__index = function(_, key)
@@ -96,6 +98,29 @@ local function newClient(player)
         local i = tonumber(tostring(unit):match("^party(%d)$"))
         return i and env.game.party[i] or nil
     end
+    -- Maps: everyone stands in the Barrens (map 1413, 2,000 yards across) unless a test moves them.
+    local classes = {Vigil = "WARRIOR", Morth = "WARLOCK", Rumor = "PRIEST", Bone = "ROGUE", Ghoul = "MAGE", Hollow = "HUNTER", Grave = "WARLOCK"}
+    env.game.map, env.game.pos = 1413, {x = 0.5, y = 0.5}
+    env.UnitClass = function() return classes[player], classes[player] end
+    env.UnitLevel = function() return 60 end
+    env.RAID_CLASS_COLORS = {WARRIOR = {r = 0.78, g = 0.61, b = 0.43}, WARLOCK = {r = 0.53, g = 0.53, b = 0.93}}
+    env.C_Map = {
+        GetBestMapForUnit = function() return not env.game.inInstance and env.game.map or nil end,
+        GetPlayerMapPosition = function() return not env.game.inInstance and {x = env.game.pos.x, y = env.game.pos.y} or nil end,
+        GetMapWorldSize = function() return 2000, 2000 end,
+        GetMapInfo = function(id) return {name = id == 1413 and "The Barrens" or "Kalimdor"} end,
+        GetWorldPosFromMapPos = function(id, v) return 1414, {x = v.x, y = v.y} end,
+        GetMapPosFromWorldPos = function(_, w, id) if id == 1413 then return 1414, {x = w.x, y = w.y} end end,
+    }
+    env.GetInstanceInfo = function() return env.game.instanceName end
+    env.WorldMapFrame = widget("Frame")
+    env.WorldMapFrame.canvas = widget("Frame")
+    env.WorldMapFrame.canvas.width, env.WorldMapFrame.canvas.height = 1000, 700
+    rawset(env.WorldMapFrame, "GetCanvas", function(self) return self.canvas end)
+    rawset(env.WorldMapFrame, "GetMapID", function() return 1413 end)
+    env.Minimap = widget("Frame")
+    env.Minimap.width = 140
+    rawset(env.Minimap, "GetZoom", function() return 1 end)
     -- The combat log and enemy units, for the Bounty Hunter.
     env.UnitGUID = function(unit) return unit == "player" and ("Player-1-" .. player) or nil end
     env.CombatLogGetCurrentEventInfo = function() return unpack(env.game.combat or {}) end
@@ -117,7 +142,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -790,6 +815,53 @@ network()
 check(morth.env.UDLBlackLedgerCharDB.bounties[bid2].paid, "everyone sees it paid")
 morth.click("Bounties")
 check(anyText(morth, "Morth · 1 claimed · 200g paid"), "the hunters' board counts it")
+
+-- The guild map: Morth stands 100 yards north of Vigil; both share; Vigil's maps show Morth as a warlock-purple dot.
+for _, c in ipairs({vigil, morth}) do c.env.game.inInstance = false end  -- back out of the earlier dungeon
+morth.env.game.pos = {x = 0.5, y = 0.45}
+morth.ns.guildMap.lastAt = -1000  -- the test clock stands still; let the move go out now
+morth.ns.mapTick()
+network()
+local vigilMap = vigil.ns.guildMap
+check(vigilMap and vigilMap.members.Morth and vigilMap.members.Morth.class == "WARLOCK", "Vigil's addon knows where Morth is")
+local function dotsOn(c, parent)
+    local found = {}
+    for _, w in ipairs(c.env.frames) do
+        local pt = rawget(w, "point")
+        if w.kind == "Frame" and w.shown and pt and pt[2] == parent and rawget(w, "label") then found[#found+1] = w end
+    end
+    return found
+end
+local function dotFor(c, parent, name)
+    for _, d in ipairs(dotsOn(c, parent)) do if rawget(d, "label"):find("^" .. name) then return d end end
+end
+vigil.env.WorldMapFrame:Show()
+vigil.ns.mapTick()
+local worldDot = dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Morth")
+check(worldDot and worldDot.point[4] == 500 and math.abs(worldDot.point[5] + 315) < 0.01, "Morth's dot sits at his spot on the world map")
+check(worldDot.texture.color[1] == 0.53 and worldDot.texture.color[3] == 0.93, "and is colored for his class")
+local miniDot = dotFor(vigil, vigil.env.Minimap, "Morth")
+check(miniDot and math.abs(miniDot.point[4]) < 0.01 and math.abs(miniDot.point[5] - 35) < 0.01, "and 100 yards north is up on the minimap")
+check(not dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Vigil"), "Vigil does not see a dot for herself")
+-- Morth turns sharing off: his dot leaves Vigil's maps.
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.click("Guild Map")
+morth.click("Share my location: on")
+network()
+vigil.ns.mapTick()
+check(not vigilMap.members.Morth and not dotFor(vigil, vigil.env.WorldMapFrame.canvas, "Morth"), "a member who stops sharing disappears")
+morth.click("Share my location: off")
+-- In a dungeon, the game hides positions; the Guild Map lists who is inside.
+morth.env.game.inInstance, morth.env.game.instanceName = true, "The Deadmines"
+morth.ns.guildMap.lastAt = -1000
+morth.ns.mapTick()
+network()
+if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.click("Guild Map")
+check(anyText(vigil, "In The Deadmines: Morth"), "the Guild Map lists who is inside a dungeon")
+-- Vigil hides the guild from her maps.
+vigil.click("Show guild on maps: on")
+check(#dotsOn(vigil, vigil.env.Minimap) == 0, "a member can hide the guild from their own maps")
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
 local udlRank = vigil.ns.udlRank
