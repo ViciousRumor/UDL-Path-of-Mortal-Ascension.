@@ -1,4 +1,4 @@
-# The Undead Lords Companion 0.2.0
+# The Undead Lords Companion 0.3.0
 
 The Undead Lords Companion is the guild-wide addon for every member. It runs beside the Black Ledger and is separate from it. It has four modules, down the left side of its window, each with its pages as tabs along the top:
 
@@ -6,6 +6,8 @@ The Undead Lords Companion is the guild-wide addon for every member. It runs bes
 - **Gear**: each slot against the BiS list you follow, upgrades in your bags, where items drop, the guild's BiS lists (any member publishes one) and the guild's needs, with loot alerts.
 - **Professions**: a leveling plan worked out from your own recipes, with a shopping list, trainer notes and a gathering route for the materials, and the guild's crafter directory.
 - **Macros**: a Macro Creator with templates, a check against the game's limits, an icon picker, your macros, and the guild's macro library.
+
+It also works with other addons when they are installed: **AtlasLoot** (where items drop), **TomTom** (an arrow to the next route stop) and every **item tooltip** (what the guild knows about the item). See *Working with other addons*.
 
 The addon has not yet been tested in the live WoW: Forever client. `/udlc check` reports what the client allows; send its lines to whoever looks after the addon if something seems wrong.
 
@@ -49,7 +51,7 @@ Fish caught in each zone are counted too. **Ask guild** asks the guild about the
 
 ## Gear
 
-**My gear** lists every slot with what you wear, colored by how it stands against the BiS list you follow: green for the list's best item, gold for a later choice (with its place on the list), red when you wear none of the list's items. Each slot names the item to aim for and where it comes from, and a better item in your bags by the list's stat weights (with how much better). **Share my needs** sends your missing BiS items to the guild now (they also go whenever your gear changes). **Find sources** reads the game's Encounter Journal, when this client has one, so each item shows the boss and instance that drop it; otherwise sources come from the list's notes and from guild crafters.
+**My gear** lists every slot with what you wear, colored by how it stands against the BiS list you follow: green for the list's best item, gold for a later choice (with its place on the list), red when you wear none of the list's items. Each slot names the item to aim for and where it comes from, and a better item in your bags by the list's stat weights (with how much better). **Share my needs** sends your missing BiS items to the guild now (they also go whenever your gear changes). **Find sources** reads AtlasLoot's loot tables (when AtlasLoot is installed) and the game's Encounter Journal (when this client has one), so each item shows the boss and instance that drop it; otherwise sources come from the list's notes and from guild crafters.
 
 **BiS lists** shows the guild's lists for your class (tick **All classes** for every class). Any member can publish a list; each member chooses which to follow.
 
@@ -60,7 +62,7 @@ Fish caught in each zone are counted too. **Ask guild** asks the guild about the
 - **Withdraw** removes your own list from the guild; Inner Council sees **Remove** on any list.
 - **Export list** and **Import list** move a list as text.
 
-**Edit list**: a name, the class (press it to change), the spec and a note; for each slot, the items best first (shift-click items into the box, or type item numbers, separated by commas); and stat weights, how much one point of each stat is worth (for example Strength 2.2, Hit 10). **Save and publish** sends it to the guild. Only the author can change a list.
+**Edit list**: a name, the class (press it to change), the spec and a note; for each slot, the items best first (click in a slot's box, then shift-click items from your bags, the character window, chat or AtlasLoot; or type item numbers, separated by commas); and stat weights, how much one point of each stat is worth (for example Strength 2.2, Hit 10). **Save and publish** sends it to the guild. Only the author can change a list.
 
 **Guild needs** lists what every member who follows a list still needs, and who can make it (yours are marked).
 
@@ -95,9 +97,22 @@ Open each of your profession windows once with the Companion loaded; it reads th
 
 **Guild macros** lists what members published, for your class (or all). Hover to read a macro; **Open** loads it into Create, **Install** saves it for all your characters, and **Remove** (the author or Inner Council) takes it out of the library.
 
+## Working with other addons
+
+Each of these is used only when that addon is installed; the Companion works without them.
+
+- **AtlasLoot.** AtlasLoot's loot tables (AtlasLootClassic and the Forever versions built on it) give each item's source: the boss and instance, or the faction or vendor. The Companion loads AtlasLoot's loot modules and reads them a little after login whenever AtlasLoot updates, or straight away with **Find sources** on My gear. AtlasLoot's sources come first, then the game's Encounter Journal. To put an item on a BiS list, click in the slot's box under **Edit list** and shift-click the item in AtlasLoot. (A Forever loot addon that is not built on AtlasLootClassic keeps its tables differently and is not read.)
+- **TomTom.** TomTom's arrow points to the next stop of the route shown in your zone, and moves on as you reach each stop; the Companion's own arrow under the minimap steps aside while TomTom's is in use. **All stops to TomTom** (on a route) puts every stop in TomTom as waypoints; `/udlc way` does the same for the route in your zone, and `/udlc way clear` removes the Companion's waypoints.
+- **Item tooltips.** Hover any item to see what the guild knows about it:
+  - *UDL: BiS for you*, with the slot and its place on the list you follow;
+  - *UDL: Needed by* the guild members whose BiS lists still lack it;
+  - *UDL: Crafted by* the guild members who make it;
+  - *UDL: Drops from* the boss and instance (from AtlasLoot or the Encounter Journal);
+  - *UDL: Gathered by the guild in* the zones where members have found the herb or the ore's veins, with how many.
+
 ## Settings
 
-Gathering: nodes on the world map and minimap (off when GatherMate2 is installed, since it shows them already), which kinds to show, hiding doubtful nodes, hiding routes and nodes in combat, the next-stop arrow, sharing your finds with the guild, and reading GatherMate2's data at login. Gear: loot alerts and sharing your needs. Professions: sharing your crafts.
+Gathering: nodes on the world map and minimap (off when GatherMate2 is installed, since it shows them already), which kinds to show, hiding doubtful nodes, hiding routes and nodes in combat, the next-stop arrow, sharing your finds with the guild, and reading GatherMate2's data at login. Gear: loot alerts and sharing your needs. Professions: sharing your crafts. Other addons: guild information in item tooltips, drop sources and gathering zones in tooltips, TomTom's arrow for routes, and reading AtlasLoot's tables when it updates.
 
 ## Commands
 
@@ -105,8 +120,9 @@ Gathering: nodes on the world map and minimap (off when GatherMate2 is installed
 - `/udlc coverage`, `/udlc library`: open those Gathering tabs.
 - `/udlc gear`, `/udlc professions`, `/udlc macros`: open those modules.
 - `/udlc import`: read GatherMate2's data again now.
-- `/udlc check`: what the addon can see (GatherMate2, your position and zone size, guild sharing).
+- `/udlc way`, `/udlc way clear`: every stop of the route in your zone to TomTom, or remove them.
+- `/udlc check`: what the addon can see (GatherMate2, your position and zone size, guild sharing, AtlasLoot, TomTom, tooltips).
 
 ## For developers
 
-The logic is in `Nodes.lua` (node store, coverage), `Import.lua` (GatherMate2 data), `Recorder.lua` (what this character gathers), `Sync.lua` (guild messages, prefix `UDLGATH1`, each under 255 characters, paced to the game's limit), `Routes.lua` (clustering, optimizing, no-go circles, export and import) and `Draw.lua` (world map and minimap lines). `Library.lua` carries what members publish (BiS lists, macros, crafts, needs; author-only changes; author or Inner Council removal), `Gear.lua` (gear report, needs, Encounter Journal index, loot alerts), `Professions.lua` (leveling plan, trainer notes, gatherable materials) and `Macros.lua` (templates, checks, icon search). `Panel.lua` is the window, the module registry and the game events; `GearUI.lua`, `ProfessionsUI.lua` and `MacrosUI.lua` are the module screens. `tests/companion/simulate.lua` runs the logic in a simulated guild, and `tests/companion/panel.lua` runs the whole addon against a simulated game interface; `tests/companion.test.cjs` runs both in CI. With `UDL_GM2_DATA` pointing at a GatherMate2_Data folder, the simulation also imports the real WoW: Forever pack files.
+The logic is in `Nodes.lua` (node store, coverage), `Import.lua` (GatherMate2 data), `Recorder.lua` (what this character gathers), `Sync.lua` (guild messages, prefix `UDLGATH1`, each under 255 characters, paced to the game's limit), `Routes.lua` (clustering, optimizing, no-go circles, export and import) and `Draw.lua` (world map and minimap lines). `Library.lua` carries what members publish (BiS lists, macros, crafts, needs; author-only changes; author or Inner Council removal), `Gear.lua` (gear report, needs, Encounter Journal index, loot alerts), `Professions.lua` (leveling plan, trainer notes, gatherable materials) and `Macros.lua` (templates, checks, icon search). `Panel.lua` is the window, the module registry and the game events; `GearUI.lua`, `ProfessionsUI.lua` and `MacrosUI.lua` are the module screens. `Integrations.lua` reads AtlasLoot's tables, keeps TomTom's waypoints and writes the tooltip lines; `IntegrationsUI.lua` hooks them into the game. `tests/companion/simulate.lua` runs the logic in a simulated guild, and `tests/companion/panel.lua` runs the whole addon against a simulated game interface; `tests/companion.test.cjs` runs both in CI. With `UDL_GM2_DATA` pointing at a GatherMate2_Data folder, the simulation also imports the real WoW: Forever pack files.

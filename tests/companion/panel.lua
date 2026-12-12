@@ -6,7 +6,8 @@
 
 local root = "addon/UDLCompanion/"
 local FILES = {"Nodes.lua", "Import.lua", "Recorder.lua", "Sync.lua", "Routes.lua", "Draw.lua", "Library.lua", "Gear.lua",
-    "Professions.lua", "Macros.lua", "Panel.lua", "GearUI.lua", "ProfessionsUI.lua", "MacrosUI.lua"}
+    "Professions.lua", "Macros.lua", "Integrations.lua", "Panel.lua", "GearUI.lua", "ProfessionsUI.lua", "MacrosUI.lua",
+    "IntegrationsUI.lua"}
 local clock = 1765500000
 local passed = 0
 local function check(cond, message)
@@ -55,6 +56,8 @@ local function newClient(player)
         function m:SetThickness(v) rawset(self, "thickness", v) end
         function m:SetColorTexture(r, g, b, a) rawset(self, "rgba", {r, g, b, a}) end
         function m:GetZoom() return 1 end
+        function m:Insert(t) self.text = self.text .. tostring(t) end
+        function m:SetTexture(path) rawset(self, "texturePath", path) end
         function m:RegisterEvent(e) local t = rawget(self, "events") or {}; rawset(self, "events", t); t[e] = true end
         function m:RegisterUnitEvent(e) local t = rawget(self, "events") or {}; rawset(self, "events", t); t[e] = true end
         setmetatable(w, {__index = function(_, key)
@@ -77,7 +80,11 @@ local function newClient(player)
     env.CreateFrame = function(kind, name, parent) return widget(kind, name, parent) end
     env.Mixin = function(o) return o end
     env.BackdropTemplateMixin = {}
-    env.hooksecurefunc = function(t, k, fn) local old = t[k]; t[k] = function(...) old(...); fn(...) end end
+    env.hooksecurefunc = function(t, k, fn)
+        if type(t) == "string" then t, k, fn = env, t, k end
+        local old = t[k]
+        t[k] = function(...) local r = old(...); fn(...); return r end
+    end
     env.debugprofilestop = function() return os.clock() * 1000 end
     env.strsplit = function(sep, s)
         local out = {}
@@ -120,9 +127,21 @@ local function newClient(player)
             return {}
         end,
     }
+    env.addons = {}
+    local function addonEntry(name) for _, a in ipairs(env.addons) do if a[1] == name then return a end end end
     env.C_AddOns = {
-        IsAddOnLoaded = function(name) return name == "GatherMate2_Data" and env.packLoaded end,
-        LoadAddOn = function(name) if name == "GatherMate2_Data" and env.packInstalled then env.packLoaded = true; return true end return false end,
+        GetNumAddOns = function() return #env.addons end,
+        GetAddOnInfo = function(i) return env.addons[i] and env.addons[i][1] end,
+        IsAddOnLoaded = function(name)
+            if name == "GatherMate2_Data" then return env.packLoaded end
+            local a = addonEntry(name); return a and a[2] or false
+        end,
+        LoadAddOn = function(name)
+            if name == "GatherMate2_Data" and env.packInstalled then env.packLoaded = true; return true end
+            local a = addonEntry(name)
+            if a then a[2] = true; if env.onLoadAddOn then env.onLoadAddOn(name) end; return true end
+            return false
+        end,
         GetAddOnMetadata = function() return "r2026" end,
         GetAddOnEnableState = function() return 2 end,
     }
@@ -232,6 +251,12 @@ local function newClient(player)
     env.Enum.SpellBookSpellBank = {Player = 0}
     -- This client lacks one of the profession events; registering it would be an error.
     env.C_EventUtils = {IsEventValid = function(name) return name ~= "TRADE_SKILL_DATA_SOURCE_CHANGED" end}
+    -- Item tooltips (modern post-call hooks), and chat link insertion.
+    env.tooltipCallbacks = {}
+    env.Enum.TooltipDataType = {Item = 0}
+    env.TooltipDataProcessor = {AddTooltipPostCall = function(kind, fn) if kind == 0 then table.insert(env.tooltipCallbacks, fn) end end}
+    env.ChatEdit_InsertLink = function() return false end
+    env.GetCurrentKeyBoardFocus = function() return env.focus end
 
     local ns = {strict = true}
     for _, file in ipairs(FILES) do
@@ -501,7 +526,7 @@ local helmRow = rumor.findWidget("FontString", function(f) return f.text:find("A
 check(helmRow, "My gear shows the item to aim for")
 check(rumor.findWidget("FontString", function(f) return f.text:find("Better in bags: Mask of the Unforgiven") end), "My gear shows a better item in the bags")
 rumor.click("Find sources")
-check(rumor.said("found the sources of 1 items"), "sources come from the Encounter Journal")
+check(rumor.said("item sources: 0 from AtlasLoot, 1 from the Encounter Journal"), "sources come from the Encounter Journal")
 ns.G.refreshAll()
 check(rumor.findWidget("FontString", function(f) return f.text:find("Band of Accuria %(Ragnaros, Molten Core%)") end), "My gear shows where an item drops")
 -- Hollow follows Rumor's list too; the helm dropping tells Rumor.
@@ -602,6 +627,77 @@ check(editBtn, "each of your macros has an Edit button")
 editBtn.scripts.OnClick(editBtn)
 check(mac.editing == 1 and mac.name == "Mouseover help" and mac.body:find("/say done"), "a macro opens for editing")
 check(ns.G.page == "macro-create", "editing opens the Create page")
+
+-- ---------------------------------------------------------------------------------------------
+-- Other addons: AtlasLoot's loot tables, item tooltips, TomTom, shift-clicked links.
+env.AtlasLoot = {ItemDB = {Storage = {}}}
+env.addons = {{"AtlasLootClassic", true}, {"AtlasLootClassic_DungeonsAndRaids", false}, {"AtlasLootClassic_Options", false}}
+env.onLoadAddOn = function(name)
+    if name == "AtlasLootClassic_DungeonsAndRaids" then
+        env.AtlasLoot.ItemDB.Storage[name] = {BlackrockDepths = {name = "Blackrock Depths",
+            items = {{name = "Emperor Dagran Thaurissan", [1] = {{1, 12640}, {2, 17063}}}}}}
+    end
+end
+ns.G.showPage("gear")
+env.printed = {}
+rumor.click("Find sources")
+check(env.addons[2][2] and not env.addons[3][2], "AtlasLoot's loot module is loaded on demand, nothing else")
+check(rumor.said("item sources: 2 from AtlasLoot, 1 from the Encounter Journal %(2 items in all%)"), "AtlasLoot's sources come first, merged with the journal's")
+check(env.UDLCompanionDB.sourceIndex[12640] == "Emperor Dagran Thaurissan, Blackrock Depths", "item sources come from AtlasLoot")
+check(env.UDLCompanionDB.sourceVersion == "AtlasLootClassic r2026", "the AtlasLoot version read is kept, to read again only when it changes")
+
+check(#env.tooltipCallbacks == 1, "item tooltips are hooked once")
+local tip = env.widget("Frame")
+tip.lines = {}
+rawset(tip, "AddLine", function(self, t) table.insert(self.lines, t) end)
+env.tooltipCallbacks[1](tip, {id = 12640})
+local tipText = table.concat(tip.lines, "\n")
+check(tipText:find("UDL: BiS for you, Head %(") and tipText:find("UDL: Needed by Hollow") and tipText:find("UDL: Drops from Emperor Dagran Thaurissan, Blackrock Depths"),
+    "an item tooltip shows your BiS list, who needs it and where it drops")
+tip.lines = {}
+env.tooltipCallbacks[1](tip, {id = 2770})
+check(table.concat(tip.lines, "\n"):find("UDL: Gathered by the guild in Durotar"), "an ore tooltip shows where the guild mines it")
+env.UDLCompanionDB.settings.tooltips = false
+tip.lines = {}
+env.tooltipCallbacks[1](tip, {id = 12640})
+check(#tip.lines == 0, "tooltips can be turned off")
+env.UDLCompanionDB.settings.tooltips = true
+
+-- TomTom: the arrow follows the route shown in this zone; the Companion's own arrow steps aside.
+env.TomTom = {added = {}, removed = {}, next = 0}
+function env.TomTom:AddWaypoint(m, x, y, opts) self.next = self.next + 1; self.added[self.next] = {m = m, x = x, y = y, title = opts.title}; return self.next end
+function env.TomTom:RemoveWaypoint(uid) table.insert(self.removed, uid) end
+function env.TomTom:SetCrazyArrow(uid) self.arrow = uid end
+ns.G.selected = 1
+env.game.map, env.game.x, env.game.y = 1411, 0.5, 0.5
+rumor.tick(2)
+local lastWp = env.TomTom.added[env.TomTom.next]
+check(lastWp and lastWp.m == 1411 and lastWp.title:find("stop %d+ of %d+") and env.TomTom.arrow == env.TomTom.next, "TomTom's arrow points to the next route stop")
+local ownArrow = rumor.findWidget("Texture", function(f) return rawget(f, "texturePath") == "Interface\\Minimap\\MinimapArrow" end)
+check(ownArrow and ownArrow.parent and not ownArrow.parent.shown, "the Companion's own arrow hides while TomTom points the way")
+env.UDLCompanionDB.settings.tomtomRoute = false
+rumor.tick(2)
+check(ownArrow.parent.shown, "with TomTom following off, the Companion's own arrow returns")
+env.UDLCompanionDB.settings.tomtomRoute = true
+ns.G.showPage("routes")
+rumor.click("All stops to TomTom")
+check(rumor.said("waypoints in TomTom for"), "every stop of a route can go to TomTom")
+env.SlashCmdList.UDLCOMPANION("way clear")
+check(rumor.said("Companion waypoints removed from TomTom") and #env.TomTom.removed > 1, "/udlc way clear removes them")
+
+-- A shift-clicked item goes into the BiS list box being typed in.
+ns.gearUI.editing = list.id
+ns.G.showPage("bis-edit")
+local headBox = rumor.findWidget("EditBox", function(f) return rawget(f, "udlLinks") and f.text:find("12640") end)
+check(headBox, "the slot boxes take shift-clicked links")
+env.focus = headBox
+env.ChatEdit_InsertLink("|cffa335ee|Hitem:16866::|h[Helm of Might]|h|r")
+check(headBox.text:find("item:16866"), "a shift-clicked item lands in the box")
+check(#ns.itemIDsFrom(headBox.text) == 3, "the box reads the pasted link with the numbers already there")
+env.focus = nil
+
+env.SlashCmdList.UDLCOMPANION("check")
+check(rumor.said("AtlasLoot: AtlasLootClassic r2026; item sources known: 2. TomTom: following routes. Tooltips: post%-call."), "/udlc check reports the other addons")
 
 -- Settings show every module's options.
 ns.G.toggle("settings")

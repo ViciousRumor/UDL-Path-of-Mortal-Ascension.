@@ -3,7 +3,7 @@
 -- files, which the simulated-guild test runs without the game.
 local addonName, ns = ...
 
-ns.VERSION = "0.2.0"
+ns.VERSION = "0.3.0"
 local C = {
     bg = {0.05, 0.045, 0.04, 0.96}, card = {0.11, 0.1, 0.09, 1}, bronze = {0.62, 0.45, 0.22, 1},
     blood = {0.55, 0.05, 0.05, 1}, bone = {0.91, 0.86, 0.76, 1}, dim = {0.62, 0.58, 0.5, 1},
@@ -382,7 +382,8 @@ function G.drawArrow(mapID, px, py, view)
         mini.arrow = f
     end
     local f = mini.arrow
-    local route = db.settings.arrow and mapID and G.activeRoute(mapID)
+    -- When TomTom points the way, its arrow replaces this one.
+    local route = db.settings.arrow and mapID and not (G.tomtomFollowing and G.tomtomFollowing()) and G.activeRoute(mapID)
     if not route or not view or #route.points < 2 then f:Hide(); return end
     local i, yards = ns.nextPoint(store, route, px, py)
     local p = route.points[i]
@@ -730,6 +731,9 @@ local function routesPage(page)
     end)
     local hideCheck = check(body, "Hide this route", 294, -336,
         function() local r = route(); return r and r.hidden end, function(v) local r = route(); if r then r.hidden = v end end)
+    button(body, "All stops to TomTom", 150, 12, -398, function()
+        local r = route(); if r and G.tomtomAllStops then G.tomtomAllStops(r) end
+    end)
     button(body, "Delete route", 110, 350, -398, function()
         local r = route(); if not r then return end
         table.remove(db.routes, G.selected)
@@ -1018,7 +1022,8 @@ local function defaults()
     local hasGM2 = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("GatherMate2")
     db.follow = db.follow or {}
     for key, value in pairs({worldNodes = not hasGM2, miniNodes = not hasGM2, hideDoubtful = true, hideInCombat = false,
-        arrow = true, share = true, autoImport = true, lootAlerts = true, shareNeeds = true, shareCrafts = true}) do
+        arrow = true, share = true, autoImport = true, lootAlerts = true, shareNeeds = true, shareCrafts = true,
+        tooltips = true, tooltipSources = true, tooltipGathered = true, tomtomRoute = true, readAtlasLoot = true}) do
         if s[key] == nil then s[key] = value end
     end
     s.nodeKinds = s.nodeKinds or {herb = true, ore = true, fish = true, treasure = true}
@@ -1198,6 +1203,7 @@ SlashCmdList.UDLCOMPANION = function(msg)
     elseif msg == "gear" then G.toggle("gear")
     elseif msg == "professions" or msg == "prof" then G.toggle("leveling")
     elseif msg == "macros" or msg == "macro" then G.toggle("macro-create")
+    elseif msg:match("^way") and G.slash and G.slash.way then G.slash.way(msg:match("^way%s+(%S+)"))
     elseif msg == "check" then
         local g = gm2()
         local info = db.packInfo
@@ -1209,5 +1215,9 @@ SlashCmdList.UDLCOMPANION = function(msg)
         say("Guild sharing: " .. (db.settings.share and "on" or "off") .. ", " .. (IsInGuild() and "in a guild" or "not in a guild")
             .. (G.holdGuild() and ", messages held here (instance or game lockdown)" or "")
             .. ". Messages waiting: " .. #sync.queue .. ".")
+        for _, fn in ipairs(G.checkHooks or {}) do
+            local ok, line = pcall(fn)
+            if ok and line then say(line) end
+        end
     else G.toggle() end
 end
