@@ -1897,8 +1897,10 @@ end
 function G.finishRun()
     local recap = ns.runEnd(db, time())
     if not recap then return end
-    G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. ".")
-    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es")) end
+    local record = ns.beatsGuildRecord(db, recap)
+    local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
+    G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. "." .. extra)
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra)) end
     if courier and G.guildOK() then
         local json = ns.buildRun(me, recap, time())
         ns.receiveRun(db, ns.decode(json), me, roster, time())
@@ -9480,7 +9482,9 @@ end
 
 SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
-    local word, rest = tostring(arg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+    local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
+    if G.slash and G.slash[word] and word ~= "note" then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end

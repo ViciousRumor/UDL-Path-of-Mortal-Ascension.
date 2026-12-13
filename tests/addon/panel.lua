@@ -2628,9 +2628,20 @@ do
         "an enemy who killed you within the hour raises a revenge alert")
     check(morth.env.printed[#morth.env.printed]:find("Your note: healer, runs with two rogues", 1, true), "with your note beside it")
     check(#(morth.env.sent or {}) == sentBefore, "and nothing about it is sent to the guild")
+    MP.setTracker("pvp", true)
+    MP.drawTrackers()
+    local pt = morth.env.UDLBlackLedgerTracker_pvp
+    local revengeLine
+    for _, l in ipairs(pt.lines or {}) do if l.shown and tostring(l.text):find("Revenge: Bonecrusher (10 min ago)", 1, true) then revengeLine = l end end
+    check(revengeLine, "the World PvP tracker shows who to take revenge on")
+    MP.setTracker("pvp", false)
     morth.env.UDLBlackLedgerKosName:SetText("Bonecrusher:")
     morth.click("Private note")
     check(morth.ns.enemyNote(mdb, "Bonecrusher") == nil, "an empty note removes it")
+    morth.env.SlashCmdList.UDLBLACKLEDGER("note Ironjaw Hides in Tarren Mill")
+    check(morth.ns.enemyNote(mdb, "Ironjaw") == "Hides in Tarren Mill", "/blackledger note saves a note, capitals kept")
+    morth.env.SlashCmdList.UDLBLACKLEDGER("note Ironjaw")
+    check(morth.ns.enemyNote(mdb, "Ironjaw") == nil, "and with no note removes it")
     clock = clock + 3601
     morth.ns.panel.mineSeen = {}
     check(morth.ns.revengeFor(mdb, "Bonecrusher", clock) == nil, "revenge lasts an hour")
@@ -2688,6 +2699,18 @@ do
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
     vigil.event("ZONE_CHANGED_NEW_AREA")
     check(vigil.ns.runs(vdb).list[1].place == "Stratholme", "a visit of under two minutes is not counted")
+    -- A faster clear of the same place: your best yet, and the guild's new record.
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Stratholme"
+    vigil.event("PLAYER_ENTERING_WORLD")
+    vigil.event("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
+    clock = clock + 30 * 60
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    network()
+    local fast = vigil.ns.runs(vdb).list[1]
+    check(fast.minutes == 30 and fast.personalBest and fast.beat == 45, "a faster run of the same place is your best yet")
+    check(vigil.env.printed[#vigil.env.printed]:find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
+    check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 30, "the guild's record moves to the new time")
 end
 do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.

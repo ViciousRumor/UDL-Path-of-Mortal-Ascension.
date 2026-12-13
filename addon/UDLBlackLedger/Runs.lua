@@ -67,6 +67,14 @@ function ns.runEnd(db, now)
     local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
         bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with}
     for _, b in ipairs(a.bosses) do recap.bosses[#recap.bosses+1] = b.name end
+    -- Your best: the fastest run of this place with as many bosses. A first clear is not a best yet.
+    if #recap.bosses > 0 then
+        local prior
+        for _, old in ipairs(r.list) do
+            if old.place == recap.place and #old.bosses == #recap.bosses and (not prior or old.minutes < prior) then prior = old.minutes end
+        end
+        if prior and recap.minutes < prior then recap.personalBest, recap.beat = true, prior end
+    end
     table.insert(r.list, 1, recap)
     while #r.list > 60 do table.remove(r.list) end
     return recap
@@ -133,6 +141,17 @@ function ns.receiveRun(db, record, sender, roster, now)
 end
 
 -- The guild's fastest run at each place, counting only runs with the most bosses seen there.
+-- Whether a run beats the guild's record for its place: more bosses, or as many and faster.
+-- Returns the old record's minutes when it does; nil when there was no record or it was not beaten.
+function ns.beatsGuildRecord(db, rc)
+    if #rc.bosses == 0 then return nil end
+    for _, g in ipairs(ns.guildRecords(db)) do
+        if g.place == rc.place then
+            if #rc.bosses > #g.bosses or (#rc.bosses == #g.bosses and rc.minutes < g.minutes) then return g.minutes end
+            return nil
+        end
+    end
+end
 function ns.guildRecords(db)
     local by = {}
     for _, g in ipairs(db.guildRuns or {}) do
