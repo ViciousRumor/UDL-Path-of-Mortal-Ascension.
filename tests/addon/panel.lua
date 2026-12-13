@@ -1937,18 +1937,19 @@ do
             if w.kind == "Button" and w.shown and rawget(w, "fold") == "The Seven Sacred Objectives" then sub = w end
             if w.kind == "Button" and w.shown and type(rawget(w, "text")) == "table" then
                 local t = w.text.text or ""
-                if t:find("The Harvest|r", 1, true) then harvest = w end
+                if t == "The Harvest" and rawget(w, "rowKind") == "trow" then harvest = w end
                 if t == "I. Purpose of the Path of Mortal Ascension" then repeated = w end
             end
         end
         check(sub and sub.count.text == "7", "a handbook list's introducing line is a folding subheading with its count")
-        check(harvest and harvest.text.text:find("^|cffe8c27aThe Harvest|r  Slay"), "list items show their name in gold")
+        check(harvest and harvest.c2.text:find("^Slay"), "a Name | text list is a table: the name in one column, the text beside it")
         check(not repeated, "the section's title is not repeated in its text")
         local function bookRows()
             local out = {}
             for _, w in ipairs(vigil.env.frames) do
                 if w.kind == "Button" and w.shown and type(rawget(w, "raw")) == "string" and type(rawget(w, "text")) == "table" then
-                    out[#out+1] = {w = w, text = w.text.text or "", right = w.count.text or ""}
+                    out[#out+1] = {w = w, text = w.text.text or "", right = w.count.text or "",
+                        c2 = rawget(w, "c2") and w.c2.text or "", c3 = rawget(w, "c3") and w.c3.text or ""}
                 end
             end
             return out
@@ -1964,7 +1965,7 @@ do
         quest.w.scripts.OnClick(quest.w)
         VP.hbIndex = 6; VP.refreshHandbook()
         local debt = findRow("A Debt of Blood")
-        check(debt and debt.right == "10 Favor" and not debt.text:find("10$"), "an elective's Favor sits at the right")
+        check(debt and debt.c3 == "10 Favor" and debt.c2:find("^Organized retaliation"), "electives are a table of quest, task and Favor")
         check(not anyText(vigil, "Amended December"), "no amendment notices in the handbook")
         VP.hbIndex = 11; VP.refreshHandbook()
         check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^%- Classifications"), "the Board's run-on text is laid out as lists")
@@ -1979,7 +1980,7 @@ do
                 f:write("##### ", i, "\n")
                 for _, w in ipairs(VP.hbDetails(nil, "rows")) do
                     if w.shown then
-                        f:write("[", tostring(rawget(w, "rowKind")), "] ", (w.text.text or ""):sub(1, 160), "  {", w.count.text or "", "}\n")
+                        f:write("[", tostring(rawget(w, "rowKind")), "] ", (w.text.text or ""):sub(1, 80), (rawget(w, "c2") and w.c2.text ~= "" and (" | " .. w.c2.text:sub(1, 60)) or ""), (rawget(w, "c3") and w.c3.text ~= "" and (" | " .. w.c3.text) or ""), "  {", w.count.text or "", "}\n")
                     end
                 end
             end
