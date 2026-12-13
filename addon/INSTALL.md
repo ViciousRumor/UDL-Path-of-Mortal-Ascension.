@@ -1,4 +1,4 @@
-# The Black Ledger 0.45.0
+# The Black Ledger 0.46.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -180,9 +180,19 @@ Officers and the Arch Lich ask the guild under **Polls**: a question and two to 
 
 Under attack? Select **Call to Arms** on the **Guild Map**, or press the key you set under **Key Bindings → AddOns → Call guildmates to arms**. Every guildmate is alerted mid-screen and in chat with your zone, and a red marker shows your spot on their maps for five minutes. One call a minute. Turn the chat notices off under **Settings → Notices → Calls to arms**.
 
-## Standings
+## Daily tasks and the Leaderboard
 
-**Standings** (under Guild) ranks bounties claimed, guild events attended in the last 60 days and Path progress (Oath Favor). Only members who choose to appear are listed: **Appear on standings** turns it on or off, and while on, your Oath Favor progress is shared with the guild.
+**Daily tasks** (under Guild) gives every member the same three small tasks each day (a new set at midnight UTC): one social task, such as greeting the guild in guild chat or grouping with a guildmate, and two others, such as finishing a battleground or defeating a boss. The game log notices them by itself; nothing needs typing. Finish all three to keep a streak going. On the same screen, **Thank** a guildmate after a good run (once a day each); thanks show on their Daily tasks.
+
+The **Leaderboard** (under Guild) shows:
+
+- **The guild goal** for the week, such as 500 honorable kills or 25 runs with guildmates, with everyone's numbers added together. Inner Council sets it with **Goal** and **Set the goal**.
+- **This week's best**: honorable kills, battlegrounds finished, bosses defeated, runs with guildmates, daily tasks done and thanks received, each with the top five and your own place.
+- **Bounties claimed, guild events attended and Path progress.**
+
+Only members who choose to appear are ranked (**Appear on the Leaderboard**); everyone's numbers still count toward the guild goal. Each addon shares its own character's week with the guild about every ten minutes. Nothing here awards Favor.
+
+Settings, **Game check**, shows what WoW: Forever reports for these (honorable kills today, battleground results, boss kills, grouping, guild chat). If something reads "not reported", tell Inner Council.
 
 ## Bounty Hunter
 

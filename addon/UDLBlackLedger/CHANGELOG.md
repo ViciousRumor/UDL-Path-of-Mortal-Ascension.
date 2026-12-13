@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.46.0
+- **Daily tasks** (Guild tab): three small tasks a day, the same for every member, one of them social (greet the guild, group with a guildmate, a run with a guildmate, or thank someone). The game log notices them by itself. Finishing all three keeps a streak going.
+- **Thanks**: thank a guildmate from Daily tasks, once a day each; they see it on their Daily tasks.
+- **Leaderboard** (was Standings): the week's guild goal with a progress bar (Inner Council sets it), and this week's top five for honorable kills, battlegrounds, bosses, runs with guildmates, daily tasks and thanks, with your own place. Only members who choose to appear are ranked; everyone counts toward the goal.
+- **Game log**: notes grouping with a guildmate and speaking in guild chat (never what was said), how many honorable kills each change added, and whether a battleground was won. Guild members in the group are now recognized by first name, as WoW: Forever shows them.
+- **Settings, Game check**: what the game reports for all of this, with Copy.
+
 ## 0.45.0
 - **Settings, Records: preserve your records.**
   - **Back up my records** shows this character's records as text (in parts if long) to paste into a file you keep.

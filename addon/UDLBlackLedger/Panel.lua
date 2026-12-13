@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily"}
 local inset = 16
 local gap = 8
 
@@ -3078,6 +3078,7 @@ function refresh()
     cards.handbook:SetShown(true)
     cards.polls:SetShown(myRank() ~= nil)
     cards.standings:SetShown(myRank() ~= nil)
+    cards.daily:SetShown(myRank() ~= nil)
     cards.firststeps:SetShown(myRank() == "Recruit")
     cards.watch:SetShown(myRank() == "Inner Council")
     cards.membernotes:SetShown(myRank() == "Inner Council")
@@ -3160,7 +3161,7 @@ G.TABS = {
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
-        cards = {"news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
+        cards = {"daily", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
@@ -3178,7 +3179,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
-    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02",
+    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
     memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
@@ -3368,7 +3369,8 @@ card("postnotice", "Post Notice", "Tell the whole guild")
 card("news", "Guild News", "What happened lately")
 card("handbook", "Handbook", "The Sovereign Archive")
 card("polls", "Polls", "Have your say")
-card("standings", "Standings", "Bounties, attendance, Paths")
+card("standings", "Leaderboard", "This week's best, the guild goal, bounties and attendance")
+card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
 card("membernotes", "Member Notes", "Private to Inner Council")
@@ -4048,27 +4050,153 @@ views.polls.close = action(views.polls, 450, 100, "Close poll", function()
     return "Poll closed."
 end)
 
--- Standings: only members who choose to appear.
+-- The Leaderboard: this week's numbers from the game log, the guild goal, and the longer-running standings.
+-- Only members who choose to appear are ranked; everyone's numbers count toward the guild goal.
 G.standHeading = label(views.standings, 0, "GameFontNormalLarge")
 G.standDetails = scrollText(views.standings, "UDLBlackLedgerStandingsScroll", -26, 48)
+function G.myWeek() return ns.weekStats(db, time()) end
 function G.refreshStandings()
     local s = ns.standings(db, G.today())
-    G.standHeading:SetText("Standings of <Undead Lords>")
-    local rows = {db.ui.standings and "You appear on the standings." or "You do not appear on the standings. Only members who choose to appear are ranked.", ""}
+    local board = ns.leaderboard(db, me, G.myWeek(), time(), db.ui.standings)
+    G.standHeading:SetText("Leaderboard of <Undead Lords>")
+    local g = board.goal
+    local pct = math.min(100, math.floor(g.total * 100 / math.max(1, g.target)))
+    local filled = math.floor(pct / 5)
+    local rows = {
+        "Guild goal this week:",
+        ("  %d of %d %s (%d%%)%s"):format(g.total, g.target, g.name, pct, g.total >= g.target and ": reached!" or ""),
+        "  [" .. string.rep("#", filled) .. string.rep("-", 20 - filled) .. "]",
+        "  " .. (g.setBy and ("Set by " .. safeText(g.setBy) .. ". ") or "") .. "Every member's numbers count, ranked or not.",
+        "",
+        db.ui.standings and "You appear on the Leaderboard." or "You do not appear on the Leaderboard. Only members who choose to appear are ranked; select Appear on the Leaderboard below.",
+        "",
+    }
+    for _, c in ipairs(board.categories) do
+        rows[#rows+1] = c.name .. " this week:"
+        if #c.top == 0 then rows[#rows+1] = "  nobody yet" end
+        for i, r in ipairs(c.top) do rows[#rows+1] = ("  %d. %s · %d"):format(i, safeText(r.name), r.value) end
+        if db.ui.standings then
+            rows[#rows+1] = c.mine and ("  You: %d of %d (%d)"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
+        end
+        rows[#rows+1] = ""
+    end
     for _, b in ipairs({{"Bounties claimed", s.bounties}, {"Guild events attended (60 days)", s.attendance}, {"Path progress (Oath Favor)", s.path}}) do
         rows[#rows+1] = b[1] .. ":"
         if #b[2] == 0 then rows[#rows+1] = "  nobody yet" end
-        for i, r in ipairs(b[2]) do if i <= 10 then rows[#rows+1] = ("  %d. %s · %s"):format(i, safeText(r.name), safeText(r.text)) end end
+        for i, r in ipairs(b[2]) do if i <= 5 then rows[#rows+1] = ("  %d. %s · %s"):format(i, safeText(r.name), safeText(r.text)) end end
         rows[#rows+1] = ""
     end
     G.standDetails(table.concat(rows, "\n"))
-    views.standings.toggle:SetText("Appear on standings: " .. G.onOff(db.ui.standings))
+    views.standings.toggle:SetText("Appear on the Leaderboard: " .. G.onOff(db.ui.standings))
+    local council = myRank() == "Inner Council"
+    G.goalKind:SetShown(council); G.goalTarget:SetShown(council); G.goalSet:SetShown(council)
+    local kind = ns.GOAL_KINDS[1]
+    for _, k in ipairs(ns.GOAL_KINDS) do if k.key == db.ui.goalKind then kind = k end end
+    G.goalKind:SetText("Goal: " .. kind.name)
 end
-views.standings.toggle = action(views.standings, 0, 220, "Appear on standings: off", function()
+views.standings.toggle = action(views.standings, 0, 230, "Appear on the Leaderboard: off", function()
     db.ui.standings = not db.ui.standings
     pcall(G.sendHello)
+    pcall(G.shareWeek, true)
     refresh()
-    return db.ui.standings and "You now appear on the standings; your Path progress is shared with the guild." or "You no longer appear on the standings."
+    return db.ui.standings and "You now appear on the Leaderboard; your Path progress is shared with the guild." or "You no longer appear on the Leaderboard."
+end)
+-- Inner Council sets the week's guild goal.
+G.goalKind = action(views.standings, 236, 190, "Goal: honorable kills", function()
+    local at = 1
+    for i, k in ipairs(ns.GOAL_KINDS) do if k.key == db.ui.goalKind then at = i end end
+    local nextKind = ns.GOAL_KINDS[at % #ns.GOAL_KINDS + 1]
+    db.ui.goalKind = nextKind.key
+    G.goalTarget:SetText(tostring(nextKind.default))
+    refresh()
+end)
+G.goalTarget = CreateFrame("EditBox", "UDLBlackLedgerGoalTarget", views.standings, "InputBoxTemplate")
+G.goalTarget:SetSize(64, 20)
+G.goalTarget:SetPoint("BOTTOMLEFT", views.standings, "BOTTOMLEFT", 436, 8)
+G.goalTarget:SetAutoFocus(false)
+G.goalTarget:SetNumeric(true)
+G.goalTarget:SetText("500")
+G.goalTarget:SetScript("OnEscapePressed", G.goalTarget.ClearFocus)
+G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
+    local kind = db.ui.goalKind or "kills"
+    local target = tonumber(G.goalTarget:GetText())
+    assert(target and target >= 1, "Enter the goal's number first.")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildGoal(me, kind, target, time())
+    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return "This week's guild goal is set and shared with the guild."
+end)
+
+-- Share this character's week with the guild: on login, every ten minutes when it has changed, and when asked.
+function G.shareWeek(force)
+    if not (courier and db and G.guildOK()) then return end
+    local stats = G.myWeek()
+    local json = ns.buildWeekStats(me, stats, time(), db.ui.standings)
+    local sig = json:gsub('"at":"[^"]*"', "")
+    if not force and sig == G.lastWeekShared then return end
+    G.lastWeekShared = sig
+    courier.broadcast(json)
+end
+
+-- Daily tasks: three small tasks a day, the same for everyone, and thanks.
+G.dailyHeading = label(views.daily, 0, "GameFontNormalLarge")
+G.dailyDetails = scrollText(views.daily, "UDLBlackLedgerDailyScroll", -26, 72)
+function G.refreshDaily()
+    if not G.thankPicker then G.thankPicker = true; G.attachMemberPicker(G.thankWho, "anyone") end
+    local st = ns.dailyStatus(db, time())
+    G.dailyHeading:SetText("Daily tasks · " .. st.day)
+    local rows = {"Today's tasks (the same for every member; a new set each day at midnight UTC):"}
+    for _, t in ipairs(st.tasks) do
+        rows[#rows+1] = ("  %s %s%s"):format(t.done and "[done]" or "[    ]", t.text, t.goal and ("  (" .. t.progress .. " of " .. t.goal .. ")") or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = st.complete and "All three done today. Well reaped." or "Finish all three to keep your streak going."
+    rows[#rows+1] = ("Streak: %d day%s (your best: %d)"):format(st.streak, st.streak == 1 and "" or "s", st.best)
+    rows[#rows+1] = ""
+    local week = (db.thanked or {})[ns.weekKey(time())] or {}
+    local n = 0
+    for _, c in pairs(week) do n = n + c end
+    rows[#rows+1] = ("Thanks received: %d this week, %d in all."):format(n, db.thanksTotal or 0)
+    for i, t in ipairs(db.thanksLog or {}) do
+        if i > 5 then break end
+        rows[#rows+1] = "  " .. safeText(t.from) .. (t.reason ~= "" and (": " .. safeText(t.reason)) or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "To thank a guildmate, choose them below, add a few words if you like, and select Thank. Thanks show on their Daily tasks and count on the Leaderboard."
+    G.dailyDetails(table.concat(rows, "\n"))
+end
+G.thankWho = CreateFrame("EditBox", "UDLBlackLedgerThankWho", views.daily, "InputBoxTemplate")
+G.thankWho:SetSize(170, 20)
+G.thankWho:SetPoint("BOTTOMLEFT", views.daily, "BOTTOMLEFT", 6, 40)
+G.thankWho:SetAutoFocus(false)
+G.thankWho:SetScript("OnEscapePressed", G.thankWho.ClearFocus)
+G.thankWhy = CreateFrame("EditBox", "UDLBlackLedgerThankWhy", views.daily, "InputBoxTemplate")
+G.thankWhy:SetSize(300, 20)
+G.thankWhy:SetPoint("BOTTOMLEFT", views.daily, "BOTTOMLEFT", 220, 40)
+G.thankWhy:SetAutoFocus(false)
+G.thankWhy:SetMaxLetters(120)
+G.thankWhy:SetScript("OnEscapePressed", G.thankWhy.ClearFocus)
+action(views.daily, 0, 90, "Thank", function()
+    local who = (G.thankWho:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(who ~= "", "Choose the guildmate to thank.")
+    assert(not ns.sameName(who, me), "Thank someone else.")
+    local target
+    for name in pairs(roster) do if ns.sameName(name, who) or name:lower() == who:lower() then target = name end end
+    assert(target, who .. " is not on the guild roster.")
+    assert(courier and G.observer, "Not ready yet. Try again in a moment.")
+    local today = ns.dayKey(time())
+    for _, e in ipairs(db.log or {}) do
+        if e.kind == "thanks" and type(e.data) == "table" and e.data.name == target and ns.dayKey(e.t) == today then
+            error("You have already thanked " .. target .. " today.")
+        end
+    end
+    courier.post(ns.buildThanks(me, target, G.thankWhy:GetText(), time()), {[target] = true}, "Thanks")
+    G.observer.add("thanks", "Thanked " .. target, {name = target})
+    G.thankWho:SetText(""); G.thankWhy:SetText("")
+    refresh()
+    return "Your thanks are on their way to " .. target .. "."
 end)
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -6471,7 +6599,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
@@ -7354,6 +7482,17 @@ function G.buildSettings()
         G.settingLabels[rRealm]:SetText(safeText(b))
     end
 
+    G.settingRow("Game check", true)
+    local checkRows = {}
+    for i = 1, 6 do local _, r = G.settingRow(""); checkRows[i] = r end
+    G.settingButton(checkRows[1], 470, 80, "Copy", function()
+        G.exportParts = {table.concat(G.gameCheck(), "\n")}
+        G.showExport(1, {title = function() return "Game check" end,
+            help = function() return "Press Ctrl+C and paste this where you were asked for it." end})
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for i, line in ipairs(G.gameCheck()) do G.settingLabels[checkRows[i]]:SetText(safeText(line)) end
+    end
     G.settingRow("Records", true)
     local _, rBack = G.settingRow("Back up")
     G.settingButton(rBack, 300, 150, "Back up my records", function() status:SetText(G.backUp()) end)
@@ -7773,7 +7912,8 @@ end
 local observer
 local observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTER_END = true,
     UPDATE_BATTLEFIELD_SCORE = true, PLAYER_PVP_KILLS_CHANGED = true, PLAYER_LEVEL_UP = true,
-    SKILL_LINES_CHANGED = true, QUEST_TURNED_IN = true}
+    SKILL_LINES_CHANGED = true, QUEST_TURNED_IN = true, GROUP_ROSTER_UPDATE = true, PARTY_MEMBERS_CHANGED = true,
+    RAID_ROSTER_UPDATE = true, CHAT_MSG_GUILD = true}
 
 -- Each game call is guarded: an API the Forever client lacks leaves that kind of entry unlogged.
 local function safely(fn, ...)
@@ -7801,6 +7941,8 @@ local function startObserver()
             return names
         end,
         roster = function() return roster end,
+        me = function() return me end,
+        faction = function() return UnitFactionGroup and safely(UnitFactionGroup, "player") end,
         lifetimeKills = function() return GetPVPLifetimeStats and safely(GetPVPLifetimeStats) end,
         skills = function()
             local skills = {}
@@ -7811,9 +7953,11 @@ local function startObserver()
             return skills
         end,
     })
+    G.observer = observer
     observer.kills()
     observer.onEvent("SKILL_LINES_CHANGED")
-    for event in pairs(observed) do frame:RegisterEvent(event) end
+    -- An event this client does not have is skipped rather than stopping the addon.
+    for event in pairs(observed) do pcall(frame.RegisterEvent, frame, event) end
 end
 
 -- What the addon does by itself after a record takes effect here.
@@ -7988,6 +8132,8 @@ local function startCourier()
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
+    C_Timer.After(60, function() pcall(G.shareWeek, true) end)
+    C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
@@ -8083,6 +8229,35 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     self:UnregisterEvent("ADDON_LOADED")
     self:RegisterEvent("PLAYER_LOGIN")
 end)
+
+-- Game check: what WoW: Forever reports to addons, for the Daily tasks and the Leaderboard.
+function G.gameCheck()
+    local function ask(fn, ...)
+        if type(fn) ~= "function" then return nil end
+        local ok, a, b = pcall(fn, ...)
+        if ok then return a, b end
+    end
+    local seen = {}
+    for _, e in ipairs(db and db.log or {}) do
+        local k = e.kind
+        if k == "battleground" and tostring(e.detail):find("^Battleground finished") then k = "bgdone" end
+        seen[k] = (seen[k] or 0) + 1
+    end
+    local function count(k, what, how)
+        return seen[k] and (seen[k] .. (what ~= "" and (" " .. what) or "") .. " logged") or ("none logged yet (" .. how .. ")")
+    end
+    local today = ask(GetPVPSessionStats)
+    local life = ask(GetPVPLifetimeStats)
+    return {
+        "Honorable kills today: " .. (type(today) == "number" and today or "not reported by the game"),
+        "Lifetime honorable kills: " .. (type(life) == "number" and life or "not reported by the game"),
+        "Battleground winner: " .. (type(GetBattlefieldWinner) == "function" and "the game can report it" or "not reported by the game")
+            .. "; battlegrounds finished: " .. count("bgdone", "", "finish a battleground to check"),
+        "Boss kills: " .. count("boss", "", "defeat a dungeon boss to check"),
+        "Grouping with guildmates: " .. count("group", "", "group with a guildmate to check"),
+        "Guild chat: " .. count("greet", "day(s)", "say something in guild chat to check"),
+    }
+end
 
 -- Records: back up, restore and recover (Backup.lua does the work).
 G.BACKUP_TEXT = {

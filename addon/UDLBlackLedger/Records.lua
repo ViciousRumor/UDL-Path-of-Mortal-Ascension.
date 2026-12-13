@@ -330,6 +330,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if not bundle then return nil, why end
         return "recover-request", bundle
     end
+    if record.schema == "udl.week-stats" or record.schema == "udl.guild-goal" or record.schema == "udl.thanks" then
+        return ns.receiveSocial(db, json, record, sender, me, roster)
+    end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end
     if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
     local myRank = roster[me] and roster[me].rank
