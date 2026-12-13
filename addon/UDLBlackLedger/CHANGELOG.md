@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.41.2
+- **Fixed: big gaps in the handbook** (and other details screens). A row that had been a narrow table cell kept that width when it was reused, so its text wrapped word by word and left tall empty space. Every row gets its full width back each time it is drawn.
+
 ## 0.41.1
 - **Buttons wide enough for their names**: Send campaign judgment and Authorize Campaign Favor (Campaign Deeds), Send judgment, Ask witnesses and Authorize Favor (Deeds), Send chapters to Inner Council (Epic Quest), Send to Squire and Authorize 100 Favor (Epic Trials), and Send note to Inner Council (Mentor) no longer spill past their edges.
 

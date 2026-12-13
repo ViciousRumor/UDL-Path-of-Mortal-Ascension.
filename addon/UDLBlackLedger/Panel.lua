@@ -447,7 +447,11 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
-                r.text:SetPoint("RIGHT", r, "RIGHT", (seg.right and -80) or (k == "header" and -40) or -6, 0)
+                local rightPad = (seg.right and 80) or (k == "header" and 40) or 6
+                r.text:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
+                -- A row may have been a narrow table cell before; give the text its full width again, so its
+                -- height (and the gap below it) is measured right.
+                r.text:SetWidth(math.max(20, width - indent - rightPad))
                 if type(font) == "string" then
                     local sz = (size or 12) + ((k == "title" or k == "quest") and 2 or (k == "header") and 1 or 0)
                     r.text:SetFont(font, sz, flags)
