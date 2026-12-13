@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.54.0
+- **Your best yet and guild records**: when a dungeon or raid run beats your fastest clear of that place (with as many bosses), or beats the guild's record, the end-of-run alert says so.
+- The **World PvP tracker** shows **Revenge: Name (N min ago)** while the enemy who last killed you is within the hour.
+- **/blackledger note <Name> <your note>** saves a private note on an enemy from chat; with no note it removes it.
+
 ## 0.53.0
 - **Home's Most Wanted follows Top 3, 5 or 10**, the same choice as World PvP and the tracker. Guild News below it shortens to fit the window.
 - **Rivals**: your record on World PvP names the three enemies who killed you most and the three you killed most.

@@ -39,7 +39,11 @@ G.TRACKERS = {
             {("Last 24 h: %s, %s"):format(plural(today.kills, "kill"), plural(today.pvpDeaths, "death"))},
             {("7 days: %s, %s"):format(plural(week.kills, "kill"), plural(week.pvpDeaths, "death"))}}
         local last = w.deaths[1]
-        if last and last.killer then out[#out+1] = {"Last slain by " .. last.killer .. (last.zone and (" in " .. last.zone) or "")} end
+        if last and last.killer then
+            local mins = ns.revengeFor(db, last.killer, now)
+            if mins then out[#out+1] = {("Revenge: %s (%d min ago)"):format(last.killer, mins), "red"}
+            else out[#out+1] = {"Last slain by " .. last.killer .. (last.zone and (" in " .. last.zone) or "")} end
+        end
         return out
     end},
     {key = "wanted", title = "Most Wanted", view = "worldpvp", lines = function(db, now)
@@ -288,6 +292,7 @@ G.slash = {
             "/blackledger mini  -  fold the window into a small bar",
             "/blackledger scale <0.6-2>  -  the window's scale",
             "/blackledger reset  -  put the window and trackers back where they started",
+            "/blackledger note <Name> <your note>  -  a private note on an enemy (no note removes it)",
             "/blackledger check  -  what your game lets the addon see",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
@@ -310,6 +315,15 @@ G.slash = {
         ui.trackerLocked = not ui.trackerLocked
         print("|cffbb9a6eBlack Ledger:|r trackers " .. (ui.trackerLocked and "locked." or "unlocked."))
         return "lock"
+    end,
+    note = function(rest)
+        local db = G.state()
+        local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.*)$")
+        if not (db and name) then print("|cffbb9a6eBlack Ledger:|r /blackledger note <Name> <your note>"); return end
+        name = name:gsub(":$", "")
+        local kept = ns.setEnemyNote(db, name, text)
+        print("|cffbb9a6eBlack Ledger:|r " .. (kept and ("note saved on " .. name .. ". Only you can see it.") or ("note on " .. name .. " removed.")))
+        return "note"
     end,
     mini = function() G.setMinimized(true); return "mini" end,
     scale = function(rest)
