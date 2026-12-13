@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation"}
 local inset = 16
 local gap = 8
 
@@ -304,19 +304,27 @@ local function richParse(value, book)
                     tabled[#tabled+1] = run[1]
                 else
                 -- Column widths follow the longest cell in each column.
+                -- A short column (a Favor amount, a weight) gets room for a little more than its longest
+                -- cell, so "15 Favor" stays on one line.
+                local rowCells = {}
+                for i2, r in ipairs(run) do
+                    local cells = cellsOf(r.text)
+                    if n == 3 and cells[3] and cells[3]:match("^%d+$") and heads[3] == "Favor" then cells[3] = cells[3] .. " Favor" end
+                    rowCells[i2] = cells
+                end
                 local longest = {}
                 for c = 1, n do longest[c] = math.max(6, #heads[c]) end
-                for _, r in ipairs(run) do
-                    for c, v in ipairs(cellsOf(r.text)) do longest[c] = math.min(70, math.max(longest[c], #v)) end
+                for _, cells in ipairs(rowCells) do
+                    for c, v in ipairs(cells) do longest[c] = math.min(70, math.max(longest[c], #v)) end
                 end
+                for c = 1, n do longest[c] = longest[c] + (longest[c] < 16 and 3 or 0) end
                 local total = 0
                 for c = 1, n do total = total + longest[c] end
                 local fracs = {}
                 for c = 1, n do fracs[c] = longest[c] / total end
                 tabled[#tabled+1] = {kind = "thead", cells = heads, fracs = fracs, raw = "", text = heads[1]}
-                for _, r in ipairs(run) do
-                    local cells = cellsOf(r.text)
-                    if n == 3 and cells[3]:match("^%d+$") and heads[3] == "Favor" then cells[3] = cells[3] .. " Favor" end
+                for i2, r in ipairs(run) do
+                    local cells = rowCells[i2]
                     tabled[#tabled+1] = {kind = "trow", cells = cells, fracs = fracs, raw = r.raw, text = cells[1]}
                 end
                 end
@@ -3056,6 +3064,8 @@ function refresh()
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
     cards.recruitment:SetShown(myRank() ~= nil)
     cards.decree:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.memberrecord:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.evaluation:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.calendar:SetShown(true)
     -- Posting an event is part of the Calendar (New event), not a screen of its own in the lists.
     cards.postevent:SetShown(false)
@@ -3150,7 +3160,7 @@ G.TABS = {
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
         cards = {"news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
-        cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree"}},
+        cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
@@ -3167,7 +3177,8 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02",
-    firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05"}
+    firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -3346,6 +3357,8 @@ card("activities", "Recruit Activities", "Give and review")
 card("myactivities", "My Activities", "From your Knights")
 card("recruitment", "Recruitment", "Call the living")
 card("decree", "Write a Decree", "The Board of Unfinished Deaths")
+card("memberrecord", "Member Record", "The Black Ledger record of an Initiate or Squire")
+card("evaluation", "Mentor Evaluation", "Score a Squire or Initiate")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
 card("guildnotices", "Guild Notices", "From Inner Council")
@@ -3783,6 +3796,57 @@ G.HANDBOOK_LAYOUT = {
         if #items == 0 then return body end
         return "Requirements for Knighthood\n" .. table.concat(items, "\n")
     end,
+    -- XIV: the schedule grouped by the rank it belongs to.
+    ["path-14"] = function(body)
+        local ok, out = pcall(function()
+            local lines = {"Initiate", "@@cols Days | Focus"}
+            for days, focus in body:gmatch("[Dd]ays (%d+ to %d+): ([^\n]+)") do lines[#lines+1] = "- " .. days .. " | " .. focus end
+            if #lines < 4 then return body end
+            lines[#lines+1] = ""
+            lines[#lines+1] = "Squire"
+            lines[#lines+1] = "@@cols Month | Stage | Focus"
+            local after
+            for month, stage, focus in body:gmatch("[Mm]onth (%d+): (%a+): ([^\n]+)") do
+                local main, rest = focus:match("^(.-%.)%s+(.+)$")
+                lines[#lines+1] = "- " .. month .. " | " .. stage .. " | " .. (main or focus)
+                if rest then after = rest end
+            end
+            if after then lines[#lines+1] = ""; lines[#lines+1] = after end
+            return table.concat(lines, "\n")
+        end)
+        return ok and out or body
+    end,
+    -- XXI: the counts in a table, then how Favor adds up for each rank.
+    ["path-21"] = function(body)
+        local ok, out = pcall(function()
+            local a, b, c, d, e, total = body:match("(%d+) mandatory Initiate quests, (%d+) Initiate electives, (%d+) mandatory Squire quests, (%d+) Squire electives, (%d+) Epic frameworks%. Total: (%d+)%.")
+            local orders, campaigns, classes = body:match("(%a+) Sacred Orders, (%a+) campaigns, (%a+) Decree classifications%.")
+            local formula = body:match("Favor calculation: ([^.]-%))%.")
+            local it, st = body:match("Initiate target (%d+)%."), body:match("Squire target (%d+)%.")
+            local last = body:match("(All categories and time requirements must be satisfied separately%.)")
+            if not (a and orders and formula and it and st) then return body end
+            local cap = function(w) return w:sub(1, 1):upper() .. w:sub(2) end
+            return table.concat({
+                "Quests", "@@cols Kind of quest | Initiate | Squire",
+                "- Mandatory quests | " .. a .. " | " .. c,
+                "- Electives | " .. b .. " | " .. d,
+                "- Epic frameworks | - | " .. e,
+                "- Total | " .. (tonumber(a) + tonumber(b)) .. " | " .. (tonumber(c) + tonumber(d) + tonumber(e)),
+                "",
+                total .. " quests in all.",
+                "",
+                "The rest of the system", "@@cols Part | Count",
+                "- Sacred Orders | " .. cap(orders), "- Grand Campaigns | " .. cap(campaigns), "- Decree classifications | " .. cap(classes),
+                "",
+                "Favor calculation", "@@cols Rank | Favor counted | Target",
+                "- Initiate | mandatory + elective | " .. it,
+                "- Squire | mandatory + elective + Epic | " .. st,
+                "",
+                last or "",
+            }, "\n")
+        end)
+        return ok and out or body
+    end,
     ["path-11"] = function(body)
         local ok, out = pcall(function()
             local intro, classes, rewards, rest = body:match("^(.-)%s*Classifications: (.-)%. Rewards %(Initiate / Squire%): (.-%.)%s*(Set rewards.*)$")
@@ -3820,6 +3884,8 @@ G.HANDBOOK_LAYOUT = {
     end,
 }
 G.HANDBOOK_NOTES = {
+    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text): Knights and Inner Council fill this record in on Member Record (Order tab). Fill from the Ledger brings in what the Black Ledger already knows, and each save is kept as a dated entry in the member's history. Select this note to open it.",
+    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text): Mentors score it on Mentor Evaluation (Order tab), which works out the weighted score and keeps each evaluation as a dated entry in the member's history. Select this note to open it.",
     -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
     ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text): these are the seven purposes the guild serves, the reasons behind its quests, campaigns and Decrees. They are not ranks, scores or point totals, and nothing here is tracked on its own: Favor comes only from verified quests. The Legacy means the guild's own traditions, history and roleplay, not anything in the game. The Inheritance means the game's Legacy Challenges: completing one earns Favor only when it finishes a quest or Oath on your Path, and in-game Legacy Points never count toward Favor.",
     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text): these are the eleven things a Squire must have done before being Knighted. The handbook prints them as a checklist for the Mentor and Inner Council to work through; nothing is ticked here. A Squire's own progress toward them is tracked on Readiness under the Path tab. Select this note to open it.",
@@ -3880,6 +3946,12 @@ function G.refreshHandbook()
             -- The Board's note opens Write a Decree for those who post Decrees.
             if s.id == "path-11" and text:find("^About the Board") and cards.decree and cards.decree:IsShown() then
                 return function() showView("decree") end
+            end
+            if s.id == "path-13" and text:find("^About the record") and cards.memberrecord and cards.memberrecord:IsShown() then
+                return function() showView("memberrecord") end
+            end
+            if s.id == "path-15" and text:find("^About the worksheet") and cards.evaluation and cards.evaluation:IsShown() then
+                return function() showView("evaluation") end
             end
             if s.id == "path-20" and text:find("^About the Final Judgment") and cards.readiness and cards.readiness:IsShown() then
                 return function() showView("readiness") end
@@ -5998,6 +6070,275 @@ function G.refreshDecree()
     G.decreeContent:SetHeight(y + 8)
     G.decreeArea:UpdateScrollChildRect()
 end
+-- Member Record (handbook XIII) and Mentor Evaluation (handbook XV) as entry forms. The form keeps a draft
+-- on this character; Save entry adds a dated entry, signed by whoever saved it, to the member's history
+-- (Entries.lua), and the member's saved entries are listed beneath the form to read and copy.
+G.FORMS = {
+    memberrecord = {kind = "record", title = "Member Record", scroll = "UDLBlackLedgerRecordScroll",
+        intro = "The Black Ledger record the handbook asks for (section XIII), one for each Initiate and Squire. Choose the member, select Fill from the Ledger to bring in what this Black Ledger already knows, add the rest, then Save entry. Each save adds a dated entry to the member's history below; earlier entries stay as they were. Saving awards no Favor and changes no rank.",
+        rows = {
+            {"Member", {{"character", "member", "pathmembers"}}},
+            {"Rank", {{"rank", "cycle", {"Initiate", "Squire"}}}},
+            {"Entry date", {{"entry", "date"}}},
+            {"Mentor", {{"mentor", "member", "knights"}}},
+            {"Sacred Order", {{"order", "cycle", ns.SACRED_ORDERS, "None chosen yet"}}},
+            {"Mandatory quests completed (numbers)", {{"mandatoryDone", "box"}}},
+            {"Favor: mandatory / elective / Epic", {{"mandatoryFavor", "box"}, {"electiveFavor", "box"}, {"epicFavor", "box"}}},
+            {"Total Favor", {{"totalFavor", "calc"}}},
+            {"Time in rank verified", {{"timeVerified", "box"}}},
+            {"Knight review", {{"knightReview", "multi", 46}}},
+            {"Ledger of Inheritance", {}, "heading"},
+            {"Legacy Challenges completed: Classes / Professions / PvP", {{"classes", "box"}, {"professions", "box"}, {"pvp", "box"}}},
+            {"Adventure / Dungeons / Raids", {{"adventure", "box"}, {"dungeons", "box"}, {"raids", "box"}}},
+            {"Legacy Challenges in all", {{"challengesTotal", "calc"}}},
+            {"Members assisted", {{"assisted", "box"}}},
+            {"Knight witness recommendation", {{"witness", "multi", 46}}},
+        }},
+    evaluation = {kind = "evaluation", title = "Mentor Evaluation", scroll = "UDLBlackLedgerEvalScroll",
+        intro = "The Knight Mentor's evaluation worksheet (handbook section XV). Score each criterion from 0 to 10; the weighted score is worked out for you (the sum of weight times score, divided by 10). The recommended threshold is 80%, with no serious unresolved concerns. Select Save entry to add the evaluation to the member's history below. Saving decides nothing: Inner Council judges promotion.",
+        rows = {
+            {"Member", {{"character", "member", "pathmembers"}}},
+            {"Review", {{"review", "cycle", ns.EVAL_REVIEWS}}},
+        }},
+}
+for _, c in ipairs(ns.EVAL_CRITERIA) do
+    table.insert(G.FORMS.evaluation.rows, {c.name .. " (" .. c.weight .. "%), score 0 to 10", {{c.key, "box"}}})
+end
+for _, r in ipairs({{"Weighted score", {{"weighted", "calc"}}}, {"Serious unresolved concerns", {{"concerns", "box"}}},
+    {"Notes", {{"notes", "multi", 46}}}}) do table.insert(G.FORMS.evaluation.rows, r) end
+
+function G.formDraft(key)
+    db.entryDrafts = type(db.entryDrafts) == "table" and db.entryDrafts or {}
+    db.entryDrafts[key] = type(db.entryDrafts[key]) == "table" and db.entryDrafts[key] or {}
+    return db.entryDrafts[key]
+end
+-- Worked-out values, shown live as the form is filled in.
+function G.formCalc(key, field)
+    local d = G.formDraft(key)
+    if field == "totalFavor" then
+        local t = ns.recordTotals(d)
+        return t.favor .. (t.target and (" / " .. t.target .. " (the " .. d.rank .. " target)") or "")
+    elseif field == "challengesTotal" then
+        return tostring(ns.challengeTotal(d))
+    elseif field == "weighted" then
+        local w = ns.weightedScore(d)
+        if not w then return "Score every criterion from 0 to 10" end
+        return ("%g%%, %s the recommended %d%%"):format(w, w >= ns.EVAL_THRESHOLD and "meets" or "below", ns.EVAL_THRESHOLD)
+    end
+    return ""
+end
+function G.formUpdateCalc(key)
+    local f = G.FORMS[key]
+    for field, fs in pairs(f.calcs or {}) do fs:SetText(G.formCalc(key, field)) end
+end
+function G.buildForm(key)
+    local f = G.FORMS[key]
+    if f.built then return end
+    f.built = true
+    local v = views[key]
+    f.heading = label(v, 0, "GameFontNormalLarge")
+    f.introText = label(v, -26)
+    f.introText:SetText(f.intro)
+    f.introText:SetTextColor(.80, .76, .70)
+    f.area = scrollArea(v, f.scroll, -92, 40, "BOTTOMRIGHT")
+    f.content = CreateFrame("Frame", nil, f.area)
+    f.content:SetSize(1, 1)
+    f.area:SetScrollChild(f.content)
+    f.widgets, f.calcs, f.cycles, f.rowList = {}, {}, {}, {}
+    local c = f.content
+    for i, spec in ipairs(f.rows) do
+        local l = c:CreateFontString(nil, "OVERLAY", spec[3] == "heading" and "GameFontNormal" or "GameFontHighlightSmall")
+        l:SetText(spec[1])
+        l:SetTextColor(.90, .80, .62)
+        local built = {}
+        local height = 26
+        for _, fieldSpec in ipairs(spec[2]) do
+            local field, kind, extra, none = fieldSpec[1], fieldSpec[2], fieldSpec[3], fieldSpec[4]
+            local w
+            if kind == "calc" then
+                w = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                w:SetJustifyH("LEFT")
+                w.formKind = "calc"
+                f.calcs[field] = w
+            elseif kind == "cycle" then
+                w = G.recruitButton(c, "", 220, function()
+                    local d = G.formDraft(key)
+                    local at = 0
+                    for n, o in ipairs(extra) do if o == d[field] then at = n end end
+                    at = at + 1
+                    if at > #extra then at = none and 0 or 1 end
+                    d[field] = extra[at]
+                    return nil
+                end)
+                w.formKind = "button"
+                f.cycles[field] = {button = w, none = none, first = extra[1]}
+            else
+                local multi = kind == "multi"
+                local name = "UDLBlackLedgerForm_" .. key .. "_" .. field
+                local bg = c:CreateTexture(nil, "ARTWORK")
+                bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+                bg:SetVertexColor(.10, .08, .09, 1)
+                if multi then w = CreateFrame("EditBox", name, c) else w = CreateFrame("EditBox", name, c, "InputBoxTemplate") end
+                w:SetAutoFocus(false)
+                w:SetFontObject(ChatFontNormal)
+                if multi then w:SetMultiLine(true) else w:SetHeight(20); bg:Hide() end
+                w:SetScript("OnEscapePressed", w.ClearFocus)
+                if not multi then w:SetScript("OnEnterPressed", w.ClearFocus) end
+                -- Pickers fill a box with SetText, so every change is kept, except the form's own syncing.
+                w:SetScript("OnTextChanged", function(self)
+                    if self.syncing == true then return end
+                    G.formDraft(key)[field] = self:GetText()
+                    G.formUpdateCalc(key)
+                end)
+                w.formKind, w.bg, w.multi, w.boxHeight = "box", bg, multi, (multi and extra) or 20
+                w.syncing = false
+                if kind == "member" then G.attachMemberPicker(w, extra) end
+                if kind == "date" then G.attachDatePicker(w) end
+                if multi then height = (extra or 46) + 8 end
+                f.widgets[field] = w
+            end
+            built[#built+1] = w
+        end
+        f.rowList[i] = {label = l, build = built, height = spec[3] == "heading" and 24 or height, heading = spec[3] == "heading"}
+    end
+    f.listHeading = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.listHeading:SetTextColor(.90, .80, .62)
+    f.listHeading:SetJustifyH("LEFT")
+    f.entryButtons = {}
+    f.saveButton = action(v, 0, 110, "Save entry", function()
+        local entry, why = ns.saveMemberEntry(db, f.kind, G.formDraft(key), me, time())
+        assert(entry, why)
+        refresh()
+        return "Saved: " .. f.title .. " for " .. safeText(entry.fields.character) .. ". It is listed under Saved entries."
+    end)
+    if f.kind == "record" then
+        action(v, 114, 150, "Fill from the Ledger", function()
+            local d = G.formDraft(key)
+            assert(d.character and d.character ~= "", "Choose the member first.")
+            local known = ns.prefillRecord(db, d.character, roster)
+            local filled = 0
+            for k, value in pairs(known) do
+                if value and value ~= "" and k ~= "character" then d[k] = value; filled = filled + 1 end
+            end
+            refresh()
+            return filled > 0 and "Filled in what this Black Ledger knows. Check it before saving." or "This Black Ledger has nothing on file for that member yet."
+        end)
+    end
+    action(v, f.kind == "record" and 268 or 114, 70, "Copy", function()
+        local d = G.formDraft(key)
+        local entry = {kind = f.kind, at = ns.timestamp(), by = me, fields = {}}
+        for k, value in pairs(d) do entry.fields[k] = value end
+        entry.fields.character = entry.fields.character or ""
+        if f.kind == "evaluation" then entry.fields.weighted = ns.weightedScore(d) and tostring(ns.weightedScore(d)) or nil
+        else local t = ns.recordTotals(d); entry.fields.totalFavor, entry.fields.target, entry.fields.challengesTotal = tostring(t.favor), t.target and tostring(t.target), tostring(t.challenges) end
+        G.exportParts = {ns.entryText(entry)}
+        G.showExport(1)
+        return "The form is selected: press Ctrl+C to copy it."
+    end)
+    action(v, f.kind == "record" and 342 or 188, 70, "Clear", function()
+        db.entryDrafts[key] = {}
+        refresh()
+        return "Form cleared. Saved entries are kept."
+    end)
+end
+function G.refreshForm(key)
+    G.buildForm(key)
+    local f, d = G.FORMS[key], G.formDraft(key)
+    f.heading:SetText(f.title)
+    for field, w in pairs(f.widgets) do
+        if not w:HasFocus() and w:GetText() ~= (d[field] or "") then
+            w.syncing = true; w:SetText(d[field] or ""); w.syncing = false
+        end
+    end
+    for field, cy in pairs(f.cycles) do
+        -- A choice with no "none yet" starts on its first option, and that is what is saved.
+        if not d[field] and not cy.none then d[field] = cy.first end
+        cy.button:SetText(d[field] or cy.none)
+    end
+    G.formUpdateCalc(key)
+    local width = math.max(300, (tonumber(f.area:GetWidth()) or 600) - 4)
+    f.content:SetWidth(width)
+    local y, labelW = 4, 260
+    for _, r in ipairs(f.rowList) do
+        r.label:ClearAllPoints()
+        if r.heading then
+            r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 6)
+            r.label:SetWidth(width)
+        else
+            r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 4)
+            r.label:SetWidth(labelW - 8)
+        end
+        r.label:SetJustifyH("LEFT")
+        local x, n = labelW, #r.build
+        local each = math.floor((width - labelW - (n - 1) * 8) / math.max(1, n))
+        for _, w in ipairs(r.build) do
+            w:ClearAllPoints()
+            if w.formKind == "calc" then
+                w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y - 4)
+                w:SetWidth(width - labelW)
+            elseif w.formKind == "box" then
+                local wide = type(w.picker) == "table" and 30 or 0
+                local boxW = (n == 1 and math.min(each, 360) or each) - wide
+                if w.multi == true then
+                    w.bg:ClearAllPoints()
+                    w.bg:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
+                    w.bg:SetSize(each, w.boxHeight)
+                    w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
+                    w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                else
+                    w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x + 6, -y)
+                    w:SetWidth(boxW - 6)
+                end
+                x = x + each + 8
+            else
+                w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
+                x = x + (w:GetWidth() or 100) + 8
+            end
+        end
+        y = y + r.height
+    end
+    -- The member's saved entries, newest first. Select one to read and copy it.
+    y = y + 10
+    local who = d.character and d.character ~= "" and d.character or nil
+    local list = who and ns.memberEntries(db, who, f.kind) or {}
+    f.listHeading:ClearAllPoints()
+    f.listHeading:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y)
+    f.listHeading:SetWidth(width)
+    f.listHeading:SetText(who and ("Saved entries for " .. safeText(who) .. " (" .. #list .. ")") or "Saved entries: choose a member to see theirs")
+    y = y + 22
+    for i, b in ipairs(f.entryButtons) do if i > #list then b:Hide() end end
+    for i, entry in ipairs(list) do
+        local b = f.entryButtons[i]
+        if not b then
+            b = CreateFrame("Button", nil, f.content)
+            b:SetHeight(20)
+            b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.text:SetPoint("LEFT", 6, 0); b.text:SetPoint("RIGHT", -4, 0)
+            b.text:SetJustifyH("LEFT")
+            b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+            b.hl:SetAllPoints(b)
+            b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            b.hl:SetVertexColor(.83, .72, .55, .18)
+            b:SetScript("OnClick", function(self)
+                G.exportParts = {ns.entryText(self.entry)}
+                G.showExport(1)
+            end)
+            f.entryButtons[i] = b
+        end
+        b.entry = entry
+        local e = entry.fields
+        local summary = f.kind == "evaluation" and ((e.review or "Evaluation") .. ": " .. (e.weighted or "?") .. "%")
+            or ((e.rank or "Record") .. ": " .. (e.totalFavor or "0") .. (e.target and (" / " .. e.target) or "") .. " Favor, " .. (e.challengesTotal or "0") .. " Legacy Challenges")
+        b.text:SetText(safeText(entry.at:sub(1, 10) .. "  ·  " .. summary .. "  ·  saved by " .. tostring(entry.by)))
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT", f.content, "RIGHT", 0, 0)
+        b:Show()
+        y = y + 22
+    end
+    f.content:SetHeight(y + 8)
+    f.area:UpdateScrollChildRect()
+end
 -- The finished Decree, laid out to paste where the guild posts its assignments.
 function G.decreeText()
     local d = G.decreeDraft()
@@ -6118,7 +6459,8 @@ refresh = function()
     if db and G.nav then
         local v = G.nav.view
         local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings,
-            firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree})[v]
+            firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
+            memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
     end
     if G.nav and db and db.ui then G.layout() end

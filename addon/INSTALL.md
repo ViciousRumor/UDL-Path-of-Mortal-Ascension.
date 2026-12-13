@@ -1,4 +1,4 @@
-# The Black Ledger 0.42.2
+# The Black Ledger 0.43.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -183,6 +183,10 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 - Bounties travel on the guild's hidden addon channel like the calendar, are kept only from the member who made each record, and are cleared 30 days after they expire.
 
 ## Guild Roster (Knights and Inner Council)
+
+**Member Record** (Order tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation). **Fill from the Ledger** brings in what your Black Ledger already knows about the member. **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form; select one to read and copy it. Earlier entries are never changed.
+
+**Mentor Evaluation** (Order tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%). Choose the review (initial, periodic, pre-Epic or final), add any unresolved concerns and notes, then **Save entry**. Saved entries are kept on your character; neither form awards Favor or decides a promotion.
 
 **Write a Decree** (Order tab, Knights and Inner Council) fills in the Board of Unfinished Deaths' Blank Decree as a form: classification, reward size (which fills in the Favor, still editable), eligible ranks, quest name, sacred objectives, dates, roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit. The draft is kept on your character; **Copy to post** gives the finished Decree to paste, and **Clear** starts a new one.
 

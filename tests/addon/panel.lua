@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -2225,6 +2225,41 @@ do
         and out:find("**Reward:** 15 Favor (Initiate) / 15 Favor (Squire)", 1, true), "Copy to post lays the Decree out ready to paste")
     rumor.click("Clear")
     check(not rumor.env.UDLBlackLedgerCharDB.decreeDraft or (rumor.env.UDLBlackLedgerCharDB.decreeDraft.name or "") == "", "Clear starts a new Decree")
+end
+do
+    -- Member Record and Mentor Evaluation: the handbook's fill-in forms, saved as dated entries.
+    rumor.ns.panel.openTab("order")
+    check(rumor.button("Member Record").shown and rumor.button("Mentor Evaluation").shown and not vigil.button("Member Record").shown,
+        "Knights and Inner Council keep Member Records and Mentor Evaluations")
+    rumor.click("Member Record")
+    local RF = rumor.ns.panel.FORMS.memberrecord
+    local W = RF.widgets
+    W.character:SetText("Vigil")
+    rumor.click("Fill from the Ledger")
+    local draft = rumor.env.UDLBlackLedgerCharDB.entryDrafts.memberrecord
+    check(draft.rank == "Squire" and draft.mandatoryFavor ~= nil and draft.epicFavor ~= nil, "Fill from the Ledger brings in the member's rank and Favor")
+    W.mandatoryFavor:SetText("320"); W.electiveFavor:SetText("80"); W.epicFavor:SetText("100")
+    W.classes:SetText("2"); W.dungeons:SetText("3")
+    check(RF.calcs.totalFavor.text:find("^500 / 500") and RF.calcs.challengesTotal.text == "5", "the form works out total Favor and Legacy Challenges")
+    rumor.click("Save entry")
+    local saved = rumor.ns.memberEntries(rumor.env.UDLBlackLedgerCharDB, "Vigil", "record")
+    check(#saved == 1 and saved[1].by == "Rumor" and saved[1].fields.totalFavor == "500", "Save entry keeps a dated, signed record")
+    check(RF.entryButtons[1] and RF.entryButtons[1].shown and RF.listHeading.text:find("Saved entries for Vigil %(1%)"), "saved records are listed beneath the form")
+    RF.entryButtons[1].scripts.OnClick(RF.entryButtons[1])
+    check(rumor.env.UDLBlackLedgerExportBox.text:find("Black Ledger record: Vigil", 1, true), "a saved record opens to read and copy")
+    rumor.ns.panel.openTab("order")
+    rumor.click("Mentor Evaluation")
+    local EF = rumor.ns.panel.FORMS.evaluation
+    EF.widgets.character:SetText("Vigil")
+    EF.saveButton.scripts.OnClick(EF.saveButton)
+    check(#rumor.ns.memberEntries(rumor.env.UDLBlackLedgerCharDB, "Vigil", "evaluation") == 0, "an evaluation is not saved until every criterion is scored")
+    for _, c in ipairs(rumor.ns.EVAL_CRITERIA) do EF.widgets[c.key]:SetText("8") end
+    check(EF.calcs.weighted.text:find("^80%%, meets"), "eight out of ten everywhere meets the 80% threshold")
+    EF.saveButton.scripts.OnClick(EF.saveButton)
+    local evals = rumor.ns.memberEntries(rumor.env.UDLBlackLedgerCharDB, "Vigil", "evaluation")
+    check(#evals == 1 and evals[1].fields.weighted == "80" and evals[1].fields.review == "Initial review", "the evaluation is saved with its weighted score")
+    check(rumor.ns.weightedScore({loyalty = 10, judgment = 10, leadership = 10, pvp = 0, pve = 0, challenges = 0, contributions = 0, roleplay = 0}) == 60,
+        "the weighted score follows the handbook's weights")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
