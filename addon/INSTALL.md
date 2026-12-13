@@ -1,8 +1,12 @@
-# The Black Ledger 0.43.3
+# The Black Ledger 0.44.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
 Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/data.json` by `tools/build-addon-catalog.py`; `tests/addon.test.cjs` keeps them identical. Records the addon makes are checked against the websites' own rules by `tests/addon-courier.test.cjs`, which also runs the addon in a simulated guild (`tests/addon/`). The addon has not yet been tested in the live WoW: Forever client.
+
+## Who can use it
+
+The Black Ledger works only for members of **<Undead Lords>**. In any other guild, or before you are tagged into the guild, it does not open: `/blackledger` says so in chat, and it sends and reads nothing. Recruits install it, then open it once they have their guild invitation.
 
 ## Checking what your game allows
 
