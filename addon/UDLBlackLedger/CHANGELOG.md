@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.53.0
+- **Home's Most Wanted follows Top 3, 5 or 10**, the same choice as World PvP and the tracker. Guild News below it shortens to fit the window.
+- **Rivals**: your record on World PvP names the three enemies who killed you most and the three you killed most.
+- **Private notes on enemies**: type `Name: your note` (or just the note, with the enemy targeted) and select **Private note**. The note shows on World PvP and in the chat line when you see that enemy. Notes stay on your character and are never sent to anyone.
+- **Revenge alert**: an enemy who killed you within the last hour raises an on-screen alert when you see them, for you alone. Settings → Alerts → **Revenge alerts** turns it off.
+
 ## 0.52.0
 - **Most Wanted: Top 3, Top 5 or Top 10**, switched with one click at the top right of World PvP. Top 3 shows large posters; Top 5 and Top 10 show smaller posters, five to a row, and the rest of the screen moves down to fit. Only one Most Wanted list shows at a time (the "Also wanted" text list is gone).
 - The **Most Wanted tracker** follows the same choice, grows to fit it, and has a **#** button to switch.
