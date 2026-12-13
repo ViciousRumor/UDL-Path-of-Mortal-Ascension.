@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.52.0
+- **Most Wanted: Top 3, Top 5 or Top 10**, switched with one click at the top right of World PvP. Top 3 shows large posters; Top 5 and Top 10 show smaller posters, five to a row, and the rest of the screen moves down to fit. Only one Most Wanted list shows at a time (the "Also wanted" text list is gone).
+- The **Most Wanted tracker** follows the same choice, grows to fit it, and has a **#** button to switch.
+
 ## 0.51.0
 - **Home as in the approved look**: four tiles (guild goal with a progress bar, daily tasks and streak, your Path's Favor, your week with who is online), then Most Wanted and Looking for group when there is anything to show, then Guild News. Every tile and row opens its screen. The next-event and addon-count tiles are gone (events nudge you, and the roster shows who has the addon).
 - **WANTED posters**: World PvP shows the three most wanted as parchment posters (class colour, guild, kills, victims, last seen, kill on sight) with **Place a bounty**, which fills in the name.
