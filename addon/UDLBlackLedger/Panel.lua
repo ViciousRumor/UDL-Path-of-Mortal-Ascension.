@@ -5012,7 +5012,7 @@ views.deeds.outcome = action(views.deeds, 124, 168, "Judgment: Verified", functi
     judgmentIndex = judgmentIndex % #judgmentOutcomes + 1
     refresh()
 end)
-action(views.deeds, 296, 118, "Send judgment", function()
+action(views.deeds, 296, 130, "Send judgment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
     local row = petitionRows()[deedIndex]
@@ -5034,7 +5034,7 @@ action(views.deeds, 296, 118, "Send judgment", function()
     refresh()
     return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
-views.deeds.witnesses = action(views.deeds, 418, 126, "Ask witnesses", function()
+views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council asks witnesses")
     local row = petitionRows()[deedIndex]
@@ -5053,7 +5053,7 @@ views.deeds.witnesses = action(views.deeds, 418, 126, "Ask witnesses", function(
     return asked .. " question(s) sent. Each witness's addon answers from its own log while they are online."
 end)
 
-views.deeds.credit = action(views.deeds, 418, 126, "Authorize Favor", function()
+views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
     local row = petitionRows()[deedIndex]
@@ -5110,7 +5110,7 @@ end)
 -- Epic Quest actions (Mentor and Squire)
 action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; epicEditor:SetText(""); refresh() end)
 action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
-views.epic.send = action(views.epic, 124, 190, "Send chapters to Inner Council", function()
+views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
     assert(row and not row.own, "Choose a Squire you mentor")
@@ -5126,14 +5126,14 @@ views.epic.send = action(views.epic, 124, 190, "Send chapters to Inner Council",
     refresh()
     return "Epic Quest sent to Inner Council for approval."
 end)
-views.epic.mark = action(views.epic, 124, 190, "Mark next chapter done", function()
+views.epic.mark = action(views.epic, 124, 250, "Mark next chapter done", function()
     db.epicDone = db.epicDone or {}
     for i = 1, #ns.EPIC_CHAPTERS do
         if not db.epicDone[i] then db.epicDone[i] = true; refresh(); return ns.EPIC_CHAPTERS[i] .. " marked complete." end
     end
     return "All six chapters are marked complete."
 end)
-views.epic.offer = action(views.epic, 318, 150, "Send offering", function()
+views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
     assert(row and row.own, "This is not your Epic Quest")
@@ -5153,7 +5153,7 @@ views.trials.outcome = action(views.trials, 124, 168, "Decision: Approved", func
     trialOutcome = trialOutcome % 3 + 1
     refresh()
 end)
-action(views.trials, 296, 118, "Send to Squire", function()
+action(views.trials, 296, 130, "Send to Squire", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
     local row = trialRows()[trialIndex]
@@ -5178,7 +5178,7 @@ action(views.trials, 296, 118, "Send to Squire", function()
     refresh()
     return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
-views.trials.credit = action(views.trials, 418, 126, "Authorize 100 Favor", function()
+views.trials.credit = action(views.trials, 430, 170, "Authorize 100 Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
     local row = trialRows()[trialIndex]
@@ -5407,7 +5407,7 @@ local function cdeedRow() return deedRowsWhere(function(d) return d.petition ~= 
 action(views.cdeeds, 0, 64, "Previous", function() cdeedIndex = cdeedIndex - 1; refresh() end)
 action(views.cdeeds, 68, 52, "Next", function() cdeedIndex = cdeedIndex + 1; refresh() end)
 views.cdeeds.outcome = action(views.cdeeds, 124, 168, "Judgment: Verified", function() cdeedOutcome = cdeedOutcome % 3 + 1; refresh() end)
-action(views.cdeeds, 296, 118, "Send campaign judgment", function()
+action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
     local row = cdeedRow()
@@ -5430,7 +5430,7 @@ action(views.cdeeds, 296, 118, "Send campaign judgment", function()
     refresh()
     return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."
 end)
-views.cdeeds.credit = action(views.cdeeds, 418, 170, "Authorize Campaign Favor", function()
+views.cdeeds.credit = action(views.cdeeds, 500, 210, "Authorize Campaign Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
     local row = cdeedRow()
@@ -6103,7 +6103,7 @@ end)
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
-action(views.mentor, 148, 200, "Send note to Inner Council", function()
+action(views.mentor, 148, 230, "Send note to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
     assert(row, "No Squire Path selected")
@@ -6114,7 +6114,7 @@ action(views.mentor, 148, 200, "Send note to Inner Council", function()
     refresh()
     return "Note sent to Inner Council. It approves nothing."
 end)
-action(views.mentor, 352, 180, "Let Squire read note", function()
+action(views.mentor, 382, 180, "Let Squire read note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
     assert(row and row.entry.myNote, "Send a note to Inner Council first")
