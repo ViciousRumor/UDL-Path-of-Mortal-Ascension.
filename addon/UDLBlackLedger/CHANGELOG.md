@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.43.2
+- **Recruitment is for Knights and above**: only Knights and Inner Council see the Recruitment screen. Initiates, Squires and Recruits no longer have it.
+
 ## 0.43.1
 - **Settings, This character**: shows your guild (with your rank) and realm exactly as the game reports them to addons, with Copy to copy them out.
 

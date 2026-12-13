@@ -842,40 +842,44 @@ morth.click("Acknowledge")
 network()
 check(gdb.activities[gid].ackBy == "Morth", "the Recruit sees the acknowledgment")
 
--- Recruitment: any member posts a line; a minute between posts to the same channel; General is found by name.
-vigil.env.SlashCmdList.UDLBLACKLEDGER()
+-- Recruitment is for Knights and above; a Squire does not see it.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
-vigil.click("Recruitment")
-local RC = vigil.ns.panel.recruitCards
-check(#vigil.ns.RECRUITMENT == 10 and RC[10].shown and RC[10].post.LFG, "ten messages, each with General, Trade, LFG and Yell")
+vigil.ns.panel.openTab("guild")
+check(not vigil.button("Recruitment").shown, "a Squire has no Recruitment screen")
+-- Recruitment: Knights and above post lines; a minute between posts to the same channel; General is found by name.
+if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+morth.ns.panel.openTab("guild")
+morth.click("Recruitment")
+local RC = morth.ns.panel.recruitCards
+check(#morth.ns.RECRUITMENT == 10 and RC[10].shown and RC[10].post.LFG, "ten messages, each with General, Trade, LFG and Yell")
 check(RC[1].box.text == "" and RC[1].tag.text:find("^blank"), "the messages start blank")
 RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
-check(#vigil.env.chat == 0 and anyText(vigil, "Write the message first"), "a blank message is not posted")
+check(#morth.env.chat == 0 and anyText(morth, "Write the message first"), "a blank message is not posted")
 for i = 1, 6 do
     RC[i].box:SetText("<Undead Lords> recruits! Message " .. i .. ". Whisper me for an invitation.")
 end
 RC[1].post.Yell.scripts.OnClick(RC[1].post.Yell)
-check(#vigil.env.chat == 1 and vigil.env.chat[1].kind == "YELL" and vigil.env.chat[1].text:find("Undead Lords", 1, true), "the line is yelled")
+check(#morth.env.chat == 1 and morth.env.chat[1].kind == "YELL" and morth.env.chat[1].text:find("Undead Lords", 1, true), "the line is yelled")
 RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
-check(#vigil.env.chat == 1, "a second post within a minute is held back")
+check(#morth.env.chat == 1, "a second post within a minute is held back")
 RC[3].post.General.scripts.OnClick(RC[3].post.General)
-check(#vigil.env.chat == 2 and vigil.env.chat[2].kind == "CHANNEL" and vigil.env.chat[2].channel == 1, "the line goes to the General channel")
+check(#morth.env.chat == 2 and morth.env.chat[2].kind == "CHANNEL" and morth.env.chat[2].channel == 1, "the line goes to the General channel")
 RC[5].post.Trade.scripts.OnClick(RC[5].post.Trade)
-check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the Trade channel here"), "outside Trade, the addon says so")
+check(#morth.env.chat == 2 and anyText(morth, "You are not in the Trade channel here"), "outside Trade, the addon says so")
 RC[6].post.LFG.scripts.OnClick(RC[6].post.LFG)
-check(#vigil.env.chat == 2 and anyText(vigil, "You are not in the LFG channel here"), "outside Looking for Group, the addon says so")
+check(#morth.env.chat == 2 and anyText(morth, "You are not in the LFG channel here"), "outside Looking for Group, the addon says so")
 -- A member's own wording stays on their character and is what they post.
 RC[4].box:SetText("Roleplayers wanted for the Undead Lords covenant. Whisper me.")
 RC[4].box.scripts.OnTextChanged(RC[4].box, true)
-check(vigil.env.UDLBlackLedgerCharDB.myRecruit[4]:find("Roleplayers wanted", 1, true) and RC[4].tag.text == "your wording", "a member edits their own copy")
-vigil.ns.panel.lastPost.General = nil
+check(morth.env.UDLBlackLedgerCharDB.myRecruit[4]:find("Roleplayers wanted", 1, true) and RC[4].tag.text == "your wording", "a member edits their own copy")
+morth.ns.panel.lastPost.General = nil
 RC[4].post.General.scripts.OnClick(RC[4].post.General)
-check(vigil.env.chat[3] and vigil.env.chat[3].text:find("Roleplayers wanted", 1, true), "and posts their own wording")
+check(morth.env.chat[3] and morth.env.chat[3].text:find("Roleplayers wanted", 1, true), "and posts their own wording")
 RC[4].reset.scripts.OnClick(RC[4].reset)
-check(not vigil.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].box.text == "", "Guild wording restores the guild's text (blank until sealed)")
+check(not morth.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].box.text == "", "Guild wording restores the guild's text (blank until sealed)")
 RC[7].title:SetText("Raid night")
-check(vigil.env.UDLBlackLedgerCharDB.myRecruitTitle[7] == "Raid night" and RC[7].title.text == "Raid night", "each message's title can be edited")
-vigil.ns.panel.refreshRecruit(nil)
+check(morth.env.UDLBlackLedgerCharDB.myRecruitTitle[7] == "Raid night" and RC[7].title.text == "Raid night", "each message's title can be edited")
+morth.ns.panel.refreshRecruit(nil)
 check(RC[7].title.text == "Raid night" and RC[1].title.text == "Message 1", "the title is kept")
 
 -- The calendar: Blizzard's events from the game's calendar; Vigil posts a raid; members sign up; Inner Council cancels.
@@ -1349,11 +1353,12 @@ do
     network()
     local adopted = vigil.env.UDLBlackLedgerCharDB.recruitLines
     check(adopted and adopted[1].text:find("rises again", 1, true), "members adopt the sealed line")
-    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
-    vigil.env.UDLBlackLedgerCharDB.myRecruit = nil
-    vigil.click("Recruitment")
-    check(vigil.ns.panel.recruitCards[1].box.text:find("rises again", 1, true) and not vigil.ns.panel.recruitCards[1].propose.shown,
-        "members post the new guild wording but cannot propose it")
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    morth.env.UDLBlackLedgerCharDB.myRecruit = nil
+    morth.ns.panel.openTab("guild")
+    morth.click("Recruitment")
+    check(morth.env.UDLBlackLedgerCharDB.recruitLines and morth.ns.panel.recruitCards[1].box.text:find("rises again", 1, true) and not morth.ns.panel.recruitCards[1].propose.shown,
+        "Knights post the new guild wording but cannot propose it")
 end
 
 -- Guild ranks map to UDL roles: Officer and Arch Lich are Inner Council, as is the Guild Master's rank.
