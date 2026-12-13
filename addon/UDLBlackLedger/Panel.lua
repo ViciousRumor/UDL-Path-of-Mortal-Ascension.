@@ -7312,15 +7312,19 @@ function G.whereAmI()
         if ok then return a, b, c end
     end
     local guild, rankName = ask(GetGuildInfo, "player")
-    local realm = ask(GetRealmName)
-    local normalized = ask(GetNormalizedRealmName)
-    return {guild = type(guild) == "string" and guild or nil, rankName = type(rankName) == "string" and rankName or nil,
-        realm = type(realm) == "string" and realm or nil, normalized = type(normalized) == "string" and normalized or nil}
+    local function text(v) return type(v) == "string" and v ~= "" and v or nil end
+    -- WoW: Forever may leave the realm name empty, so each place the game could report it is tried.
+    local _, fullRealm = ask(UnitFullName, "player")
+    local realm = text(ask(GetRealmName)) or text(fullRealm)
+    local normalized = text(ask(GetNormalizedRealmName))
+    return {guild = text(guild), rankName = text(rankName), realm = realm, normalized = normalized}
 end
 function G.whereText()
     local w = G.whereAmI()
+    local realm = w.realm or w.normalized
     return "Guild: " .. (w.guild or "none") .. (w.rankName and (" (rank: " .. w.rankName .. ")") or ""),
-        "Realm: " .. (w.realm or "unknown") .. (w.normalized and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
+        "Realm: " .. (realm or "the game does not report a realm name to addons")
+            .. (w.normalized and w.realm and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
 end
 function G.buildSettings()
     local ui = function() return db.ui end
