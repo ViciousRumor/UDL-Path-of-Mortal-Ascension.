@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.42.0
+- **Legacy Points are out of the Path.** In-game Legacy Points no longer appear in the handbook or count toward Favor. The quests and Oaths that asked for Legacy Points, Legacy Challenges or talent allocations now ask for in-game milestones instead: levels 25, 45 and 60, profession skill 150 and 300, PvP ranks, dungeons and raids cleared. A milestone that completes a quest earns that quest's Favor once Inner Council verifies it.
+- **Totals unchanged**: every quest keeps its Favor, so an Initiate's Path is still 150 mandatory + 30 elective = 180 Favor, and a Squire's 320 mandatory + 80 elective + 100 Epic = 500. Handbook III states the new breakdown; IV now lists the milestone areas, and XVII is the Milestone Regulations.
+- **Readiness**: Inner Council no longer confirms "5 Legacy Points across 3 categories" (Initiate) or the "Legacy spending cap" (Squire).
+- Applies to every Path, including Paths already approved. The websites are unchanged.
+
 ## 0.41.2
 - **Fixed: big gaps in the handbook** (and other details screens). A row that had been a narrow table cell kept that width when it was reused, so its text wrapped word by word and left tall empty space. Every row gets its full width back each time it is drawn.
 

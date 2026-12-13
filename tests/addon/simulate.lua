@@ -33,7 +33,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -563,7 +563,7 @@ check(mine.ready, "Ashen's own readiness: every recorded requirement is met")
 check(ashen.ns.favorSummary(ashen.db).oathFavor >= 180, "Ashen has at least 180 Oath Favor")
 local theirs = rumor.ns.councilReadiness(rumor.db, "Ashen", "Initiate")
 check(theirs.ready, "Inner Council's view of Ashen agrees")
-check(#theirs.confirm == 2, "Inner Council still confirms the Legacy and conduct items")
+check(#theirs.confirm == 1, "Inner Council still confirms conduct; Legacy Points are no longer asked for")
 
 -- 21. Promotions. A forged promotion and a skipped rank are refused; Inner Council's is kept.
 local fakePromotion = liar.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Liar", reference = "FAKE"})
