@@ -187,6 +187,45 @@ function ns.wantedReason(db, name, now)
     end
 end
 
+-- Rivals, private notes and revenge ----------------------------------------------------------------------
+
+-- The enemies who killed you most (field "killedMe") or whom you killed most (field "iKilled"), all told.
+function ns.rivals(db, field, limit)
+    local w = ns.warRecord(db)
+    local list = {}
+    for name, e in pairs(w.enemies) do
+        local n = tonumber(e[field]) or 0
+        if n > 0 then list[#list+1] = {name = name, n = n, class = e.class, guild = e.guild} end
+    end
+    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
+    for i = (limit or 3) + 1, #list do list[i] = nil end
+    return list
+end
+
+-- Your own notes on enemy players. They stay on this character and are never sent to anyone.
+function ns.enemyNote(db, name)
+    local w = ns.warRecord(db)
+    return w.notes and w.notes[short(name)] or nil
+end
+function ns.setEnemyNote(db, name, text)
+    local w = ns.warRecord(db)
+    w.notes = type(w.notes) == "table" and w.notes or {}
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 120)
+    w.notes[short(name)] = text ~= "" and text or nil
+    return text ~= ""
+end
+
+-- Revenge: the enemy killed you within the last hour. Returns the minutes since, and where.
+ns.REVENGE_WINDOW = 3600
+function ns.revengeFor(db, name, now)
+    local w = ns.warRecord(db)
+    local n = short(name)
+    for _, d in ipairs(w.deaths) do
+        if now - d.at > ns.REVENGE_WINDOW then return nil end
+        if d.killer == n then return math.max(0, math.floor((now - d.at) / 60)), d.zone end
+    end
+end
+
 -- Battleground recaps ------------------------------------------------------------------------------------
 
 -- rows: the scoreboard as {name, kb, hk, deaths, honor, faction}; me: your name; won: true, false or nil.

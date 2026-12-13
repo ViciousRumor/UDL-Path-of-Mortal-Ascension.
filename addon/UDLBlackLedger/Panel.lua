@@ -1965,12 +1965,33 @@ function G.onBountyEvent(event, unitArg)
     local reason = ns.wantedReason(db, name, time())
     G.warSeen = G.warSeen or {}
     local wkey = ns.shortName(name):lower()
+    local note = ns.enemyNote(db, name)
+    local noteText = note and (" Your note: " .. note) or ""
+    -- Revenge: an enemy who killed you within the hour. For you alone, never sent to the guild.
+    local mins, where = ns.revengeFor(db, name, time())
+    if db.ui.revengeAlerts == false then mins = nil end
+    local revenge = mins and ("REVENGE! %s killed you %s%s."):format(name, mins < 1 and "just now" or (mins .. " minute" .. (mins == 1 and "" or "s") .. " ago"),
+        (where and where ~= "") and (" in " .. where) or "")
     if reason and (G.warSeen[wkey] or 0) < time() - 120 then
         G.warSeen[wkey] = time()
-        local text = ("Black Ledger: WANTED %s%s is here in %s (%s)."):format(name, class and (" (" .. class .. ")") or "", G.zoneName(), reason)
-        G.notice("sightings", text)
+        local text = ("Black Ledger: WANTED %s%s is here in %s (%s).%s"):format(name, class and (" (" .. class .. ")") or "", G.zoneName(), reason,
+            revenge and (" " .. revenge) or "")
+        G.notice("sightings", text .. noteText)
         if db.ui.notices.sightings ~= false and db.ui.wantedAlerts ~= false then pcall(G.bigAlert, text) end
         G.shareWar("seen", name, class, G.zoneName(), guild)
+    end
+    -- Revenge, and your own note, when the enemy is not wanted by the guild.
+    G.mineSeen = G.mineSeen or {}
+    if not reason and (G.mineSeen[wkey] or 0) < time() - 120 then
+        if revenge then
+            G.mineSeen[wkey] = time()
+            local text = "Black Ledger: " .. revenge
+            G.notice("sightings", text .. noteText)
+            if db.ui.notices.sightings ~= false then pcall(G.bigAlert, text) end
+        elseif note then
+            G.mineSeen[wkey] = time()
+            G.notice("sightings", "Black Ledger: " .. name .. "." .. noteText)
+        end
     end
     if #ns.openBountiesOn(db, name, G.today()) == 0 then return end
     G.seenTarget = G.seenTarget or {}
@@ -4706,6 +4727,15 @@ function G.refreshWorldPvp()
     rows[#rows+1] = "Your record:"
     rows[#rows+1] = ("  Last 7 days: %d honorable kills, %d deaths to enemy players. All told: %d and %d."):format(week.kills, week.pvpDeaths, life.kills, life.pvpDeaths)
     rows[#rows+1] = ("  Kill streak: %d now, best %d. A streak ends when you die."):format(w.streak, w.bestStreak)
+    -- Rivals: who killed you most, and whom you killed most, all told.
+    local function rivalLine(title, list, verb)
+        if #list == 0 then return end
+        local parts = {}
+        for _, r in ipairs(list) do parts[#parts+1] = ("%s (%d %s%s)"):format(safeText(r.name), r.n, verb, r.n == 1 and "" or "s") end
+        rows[#rows+1] = "  " .. title .. table.concat(parts, ", ")
+    end
+    rivalLine("Killed you most: ", ns.rivals(db, "killedMe", 3), "death")
+    rivalLine("You killed most: ", ns.rivals(db, "iKilled", 3), "kill")
     local deaths = {}
     for _, d in ipairs(w.deaths) do if d.killer then deaths[#deaths+1] = d end; if #deaths >= 5 then break end end
     if #deaths > 0 then
@@ -4715,10 +4745,20 @@ function G.refreshWorldPvp()
         end
     end
     rows[#rows+1] = ""
+    local notes = {}
+    for name, text in pairs(w.notes or {}) do notes[#notes+1] = {name = name, text = text} end
+    table.sort(notes, function(a, b) return a.name < b.name end)
+    if #notes > 0 then
+        rows[#rows+1] = "Your private notes (only you see these):"
+        for _, n2 in ipairs(notes) do rows[#rows+1] = "  " .. safeText(n2.name) .. ": " .. safeText(n2.text) end
+        rows[#rows+1] = ""
+    end
     rows[#rows+1] = "Wanted enemies raise an alert when you see them (target, mouseover or nameplate). Use Call to arms when you need help."
+    rows[#rows+1] = "An enemy who killed you in the last hour raises a revenge alert, for you alone."
+    rows[#rows+1] = "Private note: type Name: your note in the box (or just the note, with the enemy targeted), then select Private note. Leave the note empty to remove it."
     G.wpDetails(table.concat(rows, "\n"))
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"
-    G.kosAdd:SetShown(keeper); G.kosRemove:SetShown(keeper); G.kosName:SetShown(keeper)
+    G.kosAdd:SetShown(keeper); G.kosRemove:SetShown(keeper); G.kosName:SetShown(true)
     G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
 end
 G.kosName = CreateFrame("EditBox", "UDLBlackLedgerKosName", views.worldpvp, "InputBoxTemplate")
@@ -4743,6 +4783,22 @@ function G.setKos(add)
 end
 G.kosAdd = action(views.worldpvp, 162, 130, "Kill on sight", function() return G.setKos(true) end, 36)
 G.kosRemove = action(views.worldpvp, 296, 130, "Take off list", function() return G.setKos(false) end, 36)
+-- Your own note on an enemy: "Name: note", or the note alone with the enemy targeted.
+function G.saveEnemyNote()
+    local text = (G.kosName:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local name, note = text:match("^([^:]+):%s*(.*)$")
+    if not name then
+        local target = G.enemyIn("target")
+        if target then name, note = target, text elseif text ~= "" and not text:find(" ") then name, note = text, "" end
+    end
+    name = name and name:gsub("%s+$", "") or ""
+    assert(name ~= "", "Type Name: your note, or target the enemy and type the note.")
+    local kept = ns.setEnemyNote(db, name, note)
+    G.kosName:SetText("")
+    refresh()
+    return kept and ("Note saved on " .. name .. ". Only you can see it.") or ("Note on " .. name .. " removed.")
+end
+G.noteButton = action(views.worldpvp, 430, 110, "Private note", function() return G.saveEnemyNote() end, 36)
 G.wpAllTime = action(views.worldpvp, 0, 150, "Show: all told", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
 action(views.worldpvp, 298, 150, "Place a bounty", function()
@@ -7667,13 +7723,15 @@ function G.drawHomeNews(parent, contentHeight)
         y = y + 8
     end
     if db then
-        local wanted = {}
-        for i, e in ipairs(ns.mostWanted(db, time(), false, 3)) do
+        -- Home follows the same Top 3, 5 or 10 the member chose on the World PvP screen.
+        local wanted, topN = {}, G.wantedCount()
+        local numerals = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
+        for i, e in ipairs(ns.mostWanted(db, time(), false, topN)) do
             wanted[#wanted+1] = {icon = "Ability_Rogue_Eviscerate", color = e.kos and {1, .45, .40} or {.95, .88, .75},
-                text = ("%s. %s%s · killed %d of us"):format(({"I", "II", "III"})[i], safeText(e.name), e.kos and " (kill on sight)" or "", e.killedUs),
+                text = ("%s. %s%s · killed %d of us"):format(numerals[i] or tostring(i), safeText(e.name), e.kos and " (kill on sight)" or "", e.killedUs),
                 right = e.lastZone and safeText(e.lastZone) or ""}
         end
-        if cards.worldpvp and cards.worldpvp:IsShown() then section("Most Wanted this week", "World PvP >", "worldpvp", wanted) end
+        if cards.worldpvp and cards.worldpvp:IsShown() then section("Most Wanted this week · top " .. topN, "World PvP >", "worldpvp", wanted) end
         local ready = {}
         for i, e in ipairs(ns.lfgList(db, time(), me)) do
             if i > 3 then break end
@@ -7703,7 +7761,7 @@ function G.drawHomeNews(parent, contentHeight)
         place(r, 20)
     end
     for i, item in ipairs(items) do
-        if i > 6 then break end
+        if i > 6 or (G.homeRoom and i > 1 and y + 20 > G.homeRoom) then break end
         used = used + 1
         local r = row(used)
         r.openKey = "news"
@@ -8148,6 +8206,7 @@ function G.layout()
     G.homeNews:Hide()
     G.homeHint:SetText(G.altLine() .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
         or "Pin or unpin screens from each screen's header."))
+    G.homeRoom = contentHeight - used - 40
     G.drawHomeNews(G.tabFrames.home, contentHeight)
     -- An open screen: its header, then the screen below.
     G.header:SetShown(open ~= nil)
@@ -8339,6 +8398,8 @@ function G.buildSettings()
         function() return "On-screen recap when a battleground ends", "Matches: " .. G.onOff(ui().bgAlerts ~= false) end)
     G.settingChoice("Wanted alerts", "Wanted: on", function() ui().wantedAlerts = ui().wantedAlerts == false end,
         function() return "On-screen warning when a wanted enemy is near", "Wanted: " .. G.onOff(ui().wantedAlerts ~= false) end)
+    G.settingChoice("Revenge alerts", "Revenge: on", function() ui().revengeAlerts = ui().revengeAlerts == false end,
+        function() return "Warning when an enemy who killed you in the last hour is near", "Revenge: " .. G.onOff(ui().revengeAlerts ~= false) end)
     G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
         function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
 

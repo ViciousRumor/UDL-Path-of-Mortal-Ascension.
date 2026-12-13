@@ -2604,7 +2604,38 @@ do
     wt.topButton.scripts.OnClick(wt.topButton)
     check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted · top 5", "the Most Wanted tracker switches between them too")
     VP2.setTracker("wanted", false)
+    -- Home follows the same choice.
+    VP2.openTab("home")
+    local homeHead, fifth
+    for _, r in ipairs(VP2.homeNewsRows) do
+        if r.shown and r.text.text == "Most Wanted this week · top 5" then homeHead = r end
+        if r.shown and tostring(r.text.text):find("^V%. ") then fifth = r end
+    end
+    check(homeHead and fifth and fifth.openKey == "worldpvp", "Home's Most Wanted follows Top 5")
     vigil.env.UDLBlackLedgerCharDB.ui.wantedCount = 3
+    -- Rivals, private notes and revenge, on Morth's own record.
+    MP.openTab("pvp"); morth.click("World PvP")
+    check(anyText(morth, "Killed you most: Gutripper (1 death)") and anyText(morth, "You killed most: Gutripper"), "your record names who killed you most and whom you killed most")
+    morth.env.UDLBlackLedgerKosName:SetText("Bonecrusher: healer, runs with two rogues")
+    morth.click("Private note")
+    check(morth.ns.enemyNote(mdb, "Bonecrusher") == "healer, runs with two rogues" and anyText(morth, "Your private notes (only you see these)"), "a private note is kept on the enemy")
+    local sentBefore = #(morth.env.sent or {})
+    morth.ns.warDeath(mdb, clock - 600, "Bonecrusher", "Warrior", "Ashenvale", true)
+    local before = #alerts
+    morth.env.game.target = "Bonecrusher"
+    morth.event("PLAYER_TARGET_CHANGED")
+    check(#alerts == before + 1 and tostring(alerts[#alerts]):find("REVENGE! Bonecrusher killed you 10 minutes ago in Ashenvale", 1, true),
+        "an enemy who killed you within the hour raises a revenge alert")
+    check(morth.env.printed[#morth.env.printed]:find("Your note: healer, runs with two rogues", 1, true), "with your note beside it")
+    check(#(morth.env.sent or {}) == sentBefore, "and nothing about it is sent to the guild")
+    morth.env.UDLBlackLedgerKosName:SetText("Bonecrusher:")
+    morth.click("Private note")
+    check(morth.ns.enemyNote(mdb, "Bonecrusher") == nil, "an empty note removes it")
+    clock = clock + 3601
+    morth.ns.panel.mineSeen = {}
+    check(morth.ns.revengeFor(mdb, "Bonecrusher", clock) == nil, "revenge lasts an hour")
+    clock = clock - 3601
+    morth.env.game.target = nil
     -- A battleground recap from the scoreboard.
     local scores = {{"Vigil", 4, 12, 2, 300, 0}, {"Morth", 6, 14, 1, 320, 0}, {"Enemyone", 2, 9, 5, 100, 1}}
     vigil.env.GetNumBattlefieldScores = function() return #scores end
