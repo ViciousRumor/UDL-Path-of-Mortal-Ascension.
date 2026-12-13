@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.43.3
+- **Settings, Realm**: WoW: Forever left the realm name empty. The addon now also asks for it another way (your full character name), and if the game still reports nothing it says so plainly.
+
 ## 0.43.2
 - **Recruitment is for Knights and above**: only Knights and Inner Council see the Recruitment screen. Initiates, Squires and Recruits no longer have it.
 

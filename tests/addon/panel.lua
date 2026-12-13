@@ -1084,6 +1084,11 @@ ghoul.env.GetNormalizedRealmName = function() return "BloodThrone" end
 G2.openTab("settings")
 check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Settings opens from its tab")
 check(anyText(ghoul, "Realm: Blood Throne (game name: BloodThrone)") and anyText(ghoul, "Guild: "), "Settings shows the guild and realm as the game reports them")
+ghoul.env.GetRealmName = function() return "" end
+ghoul.env.GetNormalizedRealmName = function() return nil end
+G2.refreshSettings()
+check(anyText(ghoul, "Realm: the game does not report a realm name to addons"), "an empty realm name is said plainly")
+ghoul.env.GetRealmName, ghoul.env.GetNormalizedRealmName = nil, nil
 ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
 local gui = ghoul.env.UDLBlackLedgerCharDB.ui
 check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Crimson" and math.abs(gui.opacity - 0.9) < 1e-9,
