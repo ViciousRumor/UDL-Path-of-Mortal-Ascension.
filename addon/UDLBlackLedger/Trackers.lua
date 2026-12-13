@@ -44,7 +44,7 @@ G.TRACKERS = {
     end},
     {key = "wanted", title = "Most Wanted", view = "worldpvp", lines = function(db, now)
         local out = {}
-        for i, e in ipairs(ns.mostWanted(db, now, false, 5)) do
+        for i, e in ipairs(ns.mostWanted(db, now, db.ui.wantedAllTime, G.wantedCount())) do
             out[#out+1] = {("%d. %s%s · %d · %s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?"), e.kos and "red" or nil}
         end
         if #out == 0 then out[1] = {"Nobody this week."} end
@@ -157,6 +157,15 @@ local function makeTracker(def)
         s.minimized = not s.minimized
         G.drawTracker(def.key)
     end)
+    -- Most Wanted: switch between the top 3, 5 and 10 from the tracker too.
+    if def.key == "wanted" then
+        f.topButton = small("#", -42, "Show the top 3, 5 or 10", function()
+            local n = G.wantedCount()
+            G.setWantedCount(n == 3 and 5 or n == 5 and 10 or 3)
+            G.drawTracker("wanted")
+        end)
+        f.title:SetPoint("TOPRIGHT", -66, -4)
+    end
     f.lines = {}
     for i = 1, LINES do
         local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -201,6 +210,7 @@ function G.drawTracker(key)
     end
     f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
     f.minButton.text:SetText(s.minimized and "+" or "-")
+    if key == "wanted" then f.title:SetText("Most Wanted · top " .. G.wantedCount()) end
     local width = ui.trackerWidth
     local lineHeight = ui.trackerText + 4
     local rows = {}

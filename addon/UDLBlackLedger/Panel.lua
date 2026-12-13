@@ -4538,8 +4538,18 @@ end)
 -- World PvP screen: Most Wanted, the kill-on-sight list and your own record.
 G.wpHeading = label(views.worldpvp, 0, "GameFontNormalLarge")
 G.wpDetails = scrollText(views.worldpvp, "UDLBlackLedgerWorldPvpScroll", -26, 72)
--- The three most wanted as parchment WANTED posters across the top of the screen.
-G.POSTER_HEIGHT = 214
+-- Most Wanted as parchment WANTED posters across the top of the screen: the top 3, 5 or 10, as the member
+-- chooses with the Top buttons (one list at a time). Top 3 shows large posters; 5 and 10 show smaller ones,
+-- five to a row.
+G.WANTED_COUNTS = {3, 5, 10}
+function G.wantedCount()
+    local n = db and db.ui and tonumber(db.ui.wantedCount) or 3
+    return (n == 5 or n == 10) and n or 3
+end
+function G.setWantedCount(n)
+    db.ui.wantedCount = n
+    refresh()
+end
 function G.makePoster(i)
     local p = CreateFrame("Frame", nil, views.worldpvp)
     p.bg = solidTexture(p, "BACKGROUND")
@@ -4548,37 +4558,19 @@ function G.makePoster(i)
     p.edge = solidTexture(p, "BORDER")
     p.edge:SetPoint("TOPLEFT", -1, 1); p.edge:SetPoint("BOTTOMRIGHT", 1, -1)
     p.edge:SetVertexColor(.66, .54, .31, 1)
-    local function text(size, r, g, b, head)
+    local function text()
         local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
-        fs:SetTextColor(r, g, b)
         fs:SetJustifyH("CENTER")
         if fs.SetWordWrap then fs:SetWordWrap(false) end
         return fs
     end
-    p.title = text(20, .42, .01, .004, true)
+    p.title, p.sub, p.name, p.who, p.count, p.seen, p.kos = text(), text(), text(), text(), text(), text(), text()
     p.title:SetText("WANTED")
-    p.sub = text(10, .35, .23, .13, true)
     p.mark = solidTexture(p, "ARTWORK")
-    p.mark:SetSize(40, 40)
-    p.name = text(15, .16, .09, .06, true)
-    p.who = text(13, .16, .09, .06)
-    p.count = text(13, .16, .09, .06)
-    p.seen = text(12, .35, .23, .13)
-    p.kos = text(11, .95, .92, .86, true)
     p.kosBg = solidTexture(p, "ARTWORK")
     p.kosBg:SetVertexColor(.56, .11, .07, 1)
-    local y = -8
-    for _, part in ipairs({{p.title, 24}, {p.sub, 14}, {p.mark, 44}, {p.name, 20}, {p.who, 17}, {p.count, 17}, {p.seen, 16}, {p.kos, 18}}) do
-        part[1]:ClearAllPoints()
-        part[1]:SetPoint("TOP", p, "TOP", 0, y)
-        if part[1] ~= p.mark then part[1]:SetPoint("LEFT", p, "LEFT", 6, 0); part[1]:SetPoint("RIGHT", p, "RIGHT", -6, 0) end
-        y = y - part[2]
-    end
-    p.kosBg:SetPoint("TOPLEFT", p.kos, "TOPLEFT", 30, 2); p.kosBg:SetPoint("BOTTOMRIGHT", p.kos, "BOTTOMRIGHT", -30, -2)
     p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
-    p.bounty:SetSize(130, 24)
-    p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 8)
+    p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 6)
     p.bounty:SetText("Place a bounty")
     p.bounty:SetScript("OnClick", function(self)
         G.openTab("guild")
@@ -4587,27 +4579,68 @@ function G.makePoster(i)
     end)
     return p
 end
+-- Lay a poster out large (top 3) or small (top 5 and 10).
+function G.layoutPoster(p, small)
+    if p.small == small then return end
+    p.small = small
+    local sizes = small and {title = 15, sub = 9, mark = 26, name = 13, who = 11, count = 11, seen = 10, kos = 9}
+        or {title = 20, sub = 10, mark = 40, name = 15, who = 13, count = 13, seen = 12, kos = 11}
+    local function font(fs, size, head, r, g, b)
+        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
+        fs:SetTextColor(r, g, b)
+    end
+    font(p.title, sizes.title, true, .42, .01, .004)
+    font(p.sub, sizes.sub, true, .35, .23, .13)
+    font(p.name, sizes.name, true, .16, .09, .06)
+    font(p.who, sizes.who, false, .16, .09, .06)
+    font(p.count, sizes.count, false, .16, .09, .06)
+    font(p.seen, sizes.seen, false, .35, .23, .13)
+    font(p.kos, sizes.kos, true, .95, .92, .86)
+    p.mark:SetSize(sizes.mark, sizes.mark)
+    local y = small and -5 or -8
+    local steps = small and {{p.title, 18}, {p.sub, 12}, {p.mark, 30}, {p.name, 16}, {p.who, 14}, {p.count, 14}, {p.seen, 13}, {p.kos, 15}}
+        or {{p.title, 24}, {p.sub, 14}, {p.mark, 44}, {p.name, 20}, {p.who, 17}, {p.count, 17}, {p.seen, 16}, {p.kos, 18}}
+    for _, part in ipairs(steps) do
+        part[1]:ClearAllPoints()
+        part[1]:SetPoint("TOP", p, "TOP", 0, y)
+        if part[1] ~= p.mark then part[1]:SetPoint("LEFT", p, "LEFT", 4, 0); part[1]:SetPoint("RIGHT", p, "RIGHT", -4, 0) end
+        y = y - part[2]
+    end
+    p.kosBg:ClearAllPoints()
+    p.kosBg:SetPoint("TOPLEFT", p.kos, "TOPLEFT", small and 6 or 30, 2)
+    p.kosBg:SetPoint("BOTTOMRIGHT", p.kos, "BOTTOMRIGHT", small and -6 or -30, -2)
+    p.bounty:SetSize(small and 84 or 130, small and 20 or 24)
+    p.bounty:SetText(small and "Bounty" or "Place a bounty")
+end
 function G.drawPosters(wanted)
     G.posters = G.posters or {}
+    local count = G.wantedCount()
+    local small = count > 3
+    local cols = small and 5 or 3
+    local posterH = small and 168 or 214
     local width = tonumber(views.worldpvp:GetWidth()) or 600
     if width < 300 then width = 600 end
-    local n = math.min(3, #wanted)
-    local posterW = math.floor((width - 30 - 2 * 12) / 3)
-    for i = 1, 3 do
-        local e = wanted[i]
+    local gap = small and 8 or 12
+    local posterW = math.floor((width - 30 - (cols - 1) * gap) / cols)
+    local n = math.min(count, #wanted)
+    for i = 1, 10 do
+        local e = i <= count and wanted[i] or nil
         local p = G.posters[i]
         if e then
             if not p then p = G.makePoster(i); G.posters[i] = p end
+            G.layoutPoster(p, small)
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
             p:ClearAllPoints()
-            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + (i - 1) * (posterW + 12), -32)
-            p:SetSize(posterW, G.POSTER_HEIGHT)
-            p.sub:SetText(({"I", "II", "III"})[i] .. (db.ui.wantedAllTime and " · ALL TOLD" or " · THIS WEEK"))
+            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + col * (posterW + gap), -32 - row * (posterH + gap))
+            p:SetSize(posterW, posterH)
+            p.sub:SetText(G.ROMAN[i] .. (db.ui.wantedAllTime and " · ALL TOLD" or " · THIS WEEK"))
             local cc = RAID_CLASS_COLORS and e.class and RAID_CLASS_COLORS[tostring(e.class):upper()]
             p.mark:SetVertexColor(cc and cc.r or .35, cc and cc.g or .30, cc and cc.b or .28, 1)
             p.name:SetText(safeText(e.name))
             p.who:SetText(safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or "")))
-            p.count:SetText(("Killed %d of us (%d member%s) · we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
-            p.seen:SetText(e.lastZone and e.lastZone ~= "" and ("Last seen in " .. safeText(e.lastZone)) or "Not seen lately")
+            p.count:SetText(small and ("Killed %d · we killed %d"):format(e.killedUs, e.weKilled)
+                or ("Killed %d of us (%d member%s) · we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
+            p.seen:SetText(e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately")
             p.kos:SetText(e.kos and "KILL ON SIGHT" or "")
             p.kosBg:SetShown(e.kos and true or false)
             p.bounty.target = e.name
@@ -4617,13 +4650,30 @@ function G.drawPosters(wanted)
         end
     end
     -- The rest of the screen starts below the posters.
+    local rows = math.ceil(n / cols)
     local area = _G.UDLBlackLedgerWorldPvpScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + G.POSTER_HEIGHT + 12) or -26)
+        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + rows * (posterH + gap) + 4) or -26)
         area:SetPoint("BOTTOMRIGHT", views.worldpvp, "BOTTOMRIGHT", -26, 72)
     end
+    -- The chosen count's button is the one that can't be pressed.
+    for i, b in ipairs(G.wantedButtons or {}) do
+        b.chosen = G.WANTED_COUNTS[i] == count
+        b:SetEnabled(not b.chosen)
+    end
     return n
+end
+G.ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
+-- Top 3 / Top 5 / Top 10, beside the heading.
+G.wantedButtons = {}
+for i, n in ipairs(G.WANTED_COUNTS) do
+    local b = CreateFrame("Button", nil, views.worldpvp, "UIPanelButtonTemplate")
+    b:SetSize(70, 22)
+    b:SetPoint("TOPRIGHT", views.worldpvp, "TOPRIGHT", -6 - (#G.WANTED_COUNTS - i) * 74, -2)
+    b:SetText("Top " .. n)
+    b:SetScript("OnClick", function() G.setWantedCount(n) end)
+    G.wantedButtons[i] = b
 end
 function G.refreshWorldPvp()
     local now = time()
@@ -4632,17 +4682,11 @@ function G.refreshWorldPvp()
     local wanted = ns.mostWanted(db, now, all, 10)
     G.wpHeading:SetText("World PvP")
     local shown = G.drawPosters(wanted)
-    local rows = {(all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"}
-    if #wanted == 0 then rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
-    if shown > 0 and #wanted > shown then rows[1] = "Also wanted:" end
-    if shown > 0 and #wanted <= shown then rows = {} end
-    for i, e in ipairs(wanted) do
-        if i > shown then
-        rows[#rows+1] = ("  %d. %s%s%s · killed us %d (%d member%s) · we killed %d%s%s"):format(i, safeText(e.name),
-            e.class and (" (" .. e.class .. ")") or "", e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.victims,
-            e.victims == 1 and "" or "s", e.weKilled, e.lastZone and e.lastZone ~= "" and (" · last seen in " .. safeText(e.lastZone)) or "",
-            e.kos and " · KILL ON SIGHT" or "")
-        end
+    -- One Most Wanted list at a time: the posters. Text only when there is nobody to show.
+    local rows = {}
+    if shown == 0 then
+        rows[1] = (all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"
+        rows[2] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here."
     end
     if #rows > 0 then rows[#rows+1] = "" end
     rows[#rows+1] = "Kill on sight (kept by Knights and Inner Council):"

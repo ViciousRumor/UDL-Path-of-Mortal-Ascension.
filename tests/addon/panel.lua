@@ -2584,6 +2584,27 @@ do
     vigil.event("PLAYER_TARGET_CHANGED")
     check(#valerts == 1, "the alert does not repeat for two minutes")
     vigil.env.game.target = nil
+    -- Top 3, 5 or 10: one Most Wanted list at a time, laid out to fit.
+    for i = 1, 6 do
+        local json = vigil.ns.buildWarEvent("Morth", "death", "Enemy" .. string.char(64 + i), "Mage", "Duskwood", clock + i)
+        vigil.ns.noteWarEvent(vdb, vigil.ns.decode(json), "Morth", clock)
+    end
+    local VP2 = vigil.ns.panel
+    VP2.openTab("pvp"); vigil.click("World PvP")
+    check(VP2.posters[3].shown and not (VP2.posters[4] and VP2.posters[4].shown) and VP2.wantedButtons[1].chosen == true, "Top 3 shows three large posters")
+    vigil.click("Top 5")
+    check(VP2.posters[5].shown and not (VP2.posters[6] and VP2.posters[6].shown) and VP2.posters[1].small and VP2.wantedButtons[2].chosen == true, "Top 5 shows five smaller posters")
+    vigil.click("Top 10")
+    check(VP2.posters[7].shown and VP2.posters[7].height == 168 and vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 10, "Top 10 shows up to ten, five to a row")
+    check(not anyText(vigil, "Also wanted:"), "only one Most Wanted list shows at a time")
+    vigil.click("Top 3")
+    check(not VP2.posters[4].shown and not VP2.posters[1].small, "and back to the top 3")
+    VP2.setTracker("wanted", true)
+    local wt = vigil.env.UDLBlackLedgerTracker_wanted
+    wt.topButton.scripts.OnClick(wt.topButton)
+    check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted · top 5", "the Most Wanted tracker switches between them too")
+    VP2.setTracker("wanted", false)
+    vigil.env.UDLBlackLedgerCharDB.ui.wantedCount = 3
     -- A battleground recap from the scoreboard.
     local scores = {{"Vigil", 4, 12, 2, 300, 0}, {"Morth", 6, 14, 1, 320, 0}, {"Enemyone", 2, 9, 5, 100, 1}}
     vigil.env.GetNumBattlefieldScores = function() return #scores end
@@ -2650,7 +2671,7 @@ do
     -- Trackers: Daily tasks shows by default; the others when chosen.
     VG.drawTrackers()
     local daily = vigil.env.UDLBlackLedgerTracker_daily
-    check(daily and daily.shown and vigil.env.UDLBlackLedgerTracker_wanted == nil, "the Daily tasks tracker shows by default, the others when chosen")
+    check(daily and daily.shown and not (vigil.env.UDLBlackLedgerTracker_wanted and vigil.env.UDLBlackLedgerTracker_wanted.shown), "the Daily tasks tracker shows by default, the others when chosen")
     VG.openTab("settings")
     vigil.click("Show tracker")      -- the first hidden tracker in the list: Guild goal
     check(vigil.env.UDLBlackLedgerTracker_goal and vigil.env.UDLBlackLedgerTracker_goal.shown, "Settings shows a tracker")
