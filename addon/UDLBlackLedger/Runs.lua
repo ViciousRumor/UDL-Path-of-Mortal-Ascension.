@@ -1,0 +1,146 @@
+local _, ns = ...
+
+-- Dungeon and raid runs. A run starts when you enter a dungeon or raid and ends when you leave it. While it
+-- lasts the addon notes the bosses defeated, your deaths, the guild members in the group and the rare and
+-- better items you receive. The recap is kept on your character and shared with the guild, which keeps a
+-- list of recent guild runs and the fastest guild clear of each place. Nothing here awards Favor.
+
+local MIN_SECONDS = 120   -- a visit shorter than this is not a run
+
+function ns.runs(db)
+    db.runs = type(db.runs) == "table" and db.runs or {}
+    db.runs.list = db.runs.list or {}
+    return db.runs
+end
+
+function ns.runStart(db, now, place, kind, with)
+    local r = ns.runs(db)
+    r.active = {place = place, kind = kind, start = now, bosses = {}, deaths = 0, loot = {}, with = {}}
+    for _, n in ipairs(with or {}) do r.active.with[#r.active.with+1] = n end
+    return r.active
+end
+
+-- Guild members seen in the group during the run.
+function ns.runGroup(db, with)
+    local a = ns.runs(db).active
+    if not a then return end
+    local have = {}
+    for _, n in ipairs(a.with) do have[n] = true end
+    for _, n in ipairs(with or {}) do if not have[n] then a.with[#a.with+1] = n; have[n] = true end end
+end
+
+function ns.runBoss(db, name, now)
+    local a = ns.runs(db).active
+    if not a or not name or name == "" then return end
+    for _, b in ipairs(a.bosses) do if b.name == name then return end end
+    a.bosses[#a.bosses+1] = {name = name, at = now}
+end
+
+function ns.runDeath(db)
+    local a = ns.runs(db).active
+    if a then a.deaths = a.deaths + 1 end
+end
+
+-- An item you received. quality: 3 rare, 4 epic, 5 legendary; lower is not kept.
+function ns.runLoot(db, item, quality)
+    local a = ns.runs(db).active
+    if not a or (quality or 0) < 3 or #a.loot >= 20 then return end
+    a.loot[#a.loot+1] = {item = tostring(item):sub(1, 80), quality = quality}
+end
+
+-- The quality of an item from its link's colour.
+local QUALITY = {a335ee = 4, ["0070dd"] = 3, ff8000 = 5, e6cc80 = 6}
+function ns.lootFromMessage(text)
+    text = tostring(text or "")
+    if not (text:find("^You receive loot") or text:find("^You receive item")) then return nil end
+    local color, name = text:match("|cff(%x%x%x%x%x%x)|Hitem:[^|]+|h%[(.-)%]|h|r")
+    if not name then return nil end
+    return name, QUALITY[color:lower()] or 0
+end
+
+-- Close the run. Returns the recap, or nil when the visit was too short to count.
+function ns.runEnd(db, now)
+    local r = ns.runs(db)
+    local a = r.active
+    r.active = nil
+    if not a or now - a.start < MIN_SECONDS then return nil end
+    local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
+        bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with}
+    for _, b in ipairs(a.bosses) do recap.bosses[#recap.bosses+1] = b.name end
+    table.insert(r.list, 1, recap)
+    while #r.list > 60 do table.remove(r.list) end
+    return recap
+end
+
+function ns.runText(rc)
+    local parts = {("%s: %d min, %d boss%s"):format(tostring(rc.place), rc.minutes, #rc.bosses, #rc.bosses == 1 and "" or "es")}
+    parts[#parts+1] = ("%d death%s"):format(rc.deaths or 0, rc.deaths == 1 and "" or "s")
+    if rc.with and #rc.with > 1 then parts[#parts+1] = "with " .. table.concat(rc.with, ", ") end
+    return table.concat(parts, ", ")
+end
+
+-- Totals by place: runs, best time for the most bosses, bosses all told.
+function ns.runTotals(db)
+    local by = {}
+    for _, rc in ipairs(ns.runs(db).list) do
+        local t = by[rc.place] or {place = rc.place, kind = rc.kind, runs = 0, bosses = 0, mostBosses = 0}
+        t.runs, t.bosses = t.runs + 1, t.bosses + #rc.bosses
+        if #rc.bosses > t.mostBosses or (#rc.bosses == t.mostBosses and (not t.best or rc.minutes < t.best)) then
+            t.mostBosses, t.best = #rc.bosses, rc.minutes
+        end
+        by[rc.place] = t
+    end
+    local list = {}
+    for _, t in pairs(by) do list[#list+1] = t end
+    table.sort(list, function(a, b) if a.runs ~= b.runs then return a.runs > b.runs end return a.place < b.place end)
+    return list
+end
+
+-- Shared with the guild ------------------------------------------------------------------------------------
+
+function ns.buildRun(me, rc, now)
+    local bosses, with = {}, {}
+    for _, b in ipairs(rc.bosses) do bosses[#bosses+1] = ns.quote(b) end
+    for _, n in ipairs(rc.with or {}) do with[#with+1] = ns.quote(n) end
+    return '{"schema":"udl.run","version":1,"by":' .. ns.quote(me) .. ',"place":' .. ns.quote(rc.place) .. ',"kind":' .. ns.quote(rc.kind or "")
+        .. ',"minutes":' .. math.floor(rc.minutes) .. ',"deaths":' .. math.floor(rc.deaths or 0) .. ',"bosses":[' .. table.concat(bosses, ",")
+        .. '],"with":[' .. table.concat(with, ",") .. '],"start":' .. math.floor(rc.start or now) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+function ns.receiveRun(db, record, sender, roster, now)
+    if not roster[sender] then return nil, "not a guild member" end
+    if not ns.sameName(record.by, sender) then return nil, "a member reports only their own runs" end
+    if type(record.place) ~= "string" or type(record.bosses) ~= "table" or type(record.with) ~= "table" then return nil, "invalid run" end
+    db.guildRuns = type(db.guildRuns) == "table" and db.guildRuns or {}
+    -- Several members of one group report the same run: keep one, with everyone who reported it.
+    local start = tonumber(record.start) or 0
+    for _, g in ipairs(db.guildRuns) do
+        if g.place == record.place and math.abs((g.start or 0) - start) < 600 then
+            g.reporters = g.reporters or {}
+            g.reporters[ns.shortName(sender)] = true
+            if #record.bosses > #g.bosses then g.bosses = record.bosses end
+            return "run", record.place
+        end
+    end
+    local bosses, with = {}, {}
+    for i, b in ipairs(record.bosses) do if i <= 30 and type(b) == "string" then bosses[#bosses+1] = b:sub(1, 60) end end
+    for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
+    table.insert(db.guildRuns, 1, {place = record.place:sub(1, 60), kind = tostring(record.kind or ""), by = ns.shortName(sender),
+        minutes = math.max(1, math.floor(tonumber(record.minutes) or 1)), deaths = math.max(0, math.floor(tonumber(record.deaths) or 0)),
+        bosses = bosses, with = with, start = start, seen = now, reporters = {[ns.shortName(sender)] = true}})
+    while #db.guildRuns > 100 do table.remove(db.guildRuns) end
+    return "run", record.place
+end
+
+-- The guild's fastest run at each place, counting only runs with the most bosses seen there.
+function ns.guildRecords(db)
+    local by = {}
+    for _, g in ipairs(db.guildRuns or {}) do
+        local t = by[g.place]
+        if not t or #g.bosses > #t.bosses or (#g.bosses == #t.bosses and g.minutes < t.minutes) then by[g.place] = g end
+    end
+    local list = {}
+    for _, g in pairs(by) do if #g.bosses > 0 then list[#list+1] = g end end
+    table.sort(list, function(a, b) return a.place < b.place end)
+    return list
+end

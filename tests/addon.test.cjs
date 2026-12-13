@@ -21,7 +21,7 @@ test('The TOC loads files that exist, for the Forever interface',()=>{
  assert.match(toc,/^## Interface: 16001(, \d+)*$/m);
  assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
- assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Community.lua','Handbook.lua','Amendments.lua','Entries.lua','Backup.lua','Social.lua','WarRecord.lua','Inbox.lua','Panel.lua']);
+ assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Community.lua','Handbook.lua','Amendments.lua','Entries.lua','Backup.lua','Social.lua','WarRecord.lua','Runs.lua','Inbox.lua','Panel.lua']);
  for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,...f.split('\\'))),f);
 });
 

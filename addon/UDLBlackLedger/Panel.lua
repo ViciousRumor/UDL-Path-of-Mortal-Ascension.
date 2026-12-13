@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs"}
 local inset = 16
 local gap = 8
 
@@ -1745,9 +1745,20 @@ function G.groupGuildmates()
     for i = 1, count do
         local unit = raid and ("raid" .. i) or ("party" .. i)
         local name = UnitName(unit)
-        if name and roster[ns.shortName(name)] and not ns.sameName(name, me) then names[#names+1] = ns.shortName(name) end
+        if name and G.inGuild(name) and not ns.sameName(name, me) then names[#names+1] = ns.shortName(name) end
     end
     return names
+end
+-- Whether a name from the group or chat is a guild member. On WoW: Forever the roster keeps surnames
+-- ("Zelax Iceblood") while groups show first names, so a first name matches too.
+function G.inGuild(name)
+    local short = ns.shortName(tostring(name or ""))
+    if roster[short] then return true end
+    local low = short:lower()
+    for rname in pairs(roster) do
+        if (tostring(rname):match("^(%S+)") or ""):lower() == low then return true end
+    end
+    return false
 end
 G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
     PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true}
@@ -1831,6 +1842,7 @@ function G.onHonorKillGained(gain)
     end
 end
 function G.onDied()
+    pcall(ns.runDeath, db)
     local fresh = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil
     local inBg = false
     if IsInInstance then local _, kind = IsInInstance(); inBg = kind == "pvp" end
@@ -1870,6 +1882,41 @@ function G.onScore()
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
     pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills")
 end
+
+-- Dungeon and raid runs (Runs.lua): started and ended by entering and leaving, filled in as you go.
+function G.trackRun()
+    if not db then return end
+    local inside, kind = false, nil
+    if IsInInstance then inside, kind = IsInInstance() end
+    local place = GetInstanceInfo and GetInstanceInfo() or G.zoneName()
+    local active = ns.runs(db).active
+    local inRun = inside and (kind == "party" or kind == "raid")
+    if active and (not inRun or active.place ~= place) then G.finishRun() end
+    if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
+end
+function G.finishRun()
+    local recap = ns.runEnd(db, time())
+    if not recap then return end
+    G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. ".")
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es")) end
+    if courier and G.guildOK() then
+        local json = ns.buildRun(me, recap, time())
+        ns.receiveRun(db, ns.decode(json), me, roster, time())
+        courier.broadcast(json)
+    end
+end
+function G.onRunEvent(event, a, b, c, d, e)
+    if not db or not ns.runs(db).active then return end
+    if event == "ENCOUNTER_END" and (e == 1 or e == true) then ns.runBoss(db, tostring(b), time())
+    elseif event == "BOSS_KILL" then ns.runBoss(db, tostring(b), time())
+    elseif event == "CHAT_MSG_LOOT" then
+        local item, quality = ns.lootFromMessage(a)
+        if item then ns.runLoot(db, item, quality) end
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
+        ns.runGroup(db, G.groupGuildmates())
+    end
+end
+G.runEvents = {ENCOUNTER_END = true, BOSS_KILL = true, CHAT_MSG_LOOT = true, GROUP_ROSTER_UPDATE = true, PARTY_MEMBERS_CHANGED = true, RAID_ROSTER_UPDATE = true}
 
 function G.onBountyEvent(event, unitArg)
     if not (db and courier) then return end
@@ -3189,6 +3236,7 @@ function refresh()
     cards.lfg:SetShown(myRank() ~= nil)
     cards.worldpvp:SetShown(myRank() ~= nil)
     cards.battlegrounds:SetShown(myRank() ~= nil)
+    cards.runs:SetShown(myRank() ~= nil)
     cards.ask:SetShown(myRank() ~= nil)
     cards.firststeps:SetShown(myRank() == "Recruit")
     cards.watch:SetShown(myRank() == "Inner Council")
@@ -3275,6 +3323,8 @@ G.TABS = {
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "World PvP, Most Wanted, kill on sight and battleground recaps",
         cards = {"worldpvp", "battlegrounds"}},
+    {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
+        cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
@@ -3292,7 +3342,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
-    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", ask = "INV_Letter_15",
+    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
     memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
@@ -3487,6 +3537,7 @@ card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
+card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("ask", "Guild questions", "Ask the guild anything; answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
@@ -4585,6 +4636,57 @@ function G.refreshBattlegrounds()
         rows[#rows+1] = "  " .. date("%d %b %H:%M", r.at) .. "  " .. safeText(ns.recapText(r))
     end
     G.bgDetails(table.concat(rows, "\n"))
+end
+
+-- Dungeons and raids screen.
+G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
+G.runsDetails = scrollText(views.runs, "UDLBlackLedgerRunsScroll", -26, 40)
+function G.refreshRuns()
+    local r = ns.runs(db)
+    G.runsHeading:SetText("Dungeons and raids")
+    local rows = {}
+    if r.active then
+        rows[#rows+1] = ("In a run now: %s, %d min so far, %d boss%s down."):format(safeText(r.active.place), math.floor((time() - r.active.start) / 60),
+            #r.active.bosses, #r.active.bosses == 1 and "" or "es")
+        rows[#rows+1] = ""
+    end
+    rows[#rows+1] = "Your recent runs:"
+    if #r.list == 0 then rows[#rows+1] = "  None yet. Enter a dungeon or raid: the run is recapped when you leave." end
+    for i, rc in ipairs(r.list) do
+        if i > 10 then break end
+        rows[#rows+1] = "  " .. date("%d %b", rc.start) .. "  " .. safeText(ns.runText(rc))
+        if #rc.loot > 0 then
+            local items = {}
+            for _, l in ipairs(rc.loot) do items[#items+1] = "[" .. safeText(l.item) .. "]" end
+            rows[#rows+1] = "      Loot: " .. table.concat(items, ", ")
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Your places (runs, best time for the most bosses):"
+    local totals = ns.runTotals(db)
+    if #totals == 0 then rows[#rows+1] = "  Nothing yet." end
+    for i, t in ipairs(totals) do
+        if i > 12 then break end
+        rows[#rows+1] = ("  %s: %d run%s, best %s"):format(safeText(t.place), t.runs, t.runs == 1 and "" or "s",
+            t.best and (t.best .. " min with " .. t.mostBosses .. " boss" .. (t.mostBosses == 1 and "" or "es")) or "-")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Guild records (fastest clear of each place):"
+    local recs = ns.guildRecords(db)
+    if #recs == 0 then rows[#rows+1] = "  None yet." end
+    for _, g in ipairs(recs) do
+        rows[#rows+1] = ("  %s: %d min, %d boss%s, led by %s%s"):format(safeText(g.place), g.minutes, #g.bosses, #g.bosses == 1 and "" or "es",
+            safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Recent guild runs:"
+    if #(db.guildRuns or {}) == 0 then rows[#rows+1] = "  None yet." end
+    for i, g in ipairs(db.guildRuns or {}) do
+        if i > 10 then break end
+        rows[#rows+1] = ("  %s  %s: %d min, %d boss%s, %s%s"):format(date("%d %b", g.start > 0 and g.start or g.seen), safeText(g.place), g.minutes,
+            #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
+    end
+    G.runsDetails(table.concat(rows, "\n"))
 end
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -6987,7 +7089,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, battlegrounds = G.refreshBattlegrounds,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
@@ -8320,7 +8422,7 @@ local observer
 local observed = {ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true, ENCOUNTER_END = true,
     UPDATE_BATTLEFIELD_SCORE = true, PLAYER_PVP_KILLS_CHANGED = true, PLAYER_LEVEL_UP = true,
     SKILL_LINES_CHANGED = true, QUEST_TURNED_IN = true, GROUP_ROSTER_UPDATE = true, PARTY_MEMBERS_CHANGED = true,
-    RAID_ROSTER_UPDATE = true, CHAT_MSG_GUILD = true}
+    RAID_ROSTER_UPDATE = true, CHAT_MSG_GUILD = true, BOSS_KILL = true, CHAT_MSG_LOOT = true}
 
 -- Each game call is guarded: an API the Forever client lacks leaves that kind of entry unlogged.
 local function safely(fn, ...)
@@ -8570,6 +8672,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
+    if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)
         if not observed[event] then return end
@@ -8755,6 +8858,7 @@ end
 function G.onZone()
     G.recapDone = nil
     if G.lastHK == nil then G.lastHK = G.honorKills() end
+    pcall(G.trackRun)
     local inside = IsInInstance()
     if G.wasInside and not inside and courier then
         C_Timer.After(8, function()
