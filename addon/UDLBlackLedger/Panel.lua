@@ -152,7 +152,7 @@ local function richParse(value, book)
         local stripped = line:gsub("%s+$", "")
         local prev = out[#out]
         if book and prev and prev.kind == "bullet" and not prev.deep and stripped:match("^%u") and not stripped:match("^%d+%. ")
-            and prev.text:match("[^%.!?]$") then
+            and prev.text:match("%l$") and not stripped:match("^[^%.]-:%s") then
             -- A list item the handbook wrapped onto the next line: join it back.
             prev.text = prev.text .. " " .. stripped
             seg = {kind = "joined"}
@@ -162,6 +162,7 @@ local function richParse(value, book)
         elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
         elseif stripped:match("^%s*• ") then seg = {kind = "bullet", text = stripped:gsub("^%s*• ", ""), deep = stripped:match("^%s%s%s%s") ~= nil}
         elseif book and stripped:match("^@@note ") then seg = {kind = "note", text = stripped:sub(8)}
+        elseif book and stripped:match("^@@cols ") then seg = {kind = "cols", text = stripped:sub(8)}
         elseif book and stripped:match("^%- ") then seg = {kind = "bullet", text = stripped:sub(3)}
         elseif book and stripped:match("^%d+%. ") then seg = {kind = "num", num = stripped:match("^(%d+)%. "), text = stripped:gsub("^%d+%. ", "")}
         elseif not stripped:match("^%s") and stripped:match(":$") and #stripped <= 90 then seg = {kind = "header", text = stripped:sub(1, -2)}
@@ -188,6 +189,7 @@ local function richParse(value, book)
         end
         for _, i in ipairs(runs) do
             out[i].kind = "bullet"
+            out[i].fromRun = true
             local nxt, k = nextReal(i, 1)
             if termOf(nxt) or (nxt and nxt.kind == "bullet") then for g = i + 1, k - 1 do out[g].kind = "skip" end end
         end
@@ -257,17 +259,79 @@ local function richParse(value, book)
                     end
                 end
             else
+                -- A "Term: text" item in a run joins its neighbours as a two-column table.
+                if seg.fromRun and term and not seg.text:find(" |", 1, true) then seg.text = term:sub(1, -2) .. " | " .. rest end
                 add(seg)
             end
         end
         out = expanded
+        -- Tables: a run of "A | B" or "A | B | C" items becomes a table with a heading row. A layout may name
+        -- the columns with "@@cols"; otherwise they are named from what the cells hold.
+        local function cellsOf(text)
+            local cells = {}
+            local t = text:gsub(" || ", "\001"):gsub(" | ", "\001")
+            for c in (t .. "\001"):gmatch("(.-)\001") do cells[#cells+1] = c end
+            return cells
+        end
+        local tabled, pendingCols = {}, nil
+        local i = 1
+        while i <= #out do
+            local seg = out[i]
+            if seg.kind == "cols" then pendingCols = cellsOf(seg.text); i = i + 1
+            elseif seg.kind == "bullet" and not seg.deep and seg.text:find(" |", 1, true) and (#cellsOf(seg.text) == 2 or #cellsOf(seg.text) == 3) then
+                local run, n = {}, #cellsOf(seg.text)
+                local function rowAt(k) return out[k] and out[k].kind == "bullet" and not out[k].deep and out[k].text:find(" |", 1, true) and #cellsOf(out[k].text) == n end
+                while rowAt(i) do
+                    run[#run+1] = out[i]; i = i + 1
+                    -- Rows the handbook spaced apart still belong to one table.
+                    local k = i
+                    while out[k] and (out[k].kind == "skip" or out[k].kind == "gap") do k = k + 1 end
+                    if k > i and rowAt(k) then i = k end
+                end
+                local heads = pendingCols
+                if not heads or #heads ~= n then
+                    local last = cellsOf(run[1].text)[n]
+                    if n == 3 and last:match("^%d+$") then heads = {"Quest", "What to do", "Favor"}
+                    elseif n == 3 and run[1].text:find("%%") then heads = {"Criterion", "Weight", "Score"}
+                    elseif n == 2 and last:match("^%d+") then heads = {"Category", "Points"}
+                    elseif n == 2 and (run[1].text:match("^%a+ days? ") or run[1].text:match("^Days? ")) then heads = {"When", "Focus"}
+                    elseif n == 3 then heads = {"", "", ""}
+                    else heads = {"Name", "Description"} end
+                end
+                pendingCols = nil
+                if #run == 1 then
+                    -- One row is not a table.
+                    tabled[#tabled+1] = run[1]
+                else
+                -- Column widths follow the longest cell in each column.
+                local longest = {}
+                for c = 1, n do longest[c] = math.max(6, #heads[c]) end
+                for _, r in ipairs(run) do
+                    for c, v in ipairs(cellsOf(r.text)) do longest[c] = math.min(70, math.max(longest[c], #v)) end
+                end
+                local total = 0
+                for c = 1, n do total = total + longest[c] end
+                local fracs = {}
+                for c = 1, n do fracs[c] = longest[c] / total end
+                tabled[#tabled+1] = {kind = "thead", cells = heads, fracs = fracs, raw = "", text = heads[1]}
+                for _, r in ipairs(run) do
+                    local cells = cellsOf(r.text)
+                    if n == 3 and cells[3]:match("^%d+$") and heads[3] == "Favor" then cells[3] = cells[3] .. " Favor" end
+                    tabled[#tabled+1] = {kind = "trow", cells = cells, fracs = fracs, raw = r.raw, text = cells[1]}
+                end
+                end
+            else
+                tabled[#tabled+1] = seg; i = i + 1
+            end
+        end
+        out = tabled
         -- The handbook's short lines that introduce a list are its subheadings; "Name | text" items show
         -- the name in gold, and "Term: text" paragraphs their term.
         for i, seg in ipairs(out) do
             if (seg.kind == "text" or seg.kind == "title") and #seg.text <= 70 and not seg.text:match("[%.:;,!?]$") then
                 local k = i + 1
                 while out[k] and out[k].kind == "gap" do k = k + 1 end
-                if out[k] and (out[k].kind == "bullet" or out[k].kind == "num") then
+                if out[k] and (out[k].kind == "bullet" or out[k].kind == "num" or out[k].kind == "thead") then
                     seg.kind = "header"
                     for g = i + 1, k - 1 do out[g].kind = "skip" end
                 end
@@ -304,7 +368,7 @@ local function richParse(value, book)
             for k = i + 1, #out do
                 local kk = out[k].kind
                 if kk == "gap" or kk == "header" then break end
-                if kk ~= "skip" then n = n + 1 end
+                if kk ~= "skip" and kk ~= "thead" then n = n + 1 end
             end
             seg.count = n
         end
@@ -339,6 +403,9 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
         r.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        r.c2 = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.c3 = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        for _, fs in ipairs({r.c2, r.c3}) do fs:SetJustifyH("LEFT"); fs:SetJustifyV("TOP") end
         r.hl = r:CreateTexture(nil, "HIGHLIGHT")
         r.hl:SetAllPoints(r)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -423,7 +490,39 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
                 r:SetPoint("RIGHT", content, "RIGHT", 0, 0)
-                local h = math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
+                -- Table rows: the first cell in the row's own text, the others beside it.
+                local tableH
+                if k == "trow" or k == "thead" then
+                    local x = 6
+                    local cols = {r.text, r.c2, r.c3}
+                    tableH = 0
+                    for c, fs in ipairs(cols) do
+                        local v = seg.cells[c]
+                        fs:ClearAllPoints()
+                        if v then
+                            local w = math.max(30, math.floor((width - 12) * seg.fracs[c]) - 10)
+                            fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, -4)
+                            fs:SetWidth(w)
+                            if type(font) == "string" then fs:SetFont(font, (size or 12) - (k == "thead" and 1 or 0), flags) end
+                            fs:SetText(v)
+                            if k == "thead" then fs:SetTextColor(.73, .64, .57)
+                            elseif c == 1 then fs:SetTextColor(.91, .76, .48)
+                            elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
+                            else fs:SetTextColor(.92, .88, .82) end
+                            fs:Show()
+                            tableH = math.max(tableH, (tonumber(fs:GetStringHeight()) or 14) + 8)
+                            x = x + w + 10
+                        else
+                            fs:SetText(""); fs:Hide()
+                        end
+                    end
+                    if k == "thead" then r.band:SetVertexColor(.22, .17, .14, .85)
+                    else stripe = not stripe; r.band:SetVertexColor(1, 1, 1, stripe and .045 or .01) end
+                    r.mark:Hide()
+                else
+                    r.c2:SetText(""); r.c2:Hide(); r.c3:SetText(""); r.c3:Hide()
+                end
+                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
@@ -3645,6 +3744,41 @@ function G.findInHandbook()
 end
 -- Some sections are long run-on paragraphs; these lay them out as lists without changing a word.
 G.HANDBOOK_LAYOUT = {
+    -- II: the four ranks as a table of rank, title and what each means.
+    ["path-02"] = function(body)
+        local lines, rows = {}, 0
+        for line in (body .. "\n"):gmatch("([^\n]*)\n") do
+            local rank, title, what = line:match("^(%a+) %((.-)%): (.-)%s*$")
+            if rank then
+                if rows == 0 then lines[#lines+1] = "@@cols Rank | Title | What it means" end
+                lines[#lines+1] = "- " .. rank .. " | " .. title .. " | " .. what
+                rows = rows + 1
+            elseif line ~= "" then
+                if rows > 0 then lines[#lines+1] = "" end
+                lines[#lines+1] = line
+            end
+        end
+        return rows >= 2 and table.concat(lines, "\n") or body
+    end,
+    -- XXII: the question asked at each rank, as a table; the Knight's longer judgment follows.
+    ["path-22"] = function(body)
+        local at = body:find("Recruit: ", 1, true)
+        if not at then return body end
+        return body:sub(1, at - 1) .. "@@cols Rank | The question\n" .. body:sub(at)
+    end,
+    -- XII: the campaigns are a table of campaign and focus.
+    ["path-12"] = function(body)
+        local at = body:find("The Month of the Crimson Harvest:", 1, true)
+        if not at then return body end
+        return body:sub(1, at - 1) .. "@@cols Campaign | Focus\n" .. body:sub(at)
+    end,
+    -- XX: the handbook's empty boxes are a list of requirements, not boxes to tick here.
+    ["path-20"] = function(body)
+        local items = {}
+        for item in body:gmatch("%- %[%s*%] ([^\n]+)") do items[#items+1] = "- " .. item end
+        if #items == 0 then return body end
+        return "Requirements for Knighthood\n" .. table.concat(items, "\n")
+    end,
     -- IV: the six Legacy categories with their launch reference points in a column, the total beneath.
     ["path-04"] = function(body)
         local ok, out = pcall(function()
@@ -3672,11 +3806,19 @@ G.HANDBOOK_LAYOUT = {
         local ok, out = pcall(function()
             local intro, classes, rewards, rest = body:match("^(.-)%s*Classifications: (.-)%. Rewards %(Initiate / Squire%): (.-%.)%s*(Set rewards.*)$")
             if not intro then return body end
-            local lines = {intro, "", "Classifications"}
-            for item in (classes .. ","):gmatch("%s*(.-),") do lines[#lines+1] = "- " .. item end
+            local lines = {intro, "", "Classifications", "@@cols Classification | Focus"}
+            for item in (classes .. ","):gmatch("%s*(.-),") do
+                local name, focus = item:match("^(.-) %((.-)%)$")
+                lines[#lines+1] = name and ("- " .. name .. " | " .. focus) or ("- " .. item)
+            end
             lines[#lines+1] = ""
             lines[#lines+1] = "Rewards (Initiate / Squire)"
-            for item in rewards:gmatch("%s*(.-)%.") do if item ~= "" then lines[#lines+1] = "- " .. item end end
+            lines[#lines+1] = "@@cols Size | Initiate | Squire"
+            for item in rewards:gmatch("%s*(.-)%.") do
+                local size, a, b = item:match("^(%a+) (%d+)/(%d+)$")
+                if size then lines[#lines+1] = "- " .. size .. " | " .. a .. " Favor | " .. b .. " Favor"
+                elseif item ~= "" then lines[#lines+1] = "- " .. item end
+            end
             local setLine, examples, blank = rest:match("^(Set rewards before beginning%.)%s*(.-)%s*\n\nBlank Decree\n\n(.*)$")
             if not setLine then return body end
             lines[#lines+1] = ""
@@ -3697,6 +3839,7 @@ G.HANDBOOK_LAYOUT = {
     end,
 }
 G.HANDBOOK_NOTES = {
+    ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text): these are the eleven things a Squire must have done before being Knighted. The handbook prints them as a checklist for the Mentor and Inner Council to work through; nothing is ticked here. A Squire's own progress toward them is tracked on Readiness under the Path tab. Select this note to open it.",
     ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text): Legacy is WoW: Forever's account-wide progression. Completing Legacy Challenges in six categories earns Legacy Points; the column shows how many points each category offered at launch, 65 in all. Points are spent in the three Legacy Talent trees, the Gifts below, up to the game's spending cap. Check the game for current numbers.",
     ["path-09"] = "About the Sacred Orders (a Black Ledger note, not the handbook's text): an Order is the area a Squire chooses to focus on, not a rank. Joining one gives no authority over other members and does not change anyone's guild rank. Each Squire picks an Order with their Knight Mentor during The Master's Burden, and the Order shapes the Epic Quest the Mentor designs (each Epic Quest in section X belongs to an Order). Whatever their Order, every Squire must still show basic skill in both PvP and PvE before Knighthood.",
     ["path-11"] = "About the Board (a Black Ledger note, not the handbook's text): a Decree is a guild assignment a Knight posts when the guild needs something done. The Knight picks a classification (what kind of work it is), sets the Favor reward for Initiates and for Squires before it begins, and says how completion will be verified. Use Write a Decree (Order tab) to fill in the Blank Decree and copy it out ready to post.",
@@ -3753,6 +3896,9 @@ function G.refreshHandbook()
             -- The Board's note opens Write a Decree for those who post Decrees.
             if s.id == "path-11" and text:find("^About the Board") and cards.decree and cards.decree:IsShown() then
                 return function() showView("decree") end
+            end
+            if s.id == "path-20" and text:find("^About the Final Judgment") and cards.readiness and cards.readiness:IsShown() then
+                return function() showView("readiness") end
             end
         end, true)
         db.handbookRead = db.handbookRead or {}
@@ -4866,7 +5012,7 @@ views.deeds.outcome = action(views.deeds, 124, 168, "Judgment: Verified", functi
     judgmentIndex = judgmentIndex % #judgmentOutcomes + 1
     refresh()
 end)
-action(views.deeds, 296, 118, "Send judgment", function()
+action(views.deeds, 296, 130, "Send judgment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
     local row = petitionRows()[deedIndex]
@@ -4888,7 +5034,7 @@ action(views.deeds, 296, 118, "Send judgment", function()
     refresh()
     return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
-views.deeds.witnesses = action(views.deeds, 418, 126, "Ask witnesses", function()
+views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council asks witnesses")
     local row = petitionRows()[deedIndex]
@@ -4907,7 +5053,7 @@ views.deeds.witnesses = action(views.deeds, 418, 126, "Ask witnesses", function(
     return asked .. " question(s) sent. Each witness's addon answers from its own log while they are online."
 end)
 
-views.deeds.credit = action(views.deeds, 418, 126, "Authorize Favor", function()
+views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
     local row = petitionRows()[deedIndex]
@@ -4964,7 +5110,7 @@ end)
 -- Epic Quest actions (Mentor and Squire)
 action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; epicEditor:SetText(""); refresh() end)
 action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
-views.epic.send = action(views.epic, 124, 190, "Send chapters to Inner Council", function()
+views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
     assert(row and not row.own, "Choose a Squire you mentor")
@@ -4980,14 +5126,14 @@ views.epic.send = action(views.epic, 124, 190, "Send chapters to Inner Council",
     refresh()
     return "Epic Quest sent to Inner Council for approval."
 end)
-views.epic.mark = action(views.epic, 124, 190, "Mark next chapter done", function()
+views.epic.mark = action(views.epic, 124, 250, "Mark next chapter done", function()
     db.epicDone = db.epicDone or {}
     for i = 1, #ns.EPIC_CHAPTERS do
         if not db.epicDone[i] then db.epicDone[i] = true; refresh(); return ns.EPIC_CHAPTERS[i] .. " marked complete." end
     end
     return "All six chapters are marked complete."
 end)
-views.epic.offer = action(views.epic, 318, 150, "Send offering", function()
+views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
     assert(row and row.own, "This is not your Epic Quest")
@@ -5007,7 +5153,7 @@ views.trials.outcome = action(views.trials, 124, 168, "Decision: Approved", func
     trialOutcome = trialOutcome % 3 + 1
     refresh()
 end)
-action(views.trials, 296, 118, "Send to Squire", function()
+action(views.trials, 296, 130, "Send to Squire", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
     local row = trialRows()[trialIndex]
@@ -5032,7 +5178,7 @@ action(views.trials, 296, 118, "Send to Squire", function()
     refresh()
     return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
 end)
-views.trials.credit = action(views.trials, 418, 126, "Authorize 100 Favor", function()
+views.trials.credit = action(views.trials, 430, 170, "Authorize 100 Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
     local row = trialRows()[trialIndex]
@@ -5261,7 +5407,7 @@ local function cdeedRow() return deedRowsWhere(function(d) return d.petition ~= 
 action(views.cdeeds, 0, 64, "Previous", function() cdeedIndex = cdeedIndex - 1; refresh() end)
 action(views.cdeeds, 68, 52, "Next", function() cdeedIndex = cdeedIndex + 1; refresh() end)
 views.cdeeds.outcome = action(views.cdeeds, 124, 168, "Judgment: Verified", function() cdeedOutcome = cdeedOutcome % 3 + 1; refresh() end)
-action(views.cdeeds, 296, 118, "Send campaign judgment", function()
+action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
     local row = cdeedRow()
@@ -5284,7 +5430,7 @@ action(views.cdeeds, 296, 118, "Send campaign judgment", function()
     refresh()
     return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."
 end)
-views.cdeeds.credit = action(views.cdeeds, 418, 170, "Authorize Campaign Favor", function()
+views.cdeeds.credit = action(views.cdeeds, 500, 210, "Authorize Campaign Favor", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
     local row = cdeedRow()
@@ -5738,7 +5884,9 @@ function G.decreeBox(parent, key, multi, height)
     local bg = parent:CreateTexture(nil, "ARTWORK")
     bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     bg:SetVertexColor(.10, .08, .09, 1)
-    local box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent, multi and nil or "InputBoxTemplate")
+    local box
+    if multi then box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent)
+    else box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent, "InputBoxTemplate") end
     box:SetAutoFocus(false)
     box:SetFontObject(ChatFontNormal)
     if multi then box:SetMultiLine(true) else box:SetHeight(20) end
@@ -5754,7 +5902,11 @@ function G.buildDecree()
     G.decreeBuilt = true
     local v = views.decree
     G.decreeHeading = label(v, 0, "GameFontNormalLarge")
-    G.decreeArea = scrollArea(v, "UDLBlackLedgerDecreeScroll", -26, 40, "BOTTOMRIGHT")
+    -- What a Decree is, above the form.
+    G.decreeIntro = label(v, -26)
+    G.decreeIntro:SetText("A Decree is an assignment a Knight posts on the Board of Unfinished Deaths (handbook section XI) when the guild needs something done: a strike on enemies, supplies gathered, a dungeon cleared, recruits found. It tells Initiates and Squires what to do, what it is worth in Favor and how completion will be checked, so members earn Favor by meeting the guild's real needs. Set the reward before it begins. Fill in the form, select Copy to post, and paste it where the guild posts its assignments.")
+    G.decreeIntro:SetTextColor(.80, .76, .70)
+    G.decreeArea = scrollArea(v, "UDLBlackLedgerDecreeScroll", -100, 40, "BOTTOMRIGHT")
     G.decreeContent = CreateFrame("Frame", nil, G.decreeArea)
     G.decreeContent:SetSize(1, 1)
     G.decreeArea:SetScrollChild(G.decreeContent)
@@ -5951,7 +6103,7 @@ end)
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
-action(views.mentor, 148, 200, "Send note to Inner Council", function()
+action(views.mentor, 148, 230, "Send note to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
     assert(row, "No Squire Path selected")
@@ -5962,7 +6114,7 @@ action(views.mentor, 148, 200, "Send note to Inner Council", function()
     refresh()
     return "Note sent to Inner Council. It approves nothing."
 end)
-action(views.mentor, 352, 180, "Let Squire read note", function()
+action(views.mentor, 382, 180, "Let Squire read note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
     assert(row and row.entry.myNote, "Send a note to Inner Council first")

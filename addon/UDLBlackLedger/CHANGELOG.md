@@ -1,6 +1,13 @@
 # The Black Ledger: changes
 
-## 0.40.1
+## 0.41.1
+- **Buttons wide enough for their names**: Send campaign judgment and Authorize Campaign Favor (Campaign Deeds), Send judgment, Ask witnesses and Authorize Favor (Deeds), Send chapters to Inner Council (Epic Quest), Send to Squire and Authorize 100 Favor (Epic Trials), and Send note to Inner Council (Mentor) no longer spill past their edges.
+
+## 0.41.0
+- **Tables in the handbook** wherever the text is a list of the same kind of thing: the ranks (II: rank, title, what it means), electives (quest, what to do, Favor), the Seven Sacred Objectives and the Sacred Orders, the Legacy categories and their points (IV), the Decree classifications and reward sizes (XI), the campaigns (XII), the progression schedule (XIV), the evaluation worksheet (XV) and the question asked at each rank (XXII). Each has a heading row and striped rows.
+- **Handbook XX**: the requirements for Knighthood are a plain list, with a Black Ledger note explaining they are a checklist for the Mentor and Inner Council, not boxes to tick; the note opens Readiness, where a Squire's progress is tracked.
+- **Write a Decree** explains at the top what a Decree is and what it is for, and its multi-line boxes are fixed.
+
 - **Handbook III**: Initiate and Squire are headings with their Favor sum, quests and Legacy requirements listed beneath; a list item the handbook wrapped onto a second line is joined back.
 - **Handbook IV**: the six Legacy categories in a list with their launch reference points in a column and the total beneath; each Gift is a heading with what it covers; a Black Ledger note explains Legacy Points and the three Gifts.
 
