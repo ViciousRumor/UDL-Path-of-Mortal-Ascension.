@@ -3783,29 +3783,6 @@ G.HANDBOOK_LAYOUT = {
         if #items == 0 then return body end
         return "Requirements for Knighthood\n" .. table.concat(items, "\n")
     end,
-    -- IV: the six Legacy categories with their launch reference points in a column, the total beneath.
-    ["path-04"] = function(body)
-        local ok, out = pcall(function()
-            local intro, list, total, rest = body:match("^(.-)\n\n(%- Classes.-)\nTotal launch reference: (%d+)%. (.*)$")
-            if not intro then return body end
-            local lines = {intro, "", "Launch reference points"}
-            for name, points in list:gmatch("%- ([^\n|]-) |+ (%d+)") do lines[#lines+1] = "- " .. name .. " | " .. points end
-            lines[#lines+1] = "- Total launch reference | " .. total
-            lines[#lines+1] = ""
-            local first, after = rest:match("^(.-%.)%s*(.*)$")
-            lines[#lines+1] = first or rest
-            if after and after ~= "" then
-                -- Each Gift becomes a heading with what it covers beneath.
-                for line in (after .. "\n"):gmatch("([^\n]*)\n") do
-                    local gift, what = line:match("^(The Gift of [%a']+): (.*)$")
-                    if gift then lines[#lines+1] = ""; lines[#lines+1] = gift; lines[#lines+1] = "- " .. what
-                    elseif line ~= "" then lines[#lines+1] = line end
-                end
-            end
-            return table.concat(lines, "\n")
-        end)
-        return ok and out or body
-    end,
     ["path-11"] = function(body)
         local ok, out = pcall(function()
             local intro, classes, rewards, rest = body:match("^(.-)%s*Classifications: (.-)%. Rewards %(Initiate / Squire%): (.-%.)%s*(Set rewards.*)$")
@@ -3844,7 +3821,7 @@ G.HANDBOOK_LAYOUT = {
 }
 G.HANDBOOK_NOTES = {
     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text): these are the eleven things a Squire must have done before being Knighted. The handbook prints them as a checklist for the Mentor and Inner Council to work through; nothing is ticked here. A Squire's own progress toward them is tracked on Readiness under the Path tab. Select this note to open it.",
-    ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text): Legacy is WoW: Forever's account-wide progression. Completing Legacy Challenges in six categories earns Legacy Points; the column shows how many points each category offered at launch, 65 in all. Points are spent in the three Legacy Talent trees, the Gifts below, up to the game's spending cap. Check the game for current numbers.",
+    ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text): in-game Legacy Points are not part of the Path and never count toward Favor. When an in-game milestone, such as reaching level 60, a profession skill or a PvP rank, completes a quest or Oath on your Path, you earn that quest's Favor once Inner Council verifies it. The Initiate total stays 180 Favor and the Squire total 500.",
     ["path-09"] = "About the Sacred Orders (a Black Ledger note, not the handbook's text): an Order is the area a Squire chooses to focus on, not a rank. Joining one gives no authority over other members and does not change anyone's guild rank. Each Squire picks an Order with their Knight Mentor during The Master's Burden, and the Order shapes the Epic Quest the Mentor designs (each Epic Quest in section X belongs to an Order). Whatever their Order, every Squire must still show basic skill in both PvP and PvE before Knighthood.",
     ["path-11"] = "About the Board (a Black Ledger note, not the handbook's text): a Decree is a guild assignment a Knight posts when the guild needs something done. The Knight picks a classification (what kind of work it is), sets the Favor reward for Initiates and for Squires before it begins, and says how completion will be verified. Use Write a Decree (Order tab) to fill in the Blank Decree and copy it out ready to post.",
     ["path-12"] = "About the Grand Campaigns (a Black Ledger note, not the handbook's text): a Grand Campaign of Myrkul is a guild-wide operation built around one theme, from PvP to crafting to the guild's traditions. Inner Council prepares it, appoints a Knight to lead it and sets its dates; it then moves through Prepared, Scheduled, Active, Under Review and Concluded. Initiates and Squires are assigned campaign quests and petition with their evidence; the appointed Knight testifies, and Inner Council judges and authorizes Campaign Favor, which is kept apart from Path Favor. The six campaigns follow.",
@@ -5874,8 +5851,8 @@ end
 -- Write a Decree: the Board of Unfinished Deaths' Blank Decree as a form. Knights fill it in, the draft is
 -- kept on this character, and Copy to post gives the finished Decree ready to paste.
 G.DECREE_CLASSES = {"Crimson (offense)", "Covenant (defense)", "Crypt (PvE)", "Bone (supplies)", "Shadow (intelligence)",
-    "Herald's (recruitment)", "Grand (campaign)", "Inheritance (Legacy)", "Mortal (classes)", "Artisan (professions)",
-    "Bloodline (PvP Legacy)", "Pilgrimage (adventure)", "Relic (dungeon Legacy)", "Dominion (raid Legacy)", "Grand Inheritance (multi-category)"}
+    "Herald's (recruitment)", "Grand (campaign)", "Inheritance (progression)", "Mortal (classes)", "Artisan (professions)",
+    "Bloodline (PvP progression)", "Pilgrimage (adventure)", "Relic (dungeon progression)", "Dominion (raid progression)", "Grand Inheritance (multi-category)"}
 G.DECREE_TIERS = {{"Minor", 5, 5}, {"Standard", 10, 10}, {"Greater", 15, 15}, {"Grand", 20, 25}}
 G.DECREE_RANKS = {"Initiates and Squires", "Initiates", "Squires"}
 G.SACRED_OBJECTIVES = {"The Harvest", "The Dominion", "The War Effort", "The Covenant", "The Conquest", "The Legacy", "The Inheritance"}

@@ -76,8 +76,8 @@ function ns.buildPromotion(input)
 end
 
 local CONFIRM = {
-    Initiate = {"5 Legacy Points across 3 categories", "Conduct in good standing"},
-    Squire = {"Legacy spending cap across 4 categories", "Sacred Order duties", "Mentor evaluation completed",
+    Initiate = {"Conduct in good standing"},
+    Squire = {"Sacred Order duties", "Mentor evaluation completed",
         "Conduct in good standing", "Knighting ceremony arranged"},
 }
 

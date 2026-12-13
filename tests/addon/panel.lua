@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -2216,4 +2216,23 @@ do
     rumor.click("Clear")
     check(not rumor.env.UDLBlackLedgerCharDB.decreeDraft or (rumor.env.UDLBlackLedgerCharDB.decreeDraft.name or "") == "", "Clear starts a new Decree")
 end
+-- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for in-game milestones,
+-- keep their Favor, and the totals stay 180 and 500.
+do
+    local ns = morth.ns
+    local sums = {}
+    for id, q in pairs(ns.catalog) do
+        for _, o in ipairs(q.objectives) do
+            check(not o:find("Legacy Point") and not o:find("Legacy Challenge") and not o:find("Legacy Talent"), id .. " no longer asks for Legacy Points: " .. o)
+        end
+        if q.category == "Mandatory" then sums[q.rank] = (sums[q.rank] or 0) + q.favor end
+    end
+    check(sums.Initiate == 150 and sums.Squire == 320, "Mandatory Favor stays 150 and 320")
+    check(ns.catalog["UDL-I-0011"].objectives[1] == "Reach level 25 on this character.", "Initiate milestone quest asks for level 25")
+    for _, s in ipairs(ns.handbook) do
+        check(not s.text:find("Legacy Points across") and not s.text:find("spending cap") and not s.text:find("Legacy Talent"), s.id .. " drops Legacy Points")
+        if s.id == "path-03" then check(s.text:find("= 180 Favor", 1, true) and s.text:find("= 500 Favor", 1, true), "Totals stay 180 and 500") end
+    end
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
