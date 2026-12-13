@@ -1,4 +1,4 @@
-# The Black Ledger 0.49.0
+# The Black Ledger 0.50.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -27,6 +27,21 @@ WoW: Forever hides the combat log from addons, so the addon learns about fights 
 A run starts when you enter a dungeon or raid and ends when you leave (visits under two minutes do not count). When it ends, you see a recap: time taken, bosses defeated, your deaths and the guild members in the group. Rare, epic and legendary items you received are noted with it.
 
 **Dungeons and raids** shows your recent runs with their loot, your places (how many runs and your best time with the most bosses), the guild's records (the fastest clear of each place, with who led it and who came) and the guild's recent runs. Each addon shares its own runs, and runs reported by several members of one group are counted once.
+
+## Making it yours
+
+The window has the new look by default: the Knight's Codex colours (near-black, deep crimson and antique gold) with the menu down the left side. Everything below is in **Settings**:
+
+- **Trackers**: small windows that float outside the main one: Daily tasks (shown at first), Guild goal, World PvP, Most Wanted, Looking for group, Current run and Waiting for you. Show or hide each one. Drag a tracker's title to move it, **-** minimizes it to its title, **x** hides it, and right-clicking it opens its screen. All trackers share a size, a background opacity (down to fully clear), a text size and a width, and can be locked in place, hidden while you fight, hidden in dungeons, raids and battlegrounds, or all hidden at once. **Reset trackers** puts them back.
+- **Alerts**: turn each on-screen alert on or off: kills and streaks, run recaps, battleground recaps, wanted enemies nearby and calls to arms.
+- **Window**: scale (60 to 200%), background opacity, lock, reset. The **_** button beside **X** folds the window into a small bar showing how much waits; select the bar to open it again.
+- **Look**: text size (9 to 22), theme (Knight's Codex, Undead Lords, Crimson, Bone, Shadow), fonts (the guild's Cinzel and Crimson Pro, the game's, Arial Narrow, Friz Quadrata, or gothic Morpheus headings), the menu down the side or across the top, compact lists, and the emblem's size on Home.
+
+**Key bindings** (Esc, Options, Keybindings, AddOns, The Black Ledger): open or close the window, call to arms, show or hide the trackers, open World PvP.
+
+**Slash commands**: `/blackledger help` lists them all. Among them: `/blackledger pvp`, `pve`, `daily`, `lfg`, `wanted`, `board` and `settings` open those screens; `/blackledger trackers` hides or shows all trackers; `/blackledger tracker daily` (or goal, pvp, wanted, lfg, run, waiting) toggles one; `/blackledger lock`, `/blackledger mini`, `/blackledger scale 1.2` and `/blackledger reset`.
+
+The Black Ledger also has an entry in the game's own options (Esc, Options, AddOns) that opens its Settings.
 
 ## Keeping your records safe
 

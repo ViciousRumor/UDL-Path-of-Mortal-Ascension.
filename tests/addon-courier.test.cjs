@@ -139,7 +139,7 @@ test('The addon loads the Path and courier files in order',()=>{
  const toc=fs.readFileSync(path.join(root,'addon/UDLBlackLedger/UDLBlackLedger.toc'),'utf8');
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
  for(const f of ['Records.lua','Courier.lua'])assert.ok(files.indexOf(f)>files.indexOf('Catalog.lua'),f+' loads after the catalog');
- assert.ok(files.indexOf('Panel.lua')===files.length-1,'the panel loads last');
+ assert.ok(files.indexOf('Panel.lua')===files.length-2&&files[files.length-1]==='Trackers.lua','the panel loads last, then the trackers built on it');
 });
 
 test('A Knight examination made in game carries the member’s evidence unchanged and awards nothing',()=>{

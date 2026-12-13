@@ -1880,7 +1880,7 @@ function G.onScore()
     if not recap then return end
     ns.addRecap(db, recap)
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
-    pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills")
+    if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills") end
 end
 
 -- Dungeon and raid runs (Runs.lua): started and ended by entering and leaving, filled in as you go.
@@ -1969,7 +1969,7 @@ function G.onBountyEvent(event, unitArg)
         G.warSeen[wkey] = time()
         local text = ("Black Ledger: WANTED %s%s is here in %s (%s)."):format(name, class and (" (" .. class .. ")") or "", G.zoneName(), reason)
         G.notice("sightings", text)
-        if db.ui.notices.sightings ~= false then pcall(G.bigAlert, text) end
+        if db.ui.notices.sightings ~= false and db.ui.wantedAlerts ~= false then pcall(G.bigAlert, text) end
         G.shareWar("seen", name, class, G.zoneName(), guild)
     end
     if #ns.openBountiesOn(db, name, G.today()) == 0 then return end
@@ -3358,6 +3358,9 @@ for _, tab in ipairs(G.TABS) do
 end
 -- accent: the bronze of borders, rules and the open tab; banner: the tint over the banner.
 G.THEMES = {
+    -- The approved new look (December 13, 2026): near-black, the Knight's Codex crimson (#6B0301) and antique gold.
+    ["Knight's Codex"] = {card = {.09, .065, .063}, active = {.42, .012, .004}, border = {.23, .16, .13}, activeBorder = {.85, .71, .42},
+        background = {.055, .043, .043}, rule = {.85, .71, .42}, accent = {.85, .71, .42}, banner = {1, .92, .88}},
     ["Undead Lords"] = {card = {.10, .085, .075}, active = {.30, .03, .03}, border = {.24, .18, .15}, activeBorder = {.73, .64, .57},
         background = {.055, .05, .045}, rule = {.73, .64, .57}, accent = {.73, .64, .57}, banner = {1, 1, 1}},
     Crimson = {card = {.13, .10, .11}, active = {.28, .08, .09}, border = {.40, .25, .28}, activeBorder = {.83, .72, .55},
@@ -3367,8 +3370,8 @@ G.THEMES = {
     Shadow = {card = {.06, .06, .07}, active = {.16, .16, .20}, border = {.25, .25, .30}, activeBorder = {.70, .70, .85},
         accent = {.70, .70, .85}, banner = {.55, .6, .8}},
 }
-G.THEME_ORDER = {"Undead Lords", "Crimson", "Bone", "Shadow"}
-function G.theme() return G.THEMES[db and db.ui and db.ui.theme or "Undead Lords"] or G.THEMES["Undead Lords"] end
+G.THEME_ORDER = {"Knight's Codex", "Undead Lords", "Crimson", "Bone", "Shadow"}
+function G.theme() return G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"] end
 function G.paint(item, active)
     local t = G.theme()
     local bg, border = active and t.active or t.card, active and t.activeBorder or t.border
@@ -5147,7 +5150,7 @@ function G.onCall(sender)
     if not c then return end
     local text = "Black Ledger: CALL TO ARMS! " .. tostring(c.by) .. " needs help" .. (c.zone ~= "" and (" in " .. tostring(c.zone)) or "") .. "."
     G.notice("calls", text)
-    if not (db.ui.notices.calls == false) and not db.ui.bigAlerts then pcall(G.bigAlert, text) end
+    if not (db.ui.notices.calls == false) and not db.ui.bigAlerts and db.ui.callAlerts ~= false then pcall(G.bigAlert, text) end
     if G.gm and c.mapID and c.mapID > 0 then
         G.gm.members["Call: " .. c.by] = {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
             at = time() + ns.CALL_LASTS - ns.POS_EXPIRE}
@@ -7086,6 +7089,7 @@ end)
 G.baseRefresh = refresh
 refresh = function()
     G.baseRefresh()
+    if G.drawTrackers then pcall(G.drawTrackers) end
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
@@ -7121,6 +7125,46 @@ end
 G.close = G.squareButton(frame, "X")
 G.close:SetPoint("TOPRIGHT", -10, -10)
 G.close:SetScript("OnClick", function() frame:Hide() end)
+-- Minimize: the window folds into a small bar that keeps the count of what waits; select the bar to open it again.
+G.minimize = G.squareButton(frame, "_")
+G.minimize:SetPoint("TOPRIGHT", G.close, "TOPLEFT", -4, 0)
+G.minimize:SetScript("OnClick", function() G.setMinimized(true) end)
+G.miniBar = CreateFrame("Button", "UDLBlackLedgerMiniBar", UIParent)
+G.miniBar:SetSize(200, 30)
+G.miniBar:SetPoint("TOP", UIParent, "TOP", 0, -120)
+G.miniBar:SetMovable(true)
+G.miniBar:SetClampedToScreen(true)
+G.miniBar:RegisterForDrag("LeftButton")
+G.miniBar.bg = solidTexture(G.miniBar, "BACKGROUND")
+G.miniBar.bg:SetAllPoints(G.miniBar)
+G.miniBar.text = G.miniBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+G.miniBar.text:SetPoint("CENTER")
+G.miniBar:SetScript("OnDragStart", function(self) self:StartMoving() end)
+G.miniBar:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, rel, x, y = self:GetPoint(1)
+    if db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
+end)
+G.miniBar:SetScript("OnClick", function() G.setMinimized(false) end)
+G.miniBar:Hide()
+function G.setMinimized(on)
+    if not (db and db.ui) then return end
+    db.ui.minimized = on and true or nil
+    if on then
+        frame:Hide()
+        local t = G.theme()
+        G.miniBar.bg:SetVertexColor(t.active[1], t.active[2], t.active[3], .95)
+        local p = db.ui.miniPoint
+        if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
+        local total = 0
+        for _, n in pairs(G.badgeCounts()) do total = total + n end
+        G.miniBar.text:SetText("Black Ledger" .. (total > 0 and ("  ·  " .. total .. " waiting") or ""))
+        G.miniBar:Show()
+    else
+        G.miniBar:Hide()
+        if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    end
+end
 
 -- The row of tabs under the banner, each with its icon; Settings sits at the right end.
 G.once(function()
@@ -7514,8 +7558,9 @@ function G.defaults()
     local ui = db.ui
     ui.width, ui.height = math.max(810, ui.width or 860), math.max(590, ui.height or 680)
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
-    if not ui.themeChosen then ui.theme = "Undead Lords" end
-    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Undead Lords"
+    if not ui.themeChosen then ui.theme = "Knight's Codex" end
+    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Knight's Codex"
+    ui.menu = ui.menu or "side"
     ui.minimapAngle = ui.minimapAngle or 225
     if ui.sounds == nil then ui.sounds = true end
     ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
@@ -7600,15 +7645,32 @@ end
 -- The guild's fonts, or the game's.
 G.FONT_HEAD = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\Cinzel-SemiBold.ttf"
 G.FONT_TEXT = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\CrimsonPro-Regular.ttf"
+-- Font sets: the guild's (Cinzel and Crimson Pro, shipped with the addon) and the game's own fonts.
+G.FONT_SETS = {
+    Guild = {name = "the guild's (Cinzel and Crimson Pro)"},
+    Game = {name = "the game's"},
+    Clean = {name = "clean (Arial Narrow)", head = "Fonts\\ARIALN.TTF", text = "Fonts\\ARIALN.TTF"},
+    Classic = {name = "classic (Friz Quadrata)", head = "Fonts\\FRIZQT__.TTF", text = "Fonts\\FRIZQT__.TTF"},
+    Gothic = {name = "gothic (Morpheus headings)", head = "Fonts\\MORPHEUS.TTF", text = "Fonts\\FRIZQT__.TTF"},
+}
+G.FONT_ORDER = {"Guild", "Game", "Clean", "Classic", "Gothic"}
+-- The heading and text font files for the chosen set; nil for the game's fonts.
+function G.fontFiles()
+    local set = db and db.ui and db.ui.fonts or "Guild"
+    if set == "Game" then return nil, nil end
+    local f = G.FONT_SETS[set] or G.FONT_SETS.Guild
+    return f.head or G.FONT_HEAD, f.text or G.FONT_TEXT
+end
 function G.applyFonts()
     local ui = db.ui
     local key = tostring(ui.fonts) .. ui.textSize
     if G.appliedText == key then return end
     G.appliedText = key
     local guild = ui.fonts ~= "Game"
+    local headFile, textFile = G.fontFiles()
     for _, t in ipairs(detailTexts) do
         if guild then
-            t:SetFont(G.FONT_TEXT, ui.textSize + 2, "")
+            t:SetFont(textFile, ui.textSize + 2, "")
         else
             if GameFontHighlight then t:SetFontObject(GameFontHighlight) end
             local font, _, flags = t:GetFont()
@@ -7617,7 +7679,7 @@ function G.applyFonts()
     end
     for _, h in ipairs(detailTexts.headings) do
         if guild then
-            h.fs:SetFont(G.FONT_HEAD, h.size, "")
+            h.fs:SetFont(headFile, h.size, "")
         elseif _G[h.obj] then
             h.fs:SetFontObject(_G[h.obj])
         end
@@ -7666,8 +7728,10 @@ function G.layout()
     G.counts = counts
     local t = G.theme()
     G.paint(G.close, false)
-    -- Tabs, each as wide as its name; Settings at the right end.
+    -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
     local x, compact = 10, ui.compact
+    local rail = ui.menu ~= "top"
+    local railW, railY = 120, -66
     for _, tab in ipairs(G.TABS) do
         local any = not tab.cards
         local waiting = 0
@@ -7683,32 +7747,44 @@ function G.layout()
             if type(textWidth) ~= "number" or textWidth <= 0 then textWidth = #tab.title * 7 end
             local w = math.floor(textWidth + 44 + (waiting > 0 and 18 or 0))
             b:ClearAllPoints()
-            if tab.key == "settings" then
+            if rail then
+                if tab.key == "settings" then
+                    b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 34)
+                else
+                    b:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, railY)
+                    railY = railY - 34
+                end
+                w = railW
+                b:SetSize(railW, 30)
+            elseif tab.key == "settings" then
                 b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -64)
+                b:SetSize(w, 28)
             else
                 b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -64)
                 x = x + w + 4
+                b:SetSize(w, 28)
             end
-            b:SetSize(w, 28)
             local active = G.nav.tab == tab.key
             G.paint(b, active)
-            b.underline:SetShown(active)
+            b.underline:SetShown(active and not rail)
             b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
         end
     end
     G.tabRule:ClearAllPoints()
     G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96)
     G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96)
-    -- The list on the left grows a little with the window.
-    local sideWidth = math.floor(G.clamp(width * 0.2, 150, 230))
-    local top, bottom = -100, 34
+    G.tabRule:SetShown(not rail)
+    -- The list of screens grows a little with the window; with the side menu it sits just right of it.
+    local sideX = rail and (10 + railW + 8) or 10
+    local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
+    local top, bottom = rail and -66 or -100, 34
     G.side:ClearAllPoints()
-    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, top)
-    G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, bottom)
+    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
+    G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX, bottom)
     G.side:SetWidth(sideWidth)
     G.sideLine:ClearAllPoints()
-    G.sideLine:SetPoint("TOPLEFT", frame, "TOPLEFT", 10 + sideWidth + 6, top)
-    G.sideLine:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10 + sideWidth + 6, bottom)
+    G.sideLine:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX + sideWidth + 6, top)
+    G.sideLine:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX + sideWidth + 6, bottom)
     local currentTab
     for _, tab in ipairs(G.TABS) do if tab.key == G.nav.tab then currentTab = tab end end
     currentTab = currentTab or G.TABS[1]
@@ -7774,7 +7850,7 @@ function G.layout()
         placeSide(b, i)
     end
     -- The right side.
-    local left = 10 + sideWidth + 18
+    local left = sideX + sideWidth + 18
     local open = G.nav.view
     local rowsTop = -48
     local listHeight = compact and 26 or 36
@@ -7957,6 +8033,9 @@ function G.whereText()
         "Realm: " .. (realm or "the game does not report a realm name to addons")
             .. (w.normalized and w.realm and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
 end
+-- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
+G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"waiting", "Waiting for you"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -8004,13 +8083,63 @@ function G.buildSettings()
         G.settingLabels[rRecover]:SetText("Recover from the guild" .. (db.recovery and db.recovery.restored and db.recovery.restored > 0
             and (": " .. db.recovery.restored .. " records restored so far") or ""))
     end
+    G.settingRow("Trackers", true)
+    G.settingRow("Small windows that float outside the main one. Drag a tracker's title to move it, - to minimize it, x to hide it, right-click it to open its screen.")
+    for _, pair in ipairs(G.TRACKER_NAMES) do
+        local def = {key = pair[1], title = pair[2]}
+        G.settingChoice(def.title, "Show tracker", function()
+            local s = G.trackerUi().trackers[def.key]
+            G.setTracker(def.key, not s.shown)
+        end, function()
+            local s = G.trackerUi().trackers[def.key]
+            return def.title .. " tracker: " .. (s.shown and "shown" or "hidden"), s.shown and "Hide tracker" or "Show tracker"
+        end)
+    end
+    local _, tr1 = G.settingRow("Tracker scale")
+    G.settingButton(tr1, 300, 90, "Size -", function() local u = G.trackerUi(); u.trackerScale = G.clamp(u.trackerScale - 0.1, 0.6, 2); G.drawTrackers() end)
+    G.settingButton(tr1, 394, 90, "Size +", function() local u = G.trackerUi(); u.trackerScale = G.clamp(u.trackerScale + 0.1, 0.6, 2); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr1]:SetText(("Tracker size: %d%%"):format(math.floor(G.trackerUi().trackerScale * 100 + 0.5))) end
+    local _, tr2 = G.settingRow("Tracker opacity")
+    G.settingButton(tr2, 300, 90, "Fade -", function() local u = G.trackerUi(); u.trackerAlpha = G.clamp(u.trackerAlpha - 0.1, 0, 1); G.drawTrackers() end)
+    G.settingButton(tr2, 394, 90, "Fade +", function() local u = G.trackerUi(); u.trackerAlpha = G.clamp(u.trackerAlpha + 0.1, 0, 1); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr2]:SetText(("Tracker background: %d%%"):format(math.floor(G.trackerUi().trackerAlpha * 100 + 0.5))) end
+    local _, tr3 = G.settingRow("Tracker text")
+    G.settingButton(tr3, 300, 90, "Smaller", function() local u = G.trackerUi(); u.trackerText = G.clamp(u.trackerText - 1, 9, 20); G.drawTrackers() end)
+    G.settingButton(tr3, 394, 90, "Larger", function() local u = G.trackerUi(); u.trackerText = G.clamp(u.trackerText + 1, 9, 20); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr3]:SetText(("Tracker text size: %d"):format(G.trackerUi().trackerText)) end
+    local _, tr4 = G.settingRow("Tracker width")
+    G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
+    G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
+    G.settingChoice("Lock trackers", "Lock trackers", function() local u = G.trackerUi(); u.trackerLocked = not u.trackerLocked end,
+        function() return "Trackers: " .. (G.trackerUi().trackerLocked and "locked in place" or "movable"), G.trackerUi().trackerLocked and "Unlock trackers" or "Lock trackers" end)
+    G.settingChoice("Combat", "Trackers in combat: shown", function() local u = G.trackerUi(); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
+        function() return "Hide trackers while you fight", "Trackers in combat: " .. (G.trackerUi().trackerHideCombat and "hidden" or "shown") end)
+    G.settingChoice("Instances", "Trackers in instances: shown", function() local u = G.trackerUi(); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
+        function() return "Hide trackers in dungeons, raids and battlegrounds (Current run stays)", "Trackers in instances: " .. (G.trackerUi().trackerHideInstance and "hidden" or "shown") end)
+    G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
+        function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
+    G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)
+
+    G.settingRow("Alerts", true)
+    G.settingChoice("Kill announcements", "Kills: on", function() ui().killAnnounce = ui().killAnnounce == false end,
+        function() return "On-screen killing blows and kill streaks", "Kills: " .. G.onOff(ui().killAnnounce ~= false) end)
+    G.settingChoice("Run recaps", "Runs: on", function() ui().runAlerts = ui().runAlerts == false end,
+        function() return "On-screen recap when a dungeon or raid run ends", "Runs: " .. G.onOff(ui().runAlerts ~= false) end)
+    G.settingChoice("Battleground recaps", "Matches: on", function() ui().bgAlerts = ui().bgAlerts == false end,
+        function() return "On-screen recap when a battleground ends", "Matches: " .. G.onOff(ui().bgAlerts ~= false) end)
+    G.settingChoice("Wanted alerts", "Wanted: on", function() ui().wantedAlerts = ui().wantedAlerts == false end,
+        function() return "On-screen warning when a wanted enemy is near", "Wanted: " .. G.onOff(ui().wantedAlerts ~= false) end)
+    G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
+        function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
+
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
-    G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.7, 1.5) end)
-    G.settingButton(r, 394, 90, "Scale +", function() ui().scale = G.clamp(ui().scale + 0.1, 0.7, 1.5) end)
+    G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)
+    G.settingButton(r, 394, 90, "Scale +", function() ui().scale = G.clamp(ui().scale + 0.1, 0.6, 2) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r]:SetText(("Window scale: %d%%"):format(math.floor(ui().scale * 100 + 0.5))) end
     local _, r2 = G.settingRow("Background opacity")
-    G.settingButton(r2, 300, 90, "Opacity -", function() ui().opacity = G.clamp(ui().opacity - 0.1, 0.3, 1) end)
+    G.settingButton(r2, 300, 90, "Opacity -", function() ui().opacity = G.clamp(ui().opacity - 0.1, 0.2, 1) end)
     G.settingButton(r2, 394, 90, "Opacity +", function() ui().opacity = G.clamp(ui().opacity + 0.1, 0.3, 1) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
     G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
@@ -8023,14 +8152,15 @@ function G.buildSettings()
 
     G.settingRow("Look", true)
     local _, r3 = G.settingRow("Text size")
-    G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 10, 18) end)
-    G.settingButton(r3, 394, 90, "Text +", function() ui().textSize = G.clamp(ui().textSize + 1, 10, 18) end)
+    G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 9, 22) end)
+    G.settingButton(r3, 394, 90, "Text +", function() ui().textSize = G.clamp(ui().textSize + 1, 9, 22) end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r3]:SetText(("Text size: %d"):format(ui().textSize)) end
     G.settingChoice("Theme", "Next theme", function() ui().theme = G.cycle(G.THEME_ORDER, ui().theme); ui().themeChosen = true end,
         function() return "Theme: " .. ui().theme, nil end)
-    G.settingChoice("Fonts", "Use game fonts", function() ui().fonts = ui().fonts == "Game" and "Guild" or "Game" end,
-        function() return "Fonts: " .. (ui().fonts == "Game" and "the game's" or "the guild's (Cinzel and Crimson Pro)"),
-            ui().fonts == "Game" and "Use guild fonts" or "Use game fonts" end)
+    G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
+        function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
+    G.settingChoice("Menu", "Menu: side", function() ui().menu = ui().menu == "top" and "side" or "top" end,
+        function() return "Menu: " .. (ui().menu == "top" and "tabs across the top" or "down the left side"), "Menu: " .. (ui().menu == "top" and "top" or "side") end)
     G.settingChoice("Lists", "Compact lists: off", function() ui().compact = not ui().compact end,
         function() return "Lists: " .. (ui().compact and "compact" or "full size"), "Compact lists: " .. G.onOff(ui().compact) end)
     G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
@@ -8151,6 +8281,8 @@ G.buildSettings()
 -- Hide in combat, open on login, event reminders and big alerts.
 function G.onCombat(starting)
     if not (db and db.ui) then return end
+    G.inCombat = starting
+    if G.drawTrackers then pcall(G.drawTrackers) end
     if starting then
         if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
     elseif G.combatHidden then
@@ -8341,6 +8473,17 @@ BINDING_HEADER_UDLBLACKLEDGER = "The Black Ledger"
 BINDING_NAME_UDLBLACKLEDGER_TOGGLE = "Open or close the Black Ledger"
 function UDLBlackLedger_Toggle() SlashCmdList.UDLBLACKLEDGER() end
 ns.panel = G
+G.cards = cards
+function G.state() return db, roster, me end
+-- Open the main window on one screen, from a tracker, a key binding or a slash command.
+function G.openView(key)
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return end
+    if key == "settings" then G.openTab("settings"); return end
+    G.nav = {tab = G.tabOf[key] or "home", view = key}
+    activeView = key
+    G.apply()
+end
 
 frame:SetScript("OnShow", function() G.layout() end)
 UIParent:HookScript("OnSizeChanged", function()
@@ -9067,6 +9210,8 @@ end
 
 SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
+    local word, rest = tostring(arg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
     local state = G.guildState()

@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.50.0
+- **The new look** (approved December 13, 2026): the Knight's Codex theme (near-black, crimson #6B0301, antique gold) is the default, and the menu runs down the left side. Settings switches back to tabs across the top or to the other themes.
+- **Trackers**: seven floating windows (Daily tasks, Guild goal, World PvP, Most Wanted, Looking for group, Current run, Waiting for you), each movable, minimizable and hideable, with shared size, opacity, text size and width, a lock, and hiding in combat or in instances.
+- **Minimize**: the window folds into a small movable bar with the count of what waits.
+- **Fonts**: five sets (guild, game, Arial Narrow, Friz Quadrata, gothic). Wider ranges for window scale (60 to 200%), opacity (down to 20%) and text size (9 to 22).
+- **Alerts** section: each on-screen alert can be turned off.
+- **Key bindings** for the trackers and World PvP; **slash commands** (`/blackledger help`); an entry in the game's own AddOns options.
+
 ## 0.49.0
 - **New PvE tab** with **Dungeons and raids**: each run is recapped when you leave (time, bosses defeated, deaths, guildmates, rare and better loot), with your totals by place, the guild's fastest clears and the guild's recent runs.
 - Guild members in your group are now recognized by first name, as WoW: Forever shows them, for witnesses and runs too.

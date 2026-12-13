@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1093,10 +1093,10 @@ check(anyText(ghoul, "Realm: the game does not report a realm name to addons"), 
 ghoul.env.GetRealmName, ghoul.env.GetNormalizedRealmName, ghoul.env.UnitFullName = nil, nil, nil
 ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
 local gui = ghoul.env.UDLBlackLedgerCharDB.ui
-check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Crimson" and math.abs(gui.opacity - 0.9) < 1e-9,
+check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Undead Lords" and math.abs(gui.opacity - 0.9) < 1e-9,
     "scale, text size, theme and opacity are each member's own")
-check(anyText(ghoul, "Window scale: 110%") and anyText(ghoul, "Theme: Crimson"), "Settings shows the current choices")
-check(vigil.env.UDLBlackLedgerCharDB.ui.theme == "Undead Lords", "the Undead Lords colors are the default")
+check(anyText(ghoul, "Window scale: 110%") and anyText(ghoul, "Theme: Undead Lords"), "Settings shows the current choices")
+check(vigil.env.UDLBlackLedgerCharDB.ui.theme == "Knight's Codex", "the Knight's Codex colors are the default")
 local emblems = {}
 for _, w in ipairs(ghoul.env.frames) do
     local path = rawget(w, "texturePath")
@@ -1151,7 +1151,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 8 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -1230,9 +1230,11 @@ do
     end
     check(fontOf(ghoul, "CrimsonPro") and fontOf(ghoul, "Cinzel"), "the guild's fonts are used by default")
     G3.openTab("settings")
-    ghoul.click("Use game fonts")
+    ghoul.click("Next font")
     check(gui3.fonts == "Game" and not fontOf(ghoul, "Cinzel"), "a member may switch to the game's fonts")
-    ghoul.click("Use guild fonts")
+    ghoul.click("Next font")
+    check(gui3.fonts == "Clean" and fontOf(ghoul, "ARIALN"), "and to other fonts")
+    gui3.fonts = "Guild"; ghoul.ns.panel.appliedText = nil
     -- Compact lists.
     G3.openTab("guild")
     local fullHeight = ghoul.button("Calendar").height
@@ -2620,6 +2622,57 @@ do
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
     vigil.event("ZONE_CHANGED_NEW_AREA")
     check(vigil.ns.runs(vdb).list[1].place == "Stratholme", "a visit of under two minutes is not counted")
+end
+do
+    -- The new look: side menu, trackers, minimize, fonts and slash commands.
+    local VG = vigil.ns.panel
+    local vui = vigil.env.UDLBlackLedgerCharDB.ui
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VG.openTab("home")
+    check(vui.menu == "side" and VG.tabButtons.home.width == 120 and not VG.tabRule.shown, "the menu runs down the left side by default")
+    vui.menu = "top"; VG.openTab("home")
+    check(VG.tabButtons.home.width ~= 120 and VG.tabRule.shown, "or across the top, as a member chooses")
+    vui.menu = "side"; VG.openTab("home")
+    -- Trackers: Daily tasks shows by default; the others when chosen.
+    VG.drawTrackers()
+    local daily = vigil.env.UDLBlackLedgerTracker_daily
+    check(daily and daily.shown and vigil.env.UDLBlackLedgerTracker_wanted == nil, "the Daily tasks tracker shows by default, the others when chosen")
+    VG.openTab("settings")
+    vigil.click("Show tracker")      -- the first hidden tracker in the list: Guild goal
+    check(vigil.env.UDLBlackLedgerTracker_goal and vigil.env.UDLBlackLedgerTracker_goal.shown, "Settings shows a tracker")
+    local before = daily.height
+    daily.minButton.scripts.OnClick(daily.minButton)
+    check(vui.trackers.daily.minimized and daily.height == 22, "a tracker minimizes to its title")
+    daily.minButton.scripts.OnClick(daily.minButton)
+    check(daily.height == before, "and opens again")
+    vigil.click("Size +"); vigil.click("Fade -"); vigil.click("Larger"); vigil.click("Wider")
+    check(math.abs(vui.trackerScale - 1.1) < 1e-9 and math.abs(vui.trackerAlpha - .75) < 1e-9 and vui.trackerText == 13 and vui.trackerWidth == 250
+        and daily.width == 250, "trackers take their size, opacity, text size and width from Settings")
+    vigil.click("Trackers in combat: shown")
+    vigil.event("PLAYER_REGEN_DISABLED")
+    check(not daily.shown, "trackers can hide while you fight")
+    vigil.event("PLAYER_REGEN_ENABLED")
+    check(daily.shown, "and come back after")
+    daily.closeButton.scripts.OnClick(daily.closeButton)
+    check(not daily.shown and vui.trackers.daily.shown == false, "x hides a tracker")
+    check(vigil.env.SlashCmdList.UDLBLACKLEDGER("tracker daily") == "tracker" and daily.shown, "/blackledger tracker daily brings it back")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("trackers")
+    check(not daily.shown and not vigil.env.UDLBlackLedgerTracker_goal.shown, "/blackledger trackers hides them all")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("trackers")
+    check(daily.shown, "and shows them again")
+    -- Minimize the main window into a small bar.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VG.minimize.scripts.OnClick(VG.minimize)
+    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text:find("^Black Ledger"), "the window folds into a small bar")
+    VG.miniBar.scripts.OnClick(VG.miniBar)
+    check(vigil.env.UDLBlackLedgerFrame.shown and not VG.miniBar.shown, "selecting the bar opens it again")
+    -- Slash commands open screens.
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("pvp")
+    check(VG.nav.view == "worldpvp", "/blackledger pvp opens World PvP")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("scale 1.3")
+    check(math.abs(vui.scale - 1.3) < 1e-9, "/blackledger scale sets the window's scale")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("reset")
+    check(vui.scale == 1 and vui.trackerWidth == 230, "/blackledger reset puts things back")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
