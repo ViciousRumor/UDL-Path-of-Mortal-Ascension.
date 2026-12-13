@@ -1085,10 +1085,11 @@ G2.openTab("settings")
 check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Settings opens from its tab")
 check(anyText(ghoul, "Realm: Blood Throne (game name: BloodThrone)") and anyText(ghoul, "Guild: "), "Settings shows the guild and realm as the game reports them")
 ghoul.env.GetRealmName = function() return "" end
+ghoul.env.UnitFullName = function() return "Ghoul", "Iceblood" end
 ghoul.env.GetNormalizedRealmName = function() return nil end
 G2.refreshSettings()
-check(anyText(ghoul, "Realm: the game does not report a realm name to addons"), "an empty realm name is said plainly")
-ghoul.env.GetRealmName, ghoul.env.GetNormalizedRealmName = nil, nil
+check(anyText(ghoul, "Realm: the game does not report a realm name to addons"), "an empty realm name is said plainly, and a surname is never taken for a realm")
+ghoul.env.GetRealmName, ghoul.env.GetNormalizedRealmName, ghoul.env.UnitFullName = nil, nil, nil
 ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
 local gui = ghoul.env.UDLBlackLedgerCharDB.ui
 check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Crimson" and math.abs(gui.opacity - 0.9) < 1e-9,
@@ -2273,6 +2274,31 @@ do
     check(#evals == 1 and evals[1].fields.weighted == "80" and evals[1].fields.review == "Initial review", "the evaluation is saved with its weighted score")
     check(rumor.ns.weightedScore({loyalty = 10, judgment = 10, leadership = 10, pvp = 0, pve = 0, challenges = 0, contributions = 0, roleplay = 0}) == 60,
         "the weighted score follows the handbook's weights")
+end
+do
+    -- The guild lock: outside <Undead Lords> the Black Ledger does not open, send or notify.
+    local lock = morth.ns.guildLock
+    check(lock("Undead Lords", true) == "ok" and lock(" Undead Lords ", true) == "ok", "<Undead Lords> opens the Black Ledger")
+    check(lock("Bone Lords", true) == "locked" and lock(nil, false) == "locked" and lock("", false) == "locked", "another guild, or none, is locked")
+    check(lock(nil, true) == "pending" and lock(nil, nil) == "pending", "while the game has not named the guild, the addon waits")
+    if morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    morth.env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+    morth.env.IsInGuild = function() return true end
+    local printed = {}
+    local oldPrint = morth.env.print
+    morth.env.print = function(t) printed[#printed+1] = t end
+    check(morth.env.SlashCmdList.UDLBLACKLEDGER() == "locked" and not morth.env.UDLBlackLedgerFrame.shown
+        and tostring(printed[1]):find("serves <Undead Lords> alone", 1, true), "in another guild the window does not open and says why")
+    check(not morth.ns.panel.guildOK(), "in another guild nothing is sent or received")
+    morth.env.GetGuildInfo = function() return nil end
+    check(morth.env.SlashCmdList.UDLBLACKLEDGER() == "pending" and tostring(printed[2]):find("still reading your guild", 1, true), "before the game names the guild, it asks to wait")
+    morth.env.GetGuildInfo = function() return "Undead Lords", "Knight", 2 end
+    morth.env.SlashCmdList.UDLBLACKLEDGER()
+    check(morth.env.UDLBlackLedgerFrame.shown, "back in <Undead Lords>, the window opens")
+    morth.env.GetGuildInfo = function() return "Bone Lords", "Member", 3 end
+    morth.ns.panel.applyGuildLock()
+    check(not morth.env.UDLBlackLedgerFrame.shown, "leaving the guild closes the window")
+    morth.env.GetGuildInfo, morth.env.IsInGuild, morth.env.print = nil, nil, oldPrint
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.

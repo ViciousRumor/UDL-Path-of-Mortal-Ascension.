@@ -219,6 +219,19 @@ end
 local RANKS = {recruit = "Recruit", initiate = "Initiate", squire = "Squire", knight = "Knight",
     officer = "Inner Council", ["arch lich"] = "Inner Council"}
 
+-- The Black Ledger serves one guild (owner decision, December 12, 2026). WoW: Forever reports no realm
+-- to addons, so the guild's name is the whole test.
+ns.GUILD_NAME = "Undead Lords"
+-- "ok" in <Undead Lords>; "pending" while the game has not said yet; "locked" in no guild or another one.
+-- guildName is what GetGuildInfo gave; inGuild what IsInGuild gave (nil when the game has no such call).
+function ns.guildLock(guildName, inGuild)
+    if type(guildName) == "string" and guildName ~= "" then
+        return guildName:gsub("^%s+", ""):gsub("%s+$", "") == ns.GUILD_NAME and "ok" or "locked"
+    end
+    if inGuild == false then return "locked" end
+    return "pending"
+end
+
 function ns.udlRank(rankName, rankIndex)
     if rankIndex == 0 then return "Inner Council" end
     return RANKS[(tostring(rankName or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()]

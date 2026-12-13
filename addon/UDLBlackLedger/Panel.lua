@@ -1857,7 +1857,7 @@ function G.mapTick()
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
     local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
     -- Positions are tried even inside instances: if the game drops one, the next replaces it.
-    if text and C_ChatInfo and G.chatLocked() ~= true then
+    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
         local ctl = G.libs().ctl
         if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
         else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
@@ -3014,6 +3014,7 @@ end
 G.NOTICE_KINDS = {"records", "seals", "events", "bounties", "sightings", "guild", "calls"}
 G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bounties = "Bounties", sightings = "Sightings", guild = "Guild notices", calls = "Calls to arms"}
 function G.notice(kind, text)
+    if not G.guildOK() then return end
     local ui = db and db.ui
     if ui and ui.notices[kind] == false then return end
     if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
@@ -3714,7 +3715,7 @@ views.news.announce = action(views.news, 168, 200, "Announce in guild chat", fun
     assert(myRank() == "Inner Council", "Officers and the Arch Lich announce news")
     local item = (db.news or {})[G.newsIndex]
     assert(item, "Choose a news item")
-    SendChatMessage(ns.newsAnnouncement(item), "GUILD")
+    if G.guildOK() then SendChatMessage(ns.newsAnnouncement(item), "GUILD") end
     return "Posted in guild chat."
 end)
 
@@ -7313,9 +7314,9 @@ function G.whereAmI()
     end
     local guild, rankName = ask(GetGuildInfo, "player")
     local function text(v) return type(v) == "string" and v ~= "" and v or nil end
-    -- WoW: Forever may leave the realm name empty, so each place the game could report it is tried.
-    local _, fullRealm = ask(UnitFullName, "player")
-    local realm = text(ask(GetRealmName)) or text(fullRealm)
+    -- WoW: Forever leaves the realm name empty. UnitFullName is no help: there its second value is the
+    -- character's surname ("Zelax", "Iceblood"), not a realm.
+    local realm = text(ask(GetRealmName))
     local normalized = text(ask(GetNormalizedRealmName))
     return {guild = text(guild), rankName = text(rankName), realm = realm, normalized = normalized}
 end
@@ -7896,6 +7897,7 @@ local function startCourier()
         random = function(n) return math.random(n) end,
         roster = function() return roster end,
         send = function(prefix, text, target)
+            if not G.guildOK() then return "throttled" end
             if G.chatLocked() then return "throttled" end
             local ctl = G.libs().ctl
             if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "WHISPER", target); return end
@@ -7904,6 +7906,7 @@ local function startCourier()
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
         end,
         sendGuild = function(prefix, text)
+            if not G.guildOK() then return "held" end
             if G.holdGuild() then return "held" end
             local ctl = G.libs().ctl
             if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "GUILD"); return end
@@ -7957,6 +7960,7 @@ end
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
     if event == "CHAT_MSG_ADDON" then
+        if not G.guildOK() then return end
         -- Guild members' positions, on a prefix of their own.
         if loaded == ns.POS_PREFIX then
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
@@ -7968,7 +7972,11 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         end
         return
     end
-    if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then refreshRoster(); return end
+    if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+        G.applyGuildLock()
+        if G.guildOK() then refreshRoster() end
+        return
+    end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)
@@ -8037,6 +8045,23 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     self:RegisterEvent("PLAYER_LOGIN")
 end)
 
+-- The guild lock. Outside <Undead Lords> the Black Ledger sends nothing, reads nothing and does not open.
+function G.guildState()
+    if type(GetGuildInfo) ~= "function" then return "ok" end
+    local ok, guild = pcall(GetGuildInfo, "player")
+    local okIn, inGuild = false, nil
+    if type(IsInGuild) == "function" then okIn, inGuild = pcall(IsInGuild) end
+    return ns.guildLock(ok and guild or nil, okIn and (inGuild and true or false) or nil)
+end
+function G.guildOK() return G.guildState() == "ok" end
+G.LOCKED_TEXT = "The Black Ledger serves <Undead Lords> alone. It opens once you are a member of the guild."
+-- Leaving the guild closes the window.
+function G.applyGuildLock()
+    if G.guildState() == "locked" and frame:IsShown() then
+        frame:Hide()
+        print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
+    end
+end
 -- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.
 function G.chatLocked()
     local f = (C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) or InChatMessagingLockdown
@@ -8266,6 +8291,11 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
+    local state = G.guildState()
+    if state ~= "ok" then
+        print("|cffbb9a6eBlack Ledger:|r " .. (state == "pending" and "still reading your guild from the game; try again in a moment." or G.LOCKED_TEXT))
+        return state
+    end
     if not G.nav then
         -- Reopen where this character left off; otherwise Home if something waits, else their Path.
         local ui = db.ui

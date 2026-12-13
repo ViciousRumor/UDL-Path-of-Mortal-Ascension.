@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.44.0
+- **The Black Ledger serves <Undead Lords> alone.** In another guild, or in none, it does not open (it says why in chat), sends and reads no addon messages, and shows no notices. While the game has not yet named your guild after logging in, it asks you to wait a moment. Leaving the guild closes the window. WoW: Forever reports no realm to addons, so the guild's name is the whole test.
+
+## 0.43.4
+- **Fixed: Settings showed your surname as the realm.** In WoW: Forever the "full name" the 0.43.3 fallback read is your character's first name and surname, not a realm. The fallback is removed; the realm line now says plainly that the game does not report a realm name.
+
 ## 0.43.3
 - **Settings, Realm**: WoW: Forever left the realm name empty. The addon now also asks for it another way (your full character name), and if the game still reports nothing it says so plainly.
 
