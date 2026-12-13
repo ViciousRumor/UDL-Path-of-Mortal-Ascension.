@@ -1,0 +1,226 @@
+local _, ns = ...
+
+-- World PvP and battleground records. WoW: Forever hides the combat log from addons, so who killed whom is
+-- worked out from what the game does show: honorable kills as they are credited, a dead enemy player in
+-- your target when one is credited, the enemy player you were fighting when you died, the battleground
+-- scoreboard, and enemy players seen by target, mouseover or nameplate. Nothing here awards Favor.
+
+local function short(name) return ns.shortName(tostring(name or "")) end
+
+-- Your own record -----------------------------------------------------------------------------------------
+
+function ns.warRecord(db)
+    db.war = type(db.war) == "table" and db.war or {}
+    local w = db.war
+    w.kills = w.kills or {}        -- {at, enemy, class, zone}
+    w.deaths = w.deaths or {}      -- {at, killer, class, zone, pvp}
+    w.enemies = w.enemies or {}    -- [name] = {class, guild, killedMe, iKilled, lastSeen, lastZone}
+    w.streak = w.streak or 0
+    w.bestStreak = w.bestStreak or 0
+    w.recaps = w.recaps or {}      -- battleground recaps, newest first
+    return w
+end
+local function keep(list, n) while #list > n do table.remove(list) end end
+local function enemy(w, name, class, guild)
+    local e = w.enemies[name] or {killedMe = 0, iKilled = 0}
+    if class and class ~= "" then e.class = class end
+    if guild and guild ~= "" then e.guild = guild end
+    w.enemies[name] = e
+    return e
+end
+
+-- A kill streak's name, from the second kill on.
+ns.STREAK_NAMES = {[2] = "Double kill", [3] = "Triple kill", [4] = "Rampage", [5] = "Reaper's harvest", [10] = "Unstoppable", [15] = "Myrkul's chosen"}
+function ns.streakName(n)
+    local best
+    for at, name in pairs(ns.STREAK_NAMES) do if n >= at and (not best or at > best) then best = at end end
+    return best and ns.STREAK_NAMES[best] or nil
+end
+
+-- An honorable kill was credited. victim is the dead enemy player in your target, when there is one.
+-- Returns the new streak and whether it just reached a named step.
+function ns.warKill(db, now, victim, class, zone, guild)
+    local w = ns.warRecord(db)
+    w.streak = w.streak + 1
+    if w.streak > w.bestStreak then w.bestStreak = w.streak end
+    table.insert(w.kills, 1, {at = now, enemy = victim and short(victim) or nil, class = class, zone = zone})
+    keep(w.kills, 300)
+    if victim then
+        local e = enemy(w, short(victim), class, guild)
+        e.iKilled = e.iKilled + 1
+        e.lastSeen, e.lastZone = now, zone
+    end
+    return w.streak, ns.STREAK_NAMES[w.streak] ~= nil
+end
+
+-- You died. killer is the enemy player you were fighting, when the addon could tell.
+function ns.warDeath(db, now, killer, class, zone, pvp, guild)
+    local w = ns.warRecord(db)
+    local streak = w.streak
+    w.streak = 0
+    table.insert(w.deaths, 1, {at = now, killer = killer and short(killer) or nil, class = class, zone = zone, pvp = pvp and true or nil, streak = streak})
+    keep(w.deaths, 200)
+    if killer then
+        local e = enemy(w, short(killer), class, guild)
+        e.killedMe = e.killedMe + 1
+        e.lastSeen, e.lastZone = now, zone
+    end
+    return streak
+end
+
+-- An enemy player was seen.
+function ns.warSeen(db, now, name, class, zone, guild)
+    local w = ns.warRecord(db)
+    local e = enemy(w, short(name), class, guild)
+    e.lastSeen, e.lastZone = now, zone
+end
+
+function ns.warTotals(db, from)
+    local w = ns.warRecord(db)
+    local t = {kills = 0, deaths = 0, pvpDeaths = 0, named = 0}
+    for _, k in ipairs(w.kills) do if k.at >= (from or 0) then t.kills = t.kills + 1; if k.enemy then t.named = t.named + 1 end end end
+    for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp then t.pvpDeaths = t.pvpDeaths + 1 end end end
+    return t
+end
+
+-- The guild's war: shared deaths and kills, Most Wanted and kill on sight -----------------------------
+
+function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild)
+    return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
+        .. ',"enemy":' .. ns.quote(enemyName) .. ',"class":' .. ns.quote(class or "") .. ',"guild":' .. ns.quote(guild or "")
+        .. ',"zone":' .. ns.quote(zone or "") .. ',"week":' .. ns.quote(ns.weekKey(now)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+function ns.buildKos(me, enemyName, add, note, now)
+    return '{"schema":"udl.kos","version":1,"by":' .. ns.quote(me) .. ',"enemy":' .. ns.quote(enemyName)
+        .. ',"add":' .. (add and "true" or "false") .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 100))
+        .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+local function guildWar(db)
+    db.guildWar = type(db.guildWar) == "table" and db.guildWar or {}
+    local g = db.guildWar
+    g.enemies = g.enemies or {}   -- [name] = {class, guild, killedUs, weKilled, week = {[week] = {killedUs, weKilled}}, lastSeen, lastZone, lastBy, victims}
+    g.kos = g.kos or {}           -- [name] = {by, note, at}
+    g.seen = g.seen or {}         -- event keys already counted
+    return g
+end
+ns.guildWar = guildWar
+
+-- Record a guild member's kill, death or sighting. Used for one's own events too.
+function ns.noteWarEvent(db, record, sender, now)
+    local g = guildWar(db)
+    local name = short(record.enemy)
+    if name == "" then return nil, "no enemy" end
+    local key = tostring(sender):lower() .. "|" .. tostring(record.kind) .. "|" .. name:lower() .. "|" .. tostring(record.at)
+    if g.seen[key] then return "war-event", name end
+    g.seen[key] = now
+    local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
+    if record.class and record.class ~= "" then e.class = record.class end
+    if record.guild and record.guild ~= "" then e.guild = record.guild end
+    local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+    e.week[week] = e.week[week] or {killedUs = 0, weKilled = 0}
+    if record.kind == "death" then
+        e.killedUs = e.killedUs + 1
+        e.week[week].killedUs = e.week[week].killedUs + 1
+        e.victims[short(sender)] = (e.victims[short(sender)] or 0) + 1
+    elseif record.kind == "kill" then
+        e.weKilled = e.weKilled + 1
+        e.week[week].weKilled = e.week[week].weKilled + 1
+    end
+    e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
+    g.enemies[name] = e
+    -- Forget the counted-event keys after two weeks.
+    for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
+    return "war-event", name
+end
+
+function ns.receiveWar(db, json, record, sender, me, roster, now)
+    now = now or time()
+    local member = roster[sender]
+    if not member then return nil, "not a guild member" end
+    if record.schema == "udl.war-event" then
+        if not ns.sameName(record.by, sender) then return nil, "a member reports only their own fights" end
+        if record.kind ~= "death" and record.kind ~= "kill" and record.kind ~= "seen" then return nil, "invalid kind" end
+        if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
+        return ns.noteWarEvent(db, record, sender, now)
+    elseif record.schema == "udl.kos" then
+        if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "Knights and Inner Council keep the kill-on-sight list" end
+        if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
+        local g = guildWar(db)
+        local name = short(record.enemy)
+        if record.add then g.kos[name] = {by = short(sender), note = tostring(record.note or ""):sub(1, 100), at = now}
+        else g.kos[name] = nil end
+        return "kos", name
+    end
+    return nil, "unknown"
+end
+
+-- Most Wanted: the enemies who killed guild members most, this week or all told.
+function ns.mostWanted(db, now, allTime, limit)
+    local g = guildWar(db)
+    local week = ns.weekKey(now)
+    local list = {}
+    for name, e in pairs(g.enemies) do
+        local n = allTime and e.killedUs or ((e.week[week] or {}).killedUs or 0)
+        if n > 0 then
+            local victims = 0
+            for _ in pairs(e.victims or {}) do victims = victims + 1 end
+            list[#list+1] = {name = name, class = e.class, guild = e.guild, killedUs = n, weKilled = allTime and e.weKilled or ((e.week[week] or {}).weKilled or 0),
+                victims = victims, lastSeen = e.lastSeen, lastZone = e.lastZone, lastBy = e.lastBy, kos = g.kos[name] ~= nil}
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.killedUs ~= b.killedUs then return a.killedUs > b.killedUs end
+        return a.name < b.name
+    end)
+    for i = (limit or 10) + 1, #list do list[i] = nil end
+    return list
+end
+
+-- Whether a seen enemy should raise an alert: on the kill-on-sight list, or among this week's five most wanted.
+function ns.wantedReason(db, name, now)
+    local g = guildWar(db)
+    local n = short(name)
+    if g.kos[n] then return "kill on sight" .. (g.kos[n].note ~= "" and (": " .. g.kos[n].note) or "") end
+    for i, w in ipairs(ns.mostWanted(db, now, false, 5)) do
+        if w.name == n then return ("Most Wanted #%d: killed %d guild member%s this week"):format(i, w.killedUs, w.killedUs == 1 and "" or "s") end
+    end
+end
+
+-- Battleground recaps ------------------------------------------------------------------------------------
+
+-- rows: the scoreboard as {name, kb, hk, deaths, honor, faction}; me: your name; won: true, false or nil.
+function ns.battlegroundRecap(rows, me, place, won, now)
+    local mine
+    for _, r in ipairs(rows) do if ns.sameName(r.name, me) then mine = r end end
+    if not mine then return nil end
+    local function placeBy(key)
+        local better = 0
+        for _, r in ipairs(rows) do if (r[key] or 0) > (mine[key] or 0) then better = better + 1 end end
+        return better + 1
+    end
+    return {at = now, place = place, won = won, kb = mine.kb or 0, hk = mine.hk or 0, deaths = mine.deaths or 0, honor = mine.honor or 0,
+        kbPlace = placeBy("kb"), hkPlace = placeBy("hk"), players = #rows}
+end
+function ns.addRecap(db, recap)
+    local w = ns.warRecord(db)
+    table.insert(w.recaps, 1, recap)
+    keep(w.recaps, 50)
+end
+function ns.recapText(r)
+    return ("%s%s: %d killing blow%s (#%d of %d), %d honorable kill%s (#%d), %d death%s%s"):format(
+        tostring(r.place or "Battleground"), r.won == true and " (won)" or r.won == false and " (lost)" or "",
+        r.kb, r.kb == 1 and "" or "s", r.kbPlace, r.players, r.hk, r.hk == 1 and "" or "s", r.hkPlace,
+        r.deaths, r.deaths == 1 and "" or "s", (r.honor or 0) > 0 and (", " .. r.honor .. " honor") or "")
+end
+function ns.recapTotals(db, from)
+    local t = {matches = 0, wins = 0, kb = 0, hk = 0, deaths = 0}
+    for _, r in ipairs(ns.warRecord(db).recaps) do
+        if r.at >= (from or 0) then
+            t.matches = t.matches + 1
+            if r.won then t.wins = t.wins + 1 end
+            t.kb, t.hk, t.deaths = t.kb + r.kb, t.hk + r.hk, t.deaths + r.deaths
+        end
+    end
+    return t
+end

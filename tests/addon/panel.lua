@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -2512,6 +2512,76 @@ do
     morth.ns.panel.refreshNews()
     morth.click("Say welcome to Wisp")
     check(said and said[1] == "Welcome to <Undead Lords>, Wisp!" and said[2] == "GUILD", "any member can welcome a new member in guild chat")
+end
+do
+    -- World PvP: kills, deaths, Most Wanted, kill on sight, wanted alerts and battleground recaps.
+    local MP = morth.ns.panel
+    local mdb, vdb, rdb = morth.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local alerts = {}
+    morth.env.RaidWarningFrame = {}
+    morth.env.RaidNotice_AddMessage = function(_, t) alerts[#alerts+1] = t end
+    -- A kill with the enemy dead in your target.
+    morth.env.game.target, morth.env.game.targetDead = "Gutripper", false
+    morth.event("PLAYER_TARGET_CHANGED")
+    morth.env.game.kills = morth.env.game.kills or 0
+    MP.lastHK = morth.env.game.kills
+    morth.env.game.targetDead = true
+    morth.env.game.kills = morth.env.game.kills + 1
+    morth.event("PLAYER_PVP_KILLS_CHANGED")
+    morth.env.game.kills = morth.env.game.kills + 1
+    morth.event("PLAYER_PVP_KILLS_CHANGED")
+    local w = morth.ns.warRecord(mdb)
+    check(w.kills[2].enemy == "Gutripper" and w.streak >= 2 and w.enemies.Gutripper.iKilled >= 1, "honorable kills are counted, with the dead enemy in your target named")
+    check(tostring(alerts[#alerts - 1]):find("Killing blow: Gutripper", 1, true) and tostring(alerts[#alerts]):find("^Honorable kill  %(%d in a row")
+        , "a kill streak is announced on screen, and one dead target is named once")
+    -- Dying to an enemy you were fighting: the guild counts it.
+    morth.env.game.target, morth.env.game.targetDead = "Gutripper", false
+    morth.event("PLAYER_TARGET_CHANGED")
+    morth.event("PLAYER_DEAD")
+    network()
+    check(w.streak == 0 and w.deaths[1].killer == "Gutripper", "dying ends the streak and names who you were fighting")
+    local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
+    check(mw[1] and mw[1].name == "Gutripper" and mw[1].killedUs == 1 and mw[1].weKilled >= 1, "the guild's Most Wanted counts who killed its members")
+    -- Kill on sight: Knights and Inner Council keep the list.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("pvp")
+    vigil.click("World PvP")
+    check(anyText(vigil, "1. Gutripper") and not vigil.ns.panel.kosAdd.shown, "members see Most Wanted; only Knights and above keep the kill-on-sight list")
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    MP.openTab("pvp")
+    morth.click("World PvP")
+    morth.env.UDLBlackLedgerKosName:SetText("Skullsplitter")
+    morth.click("Kill on sight")
+    network()
+    check(vigil.ns.guildWar(vdb).kos.Skullsplitter and vigil.ns.guildWar(vdb).kos.Skullsplitter.by == "Morth", "the kill-on-sight list reaches the guild")
+    local forged = vigil.ns.buildKos("Vigil", "Nobody", true, "", clock)
+    check(vigil.ns.receiveWar(rdb, forged, vigil.ns.decode(forged), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil, "a Squire cannot change the list")
+    -- Seeing a wanted enemy raises an alert and tells the guild where.
+    local valerts = {}
+    vigil.env.RaidWarningFrame = {}
+    vigil.env.RaidNotice_AddMessage = function(_, t) valerts[#valerts+1] = t end
+    vigil.env.game.target = "Skullsplitter"
+    vigil.event("PLAYER_TARGET_CHANGED")
+    network()
+    check(tostring(valerts[1]):find("WANTED Skullsplitter", 1, true) and tostring(valerts[1]):find("kill on sight", 1, true), "a kill-on-sight enemy raises an alert")
+    check(rumor.ns.guildWar(rdb).enemies.Skullsplitter and rumor.ns.guildWar(rdb).enemies.Skullsplitter.lastBy == "Vigil", "the guild learns where the wanted enemy was seen")
+    vigil.event("PLAYER_TARGET_CHANGED")
+    check(#valerts == 1, "the alert does not repeat for two minutes")
+    vigil.env.game.target = nil
+    -- A battleground recap from the scoreboard.
+    local scores = {{"Vigil", 4, 12, 2, 300, 0}, {"Morth", 6, 14, 1, 320, 0}, {"Enemyone", 2, 9, 5, 100, 1}}
+    vigil.env.GetNumBattlefieldScores = function() return #scores end
+    vigil.env.GetBattlefieldScore = function(i) return unpack(scores[i]) end
+    vigil.env.GetBattlefieldWinner = function() return 0 end
+    vigil.env.UnitFactionGroup = function() return "Horde" end
+    vigil.ns.panel.recapDone = nil
+    vigil.event("UPDATE_BATTLEFIELD_SCORE")
+    local r = vigil.ns.warRecord(vdb).recaps[1]
+    check(r and r.won == true and r.kb == 4 and r.kbPlace == 2 and r.hk == 12 and r.players == 3, "a recap is made from the scoreboard when the match ends")
+    vigil.click("Battlegrounds")
+    check(anyText(vigil, "1 matches, 1 won") or anyText(vigil, "Last 7 days: 1 matches, 1 won"), "the Battlegrounds screen shows the record")
+    vigil.env.GetBattlefieldWinner = nil
+    morth.env.game.target, morth.env.game.targetDead = nil, false
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
