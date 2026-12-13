@@ -1,4 +1,4 @@
-# The Black Ledger 0.46.0
+# The Black Ledger 0.47.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -191,6 +191,16 @@ The **Leaderboard** (under Guild) shows:
 - **Bounties claimed, guild events attended and Path progress.**
 
 Only members who choose to appear are ranked (**Appear on the Leaderboard**); everyone's numbers still count toward the guild goal. Each addon shares its own character's week with the guild about every ten minutes. Nothing here awards Favor.
+
+The Leaderboard also names the **run of the week**: the run that brought the most Recruits, Initiates and Squires along.
+
+**Looking for group** (under Guild): choose what you are up for (dungeon, raid, battleground or anything), add a note if you like, and select **I'm ready**. Online guild members see you for 30 minutes, and selecting a name opens a whisper. When someone is ready, it shows on Home.
+
+**Guild questions** (under Guild): ask the guild anything (who can craft something, where to farm, who is up for a quest) and answer others' questions. Questions stay for a week; new ones show on Home until you have read them.
+
+**Welcomes and anniversaries**: when someone joins, every member is told and can select **Say welcome** on their Guild News item. A year after the Black Ledger saw a member join, Guild News marks the anniversary.
+
+**Calendar nudges**: two hours before an event you have not signed up for, the addon says how many are coming, once.
 
 Settings, **Game check**, shows what WoW: Forever reports for these (honorable kills today, battleground results, boss kills, grouping, guild chat). If something reads "not reported", tell Inner Council.
 

@@ -330,7 +330,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if not bundle then return nil, why end
         return "recover-request", bundle
     end
-    if record.schema == "udl.week-stats" or record.schema == "udl.guild-goal" or record.schema == "udl.thanks" then
+    if record.schema == "udl.week-stats" or record.schema == "udl.guild-goal" or record.schema == "udl.thanks"
+        or record.schema == "udl.lfg" or record.schema == "udl.question" or record.schema == "udl.answer" then
         return ns.receiveSocial(db, json, record, sender, me, roster)
     end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end

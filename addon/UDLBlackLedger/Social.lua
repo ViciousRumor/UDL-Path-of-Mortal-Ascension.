@@ -126,7 +126,7 @@ ns.GOAL_KINDS = {
 }
 
 -- This character's numbers for the week, as shared with the guild.
-function ns.weekStats(db, now)
+function ns.weekStats(db, now, roster)
     local from = weekStart(now)
     local s = ns.logStats(db.log, from, from + 7 * DAY)
     local tasks = 0
@@ -141,7 +141,34 @@ function ns.weekStats(db, now)
     for _, n in pairs((db.thanked or {})[ns.weekKey(now)] or {}) do thanked = thanked + n end
     local status = ns.dailyStatus(db, now)
     return {kills = s.kills, battlegrounds = s.battlegrounds, wins = s.wins, bosses = s.bosses, groupRuns = s.groupRuns,
-        tasks = tasks, thanked = thanked, streak = status.streak}
+        tasks = tasks, thanked = thanked, streak = status.streak, run = ns.bestRun(db.log, from, from + 7 * DAY, roster)}
+end
+
+-- The week's run that brought the most newer members along (Recruits, Initiates and Squires), then the
+-- biggest group. roster: {Name = {rank=}} to tell who is newer.
+local NEWER = {Recruit = true, Initiate = true, Squire = true}
+function ns.bestRun(log, from, to, roster)
+    local best
+    for _, e in ipairs(log or {}) do
+        if type(e.t) == "number" and e.t >= from and e.t < to and (e.kind == "instance" or (e.kind == "battleground" and tostring(e.detail):find("^Entered")))
+            and type(e.with) == "table" and #e.with >= 2 then
+            local newer = 0
+            for _, name in ipairs(e.with) do
+                for rname, m in pairs(roster or {}) do
+                    if (ns.sameName(rname, name) or (tostring(rname):match("^(%S+)") or ""):lower() == tostring(name):lower()) and NEWER[m.rank] then
+                        newer = newer + 1
+                        break
+                    end
+                end
+            end
+            local place = type(e.data) == "table" and e.data.name or tostring(e.detail):gsub("^Entered %a+: ", "")
+            local score = newer * 100 + #e.with
+            if not best or score > best.score then
+                best = {score = score, place = tostring(place), with = {unpack(e.with, 1, math.min(5, #e.with))}, newer = newer}
+            end
+        end
+    end
+    return best
 end
 
 -- ranked: whether this member chose to appear on the Leaderboard. Everyone's numbers count toward the
@@ -150,6 +177,12 @@ function ns.buildWeekStats(me, stats, now, ranked)
     local parts = {}
     for _, b in ipairs(ns.BOARD) do parts[#parts+1] = ('"%s":%d'):format(b.key, stats[b.key] or 0) end
     parts[#parts+1] = ('"wins":%d,"streak":%d,"ranked":%s'):format(stats.wins or 0, stats.streak or 0, ranked and "true" or "false")
+    local r = stats.run
+    if type(r) == "table" then
+        local with = {}
+        for _, n in ipairs(r.with or {}) do with[#with+1] = ns.quote(n) end
+        parts[#parts+1] = '"run":{"place":' .. ns.quote(r.place) .. ',"newer":' .. math.floor(r.newer or 0) .. ',"with":[' .. table.concat(with, ",") .. "]}"
+    end
     return '{"schema":"udl.week-stats","version":1,"character":' .. ns.quote(me) .. ',"week":' .. ns.quote(ns.weekKey(now))
         .. ',"stats":{' .. table.concat(parts, ",") .. '},"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
@@ -168,8 +201,49 @@ local function goalKind(key)
     for _, g in ipairs(ns.GOAL_KINDS) do if g.key == key then return g end end
 end
 
+-- Looking for group ----------------------------------------------------------------------------------
+ns.LFG_KINDS = {"Dungeon", "Raid", "Battleground", "Anything"}
+ns.LFG_MINUTES = 30
+-- minutes 0 takes the member off the list.
+function ns.buildLfg(me, kind, note, minutes)
+    return '{"schema":"udl.lfg","version":1,"character":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind or "Anything")
+        .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 80)) .. ',"minutes":' .. math.floor(minutes or 0) .. "}"
+end
+-- Who is ready right now, newest first; me is left out.
+function ns.lfgList(db, now, me)
+    local list = {}
+    for name, e in pairs(db.lfg or {}) do
+        if e.expires > now and not ns.sameName(name, me) then list[#list+1] = {name = name, kind = e.kind, note = e.note, expires = e.expires, at = e.at} end
+    end
+    table.sort(list, function(a, b) return a.at > b.at end)
+    return list
+end
+
+-- Ask the guild ----------------------------------------------------------------------------------------
+function ns.buildQuestion(me, id, text, now)
+    return '{"schema":"udl.question","version":1,"id":' .. ns.quote(id) .. ',"from":' .. ns.quote(me)
+        .. ',"text":' .. ns.quote(tostring(text):sub(1, 200)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+function ns.buildAnswer(me, id, text, now)
+    return '{"schema":"udl.answer","version":1,"id":' .. ns.quote(id) .. ',"from":' .. ns.quote(me)
+        .. ',"text":' .. ns.quote(tostring(text):sub(1, 200)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+-- The last week's questions, newest first.
+function ns.questions(db, now)
+    local list = {}
+    for id, q in pairs(db.questions or {}) do
+        if (q.seen or 0) > now - 7 * DAY then list[#list+1] = {id = id, from = q.from, text = q.text, at = q.at, seen = q.seen, answers = q.answers or {}} end
+    end
+    table.sort(list, function(a, b) return (a.seen or 0) > (b.seen or 0) end)
+    return list
+end
+local function forgetOldQuestions(db, now)
+    for id, q in pairs(db.questions or {}) do if (q.seen or 0) < now - 14 * DAY then db.questions[id] = nil end end
+end
+
 -- Shared summaries, goals and thanks from other members.
-function ns.receiveSocial(db, json, record, sender, me, roster)
+function ns.receiveSocial(db, json, record, sender, me, roster, now)
+    now = now or time()
     local member = roster[sender]
     if not member then return nil, "not a guild member" end
     db.board = type(db.board) == "table" and db.board or {}
@@ -181,6 +255,12 @@ function ns.receiveSocial(db, json, record, sender, me, roster)
         stats.wins = math.max(0, math.floor(tonumber(record.stats.wins) or 0))
         stats.streak = math.max(0, math.floor(tonumber(record.stats.streak) or 0))
         stats.ranked = record.stats.ranked == true
+        local r = record.stats.run
+        if type(r) == "table" and type(r.place) == "string" and type(r.with) == "table" then
+            local with = {}
+            for i, n in ipairs(r.with) do if i <= 5 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
+            stats.run = {place = r.place:sub(1, 60), newer = math.max(0, math.min(5, math.floor(tonumber(r.newer) or 0))), with = with}
+        end
         db.board[record.week] = db.board[record.week] or {}
         db.board[record.week][ns.shortName(sender)] = stats
         -- Keep the last eight weeks only.
@@ -196,6 +276,38 @@ function ns.receiveSocial(db, json, record, sender, me, roster)
         db.goals = type(db.goals) == "table" and db.goals or {}
         db.goals[record.week] = {kind = record.kind, target = target, setBy = sender}
         return "guild-goal", record.week
+    elseif record.schema == "udl.lfg" then
+        if not ns.sameName(record.character, sender) then return nil, "a member speaks only for themselves" end
+        db.lfg = type(db.lfg) == "table" and db.lfg or {}
+        local minutes = math.max(0, math.min(120, math.floor(tonumber(record.minutes) or 0)))
+        local kind = "Anything"
+        for _, k in ipairs(ns.LFG_KINDS) do if k == record.kind then kind = k end end
+        local key = ns.shortName(sender)
+        if minutes == 0 then db.lfg[key] = nil; return "lfg", key end
+        db.lfg[key] = {kind = kind, note = tostring(record.note or ""):sub(1, 80), expires = now + minutes * 60, at = now}
+        return "lfg", key
+    elseif record.schema == "udl.question" then
+        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
+            return nil, "invalid question"
+        end
+        db.questions = type(db.questions) == "table" and db.questions or {}
+        forgetOldQuestions(db, now)
+        local q = db.questions[record.id] or {answers = {}}
+        q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), record.at, q.seen or now
+        db.questions[record.id] = q
+        return "question", record.id
+    elseif record.schema == "udl.answer" then
+        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
+            return nil, "invalid answer"
+        end
+        db.questions = type(db.questions) == "table" and db.questions or {}
+        local q = db.questions[record.id]
+        if not q then return nil, "unknown question" end
+        q.answers = q.answers or {}
+        for _, a in ipairs(q.answers) do if a.from == ns.shortName(sender) and a.text == record.text then return "answer", record.id end end
+        if #q.answers >= 20 then return nil, "the question has enough answers" end
+        q.answers[#q.answers+1] = {from = ns.shortName(sender), text = record.text:sub(1, 200), at = record.at}
+        return "answer", record.id
     elseif record.schema == "udl.thanks" then
         if not ns.sameName(record.from, sender) then return nil, "thanks come from the sender" end
         if not ns.sameName(record.to, me) then return nil, "not for this character" end
@@ -235,6 +347,16 @@ function ns.leaderboard(db, me, myStats, now, iAmRanked)
         out.categories[#out.categories+1] = {key = b.key, name = b.name, top = top, mine = mine, count = #list,
             myValue = myStats[b.key] or 0}
     end
+    -- Run of the week: the run that brought the most newer members along. Everyone counts, ranked or not.
+    local run, runBy
+    for name, stats in pairs(rows) do
+        local r = stats.run
+        if type(r) == "table" and r.newer and r.newer > 0 then
+            local score = r.newer * 100 + #(r.with or {})
+            if not run or score > run.score or (score == run.score and name < runBy) then run, runBy = {score = score, place = r.place, with = r.with, newer = r.newer}, name end
+        end
+    end
+    out.run = run and {by = runBy, place = run.place, with = run.with, newer = run.newer} or nil
     local goal = (db.goals or {})[week]
     local kind = goalKind(goal and goal.kind or "kills")
     local target = goal and goal.target or kind.default
