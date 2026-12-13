@@ -12,7 +12,7 @@ ns.NEWS_KEEP = 100
 -- by Inner Council for records only Inner Council holds (admissions, promotions, verified deeds).
 ns.NEWS_KINDS = {joined = "Joined", promotion = "Promotion", admission = "Admission", deed = "Deed", knighting = "Knighting",
     bounty = "Bounty", event = "Event", notice = "Notice", poll = "Poll", promoted = "Promoted", demoted = "Demoted",
-    level60 = "Level 60", left = "Left"}
+    level60 = "Level 60", left = "Left", anniversary = "Anniversary"}
 function ns.addNews(db, item)
     db.news = db.news or {}
     for _, n in ipairs(db.news) do if n.key == item.key then return false end end

@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask"}
 local inset = 16
 local gap = 8
 
@@ -2995,6 +2995,13 @@ function G.badgeCounts()
     c.judgments = G.unseen("judgments")
     c.bounties = G.unseen("bounties")
     c.guildnotices = #ns.unreadNotices(db, me, G.today())
+    c.lfg = #ns.lfgList(db, time(), me)
+    c.ask = 0
+    for _, q in ipairs(ns.questions(db, time())) do
+        local answered = ns.sameName(q.from, me)
+        for _, a in ipairs(q.answers) do if ns.sameName(a.from, me) then answered = true end end
+        if not answered and (q.seen or 0) > time() - 3 * 86400 and not (db.askSeen or {})[q.id] then c.ask = c.ask + 1 end
+    end
     c.polls = 0
     for _, p in ipairs(ns.polls(db)) do
         if not p.closed and not (db.votes and db.votes[p.id] and db.votes[p.id][tostring(me):lower()]) then c.polls = c.polls + 1 end
@@ -3079,6 +3086,8 @@ function refresh()
     cards.polls:SetShown(myRank() ~= nil)
     cards.standings:SetShown(myRank() ~= nil)
     cards.daily:SetShown(myRank() ~= nil)
+    cards.lfg:SetShown(myRank() ~= nil)
+    cards.ask:SetShown(myRank() ~= nil)
     cards.firststeps:SetShown(myRank() == "Recruit")
     cards.watch:SetShown(myRank() == "Inner Council")
     cards.membernotes:SetShown(myRank() == "Inner Council")
@@ -3161,7 +3170,7 @@ G.TABS = {
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
-        cards = {"daily", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
+        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
@@ -3179,7 +3188,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
-    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01",
+    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
     memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
@@ -3371,6 +3380,8 @@ card("handbook", "Handbook", "The Sovereign Archive")
 card("polls", "Polls", "Have your say")
 card("standings", "Leaderboard", "This week's best, the guild goal, bounties and attendance")
 card("daily", "Daily tasks", "Three small tasks a day, and thanks")
+card("lfg", "Looking for group", "Who is up for a run right now")
+card("ask", "Guild questions", "Ask the guild anything; answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
 card("membernotes", "Member Notes", "Private to Inner Council")
@@ -3710,9 +3721,19 @@ function G.refreshNews()
     views.news.announce:SetShown(myRank() == "Inner Council" and list[G.newsIndex] ~= nil)
     local item = list[G.newsIndex]
     views.news.announce:SetText(item and item.kind == "joined" and "Welcome in guild chat" or "Announce in guild chat")
+    -- Anyone can welcome a new member in their own words; Officers also have the guild's announcement.
+    views.news.welcome:SetShown(item ~= nil and item.kind == "joined" and myRank() ~= "Inner Council")
+    if item and item.kind == "joined" then views.news.welcome:SetText("Say welcome to " .. safeText((roster[item.subject or ""] or {}).display or item.subject or "")) end
 end
 action(views.news, 0, 80, "< News", function() G.newsIndex = G.newsIndex - 1; refresh() end)
 action(views.news, 84, 80, "News >", function() G.newsIndex = G.newsIndex + 1; refresh() end)
+views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
+    local item = (db.news or {})[G.newsIndex]
+    assert(item and item.kind == "joined", "Choose a new member's news item")
+    local name = (roster[item.subject or ""] or {}).display or item.subject
+    if G.guildOK() then SendChatMessage("Welcome to <Undead Lords>, " .. tostring(name) .. "!", "GUILD") end
+    return "Said welcome in guild chat."
+end)
 views.news.announce = action(views.news, 168, 200, "Announce in guild chat", function()
     assert(myRank() == "Inner Council", "Officers and the Arch Lich announce news")
     local item = (db.news or {})[G.newsIndex]
@@ -4054,7 +4075,7 @@ end)
 -- Only members who choose to appear are ranked; everyone's numbers count toward the guild goal.
 G.standHeading = label(views.standings, 0, "GameFontNormalLarge")
 G.standDetails = scrollText(views.standings, "UDLBlackLedgerStandingsScroll", -26, 48)
-function G.myWeek() return ns.weekStats(db, time()) end
+function G.myWeek() return ns.weekStats(db, time(), roster) end
 function G.refreshStandings()
     local s = ns.standings(db, G.today())
     local board = ns.leaderboard(db, me, G.myWeek(), time(), db.ui.standings)
@@ -4067,6 +4088,11 @@ function G.refreshStandings()
         ("  %d of %d %s (%d%%)%s"):format(g.total, g.target, g.name, pct, g.total >= g.target and ": reached!" or ""),
         "  [" .. string.rep("#", filled) .. string.rep("-", 20 - filled) .. "]",
         "  " .. (g.setBy and ("Set by " .. safeText(g.setBy) .. ". ") or "") .. "Every member's numbers count, ranked or not.",
+        "",
+        "Run of the week:",
+        board.run and ("  %s in %s with %s (%d newer member%s along)"):format(safeText(board.run.by), safeText(board.run.place),
+            safeText(table.concat(board.run.with, ", ")), board.run.newer, board.run.newer == 1 and "" or "s")
+            or "  Not yet. The run that brings the most Recruits, Initiates and Squires along is named here.",
         "",
         db.ui.standings and "You appear on the Leaderboard." or "You do not appear on the Leaderboard. Only members who choose to appear are ranked; select Appear on the Leaderboard below.",
         "",
@@ -4197,6 +4223,156 @@ action(views.daily, 0, 90, "Thank", function()
     G.thankWho:SetText(""); G.thankWhy:SetText("")
     refresh()
     return "Your thanks are on their way to " .. target .. "."
+end)
+
+-- A list of clickable rows under a screen's heading, for Looking for group and Ask the guild.
+function G.rowList(view, top, count)
+    local rows = {}
+    for i = 1, count do
+        local b = CreateFrame("Button", nil, view)
+        b:SetHeight(22)
+        b:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top - (i - 1) * 24)
+        b:SetPoint("RIGHT", view, "RIGHT", 0, 0)
+        b.band = b:CreateTexture(nil, "BACKGROUND")
+        b.band:SetAllPoints(b)
+        b.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.band:SetVertexColor(.30, .22, .16, i % 2 == 0 and .25 or .45)
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+        b.hl:SetAllPoints(b)
+        b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.hl:SetVertexColor(.83, .72, .55, .18)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        b.text:SetPoint("LEFT", 8, 0); b.text:SetPoint("RIGHT", -8, 0)
+        b.text:SetJustifyH("LEFT")
+        if b.text.SetWordWrap then b.text:SetWordWrap(false) end
+        b:Hide()
+        rows[i] = b
+    end
+    return rows
+end
+
+-- Looking for group: say you are up for a run, see who else is, and whisper them.
+G.lfgHeading = label(views.lfg, 0, "GameFontNormalLarge")
+G.lfgHelp = label(views.lfg, -26)
+G.lfgHelp:SetTextColor(.80, .76, .70)
+G.lfgRows = G.rowList(views.lfg, -70, 10)
+G.lfgMine = label(views.lfg, -320)
+function G.refreshLfg()
+    local list = ns.lfgList(db, time(), me)
+    G.lfgHeading:SetText("Looking for group · " .. #list .. " ready")
+    G.lfgHelp:SetText("Choose what you are up for and select I'm ready: online guild members see you here for 30 minutes. Select someone below to whisper them.")
+    for i, b in ipairs(G.lfgRows) do
+        local e = list[i]
+        if e then
+            local m = roster[e.name] or {}
+            local left = math.max(1, math.floor((e.expires - time()) / 60))
+            b.text:SetText(("%s  ·  %s%s  ·  %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and ("  ·  " .. safeText(e.note)) or "", left))
+            b.name = e.name
+            b:SetScript("OnClick", function(self)
+                if ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. self.name .. " ") end
+                status:SetText("Whisper " .. self.name .. " in the chat box.")
+            end)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    if #list == 0 then
+        G.lfgRows[1].text:SetText("Nobody is looking right now. Be the first: choose below and select I'm ready.")
+        G.lfgRows[1]:SetScript("OnClick", nil)
+        G.lfgRows[1]:Show()
+    end
+    local mine = G.lfgUntil and G.lfgUntil > time()
+    G.lfgMine:SetText(mine and ("You are on the list for %d more minutes."):format(math.ceil((G.lfgUntil - time()) / 60)) or "You are not on the list.")
+    G.lfgReady:SetText(mine and "Not anymore" or "I'm ready")
+    G.lfgKind:SetText("For: " .. (db.ui.lfgKind or "Anything"))
+end
+G.lfgKind = action(views.lfg, 0, 150, "For: Anything", function()
+    local at = 4
+    for i, k in ipairs(ns.LFG_KINDS) do if k == db.ui.lfgKind then at = i end end
+    db.ui.lfgKind = ns.LFG_KINDS[at % #ns.LFG_KINDS + 1]
+    refresh()
+end)
+G.lfgNote = CreateFrame("EditBox", "UDLBlackLedgerLfgNote", views.lfg, "InputBoxTemplate")
+G.lfgNote:SetSize(240, 20)
+G.lfgNote:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 162, 9)
+G.lfgNote:SetAutoFocus(false)
+G.lfgNote:SetMaxLetters(80)
+G.lfgNote:SetScript("OnEscapePressed", G.lfgNote.ClearFocus)
+G.lfgReady = action(views.lfg, 412, 120, "I'm ready", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local on = not (G.lfgUntil and G.lfgUntil > time())
+    courier.broadcast(ns.buildLfg(me, db.ui.lfgKind or "Anything", G.lfgNote:GetText(), on and ns.LFG_MINUTES or 0))
+    G.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
+    refresh()
+    return on and "Online guild members can see you are ready for the next 30 minutes." or "You are off the list."
+end)
+
+-- Guild questions: a short question for everyone, answered in game. Questions stay for a week.
+G.askHeading = label(views.ask, 0, "GameFontNormalLarge")
+G.askRows = G.rowList(views.ask, -30, 8)
+G.askDetails = scrollText(views.ask, "UDLBlackLedgerAskScroll", -230, 72)
+function G.refreshAsk()
+    local list = ns.questions(db, time())
+    G.askHeading:SetText("Guild questions · " .. #list .. (#list == 1 and " question" or " questions"))
+    if G.askSelected and not (db.questions or {})[G.askSelected] then G.askSelected = nil end
+    G.askSelected = G.askSelected or (list[1] and list[1].id)
+    db.askSeen = db.askSeen or {}
+    for i, b in ipairs(G.askRows) do
+        local q = list[i]
+        if q then
+            b.text:SetText(("%s%s: %s  (%d answer%s)"):format(q.id == G.askSelected and "> " or "", safeText(q.from), safeText(q.text),
+                #q.answers, #q.answers == 1 and "" or "s"))
+            b.id = q.id
+            b:SetScript("OnClick", function(self) G.askSelected = self.id; refresh() end)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    local rows = {}
+    local q = G.askSelected and db.questions[G.askSelected]
+    if q then
+        db.askSeen[G.askSelected] = true
+        rows[1] = safeText(q.from) .. " asks: " .. safeText(q.text)
+        rows[2] = ""
+        if #(q.answers or {}) == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
+        for _, a in ipairs(q.answers or {}) do rows[#rows+1] = "- " .. safeText(a.from) .. ": " .. safeText(a.text) end
+    else
+        rows[1] = "No questions this week. Ask the guild anything: where to farm, who can craft something, who is up for a quest."
+    end
+    G.askDetails(table.concat(rows, "\n"))
+end
+G.askBox = CreateFrame("EditBox", "UDLBlackLedgerAskBox", views.ask, "InputBoxTemplate")
+G.askBox:SetSize(400, 20)
+G.askBox:SetPoint("BOTTOMLEFT", views.ask, "BOTTOMLEFT", 6, 42)
+G.askBox:SetAutoFocus(false)
+G.askBox:SetMaxLetters(200)
+G.askBox:SetScript("OnEscapePressed", G.askBox.ClearFocus)
+action(views.ask, 0, 140, "Ask", function()
+    local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(text ~= "", "Type your question in the box first.")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local id = ("%s-%x"):format(tostring(me):lower(), time())
+    local json = ns.buildQuestion(me, id, text, time())
+    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    G.askSelected = id
+    G.askBox:SetText("")
+    refresh()
+    return "Your question is with every online guild member. Answers appear here."
+end)
+action(views.ask, 144, 140, "Answer it", function()
+    local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(G.askSelected, "Choose a question first.")
+    assert(text ~= "", "Type your answer in the box first.")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildAnswer(me, G.askSelected, text, time())
+    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    G.askBox:SetText("")
+    refresh()
+    return "Your answer is shared with the guild."
 end)
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -6599,7 +6775,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
@@ -6897,7 +7073,8 @@ end
 G.NEWS_ICONS = {bounty = "Ability_Hunter_SniperShot", deed = "INV_Misc_Book_06", event = "INV_Misc_PocketWatch_01",
     joined = "INV_Misc_GroupNeedMore", knighting = "INV_Sword_27", notice = "INV_Letter_02", poll = "INV_Misc_Note_01",
     promoted = "Spell_Holy_Righteousness", promotion = "Spell_Holy_Righteousness", demoted = "Spell_Shadow_RaiseDead",
-    level60 = "Spell_Holy_SealOfWisdom", left = "INV_Misc_Bone_HumanSkull_01", admission = "INV_Shield_06"}
+    level60 = "Spell_Holy_SealOfWisdom", left = "INV_Misc_Bone_HumanSkull_01", admission = "INV_Shield_06",
+    anniversary = "INV_Misc_Gift_02"}
 function G.drawHomeNews(parent, contentHeight)
     G.homeNewsRows = G.homeNewsRows or {}
     local function row(i)
@@ -7691,6 +7868,13 @@ function G.remind()
             db.ui.reminded[key] = true
             G.notice("events", ("Black Ledger: %s starts in %d minutes (%s, %s)."):format(tostring(e.title), left, e.startsAt, tostring(e.place)))
         end
+        -- Not signed up yet: one nudge two hours before, with how many are coming.
+        if not going and not (signup and signup.status == "Declined") and not e.cancelled and left >= 0 and left <= 120
+            and not db.ui.reminded[key .. "|open"] then
+            db.ui.reminded[key .. "|open"] = true
+            local r = ns.eventRoster(db, e)
+            G.notice("events", ("Black Ledger: %s starts in %d minutes; %d signed up. Join them from the Calendar."):format(tostring(e.title), left, r.confirmed))
+        end
     end
 end
 function G.bigAlert(text)
@@ -7862,7 +8046,18 @@ local function refreshRoster()
         local function shown(name) local m = roster[name]; return m and m.display or name end
         for _, name in ipairs(ch.joined) do
             if ns.addNews(db, {key = "joined:" .. name:lower(), kind = "joined", subject = name, class = cls(name), text = shown(name) .. " joined the guild."}) then
-                G.notice("guild", "Black Ledger: " .. shown(name) .. " joined the guild. Officers can welcome them from Guild News.")
+                G.notice("guild", "Black Ledger: " .. shown(name) .. " joined the guild. Say welcome from Guild News.")
+                db.joinedOn = db.joinedOn or {}
+                db.joinedOn[name:lower()] = {name = name, day = G.today()}
+            end
+        end
+        -- Anniversaries of joining, from the day this addon saw each member join.
+        local today = G.today()
+        for k, j in pairs(db.joinedOn or {}) do
+            local years = tonumber(today:sub(1, 4)) - (tonumber(tostring(j.day):sub(1, 4)) or 9999)
+            if years >= 1 and tostring(j.day):sub(6, 10) == today:sub(6, 10) and roster[j.name] then
+                ns.addNews(db, {key = "anniversary:" .. k .. ":" .. today:sub(1, 4), kind = "anniversary", subject = j.name, class = cls(j.name),
+                    text = ("%s joined <Undead Lords> %d year%s ago today."):format(shown(j.name), years, years == 1 and "" or "s")})
             end
         end
         for _, c in ipairs(ch.promoted) do

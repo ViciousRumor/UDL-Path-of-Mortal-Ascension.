@@ -1244,9 +1244,9 @@ do
     G3.openTab("guild")
     ghoul.click("Calendar")
     ghoul.click("Down")
-    check(gui3.order.guild and gui3.order.guild[5] == "calendar", "a screen moves down its tab's list")
+    check(gui3.order.guild and gui3.order.guild[7] == "calendar", "a screen moves down its tab's list")
     ghoul.click("Up")
-    check(gui3.order.guild[4] == "calendar", "and back up")
+    check(gui3.order.guild[6] == "calendar", "and back up")
     ghoul.click("Down")
     ghoul.click("Hide")
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
@@ -2453,6 +2453,65 @@ do
     local forged = sns.buildWeekStats("Morth", {kills = 999}, clock, true)
     check(sns.receiveSocial(rdb, forged, sns.decode(forged), "Vigil", "Rumor", rumor.ns.panel.roster or {Vigil = {rank = "Squire"}}) == nil,
         "a member shares only their own numbers")
+end
+do
+    -- Looking for group, Guild questions, welcomes and run of the week.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("guild")
+    vigil.click("Looking for group")
+    vigil.click("For: Anything")
+    vigil.env.UDLBlackLedgerLfgNote:SetText("Strat live, need a healer")
+    vigil.click("I'm ready")
+    network()
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    check(mdb.lfg and mdb.lfg.Vigil and mdb.lfg.Vigil.kind == "Dungeon" and mdb.lfg.Vigil.note == "Strat live, need a healer",
+        "a member says they are ready and the guild sees it")
+    morth.ns.panel.openTab("guild")
+    check(morth.ns.panel.badgeCounts().lfg == 1, "someone ready shows as waiting, so it reaches Home")
+    morth.click("Looking for group")
+    check(anyText(morth, "Vigil  ·  Dungeon  ·  Strat live, need a healer"), "the list shows who is ready, for what")
+    local lfgRows = morth.ns.panel.lfgRows
+    local opened
+    morth.env.ChatFrame_OpenChat = function(t) opened = t end
+    lfgRows[1].scripts.OnClick(lfgRows[1])
+    check(opened == "/w Vigil ", "selecting someone opens a whisper to them")
+    clock = clock + 31 * 60
+    check(#morth.ns.lfgList(mdb, clock, "Morth") == 0, "after 30 minutes they drop off the list")
+    -- Guild questions.
+    vigil.click("Guild questions")
+    vigil.env.UDLBlackLedgerAskBox:SetText("Who can craft Arcanite?")
+    vigil.click("Ask")
+    network()
+    check(morth.ns.panel.badgeCounts().ask == 1, "a new question waits for the guild")
+    morth.click("Guild questions")
+    check(anyText(morth, "Vigil asks: Who can craft Arcanite?"), "members read the question")
+    morth.env.UDLBlackLedgerAskBox:SetText("I can, mail me the mats")
+    morth.click("Answer it")
+    network()
+    local q = select(2, next(vigil.env.UDLBlackLedgerCharDB.questions))
+    check(q and q.answers[1] and q.answers[1].from == "Morth" and q.answers[1].text == "I can, mail me the mats", "answers reach the one who asked")
+    check((morth.ns.panel.badgeCounts().ask or 0) == 0, "an answered question no longer waits")
+    -- Run of the week: the run that brought the most newer members along.
+    local runLog = {{t = clock, kind = "instance", detail = "Entered dungeon: Stratholme", data = {name = "Stratholme"}, with = {"Morth", "Vigil", "Bone"}},
+        {t = clock, kind = "instance", detail = "Entered dungeon: Scholomance", data = {name = "Scholomance"}, with = {"Morth", "Rumor"}}}
+    local roster_ = {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}}
+    local best = vigil.ns.bestRun(runLog, clock - 10, clock + 10, roster_)
+    check(best and best.place == "Stratholme" and best.newer == 2, "the run with the most newer members is the run of the week")
+    local json = vigil.ns.buildWeekStats("Morth", {kills = 0, run = best}, clock, false)
+    local rdb2 = {}
+    vigil.ns.receiveSocial(rdb2, json, vigil.ns.decode(json), "Morth", "Rumor", roster_)
+    local lb = vigil.ns.leaderboard(rdb2, "Rumor", {}, clock, false)
+    check(lb.run and lb.run.by == "Morth" and lb.run.place == "Stratholme", "the Leaderboard names the run of the week, ranked or not")
+    -- Anyone can say welcome to a new member.
+    local said
+    morth.env.SendChatMessage = function(t, c) said = {t, c} end
+    table.insert(mdb.news, 1, {key = "joined:wisp", kind = "joined", subject = "Wisp", text = "Wisp joined the guild.", at = "2099-01-01T00:00:00.000Z"})
+    morth.click("Guild News")
+    morth.ns.panel.newsIndex = 1
+    morth.ns.panel.refreshNews()
+    morth.click("Say welcome to Wisp")
+    check(said and said[1] == "Welcome to <Undead Lords>, Wisp!" and said[2] == "GUILD", "any member can welcome a new member in guild chat")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.

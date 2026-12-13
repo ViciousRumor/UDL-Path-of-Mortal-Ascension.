@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.47.0
+- **Looking for group** (Guild tab): say you are up for a dungeon, raid, battleground or anything, with a note; online members see you for 30 minutes and can whisper you with one click. Shows on Home when someone is ready.
+- **Guild questions** (Guild tab): ask the guild and answer others, in game. Questions stay a week; unread ones show on Home.
+- **Run of the week** on the Leaderboard: the run that brought the most Recruits, Initiates and Squires along.
+- **Say welcome**: every member can welcome a new member from their Guild News item (Officers keep the guild announcement).
+- **Anniversaries** in Guild News, a year after the Black Ledger saw a member join.
+- **Calendar nudge**: two hours before an event you have not signed up for, how many are coming (once).
+
 ## 0.46.0
 - **Daily tasks** (Guild tab): three small tasks a day, the same for every member, one of them social (greet the guild, group with a guildmate, a run with a guildmate, or thank someone). The game log notices them by itself. Finishing all three keeps a streak going.
 - **Thanks**: thank a guildmate from Daily tasks, once a day each; they see it on their Daily tasks.
