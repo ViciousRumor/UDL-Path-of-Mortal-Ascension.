@@ -4538,21 +4538,113 @@ end)
 -- World PvP screen: Most Wanted, the kill-on-sight list and your own record.
 G.wpHeading = label(views.worldpvp, 0, "GameFontNormalLarge")
 G.wpDetails = scrollText(views.worldpvp, "UDLBlackLedgerWorldPvpScroll", -26, 72)
+-- The three most wanted as parchment WANTED posters across the top of the screen.
+G.POSTER_HEIGHT = 214
+function G.makePoster(i)
+    local p = CreateFrame("Frame", nil, views.worldpvp)
+    p.bg = solidTexture(p, "BACKGROUND")
+    p.bg:SetAllPoints(p)
+    p.bg:SetVertexColor(.91, .85, .71, 1)
+    p.edge = solidTexture(p, "BORDER")
+    p.edge:SetPoint("TOPLEFT", -1, 1); p.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    p.edge:SetVertexColor(.66, .54, .31, 1)
+    local function text(size, r, g, b, head)
+        local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
+        fs:SetTextColor(r, g, b)
+        fs:SetJustifyH("CENTER")
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        return fs
+    end
+    p.title = text(20, .42, .01, .004, true)
+    p.title:SetText("WANTED")
+    p.sub = text(10, .35, .23, .13, true)
+    p.mark = solidTexture(p, "ARTWORK")
+    p.mark:SetSize(40, 40)
+    p.name = text(15, .16, .09, .06, true)
+    p.who = text(13, .16, .09, .06)
+    p.count = text(13, .16, .09, .06)
+    p.seen = text(12, .35, .23, .13)
+    p.kos = text(11, .95, .92, .86, true)
+    p.kosBg = solidTexture(p, "ARTWORK")
+    p.kosBg:SetVertexColor(.56, .11, .07, 1)
+    local y = -8
+    for _, part in ipairs({{p.title, 24}, {p.sub, 14}, {p.mark, 44}, {p.name, 20}, {p.who, 17}, {p.count, 17}, {p.seen, 16}, {p.kos, 18}}) do
+        part[1]:ClearAllPoints()
+        part[1]:SetPoint("TOP", p, "TOP", 0, y)
+        if part[1] ~= p.mark then part[1]:SetPoint("LEFT", p, "LEFT", 6, 0); part[1]:SetPoint("RIGHT", p, "RIGHT", -6, 0) end
+        y = y - part[2]
+    end
+    p.kosBg:SetPoint("TOPLEFT", p.kos, "TOPLEFT", 30, 2); p.kosBg:SetPoint("BOTTOMRIGHT", p.kos, "BOTTOMRIGHT", -30, -2)
+    p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    p.bounty:SetSize(130, 24)
+    p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 8)
+    p.bounty:SetText("Place a bounty")
+    p.bounty:SetScript("OnClick", function(self)
+        G.openTab("guild")
+        showView("placebounty")
+        if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
+    end)
+    return p
+end
+function G.drawPosters(wanted)
+    G.posters = G.posters or {}
+    local width = tonumber(views.worldpvp:GetWidth()) or 600
+    if width < 300 then width = 600 end
+    local n = math.min(3, #wanted)
+    local posterW = math.floor((width - 30 - 2 * 12) / 3)
+    for i = 1, 3 do
+        local e = wanted[i]
+        local p = G.posters[i]
+        if e then
+            if not p then p = G.makePoster(i); G.posters[i] = p end
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + (i - 1) * (posterW + 12), -32)
+            p:SetSize(posterW, G.POSTER_HEIGHT)
+            p.sub:SetText(({"I", "II", "III"})[i] .. (db.ui.wantedAllTime and " · ALL TOLD" or " · THIS WEEK"))
+            local cc = RAID_CLASS_COLORS and e.class and RAID_CLASS_COLORS[tostring(e.class):upper()]
+            p.mark:SetVertexColor(cc and cc.r or .35, cc and cc.g or .30, cc and cc.b or .28, 1)
+            p.name:SetText(safeText(e.name))
+            p.who:SetText(safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or "")))
+            p.count:SetText(("Killed %d of us (%d member%s) · we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
+            p.seen:SetText(e.lastZone and e.lastZone ~= "" and ("Last seen in " .. safeText(e.lastZone)) or "Not seen lately")
+            p.kos:SetText(e.kos and "KILL ON SIGHT" or "")
+            p.kosBg:SetShown(e.kos and true or false)
+            p.bounty.target = e.name
+            p:Show()
+        elseif p then
+            p:Hide()
+        end
+    end
+    -- The rest of the screen starts below the posters.
+    local area = _G.UDLBlackLedgerWorldPvpScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + G.POSTER_HEIGHT + 12) or -26)
+        area:SetPoint("BOTTOMRIGHT", views.worldpvp, "BOTTOMRIGHT", -26, 72)
+    end
+    return n
+end
 function G.refreshWorldPvp()
     local now = time()
     local w = ns.warRecord(db)
     local all = db.ui.wantedAllTime
     local wanted = ns.mostWanted(db, now, all, 10)
     G.wpHeading:SetText("World PvP")
+    local shown = G.drawPosters(wanted)
     local rows = {(all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"}
     if #wanted == 0 then rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
+    if shown > 0 and #wanted > shown then rows[1] = "Also wanted:" end
+    if shown > 0 and #wanted <= shown then rows = {} end
     for i, e in ipairs(wanted) do
+        if i > shown then
         rows[#rows+1] = ("  %d. %s%s%s · killed us %d (%d member%s) · we killed %d%s%s"):format(i, safeText(e.name),
             e.class and (" (" .. e.class .. ")") or "", e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.victims,
             e.victims == 1 and "" or "s", e.weKilled, e.lastZone and e.lastZone ~= "" and (" · last seen in " .. safeText(e.lastZone)) or "",
             e.kos and " · KILL ON SIGHT" or "")
+        end
     end
-    rows[#rows+1] = ""
+    if #rows > 0 then rows[#rows+1] = "" end
     rows[#rows+1] = "Kill on sight (kept by Knights and Inner Council):"
     local kos, n = ns.guildWar(db).kos, 0
     local names = {}
@@ -7344,11 +7436,12 @@ function G.skinAll(parent)
     end
 end
 -- Home's tiles: a glance at you, the guild, the next event and the Black Ledger. Each opens its screen.
+-- Home's four tiles, as in the approved look: the guild goal, daily tasks, your Path and your week.
 G.HOME_TILES = {
+    {key = "goal", icon = "INV_Banner_02"},
+    {key = "daily", icon = "INV_Misc_PocketWatch_01"},
     {key = "you", icon = "INV_Shield_06"},
-    {key = "guild", icon = "INV_Misc_GroupNeedMore"},
-    {key = "event", icon = "INV_Misc_PocketWatch_01"},
-    {key = "ledger", icon = "INV_Misc_Book_09"},
+    {key = "week", icon = "Ability_DualWield"},
 }
 function G.homeTileData()
     local m = roster[me] or {}
@@ -7363,18 +7456,27 @@ function G.homeTileData()
     d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
         label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" · " .. safeText(path.status)) or "")) or (m.rank and ("UDL rank: " .. m.rank) or "Your rank"),
         open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan") or nil}
-    d.guild = {value = ("%d / %d"):format(online, total), label = "guildmates online", open = cards.roster and cards.roster:IsShown() and "roster" or nil}
-    local e = G.events()[1]
-    if e then
-        local r = ns.eventRoster(db, e)
-        local y, mo, dd = tonumber(e.startsAt:sub(1, 4)), tonumber(e.startsAt:sub(6, 7)), tonumber(e.startsAt:sub(9, 10))
-        local day = (y and mo and dd) and (ns.DAY_NAMES[ns.weekday(y, mo, dd) + 1]:sub(1, 3) .. " " .. ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or e.startsAt:sub(1, 10)
-        d.event = {value = safeText(e.title), label = day .. " · " .. e.startsAt:sub(12, 16) .. (" · %d/%d coming"):format(r.confirmed, e.size), open = "calendar"}
-    else
-        d.event = {value = "No events planned", label = "post one from the Calendar", open = "calendar"}
+    local fav = path and ns.favorSummary(db)
+    if fav and fav.target then
+        d.you.value = ("%d / %d Favor"):format(fav.total, fav.target.total)
     end
-    d.ledger = {value = ("%d / %d"):format(have, total), label = "have the Black Ledger · yours " .. tostring(G.myVersion or ns.ADDON_VERSION or ""),
-        open = cards.roster and cards.roster:IsShown() and "roster" or nil}
+    -- The guild goal, with a bar.
+    local now = time()
+    local wk = ns.weekStats(db, now, roster)
+    local board = ns.leaderboard(db, me, wk, now, db.ui.standings)
+    local g = board.goal
+    d.goal = {value = ("%d / %d %s"):format(g.total, g.target, g.name), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
+        open = cards.standings and cards.standings:IsShown() and "standings" or nil}
+    local st = ns.dailyStatus(db, now)
+    local done = 0
+    for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
+    d.daily = {value = ("%d of 3 done"):format(done), label = ("daily tasks · streak %d day%s"):format(st.streak, st.streak == 1 and "" or "s"),
+        open = cards.daily and cards.daily:IsShown() and "daily" or nil}
+    local kills = ns.warTotals(db, now - 7 * 86400).kills
+    local runs = 0
+    for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
+    d.week = {value = ("%d kill%s · %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
+        label = ("this week · %d / %d guildmates online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
     return d
 end
 function G.drawHomeTiles(parent, rowsTop)
@@ -7401,6 +7503,14 @@ function G.drawHomeTiles(parent, rowsTop)
                 if fs.SetWordWrap then fs:SetWordWrap(false) end
                 if fs.SetMaxLines then fs:SetMaxLines(1) end
             end
+            -- A progress bar along the tile's foot (the guild goal).
+            t.barBg = t:CreateTexture(nil, "ARTWORK")
+            t.barBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+            t.barBg:SetPoint("BOTTOMLEFT", 8, 4); t.barBg:SetPoint("BOTTOMRIGHT", -8, 4); t.barBg:SetHeight(4)
+            t.barFill = t:CreateTexture(nil, "OVERLAY")
+            t.barFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+            t.barFill:SetPoint("BOTTOMLEFT", t.barBg, "BOTTOMLEFT", 0, 0)
+            t.barFill:SetHeight(4)
             t.key = spec.key
             t:SetScript("OnClick", function(self) if type(self.open) == "string" then showView(self.open) end end)
             G.homeTiles[i] = t
@@ -7423,6 +7533,13 @@ function G.drawHomeTiles(parent, rowsTop)
         t.label:SetText(d.label)
         t.open = d.open or false
         G.paint(t, false)
+        t.barBg:SetShown(d.bar ~= nil)
+        t.barFill:SetShown(d.bar ~= nil and d.bar > 0)
+        if d.bar then
+            t.barBg:SetVertexColor(.16, .11, .09, 1)
+            t.barFill:SetVertexColor(.70, .15, .12, 1)
+            t.barFill:SetWidth(math.max(1, (tileW - 16) * d.bar))
+        end
         t:Show()
     end
     return rowsUsed * 52 + 6
@@ -7461,7 +7578,10 @@ function G.drawHomeNews(parent, contentHeight)
         r.hl:SetAllPoints(r)
         r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.hl:SetVertexColor(.83, .72, .55, .12)
-        r:SetScript("OnClick", function() if cards.news and cards.news:IsShown() then showView("news") end end)
+        r:SetScript("OnClick", function(self)
+            local k = self.openKey or "news"
+            if cards[k] and cards[k]:IsShown() then showView(k) end
+        end)
         G.homeNewsRows[i] = r
         return r
     end
@@ -7476,9 +7596,52 @@ function G.drawHomeNews(parent, contentHeight)
         r:Show()
         y = y + h
     end
+    -- Most Wanted and Looking for group, when there is anything to show.
+    local function section(title, link, key, lines)
+        if #lines == 0 then return end
+        used = used + 1
+        local h = row(used)
+        h.icon:Hide()
+        h.openKey = key
+        h.text:SetText(title)
+        h.text:SetTextColor(.90, .80, .62)
+        h.date:SetText(link)
+        h.band:SetVertexColor(.30, .22, .16, .55)
+        place(h, 22)
+        for i, line in ipairs(lines) do
+            used = used + 1
+            local r = row(used)
+            r.openKey = key
+            r.icon:Show()
+            G.setIcon(r.icon, line.icon)
+            r.text:SetText(line.text)
+            r.text:SetTextColor(line.color[1], line.color[2], line.color[3])
+            r.date:SetText(line.right or "")
+            r.band:SetVertexColor(1, 1, 1, i % 2 == 0 and .035 or 0)
+            place(r, 20)
+        end
+        y = y + 8
+    end
+    if db then
+        local wanted = {}
+        for i, e in ipairs(ns.mostWanted(db, time(), false, 3)) do
+            wanted[#wanted+1] = {icon = "Ability_Rogue_Eviscerate", color = e.kos and {1, .45, .40} or {.95, .88, .75},
+                text = ("%s. %s%s · killed %d of us"):format(({"I", "II", "III"})[i], safeText(e.name), e.kos and " (kill on sight)" or "", e.killedUs),
+                right = e.lastZone and safeText(e.lastZone) or ""}
+        end
+        if cards.worldpvp and cards.worldpvp:IsShown() then section("Most Wanted this week", "World PvP >", "worldpvp", wanted) end
+        local ready = {}
+        for i, e in ipairs(ns.lfgList(db, time(), me)) do
+            if i > 3 then break end
+            ready[#ready+1] = {icon = "Ability_Warrior_BattleShout", color = {.92, .88, .82},
+                text = safeText(e.name) .. " · " .. e.kind .. (e.note ~= "" and (" · " .. safeText(e.note)) or ""), right = "whisper >"}
+        end
+        if cards.lfg and cards.lfg:IsShown() then section("Looking for group", "all >", "lfg", ready) end
+    end
     used = used + 1
     local head = row(used)
     head.icon:Hide()
+    head.openKey = "news"
     head.text:SetText("Guild News")
     head.text:SetTextColor(.90, .80, .62)
     head.date:SetText(#items > 0 and "all news >" or "")
@@ -7488,6 +7651,7 @@ function G.drawHomeNews(parent, contentHeight)
         used = used + 1
         local r = row(used)
         r.icon:Hide()
+        r.openKey = "news"
         r.text:SetText("Nothing yet. Promotions, deeds, bounties, events and new members appear here.")
         r.text:SetTextColor(.6, .56, .5)
         r.date:SetText("")
@@ -7498,6 +7662,7 @@ function G.drawHomeNews(parent, contentHeight)
         if i > 6 then break end
         used = used + 1
         local r = row(used)
+        r.openKey = "news"
         r.icon:Show()
         G.setIcon(r.icon, G.NEWS_ICONS[item.kind] or "INV_Scroll_03")
         r.text:SetText(safeText(item.text))

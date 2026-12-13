@@ -1,4 +1,4 @@
-# The Black Ledger 0.50.0
+# The Black Ledger 0.51.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -29,6 +29,8 @@ A run starts when you enter a dungeon or raid and ends when you leave (visits un
 **Dungeons and raids** shows your recent runs with their loot, your places (how many runs and your best time with the most bosses), the guild's records (the fastest clear of each place, with who led it and who came) and the guild's recent runs. Each addon shares its own runs, and runs reported by several members of one group are counted once.
 
 ## Making it yours
+
+**Home** opens with four tiles: the guild goal (with its progress bar), your daily tasks and streak, your Path's Favor, and your week (kills, runs and who is online). Below them: what waits for you, the week's Most Wanted, who is looking for a group, and Guild News. Select any tile or row to open its screen. On **World PvP**, the three most wanted are shown as WANTED posters, each with **Place a bounty**.
 
 The window has the new look by default: the Knight's Codex colours (near-black, deep crimson and antique gold) with the menu down the left side. Everything below is in **Settings**:
 

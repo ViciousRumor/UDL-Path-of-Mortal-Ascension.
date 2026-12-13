@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.51.0
+- **Home as in the approved look**: four tiles (guild goal with a progress bar, daily tasks and streak, your Path's Favor, your week with who is online), then Most Wanted and Looking for group when there is anything to show, then Guild News. Every tile and row opens its screen. The next-event and addon-count tiles are gone (events nudge you, and the roster shows who has the addon).
+- **WANTED posters**: World PvP shows the three most wanted as parchment posters (class colour, guild, kills, victims, last seen, kill on sight) with **Place a bounty**, which fills in the name.
+
 ## 0.50.0
 - **The new look** (approved December 13, 2026): the Knight's Codex theme (near-black, crimson #6B0301, antique gold) is the default, and the menu runs down the left side. Settings switches back to tabs across the top or to the other themes.
 - **Trackers**: seven floating windows (Daily tasks, Guild goal, World PvP, Most Wanted, Looking for group, Current run, Waiting for you), each movable, minimizable and hideable, with shared size, opacity, text size and width, a lock, and hiding in combat or in instances.

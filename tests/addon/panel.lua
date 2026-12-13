@@ -1108,9 +1108,13 @@ check(G2.homeEmblem.shown and G2.homeEmblem.width <= 150, "on Home the emblem si
 local hint = rawget(G2.homeHint, "point")
 check(G2.homeEmblem.width >= 80, "and is large enough to see")
 check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
-check(#G2.homeTiles == 4 and G2.homeTiles[2].label.text == "guildmates online" and G2.homeTiles[2].value.text:find("^%d+ / %d+$")
-    and G2.homeTiles[4].label.text:find("have the Black Ledger", 1, true), "Home shows tiles for you, the guild, the next event and the Black Ledger")
-check(G2.homeTiles[3].open == "calendar" and G2.homeNewsRows[1].text.text == "Guild News", "the event tile opens the Calendar, and Guild News has its own rows")
+check(#G2.homeTiles == 4 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
+    and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("guildmates online", 1, true),
+    "Home shows tiles for the guild goal (with its bar), daily tasks, your Path and your week")
+check(G2.homeTiles[1].open == "standings" and G2.homeTiles[2].open == "daily", "the tiles open their screens")
+local newsHead
+for _, r in ipairs(G2.homeNewsRows) do if r.shown and r.text.text == "Guild News" then newsHead = r end end
+check(newsHead ~= nil, "Guild News has its own rows on Home")
 ghoul.click("Lock window")
 check(gui.locked and G2.grip.shown == false, "a locked window has no resize grip")
 ghoul.click("Unlock window")
@@ -2548,7 +2552,17 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("pvp")
     vigil.click("World PvP")
-    check(anyText(vigil, "1. Gutripper") and not vigil.ns.panel.kosAdd.shown, "members see Most Wanted; only Knights and above keep the kill-on-sight list")
+    local poster = vigil.ns.panel.posters and vigil.ns.panel.posters[1]
+    check(poster and poster.shown and poster.name.text == "Gutripper" and poster.count.text:find("Killed 1 of us", 1, true)
+        and not vigil.ns.panel.kosAdd.shown, "the most wanted appear as WANTED posters; only Knights and above keep the kill-on-sight list")
+    poster.bounty.scripts.OnClick(poster.bounty)
+    check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a poster's Place a bounty fills in the name")
+    vigil.ns.panel.openTab("home")
+    local onHome
+    for _, r in ipairs(vigil.ns.panel.homeNewsRows) do if r.shown and tostring(r.text.text):find("^I%. Gutripper") then onHome = r end end
+    check(onHome and onHome.openKey == "worldpvp", "Home lists Most Wanted, and a row opens World PvP")
+    vigil.ns.panel.openTab("pvp")
+    vigil.click("World PvP")
     if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
     MP.openTab("pvp")
     morth.click("World PvP")
