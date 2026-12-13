@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.45.0
+- **Settings, Records: preserve your records.**
+  - **Back up my records** shows this character's records as text (in parts if long) to paste into a file you keep.
+  - **Restore** takes a backup back: it checks the backup is whole and is this character's, keeps your current records aside, then replaces whole records. Parts may be pasted in any order.
+  - **Undo restore** puts back the records you had before the last restore.
+  - **Ask Inner Council** (Recover from the guild) asks the online Inner Council members for the official records they hold about you: your approved Path decision, deed judgments and Favor authorizations. A record is restored only once two Inner Council members send the same one, or the officer who signed it does.
+
 ## 0.44.0
 - **The Black Ledger serves <Undead Lords> alone.** In another guild, or in none, it does not open (it says why in chat), sends and reads no addon messages, and shows no notices. While the game has not yet named your guild after logging in, it asks you to wait a moment. Leaving the guild closes the window. WoW: Forever reports no realm to addons, so the guild's name is the whole test.
 

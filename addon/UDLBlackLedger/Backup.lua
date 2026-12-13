@@ -1,0 +1,258 @@
+local _, ns = ...
+
+-- Preserve my records. Addons cannot write files, so a backup is text the member copies out and keeps
+-- (a text file, a private note). Restoring it checks that it is whole and belongs to this character,
+-- keeps a copy of the current records first, and replaces whole records, so nothing is duplicated.
+-- Recover from the guild asks Inner Council's addons for the official records they hold about this
+-- character: approved Path decisions, deed judgments and Favor authorizations.
+
+ns.BACKUP_TAG = "BLACKLEDGER-BACKUP"
+ns.BACKUP_VERSION = 1
+ns.BACKUP_PART = 20000
+-- Kept out of a backup: the safety copy of a previous restore and half-pasted parts.
+local SKIP = {backupPrevious = true, restoreParts = true}
+
+-- A compact text form for saved-variable tables. Strings are percent-encoded so the text holds no "|"
+-- (which the game's text boxes treat as a code), no spaces or line breaks and none of the format's marks.
+local function pct(s)
+    return (s:gsub("[%%|;{}%s%c]", function(c) return ("%%%02X"):format(c:byte()) end))
+end
+local function unpct(s)
+    return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+local function encode(v, out, depth)
+    local t = type(v)
+    if t == "string" then out[#out+1] = "s" .. pct(v) .. ";"
+    elseif t == "number" then
+        if v ~= v or v == math.huge or v == -math.huge then v = 0 end
+        out[#out+1] = "n" .. (v == math.floor(v) and math.abs(v) < 2^53 and ("%d"):format(v) or ("%.17g"):format(v)) .. ";"
+    elseif t == "boolean" then out[#out+1] = v and "t" or "f"
+    elseif t == "table" then
+        assert(depth < 40, "records nested too deeply")
+        out[#out+1] = "{"
+        for k, x in pairs(v) do
+            local kt, xt = type(k), type(x)
+            if (kt == "string" or kt == "number") and (xt == "string" or xt == "number" or xt == "boolean" or xt == "table")
+                and not (depth == 0 and SKIP[k]) then
+                encode(k, out, depth + 1)
+                encode(x, out, depth + 1)
+            end
+        end
+        out[#out+1] = "}"
+    end
+end
+function ns.packRecords(value)
+    local out = {}
+    encode(value, out, 0)
+    return table.concat(out)
+end
+function ns.unpackRecords(text)
+    local pos = 1
+    local function value()
+        local c = text:sub(pos, pos)
+        if c == "s" or c == "n" then
+            local stop = text:find(";", pos + 1, true)
+            assert(stop, "the backup is cut short")
+            local body = text:sub(pos + 1, stop - 1)
+            pos = stop + 1
+            if c == "s" then return unpct(body) end
+            local n = tonumber(body)
+            assert(n, "the backup has a damaged number")
+            return n
+        elseif c == "t" then pos = pos + 1; return true
+        elseif c == "f" then pos = pos + 1; return false
+        elseif c == "{" then
+            pos = pos + 1
+            local t = {}
+            while text:sub(pos, pos) ~= "}" do
+                assert(pos <= #text, "the backup is cut short")
+                local k = value()
+                t[k] = value()
+            end
+            pos = pos + 1
+            return t
+        end
+        error("the backup is damaged")
+    end
+    local v = value()
+    assert(pos == #text + 1, "the backup has extra text")
+    return v
+end
+
+-- A check code over the packed records, so a damaged or incomplete paste is caught.
+function ns.backupCheck(text)
+    local h = 5381
+    for i = 1, #text do h = (h * 33 + text:byte(i)) % 4294967296 end
+    return ("%08X"):format(h)
+end
+
+-- The backup as parts to copy out. Each part has a header line naming the character, the date,
+-- its place among the parts and the check code.
+function ns.buildBackup(db, character, stamp)
+    local data = ns.packRecords(db)
+    local check = ns.backupCheck(data)
+    local n = math.max(1, math.ceil(#data / ns.BACKUP_PART))
+    local parts = {}
+    for i = 1, n do
+        -- Lines of 100 characters, so the text box can wrap it; reading drops the breaks again.
+        local chunk = data:sub((i - 1) * ns.BACKUP_PART + 1, i * ns.BACKUP_PART)
+        local lines = {}
+        for at = 1, #chunk, 100 do lines[#lines+1] = chunk:sub(at, at + 99) end
+        parts[i] = ("%s %d %s %s part %d/%d check %s\n%s"):format(ns.BACKUP_TAG, ns.BACKUP_VERSION, pct(character), stamp,
+            i, n, check, table.concat(lines, "\n"))
+    end
+    return parts, check
+end
+
+-- Read one pasted part. Returns {character, stamp, index, count, check, data} or nil and the reason.
+function ns.readBackupPart(text)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local version, who, stamp, index, count, check, data =
+        text:match("^" .. ns.BACKUP_TAG:gsub("%-", "%%-") .. " (%d+) (%S+) (%S+) part (%d+)/(%d+) check (%x+)%s+(.+)$")
+    if not version then return nil, "That is not a Black Ledger backup. Paste the whole part, starting with " .. ns.BACKUP_TAG .. "." end
+    if tonumber(version) > ns.BACKUP_VERSION then return nil, "This backup is from a newer Black Ledger. Update the addon first." end
+    return {character = unpct(who), stamp = stamp, index = tonumber(index), count = tonumber(count), check = check:upper(),
+        data = (data:gsub("%s+", ""))}
+end
+
+-- Gather pasted parts until the backup is complete. Returns "need", the part count still missing, or
+-- "ready" and the unpacked records, or nil and the reason.
+function ns.addBackupPart(db, text, me)
+    local part, why = ns.readBackupPart(text)
+    if not part then return nil, why end
+    if not ns.sameName(part.character, me) then
+        return nil, "This backup belongs to " .. part.character .. ". Each character restores only its own records."
+    end
+    db.restoreParts = type(db.restoreParts) == "table" and db.restoreParts or {}
+    if db.restoreParts.check ~= part.check then db.restoreParts = {check = part.check, count = part.count, parts = {}} end
+    db.restoreParts.parts[part.index] = part.data
+    local missing = 0
+    for i = 1, part.count do if not db.restoreParts.parts[i] then missing = missing + 1 end end
+    if missing > 0 then return "need", missing, part end
+    local data = table.concat(db.restoreParts.parts, "", 1, part.count)
+    if ns.backupCheck(data) ~= part.check then
+        db.restoreParts = nil
+        return nil, "The backup is damaged or incomplete (its check code does not match). Copy it again from where you kept it."
+    end
+    local ok, records = pcall(ns.unpackRecords, data)
+    if not ok or type(records) ~= "table" then
+        db.restoreParts = nil
+        return nil, "The backup could not be read."
+    end
+    return "ready", records, part
+end
+
+-- Replace this character's records with the backup's. The current records are kept first, so Undo
+-- restore can put them back. Whole records are replaced; nothing is merged or duplicated.
+function ns.restoreRecords(db, records, stamp)
+    db.backupPrevious = {packed = ns.packRecords(db), at = stamp}
+    for k in pairs(db) do
+        if not SKIP[k] and k ~= "ui" then db[k] = nil end
+    end
+    for k, v in pairs(records) do
+        if not SKIP[k] and k ~= "ui" then db[k] = v end
+    end
+    db.restoreParts = nil
+    db.judgments = db.judgments or {}
+    db.restoredAt = stamp
+end
+function ns.undoRestore(db, stamp)
+    local prev = db.backupPrevious
+    if not (prev and prev.packed) then return nil, "There is no restore to undo." end
+    local records = ns.unpackRecords(prev.packed)
+    for k in pairs(db) do if not SKIP[k] and k ~= "ui" then db[k] = nil end end
+    for k, v in pairs(records) do if not SKIP[k] and k ~= "ui" then db[k] = v end end
+    db.backupPrevious = nil
+    db.judgments = db.judgments or {}
+    return true
+end
+
+-- Recover from the guild ---------------------------------------------------------------------------
+
+function ns.buildRecoverRequest(me, now)
+    return '{"schema":"udl.recover-request","version":1,"character":' .. ns.quote(me)
+        .. ',"requestedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+
+-- Inner Council's side: the official records this addon holds about the member who asked, oldest kind
+-- first (the Path decision, then deed judgments, then Favor authorizations). Returns the bundle to send
+-- back, or nil and the reason.
+function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
+    local myRank = roster[me] and roster[me].rank
+    if myRank ~= "Inner Council" then return nil, "not for this character" end
+    if not ns.sameName(record.character, sender) then return nil, "a member asks only for their own records" end
+    now = now or time()
+    db.recoverAnswered = db.recoverAnswered or {}
+    local key = tostring(record.character):lower()
+    if (db.recoverAnswered[key] or 0) > now - 600 then return nil, "answered within the last ten minutes" end
+    db.recoverAnswered[key] = now
+    local decisions, judgments, credits = {}, {}, {}
+    for _, entry in pairs(db.received or {}) do
+        if ns.sameName(entry.character, sender) and entry.decision then decisions[#decisions+1] = entry.decision end
+    end
+    for _, entry in pairs(db.petitions or {}) do
+        if ns.sameName(entry.character, sender) then
+            if entry.judgment then judgments[#judgments+1] = entry.judgment end
+            if entry.credit then credits[#credits+1] = entry.credit end
+        end
+    end
+    local list = {}
+    for _, group in ipairs({decisions, judgments, credits}) do
+        table.sort(group)
+        for _, json in ipairs(group) do list[#list+1] = ns.quote(json) end
+    end
+    return '{"schema":"udl.recover-bundle","version":1,"character":' .. ns.quote(sender)
+        .. ',"records":[' .. table.concat(list, ",") .. "]}", #list
+end
+
+-- Who signed a record: the reviewer of a decision or judgment, or the officer who authorized Favor.
+local function signer(record)
+    local r = type(record) == "table" and (record.review or record.authorization) or nil
+    return type(r) == "table" and r.reviewer or nil
+end
+local ORDER = {["udl.ascension-council-review"] = 1, ["udl.deed-review"] = 2, ["udl.favor-credit"] = 3}
+
+-- The member's side. A record is restored once two different Inner Council members have sent it, or
+-- once the officer who signed it sends it, so no single officer can write a member's records alone.
+-- Returns "recover-bundle" and how many records were restored by this bundle.
+function ns.receiveRecoverBundle(db, record, sender, me, roster)
+    local senderRank = roster[sender] and roster[sender].rank
+    if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+    if not ns.sameName(record.character, me) then return nil, "not for this character" end
+    if type(record.records) ~= "table" then return nil, "invalid bundle" end
+    db.recovery = type(db.recovery) == "table" and db.recovery or {}
+    db.recovery.seen = db.recovery.seen or {}
+    db.recovery.applied = db.recovery.applied or {}
+    local ready = {}
+    for _, json in ipairs(record.records) do
+        if type(json) == "string" and not db.recovery.applied[json] then
+            local seen = db.recovery.seen[json] or {}
+            seen[sender:lower()] = true
+            db.recovery.seen[json] = seen
+            local ok, inner = pcall(ns.decode, json)
+            if ok and type(inner) == "table" and ORDER[inner.schema] then
+                local count, bySigner = 0, ns.sameName(signer(inner), sender)
+                for _ in pairs(seen) do count = count + 1 end
+                if count >= 2 or bySigner then ready[#ready+1] = {json = json, record = inner} end
+            end
+        end
+    end
+    table.sort(ready, function(a, b)
+        if ORDER[a.record.schema] ~= ORDER[b.record.schema] then return ORDER[a.record.schema] < ORDER[b.record.schema] end
+        return a.json < b.json
+    end)
+    local restored = 0
+    for _, r in ipairs(ready) do
+        -- Replayed as if its signer sent it: the usual checks then decide whether this character keeps it.
+        local from
+        for name in pairs(roster) do if ns.sameName(name, signer(r.record)) then from = name end end
+        if from then
+            local kind = ns.receive(db, r.json, from, me, roster, true)
+            if kind then restored = restored + 1 end
+        end
+        db.recovery.applied[r.json] = true
+        db.recovery.seen[r.json] = nil
+    end
+    db.recovery.restored = (db.recovery.restored or 0) + restored
+    return "recover-bundle", restored
+end

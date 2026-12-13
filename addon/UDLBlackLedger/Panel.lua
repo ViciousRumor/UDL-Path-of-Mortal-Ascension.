@@ -5327,16 +5327,27 @@ G.exportArea = CreateFrame("Frame", nil, G.exportPop)
 G.exportArea:SetPoint("TOPLEFT", 14, -58)
 G.exportArea:SetPoint("BOTTOMRIGHT", -14, 44)
 G.exportBox = editor(G.exportArea, "UDLBlackLedgerExportBox", 0, 0)
-G.exportNext = action(G.exportPop, 14, 120, "Next part", function() G.showExport(G.exportPart % #G.exportParts + 1) end, 6)
+G.exportNext = action(G.exportPop, 14, 120, "Next part", function() G.showExport(G.exportPart % #G.exportParts + 1, G.exportCustom) end, 6)
 action(G.exportPop, 138, 120, "Select all", function() G.exportBox:SetFocus(); G.exportBox:HighlightText() end, 6)
+-- In restore mode the same window takes a pasted backup instead.
+G.restoreButton = action(G.exportPop, 262, 140, "Restore this part", function() return G.restorePart() end, 6)
+G.restoreButton:Hide()
 action(G.exportPop, 406, 120, "Close", function() G.exportPop:Hide() end, 6)
-function G.showExport(i)
-    G.exportPart = i
-    G.exportTitle:SetText(#G.exportParts > 1 and ("Copy for Discord · part %d of %d"):format(i, #G.exportParts) or "Copy for Discord")
-    G.exportHelp:SetText("The text is selected: press Ctrl+C, then paste it into the guild's Discord channel. "
-        .. (#G.exportParts > 1 and "Then select Next part." or ""))
+-- custom: {title = function(i, n), help = function(i, n)} for text that is not a Discord post.
+function G.showExport(i, custom)
+    G.exportPart, G.exportCustom = i, custom
+    G.restoreButton:Hide()
+    local n = #G.exportParts
+    if custom then
+        G.exportTitle:SetText(custom.title(i, n))
+        G.exportHelp:SetText(custom.help(i, n))
+    else
+        G.exportTitle:SetText(n > 1 and ("Copy for Discord · part %d of %d"):format(i, n) or "Copy for Discord")
+        G.exportHelp:SetText("The text is selected: press Ctrl+C, then paste it into the guild's Discord channel. "
+            .. (n > 1 and "Then select Next part." or ""))
+    end
     G.exportBox:SetText(G.exportParts[i])
-    G.exportNext:SetShown(#G.exportParts > 1)
+    G.exportNext:SetShown(n > 1)
     G.exportPop:Show()
     G.exportBox:SetFocus()
     G.exportBox:HighlightText()
@@ -7270,7 +7281,7 @@ G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows = 0
-G.SECTION_ICONS = {["This character"] = "INV_Misc_GroupNeedMore", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
+G.SECTION_ICONS = {["This character"] = "INV_Misc_GroupNeedMore", Records = "INV_Misc_Book_06", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 function G.settingRow(text, heading)
     G.settingRows = G.settingRows + 1
@@ -7341,6 +7352,27 @@ function G.buildSettings()
         local a, b = G.whereText()
         G.settingLabels[rGuild]:SetText(safeText(a))
         G.settingLabels[rRealm]:SetText(safeText(b))
+    end
+
+    G.settingRow("Records", true)
+    local _, rBack = G.settingRow("Back up")
+    G.settingButton(rBack, 300, 150, "Back up my records", function() status:SetText(G.backUp()) end)
+    local _, rRestore = G.settingRow("Restore from a backup")
+    G.settingButton(rRestore, 300, 150, "Restore", function() G.openRestore() end)
+    local _, rUndo = G.settingRow("Undo the last restore")
+    G.undoButton = G.settingButton(rUndo, 300, 150, "Undo restore", function()
+        local ok, why = ns.undoRestore(db, ns.timestamp())
+        status:SetText(ok and "Your records are as they were before the last restore." or why)
+        refresh()
+    end)
+    local _, rRecover = G.settingRow("Recover from the guild")
+    G.settingButton(rRecover, 300, 150, "Ask Inner Council", function() status:SetText(G.askRecovery()) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        G.settingLabels[rBack]:SetText("Back up: " .. (db.lastBackupAt and ("last on " .. db.lastBackupAt:sub(1, 10)) or "never backed up"))
+        G.settingLabels[rUndo]:SetText(db.backupPrevious and ("Undo the restore of " .. tostring(db.backupPrevious.at):sub(1, 10)) or "Undo the last restore: none to undo")
+        G.undoButton:SetShown(db.backupPrevious ~= nil)
+        G.settingLabels[rRecover]:SetText("Recover from the guild" .. (db.recovery and db.recovery.restored and db.recovery.restored > 0
+            and (": " .. db.recovery.restored .. " records restored so far") or ""))
     end
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
@@ -7921,6 +7953,13 @@ local function startCourier()
             courier.post(reason, {[sender] = true}, "Witness answer")
             return kind
         end
+        if kind == "recover-request" then
+            courier.post(reason, {[sender] = true}, "Recovered records")
+            return kind
+        end
+        if kind == "recover-bundle" and (reason or 0) > 0 then
+            G.notice("records", ("Black Ledger: %d official records restored with Inner Council's help (latest from %s)."):format(reason, sender))
+        end
         if kind == "plan" then G.notice("records", "Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
         elseif kind == "note" then G.notice("records", "Black Ledger: Mentor note received from " .. sender .. ".")
         elseif kind == "decision" then G.notice("records", "Black Ledger: Inner Council decision received from " .. sender .. ".")
@@ -8044,6 +8083,50 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     self:UnregisterEvent("ADDON_LOADED")
     self:RegisterEvent("PLAYER_LOGIN")
 end)
+
+-- Records: back up, restore and recover (Backup.lua does the work).
+G.BACKUP_TEXT = {
+    title = function(i, n) return n > 1 and ("Black Ledger backup · part %d of %d"):format(i, n) or "Black Ledger backup" end,
+    help = function(i, n) return "Press Ctrl+C and paste this into a text file you keep, such as \"Black Ledger backup - "
+        .. tostring(me) .. ".txt\". " .. (n > 1 and "Paste every part, in order, then select Next part." or "Keep it with your other files.") end,
+}
+function G.backUp()
+    local stamp = ns.timestamp()
+    G.exportParts = ns.buildBackup(db, me, stamp)
+    db.lastBackupAt = stamp
+    G.showExport(1, G.BACKUP_TEXT)
+    return #G.exportParts > 1 and ("Your backup is in " .. #G.exportParts .. " parts: copy each one into the same file, in order.")
+        or "Your backup is selected: press Ctrl+C and paste it into a file you keep."
+end
+function G.openRestore()
+    G.exportParts = {""}
+    G.showExport(1, {title = function() return "Restore from a backup" end,
+        help = function() return "Paste a backup part (Ctrl+V), then select Restore this part. A backup in several parts takes each part in turn. Your current records are kept first, so Undo restore can bring them back." end})
+    G.exportNext:Hide()
+    G.restoreButton:Show()
+end
+function G.restorePart()
+    local result, a, part = ns.addBackupPart(db, G.exportBox:GetText(), me)
+    assert(result, a)
+    if result == "need" then
+        G.exportBox:SetText("")
+        return ("Part %d of %d received. Paste the next part."):format(part.index, part.count)
+    end
+    ns.restoreRecords(db, a, ns.timestamp())
+    G.exportPop:Hide()
+    refresh()
+    return "Your records are restored from the backup of " .. part.stamp:sub(1, 10) .. ". Type /reload to settle every screen. Undo restore is in Settings."
+end
+function G.askRecovery()
+    local to = {}
+    local n = 0
+    for name, m in pairs(roster) do
+        if m.rank == "Inner Council" and m.online and not ns.sameName(name, me) then to[name] = true; n = n + 1 end
+    end
+    assert(n > 0, "No Inner Council member is online. Try again when two are, so they can confirm your records.")
+    courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
+    return ("Asked %d Inner Council member%s online for your official records. A record is restored once two of them send it, or the officer who signed it."):format(n, n == 1 and "" or "s")
+end
 
 -- The guild lock. Outside <Undead Lords> the Black Ledger sends nothing, reads nothing and does not open.
 function G.guildState()

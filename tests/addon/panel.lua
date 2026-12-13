@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1150,7 +1150,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 8 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 8 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Records" and G2.settingLinks[3].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -2299,6 +2299,70 @@ do
     morth.ns.panel.applyGuildLock()
     check(not morth.env.UDLBlackLedgerFrame.shown, "leaving the guild closes the window")
     morth.env.GetGuildInfo, morth.env.IsInGuild, morth.env.print = nil, nil, oldPrint
+end
+do
+    -- Records: back up, restore and undo, and recover from the guild.
+    local ns_ = vigil.ns
+    local tricky = {a = "pipes | and ; braces {} and 100% and\nlines", n = 12, f = 0.25, neg = -3, yes = true, no = false, list = {"x", "y z"}}
+    local back = ns_.unpackRecords(ns_.packRecords(tricky))
+    check(back.a == tricky.a and back.n == 12 and back.f == 0.25 and back.neg == -3 and back.yes == true and back.no == false
+        and back.list[2] == "y z", "a backup keeps every value exactly")
+    check(not ns_.packRecords(tricky):find("[|%s]"), "a backup holds no pipes, spaces or line breaks")
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local before = vdb.path and vdb.path.id
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("settings")
+    vigil.click("Back up my records")
+    local parts = vigil.ns.panel.exportParts
+    local text = vigil.env.UDLBlackLedgerExportBox.text
+    check(text:find("^BLACKLEDGER%-BACKUP 1 Vigil ") and vdb.lastBackupAt and anyText(vigil, "Black Ledger backup"), "Back up shows the backup to copy")
+    local RB = vigil.ns.panel.restoreButton
+    local function paste(t) vigil.env.UDLBlackLedgerExportBox:SetText(t); RB.scripts.OnClick(RB) end
+    vdb.testMarker = "written after the backup"
+    vigil.click("Restore")
+    check(RB.shown, "Restore opens a box to paste the backup")
+    paste("not a backup")
+    check(vdb.testMarker and anyText(vigil, "That is not a Black Ledger backup"), "pasting something else changes nothing")
+    for i, part in ipairs(parts) do paste(i == 1 and part:gsub("\n(.)", "\nX", 1) or part) end
+    check(vdb.testMarker and anyText(vigil, "damaged or incomplete"), "a damaged backup is refused")
+    paste((parts[1]:gsub("^BLACKLEDGER%-BACKUP 1 Vigil", "BLACKLEDGER-BACKUP 1 Morth")))
+    check(vdb.testMarker and anyText(vigil, "belongs to Morth"), "another character's backup is refused")
+    for i, part in ipairs(parts) do
+        paste(part)
+        if i < #parts then check(anyText(vigil, ("Part %d of %d received"):format(i, #parts)), "each part is acknowledged") end
+    end
+    vdb = vigil.env.UDLBlackLedgerCharDB
+    check(vdb.testMarker == nil and (vdb.path and vdb.path.id) == before and vdb.backupPrevious, "Restore brings back the backed-up records, keeping the current ones aside")
+    vigil.ns.panel.openTab("settings")
+    vigil.click("Undo restore")
+    check(vdb.testMarker == "written after the backup" and not vdb.backupPrevious, "Undo restore puts the records back as they were")
+    vdb.testMarker = nil
+    -- Several parts, pasted one at a time.
+    local saved = ns_.BACKUP_PART
+    ns_.BACKUP_PART = 2000
+    local small = ns_.buildBackup(vdb, "Vigil", "2026-12-12T00:00:00.000Z")
+    ns_.BACKUP_PART = saved
+    check(#small > 1, "a long backup comes in parts")
+    local state
+    for i = #small, 1, -1 do state = ns_.addBackupPart(vdb, small[i], "Vigil") end
+    check(state == "ready", "the parts may be pasted in any order")
+    vdb.restoreParts = nil
+    -- Recover from the guild: Inner Council sends back the official records; two must agree.
+    local credits = 0
+    for _ in pairs(vdb.credits or {}) do credits = credits + 1 end
+    local pathId = vdb.path and vdb.path.id
+    vdb.path, vdb.judgments, vdb.credits, vdb.decisions = nil, {}, {}, nil
+    vigil.click("Ask Inner Council")
+    network(); network(); network()
+    vdb = vigil.env.UDLBlackLedgerCharDB
+    local back2 = 0
+    for _ in pairs(vdb.credits or {}) do back2 = back2 + 1 end
+    check(vdb.path and vdb.path.id == pathId and back2 == credits and vdb.recovery and vdb.recovery.restored > 0,
+        "Recover from the guild restores the approved Path, judgments and Favor from Inner Council")
+    -- One officer alone cannot write a record that the signer did not send.
+    local forged = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":["{\\"schema\\":\\"udl.deed-review\\",\\"review\\":{\\"reviewer\\":\\"Grave\\"}}"]}'
+    local kind, n = ns_.receive(vdb, forged, "Rumor", "Vigil", vigil.ns.panel.roster or {}, false)
+    check(kind == nil or n == 0, "a record sent by one officer who did not sign it is not restored")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
