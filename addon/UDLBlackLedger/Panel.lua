@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds"}
 local inset = 16
 local gap = 8
 
@@ -1750,7 +1750,7 @@ function G.groupGuildmates()
     return names
 end
 G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
-    PLAYER_PVP_KILLS_CHANGED = true}
+    PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true}
 -- What this client lets the addon read, for /blackledger check and for choosing how bounties are claimed.
 G.can = {combatLog = nil, enemyNames = nil}
 -- The combat log is protected where Midnight's addon restrictions apply (WoW: Forever among them): even asking
@@ -1796,9 +1796,92 @@ function G.honorClaim()
     end
 end
 
+-- World PvP: what the game shows about kills, deaths and enemies nearby (WarRecord.lua keeps the record).
+function G.zoneName() return GetRealZoneText and GetRealZoneText() or "" end
+-- An enemy player in a unit slot, if the game shows the name: name, class, guild.
+function G.enemyIn(unit)
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy and UnitIsEnemy("player", unit)) then return nil end
+    local name = UnitName(unit)
+    if not G.readable(name) then return nil end
+    local class = UnitClass and select(2, pcall(UnitClass, unit))
+    local guild = GetGuildInfo and select(2, pcall(GetGuildInfo, unit))
+    return name, G.readable(class) and class or nil, G.readable(guild) and guild or nil
+end
+function G.shareWar(kind, name, class, zone, guild)
+    if not (courier and G.guildOK()) then return end
+    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild)
+    ns.noteWarEvent(db, ns.decode(json), me, time())
+    courier.broadcast(json)
+end
+function G.onHonorKillGained(gain)
+    local name, class, guild = G.enemyIn("target")
+    local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target") and name or nil
+    -- The same dead target counts once; a second kill credited soon after is someone else.
+    if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
+    if victim then G.lastVictim, G.lastVictimAt = victim, time() end
+    local zone = G.zoneName()
+    local streak, named
+    for i = 1, math.max(1, gain or 1) do
+        streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil)
+    end
+    if victim then G.shareWar("kill", victim, class, zone, guild) end
+    if db.ui.killAnnounce ~= false then
+        local step = ns.streakName(streak)
+        pcall(G.bigAlert, (victim and ("Killing blow: " .. victim) or "Honorable kill") .. (streak >= 2 and ("  (" .. streak .. " in a row" .. (named and step and (": " .. step) or "") .. ")") or ""))
+    end
+end
+function G.onDied()
+    local fresh = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil
+    local inBg = false
+    if IsInInstance then local _, kind = IsInInstance(); inBg = kind == "pvp" end
+    local zone = G.zoneName()
+    local streak = ns.warDeath(db, time(), fresh and fresh.name, fresh and fresh.class, zone, fresh ~= nil or inBg, fresh and fresh.guild)
+    if fresh then
+        G.shareWar("death", fresh.name, fresh.class, zone, fresh.guild)
+        G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s"):format(fresh.name, fresh.class and (" (" .. fresh.class .. ")") or "", zone,
+            streak >= 2 and (" Your streak of " .. streak .. " ends.") or ""))
+    end
+    G.lastEnemy = nil
+end
+-- The battleground's scoreboard, read once when the match ends.
+function G.readScoreboard()
+    if not (GetNumBattlefieldScores and GetBattlefieldScore) then return nil end
+    local rows = {}
+    for i = 1, (GetNumBattlefieldScores() or 0) do
+        local ok, name, kb, hk, deaths, honor, faction = pcall(GetBattlefieldScore, i)
+        if ok and G.readable(name) and name then
+            rows[#rows+1] = {name = ns.shortName(name), kb = tonumber(kb) or 0, hk = tonumber(hk) or 0, deaths = tonumber(deaths) or 0,
+                honor = tonumber(honor) or 0, faction = faction}
+        end
+    end
+    return rows
+end
+function G.onScore()
+    local winner = GetBattlefieldWinner and GetBattlefieldWinner()
+    if winner == nil or G.recapDone then return end
+    G.recapDone = true
+    local rows = G.readScoreboard()
+    if not rows or #rows == 0 then return end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
+    local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
+    if not recap then return end
+    ns.addRecap(db, recap)
+    G.notice("records", "Black Ledger: " .. ns.recapText(recap))
+    pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills")
+end
+
 function G.onBountyEvent(event, unitArg)
     if not (db and courier) then return end
-    if event == "PLAYER_PVP_KILLS_CHANGED" then G.honorClaim(); return end
+    if event == "PLAYER_DEAD" then G.onDied(); return end
+    if event == "UPDATE_BATTLEFIELD_SCORE" then pcall(G.onScore); return end
+    if event == "PLAYER_PVP_KILLS_CHANGED" then
+        local before = G.lastHK
+        G.honorClaim()
+        local now = G.honorKills()
+        if before and now and now > before then G.onHonorKillGained(now - before) end
+        return
+    end
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then
         local _, sub, _, srcGUID, srcName, _, _, dstGUID, dstName, dstFlags = CombatLogGetCurrentEventInfo()
         G.can.combatLog = G.readable(sub) and G.readable(dstName) or false
@@ -1825,7 +1908,24 @@ function G.onBountyEvent(event, unitArg)
     if not (unit and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
     local name = UnitName(unit)
     G.can.enemyNames = G.readable(name)
-    if not G.readable(name) or #ns.openBountiesOn(db, name, G.today()) == 0 then return end
+    if not G.readable(name) then return end
+    -- World PvP: remember the enemy you are fighting, note who is about, and warn of wanted enemies.
+    local _, class, guild = G.enemyIn(unit)
+    if unit == "target" or (UnitAffectingCombat and UnitAffectingCombat("player")) then
+        G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, at = time()}
+    end
+    ns.warSeen(db, time(), name, class, G.zoneName(), guild)
+    local reason = ns.wantedReason(db, name, time())
+    G.warSeen = G.warSeen or {}
+    local wkey = ns.shortName(name):lower()
+    if reason and (G.warSeen[wkey] or 0) < time() - 120 then
+        G.warSeen[wkey] = time()
+        local text = ("Black Ledger: WANTED %s%s is here in %s (%s)."):format(name, class and (" (" .. class .. ")") or "", G.zoneName(), reason)
+        G.notice("sightings", text)
+        if db.ui.notices.sightings ~= false then pcall(G.bigAlert, text) end
+        G.shareWar("seen", name, class, G.zoneName(), guild)
+    end
+    if #ns.openBountiesOn(db, name, G.today()) == 0 then return end
     G.seenTarget = G.seenTarget or {}
     G.seenTarget[ns.bountyName(name)] = time()
     local key = ns.bountyName(name)
@@ -3087,6 +3187,8 @@ function refresh()
     cards.standings:SetShown(myRank() ~= nil)
     cards.daily:SetShown(myRank() ~= nil)
     cards.lfg:SetShown(myRank() ~= nil)
+    cards.worldpvp:SetShown(myRank() ~= nil)
+    cards.battlegrounds:SetShown(myRank() ~= nil)
     cards.ask:SetShown(myRank() ~= nil)
     cards.firststeps:SetShown(myRank() == "Recruit")
     cards.watch:SetShown(myRank() == "Inner Council")
@@ -3171,6 +3273,8 @@ G.TABS = {
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
+    {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "World PvP, Most Wanted, kill on sight and battleground recaps",
+        cards = {"worldpvp", "battlegrounds"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
@@ -3188,7 +3292,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
-    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", ask = "INV_Letter_15",
+    news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
     memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
@@ -3381,6 +3485,8 @@ card("polls", "Polls", "Have your say")
 card("standings", "Leaderboard", "This week's best, the guild goal, bounties and attendance")
 card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
+card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
+card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("ask", "Guild questions", "Ask the guild anything; answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
@@ -4374,6 +4480,112 @@ action(views.ask, 144, 140, "Answer it", function()
     refresh()
     return "Your answer is shared with the guild."
 end)
+
+-- World PvP screen: Most Wanted, the kill-on-sight list and your own record.
+G.wpHeading = label(views.worldpvp, 0, "GameFontNormalLarge")
+G.wpDetails = scrollText(views.worldpvp, "UDLBlackLedgerWorldPvpScroll", -26, 72)
+function G.refreshWorldPvp()
+    local now = time()
+    local w = ns.warRecord(db)
+    local all = db.ui.wantedAllTime
+    local wanted = ns.mostWanted(db, now, all, 10)
+    G.wpHeading:SetText("World PvP")
+    local rows = {(all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"}
+    if #wanted == 0 then rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
+    for i, e in ipairs(wanted) do
+        rows[#rows+1] = ("  %d. %s%s%s · killed us %d (%d member%s) · we killed %d%s%s"):format(i, safeText(e.name),
+            e.class and (" (" .. e.class .. ")") or "", e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.victims,
+            e.victims == 1 and "" or "s", e.weKilled, e.lastZone and e.lastZone ~= "" and (" · last seen in " .. safeText(e.lastZone)) or "",
+            e.kos and " · KILL ON SIGHT" or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Kill on sight (kept by Knights and Inner Council):"
+    local kos, n = ns.guildWar(db).kos, 0
+    local names = {}
+    for name in pairs(kos) do names[#names+1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        n = n + 1
+        local k = kos[name]
+        rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. "  (added by " .. safeText(k.by) .. ")"
+    end
+    if n == 0 then rows[#rows+1] = "  Nobody on the list." end
+    rows[#rows+1] = ""
+    local week = ns.warTotals(db, now - 7 * 86400)
+    local life = ns.warTotals(db, 0)
+    rows[#rows+1] = "Your record:"
+    rows[#rows+1] = ("  Last 7 days: %d honorable kills, %d deaths to enemy players. All told: %d and %d."):format(week.kills, week.pvpDeaths, life.kills, life.pvpDeaths)
+    rows[#rows+1] = ("  Kill streak: %d now, best %d. A streak ends when you die."):format(w.streak, w.bestStreak)
+    local deaths = {}
+    for _, d in ipairs(w.deaths) do if d.killer then deaths[#deaths+1] = d end; if #deaths >= 5 then break end end
+    if #deaths > 0 then
+        rows[#rows+1] = "  Slain by:"
+        for _, d in ipairs(deaths) do
+            rows[#rows+1] = ("    %s%s in %s, %s"):format(safeText(d.killer), d.class and (" (" .. d.class .. ")") or "", safeText(d.zone or "?"), date("%d %b %H:%M", d.at))
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Wanted enemies raise an alert when you see them (target, mouseover or nameplate). Use Call to arms when you need help."
+    G.wpDetails(table.concat(rows, "\n"))
+    local keeper = myRank() == "Knight" or myRank() == "Inner Council"
+    G.kosAdd:SetShown(keeper); G.kosRemove:SetShown(keeper); G.kosName:SetShown(keeper)
+    G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
+end
+G.kosName = CreateFrame("EditBox", "UDLBlackLedgerKosName", views.worldpvp, "InputBoxTemplate")
+G.kosName:SetSize(150, 20)
+G.kosName:SetPoint("BOTTOMLEFT", views.worldpvp, "BOTTOMLEFT", 6, 42)
+G.kosName:SetAutoFocus(false)
+G.kosName:SetScript("OnEscapePressed", G.kosName.ClearFocus)
+function G.setKos(add)
+    local name = (G.kosName:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then
+        local target = G.enemyIn("target")
+        name = target or ""
+    end
+    assert(name ~= "", "Type the enemy's name, or target them.")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildKos(me, name, add, "", time())
+    ns.receiveWar(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    G.kosName:SetText("")
+    refresh()
+    return add and (name .. " is on the guild's kill-on-sight list.") or (name .. " is off the kill-on-sight list.")
+end
+G.kosAdd = action(views.worldpvp, 162, 130, "Kill on sight", function() return G.setKos(true) end, 36)
+G.kosRemove = action(views.worldpvp, 296, 130, "Take off list", function() return G.setKos(false) end, 36)
+G.wpAllTime = action(views.worldpvp, 0, 150, "Show: all told", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
+action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
+action(views.worldpvp, 298, 150, "Place a bounty", function()
+    G.openTab("guild")
+    showView("placebounty")
+    local name = G.kosName:GetText()
+    if name and name ~= "" and UDLBlackLedgerBountyTarget then UDLBlackLedgerBountyTarget:SetText(name) end
+end)
+G.killAnnounceButton = action(views.worldpvp, 452, 170, "Kill announcements: on", function()
+    db.ui.killAnnounce = db.ui.killAnnounce == false and true or false
+    G.killAnnounceButton:SetText("Kill announcements: " .. (db.ui.killAnnounce == false and "off" or "on"))
+end)
+
+-- Battlegrounds: a recap after every match, from the game's scoreboard.
+G.bgHeading = label(views.battlegrounds, 0, "GameFontNormalLarge")
+G.bgDetails = scrollText(views.battlegrounds, "UDLBlackLedgerBattlegroundsScroll", -26, 40)
+function G.refreshBattlegrounds()
+    local w = ns.warRecord(db)
+    local week = ns.recapTotals(db, time() - 7 * 86400)
+    local all = ns.recapTotals(db, 0)
+    G.bgHeading:SetText("Battlegrounds")
+    local rows = {"Your battlegrounds:",
+        ("  Last 7 days: %d matches, %d won, %d killing blows, %d honorable kills, %d deaths."):format(week.matches, week.wins, week.kb, week.hk, week.deaths),
+        ("  All told: %d matches, %d won (%d%%), %d killing blows, %d honorable kills."):format(all.matches, all.wins,
+            all.matches > 0 and math.floor(all.wins * 100 / all.matches) or 0, all.kb, all.hk), "",
+        "Recent matches:"}
+    if #w.recaps == 0 then rows[#rows+1] = "  None yet. When a battleground ends, its recap appears here and on screen." end
+    for i, r in ipairs(w.recaps) do
+        if i > 15 then break end
+        rows[#rows+1] = "  " .. date("%d %b %H:%M", r.at) .. "  " .. safeText(ns.recapText(r))
+    end
+    G.bgDetails(table.concat(rows, "\n"))
+end
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
@@ -6775,7 +6987,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, battlegrounds = G.refreshBattlegrounds,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
@@ -7661,7 +7873,7 @@ function G.buildSettings()
 
     G.settingRow("Game check", true)
     local checkRows = {}
-    for i = 1, 6 do local _, r = G.settingRow(""); checkRows[i] = r end
+    for i = 1, 9 do local _, r = G.settingRow(""); checkRows[i] = r end
     G.settingButton(checkRows[1], 470, 80, "Copy", function()
         G.exportParts = {table.concat(G.gameCheck(), "\n")}
         G.showExport(1, {title = function() return "Game check" end,
@@ -8438,6 +8650,7 @@ function G.gameCheck()
         if k == "battleground" and tostring(e.detail):find("^Battleground finished") then k = "bgdone" end
         seen[k] = (seen[k] or 0) + 1
     end
+    if db and db.war and db.war.recaps and #db.war.recaps > 0 then seen.recap = #db.war.recaps end
     local function count(k, what, how)
         return seen[k] and (seen[k] .. (what ~= "" and (" " .. what) or "") .. " logged") or ("none logged yet (" .. how .. ")")
     end
@@ -8451,6 +8664,12 @@ function G.gameCheck()
         "Boss kills: " .. count("boss", "", "defeat a dungeon boss to check"),
         "Grouping with guildmates: " .. count("group", "", "group with a guildmate to check"),
         "Guild chat: " .. count("greet", "day(s)", "say something in guild chat to check"),
+        "Combat log: " .. (G.can.combatLog == false and "hidden by the game (kills are read from honorable kills instead)"
+            or G.can.combatLog and "available" or "not checked yet"),
+        "Enemy names: " .. (G.can.enemyNames == false and "hidden by the game" or G.can.enemyNames and "shown"
+            or "not checked yet (target an enemy player to check)"),
+        "Battleground scoreboard: " .. (type(GetBattlefieldScore) == "function" and "the game can report it" or "not reported by the game")
+            .. "; recaps: " .. count("recap", "", "finish a battleground to check"),
     }
 end
 
@@ -8534,6 +8753,8 @@ function G.trial()
 end
 -- Leaving an instance: messages may have been missed there, so ask the guild again, and add to attendance.
 function G.onZone()
+    G.recapDone = nil
+    if G.lastHK == nil then G.lastHK = G.honorKills() end
     local inside = IsInInstance()
     if G.wasInside and not inside and courier then
         C_Timer.After(8, function()

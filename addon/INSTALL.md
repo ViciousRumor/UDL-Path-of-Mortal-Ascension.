@@ -1,4 +1,4 @@
-# The Black Ledger 0.47.0
+# The Black Ledger 0.48.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -7,6 +7,20 @@ Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/dat
 ## Who can use it
 
 The Black Ledger works only for members of **<Undead Lords>**. In any other guild, or before you are tagged into the guild, it does not open: `/blackledger` says so in chat, and it sends and reads nothing. Recruits install it, then open it once they have their guild invitation.
+
+## World PvP and battlegrounds (PvP tab)
+
+**World PvP**:
+
+- **Most Wanted**: the enemy players who killed guild members most, this week or all told, with how many members they killed, how often the guild killed them back, their guild and where they were last seen. Every member's addon reports its own deaths, kills and sightings, so the list fills in by itself.
+- **Kill on sight**: Knights and Inner Council add an enemy by name (or their target) and take them off again. The list reaches every member.
+- **Alerts**: when you target, mouse over or see the nameplate of a kill-on-sight enemy or one of this week's five most wanted, the addon warns you on screen and tells the guild where they are (at most every two minutes for each enemy).
+- **Your record**: honorable kills and deaths to enemy players, your kill streak (it ends when you die) and who slew you recently. Kills are announced on screen with the streak; **Kill announcements** turns that off.
+- **Call to arms** and **Place a bounty** are one click away.
+
+WoW: Forever hides the combat log from addons, so the addon learns about fights from what the game does show: honorable kills as they are credited, the dead enemy in your target, the enemy you were fighting when you died, and enemies you target or see. Settings, Game check, shows what your game reports.
+
+**Battlegrounds**: when a match ends, the addon reads the scoreboard and shows your recap (win or loss, killing blows and honorable kills with your place among all players, deaths and honor), and keeps your record for the week and all told.
 
 ## Keeping your records safe
 

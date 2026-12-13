@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.48.0
+- **New PvP tab** with **World PvP** and **Battlegrounds**.
+- **Most Wanted**: the enemies who killed guild members most (this week or all told), with victims, kills back, guild and last seen; each addon shares its own deaths, kills and sightings with the guild.
+- **Kill on sight**: a guild list kept by Knights and Inner Council.
+- **Wanted alerts**: a kill-on-sight or top-five Most Wanted enemy you target, mouse over or see raises an on-screen warning and tells the guild where.
+- **Your record and kill streaks**: honorable kills, deaths to enemy players, streaks announced on screen (Double kill, Triple kill, Rampage, Reaper's harvest...), who slew you.
+- **Battleground recaps** from the scoreboard when a match ends: win or loss, killing blows and honorable kills with your place, deaths, honor; weekly and all-time totals.
+- **Game check** now also reports the combat log, enemy names and the battleground scoreboard.
+
 ## 0.47.0
 - **Looking for group** (Guild tab): say you are up for a dungeon, raid, battleground or anything, with a note; online members see you for 30 minutes and can whisper you with one click. Shows on Home when someone is ready.
 - **Guild questions** (Guild tab): ask the guild and answer others, in game. Questions stay a week; unread ones show on Home.
