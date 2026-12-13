@@ -5,4 +5,10 @@
     <Binding name="UDLBLACKLEDGER_CALL" category="ADDONS">
         UDLBlackLedger_CallToArms()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_TRACKERS" category="ADDONS">
+        UDLBlackLedger_ToggleTrackers()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PVP" category="ADDONS">
+        UDLBlackLedger_OpenPvp()
+    </Binding>
 </Bindings>
