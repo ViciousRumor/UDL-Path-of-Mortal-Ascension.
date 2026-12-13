@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.42.2
+- **The Seven Sacred Objectives explained**: handbook section I has a Black Ledger note beneath the table saying what the objectives are (the guild's seven purposes, not ranks or point totals), that The Legacy means the guild's traditions, and that The Inheritance means the game's Legacy Challenges, which earn Favor only through a Path quest or Oath. The handbook's own words are unchanged.
+
 ## 0.42.1
 - **"Milestones" are now called Legacy Challenges** throughout the quests, Oaths and handbook (owner decision). Section XVII is the Legacy Challenge Regulations. Nothing else changes: Legacy Points still never count toward Favor, every quest keeps its Favor, and the totals stay 180 and 500.
 

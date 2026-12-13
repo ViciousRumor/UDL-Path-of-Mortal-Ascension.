@@ -3820,6 +3820,8 @@ G.HANDBOOK_LAYOUT = {
     end,
 }
 G.HANDBOOK_NOTES = {
+    -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
+    ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text): these are the seven purposes the guild serves, the reasons behind its quests, campaigns and Decrees. They are not ranks, scores or point totals, and nothing here is tracked on its own: Favor comes only from verified quests. The Legacy means the guild's own traditions, history and roleplay, not anything in the game. The Inheritance means the game's Legacy Challenges: completing one earns Favor only when it finishes a quest or Oath on your Path, and in-game Legacy Points never count toward Favor.",
     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text): these are the eleven things a Squire must have done before being Knighted. The handbook prints them as a checklist for the Mentor and Inner Council to work through; nothing is ticked here. A Squire's own progress toward them is tracked on Readiness under the Path tab. Select this note to open it.",
     ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text): in-game Legacy Points are not part of the Path and never count toward Favor. A Legacy Challenge is something the game records about your character, such as reaching level 60, a profession skill or a PvP rank. When one completes a quest or Oath on your Path, you earn that quest's Favor once Inner Council verifies it. The Initiate total stays 180 Favor and the Squire total 500.",
     ["path-09"] = "About the Sacred Orders (a Black Ledger note, not the handbook's text): an Order is the area a Squire chooses to focus on, not a rank. Joining one gives no authority over other members and does not change anyone's guild rank. Each Squire picks an Order with their Knight Mentor during The Master's Burden, and the Order shapes the Epic Quest the Mentor designs (each Epic Quest in section X belongs to an Order). Whatever their Order, every Squire must still show basic skill in both PvP and PvE before Knighthood.",
@@ -3872,7 +3874,8 @@ function G.refreshHandbook()
         if G.HANDBOOK_LAYOUT[s.id] then body = G.HANDBOOK_LAYOUT[s.id](body) end
         -- A Black Ledger note may introduce a section; it is shown apart from the handbook's own words.
         local note = G.HANDBOOK_NOTES[s.id]
-        if note then body = "@@note " .. note .. "\n" .. body end
+        if note and note:sub(1, 1) == ">" then body = body .. "\n\n@@note " .. note:sub(2)
+        elseif note then body = "@@note " .. note .. "\n" .. body end
         G.hbDetails(body, function(text)
             -- The Board's note opens Write a Decree for those who post Decrees.
             if s.id == "path-11" and text:find("^About the Board") and cards.decree and cards.decree:IsShown() then
