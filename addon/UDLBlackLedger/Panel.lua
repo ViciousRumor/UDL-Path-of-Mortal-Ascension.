@@ -7268,7 +7268,7 @@ G.settingsContent:SetSize(560, 1000)
 G.settingsScroll:SetScrollChild(G.settingsContent)
 G.settingLabels, G.settingRefresh = {}, {}
 G.settingRows = 0
-G.SECTION_ICONS = {Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
+G.SECTION_ICONS = {["This character"] = "INV_Misc_GroupNeedMore", Window = "INV_Misc_Gear_01", Look = "INV_Misc_Gem_Pearl_04", Behavior = "Spell_Nature_TimeStop",
     Notices = "INV_Letter_15", ["Guild Map"] = "INV_Misc_Map_01", Calendar = "INV_Misc_PocketWatch_01", Characters = "INV_Misc_GroupNeedMore"}
 function G.settingRow(text, heading)
     G.settingRows = G.settingRows + 1
@@ -7303,8 +7303,39 @@ end
 function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 function G.cycle(list, value) for i, v in ipairs(list) do if v == value then return list[i % #list + 1] end end return list[1] end
 function G.onOff(v) return v and "on" or "off" end
+-- The guild, rank and realm exactly as the game reports them to addons.
+function G.whereAmI()
+    local function ask(fn, ...)
+        if type(fn) ~= "function" then return nil end
+        local ok, a, b, c = pcall(fn, ...)
+        if ok then return a, b, c end
+    end
+    local guild, rankName = ask(GetGuildInfo, "player")
+    local realm = ask(GetRealmName)
+    local normalized = ask(GetNormalizedRealmName)
+    return {guild = type(guild) == "string" and guild or nil, rankName = type(rankName) == "string" and rankName or nil,
+        realm = type(realm) == "string" and realm or nil, normalized = type(normalized) == "string" and normalized or nil}
+end
+function G.whereText()
+    local w = G.whereAmI()
+    return "Guild: " .. (w.guild or "none") .. (w.rankName and (" (rank: " .. w.rankName .. ")") or ""),
+        "Realm: " .. (w.realm or "unknown") .. (w.normalized and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
+end
 function G.buildSettings()
     local ui = function() return db.ui end
+    G.settingRow("This character", true)
+    local _, rGuild = G.settingRow("Guild")
+    local _, rRealm = G.settingRow("Realm")
+    G.settingButton(rRealm, 470, 80, "Copy", function()
+        local a, b = G.whereText()
+        G.exportParts = {a .. "\n" .. b}
+        G.showExport(1)
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local a, b = G.whereText()
+        G.settingLabels[rGuild]:SetText(safeText(a))
+        G.settingLabels[rRealm]:SetText(safeText(b))
+    end
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
     G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.7, 1.5) end)

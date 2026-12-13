@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.43.1
+- **Settings, This character**: shows your guild (with your rank) and realm exactly as the game reports them to addons, with Copy to copy them out.
+
 ## 0.43.0
 - **Member Record** (Order tab, Knights and Inner Council): the handbook's Black Ledger record (XIII) as an entry form. Fill from the Ledger brings in rank, entry date, Mentor, verified mandatory quests and Favor; totals are worked out; Save entry keeps a dated, signed entry in the member's history, listed beneath the form.
 - **Mentor Evaluation** (Order tab): the XV worksheet as an entry form. Scores 0 to 10, the weighted score worked out against the 80% threshold, and each evaluation saved to the member's history.

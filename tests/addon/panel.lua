@@ -1075,8 +1075,11 @@ G2.nav = nil
 ghoul.env.SlashCmdList.UDLBLACKLEDGER()
 check(G2.nav.view == "guildmap", "the Black Ledger reopens where it was left")
 -- Settings.
+ghoul.env.GetRealmName = function() return "Blood Throne" end
+ghoul.env.GetNormalizedRealmName = function() return "BloodThrone" end
 G2.openTab("settings")
 check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Settings opens from its tab")
+check(anyText(ghoul, "Realm: Blood Throne (game name: BloodThrone)") and anyText(ghoul, "Guild: "), "Settings shows the guild and realm as the game reports them")
 ghoul.click("Scale +"); ghoul.click("Text +"); ghoul.click("Next theme"); ghoul.click("Opacity -")
 local gui = ghoul.env.UDLBlackLedgerCharDB.ui
 check(math.abs(gui.scale - 1.1) < 1e-9 and gui.textSize == 13 and gui.theme == "Crimson" and math.abs(gui.opacity - 0.9) < 1e-9,
@@ -1137,7 +1140,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 7 and G2.settingLinks[1].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 8 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
