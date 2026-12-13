@@ -1973,6 +1973,16 @@ do
         check(findRow("Week 1:.*Awakening of Mortals") and findRow("Conclude with Ceremony of Inheritance") and findRow("About the Grand Campaigns"), "the Great Inheritance is a list, under a note on what a campaign is")
         VP.hbIndex = 9; VP.refreshHandbook()
         check(findRow("About the Sacred Orders"), "the Sacred Orders have a note explaining them")
+        VP.hbIndex = 1; VP.refreshHandbook()
+        local seen, inheritanceAt, noteAt = 0
+        for _, w in ipairs(VP.hbDetails(nil, "rows")) do
+            if w.shown then
+                seen = seen + 1
+                if (w.text.text or ""):find("^The Inheritance") then inheritanceAt = seen end
+                if (w.text.text or ""):find("^About the Seven Sacred Objectives") then noteAt = seen end
+            end
+        end
+        check(inheritanceAt and noteAt and noteAt > inheritanceAt, "the Seven Sacred Objectives are explained in a note beneath their table")
         if os.getenv("HBDUMP") then
             local f = io.open("/tmp/hbdump.txt", "w")
             for i = 1, 22 do
