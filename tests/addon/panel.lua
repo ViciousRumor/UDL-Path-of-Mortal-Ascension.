@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1084,6 +1084,7 @@ ghoul.env.GetNormalizedRealmName = function() return "BloodThrone" end
 G2.openTab("settings")
 check(G2.nav.view == "settings" and anyText(ghoul, "Window scale: 100%"), "Settings opens from its tab")
 check(anyText(ghoul, "Realm: Blood Throne (game name: BloodThrone)") and anyText(ghoul, "Guild: "), "Settings shows the guild and realm as the game reports them")
+check(anyText(ghoul, "Honorable kills today: not reported by the game") and anyText(ghoul, "Boss kills: none logged yet"), "Game check shows what the game reports")
 ghoul.env.GetRealmName = function() return "" end
 ghoul.env.UnitFullName = function() return "Ghoul", "Iceblood" end
 ghoul.env.GetNormalizedRealmName = function() return nil end
@@ -1150,7 +1151,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 8 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Records" and G2.settingLinks[3].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 8 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -1243,9 +1244,9 @@ do
     G3.openTab("guild")
     ghoul.click("Calendar")
     ghoul.click("Down")
-    check(gui3.order.guild and gui3.order.guild[4] == "calendar", "a screen moves down its tab's list")
+    check(gui3.order.guild and gui3.order.guild[5] == "calendar", "a screen moves down its tab's list")
     ghoul.click("Up")
-    check(gui3.order.guild[3] == "calendar", "and back up")
+    check(gui3.order.guild[4] == "calendar", "and back up")
     ghoul.click("Down")
     ghoul.click("Hide")
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
@@ -2049,14 +2050,14 @@ do
     network()
     check(vigil.ns.polls(vdb)[1].closed, "the asker closes the poll for everyone")
     -- Standings: only those who choose to appear.
-    vigil.click("Standings")
-    check(anyText(vigil, "You do not appear on the standings"), "nobody appears until they choose to")
+    vigil.click("Leaderboard")
+    check(anyText(vigil, "You do not appear on the Leaderboard"), "nobody appears until they choose to")
     clock = clock + 1
-    vigil.click("Appear on standings: off")
+    vigil.click("Appear on the Leaderboard: off")
     network()
     check(rdb.hellos.vigil.standings and rdb.hellos.vigil.progress, "choosing to appear shares Path progress with the guild")
-    rumor.click("Standings")
-    check(anyText(rumor, "Path progress (Oath Favor)") and anyText(rumor, "1. Vigil"), "the standings rank those who appear")
+    rumor.click("Leaderboard")
+    check(anyText(rumor, "Path progress (Oath Favor)") and anyText(rumor, "1. Vigil"), "the Leaderboard ranks those who appear")
     -- First steps and the welcome for a Recruit.
     bone.env.UDLBlackLedgerCharDB.welcomed = nil
     bone.env.UDLBlackLedgerFrame:Hide()
@@ -2363,6 +2364,95 @@ do
     local forged = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":["{\\"schema\\":\\"udl.deed-review\\",\\"review\\":{\\"reviewer\\":\\"Grave\\"}}"]}'
     local kind, n = ns_.receive(vdb, forged, "Rumor", "Vigil", vigil.ns.panel.roster or {}, false)
     check(kind == nil or n == 0, "a record sent by one officer who did not sign it is not restored")
+end
+do
+    -- Daily tasks, thanks, the Leaderboard and the guild goal.
+    local sns = vigil.ns
+    local day = sns.dayKey(clock)
+    local tasks = sns.dailyTasks(day)
+    check(#tasks == 3 and tasks[1].social and tasks[2] ~= tasks[3] and sns.dailyTasks(day)[2].id == tasks[2].id,
+        "three tasks a day, one of them social, the same for every addon")
+    local seenIds = {}
+    for d = 0, 13 do for _, t in ipairs(sns.dailyTasks(sns.dayKey(clock + d * 86400))) do seenIds[t.id] = true end end
+    local kinds = 0
+    for _ in pairs(seenIds) do kinds = kinds + 1 end
+    check(kinds >= 6, "the tasks change from day to day")
+    -- The game log notices grouping with a guildmate and speaking in guild chat, once a day each.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local before = #vdb.log
+    vigil.env.game.party = {"Morth"}
+    vigil.event("GROUP_ROSTER_UPDATE"); vigil.event("GROUP_ROSTER_UPDATE")
+    vigil.event("CHAT_MSG_GUILD", "Evening, all", "Vigil"); vigil.event("CHAT_MSG_GUILD", "again", "Vigil")
+    vigil.event("CHAT_MSG_GUILD", "hello", "Morth")
+    local grouped, greeted = 0, 0
+    for i = before + 1, #vdb.log do
+        if vdb.log[i].kind == "group" then grouped = grouped + 1 end
+        if vdb.log[i].kind == "greet" then greeted = greeted + 1 end
+    end
+    check(grouped == 1 and greeted == 1, "grouping with a guildmate and greeting the guild are logged once a day")
+    check(not vdb.log[#vdb.log].detail:find("Evening"), "what was said in guild chat is never kept")
+    vigil.env.game.party = {}
+    -- Honorable kills add up from the game's own count.
+    vigil.env.game.kills = (vigil.env.game.kills or 0)
+    local s = sns.logStats({{t = clock, kind = "kills", detail = "Honorable kills: 30 (+12)"},
+        {t = clock, kind = "kills", data = {gain = 3}, detail = "x"},
+        {t = clock, kind = "battleground", detail = "Battleground finished: Warsong Gulch (won)", data = {won = true}},
+        {t = clock, kind = "instance", detail = "Entered dungeon: Stratholme", with = {"Morth", "Vigil"}},
+        {t = clock - 9 * 86400, kind = "boss", detail = "Boss defeated: old"}}, clock - 3600, clock + 3600)
+    check(s.kills == 15 and s.battlegrounds == 1 and s.wins == 1 and s.groupRuns == 1 and s.bosses == 0, "the game log is counted for the day")
+    -- A streak: days with all three tasks done, in a row.
+    local sdb = {log = {}}
+    local function doAll(t)
+        for _, task in ipairs(sns.dailyTasks(sns.dayKey(t))) do
+            local kind = ({greet = "greet", group = "group", grouprun = "instance", thank = "thanks", kills = "kills",
+                battleground = "battleground", boss = "boss", run = "instance", grow = "level"})[task.id]
+            local e = {t = t, kind = kind, detail = kind == "battleground" and "Battleground finished: X" or "Entered dungeon: X",
+                with = {"A", "B"}, data = {gain = 10, name = "A"}}
+            sdb.log[#sdb.log+1] = e
+        end
+    end
+    doAll(clock - 2 * 86400); sns.dailyStatus(sdb, clock - 2 * 86400)
+    doAll(clock - 86400); sns.dailyStatus(sdb, clock - 86400)
+    local st = sns.dailyStatus(sdb, clock)
+    check(st.streak == 2 and not st.complete, "yesterday's streak stands while today is still open")
+    doAll(clock)
+    st = sns.dailyStatus(sdb, clock)
+    check(st.streak == 3 and st.complete and st.best == 3, "finishing today extends the streak")
+    -- The Daily tasks screen and thanks.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("guild")
+    vigil.click("Daily tasks")
+    check(anyText(vigil, "Daily tasks · " .. day) and anyText(vigil, "Streak: "), "Daily tasks shows today's three tasks and the streak")
+    vigil.env.UDLBlackLedgerThankWho:SetText("Morth")
+    vigil.env.UDLBlackLedgerThankWhy:SetText("for the Stratholme run")
+    vigil.click("Thank")
+    network()
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    check(mdb.thanksTotal == 1 and mdb.thanksLog[1].from == "Vigil" and mdb.thanksLog[1].reason == "for the Stratholme run", "thanks reach the guildmate")
+    vigil.env.UDLBlackLedgerThankWho:SetText("Morth")
+    vigil.click("Thank")
+    network()
+    check(mdb.thanksTotal == 1 and anyText(vigil, "already thanked Morth today"), "one thanks a day to the same guildmate")
+    -- The guild goal and the week's numbers.
+    rumor.ns.panel.openTab("guild")
+    rumor.click("Leaderboard")
+    rumor.click("Goal: honorable kills")
+    rumor.env.UDLBlackLedgerGoalTarget:SetText("30")
+    rumor.click("Set the goal")
+    network()
+    local week = sns.weekKey(clock)
+    check(vdb.goals and vdb.goals[week] and vdb.goals[week].kind == "groupRuns" and vdb.goals[week].target == 30, "Inner Council sets the guild goal for everyone")
+    check(not vigil.button("Set the goal").shown, "only Inner Council sets the goal")
+    vigil.ns.panel.shareWeek(true)
+    network()
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    check(rdb.board[week] and rdb.board[week].Vigil and rdb.board[week].Vigil.ranked == true, "each member's week is shared with the guild")
+    rumor.click("Leaderboard")
+    check(anyText(rumor, "Guild goal this week") and anyText(rumor, "of 30 runs with guildmates") and anyText(rumor, "Runs with guildmates this week"),
+        "the Leaderboard shows the guild goal and this week's best")
+    local forged = sns.buildWeekStats("Morth", {kills = 999}, clock, true)
+    check(sns.receiveSocial(rdb, forged, sns.decode(forged), "Vigil", "Rumor", rumor.ns.panel.roster or {Vigil = {rank = "Squire"}}) == nil,
+        "a member shares only their own numbers")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.

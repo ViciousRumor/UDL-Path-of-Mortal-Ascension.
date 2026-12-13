@@ -18,15 +18,20 @@ function ns.newObserver(db, env)
     db.logState = db.logState or {zones = {}, skills = {}}
     local state = db.logState
 
+    -- Guild members in the group. On WoW: Forever the roster names carry surnames ("Zelax Iceblood") while
+    -- the group shows first names, so a first name matches too.
     local function guildmates()
         local roster, names = env.roster(), {}
+        local first = {}
+        for name in pairs(roster) do first[(tostring(name):match("^(%S+)") or name):lower()] = true end
         for _, name in ipairs(env.group() or {}) do
             local short = ns.shortName(name)
-            if roster[short] then names[#names+1] = short end
+            if roster[short] or first[short:lower()] then names[#names+1] = short end
         end
         table.sort(names)
         return names
     end
+    observer.guildmates = guildmates
 
     function observer.add(kind, detail, data)
         state.counter = (state.counter or 0) + 1
@@ -42,7 +47,7 @@ function ns.newObserver(db, env)
         local total = env.lifetimeKills()
         if type(total) ~= "number" then return end
         if state.kills and total > state.kills then
-            observer.add("kills", ("Honorable kills: %d (+%d)"):format(total, total - state.kills), {total = total})
+            observer.add("kills", ("Honorable kills: %d (+%d)"):format(total, total - state.kills), {total = total, gain = total - state.kills})
         end
         state.kills = total
     end
@@ -69,8 +74,30 @@ function ns.newObserver(db, env)
             local winner = ...
             if winner ~= nil and not state.scored then
                 state.scored = true
-                observer.add("battleground", "Battleground finished: " .. tostring(state.instance or env.zone()),
-                    {name = tostring(state.instance or env.zone())})
+                -- The winner is 0 for the Horde and 1 for the Alliance.
+                local faction = env.faction and env.faction()
+                local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
+                observer.add("battleground", "Battleground finished: " .. tostring(state.instance or env.zone()) .. (won and " (won)" or ""),
+                    {name = tostring(state.instance or env.zone()), won = won or nil})
+            end
+        elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
+            -- Grouping with a guild member: logged once a day for each of them.
+            local day = date("!%Y-%m-%d", env.now())
+            if state.groupDay ~= day then state.groupDay, state.groupedToday = day, {} end
+            local me = env.me and env.me()
+            for _, name in ipairs(guildmates()) do
+                if not (me and ns.sameName(name, me)) and not state.groupedToday[name] then
+                    state.groupedToday[name] = true
+                    observer.add("group", "Grouped with " .. name, {name = name})
+                end
+            end
+        elseif event == "CHAT_MSG_GUILD" then
+            -- Greeting the guild: only that you spoke in guild chat today is kept, never what you said.
+            local _, author = ...
+            local day = date("!%Y-%m-%d", env.now())
+            if env.me and author and ns.sameName(ns.shortName(author), env.me()) and state.greetDay ~= day then
+                state.greetDay = day
+                observer.add("greet", "Spoke in guild chat", {})
             end
         elseif event == "PLAYER_PVP_KILLS_CHANGED" then
             observer.kills()
