@@ -150,7 +150,13 @@ local function richParse(value, book)
     for line in (tostring(value or "") .. "\n"):gmatch("([^\n]*)\n") do
         local seg
         local stripped = line:gsub("%s+$", "")
-        if stripped:match("^%s*$") then seg = {kind = "gap"}
+        local prev = out[#out]
+        if book and prev and prev.kind == "bullet" and not prev.deep and stripped:match("^%u") and not stripped:match("^%d+%. ")
+            and prev.text:match("[^%.!?]$") then
+            -- A list item the handbook wrapped onto the next line: join it back.
+            prev.text = prev.text .. " " .. stripped
+            seg = {kind = "joined"}
+        elseif stripped:match("^%s*$") then seg = {kind = "gap"}
         elseif stripped:match("^%s*%[x%] ") then seg = {kind = "check", done = true, text = stripped:gsub("^%s*%[x%] ", "")}
         elseif stripped:match("^%s*%[%s*%] ") then seg = {kind = "check", done = false, text = stripped:gsub("^%s*%[%s*%] ", "")}
         elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
@@ -164,7 +170,7 @@ local function richParse(value, book)
         else seg = {kind = "text", text = stripped} end
         seg.raw = line
         if seg.kind ~= "gap" then first = false end
-        out[#out+1] = seg
+        if seg.kind ~= "joined" then out[#out+1] = seg end
     end
     while out[#out] and out[#out].kind == "gap" do out[#out] = nil end
     if book then
@@ -214,7 +220,22 @@ local function richParse(value, book)
             local term, rest
             if seg.text then term, rest = seg.text:match("^([^%.:]-:)%s(.*)$") end
             local blanks = seg.text and select(2, seg.text:gsub("____+", ""))
-            if (seg.kind == "bullet" or seg.kind == "text") and blanks and blanks >= 2 then
+            local pname, pdesc
+            if seg.kind == "bullet" and seg.text then
+                pname, pdesc = seg.text:match("^(.-) || (.*)$")
+                if not pname then pname, pdesc = seg.text:match("^(.-) | (.*)$") end
+                if pdesc and (pdesc:find(" || ", 1, true) or pdesc:find(" | ", 1, true) or #pdesc <= 80
+                    or not (pdesc:find(",%s+%d") or pdesc:find("=", 1, true))) then pname = nil end
+            end
+            if pname then
+                -- "Name | a = b, 13 things, 5 more. Another point." reads as the name with its points beneath.
+                add({kind = "header", text = pname, raw = seg.raw, weeks = true})
+                for _, sentence in ipairs(sentences(pdesc)) do
+                    for part in (sentence .. ", "):gmatch("(.-),%s+%f[%d]") do add({kind = "bullet", deep = true, text = part, raw = part}) end
+                    local tail = sentence:match(".*,%s+(%d.*)$") or (not sentence:find(",%s+%d") and sentence)
+                    if tail then add({kind = "bullet", deep = true, text = tail, raw = tail}) end
+                end
+            elseif (seg.kind == "bullet" or seg.kind == "text") and blanks and blanks >= 2 then
                 -- A fill-in form: each blank's label is a line of its own.
                 for label in seg.text:gmatch("%s*([^_]-):%s*_+") do add({kind = "bullet", text = label, raw = label}) end
             elseif (seg.kind == "bullet" or seg.kind == "text") and term and #term <= 48 and #sentences(rest) >= 3 then
@@ -260,7 +281,10 @@ local function richParse(value, book)
                 local what, favor
                 if name then what, favor = rest:match("^(.-) || (.*)$") end
                 if name and not what then what, favor = rest:match("^(.-) | (.*)$") end
-                if what then seg.text = "|cffe8c27a" .. name .. "|r  " .. what; seg.right = favor:match("^%d+$") and (favor .. " Favor") or favor
+                if not what and rest and rest:match("^%d+") and #rest <= 28 then
+                    -- "Name | 27 launch reference points": the number goes to its own column.
+                    seg.text, seg.right = "|cffe8c27a" .. name .. "|r", rest:match("^(%d+)") .. " points"
+                elseif what then seg.text = "|cffe8c27a" .. name .. "|r  " .. what; seg.right = favor:match("^%d+$") and (favor .. " Favor") or favor
                 elseif name then seg.text = "|cffe8c27a" .. name .. "|r  " .. rest
                 else
                     local n2, d2 = seg.text:match("^([%a' ]+) (%b())$")
@@ -3621,6 +3645,29 @@ function G.findInHandbook()
 end
 -- Some sections are long run-on paragraphs; these lay them out as lists without changing a word.
 G.HANDBOOK_LAYOUT = {
+    -- IV: the six Legacy categories with their launch reference points in a column, the total beneath.
+    ["path-04"] = function(body)
+        local ok, out = pcall(function()
+            local intro, list, total, rest = body:match("^(.-)\n\n(%- Classes.-)\nTotal launch reference: (%d+)%. (.*)$")
+            if not intro then return body end
+            local lines = {intro, "", "Launch reference points"}
+            for name, points in list:gmatch("%- ([^\n|]-) |+ (%d+)") do lines[#lines+1] = "- " .. name .. " | " .. points end
+            lines[#lines+1] = "- Total launch reference | " .. total
+            lines[#lines+1] = ""
+            local first, after = rest:match("^(.-%.)%s*(.*)$")
+            lines[#lines+1] = first or rest
+            if after and after ~= "" then
+                -- Each Gift becomes a heading with what it covers beneath.
+                for line in (after .. "\n"):gmatch("([^\n]*)\n") do
+                    local gift, what = line:match("^(The Gift of [%a']+): (.*)$")
+                    if gift then lines[#lines+1] = ""; lines[#lines+1] = gift; lines[#lines+1] = "- " .. what
+                    elseif line ~= "" then lines[#lines+1] = line end
+                end
+            end
+            return table.concat(lines, "\n")
+        end)
+        return ok and out or body
+    end,
     ["path-11"] = function(body)
         local ok, out = pcall(function()
             local intro, classes, rewards, rest = body:match("^(.-)%s*Classifications: (.-)%. Rewards %(Initiate / Squire%): (.-%.)%s*(Set rewards.*)$")
@@ -3650,6 +3697,7 @@ G.HANDBOOK_LAYOUT = {
     end,
 }
 G.HANDBOOK_NOTES = {
+    ["path-04"] = "About the Inheritance (a Black Ledger note, not the handbook's text): Legacy is WoW: Forever's account-wide progression. Completing Legacy Challenges in six categories earns Legacy Points; the column shows how many points each category offered at launch, 65 in all. Points are spent in the three Legacy Talent trees, the Gifts below, up to the game's spending cap. Check the game for current numbers.",
     ["path-09"] = "About the Sacred Orders (a Black Ledger note, not the handbook's text): an Order is the area a Squire chooses to focus on, not a rank. Joining one gives no authority over other members and does not change anyone's guild rank. Each Squire picks an Order with their Knight Mentor during The Master's Burden, and the Order shapes the Epic Quest the Mentor designs (each Epic Quest in section X belongs to an Order). Whatever their Order, every Squire must still show basic skill in both PvP and PvE before Knighthood.",
     ["path-11"] = "About the Board (a Black Ledger note, not the handbook's text): a Decree is a guild assignment a Knight posts when the guild needs something done. The Knight picks a classification (what kind of work it is), sets the Favor reward for Initiates and for Squires before it begins, and says how completion will be verified. Use Write a Decree (Order tab) to fill in the Blank Decree and copy it out ready to post.",
     ["path-12"] = "About the Grand Campaigns (a Black Ledger note, not the handbook's text): a Grand Campaign of Myrkul is a guild-wide operation built around one theme, from PvP to crafting to the guild's traditions. Inner Council prepares it, appoints a Knight to lead it and sets its dates; it then moves through Prepared, Scheduled, Active, Under Review and Concluded. Initiates and Squires are assigned campaign quests and petition with their evidence; the appointed Knight testifies, and Inner Council judges and authorizes Campaign Favor, which is kept apart from Path Favor. The six campaigns follow.",

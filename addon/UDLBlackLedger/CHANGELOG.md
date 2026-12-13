@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.40.1
+- **Handbook III**: Initiate and Squire are headings with their Favor sum, quests and Legacy requirements listed beneath; a list item the handbook wrapped onto a second line is joined back.
+- **Handbook IV**: the six Legacy categories in a list with their launch reference points in a column and the total beneath; each Gift is a heading with what it covers; a Black Ledger note explains Legacy Points and the three Gifts.
+
 ## 0.40.0
 - **Write a Decree** (Order tab, for Knights and Inner Council): the Board of Unfinished Deaths' Blank Decree as a form. Choose the classification and reward size (which fills in the Favor for Initiates and Squires, still editable), who is eligible, the quest name, sacred objectives (Add picks them one by one), dates from the small calendar, the roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit. The draft is kept on your character; **Copy to post** lays the Decree out ready to paste, and **Clear** starts a new one. The Board's note in the handbook opens it.
 
