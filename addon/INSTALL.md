@@ -1,4 +1,4 @@
-# The Black Ledger 0.44.0
+# The Black Ledger 0.45.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -7,6 +7,16 @@ Its quest catalog (`UDLBlackLedger/Catalog.lua`) is generated from `editions/dat
 ## Who can use it
 
 The Black Ledger works only for members of **<Undead Lords>**. In any other guild, or before you are tagged into the guild, it does not open: `/blackledger` says so in chat, and it sends and reads nothing. Recruits install it, then open it once they have their guild invitation.
+
+## Keeping your records safe
+
+The Black Ledger keeps your records only on your own computer. In **Settings, Records**:
+
+- **Back up my records** shows your records as text. Press Ctrl+C and paste it into a text file you keep (a long backup comes in parts; paste every part into the same file). Back up again now and then, and after big moments such as a promotion.
+- **Restore** takes a backup back: paste each part and select **Restore this part**. Your current records are kept aside first, and **Undo restore** brings them back.
+- **Ask Inner Council** recovers your official records (approved Path, deed judgments and Favor) from the online Inner Council members, if you have no backup. A record comes back once two of them send it, or the officer who signed it.
+
+You can also copy the file the game writes, `WTF\Account\<account>\<realm>\<character>\SavedVariables\UDLBlackLedger.lua`, while the game is closed.
 
 ## Checking what your game allows
 
