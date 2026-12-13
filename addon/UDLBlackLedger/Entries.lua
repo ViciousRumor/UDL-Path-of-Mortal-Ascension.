@@ -1,0 +1,168 @@
+local _, ns = ...
+
+-- Member Records and Mentor Evaluations: the handbook's fill-in forms (XIII, The Black Ledger, and XV, the
+-- Evaluation worksheet) kept as saved entries. Each save adds a dated entry, written by the person who saved
+-- it, to that member's history on this character; earlier entries are never changed. Nothing here awards
+-- Favor, changes a rank or decides a promotion: Inner Council does that.
+
+ns.SACRED_ORDERS = {"The Reapers", "The Black Sentinels", "The Cryptwalkers", "The Eyes of Myrkul", "The Boneforged",
+    "The Heralds of the Grave", "The Reliquarians"}
+
+-- XV: the eight criteria and their weights, in percent.
+ns.EVAL_CRITERIA = {
+    {key = "loyalty", name = "Loyalty and reliability", weight = 25},
+    {key = "judgment", name = "Judgment and conduct", weight = 20},
+    {key = "leadership", name = "Leadership and initiative", weight = 15},
+    {key = "pvp", name = "PvP proficiency", weight = 10},
+    {key = "pve", name = "PvE proficiency", weight = 10},
+    {key = "challenges", name = "Legacy Challenge progress", weight = 10},
+    {key = "contributions", name = "Guild contributions", weight = 5},
+    {key = "roleplay", name = "Roleplay and traditions", weight = 5},
+}
+ns.EVAL_THRESHOLD = 80
+ns.EVAL_REVIEWS = {"Initial review", "Periodic review", "Pre-Epic review", "Final review"}
+
+-- XIII: the Ledger of Inheritance counts Legacy Challenges completed in each area.
+ns.CHALLENGE_AREAS = {
+    {key = "classes", name = "Classes"}, {key = "professions", name = "Professions"}, {key = "pvp", name = "PvP"},
+    {key = "adventure", name = "Adventure"}, {key = "dungeons", name = "Dungeons"}, {key = "raids", name = "Raids"},
+}
+
+local function num(v)
+    v = tonumber(v)
+    return v and math.floor(v) or nil
+end
+
+-- Weighted score: the sum of weight times score, divided by 10, as a percent. Nil until every score is in.
+function ns.weightedScore(scores)
+    local total = 0
+    for _, c in ipairs(ns.EVAL_CRITERIA) do
+        local s = num(scores and scores[c.key])
+        if not s or s < 0 or s > 10 then return nil end
+        total = total + c.weight * s
+    end
+    return total / 10
+end
+
+function ns.challengeTotal(fields)
+    local total = 0
+    for _, a in ipairs(ns.CHALLENGE_AREAS) do total = total + (num(fields[a.key]) or 0) end
+    return total
+end
+
+-- Totals the form works out itself: Favor against the rank's target, and challenges across all areas.
+function ns.recordTotals(fields)
+    local target = ns.PATH_TARGETS[fields.rank or ""]
+    local favor = (num(fields.mandatoryFavor) or 0) + (num(fields.electiveFavor) or 0) + (num(fields.epicFavor) or 0)
+    return {favor = favor, target = target and target.total or nil, challenges = ns.challengeTotal(fields)}
+end
+
+-- What this character's Black Ledger already knows about a member, to start a Member Record.
+function ns.prefillRecord(db, character, roster)
+    local key = tostring(character or ""):lower()
+    local member = db.members and db.members[key] or {}
+    local rank = member.rank
+    for name, row in pairs(roster or {}) do
+        if ns.sameName(name, character) and (row.rank == "Initiate" or row.rank == "Squire") then rank = rank or row.rank end
+    end
+    local out = {character = character, rank = rank, entry = member.entry, mentor = member.mentor}
+    if rank ~= "Initiate" and rank ~= "Squire" then return out end
+    local quests, draftId = nil, nil
+    for k, entry in pairs(db.received or {}) do
+        if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
+            local ok, draft = pcall(ns.decode, entry.plan)
+            if ok and type(draft) == "table" then quests, draftId = draft, k end
+        end
+    end
+    local done, mandatory, elective = {}, 0, 0
+    for _, entry in pairs(db.petitions or {}) do
+        if ns.sameName(entry.character, character) and entry.draftId == draftId and draftId then
+            local quest = ns.catalog[entry.questId]
+            if quest and entry.status == "Verified" and quest.category == "Mandatory" then
+                done[#done+1] = entry.questId:match("(%d+)$") or entry.questId
+            end
+            if quest and entry.credit then
+                if quest.category == "Mandatory" then mandatory = mandatory + quest.favor else elective = elective + quest.favor end
+            end
+        end
+    end
+    table.sort(done)
+    if quests then
+        out.mandatoryDone = table.concat(done, ", ")
+        out.mandatoryFavor, out.electiveFavor = tostring(mandatory), tostring(elective)
+    end
+    out.epicFavor = (rank == "Squire" and member.epicVerified) and "100" or (rank == "Squire" and "0" or nil)
+    local met = ns.serviceMet(rank, member.entry)
+    if met then out.timeVerified = met <= ns.today() and "Yes" or ("Not before " .. met) end
+    return out
+end
+
+-- Save an entry. kind is "record" or "evaluation". Returns the entry, or nil and the reason.
+function ns.saveMemberEntry(db, kind, fields, by, now)
+    if kind ~= "record" and kind ~= "evaluation" then return nil, "unknown kind of entry" end
+    local character = (tostring(fields.character or "")):gsub("^%s+", ""):gsub("%s+$", "")
+    if character == "" then return nil, "Name the member first." end
+    if kind == "evaluation" and not ns.weightedScore(fields) then return nil, "Score every criterion from 0 to 10 first." end
+    local copy = {}
+    for k, v in pairs(fields) do if type(v) == "string" or type(v) == "number" then copy[k] = tostring(v) end end
+    copy.character = character
+    if kind == "evaluation" then copy.weighted = tostring(ns.weightedScore(fields)) end
+    if kind == "record" then
+        local t = ns.recordTotals(copy)
+        copy.totalFavor, copy.challengesTotal = tostring(t.favor), tostring(t.challenges)
+        if t.target then copy.target = tostring(t.target) end
+    end
+    db.memberEntries = db.memberEntries or {}
+    local key = character:lower()
+    db.memberEntries[key] = db.memberEntries[key] or {}
+    local entry = {kind = kind, at = ns.timestamp(now), by = by, fields = copy}
+    table.insert(db.memberEntries[key], entry)
+    return entry
+end
+
+-- A member's saved entries, newest first; kind may narrow them.
+function ns.memberEntries(db, character, kind)
+    local out = {}
+    for _, e in ipairs(db.memberEntries and db.memberEntries[tostring(character or ""):lower()] or {}) do
+        if not kind or e.kind == kind then out[#out+1] = e end
+    end
+    table.sort(out, function(a, b) return a.at > b.at end)
+    return out
+end
+
+-- Every member with a saved entry, by name.
+function ns.membersWithEntries(db)
+    local out = {}
+    for _, list in pairs(db.memberEntries or {}) do
+        if list[1] then out[#out+1] = list[1].fields.character end
+    end
+    table.sort(out)
+    return out
+end
+
+-- An entry as text, to copy and paste.
+function ns.entryText(entry)
+    local f, lines = entry.fields, {}
+    local function add(label, value) if value and value ~= "" then lines[#lines+1] = label .. ": " .. value end end
+    if entry.kind == "record" then
+        lines[1] = "Black Ledger record: " .. f.character
+        add("Rank", f.rank); add("Entry date", f.entry); add("Mentor", f.mentor); add("Sacred Order", f.order)
+        add("Mandatory quests completed", f.mandatoryDone)
+        add("Favor", ("mandatory %s, elective %s, Epic %s = %s%s"):format(f.mandatoryFavor or "0", f.electiveFavor or "0",
+            f.epicFavor or "0", f.totalFavor or "0", f.target and (" / " .. f.target) or ""))
+        add("Time in rank verified", f.timeVerified); add("Knight review", f.knightReview)
+        local areas = {}
+        for _, a in ipairs(ns.CHALLENGE_AREAS) do areas[#areas+1] = a.name .. " " .. (f[a.key] or "0") end
+        add("Legacy Challenges completed", table.concat(areas, ", ") .. " (" .. (f.challengesTotal or "0") .. " in all)")
+        add("Members assisted", f.assisted); add("Knight witness recommendation", f.witness)
+    else
+        lines[1] = "Mentor evaluation: " .. f.character .. (f.review and f.review ~= "" and (" (" .. f.review .. ")") or "")
+        for _, c in ipairs(ns.EVAL_CRITERIA) do
+            lines[#lines+1] = ("%s (%d%%): %s / 10"):format(c.name, c.weight, f[c.key] or "")
+        end
+        add("Weighted score", f.weighted and (f.weighted .. "%") or nil)
+        add("Unresolved concerns", f.concerns); add("Notes", f.notes)
+    end
+    lines[#lines+1] = "Saved by " .. tostring(entry.by) .. " on " .. tostring(entry.at)
+    return table.concat(lines, "\n")
+end

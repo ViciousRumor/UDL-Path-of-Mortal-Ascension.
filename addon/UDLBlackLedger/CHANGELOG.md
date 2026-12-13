@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.43.0
+- **Member Record** (Order tab, Knights and Inner Council): the handbook's Black Ledger record (XIII) as an entry form. Fill from the Ledger brings in rank, entry date, Mentor, verified mandatory quests and Favor; totals are worked out; Save entry keeps a dated, signed entry in the member's history, listed beneath the form.
+- **Mentor Evaluation** (Order tab): the XV worksheet as an entry form. Scores 0 to 10, the weighted score worked out against the 80% threshold, and each evaluation saved to the member's history.
+- Handbook XIII and XV have notes that open these forms. XIII no longer shows the Legacy Point tallies (total, entry and gained points).
+- **Handbook XIV** is grouped by rank: an Initiate table by days, a Squire table by month and stage.
+- **Handbook XXI** is laid out as tables: quests by rank, the rest of the system, and how Favor is counted for each rank.
+- **Fixed**: Favor amounts in handbook tables ("15 Favor") no longer wrap onto two lines.
+
 ## 0.42.2
 - **The Seven Sacred Objectives explained**: handbook section I has a Black Ledger note beneath the table saying what the objectives are (the guild's seven purposes, not ranks or point totals), that The Legacy means the guild's traditions, and that The Inheritance means the game's Legacy Challenges, which earn Favor only through a Path quest or Oath. The handbook's own words are unchanged.
 

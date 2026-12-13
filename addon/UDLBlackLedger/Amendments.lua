@@ -132,6 +132,7 @@ ns.MILESTONE_WORDING = {
     {"dungeons, raids, equipment and Legacy.", "dungeons, raids, equipment and progression."},
     {"quests, Favor, Legacy, exceptions and evaluations.", "quests, Favor, Legacy Challenges, exceptions and evaluations."},
     {"Categories represented: ____ Current spending cap: ____", "Legacy Challenges completed: ____"},
+    {"Total points: ____ Entry points: ____ Points gained: ____\n\n", ""},
     {"goals, specialization, weaknesses and Legacy.", "goals, specialization, weaknesses and Legacy Challenges."},
     {"verify accomplishments, monitor Legacy and design Epic Quest.", "verify accomplishments, monitor Legacy Challenges and design Epic Quest."},
     {"Legacy development | 10%", "Legacy Challenge progress | 10%"},
