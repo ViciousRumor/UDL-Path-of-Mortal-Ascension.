@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.49.0
+- **New PvE tab** with **Dungeons and raids**: each run is recapped when you leave (time, bosses defeated, deaths, guildmates, rare and better loot), with your totals by place, the guild's fastest clears and the guild's recent runs.
+- Guild members in your group are now recognized by first name, as WoW: Forever shows them, for witnesses and runs too.
+
 ## 0.48.0
 - **New PvP tab** with **World PvP** and **Battlegrounds**.
 - **Most Wanted**: the enemies who killed guild members most (this week or all told), with victims, kills back, guild and last seen; each addon shares its own deaths, kills and sightings with the guild.

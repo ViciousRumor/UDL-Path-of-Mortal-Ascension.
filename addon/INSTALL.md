@@ -1,4 +1,4 @@
-# The Black Ledger 0.48.0
+# The Black Ledger 0.49.0
 
 The Black Ledger is becoming where the guild's work happens. 0.4 moves Path planning and Path approval into the game: an Initiate or Squire plans a Path in the addon and sends it, the addon delivers it to every Inner Council member (and to a Squire's Mentor), and Inner Council approves it in game. The decision comes back to the member's addon automatically. 0.8 completes the Path in game: deeds, Favor, the game log with witnesses, admission, readiness, promotions and the Epic Quest. 0.5 added deeds: members send evidence in game, Inner Council judges it and authorizes the Favor in game, and each member's Favor ledger counts it once. The Epic Quest and promotions follow in a later version.
 
@@ -21,6 +21,12 @@ The Black Ledger works only for members of **<Undead Lords>**. In any other guil
 WoW: Forever hides the combat log from addons, so the addon learns about fights from what the game does show: honorable kills as they are credited, the dead enemy in your target, the enemy you were fighting when you died, and enemies you target or see. Settings, Game check, shows what your game reports.
 
 **Battlegrounds**: when a match ends, the addon reads the scoreboard and shows your recap (win or loss, killing blows and honorable kills with your place among all players, deaths and honor), and keeps your record for the week and all told.
+
+## Dungeons and raids (PvE tab)
+
+A run starts when you enter a dungeon or raid and ends when you leave (visits under two minutes do not count). When it ends, you see a recap: time taken, bosses defeated, your deaths and the guild members in the group. Rare, epic and legendary items you received are noted with it.
+
+**Dungeons and raids** shows your recent runs with their loot, your places (how many runs and your best time with the most bosses), the guild's records (the fastest clear of each place, with who led it and who came) and the guild's recent runs. Each addon shares its own runs, and runs reported by several members of one group are counted once.
 
 ## Keeping your records safe
 

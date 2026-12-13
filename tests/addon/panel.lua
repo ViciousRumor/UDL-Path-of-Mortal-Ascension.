@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Inbox.lua", "Panel.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -2582,6 +2582,44 @@ do
     check(anyText(vigil, "1 matches, 1 won") or anyText(vigil, "Last 7 days: 1 matches, 1 won"), "the Battlegrounds screen shows the record")
     vigil.env.GetBattlefieldWinner = nil
     morth.env.game.target, morth.env.game.targetDead = nil, false
+end
+do
+    -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.
+    local vdb, mdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Stratholme"
+    vigil.env.game.party = {"Morth"}
+    vigil.event("PLAYER_ENTERING_WORLD")
+    local active = vigil.ns.runs(vdb).active
+    check(active and active.place == "Stratholme" and active.with[1] == "Morth", "entering a dungeon starts a run with the guildmates in the group")
+    vigil.event("ENCOUNTER_END", 1, "Baron Rivendare", 1, 5, 1)
+    vigil.event("ENCOUNTER_END", 2, "Ramstein", 1, 5, 0)
+    vigil.event("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:13505::::::::60:::::::|h[Runeblade of Baron Rivendare]|h|r.")
+    vigil.event("CHAT_MSG_LOOT", "You receive loot: |cff9d9d9d|Hitem:1::::::::60:::::::|h[Broken Fang]|h|r.")
+    vigil.event("PLAYER_DEAD")
+    clock = clock + 45 * 60
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    network()
+    local rc = vigil.ns.runs(vdb).list[1]
+    check(rc and rc.place == "Stratholme" and rc.minutes == 45 and #rc.bosses == 1 and rc.bosses[1] == "Baron Rivendare" and rc.deaths == 1,
+        "leaving recaps the run: time, bosses defeated and deaths")
+    check(#rc.loot == 1 and rc.loot[1].item == "Runeblade of Baron Rivendare" and rc.loot[1].quality == 4, "rare and better loot is noted, the rest is not")
+    check(mdb.guildRuns and mdb.guildRuns[1] and mdb.guildRuns[1].place == "Stratholme" and mdb.guildRuns[1].by == "Vigil", "the run reaches the guild")
+    local recs = morth.ns.guildRecords(mdb)
+    check(recs[1] and recs[1].place == "Stratholme" and recs[1].minutes == 45, "the guild keeps the fastest clear of each place")
+    vigil.env.game.party = {}
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("pve")
+    vigil.click("Dungeons and raids")
+    check(anyText(vigil, "Stratholme: 45 min, 1 boss, 1 death, with Morth") or anyText(vigil, "Stratholme: 45 min, 1 boss, 1 death"), "the screen lists the run")
+    check(anyText(vigil, "Loot: [Runeblade of Baron Rivendare]"), "and its loot")
+    -- A short visit is not a run.
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Ragefire Chasm"
+    vigil.event("PLAYER_ENTERING_WORLD")
+    clock = clock + 30
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    check(vigil.ns.runs(vdb).list[1].place == "Stratholme", "a visit of under two minutes is not counted")
 end
 -- Legacy Points are out of the Path (owner decision, 2026-12-12): the quests ask for Legacy Challenges,
 -- keep their Favor, and the totals stay 180 and 500.
