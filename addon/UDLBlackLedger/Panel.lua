@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs"}
 local inset = 16
 local gap = 8
 
@@ -2479,7 +2479,9 @@ local function refreshMentor()
     mentorIndex = math.max(1, math.min(mentorIndex, #rows))
     local row = rows[mentorIndex]
     mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
-    mentorDetails(row and describePlan(row.entry) or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
+    local rv = row and ns.orderReview(db, "mentor", row.key, me)
+    mentorDetails(row and (describePlan(row.entry) .. (rv and ("\n\n" .. safeText(ns.orderReviewText(rv))) or ""))
+        or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
 end
 
 local function refreshFavor()
@@ -2969,6 +2971,8 @@ local function refreshExamine()
         pathApproved = true}):gsub("^([^\n]*)\nApproved Path on file%.", "%1") or
         "Deed evidence from Initiates and Squires arrives here. Examine it and recommend; Inner Council alone judges."
     if row and row.entry.sent then text = text .. "\n\nYou recommended: " .. safeText(row.entry.recommendation) end
+    local rv = row and ns.orderReview(db, "examination", row.key, me)
+    if rv then text = text .. "\n\n" .. safeText(ns.orderReviewText(rv)) end
     examDetails(text)
 end
 
@@ -3245,6 +3249,8 @@ function refresh()
     cards.chronicles:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.operations:SetShown(myRank() == "Inner Council")
     cards.examine:SetShown(myRank() == "Knight")
+    cards.orderexams:SetShown(myRank() == "Inner Council")
+    cards.ordermentor:SetShown(myRank() == "Inner Council")
     cards.seals:SetShown(myRank() == "Inner Council")
     cards.roster:SetShown(myRank() ~= nil)
     cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
@@ -3358,7 +3364,7 @@ G.TABS = {
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
-        cards = {"examine", "service", "mentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
+        cards = {"examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
@@ -3370,6 +3376,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     myactivities = "INV_Misc_Book_07", calendar = "INV_Misc_PocketWatch_01", postevent = "INV_Letter_03",
     bounties = "Ability_Hunter_SniperShot", placebounty = "INV_Misc_Bone_HumanSkull_01", guildmap = "INV_Misc_Map_01",
     recruitment = "INV_Banner_03", examine = "INV_Misc_Spyglass_02", service = "INV_Shield_06", mentor = "Spell_Holy_PrayerOfHealing",
+    orderexams = "INV_Misc_Spyglass_02", ordermentor = "Spell_Holy_PrayerOfHealing",
     chronicles = "INV_Misc_Book_10", witness = "Spell_Holy_SealOfSacrifice", roster = "INV_Misc_GroupNeedMore",
     activities = "INV_Misc_Book_04", seals = "INV_Misc_Ribbon_01", council = "INV_Crown_01", deeds = "INV_Misc_Book_06",
     ranks = "INV_Shield_05", trials = "Spell_Shadow_RaiseDead", operations = "INV_Misc_Map_01", cdeeds = "INV_Misc_Book_03",
@@ -3562,6 +3569,8 @@ card("memberrecord", "Member Record", "The Black Ledger record of an Initiate or
 card("evaluation", "Mentor Evaluation", "Score a Squire or Initiate")
 card("mentornotes", "Mentor Notes", "Notes shared with you")
 card("mentor", "Mentor", "Your Squires' Paths")
+card("orderexams", "Examinations", "Every Knight's examinations, to approve or suggest")
+card("ordermentor", "Mentors", "Every Mentor's Squires, to approve or suggest")
 card("guildnotices", "Guild Notices", "From Inner Council")
 card("postnotice", "Post Notice", "Tell the whole guild")
 card("news", "Guild News", "What happened lately")
@@ -7305,6 +7314,101 @@ action(views.mentor, 382, 180, "Let Squire read note", function()
     return "Your consent is sent. " .. safeText(row.entry.character) .. " reads the note only once Inner Council also approves."
 end)
 
+-- Inner Council's review of Knights' work under Order: every Knight's examinations, and every Mentor's Squires.
+-- Inner Council approves or suggests; three seals (the Arch Lich and two Officers) make it final.
+function G.orderExamRows()
+    local rows = {}
+    for key, entry in pairs(db.petitions or {}) do
+        for knight, ejson in pairs(entry.examinations or {}) do
+            local ok, e = pcall(ns.decode, ejson)
+            if ok then rows[#rows+1] = {key = key, entry = entry, exam = e, knight = e.examiner.knight, member = entry.character} end
+        end
+    end
+    table.sort(rows, function(a, b) if a.key ~= b.key then return a.key < b.key end return a.knight < b.knight end)
+    return rows
+end
+function G.orderMentorRows()
+    local rows = {}
+    for key, entry in pairs(db.received or {}) do
+        local ok, draft = pcall(ns.decode, entry.plan or "")
+        if entry.asCouncil and ok and type(draft) == "table" and draft.rank == "Squire" and type(draft.mentor) == "string" and draft.mentor ~= "" then
+            rows[#rows+1] = {key = key, entry = entry, knight = draft.mentor, member = entry.character}
+        end
+    end
+    table.sort(rows, function(a, b) return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end)
+    return rows
+end
+G.orderState = {orderexams = {index = 1, verdict = 1}, ordermentor = {index = 1, verdict = 1}}
+function G.orderRow(view)
+    local rows = view == "orderexams" and G.orderExamRows() or G.orderMentorRows()
+    local st = G.orderState[view]
+    st.index = math.max(1, math.min(st.index, #rows))
+    return rows[st.index], #rows, st
+end
+function G.refreshOrderReview(view)
+    local v = views[view]
+    local row, n, st = G.orderRow(view)
+    v.verdict:SetText(st.verdict == 1 and "Verdict: Approve" or "Verdict: Suggestion")
+    if not row then
+        v.heading:SetText(view == "orderexams" and "No Knight examinations yet" or "No Squires with Mentors yet")
+        v.details(view == "orderexams" and "Every Knight's examination of deed evidence arrives here. Inner Council reviews it: approve, or send a suggestion."
+            or "Every Squire's Path arrives here with their Knight Mentor and the Mentor's note. Inner Council reviews it: approve, or send a suggestion.")
+        return
+    end
+    local lines = {}
+    if view == "orderexams" then
+        local e, quest = row.exam, ns.catalog[row.entry.questId]
+        v.heading:SetText(safeText(row.knight) .. " examined " .. safeText(row.member) .. (" (%d of %d)"):format(st.index, n))
+        lines[#lines+1] = safeText(row.member) .. " · " .. safeText(row.entry.rank) .. (quest and (" · " .. safeText(quest.name)) or "")
+        lines[#lines+1] = "Recommendation: " .. safeText(e.recommendation)
+        local c = e.checks or {}
+        lines[#lines+1] = ("Checks: Path confirmed %s · objectives met %s · no duplicate %s"):format(c.pathConfirmed and "yes" or "no",
+            c.objectivesVerified and "yes" or "no", c.duplicateCheckClear and "yes" or "no")
+        lines[#lines+1] = "Observations: " .. safeText(e.observations)
+        lines[#lines+1] = "Reference: " .. safeText(e.examiner.reference)
+        if row.entry.status then lines[#lines+1] = "Deed judgment: " .. safeText(row.entry.status) end
+    else
+        v.heading:SetText(safeText(row.member) .. " · Mentor " .. safeText(row.knight) .. (" (%d of %d)"):format(st.index, n))
+        lines[#lines+1] = describePlan(row.entry)
+        local okN, note = pcall(ns.decode, row.entry.note or "")
+        lines[#lines+1] = "\nMentor's note: " .. ((okN and type(note) == "table" and type(note.note) == "table") and safeText(note.note.text) or "none sent yet")
+        if row.entry.status then lines[#lines+1] = "Path decision: " .. safeText(row.entry.status) end
+    end
+    local kind = view == "orderexams" and "examination" or "mentor"
+    local rv = ns.orderReview(db, kind, row.key, row.knight)
+    lines[#lines+1] = "\n" .. (rv and safeText(ns.orderReviewText(rv)) or "Inner Council has not reviewed this yet.")
+    v.details(table.concat(lines, "\n"))
+end
+function G.proposeOrderReview(view)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council reviews Knights' work")
+    local row, _, st = G.orderRow(view)
+    assert(row, "Nothing selected")
+    local v = views[view]
+    local verdict = ns.ORDER_VERDICTS[st.verdict]
+    local json = ns.buildOrderReview({kind = view == "orderexams" and "examination" or "mentor", key = row.key, member = row.member,
+        knight = row.knight, verdict = verdict, text = v.note:GetText(), reviewer = me})
+    propose(json, {[ns.shortName(row.knight)] = true}, "Order review")
+    v.note:SetText("")
+    refresh()
+    return sealMessage(verdict == "Approved" and "Approval" or "Suggestion")
+end
+for _, view in ipairs({"orderexams", "ordermentor"}) do
+    local v = views[view]
+    v.heading = label(v, 0, "GameFontNormalLarge")
+    v.details = scrollText(v, view == "orderexams" and "UDLBlackLedgerOrderExamScroll" or "UDLBlackLedgerOrderMentorScroll", -26, -200, "TOPRIGHT")
+    label(v, -212):SetText("Suggestion for the Knight (needed for a suggestion; optional with an approval)")
+    v.note = editor(v, view == "orderexams" and "UDLBlackLedgerOrderExamNote" or "UDLBlackLedgerOrderMentorNote", -232, 48)
+    action(v, 0, 70, "Previous", function() G.orderState[view].index = G.orderState[view].index - 1; refresh() end)
+    action(v, 74, 70, "Next", function() G.orderState[view].index = G.orderState[view].index + 1; refresh() end)
+    v.verdict = action(v, 148, 180, "Verdict: Approve", function()
+        local st = G.orderState[view]
+        st.verdict = st.verdict % #ns.ORDER_VERDICTS + 1
+        refresh()
+    end)
+    action(v, 332, 200, view == "orderexams" and "Propose exam review" or "Propose Mentor review", function() return G.proposeOrderReview(view) end)
+end
+
 G.baseRefresh = refresh
 refresh = function()
     G.baseRefresh()
@@ -7313,6 +7417,7 @@ refresh = function()
     if db and G.nav then
         local v = G.nav.view
         local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+            orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
         if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
@@ -9002,6 +9107,12 @@ afterReceive = function(kind, reason)
         if courier and db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
         if G.refreshRosterNow then G.refreshRosterNow() end
         G.notice("seals", "Black Ledger: Inner Council's seat list is sealed. Only those on it hold seats.")
+    elseif kind == "order-review" and reason then
+        local rv = db.orderReviews and db.orderReviews[reason]
+        if rv and ns.sameName(rv.knight, me) then
+            G.notice("records", "Black Ledger: Inner Council reviewed your " .. (rv.kind == "mentor" and "work as Mentor to " or "examination of ")
+                .. tostring(rv.member) .. ": " .. (rv.verdict == "Approved" and "approved." or "a suggestion awaits under Order."))
+        end
     elseif kind == "bounty-rule" and reason then
         G.notice("bounties", reason == "open" and "Black Ledger: Inner Council opened bounties to every member. Recruits, Initiates and Squires may now place them."
             or "Black Ledger: Inner Council set bounties back to Knights and Inner Council only.")

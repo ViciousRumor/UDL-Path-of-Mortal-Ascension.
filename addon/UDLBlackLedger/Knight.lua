@@ -207,3 +207,52 @@ function ns.receiveSharedNote(db, json, record, sender, me, senderRank)
     db.mentorNotes[id] = {mentor = record.note.mentor, text = record.note.text, recordedAt = record.note.recordedAt, from = sender}
     return "note-shared", id
 end
+
+-- Inner Council's review of a Knight's work under Order: an examination, or a Mentor's work with a Squire.
+-- Inner Council has the final say: it approves the work or sends a suggestion. Either needs three seals
+-- (the Arch Lich and two Officers). The review goes to that Knight and to Inner Council; it changes nothing
+-- the Knight wrote, and awards no Favor.
+ns.ORDER_REVIEW_KINDS = {examination = "Examination", mentor = "Mentor"}
+ns.ORDER_VERDICTS = {"Approved", "Suggestion"}
+local VERDICT = {Approved = true, Suggestion = true}
+function ns.buildOrderReview(input)
+    local kind, key, member, knight = input.kind, trim(input.key), trim(input.member), trim(input.knight)
+    assert(ns.ORDER_REVIEW_KINDS[kind], "Unknown kind of review")
+    assert(key ~= "" and member ~= "" and knight ~= "", "Choose what to review")
+    assert(VERDICT[input.verdict], "Choose Approve or Suggestion")
+    local text = trim(input.text)
+    assert(input.verdict == "Approved" or text ~= "", "Write the suggestion")
+    assert(#text <= 2000, "Keep the suggestion shorter")
+    return "{" .. table.concat({'"schema":"udl.order-review"', '"version":1', '"kind":' .. ns.quote(kind),
+        '"key":' .. ns.quote(key), '"member":' .. ns.quote(member), '"knight":' .. ns.quote(knight),
+        '"verdict":' .. ns.quote(input.verdict), '"text":' .. ns.quote(text),
+        '"review":{"role":"Inner Council","reviewer":' .. ns.quote(trim(input.reviewer)) .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}"},
+        ",") .. "}"
+end
+local function reviewId(kind, key, knight) return kind .. ":" .. tostring(key) .. ":" .. ns.shortName(tostring(knight)):lower() end
+function ns.receiveOrderReview(db, record, sender, me, myRank, senderRank, sealed)
+    if not sealed then return nil, "needs the seals of the Arch Lich and two Officers" end
+    if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
+    local r = record.review
+    if not (record.version == 1 and ns.ORDER_REVIEW_KINDS[record.kind] and VERDICT[record.verdict] and type(record.key) == "string"
+        and type(record.member) == "string" and type(record.knight) == "string" and type(record.text) == "string"
+        and type(r) == "table" and r.role == "Inner Council" and ns.sameName(r.reviewer, sender) and type(r.recordedAt) == "string") then
+        return nil, "invalid review"
+    end
+    if myRank ~= "Inner Council" and not ns.sameName(record.knight, me) then return nil, "not for this character" end
+    db.orderReviews = db.orderReviews or {}
+    local id = reviewId(record.kind, record.key, record.knight)
+    local old = db.orderReviews[id]
+    if old and old.at >= r.recordedAt then return "order-review", id end
+    db.orderReviews[id] = {kind = record.kind, key = record.key, member = record.member, knight = record.knight,
+        verdict = record.verdict, text = record.text, by = r.reviewer, at = r.recordedAt}
+    return "order-review", id
+end
+function ns.orderReview(db, kind, key, knight)
+    return db.orderReviews and db.orderReviews[reviewId(kind, key, knight)]
+end
+function ns.orderReviewText(rv)
+    if not rv then return nil end
+    return "Inner Council " .. (rv.verdict == "Approved" and "approved this" or "suggests: " .. rv.text)
+        .. " (proposed by " .. tostring(rv.by) .. ", sealed by the Arch Lich and two Officers)"
+end
