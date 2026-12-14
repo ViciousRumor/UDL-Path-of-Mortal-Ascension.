@@ -110,6 +110,14 @@ function G.trackerUi()
     return ui
 end
 
+-- Each tracker can have its own look; anything it does not set comes from the shared tracker settings.
+G.TRACKER_OPTS = {scale = "trackerScale", alpha = "trackerAlpha", text = "trackerText", width = "trackerWidth",
+    locked = "trackerLocked", hideCombat = "trackerHideCombat", hideInstance = "trackerHideInstance"}
+function G.trackerOpt(ui, s, name)
+    if type(s.opts) == "table" and s.opts[name] ~= nil then return s.opts[name] end
+    return ui[G.TRACKER_OPTS[name]]
+end
+
 local function makeTracker(def)
     local f = CreateFrame("Frame", "UDLBlackLedgerTracker_" .. def.key, UIParent)
     f:SetSize(230, 60)
@@ -118,6 +126,7 @@ local function makeTracker(def)
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
+    f.dragging, f.placedAt = false, ""
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetTexture(WHITE)
     f.bg:SetAllPoints(f)
@@ -137,7 +146,7 @@ local function makeTracker(def)
     f.bar:SetHeight(20)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.title:SetPoint("TOPLEFT", 8, -4)
-    f.title:SetPoint("TOPRIGHT", -46, -4)
+    f.title:SetPoint("TOPRIGHT", -66, -4)
     f.title:SetJustifyH("LEFT")
     f.title:SetText(def.title)
     local function small(label, x, tip, fn)
@@ -149,6 +158,9 @@ local function makeTracker(def)
         b.text:SetText(label)
         b.tip = tip
         b:SetScript("OnClick", fn)
+        if b.RegisterForDrag then b:RegisterForDrag("LeftButton") end
+        b:SetScript("OnDragStart", function() f:GetScript("OnDragStart")(f) end)
+        b:SetScript("OnDragStop", function() f:GetScript("OnDragStop")(f) end)
         b:SetScript("OnEnter", function(self)
             if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip); GameTooltip:Show() end
         end)
@@ -156,19 +168,25 @@ local function makeTracker(def)
         return b
     end
     f.closeButton = small("x", -2, "Hide this tracker (Settings, Trackers brings it back)", function() G.setTracker(def.key, false) end)
-    f.minButton = small("-", -22, "Minimize to the title, or open it again", function()
+    f.minButton = small("-", -22, "Minimize to its buttons, or open it again", function()
         local s = G.trackerUi().trackers[def.key]
+        -- Keep the buttons where they are: the tracker folds toward its top-right corner and opens out from it.
+        local r, t = f:GetRight(), f:GetTop()
+        if type(r) == "number" and type(t) == "number" then s.point = {"TOPRIGHT", "BOTTOMLEFT", r, t} end
         s.minimized = not s.minimized
         G.drawTracker(def.key)
     end)
+    f.optButton = small("o", -42, "This tracker's look: opacity, size, text, width and more", function(self)
+        G.showTrackerOptions(def.key, self)
+    end)
     -- Most Wanted: switch between the top 3, 5 and 10 from the tracker too.
     if def.key == "wanted" then
-        f.topButton = small("#", -42, "Show the top 3, 5 or 10", function()
+        f.topButton = small("#", -62, "Show the top 3, 5 or 10", function()
             local n = G.wantedCount()
             G.setWantedCount(n == 3 and 5 or n == 5 and 10 or 3)
             G.drawTracker("wanted")
         end)
-        f.title:SetPoint("TOPRIGHT", -66, -4)
+        f.title:SetPoint("TOPRIGHT", -86, -4)
     end
     f.lines = {}
     for i = 1, LINES do
@@ -178,14 +196,15 @@ local function makeTracker(def)
         f.lines[i] = fs
     end
     f:SetScript("OnDragStart", function(self)
-        if not G.trackerUi().trackerLocked then self.dragging = true; self:StartMoving() end
+        local ui = G.trackerUi()
+        if not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving() end
     end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        self.dragging = nil
+        self.dragging = false
         local point, _, rel, x, y = self:GetPoint(1)
         G.trackerUi().trackers[def.key].point = {point or "CENTER", rel or "CENTER", x or 0, y or 0}
-        self.placedAt = nil
+        self.placedAt = ""
     end)
     -- Clicking the title opens the screen it follows.
     f:SetScript("OnMouseUp", function(self, button)
@@ -201,26 +220,27 @@ function G.drawTracker(key)
     if not ui then return end
     local def, s = G.TRACKER_BY[key], ui.trackers[key]
     local f = G.trackerFrames[key]
-    local hide = not s.shown or (ui.trackerHideCombat and G.inCombat) or (ui.trackersOff == true)
-        or (ui.trackerHideInstance and IsInInstance and select(1, IsInInstance()) and key ~= "run")
+    local o = function(name) return G.trackerOpt(ui, s, name) end
+    local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run")
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     local db = G.state()
     local t = G.theme()
-    f:SetScale(ui.trackerScale)
-    f.bg:SetVertexColor(t.background and t.background[1] or .06, t.background and t.background[2] or .05, t.background and t.background[3] or .05, ui.trackerAlpha)
-    for _, e in ipairs(f.edges) do e:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], math.min(1, ui.trackerAlpha + .1)) end
-    f.bar:SetVertexColor(t.active[1], t.active[2], t.active[3], math.min(1, ui.trackerAlpha + .1))
+    f:SetScale(o("scale"))
+    f.bg:SetVertexColor(t.background and t.background[1] or .06, t.background and t.background[2] or .05, t.background and t.background[3] or .05, o("alpha"))
+    for _, e in ipairs(f.edges) do e:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], math.min(1, o("alpha") + .1)) end
+    f.bar:SetVertexColor(t.active[1], t.active[2], t.active[3], math.min(1, o("alpha") + .1))
     local head, text = G.fontFiles()
-    if head then f.title:SetFont(head, ui.trackerText, "")
+    if head then f.title:SetFont(head, o("text"), "")
     else
-        f.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", ui.trackerText, "")
+        f.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
     end
     f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
     f.minButton.text:SetText(s.minimized and "+" or "-")
     if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount()) end
-    local width = ui.trackerWidth
-    local lineHeight = ui.trackerText + 4
+    local width = o("width")
+    local lineHeight = o("text") + 4
     local rows = {}
     if not s.minimized then
         local ok, got = pcall(def.lines, db, time())
@@ -231,9 +251,9 @@ function G.drawTracker(key)
         local row = rows[i]
         if row then
             n = n + 1
-            if text then fs:SetFont(text, ui.trackerText, "")
+            if text then fs:SetFont(text, o("text"), "")
             else
-                fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", ui.trackerText, "")
+                fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
             end
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - (i - 1) * lineHeight)
@@ -247,7 +267,11 @@ function G.drawTracker(key)
             fs:Hide()
         end
     end
-    f:SetSize(width, s.minimized and 22 or (28 + n * lineHeight))
+    -- Minimized, the tracker is only its buttons; the title and bar fold away.
+    local buttons = key == "wanted" and 4 or 3
+    f.title:SetShown(not s.minimized)
+    f.minButton.tip = s.minimized and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
+    f:SetSize(s.minimized and (buttons * 20 + 4) or width, s.minimized and 22 or (28 + n * lineHeight))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
@@ -280,9 +304,130 @@ end
 function G.resetTrackers()
     local ui = G.trackerUi()
     if not ui then return end
-    for _, s in pairs(ui.trackers) do s.point, s.minimized = nil, nil end
+    for _, s in pairs(ui.trackers) do s.point, s.minimized, s.opts = nil, nil, nil end
     ui.trackerScale, ui.trackerAlpha, ui.trackerText, ui.trackerWidth = 1, .85, 12, 230
     G.drawTrackers()
+end
+
+-- Settings changes the look of every tracker, so it also clears that setting from each tracker's own look.
+function G.clearTrackerOpt(name)
+    local ui = G.trackerUi()
+    if not ui then return end
+    for _, s in pairs(ui.trackers) do if type(s.opts) == "table" then s.opts[name] = nil end end
+end
+
+-- One tracker's own look, opened by its "o" button. Each change applies to that tracker only.
+G.TRACKER_STEPS = {
+    {name = "alpha", label = "Opacity", step = .1, min = 0, max = 1, show = function(v) return math.floor(v * 100 + .5) .. "%" end},
+    {name = "scale", label = "Size", step = .1, min = .6, max = 2, show = function(v) return math.floor(v * 100 + .5) .. "%" end},
+    {name = "text", label = "Text size", step = 1, min = 9, max = 20, show = tostring},
+    {name = "width", label = "Width", step = 20, min = 160, max = 420, show = tostring},
+}
+G.TRACKER_TOGGLES = {
+    {name = "locked", label = "Lock in place"},
+    {name = "hideCombat", label = "Hide while you fight"},
+    {name = "hideInstance", label = "Hide in dungeons, raids and battlegrounds"},
+}
+function G.setTrackerOpt(key, name, value)
+    local ui = G.trackerUi()
+    local s = ui and ui.trackers[key]
+    if not s then return end
+    s.opts = type(s.opts) == "table" and s.opts or {}
+    s.opts[name] = value
+    G.drawTracker(key)
+end
+function G.trackerOptionLines(key)
+    local ui = G.trackerUi()
+    local s = ui.trackers[key]
+    local lines = {}
+    for _, st in ipairs(G.TRACKER_STEPS) do lines[#lines+1] = st.label .. ": " .. st.show(G.trackerOpt(ui, s, st.name)) end
+    for _, tg in ipairs(G.TRACKER_TOGGLES) do lines[#lines+1] = tg.label .. ": " .. (G.trackerOpt(ui, s, tg.name) and "yes" or "no") end
+    return lines
+end
+local function menuButton(parent, text, width, fn)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width, 20)
+    b:SetText(text)
+    b:SetScript("OnClick", fn)
+    return b
+end
+function G.showTrackerOptions(key, anchor)
+    local m = G.trackerMenu
+    if not m then
+        m = CreateFrame("Frame", "UDLBlackLedgerTrackerOptions", UIParent)
+        m:SetSize(300, 26 + (#G.TRACKER_STEPS + #G.TRACKER_TOGGLES) * 24 + 52)
+        m:SetFrameStrata("DIALOG")
+        m:SetClampedToScreen(true)
+        m:EnableMouse(true)
+        m.bg = m:CreateTexture(nil, "BACKGROUND")
+        m.bg:SetTexture(WHITE)
+        m.bg:SetAllPoints(m)
+        m.bg:SetVertexColor(.06, .05, .05, .96)
+        m.title = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        m.title:SetPoint("TOPLEFT", 10, -8)
+        m.rows = {}
+        local y = -30
+        for _, st in ipairs(G.TRACKER_STEPS) do
+            local fs = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            fs:SetPoint("TOPLEFT", 10, y - 4)
+            local minus = menuButton(m, "-", 28, function()
+                local ui = G.trackerUi()
+                G.setTrackerOpt(m.key, st.name, G.clamp(G.trackerOpt(ui, ui.trackers[m.key], st.name) - st.step, st.min, st.max))
+                G.showTrackerOptions(m.key)
+            end)
+            minus:SetPoint("TOPRIGHT", m, "TOPRIGHT", -42, y)
+            local plus = menuButton(m, "+", 28, function()
+                local ui = G.trackerUi()
+                G.setTrackerOpt(m.key, st.name, G.clamp(G.trackerOpt(ui, ui.trackers[m.key], st.name) + st.step, st.min, st.max))
+                G.showTrackerOptions(m.key)
+            end)
+            plus:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y)
+            m.rows[#m.rows+1] = fs
+            y = y - 24
+        end
+        for _, tg in ipairs(G.TRACKER_TOGGLES) do
+            local b = menuButton(m, tg.label, 280, function()
+                local ui = G.trackerUi()
+                G.setTrackerOpt(m.key, tg.name, not G.trackerOpt(ui, ui.trackers[m.key], tg.name))
+                G.showTrackerOptions(m.key)
+            end)
+            b:SetPoint("TOPLEFT", 10, y)
+            m.rows[#m.rows+1] = b
+            y = y - 24
+        end
+        local all = menuButton(m, "Use on all trackers", 140, function()
+            local ui = G.trackerUi()
+            local mine = ui.trackers[m.key]
+            for k, other in pairs(ui.trackers) do
+                if k ~= m.key then
+                    other.opts = {}
+                    for name in pairs(G.TRACKER_OPTS) do other.opts[name] = G.trackerOpt(ui, mine, name) end
+                end
+            end
+            G.drawTrackers()
+            G.showTrackerOptions(m.key)
+        end)
+        all:SetPoint("TOPLEFT", 10, y - 4)
+        local shared = menuButton(m, "Back to Settings", 120, function()
+            G.trackerUi().trackers[m.key].opts = nil
+            G.drawTracker(m.key)
+            G.showTrackerOptions(m.key)
+        end)
+        shared:SetPoint("TOPLEFT", 154, y - 4)
+        local close = menuButton(m, "Close", 80, function() m:Hide() end)
+        close:SetPoint("TOPLEFT", 10, y - 28)
+        G.trackerMenu = m
+    end
+    m.key = key
+    if anchor then
+        m:ClearAllPoints()
+        m:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
+    end
+    local def = G.TRACKER_BY[key]
+    m.title:SetText(def.title .. ": its own look")
+    local lines = G.trackerOptionLines(key)
+    for i, row in ipairs(m.rows) do row:SetText(lines[i]) end
+    m:Show()
 end
 
 -- Kept current while any tracker shows.
@@ -322,6 +467,7 @@ G.slash = {
     end,
     lock = function()
         local ui = G.trackerUi(); if not ui then return end
+        G.clearTrackerOpt("locked")
         ui.trackerLocked = not ui.trackerLocked
         print("|cffbb9a6eBlack Ledger:|r trackers " .. (ui.trackerLocked and "locked." or "unlocked."))
         return "lock"

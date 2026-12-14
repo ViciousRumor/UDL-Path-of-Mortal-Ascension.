@@ -1,4 +1,4 @@
-# The Black Ledger 0.60.4
+# The Black Ledger 0.60.5
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -52,8 +52,10 @@
 - **Trackers**
   - Small windows that float outside the main one: Daily tasks (shown at first), Guild goal, World PvP, Most Wanted, Looking for group, Current run and Waiting for you.
   - Show or hide each one.
-  - Drag a tracker's title to move it, **-** minimizes it to its title, **x** hides it, and right-clicking it opens its screen.
-  - All trackers share a size, a background opacity (down to fully clear), a text size and a width, and can be locked in place, hidden while you fight, hidden in dungeons, raids and battlegrounds, or all hidden at once.
+  - Drag a tracker's title to move it. Right-clicking it opens its screen.
+  - **-** folds it to its buttons; **+** opens it again. **x** hides it.
+  - **o** opens that tracker's own look: opacity, size, text size, width, lock, hide while you fight, hide in dungeons, raids and battlegrounds.
+  - In Settings, the same choices apply to every tracker at once. **Use on all trackers** copies one tracker's look to the rest.
   - **Reset trackers** puts them back.
 - **Alerts**: turn each on-screen alert on or off: kills and streaks, run recaps, battleground recaps, wanted enemies nearby and calls to arms.
 - **Window**

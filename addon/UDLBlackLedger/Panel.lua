@@ -1340,10 +1340,18 @@ function G.calDetails(segments, keepScroll)
             row.hl:SetAllPoints(row)
             row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
             row.hl:SetVertexColor(.83, .72, .55, .12)
+            row.band = row:CreateTexture(nil, "BACKGROUND")
+            row.band:SetAllPoints(row)
+            row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
             row:SetScript("OnClick", function(self) if self.eventIndex then G.calClick(self.eventIndex, self.where) end end)
             G.calRows[i] = row
         end
-        if type(font) == "string" then row.text:SetFont(font, size, flags) end
+        if type(font) == "string" then row.text:SetFont(font, (size or 12) + (seg.size or 0), flags) end
+        -- A heading row (seg.band) gets a faint band behind it and a little room above.
+        if seg.band then row.band:SetVertexColor(seg.band[1], seg.band[2], seg.band[3], seg.band[4] or .35); row.band:Show() else row.band:Hide() end
+        row.text:ClearAllPoints()
+        row.text:SetPoint("TOPLEFT", seg.band and 4 or 0, seg.band and -2 or 0)
+        row.text:SetPoint("TOPRIGHT", 0, seg.band and -2 or 0)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
         row:SetPoint("RIGHT", G.calContent, "RIGHT", 0, 0)
@@ -1352,7 +1360,7 @@ function G.calDetails(segments, keepScroll)
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
         row:EnableMouse(seg.event ~= nil)
-        local h = math.max(14, (tonumber(row.text:GetStringHeight()) or 14) + 2)
+        local h = math.max(14, (tonumber(row.text:GetStringHeight()) or 14) + (seg.band and 6 or 2))
         row:SetHeight(h)
         row:Show()
         y = y + h
@@ -1609,11 +1617,17 @@ function G.refreshCalendar()
     -- The chosen day: Blizzard's events, then the guild's events; each event opens to its details.
     local d = G.calDay
     local y, m, dd = tonumber(d:sub(1, 4)), tonumber(d:sub(6, 7)), tonumber(d:sub(9, 10))
-    local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.MONTH_NAMES[m] .. " " .. dd .. (d == today and " (today)" or "")
-        .. " - realm time " .. now:sub(12, 16)}}
+    -- The chosen day: its name large, the date beside it, then the realm time.
+    local acc = G.theme().accent
+    local segs = {{text = ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. "  |cffe8dfd0" .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y .. "|r"
+        .. (d == today and "  |cff8fe09aTODAY|r" or ""), color = {acc[1] * 1.2, acc[2] * 1.2, acc[3] * 1.2}, size = 4},
+        {text = "Realm time " .. now:sub(12, 16), color = {.66, .61, .54}}}
+    segs[#segs+1] = {text = "In the game today", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
     local blizzard = G.blizzardOn(y, m, dd)
-    if blizzard == nil then segs[#segs+1] = {text = "This game client has no in-game calendar to read Blizzard's events from."}
-    else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  " .. safeText(title), color = {1, .82, .25}} end end
+    if blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
+    elseif #blizzard == 0 then segs[#segs+1] = {text = "  Nothing listed.", color = {.66, .61, .54}}
+    else for _, title in ipairs(blizzard) do segs[#segs+1] = {text = "  • " .. safeText(title), color = {1, .82, .25}} end end
+    segs[#segs+1] = {text = "Guild events this day", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
     local indexOf = {}
     for i, e in ipairs(events) do indexOf[e] = i end
     local function eventRow(e, when, where)
@@ -1626,12 +1640,11 @@ function G.refreshCalendar()
         if open then segs[#segs+1] = {text = G.eventDetails(e), detail = true} end
     end
     local todays = byDay[d] or {}
-    if #todays == 0 then segs[#segs+1] = {text = "No guild events this day. Select New event to post one."} end
+    if #todays == 0 then segs[#segs+1] = {text = "  None yet. Select New event to post one.", color = {.66, .61, .54}} end
     for _, e in ipairs(todays) do eventRow(e, e.startsAt:sub(12, 16), "day") end
     -- Every guild event still to come, so none is missed in another month.
     if #events > 0 then
-        segs[#segs+1] = {text = " "}
-        segs[#segs+1] = {text = "Upcoming guild events (select one to open or close it; < Event and Event > move between them):"}
+        segs[#segs+1] = {text = "Upcoming guild events (select one to open it)", color = {.94, .84, .56}, band = {.42, .30, .14, .30}}
         for _, e in ipairs(events) do eventRow(e, e.startsAt, "up") end
     end
     if (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
@@ -1649,6 +1662,11 @@ function G.refreshCalendar()
     views.calendar.role:SetText("Role: " .. ns.SIGNUP_ROLES[G.role])
     local canCancel = selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council")
     views.calendar.cancel:SetShown(canCancel or false)
+    -- The buttons sit centered at the bottom, one row for answering, one for the guild's events.
+    local cv = views.calendar
+    G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, 0)
+    G.centerRow(cv, {cv.newEvent, cv.ask, cv.attend, cv.cancel}, 32)
+    G.centerRow(cv, {cv.invite}, 64)
     G.postHeading:SetText("New event on the Calendar")
     G.postHelp:SetText("Where: pick from the list (right-click to clear). Kind and group size follow it.\nDay and time are realm time. Title is optional.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
@@ -6612,17 +6630,33 @@ views.guildmap.show = action(views.guildmap, 204, 200, "Show guild on maps", fun
 end)
 
 -- Calendar actions
-action(views.calendar, 0, 70, "< Event", function() G.event = math.max(1, G.event - 1); refresh() end)
-action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
+-- Centers the shown buttons of one row along the bottom of a screen.
+function G.centerRow(parent, list, raise)
+    local width = tonumber(parent:GetWidth()) or 0
+    local shown, total = {}, 0
+    for _, b in ipairs(list) do
+        if b:IsShown() then shown[#shown+1] = b; total = total + (tonumber(b:GetWidth()) or 0) end
+    end
+    if #shown == 0 or width <= 0 then return end
+    total = total + 6 * (#shown - 1)
+    local x = math.max(0, math.floor((width - total) / 2))
+    for _, b in ipairs(shown) do
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 5 + raise)
+        x = x + (tonumber(b:GetWidth()) or 0) + 6
+    end
+end
+views.calendar.prev = action(views.calendar, 0, 70, "< Event", function() G.event = math.max(1, G.event - 1); refresh() end)
+views.calendar.next = action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
 views.calendar.role = action(views.calendar, 148, 120, "Role", function()
     G.role = G.role % #ns.SIGNUP_ROLES + 1
     db.ui.defaultRole = ns.SIGNUP_ROLES[G.role]
     G.saveShared()
     refresh()
 end)
-action(views.calendar, 272, 80, "Coming", function() return G.signUp("Coming") end)
-action(views.calendar, 356, 90, "Tentative", function() return G.signUp("Tentative") end)
-action(views.calendar, 450, 80, "Decline", function() return G.signUp("Declined") end)
+views.calendar.coming = action(views.calendar, 272, 80, "Coming", function() return G.signUp("Coming") end)
+views.calendar.tentative = action(views.calendar, 356, 90, "Tentative", function() return G.signUp("Tentative") end)
+views.calendar.decline = action(views.calendar, 450, 80, "Decline", function() return G.signUp("Declined") end)
 views.calendar.cancel = action(views.calendar, 0, 130, "Cancel event", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local e = G.selectedEvent()
@@ -6648,7 +6682,7 @@ function G.newEvent(day)
     refresh()
 end
 views.calendar.newEvent = action(views.calendar, 432, 110, "New event", function() G.newEvent() end, 32)
-action(views.calendar, 134, 150, "Ask the guild", function()
+views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     courier.broadcast(ns.buildCalendarSync(me))
     return "Asked the guild for its events. Online members send theirs."
@@ -8351,8 +8385,9 @@ function G.layout()
     -- The list of screens grows a little with the window; with the side menu it sits just right of it.
     local sideX = rail and (10 + railW + 8) or 10
     local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
-    -- With the menu down the side, Home's list would only repeat the menu, so Home uses the full width.
-    local sideOff = rail and G.nav.tab == "home"
+    -- With the menu down the side, the list of screens shows only once a screen is open: on Home it would repeat
+    -- the menu, and on a tab's overview it would repeat the overview's own cards.
+    local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
     G.sideLine:SetShown(not sideOff)
     local top, bottom = rail and -66 or -100, 34
@@ -8431,21 +8466,26 @@ function G.layout()
     local left = sideOff and sideX or (sideX + sideWidth + 18)
     local open = G.nav.view
     local rowsTop = -48
-    local listHeight = compact and 26 or 36
+    -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
+    local listHeight = compact and 32 or 44
     local contentHeight = height + top - bottom
+    local contentWidth = math.max(200, width - left - 12)
+    local cols = math.max(1, math.min(3, math.floor((contentWidth + 8) / 320)))
+    local colWidth = math.floor((contentWidth - 8 * (cols - 1)) / cols)
     local function placeRow(item, index, parent, offset)
-        local y = rowsTop - (offset or 0) - (index - 1) * (listHeight + 3)
+        local r, c = math.floor((index - 1) / cols), (index - 1) % cols
+        local y = rowsTop - (offset or 0) - r * (listHeight + 6)
         local fits = -y + listHeight <= contentHeight
         item:SetShown(fits)
         if not fits then return false end
         item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-        item:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
+        item:SetPoint("TOPLEFT", parent, "TOPLEFT", c * (colWidth + 8), y)
+        item:SetWidth(colWidth)
         item:SetHeight(listHeight)
         G.fitRow(item, listHeight)
         G.paint(item, false)
-        item.background:SetVertexColor(t.card[1] * (index % 2 == 0 and 1.25 or 1), t.card[2] * (index % 2 == 0 and 1.25 or 1),
-            t.card[3] * (index % 2 == 0 and 1.25 or 1), .9)
+        local shade = (r % 2 == 1) and 1.25 or 1
+        item.background:SetVertexColor(t.card[1] * shade, t.card[2] * shade, t.card[3] * shade, .9)
         return true
     end
     for _, tab in ipairs(G.TABS) do
@@ -8505,7 +8545,7 @@ function G.layout()
         if placeRow(b, i, G.tabFrames.home, homeTop) then shownRows = i end
     end
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
-    local used = -rowsTop + homeTop + shownRows * (listHeight + 3)
+    local used = -rowsTop + homeTop + math.ceil(shownRows / cols) * (listHeight + 6)
     G.homeHint:ClearAllPoints()
     G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
     -- The emblem shows only where it covers no row or text: the corner below Home's rows.
@@ -8743,26 +8783,26 @@ function G.buildSettings()
         end)
     end
     local _, tr1 = G.settingRow("Tracker scale")
-    G.settingButton(tr1, 300, 90, "Size -", function() local u = G.trackerUi(); u.trackerScale = G.clamp(u.trackerScale - 0.1, 0.6, 2); G.drawTrackers() end)
-    G.settingButton(tr1, 394, 90, "Size +", function() local u = G.trackerUi(); u.trackerScale = G.clamp(u.trackerScale + 0.1, 0.6, 2); G.drawTrackers() end)
+    G.settingButton(tr1, 300, 90, "Size -", function() local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = G.clamp(u.trackerScale - 0.1, 0.6, 2); G.drawTrackers() end)
+    G.settingButton(tr1, 394, 90, "Size +", function() local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = G.clamp(u.trackerScale + 0.1, 0.6, 2); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr1]:SetText(("Tracker size: %d%%"):format(math.floor(G.trackerUi().trackerScale * 100 + 0.5))) end
     local _, tr2 = G.settingRow("Tracker opacity")
-    G.settingButton(tr2, 300, 90, "Fade -", function() local u = G.trackerUi(); u.trackerAlpha = G.clamp(u.trackerAlpha - 0.1, 0, 1); G.drawTrackers() end)
-    G.settingButton(tr2, 394, 90, "Fade +", function() local u = G.trackerUi(); u.trackerAlpha = G.clamp(u.trackerAlpha + 0.1, 0, 1); G.drawTrackers() end)
+    G.settingButton(tr2, 300, 90, "Fade -", function() local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = G.clamp(u.trackerAlpha - 0.1, 0, 1); G.drawTrackers() end)
+    G.settingButton(tr2, 394, 90, "Fade +", function() local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = G.clamp(u.trackerAlpha + 0.1, 0, 1); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr2]:SetText(("Tracker background: %d%%"):format(math.floor(G.trackerUi().trackerAlpha * 100 + 0.5))) end
     local _, tr3 = G.settingRow("Tracker text")
-    G.settingButton(tr3, 300, 90, "Smaller", function() local u = G.trackerUi(); u.trackerText = G.clamp(u.trackerText - 1, 9, 20); G.drawTrackers() end)
-    G.settingButton(tr3, 394, 90, "Larger", function() local u = G.trackerUi(); u.trackerText = G.clamp(u.trackerText + 1, 9, 20); G.drawTrackers() end)
+    G.settingButton(tr3, 300, 90, "Smaller", function() local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = G.clamp(u.trackerText - 1, 9, 20); G.drawTrackers() end)
+    G.settingButton(tr3, 394, 90, "Larger", function() local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = G.clamp(u.trackerText + 1, 9, 20); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr3]:SetText(("Tracker text size: %d"):format(G.trackerUi().trackerText)) end
     local _, tr4 = G.settingRow("Tracker width")
-    G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
-    G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
+    G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
+    G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
-    G.settingChoice("Lock trackers", "Lock trackers", function() local u = G.trackerUi(); u.trackerLocked = not u.trackerLocked end,
+    G.settingChoice("Lock trackers", "Lock trackers", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
         function() return "Trackers: " .. (G.trackerUi().trackerLocked and "locked in place" or "movable"), G.trackerUi().trackerLocked and "Unlock trackers" or "Lock trackers" end)
-    G.settingChoice("Combat", "Trackers in combat: shown", function() local u = G.trackerUi(); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
+    G.settingChoice("Combat", "Trackers in combat: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
         function() return "Hide trackers while you fight", "Trackers in combat: " .. (G.trackerUi().trackerHideCombat and "hidden" or "shown") end)
-    G.settingChoice("Instances", "Trackers in instances: shown", function() local u = G.trackerUi(); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
+    G.settingChoice("Instances", "Trackers in instances: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
         function() return "Hide trackers in dungeons, raids and battlegrounds (Current run stays)", "Trackers in instances: " .. (G.trackerUi().trackerHideInstance and "hidden" or "shown") end)
     G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
