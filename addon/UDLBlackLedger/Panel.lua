@@ -2299,15 +2299,30 @@ function G.treeClick(n)
     planChoices()[id] = not planChoices()[id] or nil
     refresh()
 end
+-- What a node is, in plain words: the kind of deed, the rank, required or a Sworn Oath, its Favor, the
+-- handbook's objectives and evidence, and what selecting it does now.
+G.TREE_KIND_NAMES = {Legacy = "Legacy", Roleplay = "Roleplay", PvP = "PvP", PvE = "PvE", Reconnaissance = "Reconnaissance",
+    ["Guild service"] = "Guild service", Logistics = "Logistics"}
+function G.treeTooltipLines(n)
+    local q = ns.catalog[n.questId]
+    local lines = {{q.name, 1, .82, .25}}
+    local kind = q.category == "Mandatory" and "Mandatory: required on every " .. q.rank .. " Path"
+        or q.category == "Elective" and "Sworn Oath: you choose it; once your Path is approved it is required"
+        or q.category
+    lines[#lines+1] = {q.rank .. " · " .. kind, .9, .9, .9}
+    lines[#lines+1] = {"Kind of deed: " .. tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " · " .. q.favor .. " Favor", .9, .9, .9}
+    lines[#lines+1] = {"Objectives:", 1, .82, .25}
+    for _, o in ipairs(q.objectives) do lines[#lines+1] = {"• " .. o, .8, .8, .8, true} end
+    if q.evidence and q.evidence ~= "" then lines[#lines+1] = {"Evidence: " .. q.evidence, .6, .8, 1, true} end
+    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    if rankNow == "Recruit" then lines[#lines+1] = {"Planning ahead: deed evidence opens once Inner Council admits you as an Initiate.", 1, .7, .4, true} end
+    lines[#lines+1] = {n.hint or "", .5, 1, .5, true}
+    return lines
+end
 function G.treeTooltip(n)
     if not GameTooltip then return end
-    local q = ns.catalog[n.questId]
     GameTooltip:SetOwner(n, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(q.name, 1, .82, .25)
-    GameTooltip:AddLine((q.category == "Elective" and "Sworn Oath" or q.category) .. " · " .. q.favor .. " Favor · " .. tostring(q.activity), .9, .9, .9)
-    for _, o in ipairs(q.objectives) do GameTooltip:AddLine("• " .. o, .8, .8, .8, true) end
-    if q.evidence and q.evidence ~= "" then GameTooltip:AddLine("Evidence: " .. q.evidence, .6, .8, 1, true) end
-    GameTooltip:AddLine(n.hint or "", .5, 1, .5, true)
+    for _, l in ipairs(G.treeTooltipLines(n)) do GameTooltip:AddLine(l[1], l[2], l[3], l[4], l[5]) end
     GameTooltip:Show()
 end
 function G.treeTexture(key, layer)
@@ -2384,7 +2399,7 @@ function G.drawPlanTree()
             local lab = G.treeLabel("tier" .. pi .. "-" .. tier)
             lab:ClearAllPoints()
             lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -y)
-            lab:SetText(tier == 0 and "Required" or (tier .. " Favor"))
+            lab:SetText(tier == 0 and "Mandatory" or ("Sworn Oaths · " .. tier .. " Favor"))
             lab:SetTextColor(.73, .64, .57)
             y = y + 14
             for i, id in ipairs(ids) do
@@ -2405,10 +2420,10 @@ function G.drawPlanTree()
                     hint = verified[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path."
                 elseif n.treeOath then
                     lit = planChoices()[id] and true or false
-                    edge = lit and {.25, .9, .3} or {.25, .25, .25}
-                    hint = lit and "Sworn. Click to release this Oath." or "Click to swear this Oath."
+                    edge = lit and {.85, .22, .16} or {.25, .25, .25}
+                    hint = lit and "Sworn: counts toward your Sworn Oath Favor. Click to release it." or "Not sworn. Click to swear this Oath."
                 else
-                    lit, edge, hint = true, {1, .82, .25}, "Mandatory: always on your Path."
+                    lit, edge, hint = true, {1, .82, .25}, "Mandatory: always on your Path; it cannot be released."
                 end
                 n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
@@ -2449,7 +2464,8 @@ local function refreshPlan()
     planRank = planRank or "Initiate"
     planHeading:SetText("Plan your Path · " .. planRank)
     local latest = db.myPlan
-    local summary = ("Oath Favor: %d / %d. All %d mandatory quests are included; swear Oaths for the rest. Every Oath is binding once approved.")
+    local summary = ("Oath Favor: %d / %d. All %d mandatory quests are included; swear Oaths for the rest. Every Oath is binding once approved."
+        .. "\nGold edge: mandatory. Crimson edge: a Sworn Oath you chose. Grey: not sworn. Point at any quest for its objectives and evidence.")
         :format(ns.plannedOathFavor(planRank, electiveFavor(planRank)), ns.PATH_TARGETS[planRank].oathFavor, #ns.questsFor(planRank, "Mandatory"))
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
