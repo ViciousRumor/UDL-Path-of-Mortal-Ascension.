@@ -2244,9 +2244,9 @@ end
 -- Planning, a click swears or releases an Oath. Once the Path is approved, the tree shows the build:
 -- quests on the Path lit, verified ones marked, and a click opens the quest in the journal.
 G.TREE_PANES = {
-    {title = "Legacy and Roleplay", activities = {Legacy = 1, Roleplay = 2}},
-    {title = "PvP, PvE and Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
-    {title = "Guild Service and Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
+    {title = "Legacy · Roleplay", activities = {Legacy = 1, Roleplay = 2}},
+    {title = "PvP · PvE · Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
+    {title = "Guild service · Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
 }
 G.TREE_ICONS = {Legacy = "INV_Misc_Bone_HumanSkull_01", Roleplay = "INV_Misc_Book_11", PvP = "INV_Sword_04",
     PvE = "INV_Misc_Head_Dragon_01", Reconnaissance = "INV_Misc_Spyglass_02", ["Guild service"] = "INV_Banner_02",
@@ -2489,7 +2489,17 @@ function G.drawPlanTree()
         head:SetWidth(paneW - 16)
         head:SetText(pane.title)
         head:SetTextColor(.93, .87, .78)
-        local y = 28
+        -- A count on its own line, so it is never read as part of the section's name.
+        local mandatoryN, addedN = #(panes[pi][0] or {}), 0
+        for tier, ids in pairs(panes[pi]) do
+            if tier ~= 0 then for _, id in ipairs(ids) do if (progress and onPath[id]) or (not progress and planChoices()[id]) then addedN = addedN + 1 end end end
+        end
+        local count = G.treeLabel("count" .. pi)
+        count:ClearAllPoints()
+        count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -22)
+        count:SetText(("%d mandatory · %d Sworn Oath%s added"):format(mandatoryN, addedN, addedN == 1 and "" or "s"))
+        count:SetTextColor(.6, .55, .5)
+        local y = 42
         local tiers = {}
         for tier in pairs(panes[pi]) do tiers[#tiers+1] = tier end
         table.sort(tiers)

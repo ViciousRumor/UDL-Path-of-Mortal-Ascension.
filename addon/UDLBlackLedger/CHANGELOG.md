@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.59.2
+- **Plain section names in Plan my Path**: the three sections are named by the kinds of deed they hold, *Legacy · Roleplay*, *PvP · PvE · Reconnaissance* and *Guild service · Logistics*, instead of invented names. Under each name, its own line counts the section's mandatory quests and the Sworn Oaths you have added, so the count is never read as part of the name.
+- The install guide describes the planner as it is now (Mandatory, gold and crimson edges, add and remove).
+
 ## 0.59.1
 - **Kinds of deed in Plan my Path**: a row above the tree shows the seven kinds (Legacy, Roleplay, PvP, PvE, Reconnaissance, Guild service, Logistics) with their icons. Point at or select one to read what it means, how many mandatory quests and Sworn Oaths of that kind are on your Path, and their names: the same as The Path mockup.
 
