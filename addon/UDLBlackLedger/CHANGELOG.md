@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.63.0
+**The Bone Tree of Myrkul** (owner decision, December 14, 2026): The Path grows like a talent tree.
+- One tree, three branches: **Branch of Dread** (Legacy & Roleplay), **Branch of War** (PvP, PvE & Reconnaissance) and **Branch of Skulls** (Guild service & Logistics). The tree's name and a line of lore sit above them.
+- Each branch's Mandatory quests are its **Roots**. Its Sworn Oaths sit above in rows by Favor.
+- **A row opens** once the Oaths below it in that branch add up to that row's own Favor. The first row is open from the start. Each row says open, or how much more it needs. Locked rows are dimmed under a key.
+- Like the game's talent calculator, a Path can't skip a row, and an Oath holding up a row above can't be removed first. Some branches end in a single capstone Oath.
+- Each branch shows its Favor at the top right: the Oaths you chose while planning, the verified ones on your approved Path.
+- **The work follows the tree:** evidence for an Oath opens once its branch's Roots are verified and the verified Oaths below its row add up to its Favor. The addon announces each time a branch grows.
+- "What do these mean?" explains The Bone Tree. No Favor, quest count or total changes.
+
 ## 0.62.0
 The Path planner's tree takes the look of The Path mockup.
 - **Each section:** its name in gold, the two count tags, a thin rule, then MANDATORY and SWORN OATHS, BY FAVOR, each centered over its quests.

@@ -2268,19 +2268,14 @@ end
 -- deed; within each, the required quests sit at the top and the Sworn Oaths below in tiers by Favor.
 -- Planning, a click adds or removes a Sworn Oath. Once the Path is approved, the tree shows the build:
 -- quests on the Path lit, verified ones marked, and a click opens the quest in the journal.
-G.TREE_PANES = {
-    {title = "Legacy & Roleplay", activities = {Legacy = 1, Roleplay = 2}},
-    {title = "PvP, PvE & Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
-    {title = "Guild service & Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
-}
+-- The Bone Tree's three branches (Tree.lua), each named for its kinds of deed.
+G.TREE_PANES = {}
+for i, b in ipairs(ns.TREE_BRANCHES) do G.TREE_PANES[i] = {title = b.name, kinds = b.kinds, activities = b.activities} end
 G.TREE_ICONS = {Legacy = "INV_Misc_Bone_HumanSkull_01", Roleplay = "INV_Misc_Book_11", PvP = "INV_Sword_04",
     PvE = "INV_Misc_Head_Dragon_01", Reconnaissance = "INV_Misc_Spyglass_02", ["Guild service"] = "INV_Banner_02",
     Logistics = "INV_Misc_Bag_10"}
 G.treeNodes, G.treeDecor, G.treeLabels = {}, {}, {}
-function G.treePane(activity)
-    for i, pane in ipairs(G.TREE_PANES) do if pane.activities[activity] then return i end end
-    return 3
-end
+function G.treePane(activity) return ns.branchOf(activity) end
 -- The tree's mode: the planner, or the approved Path's progress.
 function G.treeProgress()
     return db.path and db.path.rank == planRank and not G.treePlanning
@@ -2303,6 +2298,12 @@ function G.treeNode(i)
     n.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
     n.check:SetSize(16, 16)
     n.check:SetPoint("TOPRIGHT", 4, 4)
+    -- A key on Sworn Oaths in a locked row, or whose evidence is not open yet (an icon every game version has).
+    n.lock = n:CreateTexture(nil, "OVERLAY")
+    n.lock:SetTexture("Interface\\Icons\\INV_Misc_Key_03")
+    n.lock:SetSize(14, 14)
+    n.lock:SetPoint("TOPLEFT", -3, 3)
+    n.lock:Hide()
     n.favor = n:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     n.favor:SetPoint("BOTTOMRIGHT", 4, -3)
     -- The Favor number on a small dark tag at the corner, as on The Path mockup.
@@ -2327,7 +2328,18 @@ function G.treeClick(n)
         return
     end
     if not n.treeOath then status:SetText("Required for every " .. tostring(planRank or "Initiate") .. ". Can't be removed."); return end
-    planChoices()[id] = not planChoices()[id] or nil
+    local rank, chosen, q = planRank or "Initiate", planChoices(), ns.catalog[id]
+    -- The Bone Tree: rows open from the bottom, and an Oath holding up a row above can't be removed first.
+    if chosen[id] then
+        if not ns.treeCanRemove(rank, id, chosen) then status:SetText("Remove the Oaths above it first. They need its Favor."); return end
+        chosen[id] = nil
+    else
+        if not ns.treeCanAdd(rank, id, chosen) then
+            status:SetText(("This row opens once the Oaths below it in the %s add up to %d Favor."):format(ns.TREE_BRANCHES[ns.branchOf(q.activity)].name, q.favor))
+            return
+        end
+        chosen[id] = true
+    end
     refresh()
 end
 -- What a node is, in plain words: the kind of deed, the rank, required or a Sworn Oath, its Favor, the
@@ -2349,6 +2361,38 @@ G.KIND_TEXT = {
     ["Guild service"] = "Serving the guild and its members: answering calls for help, guiding newer members, leading and planning.",
     Logistics = "Supplying the war effort: gathering, crafting and requisitions.",
 }
+-- The Bone Tree of Myrkul (Tree.lua): the quests Inner Council has verified, which open rows for the work.
+function G.verifiedSet()
+    local set = {}
+    for id, j in pairs(db.judgments or {}) do if j.status == "Verified" then set[id] = true end end
+    return set
+end
+function G.gateFor(id) return ns.treeEvidenceOpen(id, G.verifiedSet()) end
+-- A branch whose Roots or rows have just opened is announced once.
+function G.checkGates()
+    local rank = db.path and db.path.rank
+    if rank ~= "Initiate" and rank ~= "Squire" then return end
+    db.gatesOpened = db.gatesOpened or {}
+    local verified = G.verifiedSet()
+    for b, branch in ipairs(ns.TREE_BRANCHES) do
+        local _, total, rooted = ns.treeRoots(rank, b, verified)
+        local key = rank .. ":" .. b
+        if rooted and total > 0 and not db.gatesOpened[key] then
+            db.gatesOpened[key] = true
+            G.notice("records", ("Black Ledger: the roots of the %s hold. Its first Sworn Oaths are open."):format(branch.name))
+        end
+        if rooted then
+            local rows = ns.treeRows(rank, b)
+            for r = 2, #rows do
+                local rowKey = key .. ":" .. rows[r]
+                if not db.gatesOpened[rowKey] and ns.treeRowOpen(rank, b, rows[r], verified) then
+                    db.gatesOpened[rowKey] = true
+                    G.notice("records", ("Black Ledger: the %s grows. Its %d Favor Oaths are open."):format(branch.name, rows[r]))
+                end
+            end
+        end
+    end
+end
 function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
     local lines = {{q.name, 1, .82, .25}}
@@ -2368,6 +2412,17 @@ function G.treeTooltipLines(n)
     if q.evidence and q.evidence ~= "" then lines[#lines+1] = {"Evidence: " .. q.evidence, .6, .8, 1, true} end
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     if rankNow == "Recruit" then lines[#lines+1] = {"Planning ahead: deed evidence opens once Inner Council admits you as an Initiate.", 1, .7, .4, true} end
+    if q.category == "Elective" then
+        local b = ns.branchOf(q.activity)
+        lines[#lines+1] = {("%s, %d Favor row%s"):format(ns.TREE_BRANCHES[b].name, q.favor, ns.treeCapstone(q.rank, b, q.favor) and " (capstone)" or ""), .79, .54, .48}
+        if n.rowLocked then
+            local need = q.favor - ns.treeBelow(q.rank, b, q.favor, planChoices())
+            lines[#lines+1] = {("Locked: add %d more Favor of Oaths below it in this branch to open this row."):format(need), 1, .55, .45, true}
+        elseif n.workLocked then
+            local _, why = G.gateFor(n.questId)
+            lines[#lines+1] = {why or "", 1, .55, .45, true}
+        end
+    end
     lines[#lines+1] = {n.hint or "", .5, 1, .5, true}
     return lines
 end
@@ -2391,6 +2446,7 @@ function G.pathGuide(rank)
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
+    lines[#lines+1] = {"The Bone Tree", {"Roots: Mandatory quests", "Favor below opens each row", "Key: row still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2538,40 +2594,85 @@ function G.drawPlanTree()
         help:SetPoint("TOP", lab, "TOP", 0, 2)
         help:SetSize(170, 14)
     end
-    local paneH = {}
+    -- The tree's name and its line of lore, above the three branches.
+    local top = 22
+    local tname = G.treeLabel("treeName", "GameFontNormal")
+    tname:ClearAllPoints()
+    tname:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", 2, -2)
+    tname:SetWidth(width - 4)
+    tname:SetJustifyH("LEFT")
+    if tname.SetWordWrap then tname:SetWordWrap(false) end
+    -- The line of lore shows when the window is wide enough to keep it on one line.
+    tname:SetText(ns.TREE_NAME:upper() .. (width >= 860 and ("   |cffa89c88" .. ns.TREE_LORE .. "|r") or ""))
+    tname:SetTextColor(.88, .72, .35)
+    -- In the planner, the Oaths chosen open the rows; on an approved Path, the quests Inner Council verified do.
+    local verifiedSet = G.verifiedSet()
+    local counted = progress and verifiedSet or planChoices()
     for pi, pane in ipairs(G.TREE_PANES) do
         local x0 = (pi - 1) * (paneW + gap)
         local gx = x0 + math.floor((paneW - gridW) / 2)
         local head = G.treeLabel("head" .. pi, "GameFontNormal")
         head:ClearAllPoints()
-        head:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -7)
+        head:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 7))
         head:SetWidth(paneW - 20)
         head:SetJustifyH("LEFT")
         head:SetText(pane.title)
         head:SetTextColor(.94, .84, .56)
-        -- A count on its own line, so it is never read as part of the section's name.
+        -- The branch's Favor, like points spent in a talent tree: chosen while planning, verified once approved.
+        local branchFavor = 0
+        for tier, ids in pairs(panes[pi]) do
+            if tier ~= 0 then for _, id in ipairs(ids) do if counted[id] then branchFavor = branchFavor + ns.catalog[id].favor end end end
+        end
+        local bf = G.treeLabel("bfavor" .. pi, "GameFontNormal")
+        bf:ClearAllPoints()
+        bf:SetPoint("TOPRIGHT", electiveContent, "TOPLEFT", x0 + paneW - 10, -(top + 7))
+        bf:SetJustifyH("RIGHT")
+        bf:SetText(branchFavor .. " Favor")
+        bf:SetTextColor(.56, .88, .60)
+        local kinds = G.treeLabel("kinds" .. pi)
+        kinds:ClearAllPoints()
+        kinds:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 23))
+        kinds:SetWidth(paneW - 20)
+        kinds:SetJustifyH("LEFT")
+        kinds:SetText(pane.kinds)
+        kinds:SetTextColor(.66, .61, .54)
+        -- A count on its own line, so it is never read as part of the branch's name.
         local mandatoryN, addedN = #(panes[pi][0] or {}), 0
         for tier, ids in pairs(panes[pi]) do
             if tier ~= 0 then for _, id in ipairs(ids) do if (progress and onPath[id]) or (not progress and planChoices()[id]) then addedN = addedN + 1 end end end
         end
         local count = G.treeLabel("count" .. pi)
         count:ClearAllPoints()
-        count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -24)
+        count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 37))
         count:SetJustifyH("LEFT")
         -- Gold for mandatory and crimson for added Oaths, the colours of the quests' edges.
         count:SetText(("|cffe0b85a%d mandatory|r   %s%d %s added|r"):format(mandatoryN, addedN > 0 and "|cffe8806f" or "|cff8a7f74",
             addedN, addedN == 1 and "Oath" or "Oaths"))
         count:SetTextColor(.6, .55, .5)
-        local rule = G.treeTexture("rule" .. pi, "ARTWORK")
-        rule:ClearAllPoints()
-        rule:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -40)
-        rule:SetSize(paneW - 20, 1)
-        rule:SetVertexColor(.23, .16, .13, 1)
-        local y = 46
+        -- The Roots: a bar filling as the branch's Mandatory quests are verified.
+        local rDone, rTotal, rooted = ns.treeRoots(rank, pi, verifiedSet)
+        local gl = G.treeLabel("gate" .. pi)
+        gl:ClearAllPoints()
+        gl:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 52))
+        gl:SetWidth(paneW - 20)
+        gl:SetJustifyH("LEFT")
+        gl:SetText(rooted and "|cff8fe09aRoots verified.|r Its Oaths' evidence may begin."
+            or ("|cffe0b85aRoots:|r %d of %d verified"):format(rDone, rTotal))
+        gl:SetTextColor(.74, .69, .63)
+        local track = G.treeTexture("gateTrack" .. pi, "ARTWORK")
+        track:ClearAllPoints()
+        track:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 67))
+        track:SetSize(paneW - 20, 4)
+        track:SetVertexColor(.16, .13, .12, 1)
+        local fill = G.treeTexture("gateFill" .. pi, "OVERLAY")
+        fill:ClearAllPoints()
+        fill:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 0)
+        fill:SetSize(math.max(1, math.floor((paneW - 20) * (rTotal > 0 and rDone / rTotal or 1))), 4)
+        if rooted then fill:SetVertexColor(.56, .88, .60, 1) else fill:SetVertexColor(.88, .72, .35, 1) end
+        local y = top + 77
         local tiers = {}
         for tier in pairs(panes[pi]) do tiers[#tiers+1] = tier end
         table.sort(tiers)
-        local oathsCaptioned = false
         for _, tier in ipairs(tiers) do
             local ids = panes[pi][tier]
             table.sort(ids, function(a, b)
@@ -2580,13 +2681,24 @@ function G.drawPlanTree()
                 if oa ~= ob then return oa < ob end
                 return qa.name < qb.name
             end)
+            local rowOpen = tier == 0 or ns.treeRowOpen(rank, pi, tier, counted)
             if tier == 0 then
-                caption("mand" .. pi, x0, y, "MANDATORY", {.88, .72, .35}, "Mandatory")
+                caption("mand" .. pi, x0, y, "ROOTS, MANDATORY", {.88, .72, .35}, "Mandatory")
                 y = y + 15
-            elseif not oathsCaptioned then
-                caption("oaths" .. pi, x0, y, "SWORN OATHS, BY FAVOR", {.79, .54, .48}, "Sworn Oaths")
+            else
+                -- A short line joins each row to the one below, lit once the row is open.
+                local link = G.treeTexture("link" .. pi .. "-" .. tier, "ARTWORK")
+                link:ClearAllPoints()
+                link:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + math.floor(paneW / 2) - 1, -(y - 1))
+                link:SetSize(2, 6)
+                if rowOpen then link:SetVertexColor(.79, .54, .48, 1) else link:SetVertexColor(.23, .20, .19, 1) end
+                y = y + 6
+                local need = tier - ns.treeBelow(rank, pi, tier, counted)
+                caption("row" .. pi .. "-" .. tier, x0, y,
+                    (ns.treeCapstone(rank, pi, tier) and "CAPSTONE, " or "") .. tier .. " FAVOR  "
+                        .. (rowOpen and "|cff8fe09aopen|r" or ("|cff8a7f74earn " .. need .. " more below|r")),
+                    rowOpen and {.79, .54, .48} or {.43, .40, .37}, "Sworn Oaths")
                 y = y + 15
-                oathsCaptioned = true
             end
             for i, id in ipairs(ids) do
                 local col, row = (i - 1) % colsPer, math.floor((i - 1) / colsPer)
@@ -2602,26 +2714,30 @@ function G.drawPlanTree()
                 local lit, edge, hint
                 if progress then
                     lit = onPath[id]
-                    edge = verified[id] and {1, .82, .25} or lit and {t.accent[1], t.accent[2], t.accent[3]} or {.2, .2, .2}
-                    hint = verified[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path."
+                    edge = verifiedSet[id] and {1, .82, .25} or lit and {t.accent[1], t.accent[2], t.accent[3]} or {.2, .2, .2}
+                    hint = verifiedSet[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path."
                 elseif n.treeOath then
                     lit = planChoices()[id] and true or false
                     edge = lit and {.85, .22, .16} or {.25, .25, .25}
-                    hint = lit and "On your Path. Click to remove it." or "Not on your Path. Click to add it."
+                    hint = lit and "On your Path. Click to remove it." or rowOpen and "Not on your Path. Click to add it." or "Not on your Path. Its row is still locked."
                 else
                     lit, edge, hint = true, {1, .82, .25}, ("Required for every " .. rank .. ". Can't be removed.")
                 end
                 n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
-                n.icon:SetAlpha(lit and 1 or .55)
+                -- Oaths in a locked row are dimmed further, under a key.
+                n.rowLocked = n.treeOath and not progress and not rowOpen and not lit or false
+                n.workLocked = n.treeOath and progress and lit and not verifiedSet[id] and not (ns.treeEvidenceOpen(id, verifiedSet)) or false
+                n.locked = n.rowLocked or n.workLocked
+                n.icon:SetAlpha(n.rowLocked and .3 or lit and 1 or .55)
                 n.favor:SetTextColor(lit and .55 or .6, lit and .85 or .6, lit and .6 or .6) -- green: this Favor counts toward Oath Favor
-                n.check:SetShown(progress and verified[id] and true or false)
+                n.check:SetShown(progress and verifiedSet[id] and true or false)
+                n.lock:SetShown(n.locked)
                 n.hint, n.lit = hint, lit and true or false
                 n:Show()
             end
             y = y + math.ceil(#ids / colsPer) * (node + 8) + 2
         end
-        paneH[pi] = y + 6
         tallest = math.max(tallest, y + 6)
     end
     -- Every pane as tall as the tallest, on the same dark ground with a thin edge.
@@ -2629,13 +2745,13 @@ function G.drawPlanTree()
         local x0 = (pi - 1) * (paneW + gap)
         local edge = G.treeTexture("paneEdge" .. pi, "BACKGROUND")
         edge:ClearAllPoints()
-        edge:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0, 0)
-        edge:SetSize(paneW, tallest)
+        edge:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0, -22)
+        edge:SetSize(paneW, tallest - 22)
         edge:SetVertexColor(.23, .20, .19, 1)
         local bg = G.treeTexture("pane" .. pi, "BORDER")
         bg:ClearAllPoints()
-        bg:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 1, -1)
-        bg:SetSize(paneW - 2, tallest - 2)
+        bg:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 1, -23)
+        bg:SetSize(paneW - 2, tallest - 24)
         bg:SetVertexColor(t.card[1] * .9, t.card[2] * .9, t.card[3] * .9, .95)
     end
     for i = used + 1, #G.treeNodes do G.treeNodes[i]:Hide() end
@@ -3879,6 +3995,8 @@ action(views.evidence, 0, 150, "Send evidence", function()
     assert(current(), "Import your approved Path first")
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
+    local treeOpen, why = G.gateFor(current())
+    assert(treeOpen, why)
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.exportPetition(ns.petition(db.path, current(), G.withCode(evidenceInput:GetText())))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
@@ -7692,6 +7810,7 @@ end
 G.baseRefresh = refresh
 refresh = function()
     G.baseRefresh()
+    if db then pcall(G.checkGates) end
     if G.drawTrackers then pcall(G.drawTrackers) end
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then

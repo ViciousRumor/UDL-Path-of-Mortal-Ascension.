@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1956,16 +1956,71 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("mypath")
     vigil.click("Plan my Path")
-    check(anyText(vigil, "Legacy & Roleplay") and anyText(vigil, "PvP, PvE & Reconnaissance") and anyText(vigil, "Guild service & Logistics")
+    check(anyText(vigil, "Branch of Dread") and anyText(vigil, "Branch of War") and anyText(vigil, "Branch of Skulls")
+        and anyText(vigil, "Legacy & Roleplay") and anyText(vigil, "PvP, PvE & Reconnaissance") and anyText(vigil, "Guild service & Logistics")
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
-        "the Path tree has three panes by kind of deed")
-    check(anyText(vigil, "MANDATORY") and anyText(vigil, "SWORN OATHS, BY FAVOR"), "mandatory quests on top, Sworn Oaths in rows by Favor")
-    -- Quests line up in the same columns in every pane.
+        "the Bone Tree has three branches, each named with its kinds of deed")
+    check(VP.treeLabels.treeName.text:find("THE BONE TREE OF MYRKUL", 1, true), "the tree is named, with its line of lore")
+    check(anyText(vigil, "ROOTS, MANDATORY"), "each branch's Mandatory quests are its Roots")
+    -- Quests line up in the same columns in every branch.
     local xs = {}
     for _, n in ipairs(VP.treeNodes) do if n.shown then xs[n.point[4]] = true end end
     local columns = 0
     for _ in pairs(xs) do columns = columns + 1 end
-    check(columns <= 21, "quests sit in shared columns, at most seven per pane")
+    check(columns <= 21, "quests sit in shared columns, at most seven per branch")
+    -- Rows open from the bottom as Oaths below add up to the row's Favor.
+    local ns2 = vigil.ns
+    local saveChoices = {}
+    vdb.planChoices = vdb.planChoices or {}
+    for k, v in pairs(vdb.planChoices) do saveChoices[k] = v end
+    local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
+    local rows = ns2.treeRows("Squire", 1)
+    check(#rows == 4 and rows[1] == 15 and ns2.treeCapstone("Squire", 1, 30), "the Branch of Dread has rows of 15, 20 and 25 Favor and a 30 Favor capstone")
+    local first, second
+    for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do
+        local q = ns2.catalog[id]
+        if ns2.branchOf(q.activity) == 1 and q.favor == 15 and not first then first = id end
+        if ns2.branchOf(q.activity) == 1 and q.favor == 20 and not second then second = id end
+    end
+    for k in pairs(vdb.planChoices) do vdb.planChoices[k] = nil end
+    local wasPlanning = VP.treePlanning
+    VP.treePlanning = true
+    VP.drawPlanTree()
+    check(nodeFor(second).rowLocked and nodeFor(second).lock.shown, "a row not yet open is locked, under a key")
+    VP.treeClick(nodeFor(second))
+    check(anyText(vigil, "This row opens once the Oaths below it in the Branch of Dread add up to 20 Favor."), "a locked row can't be added to, and says why")
+    VP.treeClick(nodeFor(first))
+    local other
+    for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do local q = ns2.catalog[id]; if ns2.branchOf(q.activity) == 1 and q.favor == 15 and id ~= first then other = id break end end
+    VP.treeClick(nodeFor(other))
+    check(not nodeFor(second).rowLocked and VP.treeLabels["row1-20"].text:find("open", 1, true), "30 Favor of Oaths below opens the 20 Favor row")
+    VP.treeClick(nodeFor(second))
+    check(vdb.planChoices[second], "an open row's Oath can be added")
+    VP.treeClick(nodeFor(first))
+    check(vdb.planChoices[first] and anyText(vigil, "Remove the Oaths above it first. They need its Favor."), "an Oath a row above depends on can't be removed first")
+    for k in pairs(vdb.planChoices) do vdb.planChoices[k] = nil end
+    for k, v in pairs(saveChoices) do vdb.planChoices[k] = v end
+    VP.treePlanning = wasPlanning
+    VP.drawPlanTree()
+    -- The work: the Roots first, then the verified Favor below each row.
+    local function gateText(i) return VP.treeLabels["gate" .. i] and VP.treeLabels["gate" .. i].text or "" end
+    local d1, t1, rooted = ns2.treeRoots("Squire", 1, VP.verifiedSet())
+    check(t1 == 6 and gateText(1):find("Roots:", 1, true) and gateText(1):find(d1 .. " of 6 verified", 1, true) and not rooted,
+        "each branch shows how many of its Roots are verified")
+    local open1, why1 = VP.gateFor(first)
+    check(not open1 and why1:find("The roots of the Branch of Dread", 1, true), "evidence for a Sworn Oath waits for its branch's Roots")
+    vdb.judgments = vdb.judgments or {}
+    local saved = {}
+    for _, id in ipairs(ns2.questsFor("Squire", "Mandatory")) do
+        if VP.treePane(ns2.catalog[id].activity) == 1 then saved[id] = vdb.judgments[id] or false; vdb.judgments[id] = {status = "Verified"} end
+    end
+    VP.drawPlanTree()
+    local open2 = VP.gateFor(first)
+    local open3, why3 = VP.gateFor(second)
+    check(open2 and gateText(1):find("Roots verified.", 1, true) and not open3 and why3:find("20 Favor row of the Branch of Dread", 1, true),
+        "with the Roots verified, the first row's evidence opens and higher rows wait for verified Favor below")
+    for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
+    VP.drawPlanTree()
     check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
     -- "What do these mean?" and the row labels explain each group.
