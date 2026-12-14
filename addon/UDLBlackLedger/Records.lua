@@ -406,6 +406,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own deed" end
         if myRank == "Knight" then return ns.keepForExamination(db, json, record) end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
+        -- Recruits earn no Favor: deed evidence waits until Inner Council admits the member as an Initiate.
+        if ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
         db.petitions = db.petitions or {}
         local key = petitionKey(record)
         local entry = db.petitions[key] or {}

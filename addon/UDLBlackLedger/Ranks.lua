@@ -37,6 +37,15 @@ function ns.serviceMet(rank, entry)
     end
 end
 
+-- Whether a member is still a Recruit not yet admitted: a Recruit's guild rank with no admission on record.
+-- An admission counts at once, before an officer changes the guild rank.
+function ns.unadmittedRecruit(db, name, roster)
+    local r = roster and roster[ns.shortName(tostring(name or ""))]
+    if not (r and r.rank == "Recruit") then return false end
+    local m = db.members and db.members[tostring(name):lower()]
+    return not (m and m.entry)
+end
+
 -- Inner Council's admission of a Recruit as an Initiate, in the websites' format.
 function ns.buildAdmission(input)
     local character, reviewer, reference = trim(input.character), trim(input.reviewer), trim(input.reference)

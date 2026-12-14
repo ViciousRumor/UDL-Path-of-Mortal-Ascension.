@@ -2901,4 +2901,19 @@ do
     check(j.caption.text:find("Tier 3 of 3: Squire", 1, true), "with a line on what lies ahead")
 end
 
+do
+    -- A Recruit may plan and send a Path; deed evidence waits until Inner Council admits them.
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    local roster = {Bone = {rank = "Recruit"}, Rumor = {rank = "Inner Council"}}
+    check(rumor.ns.unadmittedRecruit({}, "Bone", roster) and not rumor.ns.unadmittedRecruit(rdb, "Vigil", {Vigil = {rank = "Squire"}}),
+        "Inner Council can tell a Recruit not yet admitted")
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local qid = vdb.path.quests[1]
+    local pet = vigil.ns.exportPetition(vigil.ns.petition(vdb.path, qid, "Screenshot of the deed.")):gsub('"Vigil"', '"Bone"')
+    local ok, why = rumor.ns.receive({}, pet, "Bone", "Rumor", roster)
+    check(ok == nil and tostring(why):find("Recruit", 1, true), "a Recruit's deed evidence is refused until admission")
+    local admitted = {members = {bone = {rank = "Initiate", entry = "2026-12-13"}}}
+    check(not rumor.ns.unadmittedRecruit(admitted, "Bone", roster), "an admission counts before the guild rank is changed")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
