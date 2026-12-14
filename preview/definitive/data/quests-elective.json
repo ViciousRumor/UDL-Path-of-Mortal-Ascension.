@@ -5,7 +5,7 @@
     "rank": "Initiate",
     "type": "Elective",
     "favor": 10,
-    "activity": "Guild service",
+    "activity": "PvP",
     "body": "Organized retaliation against enemies of UDL",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
     "status": "Existing Path baseline. Verification proposed"
@@ -49,7 +49,7 @@
     "rank": "Initiate",
     "type": "Elective",
     "favor": 5,
-    "activity": "PvE",
+    "activity": "Logistics",
     "body": "Craft useful equipment or consumables",
     "verification": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
     "status": "Existing Path baseline. Verification proposed"
@@ -60,7 +60,7 @@
     "rank": "Initiate",
     "type": "Elective",
     "favor": 5,
-    "activity": "Guild service",
+    "activity": "Roleplay",
     "body": "In-character battle account",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
     "status": "Existing Path baseline. Verification proposed"
@@ -313,7 +313,7 @@
     "rank": "Squire",
     "type": "Elective",
     "favor": 15,
-    "activity": "Guild service",
+    "activity": "PvP",
     "body": "Lead rival guild operation",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
     "status": "Existing Path baseline. Verification proposed"
@@ -676,7 +676,7 @@
     "rank": "Squire",
     "type": "Elective",
     "favor": 25,
-    "activity": "Guild service",
+    "activity": "Legacy",
     "body": "Campaign spanning three categories",
     "verification": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
     "status": "Existing Path baseline. Verification proposed"

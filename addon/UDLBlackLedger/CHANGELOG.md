@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.59.0
+- **Kinds of deed sorted out** (owner's decision, December 13, 2026). "Legacy" now means only the Legacy System (Legacy Points, Legacy Challenges and talents). 23 quests move to the kind their objectives describe: The Covenant of Bones, The Shadow Spreads, The Word of the Dead, The Chronicle of Mortality, Whispers of Death and The Litany of Bones to Roleplay; Blood of the Covenant, The Master's Burden, The Hand of Dominion, Guardian of the Covenant, The Shepherd of Mortals and The Trial of Judgment to Guild service; Beneath the Earth and The Relics of the Damned to PvE; Tribute to the Bone Lord, The Bone Merchant and The Arsenal of Death to Logistics; Eyes of the Reaper, The Web of Shadows and The Unseen Hand to Reconnaissance; A Debt of Blood and The Enemy's Reckoning to PvP; The Architect of Inheritance to Legacy. Only each quest's place in the planner and its icon change: no Favor, objective, evidence or Mandatory/Sworn Oath status changes. The websites' quest list changes the same way.
+- Each quest's tooltip now explains its kind of deed in a line.
+
 ## 0.58.4
 - **"What do these mean?"** in Plan my Path explains each part in plain words, with your rank's numbers: Mandatory (13 quests, 150 Favor for Initiates; 15 quests, 320 Favor for Squires; can't be removed), Sworn Oaths (you choose them; add at least 30 or 80 Favor; required once approved), the Epic Quest for Squires (100 Favor, chosen with your Mentor), Favor (180 or 500; counts only once Inner Council verifies your evidence) and Approval (the seals of the Arch Lich and two Officers).
 - Pointing at a **Mandatory** or **Sworn Oaths** row label explains that group.

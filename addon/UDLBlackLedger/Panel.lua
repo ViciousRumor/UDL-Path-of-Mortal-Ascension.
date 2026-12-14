@@ -2303,6 +2303,16 @@ end
 -- handbook's objectives and evidence, and what selecting it does now.
 G.TREE_KIND_NAMES = {Legacy = "Legacy", Roleplay = "Roleplay", PvP = "PvP", PvE = "PvE", Reconnaissance = "Reconnaissance",
     ["Guild service"] = "Guild service", Logistics = "Logistics"}
+-- What each kind of deed means, the same words as The Path mockup.
+G.KIND_TEXT = {
+    Legacy = "The Legacy System: account-wide Legacy Points, Legacy Challenges and talents, and helping guildmates with theirs.",
+    Roleplay = "In-character service to Myrkul: the guild's history and alignment, ceremonies, stories and speaking for The Undead Lords.",
+    PvP = "The harvest of souls: world PvP, battlegrounds, and striking the guild's enemies.",
+    PvE = "Dungeons, raids and the relics they hold, with your guildmates.",
+    Reconnaissance = "Scouting and intelligence: contested territory, enemy activity and the roads between.",
+    ["Guild service"] = "Serving the guild and its members: answering calls for help, guiding newer members, leading and planning.",
+    Logistics = "Supplying the war effort: gathering, crafting and requisitions.",
+}
 function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
     local lines = {{q.name, 1, .82, .25}}
@@ -2311,6 +2321,7 @@ function G.treeTooltipLines(n)
         or q.category
     lines[#lines+1] = {q.rank .. " · " .. kind, .9, .9, .9}
     lines[#lines+1] = {"Kind of deed: " .. tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " · " .. q.favor .. " Favor", .9, .9, .9}
+    if G.KIND_TEXT[q.activity] then lines[#lines+1] = {G.KIND_TEXT[q.activity], .7, .7, .7, true} end
     lines[#lines+1] = {"Objectives:", 1, .82, .25}
     for _, o in ipairs(q.objectives) do lines[#lines+1] = {"• " .. o, .8, .8, .8, true} end
     if q.evidence and q.evidence ~= "" then lines[#lines+1] = {"Evidence: " .. q.evidence, .6, .8, 1, true} end
