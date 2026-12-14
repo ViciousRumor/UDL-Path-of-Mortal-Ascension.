@@ -1228,8 +1228,12 @@ check(calendarCard.width > narrow and calendarCard.width <= 230, "the list widen
 -- and on the right the tab's overview or the open screen with its icon, title and caption.
 do
     local banner = ghoul.env.UDLBlackLedgerFrame.banner
-    check(banner and tostring(rawget(banner, "texturePath")):find("Media\\Banner", 1, true), "the window has the guild's banner")
-    check(anyText(ghoul, "The Black Ledger") and anyText(ghoul, "THE UNDEAD LORDS - SINCE 1994"), "the banner names the ledger and the guild")
+    local fill = ghoul.env.UDLBlackLedgerFrame.bannerFill
+    check(fill and fill.shown ~= false and not banner.shown, "the banner is a solid crimson band")
+    check(anyText(ghoul, "THE BLACK LEDGER"), "the banner names the ledger")
+    check(ghoul.ns.panel.bannerSub.text == ghoul.ns.panel.bannerWho(), "the banner says who is reading, when the game gives a guild")
+    check(anyText(ghoul, "NO EVIDENCE.  NO VERIFICATION.  NO FAVOR."), "the footer carries the guild's motto")
+    check(ghoul.ns.panel.railBg.shown and not ghoul.ns.panel.tabButtons.home.icon.shown, "the side menu is names only, on its own strip")
     ghoul.ns.panel.openTab("home")
     check(ghoul.ns.panel.side.shown == false, "Home does not repeat the side menu as a second list")
     ghoul.ns.panel.openTab("guild")

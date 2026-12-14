@@ -45,6 +45,13 @@ frame.banner:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Banner")
 frame.banner:SetPoint("TOPLEFT", 1, -1)
 frame.banner:SetPoint("TOPRIGHT", -1, -1)
 frame.banner:SetHeight(56)
+-- The Knight's Codex banner: a solid band in the theme's crimson (the old picture stays loaded but unseen).
+frame.bannerFill = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+frame.bannerFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+frame.bannerFill:SetPoint("TOPLEFT", 1, -1)
+frame.bannerFill:SetPoint("TOPRIGHT", -1, -1)
+frame.bannerFill:SetHeight(56)
+frame.banner:Hide()
 frame.ledgerRule = frame:CreateTexture(nil, "ARTWORK")
 frame.ledgerRule:SetTexture("Interface\\Buttons\\WHITE8X8")
 frame.ledgerRule:SetVertexColor(.73, .64, .57, 1)
@@ -3603,6 +3610,12 @@ function G.paintWindow()
     local bg, rule, tint = t.background or {.07, .06, .06}, t.accent, t.banner
     frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
     frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
+    frame.bannerFill:SetVertexColor(t.active[1], t.active[2], t.active[3], 1)
+    if G.footBar then G.footBar:SetVertexColor(t.active[1], t.active[2], t.active[3], 1) end
+    if G.railBg then
+        G.railBg:SetVertexColor(bg[1] * .8, bg[2] * .8, bg[3] * .8, 1)
+        G.railLine:SetVertexColor(rule[1], rule[2], rule[3], .25)
+    end
     for _, line in ipairs({frame.ledgerRule, frame.edges[1], frame.edges[2], frame.edges[3], frame.edges[4], G.sideLine, G.tabRule, G.footRule}) do
         if line then line:SetVertexColor(rule[1], rule[2], rule[3], line == G.sideLine and .35 or 1) end
     end
@@ -7659,13 +7672,20 @@ end
 -- The tab bar, the screen header with Back and Pin, the settings screen and the resize grip.
 -- The banner: the emblem, the name of the ledger and the guild beneath it, and the close button.
 G.bannerTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-G.bannerTitle:SetPoint("TOPLEFT", frame.emblem, "TOPRIGHT", 10, -6)
-G.bannerTitle:SetText("The Black Ledger")
-detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerTitle, size = 19, obj = "GameFontNormalLarge", color = {.93, .87, .78}}
-G.bannerSub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-G.bannerSub:SetPoint("TOPLEFT", G.bannerTitle, "BOTTOMLEFT", 1, -3)
-G.bannerSub:SetText("THE UNDEAD LORDS - SINCE 1994")
-detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerSub, size = 9, obj = "GameFontHighlightSmall", color = {.73, .64, .57}}
+G.bannerTitle:SetPoint("LEFT", frame.emblem, "RIGHT", 12, 0)
+G.bannerTitle:SetText("THE BLACK LEDGER")
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.bannerTitle, size = 20, obj = "GameFontNormalLarge", color = {.94, .84, .56}}
+-- Who is reading: the guild, the character and their guild rank, at the right of the banner.
+G.bannerSub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+G.bannerSub:SetJustifyH("RIGHT")
+G.bannerSub:SetTextColor(.96, .92, .85)
+function G.bannerWho()
+    local guild, rankName = nil, nil
+    if GetGuildInfo then guild, rankName = GetGuildInfo("player") end
+    local name = UnitName and UnitName("player")
+    if type(guild) ~= "string" or guild == "" or type(name) ~= "string" then return "" end
+    return "<" .. safeText(guild) .. "> - " .. safeText(name) .. (type(rankName) == "string" and rankName ~= "" and (" - " .. safeText(rankName)) or "")
+end
 -- A small square button in the bronze frame, like those on the banner.
 function G.squareButton(parent, text, width)
     local b = G.styledButton(parent)
@@ -7684,6 +7704,7 @@ G.close:SetScript("OnClick", function() frame:Hide() end)
 G.minimize = G.squareButton(frame, "_")
 G.minimize:SetPoint("TOPRIGHT", G.close, "TOPLEFT", -4, 0)
 G.minimize:SetScript("OnClick", function() G.setMinimized(true) end)
+G.bannerSub:SetPoint("RIGHT", G.minimize, "LEFT", -14, 0)
 G.miniBar = CreateFrame("Button", "UDLBlackLedgerMiniBar", UIParent)
 G.miniBar:SetSize(196, 52)
 G.miniBar:SetPoint("TOP", UIParent, "TOP", 0, -120)
@@ -7766,6 +7787,26 @@ end)
 G.tabRule = frame:CreateTexture(nil, "ARTWORK")
 G.tabRule:SetTexture("Interface\\Buttons\\WHITE8X8")
 G.tabRule:SetHeight(1)
+-- The side menu's own darker strip, from the banner to the footer, with a faint line at its edge.
+G.railBg = frame:CreateTexture(nil, "BACKGROUND", nil, -4)
+G.railBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.railBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -58)
+G.railBg:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 23)
+G.railBg:SetWidth(136)
+G.railLine = frame:CreateTexture(nil, "ARTWORK")
+G.railLine:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.railLine:SetPoint("TOPLEFT", G.railBg, "TOPRIGHT", 0, 0)
+G.railLine:SetPoint("BOTTOMLEFT", G.railBg, "BOTTOMRIGHT", 0, 0)
+G.railLine:SetWidth(1)
+-- A tab in the side menu: its name only, the open one on crimson in gold.
+function G.paintRail(b, active)
+    local t = G.theme()
+    b.border:SetVertexColor(0, 0, 0, 0)
+    if active then b.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .6)
+    else b.background:SetVertexColor(0, 0, 0, 0) end
+    if active then b.title:SetTextColor(t.accent[1] * 1.12, t.accent[2] * 1.12, t.accent[3] * 1.12)
+    else b.title:SetTextColor(.86, .79, .69) end
+end
 
 -- The left list: the tab's name and icon, then its screens.
 G.sideIcon = G.side:CreateTexture(nil, "ARTWORK")
@@ -7849,15 +7890,24 @@ G.moveLeft:SetPoint("RIGHT", G.moveRight, "LEFT", -2, 0)
 G.moveLeft:SetText("Up")
 G.moveLeft:SetScript("OnClick", function() G.moveOpenCard(-1) end)
 
--- The footer: messages on the left, the version on the right.
+-- The footer: a crimson band with the guild's motto and the version, and the message line above it.
 G.footRule = frame:CreateTexture(nil, "ARTWORK")
 G.footRule:SetTexture("Interface\\Buttons\\WHITE8X8")
 G.footRule:SetHeight(1)
-G.footRule:SetPoint("BOTTOMLEFT", 10, 28)
-G.footRule:SetPoint("BOTTOMRIGHT", -10, 28)
+G.footRule:SetPoint("BOTTOMLEFT", 1, 22)
+G.footRule:SetPoint("BOTTOMRIGHT", -1, 22)
+G.footBar = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+G.footBar:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.footBar:SetPoint("BOTTOMLEFT", 1, 1)
+G.footBar:SetPoint("BOTTOMRIGHT", -1, 1)
+G.footBar:SetHeight(21)
+G.motto = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.motto:SetPoint("BOTTOM", frame, "BOTTOM", 0, 6)
+G.motto:SetText("NO EVIDENCE.  NO VERIFICATION.  NO FAVOR.")
+detailTexts.headings[#detailTexts.headings+1] = {fs = G.motto, size = 11, obj = "GameFontHighlightSmall", color = {.96, .90, .80}}
 G.version = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-G.version:SetPoint("BOTTOMRIGHT", -26, 10)
-G.version:SetTextColor(.55, .49, .43)
+G.version:SetPoint("BOTTOMRIGHT", -24, 6)
+G.version:SetTextColor(.90, .78, .70)
 G.once(function()
     local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
     local v = get and get(addonName, "Version")
@@ -7866,8 +7916,8 @@ end)
 status:ClearAllPoints()
 -- The message line: up to two lines inside the footer; anything longer ends in "..." rather than
 -- spilling out of the window.
-status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 3)
-status:SetPoint("RIGHT", G.version, "LEFT", -12, 0)
+status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 24)
+status:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
 status:SetHeight(24)
 status:SetJustifyV("MIDDLE")
 if status.SetMaxLines then status:SetMaxLines(2) end
@@ -8399,7 +8449,7 @@ function G.layout()
             b:ClearAllPoints()
             if rail then
                 if tab.key == "settings" then
-                    b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 34)
+                    b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 52)
                 else
                     b:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, railY)
                     railY = railY - 34
@@ -8415,7 +8465,11 @@ function G.layout()
                 b:SetSize(w, 28)
             end
             local active = G.nav.tab == tab.key
-            G.paint(b, active)
+            -- Down the side, tabs are names only, the open one in crimson; across the top they keep their icons and boxes.
+            b.icon:SetShown(not rail)
+            b.title:ClearAllPoints()
+            if rail then b.title:SetPoint("LEFT", 14, 0) else b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0) end
+            if rail then G.paintRail(b, active) else G.paint(b, active) end
             b.underline:SetShown(active and not rail)
             b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
         end
@@ -8424,6 +8478,12 @@ function G.layout()
     G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96)
     G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96)
     G.tabRule:SetShown(not rail)
+    G.railBg:SetShown(rail)
+    G.railLine:SetShown(rail)
+    G.bannerSub:SetText(G.bannerWho())
+    -- In the website's text face (Crimson Pro) when the guild's fonts are chosen, as on The Path mockup.
+    local _, textFace = G.fontFiles()
+    if textFace then G.bannerSub:SetFont(textFace, 15, "") elseif GameFontHighlight then G.bannerSub:SetFontObject(GameFontHighlight) end
     -- The list of screens grows a little with the window; with the side menu it sits just right of it.
     local sideX = rail and (10 + railW + 8) or 10
     local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
@@ -8432,7 +8492,7 @@ function G.layout()
     local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
     G.sideLine:SetShown(not sideOff)
-    local top, bottom = rail and -66 or -100, 34
+    local top, bottom = rail and -66 or -100, 52
     G.side:ClearAllPoints()
     G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
     G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX, bottom)

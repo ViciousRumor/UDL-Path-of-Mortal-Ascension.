@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.61.0
+The window takes the look of The Path mockup, in the same Knight's Codex colours and the websites' fonts (Cinzel and Crimson Pro).
+- **Banner:** a solid crimson band with the emblem and THE BLACK LEDGER in gold, and at its right your guild, character and guild rank.
+- **Side menu:** names only on a darker strip, the open tab on crimson in gold. The menu across the top is unchanged.
+- **Footer:** a crimson band with the guild's motto, NO EVIDENCE. NO VERIFICATION. NO FAVOR., and the version. Messages show just above it.
+
 ## 0.60.7
 - **Party and Raid** join General, Trade, LFG and Yell as places to post a recruitment message. The addon tells you if you are not in a party or raid.
 - **Folded, the window is the guild's emblem** with "The Black Ledger" beside it and what waits for you under the name. Select it to open the window.
