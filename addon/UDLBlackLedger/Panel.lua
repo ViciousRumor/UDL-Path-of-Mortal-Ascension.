@@ -2381,6 +2381,55 @@ function G.labelHelp(key, lab, topic)
     b:Show()
     return b
 end
+-- The kinds of deed, in a row above the tree: point at or select one to read what it means and which
+-- quests on this Path belong to it.
+G.KIND_ORDER = {"Legacy", "Roleplay", "PvP", "PvE", "Reconnaissance", "Guild service", "Logistics"}
+function G.kindLines(kind, rank)
+    local lines = {{kind, 1, .82, .25}, {G.KIND_TEXT[kind] or "", .9, .9, .9, true}}
+    local m, e = {}, {}
+    for _, cat in ipairs({"Mandatory", "Elective"}) do
+        for _, id in ipairs(ns.questsFor(rank, cat)) do
+            local q = ns.catalog[id]
+            if q.activity == kind then table.insert(cat == "Mandatory" and m or e, q.name) end
+        end
+    end
+    lines[#lines+1] = {("On the %s Path: %d mandatory · %d Sworn Oaths"):format(rank, #m, #e), .73, .64, .57}
+    if #m > 0 then lines[#lines+1] = {"Mandatory: " .. table.concat(m, ", "), .8, .8, .8, true} end
+    if #e > 0 then lines[#lines+1] = {"Sworn Oaths: " .. table.concat(e, ", "), .8, .8, .8, true} end
+    return lines
+end
+function G.showKind(owner, kind)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_BOTTOMRIGHT")
+    for _, l in ipairs(G.kindLines(kind, planRank or "Initiate")) do GameTooltip:AddLine(l[1], l[2], l[3], l[4], l[5]) end
+    GameTooltip:Show()
+end
+function G.drawKindLegend()
+    if G.kindLegend then return end
+    G.kindLegend = {}
+    local head = views.plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    head:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -82)
+    head:SetText("Kinds of deed:")
+    local prev = head
+    for _, kind in ipairs(G.KIND_ORDER) do
+        local b = CreateFrame("Button", nil, views.plan)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(14, 14)
+        b.icon:SetPoint("LEFT", 0, 0)
+        G.setIcon(b.icon, G.TREE_ICONS[kind])
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetPoint("LEFT", b.icon, "RIGHT", 3, 0)
+        b.text:SetText(kind)
+        b:SetSize(20 + math.max(30, (b.text.GetStringWidth and b.text:GetStringWidth() or 0)), 16)
+        b:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+        b.kind = kind
+        b:SetScript("OnEnter", function(self) pcall(G.showKind, self, self.kind) end)
+        b:SetScript("OnClick", function(self) pcall(G.showKind, self, self.kind) end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        G.kindLegend[#G.kindLegend+1] = b
+        prev = b
+    end
+end
 function G.treeTexture(key, layer)
     local t = G.treeDecor[key]
     if not t then
@@ -2535,6 +2584,7 @@ local function refreshPlan()
     mentorInput:SetShown(planRank == "Squire")
     views.plan.epicPrev:SetShown(planRank == "Squire")
     views.plan.epicNext:SetShown(planRank == "Squire")
+    pcall(G.drawKindLegend)
     G.drawPlanTree()
 end
 
