@@ -1908,7 +1908,21 @@ do
     vigil.click("Plan my Path")
     check(anyText(vigil, "Legacy and Roleplay") and anyText(vigil, "PvP, PvE and Reconnaissance") and anyText(vigil, "Guild Service and Logistics"),
         "the Path tree has three panes by kind of deed")
-    check(anyText(vigil, "Required") and anyText(vigil, "15 Favor"), "required quests on top, Sworn Oaths in tiers by Favor")
+    check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths · 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
+    check(anyText(vigil, "Gold edge: mandatory. Crimson edge: a Sworn Oath you chose."), "the planner says what the frames mean")
+    -- Each quest's tooltip says what it is, from the handbook, and what selecting it does.
+    for _, n in ipairs(VP.treeNodes) do
+        if n.shown then
+            local q = vigil.ns.catalog[n.questId]
+            local lines = VP.treeTooltipLines(n)
+            local text = {}
+            for _, l in ipairs(lines) do text[#text+1] = l[1] end
+            text = table.concat(text, "\n")
+            check(lines[1][1] == q.name and text:find("Kind of deed: ", 1, true) and text:find(q.favor .. " Favor", 1, true)
+                and text:find(q.objectives[1], 1, true) and text:find((q.category == "Mandatory" and "Mandatory: required on every " or "Sworn Oath: you choose it"), 1, true),
+                "the tooltip for " .. q.name .. " is complete")
+        end
+    end
     -- Vigil's Path is approved: the tree shows her build.
     check(VP.treeProgress() and vigil.button("Show planner").shown, "with an approved Path, the tree shows it")
     local onPath, offPath, verifiedNode

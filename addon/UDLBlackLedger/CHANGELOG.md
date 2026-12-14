@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.58.2
+- **Plan my Path speaks plainly**: pointing at any quest shows its name, rank, whether it is mandatory (required on every Path) or a Sworn Oath (you choose it; binding once approved), its kind of deed and Favor, the handbook's objectives and evidence word for word, and what selecting it does. Recruits planning ahead are reminded that deed evidence opens at admission.
+- The tree uses the handbook's words: **Mandatory** on top, then **Sworn Oaths · N Favor**. A Sworn Oath you chose now has a crimson edge (gold is mandatory, grey not sworn), and the planner says so under the counts.
+
 ## 0.58.1
 - **Recruits plan ahead** (owner's decision): a Recruit may still plan and send an Initiate Path, and Inner Council may approve it; it carries over at admission. Inner Council's Path review now says when the sender is still a Recruit, not yet admitted.
 - **Deed evidence waits for admission**: Recruits earn no Favor, so a Recruit's addon will not send deed evidence, and Inner Council's addons refuse it, until the member is admitted as an Initiate (an admission counts at once, before the guild rank changes).
