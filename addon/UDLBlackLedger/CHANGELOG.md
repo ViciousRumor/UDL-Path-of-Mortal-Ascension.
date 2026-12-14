@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.58.0
+- **The Path as a journey**: the Path tab opens with Tier 1 Recruit → Tier 2 Initiate → Tier 3 Squire → Knighthood. Stages walked are gold, your stage is lit, and those ahead are dim. A line beneath says where you stand: your Favor on your approved Path and what comes next (at least 30 days as an Initiate; at least three months, the Epic Quest and your Mentor as a Squire). Readiness names the tiers too. Display only: it changes no rule.
+
 ## 0.57.1
 - **Welcome back is off by default** (owner's decision). Members who want it turn it on in Settings → Alerts → **Welcome back**.
 
