@@ -110,6 +110,17 @@ function ns.buildPlan(input)
         assert(quest and quest.rank == rank and quest.category == "Elective", "Add Sworn Oaths from your rank")
         favor = favor + quest.favor
     end
+    -- The Bone Tree: a Path may not skip a row of Oaths.
+    if ns.treeValid then
+        local set = {}
+        for _, id in ipairs(electives) do set[id] = true end
+        local ok, bad = ns.treeValid(rank, set)
+        if not ok then
+            local q = ns.catalog[bad]
+            error(("%s sits in the %d Favor row of the %s, which is not open yet. Add Oaths below it first."):format(
+                q.name, q.favor, ns.TREE_BRANCHES[ns.branchOf(q.activity)].name), 0)
+        end
+    end
     if favor < MIN_ELECTIVE[rank] then
         error(("Your Path needs %d Oath Favor (now %d). Add more Sworn Oaths."):format(
             ns.PATH_TARGETS[rank].oathFavor, ns.plannedOathFavor(rank, favor)), 0)

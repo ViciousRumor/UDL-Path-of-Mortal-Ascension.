@@ -33,7 +33,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -127,9 +127,19 @@ vigil.observer.kills()
 
 -- 1. A Squire plans a Path in game. Too little elective Favor is refused.
 local electives = ns.questsFor("Squire", "Elective")
+-- Lowest rows first, so the plan grows the Bone Tree from the bottom.
+table.sort(electives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.catalog[b].favor; if fa ~= fb then return fa < fb end return a < b end)
 local ok, err = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = {electives[1]}, now = now()})
 check(not ok and tostring(err):find("Your Path needs 400 Oath Favor"), "a Path with too little Favor is refused")
+do
+    local top
+    for _, id in ipairs(electives) do if ns.treeCapstone("Squire", ns.branchOf(ns.catalog[id].activity), ns.catalog[id].favor) then top = id end end
+    local skip = {top}
+    for _, id in ipairs(electives) do if #skip < 6 and ns.catalog[id].favor <= 15 and ns.branchOf(ns.catalog[id].activity) ~= ns.branchOf(ns.catalog[top].activity) then skip[#skip+1] = id end end
+    local refused, why = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004", electives = skip, now = now()})
+    check(not refused and tostring(why):find("which is not open yet", 1, true), "a Path that skips a row of the Bone Tree is refused")
+end
 local chosen, favor = {}, 0
 for _, id in ipairs(electives) do
     if favor >= 80 then break end
@@ -283,6 +293,7 @@ check(shared and shared.text:find(noteWords, 1, true) and shared.mentor == "Mort
 
 -- 10. An Initiate's Path goes to Inner Council alone; a Revision required decision does not load a Path.
 local initiateElectives, initiateFavor, picks = ns.questsFor("Initiate", "Elective"), 0, {}
+table.sort(initiateElectives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.catalog[b].favor; if fa ~= fb then return fa < fb end return a < b end)
 for _, id in ipairs(initiateElectives) do
     if initiateFavor >= 30 then break end
     picks[#picks+1] = id; initiateFavor = initiateFavor + ns.catalog[id].favor

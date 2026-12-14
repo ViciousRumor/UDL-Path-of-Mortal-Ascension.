@@ -15,6 +15,7 @@ Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 Json.lua
 Ledger.lua
 Catalog.lua
+Tree.lua
 Records.lua
 Courier.lua
 Observer.lua
