@@ -2497,7 +2497,9 @@ function G.drawPlanTree()
         local count = G.treeLabel("count" .. pi)
         count:ClearAllPoints()
         count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -22)
-        count:SetText(("%d mandatory · %d Sworn Oath%s added"):format(mandatoryN, addedN, addedN == 1 and "" or "s"))
+        -- Gold for mandatory and crimson for added Oaths, the colours of the quests' edges.
+        count:SetText(("|cffe0b85a%d mandatory|r   %s%d %s added|r"):format(mandatoryN, addedN > 0 and "|cffe8806f" or "|cff8a7f74",
+            addedN, addedN == 1 and "Oath" or "Oaths"))
         count:SetTextColor(.6, .55, .5)
         local y = 42
         local tiers = {}
