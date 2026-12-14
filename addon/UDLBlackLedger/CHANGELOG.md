@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.61.3
+- **Folded window, your way.** Settings, Window: Folded window shows the emblem with its name, or the emblem alone (with a small red count when something waits). Folded window size makes it smaller or larger. Point at it for its name and what waits.
+- **A tracker's look panel:** select o again to close it. Close sits on the right, and its buttons use the ledger's own style.
+
 ## 0.61.2
 - **The footer's words follow the tab.** On the Path tab: NO EVIDENCE. NO VERIFICATION. NO FAVOR. Everywhere else: BLOOD AND SOULS FOR MYRKUL!!
 

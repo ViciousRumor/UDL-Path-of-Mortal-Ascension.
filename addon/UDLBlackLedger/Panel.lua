@@ -7738,6 +7738,31 @@ G.miniBar:SetScript("OnDragStop", function(self)
     if db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
 end)
 G.miniBar:SetScript("OnClick", function() G.setMinimized(false) end)
+-- What waits, as a small red count on the emblem when only the emblem shows.
+G.miniBar.count = G.miniBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+G.miniBar.count:SetPoint("BOTTOMRIGHT", G.miniBar.emblem, "BOTTOMRIGHT", 2, 0)
+G.miniBar.count:SetTextColor(1, .35, .3)
+G.miniBar:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("The Black Ledger", .94, .84, .56)
+    GameTooltip:AddLine(self.waiting:GetText() or "", .9, .9, .9)
+    GameTooltip:Show()
+end)
+G.miniBar:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+-- Folded look, chosen in Settings: the emblem with the name ("name", the default) or the emblem alone ("emblem"), at any size.
+G.MINI_STYLES = {"name", "emblem"}
+function G.styleMiniBar(total)
+    local ui = db.ui
+    local alone = ui.miniStyle == "emblem"
+    G.miniBar:SetScale(G.clamp(tonumber(ui.miniScale) or 1, .6, 2))
+    G.miniBar:SetSize(alone and 52 or 196, 52)
+    G.miniBar.bg:SetShown(not alone)
+    G.miniBar.edge:SetShown(not alone)
+    G.miniBar.text:SetShown(not alone)
+    G.miniBar.waiting:SetShown(not alone)
+    G.miniBar.count:SetText(alone and (total or 0) > 0 and tostring(total) or "")
+end
 G.miniBar:Hide()
 function G.setMinimized(on)
     if not (db and db.ui) then return end
@@ -7758,6 +7783,7 @@ function G.setMinimized(on)
         G.miniBar.text:SetText("The Black Ledger")
         G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or "Select to open")
         G.miniBar.waiting:SetTextColor(total > 0 and 1 or .66, total > 0 and .55 or .61, total > 0 and .45 or .54)
+        G.styleMiniBar(total)
         G.miniBar:Show()
     else
         G.miniBar:Hide()
@@ -8950,6 +8976,17 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
     G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
         function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. ". Drag the corner to resize", ui().locked and "Unlock window" or "Lock window" end)
+    G.settingChoice("Folded window", "Change", function()
+        ui().miniStyle = G.cycle(G.MINI_STYLES, ui().miniStyle or "name")
+        if ui().minimized then G.setMinimized(true) end
+    end, function()
+        return "Folded window: " .. ((ui().miniStyle or "name") == "emblem" and "the emblem only" or "the emblem and its name"),
+            (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Emblem only"
+    end)
+    local _, rm = G.settingRow("Folded window size")
+    G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); if ui().minimized then G.setMinimized(true) end end)
+    G.settingButton(rm, 394, 90, "Size +", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) + 0.1, 0.6, 2); if ui().minimized then G.setMinimized(true) end end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rm]:SetText(("Folded window size: %d%%"):format(math.floor((tonumber(ui().miniScale) or 1) * 100 + 0.5))) end
     G.settingChoice("Size and place", "Reset window", function()
         ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
         frame:ClearAllPoints()

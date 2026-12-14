@@ -176,8 +176,10 @@ local function makeTracker(def)
         s.minimized = not s.minimized
         G.drawTracker(def.key)
     end)
-    f.optButton = small("o", -42, "This tracker's look: opacity, size, text, width and more", function(self)
-        G.showTrackerOptions(def.key, self)
+    f.optButton = small("o", -42, "This tracker's look: opacity, size, text, width and more. Select o again to close it", function(self)
+        -- o opens this tracker's look, and closes it again when it is already open.
+        local m = G.trackerMenu
+        if m and m:IsShown() and m.key == def.key then m:Hide() else G.showTrackerOptions(def.key, self) end
     end)
     -- Most Wanted: switch between the top 3, 5 and 10 from the tracker too.
     if def.key == "wanted" then
@@ -349,13 +351,16 @@ local function menuButton(parent, text, width, fn)
     b:SetSize(width, 20)
     b:SetText(text)
     b:SetScript("OnClick", fn)
+    -- The ledger's own dark and gold buttons, like the main window.
+    if G.skin then pcall(G.skin, b) end
+    if G.paintSkin then pcall(G.paintSkin, b) end
     return b
 end
 function G.showTrackerOptions(key, anchor)
     local m = G.trackerMenu
     if not m then
         m = CreateFrame("Frame", "UDLBlackLedgerTrackerOptions", UIParent)
-        m:SetSize(300, 26 + (#G.TRACKER_STEPS + #G.TRACKER_TOGGLES) * 24 + 52)
+        m:SetSize(340, 26 + (#G.TRACKER_STEPS + #G.TRACKER_TOGGLES) * 24 + 52)
         m:SetFrameStrata("DIALOG")
         m:SetClampedToScreen(true)
         m:EnableMouse(true)
@@ -386,7 +391,7 @@ function G.showTrackerOptions(key, anchor)
             y = y - 24
         end
         for _, tg in ipairs(G.TRACKER_TOGGLES) do
-            local b = menuButton(m, tg.label, 280, function()
+            local b = menuButton(m, tg.label, 320, function()
                 local ui = G.trackerUi()
                 G.setTrackerOpt(m.key, tg.name, not G.trackerOpt(ui, ui.trackers[m.key], tg.name))
                 G.showTrackerOptions(m.key)
@@ -415,7 +420,8 @@ function G.showTrackerOptions(key, anchor)
         end)
         shared:SetPoint("TOPLEFT", 154, y - 4)
         local close = menuButton(m, "Close", 80, function() m:Hide() end)
-        close:SetPoint("TOPLEFT", 10, y - 28)
+        close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y - 28)
+        m.close = close
         G.trackerMenu = m
     end
     m.key = key
