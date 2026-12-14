@@ -2368,7 +2368,7 @@ function G.verifiedSet()
     return set
 end
 function G.gateFor(id) return ns.treeEvidenceOpen(id, G.verifiedSet()) end
--- A branch whose Roots or rows have just opened is announced once.
+-- A branch whose Marrow or rows have just opened is announced once.
 function G.checkGates()
     local rank = db.path and db.path.rank
     if rank ~= "Initiate" and rank ~= "Squire" then return end
@@ -2379,7 +2379,7 @@ function G.checkGates()
         local key = rank .. ":" .. b
         if rooted and total > 0 and not db.gatesOpened[key] then
             db.gatesOpened[key] = true
-            G.notice("records", ("Black Ledger: the roots of %s hold. Its first Sworn Oaths are open."):format(branch.name))
+            G.notice("records", ("Black Ledger: the Marrow of %s holds. Its first Sworn Oaths are open."):format(branch.name))
         end
         if rooted then
             local rows = ns.treeRows(rank, b)
@@ -2446,7 +2446,7 @@ function G.pathGuide(rank)
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
-    lines[#lines+1] = {"The Bone Tree", {"Roots: Mandatory quests", "Favor below opens each row", "Key: row still locked"}, {.88, .72, .35}}
+    lines[#lines+1] = {"The Bone Tree", {"Marrow: Mandatory quests", "Favor below opens each row", "Key: row still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2649,15 +2649,15 @@ function G.drawPlanTree()
         count:SetText(("|cffe0b85a%d mandatory|r   %s%d %s added|r"):format(mandatoryN, addedN > 0 and "|cffe8806f" or "|cff8a7f74",
             addedN, addedN == 1 and "Oath" or "Oaths"))
         count:SetTextColor(.6, .55, .5)
-        -- The Roots: a bar filling as the branch's Mandatory quests are verified.
+        -- The Marrow: a bar filling as the branch's Mandatory quests are verified.
         local rDone, rTotal, rooted = ns.treeRoots(rank, pi, verifiedSet)
         local gl = G.treeLabel("gate" .. pi)
         gl:ClearAllPoints()
         gl:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 52))
         gl:SetWidth(paneW - 20)
         gl:SetJustifyH("LEFT")
-        gl:SetText(rooted and "|cff8fe09aRoots verified.|r Its Oaths' evidence may begin."
-            or ("|cffe0b85aRoots:|r %d of %d verified"):format(rDone, rTotal))
+        gl:SetText(rooted and "|cff8fe09aMarrow verified.|r Its Oaths' evidence may begin."
+            or ("|cffe0b85aMarrow:|r %d of %d verified"):format(rDone, rTotal))
         gl:SetTextColor(.74, .69, .63)
         local track = G.treeTexture("gateTrack" .. pi, "ARTWORK")
         track:ClearAllPoints()
@@ -2683,7 +2683,7 @@ function G.drawPlanTree()
             end)
             local rowOpen = tier == 0 or ns.treeRowOpen(rank, pi, tier, counted)
             if tier == 0 then
-                caption("mand" .. pi, x0, y, "ROOTS, MANDATORY", {.88, .72, .35}, "Mandatory")
+                caption("mand" .. pi, x0, y, "MARROW, MANDATORY", {.88, .72, .35}, "Mandatory")
                 y = y + 15
             else
                 -- A short line joins each row to the one below, lit once the row is open.

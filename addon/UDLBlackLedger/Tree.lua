@@ -2,11 +2,11 @@ local _, ns = ...
 
 -- The Bone Tree of Myrkul (owner decision, December 14, 2026).
 -- A Path's quests grow on one tree with three branches, by kind of deed.
--- Each branch's Mandatory quests are its Roots.
+-- Each branch's Mandatory quests are its Marrow.
 -- Its Sworn Oaths sit in rows by Favor. A row opens once the Oaths below it in that branch add up to that row's own Favor.
 -- The first row of Oaths is open from the start.
 -- Planning, the Oaths chosen count: a Path may not skip a row.
--- Doing the work, only verified quests count: evidence for an Oath opens once its branch's Roots are verified
+-- Doing the work, only verified quests count: evidence for an Oath opens once its branch's Marrow is verified
 -- and the verified Oaths below its row add up to its Favor.
 -- No Favor value, count or total changes.
 
@@ -107,7 +107,7 @@ function ns.treeEvidenceOpen(id, verified)
     local b = ns.TREE_BRANCHES[branch]
     local done, total, rooted = ns.treeRoots(q.rank, branch, verified)
     if not rooted then
-        return false, ("The roots of %s hold %d of %d verified. Finish its Mandatory quests first."):format(b.name, done, total)
+        return false, ("The Marrow of %s holds %d of %d verified. Finish its Mandatory quests first."):format(b.name, done, total)
     end
     if not ns.treeRowOpen(q.rank, branch, q.favor, verified) then
         local need = q.favor - ns.treeBelow(q.rank, branch, q.favor, verified)

@@ -1961,7 +1961,7 @@ do
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Bone Tree has three branches, each named with its kinds of deed")
     check(VP.treeLabels.treeName.text:find("THE BONE TREE OF MYRKUL", 1, true), "the tree is named, with its line of lore")
-    check(anyText(vigil, "ROOTS, MANDATORY"), "each branch's Mandatory quests are its Roots")
+    check(anyText(vigil, "MARROW, MANDATORY"), "each branch's Mandatory quests are its Marrow")
     -- Quests line up in the same columns in every branch.
     local xs = {}
     for _, n in ipairs(VP.treeNodes) do if n.shown then xs[n.point[4]] = true end end
@@ -2002,13 +2002,13 @@ do
     for k, v in pairs(saveChoices) do vdb.planChoices[k] = v end
     VP.treePlanning = wasPlanning
     VP.drawPlanTree()
-    -- The work: the Roots first, then the verified Favor below each row.
+    -- The work: the Marrow first, then the verified Favor below each row.
     local function gateText(i) return VP.treeLabels["gate" .. i] and VP.treeLabels["gate" .. i].text or "" end
     local d1, t1, rooted = ns2.treeRoots("Squire", 1, VP.verifiedSet())
-    check(t1 == 6 and gateText(1):find("Roots:", 1, true) and gateText(1):find(d1 .. " of 6 verified", 1, true) and not rooted,
-        "each branch shows how many of its Roots are verified")
+    check(t1 == 6 and gateText(1):find("Marrow:", 1, true) and gateText(1):find(d1 .. " of 6 verified", 1, true) and not rooted,
+        "each branch shows how much of its Marrow is verified")
     local open1, why1 = VP.gateFor(first)
-    check(not open1 and why1:find("The roots of The Branch of Dread", 1, true), "evidence for a Sworn Oath waits for its branch's Roots")
+    check(not open1 and why1:find("The Marrow of The Branch of Dread", 1, true), "evidence for a Sworn Oath waits for its branch's Marrow")
     vdb.judgments = vdb.judgments or {}
     local saved = {}
     for _, id in ipairs(ns2.questsFor("Squire", "Mandatory")) do
@@ -2017,8 +2017,8 @@ do
     VP.drawPlanTree()
     local open2 = VP.gateFor(first)
     local open3, why3 = VP.gateFor(second)
-    check(open2 and gateText(1):find("Roots verified.", 1, true) and not open3 and why3:find("20 Favor row of The Branch of Dread", 1, true),
-        "with the Roots verified, the first row's evidence opens and higher rows wait for verified Favor below")
+    check(open2 and gateText(1):find("Marrow verified.", 1, true) and not open3 and why3:find("20 Favor row of The Branch of Dread", 1, true),
+        "with the Marrow verified, the first row's evidence opens and higher rows wait for verified Favor below")
     for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
     VP.drawPlanTree()
     check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
