@@ -2356,7 +2356,7 @@ function G.pathGuide(rank)
         {"Sworn Oaths", {"You choose them", ("Add at least %d Favor"):format(t.oath), "Required once your Path is approved"}, {.85, .22, .16}},
     }
     if rank == "Squire" then
-        lines[#lines+1] = {"Epic Quest", {"One final trial", "Worth 100 Favor", "Chosen with your Mentor (< Epic and Epic >)"}, {.95, .82, .45}}
+        lines[#lines+1] = {"Epic Quest", {"One final trial", "Worth 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Its name shows in purple below the tree"}, {.71, .48, .92}}
     end
     local favor = {("Mandatory + Oaths: %d"):format(t.oathFavor)}
     if rank == "Squire" then favor[#favor+1] = "Plus the Epic Quest: 500 total" end
@@ -2364,7 +2364,6 @@ function G.pathGuide(rank)
     favor[#favor+1] = "Counts only after verification"
     favor[#favor+1] = "Can't be spent or traded"
     lines[#lines+1] = {"Oath Favor", favor, {.55, .85, .6}}
-    lines[#lines+1] = {"Approval", {"Select Send to Inner Council once your Oaths reach the target", "Inner Council reviews your Path", "Needs 3 seals: Arch Lich and 2 Officers"}, {.93, .89, .80}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2603,7 +2602,7 @@ local function refreshPlan()
         :format(ns.plannedOathFavor(planRank, electiveFavor(planRank)), ns.PATH_TARGETS[planRank].oathFavor, #ns.questsFor(planRank, "Mandatory"))
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
-        summary = summary .. " Epic Quest: " .. safeText(epic and epic.name or "none")
+        summary = summary .. "\nEpic Quest: |cffb57bea" .. safeText(epic and epic.name or "none") .. "|r"
     end
     if latest then summary = summary .. "\nLast sent: " .. deliveryText(latest.delivery) end
     planSummary:SetText(summary)
@@ -5990,7 +5989,7 @@ views.judgments.revise = action(views.judgments, 144, 134, "Update evidence", fu
 end)
 
 -- Plan actions
-action(views.plan, 0, 190, "Send to Inner Council", function()
+G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.buildPlan({rank = planRank, character = me, mentor = mentorInput:GetText(),
         epic = epicIds()[epicIndex], electives = (function()
@@ -6008,6 +6007,18 @@ action(views.plan, 0, 190, "Send to Inner Council", function()
     return "Path sent. It is delivered to each Inner Council member" .. (planRank == "Squire" and " and your Mentor" or "")
         .. " while they are online."
 end)
+-- What sending does, on the button itself rather than in the guide.
+G.SEND_FACTS = {"Send once your Oaths reach the target", "Inner Council reviews your Path", "Needs 3 seals: Arch Lich and 2 Officers"}
+if G.planSend and G.planSend.HookScript then
+    G.planSend:HookScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Send to Inner Council", 1, .82, .25)
+        for _, fact in ipairs(G.SEND_FACTS) do GameTooltip:AddLine("• " .. fact, .9, .9, .9) end
+        GameTooltip:Show()
+    end)
+    G.planSend:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+end
 views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
     epicIndex = epicIndex > 1 and epicIndex - 1 or #epicIds()
     refresh()

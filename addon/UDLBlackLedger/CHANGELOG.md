@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.60.2
+- **"What do these mean?" explains only what you see in the tree.** Every entry matches something in the planner: Mandatory (gold frames), Sworn Oaths (crimson frames), Epic Quest (purple) and Oath Favor (green numbers).
+- **Approval moved to the Send to Inner Council button.** Point at the button: send once your Oaths reach the target, Inner Council reviews your Path, it needs 3 seals (Arch Lich and 2 Officers).
+- **Epic Quest is purple**, like epic items in the game, so it is never mistaken for a gold Mandatory quest. Your chosen Epic Quest's name shows in purple below the tree.
+
 ## 0.60.1
 - **Green Favor numbers:** in Plan my Path, the number on a quest turns green when its Favor counts toward Oath Favor (every Mandatory quest and each Sworn Oath you add). Grey means not added. The guide and the line above the tree say so.
 - **Approval** in "What do these mean?" is bone white instead of grey, so it can't be mistaken for quests you haven't added, and it names the Send to Inner Council button.

@@ -1917,7 +1917,8 @@ do
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
     check(guide.Mandatory:find("15 quests, 320 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
         and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("Mandatory + Oaths: 400|Plus the Epic Quest: 500 total", 1, true)
-        and guide.Approval:find("3 seals: Arch Lich and 2 Officers", 1, true), "the guide explains each part with the right numbers")
+        and not guide.Approval and table.concat(VP.SEND_FACTS, "|"):find("3 seals: Arch Lich and 2 Officers", 1, true),
+        "the guide explains each part of the planner; sending is explained on the Send button")
     local ig = {}
     for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = table.concat(l[2], "|") end
     check(ig.Mandatory:find("13 quests, 150 Favor", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
