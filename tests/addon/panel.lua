@@ -1910,6 +1910,20 @@ do
         "the Path tree has three panes by kind of deed")
     check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths · 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
     check(anyText(vigil, "Gold edge: required for everyone. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
+    -- "What do these mean?" and the row labels explain each group.
+    local guide = {}
+    for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = l[2] end
+    check(guide.Mandatory:find("15 quests, 320 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
+        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide.Favor:find("500 Favor", 1, true)
+        and guide.Approval:find("Arch Lich and two Officers", 1, true), "the guide explains each part with the right numbers")
+    local ig = {}
+    for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = l[2] end
+    check(ig.Mandatory:find("13 quests, 150 Favor", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
+        "and for Initiates")
+    check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
+    local helps = 0
+    for _, b in pairs(VP.treeLabelHelp) do if b.shown and (b.topic == "Mandatory" or b.topic == "Sworn Oaths") then helps = helps + 1 end end
+    check(helps >= 4, "pointing at Mandatory or a Sworn Oaths row explains it")
     -- Each quest's tooltip says what it is, from the handbook, and what selecting it does.
     for _, n in ipairs(VP.treeNodes) do
         if n.shown then

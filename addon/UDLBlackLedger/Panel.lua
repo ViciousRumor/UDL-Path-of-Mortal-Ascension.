@@ -2325,6 +2325,51 @@ function G.treeTooltip(n)
     for _, l in ipairs(G.treeTooltipLines(n)) do GameTooltip:AddLine(l[1], l[2], l[3], l[4], l[5]) end
     GameTooltip:Show()
 end
+-- What each part of the planner means, in plain words. Shown by "What do these mean?" and by pointing at a
+-- row's label.
+function G.pathGuide(rank)
+    local t = ns.PATH_TARGETS[rank] or ns.PATH_TARGETS.Initiate
+    local mandatoryCount = #ns.questsFor(rank, "Mandatory")
+    local lines = {
+        {"Mandatory", ("Quests every %s must complete: %d quests, %d Favor. They are on every Path and you can't remove them."):format(rank, mandatoryCount, t.mandatory)},
+        {"Sworn Oaths", ("Quests you choose to add to your Path. Each row shows the Favor each quest is worth. Add Oaths worth at least %d Favor. Once Inner Council approves your Path, every Oath on it is required."):format(t.oath)},
+    }
+    if rank == "Squire" then
+        lines[#lines+1] = {"Epic Quest", "Your capstone, worth 100 Favor. Choose one with your Mentor (< Epic and Epic >)."}
+    end
+    lines[#lines+1] = {"Favor", ("Your Path totals %d Favor. Favor counts only after Inner Council verifies your evidence; it can't be spent or traded."):format(t.total)}
+    lines[#lines+1] = {"Approval", "Send to Inner Council when your Oaths reach the target. Inner Council approves with the seals of the Arch Lich and two Officers."}
+    return lines
+end
+function G.showPathGuide(owner, only)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(only or "How The Path works", 1, .82, .25)
+    for _, l in ipairs(G.pathGuide(planRank or "Initiate")) do
+        if not only or l[1] == only then
+            if not only then GameTooltip:AddLine(l[1], 1, .82, .25) end
+            GameTooltip:AddLine(l[2], .9, .9, .9, true)
+        end
+    end
+    GameTooltip:Show()
+end
+-- An invisible button over a row label, so pointing at "Mandatory" or "Sworn Oaths" explains it.
+G.treeLabelHelp = {}
+function G.labelHelp(key, lab, topic)
+    local b = G.treeLabelHelp[key]
+    if not b then
+        b = CreateFrame("Button", nil, electiveContent)
+        b:SetScript("OnEnter", function(self) pcall(G.showPathGuide, self, self.topic) end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        G.treeLabelHelp[key] = b
+    end
+    b.topic = topic
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", lab, "TOPLEFT", 0, 2)
+    b:SetSize(150, 14)
+    b:Show()
+    return b
+end
 function G.treeTexture(key, layer)
     local t = G.treeDecor[key]
     if not t then
@@ -2375,6 +2420,7 @@ function G.drawPlanTree()
     local used, tallest = 0, 0
     for k in pairs(G.treeDecor) do G.treeDecor[k]:Hide() end
     for k in pairs(G.treeLabels) do G.treeLabels[k]:Hide() end
+    for k in pairs(G.treeLabelHelp) do G.treeLabelHelp[k]:Hide() end
     for pi, pane in ipairs(G.TREE_PANES) do
         local x0 = (pi - 1) * (paneW + gap)
         local head = G.treeLabel("head" .. pi, "GameFontNormal")
@@ -2400,6 +2446,7 @@ function G.drawPlanTree()
             lab:ClearAllPoints()
             lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -y)
             lab:SetText(tier == 0 and "Mandatory" or ("Sworn Oaths · " .. tier .. " Favor"))
+            G.labelHelp("tier" .. pi .. "-" .. tier, lab, tier == 0 and "Mandatory" or "Sworn Oaths")
             lab:SetTextColor(.73, .64, .57)
             y = y + 14
             for i, id in ipairs(ids) do
@@ -5881,6 +5928,12 @@ views.plan.treeMode = action(views.plan, 346, 140, "Show my Path", function()
     G.treePlanning = not G.treePlanning
     refresh()
 end)
+views.plan.guide = action(views.plan, 490, 170, "What do these mean?", function()
+    G.showPathGuide(views.plan.guide)
+    return "Point at Mandatory, Sworn Oaths or any quest for more."
+end)
+views.plan.guide:SetScript("OnEnter", function(self) pcall(G.showPathGuide, self) end)
+views.plan.guide:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 views.plan.epicNext = action(views.plan, 272, 70, "Epic >", function()
     epicIndex = epicIndex < #epicIds() and epicIndex + 1 or 1
     refresh()
