@@ -2890,4 +2890,15 @@ do
     check(rdb.lastSession == nil, "a session under five minutes is not kept")
 end
 
+do
+    -- The Path as a journey: Tier 1 Recruit, Tier 2 Initiate, Tier 3 Squire, then Knighthood.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("mypath")
+    local j = vigil.ns.panel.journey
+    check(j and j.chips[1].tier.text == "TIER 1" and j.chips[1].name.text == "Recruit" and j.chips[3].name.text == "Squire"
+        and j.chips[4].name.text == "Knighthood", "the Path tab opens with the journey, Recruit as Tier 1")
+    check(j.stage == 3 and j.chips[3].now and j.chips[2].done and j.chips[1].done and not j.chips[4].done, "a Squire stands at Tier 3")
+    check(j.caption.text:find("Tier 3 of 3: Squire", 1, true), "with a line on what lies ahead")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -2532,7 +2532,7 @@ local function refreshReadiness()
         readinessDetails("Readiness applies to Initiates and Squires.")
         return
     end
-    readinessHeading:SetText("Promotion Readiness · " .. rank .. " to " .. ns.NEXT_RANK[rank])
+    readinessHeading:SetText("Promotion Readiness · " .. (rank == "Initiate" and "Tier 2 Initiate to Tier 3 Squire" or "Tier 3 Squire to Knighthood"))
     local entry = db.rankEntry and ("Rank entry: " .. db.rankEntry .. "\n\n") or ""
     readinessDetails(entry .. describeReadiness(ns.myReadiness(db, rank)) .. G.conductText(me))
 end
@@ -8276,6 +8276,8 @@ function G.layout()
         f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom)
         f:SetShown(not open and G.nav.tab == tab.key)
         local index, total, waiting = 0, 0, 0
+        -- The Path tab opens with the journey: Tier 1 Recruit, Tier 2 Initiate, Tier 3 Squire, then Knighthood.
+        local journeyOffset = tab.key == "mypath" and G.drawJourney(f, rowsTop) or 0
         for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
             local row = G.rows[key]
             if cards[key]:IsShown() and not ui.hidden[key] then
@@ -8284,7 +8286,7 @@ function G.layout()
                 waiting = waiting + n
                 row.caption:SetText(cards[key].caption:GetText() or "")
                 row.badge:SetText(n > 0 and tostring(n) or "")
-                if not placeRow(row, index, f) then index = index - 1 end
+                if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
             else
                 row:Hide()
             end
@@ -8365,6 +8367,72 @@ function G.layout()
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
     body:SetShown(open ~= nil)
     if G.updateMinimapButton then G.updateMinimapButton() end
+end
+
+-- The Path as a journey: three tiers, one for each rank, and Knighthood at the end. Display only: it
+-- reads the member's rank and approved Path and changes nothing.
+G.JOURNEY = {{tier = "TIER 1", name = "Recruit"}, {tier = "TIER 2", name = "Initiate"}, {tier = "TIER 3", name = "Squire"},
+    {tier = "THE GOAL", name = "Knighthood"}}
+G.JOURNEY_STAGE = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 4}
+function G.journeyText(stage, rank)
+    if stage == 1 then return "Tier 1 of 3: you walk with the guild. Inner Council admits Recruits as Initiates." end
+    local fav = db.path and ns.favorSummary(db)
+    local favor = (fav and fav.target) and (" · %d / %d Favor"):format(fav.total, fav.target.total) or " · plan your Path under Plan my Path"
+    if stage == 2 then return "Tier 2 of 3: Initiate" .. favor .. " · at least 30 days of service, then Squire." end
+    if stage == 3 then return "Tier 3 of 3: Squire" .. favor .. " · at least three months, your Epic Quest and your Mentor, then Knighthood." end
+    return "The Path is walked: " .. tostring(rank) .. ". Lead others along it."
+end
+function G.drawJourney(parent, y)
+    local rank = (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or myRank() or "Recruit"
+    local stage = G.JOURNEY_STAGE[rank] or 1
+    local j = G.journey
+    if not j then
+        j = {chips = {}, arrows = {}}
+        for i, step in ipairs(G.JOURNEY) do
+            local c = CreateFrame("Frame", nil, parent)
+            c:SetSize(124, 38)
+            c.bg = c:CreateTexture(nil, "BACKGROUND")
+            c.bg:SetAllPoints(c)
+            c.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+            c.edge = c:CreateTexture(nil, "BORDER")
+            c.edge:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 0)
+            c.edge:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
+            c.edge:SetHeight(2)
+            c.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+            c.tier = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            c.tier:SetPoint("TOP", c, "TOP", 0, -4)
+            c.tier:SetText(step.tier)
+            c.name = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            c.name:SetPoint("BOTTOM", c, "BOTTOM", 0, 5)
+            c.name:SetText(step.name)
+            if i == 1 then c:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
+            else
+                local a = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                a:SetPoint("LEFT", j.chips[i - 1], "RIGHT", 4, 0)
+                a:SetText(">")
+                j.arrows[i - 1] = a
+                c:SetPoint("LEFT", a, "RIGHT", 4, 0)
+            end
+            j.chips[i] = c
+        end
+        j.caption = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        j.caption:SetPoint("TOPLEFT", j.chips[1], "BOTTOMLEFT", 0, -6)
+        j.caption:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+        j.caption:SetJustifyH("LEFT")
+        G.journey = j
+    end
+    for i, c in ipairs(j.chips) do
+        c.done, c.now = i < stage, i == stage
+        if c.now then c.bg:SetVertexColor(.23, .07, .08, 1); c.edge:SetVertexColor(.88, .72, .35, 1)
+        elseif c.done then c.bg:SetVertexColor(.10, .08, .07, 1); c.edge:SetVertexColor(.55, .45, .25, 1)
+        else c.bg:SetVertexColor(.06, .05, .05, 1); c.edge:SetVertexColor(.23, .20, .19, 1) end
+        c.tier:SetTextColor(c.now and .94 or c.done and .79 or .54, c.now and .84 or c.done and .64 or .50, c.now and .54 or c.done and .29 or .45)
+        c.name:SetTextColor(c.now and 1 or c.done and .91 or .66, c.now and 1 or c.done and .87 or .61, c.now and 1 or c.done and .82 or .53)
+    end
+    for _, a in ipairs(j.arrows) do a:SetTextColor(.79, .64, .29) end
+    j.stage = stage
+    j.caption:SetText(G.journeyText(stage, rank))
+    return 64
 end
 
 -- Settings: each member's own look, window and notices, kept with their character. A scrolling page in sections.
