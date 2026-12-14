@@ -7906,7 +7906,9 @@ G.footBar:SetPoint("BOTTOMRIGHT", -1, 1)
 G.footBar:SetHeight(21)
 G.motto = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 G.motto:SetPoint("BOTTOM", frame, "BOTTOM", 0, 6)
-G.motto:SetText("NO EVIDENCE.  NO VERIFICATION.  NO FAVOR.")
+G.MOTTO_PATH = "NO EVIDENCE.  NO VERIFICATION.  NO FAVOR."
+G.MOTTO = "BLOOD AND SOULS FOR MYRKUL!!"
+G.motto:SetText(G.MOTTO)
 detailTexts.headings[#detailTexts.headings+1] = {fs = G.motto, size = 11, obj = "GameFontHighlightSmall", color = {.96, .90, .80}}
 G.version = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 G.version:SetPoint("BOTTOMRIGHT", -24, 6)
@@ -8484,6 +8486,8 @@ function G.layout()
     G.railBg:SetShown(rail)
     G.railLine:SetShown(rail)
     G.bannerSub:SetText(G.bannerWho())
+    -- The Path's own motto on the Path tab, the guild's battle cry everywhere else.
+    G.motto:SetText(G.nav.tab == "mypath" and G.MOTTO_PATH or G.MOTTO)
     -- The message line starts after the side menu, so it never sits half on the menu's strip.
     status:ClearAllPoints()
     status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", rail and 152 or 14, 24)

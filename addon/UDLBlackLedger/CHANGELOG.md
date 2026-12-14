@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.61.2
+- **The footer's words follow the tab.** On the Path tab: NO EVIDENCE. NO VERIFICATION. NO FAVOR. Everywhere else: BLOOD AND SOULS FOR MYRKUL!!
+
 ## 0.61.1
 - **The banner and footer stay crimson in every theme.** Other themes change the rest of the window.
 - **The side menu's strip is as see-through as the window**, following Window opacity.
