@@ -1829,7 +1829,7 @@ do
     local cell13
     for _, c in ipairs(VP.calCells) do if c.date == "2026-12-13" then cell13 = c end end
     check(cell13 and cell13.lines[1].text == "Darkmoon Faire", "Blizzard's events show inside their day")
-    check(anyText(vigil, "Sunday, December 13"), "choosing a day shows that day below the grid")
+    check(anyText(vigil, "Sunday  |cffe8dfd0December 13, 2026|r") and anyText(vigil, "In the game today") and anyText(vigil, "Guild events this day"), "choosing a day shows that day below the grid, with its sections")
     check(VP.event == 0, "a day without guild events selects none")
     vigil.click("Event >")
     local e = VP.selectedEvent()
@@ -2859,6 +2859,28 @@ do
     vigil.ns.panel.drawTrackers()
     check(daily.point[1] == "CENTER" and daily.point[4] == 55 and daily.point[5] == 66 and vui.trackers.daily.point[3] == 55,
         "after the drag it stays where it was dropped")
+    -- Minimized, a tracker folds to its buttons and keeps them where they were.
+    daily.GetRight = function() return 900 end
+    daily.GetTop = function() return 700 end
+    daily.minButton.scripts.OnClick(daily.minButton)
+    check(daily.width == 64 and daily.height == 22 and not daily.title.shown and daily.point[1] == "TOPRIGHT" and daily.point[4] == 900,
+        "a minimized tracker is only its buttons, in the same place")
+    daily.minButton.scripts.OnClick(daily.minButton)
+    check(daily.title.shown and daily.width == vui.trackerWidth, "and opens out again")
+    -- Each tracker has its own look, opened from its o button.
+    daily.optButton.scripts.OnClick(daily.optButton)
+    local menu = vigil.env.UDLBlackLedgerTrackerOptions
+    check(menu and menu.shown and menu.title.text == "Daily tasks: its own look", "the o button opens this tracker's look")
+    vigil.ns.panel.setTrackerOpt("daily", "alpha", .4)
+    vigil.ns.panel.setTrackerOpt("daily", "width", 300)
+    check(vigil.ns.panel.trackerOptionLines("daily")[1] == "Opacity: 40%" and daily.width == 300 and vui.trackerWidth ~= 300,
+        "a tracker's own opacity and width change only that tracker")
+    vigil.ns.panel.clearTrackerOpt("width")
+    vigil.ns.panel.drawTrackers()
+    check(daily.width == vui.trackerWidth and vigil.ns.panel.trackerOptionLines("daily")[1] == "Opacity: 40%", "Settings applies its change to every tracker")
+    vui.trackers.daily.opts = nil
+    vigil.ns.panel.drawTrackers()
+    menu:Hide()
     check(daily.height == before, "and opens again")
     vigil.click("Size +"); vigil.click("Fade -"); vigil.click("Larger"); vigil.click("Wider")
     check(math.abs(vui.trackerScale - 1.1) < 1e-9 and math.abs(vui.trackerAlpha - .75) < 1e-9 and vui.trackerText == 13 and vui.trackerWidth == 250

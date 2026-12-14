@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.60.5
+- **Minimized trackers fold to their buttons.** Minimize leaves only the small buttons, in the same spot; select + to open it out again. Point at + to see which tracker it is. A minimized tracker can still be dragged by its buttons.
+- **Each tracker has its own look.** The new o button on a tracker opens its opacity, size, text size, width, lock, hide while you fight, and hide in dungeons, raids and battlegrounds. Use on all trackers copies them; Back to Settings drops them. Changing a tracker setting in Settings applies it to every tracker.
+- **Calendar day, easier to read.** The chosen day shows its name large with the full date and TODAY, the realm time under it, then In the game today, Guild events this day and Upcoming guild events, each under its own heading.
+- **Calendar buttons are centered** at the bottom: answering on one row, the guild's events on the row above.
+
 ## 0.60.4
 - **Thanking a guildmate on Daily tasks:** the two boxes are labelled (Guildmate to thank, A few words) and Thank sits under the second box, at the end of the steps.
 
