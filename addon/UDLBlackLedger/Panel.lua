@@ -8532,6 +8532,10 @@ function G.buildSettings()
         function() return "On-screen warning when a wanted enemy is near", "Wanted: " .. G.onOff(ui().wantedAlerts ~= false) end)
     G.settingChoice("Revenge alerts", "Revenge: on", function() ui().revengeAlerts = ui().revengeAlerts == false end,
         function() return "Warning when an enemy who killed you in the last hour is near", "Revenge: " .. G.onOff(ui().revengeAlerts ~= false) end)
+    G.settingChoice("Welcome back", "Welcome back: on", function() ui().welcomeBack = ui().welcomeBack == false end,
+        function() return "Tells you when a guildmate returns after a week or more away", "Welcome back: " .. G.onOff(ui().welcomeBack ~= false) end)
+    G.settingChoice("Last session", "Session: on", function() ui().sessionSummary = ui().sessionSummary == false end,
+        function() return "At login, a line on what you did last time", "Session: " .. G.onOff(ui().sessionSummary ~= false) end)
     G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
         function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
 
@@ -9224,9 +9228,10 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     end
     if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
         G.applyGuildLock()
-        if G.guildOK() then refreshRoster() end
+        if G.guildOK() then refreshRoster(); pcall(G.checkReturns) end
         return
     end
+    if event == "PLAYER_LOGOUT" then pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
     if G.bountyEvents[event] then
@@ -9260,6 +9265,9 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         C_Timer.After(20, function() pcall(G.loginCheck) end)
         C_Timer.After(30, function() pcall(G.welcome) end)
         G.registerBountyEvents(self)
+        pcall(self.RegisterEvent, self, "PLAYER_LOGOUT")
+        G.sessionStart = time()
+        C_Timer.After(35, function() pcall(G.showLastSession) end)
         G.lastHK = G.honorKills()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
@@ -9295,6 +9303,33 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     self:UnregisterEvent("ADDON_LOADED")
     self:RegisterEvent("PLAYER_LOGIN")
 end)
+
+-- The last session, kept at logout and shown once at the next login (sessions under five minutes are not kept).
+function G.endSession()
+    if not (db and G.sessionStart) or time() - G.sessionStart < 300 then return end
+    db.lastSession = ns.sessionSummary(db, G.sessionStart, time())
+end
+function G.showLastSession()
+    local s = db and db.lastSession
+    if not s or s.shown or db.ui.sessionSummary == false then return end
+    s.shown = true
+    G.notice("records", "Black Ledger: " .. ns.sessionText(s))
+end
+-- A guildmate back after a week or more away: a nudge to say hello, at most once a day each.
+function G.checkReturns()
+    if not (db and me) then return end
+    db.awayMemo = type(db.awayMemo) == "table" and db.awayMemo or {}
+    local back = ns.returningMembers(db.awayMemo, roster, me, 7)
+    if db.ui.welcomeBack == false then return end
+    db.welcomed = type(db.welcomed) == "table" and db.welcomed or {}
+    for _, b in ipairs(back) do
+        local key = b.name:lower()
+        if (db.welcomed[key] or 0) < time() - 86400 then
+            db.welcomed[key] = time()
+            G.notice("guild", ("Black Ledger: %s is back after %d days away. Say welcome back!"):format(b.name, b.days))
+        end
+    end
+end
 
 -- Game check: what WoW: Forever reports to addons, for the Daily tasks and the Leaderboard.
 function G.gameCheck()

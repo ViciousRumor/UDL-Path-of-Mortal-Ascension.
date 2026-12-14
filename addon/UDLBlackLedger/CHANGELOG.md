@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.57.0
+- **Last session**: when you log out after five minutes or more, the Black Ledger keeps what you did (honorable kills, deaths to enemy players, battlegrounds and wins, bosses, runs with guildmates) and tells you once at your next login. Settings → Alerts → **Last session** turns it off.
+- **Welcome back**: when a guildmate comes online after a week or more away, you are told, so you can welcome them back (at most once a day for each member). Settings → Alerts → **Welcome back** turns it off.
+
 ## 0.56.0
 - **Inner Council reviews Knights' work** (owner's decision, December 13, 2026). Inner Council's Order tab gains **Examinations** (every Knight's examination of deed evidence, as the Knight wrote it) and **Mentors** (every Squire's Path with their Knight Mentor and the Mentor's note). On each, Inner Council chooses **Verdict: Approve** or **Verdict: Suggestion** (with written words) and proposes it. It takes effect once the Arch Lich and two Officers have sealed it under Seals; then it shows on that Knight's Examinations or Mentor screen and the Knight is told. Inner Council edits nothing the Knight wrote, and no Favor is awarded.
 
