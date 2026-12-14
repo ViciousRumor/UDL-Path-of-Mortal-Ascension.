@@ -5,7 +5,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 10,
-    "activity": "Legacy",
+    "activity": "Roleplay",
     "body": "> “A promise made before the Lord of Bones is not so easily broken.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Attend an in-character meeting with a Knight.\n- Learn the history, hierarchy and alignment of The Undead Lords.\n- Explain what it means to serve Myrkul.\n- Demonstrate an understanding of guild expectations and conduct.\n- Explain the responsibilities associated with each guild rank.\nPurpose: Establish the Initiate's understanding of the organization they have pledged to serve.",
     "verification": "Knight examination and signed review",
     "status": "Existing Path baseline. Verification proposed"
@@ -27,7 +27,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 15,
-    "activity": "PvP",
+    "activity": "Guild service",
     "body": "> “The souls of our enemies belong to Myrkul. The lives of our brethren are entrusted to us.”\n\nSacred objectives: The Covenant\n\nObjectives:\n\n- Answer three requests for assistance from fellow guild members.\n- Assist a member threatened by enemy players or participate in an organized defensive operation.\n- Demonstrate a willingness to interrupt personal activities to aid the guild when reasonably available.\n- Demonstrate that the interests of fellow guild members are not an afterthought.\nPurpose: Establish loyalty and mutual protection.",
     "verification": "Three recipient-confirmed assists and defense evidence",
     "status": "Existing Path baseline. Verification proposed"
@@ -38,7 +38,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 15,
-    "activity": "Legacy",
+    "activity": "PvE",
     "body": "> “Even the horrors that dwell beneath Azeroth shall learn to fear His servants.”\n\nSacred objectives: The Conquest\n\nObjectives:\n\n- Complete five level-appropriate dungeons with UDL members.\n- Demonstrate knowledge of class responsibilities.\n- Follow group leadership and established loot rules.\n- Assist another member in completing a dungeon objective.\n- Identify opportunities for dungeon Legacy progression.\nPurpose: Develop PvE proficiency and group cooperation.",
     "verification": "Five documented dungeon completions and group testimony",
     "status": "Existing Path baseline. Verification proposed"
@@ -49,7 +49,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 10,
-    "activity": "PvE",
+    "activity": "Logistics",
     "body": "> “Wars are not sustained by devotion alone.”\n\nSacred objectives: The War Effort\n\nObjectives:\n\n- Complete three approved guild supply requisitions.\n- Contribute useful materials, consumables or crafted equipment.\n- Learn how personal professions can support guild operations.\n- Identify materials needed for guild progression.\n- Contributions shall be determined according to the Initiate's level, professions and financial means.\nPurpose: Strengthen the guild's logistical capabilities.",
     "verification": "Three recipient-confirmed requisitions",
     "status": "Existing Path baseline. Verification proposed"
@@ -60,7 +60,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 10,
-    "activity": "PvP",
+    "activity": "Reconnaissance",
     "body": "> “Before death arrives, its shadow must fall.”\n\nSacred objectives: The Dominion\n\nObjectives:\n\n- Scout three contested zones.\n- Identify areas of enemy activity.\n- Report relevant enemy guild presence, gathering locations or strategic objectives.\n- Identify useful travel routes and potential rally points.\n- Provide a useful in-game intelligence report to a Knight.\nPurpose: Develop reconnaissance and situational awareness.",
     "verification": "Three useful scouting reports with screenshots",
     "status": "Existing Path baseline. Verification proposed"
@@ -71,7 +71,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 10,
-    "activity": "Legacy",
+    "activity": "Roleplay",
     "body": "> “Let the inhabitants of Azeroth grow familiar with the name of their eventual demise.”\n\nSacred objectives: The Dominion, The Legacy\n\nObjectives:\n\n- Participate in three public guild activities.\n- Introduce a prospective Recruit to UDL or assist an existing Recruit.\n- Participate in an approved in-character guild interaction.\n- Represent The Undead Lords appropriately in public encounters.\nPurpose: Strengthen the guild's reputation and recruitment efforts.",
     "verification": "Three activity attendance records, recruit assistance and RP",
     "status": "Existing Path baseline. Verification proposed"
@@ -82,7 +82,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 10,
-    "activity": "Legacy",
+    "activity": "Roleplay",
     "body": "> “A servant of Myrkul may be merciless without being dishonorable to his own word.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Explain the Neutral Evil alignment of The Undead Lords.\n- Demonstrate an understanding of truces, alliances and rivalries.\n- Explain the distinction between in-character hostility and out-of-character conduct.\n- Complete three hypothetical roleplay scenarios presented by a Knight.\nPurpose: Preserve the guild's identity and ensure that ruthlessness is accompanied by judgment.",
     "verification": "Knight-administered alignment scenarios",
     "status": "Existing Path baseline. Verification proposed"
@@ -93,7 +93,7 @@
     "rank": "Initiate",
     "type": "Mandatory",
     "favor": 10,
-    "activity": "Legacy",
+    "activity": "Roleplay",
     "body": "> “Every mortal has a story. Few are worthy of remembrance.”\n\nSacred objectives: The Legacy\n\nObjectives:\n\n- Create an in-character background for the Initiate.\n- Explain why their character has pledged themselves to Myrkul.\n- Describe their character's ambitions within UDL.\n- Record a significant experience from their Initiate period.\nPurpose: Integrate the character into the ongoing story of The Undead Lords.",
     "verification": "Biography and reviewed in-character experience",
     "status": "Existing Path baseline. Verification proposed"
@@ -148,7 +148,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 15,
-    "activity": "Legacy",
+    "activity": "Guild service",
     "body": "> “A Knight shall show thee the path, but thy feet must carry thee.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Meet with the assigned Knight Mentor.\n- Establish personal PvP, PvE, Legacy and guild development goals.\n- Identify weaknesses requiring improvement.\n- Select a Sacred Order specialization in consultation with the Mentor.\n- Complete regular progress reviews throughout the Squire period.\nPurpose: Establish accountability and individual development.",
     "verification": "Mentor plan and recurring reviews",
     "status": "Existing Path baseline. Verification proposed"
@@ -170,7 +170,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 30,
-    "activity": "Legacy",
+    "activity": "Guild service",
     "body": "> “A servant who commands only himself has yet to understand power.”\n\nSacred objectives: The Dominion\n\nObjectives:\n\n- Plan and lead three guild operations.\n- Establish objectives and communicate them to participants.\n- Organize group composition and preparation.\n- Adapt when operations do not proceed as planned.\n- Submit after-action reports.\n- Operations may include world PvP, battlegrounds, dungeon expeditions, Legacy campaigns or other approved guild activities.\n\nPurpose: Develop leadership and tactical judgment.",
     "verification": "Three plans, participant evidence and after-action reports",
     "status": "Existing Path baseline. Verification proposed"
@@ -192,7 +192,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 20,
-    "activity": "PvP",
+    "activity": "Guild service",
     "body": "> “Those who threaten one servant of Myrkul invite the attention of all.”\n\nSacred objectives: The Covenant\n\nObjectives:\n\n- Answer five guild requests for assistance.\n- Organize at least two defensive or relief operations.\n- Assist members experiencing difficulty progressing.\n- Demonstrate reliability when fellow guild members require support.\nPurpose: Establish the Squire as someone others can depend upon.",
     "verification": "Five member confirmations and two relief reports",
     "status": "Existing Path baseline. Verification proposed"
@@ -203,7 +203,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 20,
-    "activity": "Legacy",
+    "activity": "Logistics",
     "body": "> “The blade that harvests a thousand souls was forged by another's labor.”\n\nSacred objectives: The War Effort\n\nObjectives:\n\n- Complete six approved guild requisitions.\n- Organize one guild gathering or crafting expedition.\n- Assist with supplying a PvP or PvE event.\n- Identify and address a recurring logistical need within the guild.\n- Consider opportunities for profession Legacy progression.\nPurpose: Develop an understanding of guild sustainability.",
     "verification": "Six requisition receipts and gathering/crafting event",
     "status": "Existing Path baseline. Verification proposed"
@@ -214,7 +214,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 20,
-    "activity": "Legacy",
+    "activity": "Guild service",
     "body": "> “Bring forth those who possess the potential to serve. Leave the unworthy to their fate.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Assist with the introduction of prospective Recruits.\n- Organize activities involving Recruits or Initiates.\n- Help newer members understand guild expectations.\n- Assist Initiates with their assigned quests.\n- Provide constructive observations to the assigned Mentor.\n- Squires do not possess independent authority to approve membership or promotions.\nPurpose: Prepare the Squire for future mentorship responsibilities.",
     "verification": "Recruit/Initiate confirmations and Mentor observation",
     "status": "Existing Path baseline. Verification proposed"
@@ -225,7 +225,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 20,
-    "activity": "PvP",
+    "activity": "Reconnaissance",
     "body": "> “Knowledge is a weapon that need not be drawn from a sheath.”\n\nSacred objectives: The Dominion\n\nObjectives:\n\n- Produce three useful in-game intelligence reports.\n- Identify recurring enemy activity within Azeroth.\n- Identify potential opportunities for guild operations.\n- Lead a reconnaissance expedition.\n- Recommend an operation based on gathered intelligence.\nPurpose: Develop strategic thinking and battlefield awareness.",
     "verification": "Three reports and reconnaissance command",
     "status": "Existing Path baseline. Verification proposed"
@@ -236,7 +236,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 20,
-    "activity": "Legacy",
+    "activity": "Roleplay",
     "body": "> “The traditions of the dead endure only through the devotion of the living.”\n\nSacred objectives: The Legacy\n\nObjectives:\n\n- Organize an in-character guild gathering.\n- Demonstrate knowledge of Myrkul and the history of UDL.\n- Create an original prayer, ritual, story or ceremonial tradition suitable for guild use.\n- Demonstrate consistent adherence to the guild's Neutral Evil identity.\nPurpose: Ensure that future Knights preserve the culture of The Undead Lords.",
     "verification": "Roleplay event, ritual/tradition and participation",
     "status": "Existing Path baseline. Verification proposed"
@@ -247,7 +247,7 @@
     "rank": "Squire",
     "type": "Mandatory",
     "favor": 20,
-    "activity": "Legacy",
+    "activity": "Guild service",
     "body": "> “Obedience requires little thought. Judgment is the burden of those entrusted with power.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Complete five scenarios presented by the Mentor.\n- Demonstrate sound judgment during guild activities.\n- Resolve a simulated dispute involving loot, PvP, diplomacy or guild conduct.\n- Explain how personal ambition must coexist with loyalty to UDL.\n- Demonstrate an understanding of when to act independently and when to seek guidance.\nPurpose: Evaluate maturity and suitability for Knighthood.",
     "verification": "Five Knight-administered scenarios",
     "status": "Existing Path baseline. Verification proposed"
