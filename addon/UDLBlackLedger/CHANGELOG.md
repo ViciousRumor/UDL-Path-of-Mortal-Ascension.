@@ -1,8 +1,12 @@
 # The Black Ledger: changes
 
+## 0.63.1
+- Each branch now carries its full name: **The Branch of Dread**, **The Branch of War** and **The Branch of Skulls**.
+- Messages read "the roots of The Branch of Dread", never "the The".
+
 ## 0.63.0
 **The Bone Tree of Myrkul** (owner decision, December 14, 2026): The Path grows like a talent tree.
-- One tree, three branches: **Branch of Dread** (Legacy & Roleplay), **Branch of War** (PvP, PvE & Reconnaissance) and **Branch of Skulls** (Guild service & Logistics). The tree's name and a line of lore sit above them.
+- One tree, three branches: **The Branch of Dread** (Legacy & Roleplay), **The Branch of War** (PvP, PvE & Reconnaissance) and **The Branch of Skulls** (Guild service & Logistics). The tree's name and a line of lore sit above them.
 - Each branch's Mandatory quests are its **Roots**. Its Sworn Oaths sit above in rows by Favor.
 - **A row opens** once the Oaths below it in that branch add up to that row's own Favor. The first row is open from the start. Each row says open, or how much more it needs. Locked rows are dimmed under a key.
 - Like the game's talent calculator, a Path can't skip a row, and an Oath holding up a row above can't be removed first. Some branches end in a single capstone Oath.

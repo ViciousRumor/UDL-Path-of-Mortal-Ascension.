@@ -1,4 +1,4 @@
-# The Black Ledger 0.63.0
+# The Black Ledger 0.63.1
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -141,9 +141,9 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 
 1. Type `/blackledger` and open **Plan my Path**.
    - Your Path grows on **The Bone Tree of Myrkul**, with three branches:
-     - **Branch of Dread:** Legacy & Roleplay
-     - **Branch of War:** PvP, PvE & Reconnaissance
-     - **Branch of Skulls:** Guild service & Logistics
+     - **The Branch of Dread:** Legacy & Roleplay
+     - **The Branch of War:** PvP, PvE & Reconnaissance
+     - **The Branch of Skulls:** Guild service & Logistics
    - Each branch shows its Favor at the top right, like points spent in a talent tree.
    - Under the branch's name, a short line counts its mandatory quests (gold) and the Sworn Oaths you have added (crimson).
    - **ROOTS, MANDATORY:** the branch's Mandatory quests, with gold edges. They are on every Path and can't be removed.
