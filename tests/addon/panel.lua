@@ -2916,6 +2916,11 @@ do
     daily.optButton.scripts.OnClick(daily.optButton)
     local menu = vigil.env.UDLBlackLedgerTrackerOptions
     check(menu and menu.shown and menu.title.text == "Daily tasks: its own look", "the o button opens this tracker's look")
+    check(menu.close.point[1] == "TOPRIGHT", "its Close button sits on the right")
+    daily.optButton.scripts.OnClick(daily.optButton)
+    check(not menu.shown, "selecting o again closes it")
+    daily.optButton.scripts.OnClick(daily.optButton)
+    check(menu.shown, "and o opens it once more")
     vigil.ns.panel.setTrackerOpt("daily", "alpha", .4)
     vigil.ns.panel.setTrackerOpt("daily", "width", 300)
     check(vigil.ns.panel.trackerOptionLines("daily")[1] == "Opacity: 40%" and daily.width == 300 and vui.trackerWidth ~= 300,
@@ -2946,6 +2951,15 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VG.minimize.scripts.OnClick(VG.minimize)
     check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text == "The Black Ledger" and VG.miniBar.waiting.text ~= "", "the window folds into the emblem with its name")
+    -- Settings: the emblem alone, and a bigger size.
+    local vu = vigil.env.UDLBlackLedgerCharDB.ui
+    vu.miniStyle, vu.miniScale = "emblem", 1.5
+    VG.setMinimized(true)
+    check(VG.miniBar.width == 52 and not VG.miniBar.text.shown and not VG.miniBar.bg.shown,
+        "Settings can fold it to the emblem alone")
+    vu.miniStyle, vu.miniScale = nil, nil
+    VG.setMinimized(true)
+    check(VG.miniBar.width == 196 and VG.miniBar.text.shown, "and back to the emblem with its name")
     VG.miniBar.scripts.OnClick(VG.miniBar)
     check(vigil.env.UDLBlackLedgerFrame.shown and not VG.miniBar.shown, "selecting the bar opens it again")
     -- Slash commands open screens.
