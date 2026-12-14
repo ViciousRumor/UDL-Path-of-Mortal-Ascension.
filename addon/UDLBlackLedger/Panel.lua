@@ -4519,7 +4519,7 @@ end
 
 -- Daily tasks: three small tasks a day, the same for everyone, and thanks.
 G.dailyHeading = label(views.daily, 0, "GameFontNormalLarge")
-G.dailyDetails = scrollText(views.daily, "UDLBlackLedgerDailyScroll", -26, 72)
+G.dailyDetails = scrollText(views.daily, "UDLBlackLedgerDailyScroll", -26, 86)
 function G.refreshDaily()
     if not G.thankPicker then G.thankPicker = true; G.attachMemberPicker(G.thankWho, "anyone") end
     local st = ns.dailyStatus(db, time())
@@ -4541,7 +4541,7 @@ function G.refreshDaily()
         rows[#rows+1] = "  " .. safeText(t.from) .. (t.reason ~= "" and (": " .. safeText(t.reason)) or "")
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "To thank a guildmate:\n• Choose them below and add a few words if you like\n• Select Thank\n• Thanks show on their Daily tasks and count on the Leaderboard"
+    rows[#rows+1] = "To thank a guildmate:\n• Choose them in Guildmate to thank\n• Add a few words if you like, then select Thank\n• Thanks show on their Daily tasks and count on the Leaderboard"
     G.dailyDetails(table.concat(rows, "\n"))
 end
 G.thankWho = CreateFrame("EditBox", "UDLBlackLedgerThankWho", views.daily, "InputBoxTemplate")
@@ -4555,7 +4555,14 @@ G.thankWhy:SetPoint("BOTTOMLEFT", views.daily, "BOTTOMLEFT", 220, 40)
 G.thankWhy:SetAutoFocus(false)
 G.thankWhy:SetMaxLetters(120)
 G.thankWhy:SetScript("OnEscapePressed", G.thankWhy.ClearFocus)
-action(views.daily, 0, 90, "Thank", function()
+-- Labels above the two boxes, and Thank under the last box you fill in.
+G.thankWhoLabel = views.daily:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+G.thankWhoLabel:SetPoint("BOTTOMLEFT", G.thankWho, "TOPLEFT", -4, 2)
+G.thankWhoLabel:SetText("Guildmate to thank")
+G.thankWhyLabel = views.daily:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+G.thankWhyLabel:SetPoint("BOTTOMLEFT", G.thankWhy, "TOPLEFT", -4, 2)
+G.thankWhyLabel:SetText("A few words (optional)")
+action(views.daily, 214, 90, "Thank", function()
     local who = (G.thankWho:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     assert(who ~= "", "Choose the guildmate to thank.")
     assert(not ns.sameName(who, me), "Thank someone else.")

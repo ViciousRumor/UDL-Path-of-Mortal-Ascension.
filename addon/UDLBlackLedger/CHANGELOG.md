@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.60.4
+- **Thanking a guildmate on Daily tasks:** the two boxes are labelled (Guildmate to thank, A few words) and Thank sits under the second box, at the end of the steps.
+
 ## 0.60.3
 - **Trackers follow the cursor when dragged.** The regular refresh no longer pulls a tracker back mid-drag, and a tracker is only re-placed when its saved spot changes.
 - **Home no longer repeats the menu.** With the menu down the side, Home drops the second list of tabs and uses the full width.
