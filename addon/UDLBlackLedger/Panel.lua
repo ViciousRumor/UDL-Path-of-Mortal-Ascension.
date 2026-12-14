@@ -2497,7 +2497,7 @@ function G.drawPlanTree()
         local count = G.treeLabel("count" .. pi)
         count:ClearAllPoints()
         count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -22)
-        count:SetText(("%d mandatory · %d Sworn Oath%s added"):format(mandatoryN, addedN, addedN == 1 and "" or "s"))
+        count:SetText(("%d mandatory · %d added"):format(mandatoryN, addedN))
         count:SetTextColor(.6, .55, .5)
         local y = 42
         local tiers = {}
