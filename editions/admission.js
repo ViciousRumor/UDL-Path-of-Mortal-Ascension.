@@ -36,7 +36,7 @@ function memberRecord(r,knight){
  const k=text(knight,100,'Your Knight name');
  const flags=['epic','mandatory','legacy','mentor','order','conduct','approval','ceremony'];
  return {rank:'Initiate',character:r.character.trim(),knight:k,entry:r.admittedOn,asof:r.admittedOn,mentorName:'',
-  refs:'Admission '+r.review.reference.trim()+' · Inner Council: '+r.review.reviewer.trim(),next:'',mandatoryFavor:0,electiveFavor:0,
+  refs:'Admission '+r.review.reference.trim()+' - Inner Council: '+r.review.reviewer.trim(),next:'',mandatoryFavor:0,electiveFavor:0,
   ...Object.fromEntries(flags.map(f=>[f,false]))};
 }
 function readable(day){return new Date(day+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});}
@@ -59,7 +59,7 @@ function mountArchive(host){
 function mountMember(host){
  const key='udl-admission-v1',input=document.getElementById('admission-input'),out=document.getElementById('admission-status');
  const summary=host.querySelector(':scope > summary');
- const show=r=>{if(summary)summary.textContent='Your admission · Initiate since '+readable(r.admittedOn)+' · minimum service met '+readable(r.minimumServiceMet);out.textContent='Admitted as an Initiate on '+readable(r.admittedOn)+' by Inner Council ('+r.review.reference+'). Your 30-day minimum service is met on '+readable(r.minimumServiceMet)+'. Favor and quests still count only once verified in the Black Ledger.';};
+ const show=r=>{if(summary)summary.textContent='Your admission - Initiate since '+readable(r.admittedOn)+' - minimum service met '+readable(r.minimumServiceMet);out.textContent='Admitted as an Initiate on '+readable(r.admittedOn)+' by Inner Council ('+r.review.reference+'). Your 30-day minimum service is met on '+readable(r.minimumServiceMet)+'. Favor and quests still count only once verified in the Black Ledger.';};
  const rank=document.getElementById('rank');
  try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved)show(validate(saved));}catch{}
  document.getElementById('admission-load').onclick=()=>{

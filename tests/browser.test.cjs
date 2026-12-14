@@ -656,13 +656,13 @@ async function verifyImportedInitiatePromotion(context) {
  const orderSummary=squire.locator('#dash-summary');
  await orderSummary.getByText('The Eyes of Myrkul',{exact:true}).waitFor();
  await orderSummary.getByText('Completed Order quests',{exact:true}).click();
- await orderSummary.getByText('The Eyes of Myrkul · 2',{exact:true}).waitFor();
+ await orderSummary.getByText('The Eyes of Myrkul - 2',{exact:true}).waitFor();
  await squire.evaluate(()=>{
   const [item]=directory;
   directoryCommit([{...item,history:{...item.history,entries:item.history.entries.slice(0,2)}}]);
   dashboardRender();
  });
- await orderSummary.getByText('Pending · tied between The Reapers and The Eyes of Myrkul',{exact:true}).waitFor();
+ await orderSummary.getByText('Pending - tied between The Reapers and The Eyes of Myrkul',{exact:true}).waitFor();
  await squire.evaluate(()=>directoryCommit([]));
  await squire.close();
  }
@@ -827,7 +827,7 @@ async function verifyImportedInitiatePromotion(context) {
  await rankFilter.selectOption('Squire');
  await typeFilter.selectOption('Elective');
  assert.equal(await questResults.count(),35);
- assert.ok((await questResults.allTextContents()).every(text=>text.includes('Squire · Sworn Oath')));
+ assert.ok((await questResults.allTextContents()).every(text=>text.includes('Squire - Sworn Oath')));
  assert.equal(await references.count(),referenceCount);
  await typeFilter.focus();
  await typeFilter.press('ArrowDown');

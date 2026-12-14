@@ -2,7 +2,7 @@
 
 The Path of Mortal Ascension is the Guild Management System of The Undead Lords (UDL), founded in October 1994, for World of Warcraft: Forever. It turns the guild's hierarchy, quests, Favor of Myrkul and Black Ledger verification into websites for each rank.
 
-**Recruit → Initiate → Squire → Knight → Inner Council**
+**Recruit > Initiate > Squire > Knight > Inner Council**
 
 For the project's purpose, guild rules, decisions and open questions, read [`HANDOFF.md`](HANDOFF.md) first.
 

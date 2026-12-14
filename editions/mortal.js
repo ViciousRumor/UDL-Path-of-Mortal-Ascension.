@@ -28,7 +28,7 @@ function renderRank() {
       const quest = data.quests.filter(q=>q.rank===name&&q.type==='Mandatory')[id-1];
       return '<p>'+esc(quest.name)+'</p>';
     }).join('')+'</details>').join('')
-    : name === 'Recruit' ? 'Ask a Knight for voluntary activities.' : 'Loading progression stages…';
+    : name === 'Recruit' ? 'Ask a Knight for voluntary activities.' : 'Loading progression stages...';
 }
 
 function buildReport(form) {
@@ -97,7 +97,7 @@ function tryImport(confirmed) {
       const identifier = document.getElementById('quest-id-display');
       identifier.textContent = quest.id ? 'Quest ID: '+quest.id : '';
       identifier.hidden = !quest.id;
-      document.getElementById('report-assigned-member').textContent = assignment.character+' / '+assignment.rank+' · '+assignment.knight;
+      document.getElementById('report-assigned-member').textContent = assignment.character+' / '+assignment.rank+' - '+assignment.knight;
       document.getElementById('import-details').textContent = [
         'Assignment ID: '+assignment.assignment,
         'Objectives: '+assignment.objectives,

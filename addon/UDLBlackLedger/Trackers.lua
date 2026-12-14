@@ -16,7 +16,7 @@ G.TRACKERS = {
         local st = ns.dailyStatus(db, now)
         local done = 0
         for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
-        local out = {{("%d of 3 done · streak %d"):format(done, st.streak), "gold"}}
+        local out = {{("%d of 3 done - streak %d"):format(done, st.streak), "gold"}}
         for _, t in ipairs(st.tasks) do
             out[#out+1] = {(t.done and "|cff7fd17f[done]|r " or "[    ] ") .. t.text .. (t.goal and (" (" .. t.progress .. "/" .. t.goal .. ")") or "")}
         end
@@ -35,7 +35,7 @@ G.TRACKERS = {
         local w = ns.warRecord(db)
         local today = ns.warTotals(db, now - 86400)
         local week = ns.warTotals(db, now - 7 * 86400)
-        local out = {{("Streak %d · best %d"):format(w.streak, w.bestStreak), "gold"},
+        local out = {{("Streak %d - best %d"):format(w.streak, w.bestStreak), "gold"},
             {("Last 24 h: %s, %s"):format(plural(today.kills, "kill"), plural(today.pvpDeaths, "death"))},
             {("7 days: %s, %s"):format(plural(week.kills, "kill"), plural(week.pvpDeaths, "death"))}}
         local last = w.deaths[1]
@@ -49,7 +49,7 @@ G.TRACKERS = {
     {key = "wanted", title = "Most Wanted", view = "worldpvp", lines = function(db, now)
         local out = {}
         for i, e in ipairs(ns.mostWanted(db, now, db.ui.wantedAllTime, G.wantedCount())) do
-            out[#out+1] = {("%d. %s%s · %d · %s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?"), e.kos and "red" or nil}
+            out[#out+1] = {("%d. %s%s - %d - %s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?"), e.kos and "red" or nil}
         end
         if #out == 0 then out[1] = {"Nobody this week."} end
         return out
@@ -59,7 +59,7 @@ G.TRACKERS = {
         local out = {}
         for i, e in ipairs(ns.lfgList(db, now, me)) do
             if i > 6 then break end
-            out[#out+1] = {e.name .. " · " .. e.kind .. (e.note ~= "" and (" · " .. e.note) or "")}
+            out[#out+1] = {e.name .. " - " .. e.kind .. (e.note ~= "" and (" - " .. e.note) or "")}
         end
         if #out == 0 then out[1] = {"Nobody is looking right now."} end
         return out
@@ -68,7 +68,7 @@ G.TRACKERS = {
         local r = ns.runs(db)
         local a = r.active
         if a then
-            local out = {{("%s · %d min"):format(a.place, math.floor((now - a.start) / 60)), "gold"},
+            local out = {{("%s - %d min"):format(a.place, math.floor((now - a.start) / 60)), "gold"},
                 {plural(#a.bosses, "boss"):gsub("bosss", "bosses") .. ", " .. plural(a.deaths, "death")}}
             if a.bosses[#a.bosses] then out[#out+1] = {"Last: " .. a.bosses[#a.bosses].name} end
             return out
@@ -214,7 +214,7 @@ function G.drawTracker(key)
     end
     f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
     f.minButton.text:SetText(s.minimized and "+" or "-")
-    if key == "wanted" then f.title:SetText("Most Wanted · top " .. G.wantedCount()) end
+    if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount()) end
     local width = ui.trackerWidth
     local lineHeight = ui.trackerText + 4
     local rows = {}
@@ -284,16 +284,16 @@ end
 G.slash = {
     help = function()
         for _, line in ipairs({
-            "/blackledger  -  open or close the Black Ledger",
-            "/blackledger pvp | pve | daily | lfg | wanted | board | settings  -  open that screen",
-            "/blackledger trackers  -  hide or show all trackers",
-            "/blackledger tracker <daily|goal|pvp|wanted|lfg|run|waiting>  -  show or hide one tracker",
-            "/blackledger lock  -  lock or unlock the trackers",
-            "/blackledger mini  -  fold the window into a small bar",
-            "/blackledger scale <0.6-2>  -  the window's scale",
-            "/blackledger reset  -  put the window and trackers back where they started",
-            "/blackledger note <Name> <your note>  -  a private note on an enemy (no note removes it)",
-            "/blackledger check  -  what your game lets the addon see",
+            "/blackledger - open or close the Black Ledger",
+            "/blackledger pvp | pve | daily | lfg | wanted | board | settings - open that screen",
+            "/blackledger trackers - hide or show all trackers",
+            "/blackledger tracker <daily|goal|pvp|wanted|lfg|run|waiting> - show or hide one tracker",
+            "/blackledger lock - lock or unlock the trackers",
+            "/blackledger mini - fold the window into a small bar",
+            "/blackledger scale <0.6-2> - the window's scale",
+            "/blackledger reset - put the window and trackers back where they started",
+            "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
+            "/blackledger check - what your game lets the addon see",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
     end,

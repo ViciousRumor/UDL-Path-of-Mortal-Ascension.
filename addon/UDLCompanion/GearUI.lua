@@ -211,7 +211,7 @@ local function myGearPage(page)
             end
             if row.bagUpgrade then parts[#parts + 1] = ("|cff6fa8ffBetter in bags: %s (+%.1f)|r"):format(gear.itemName(row.bagUpgrade), row.gain) end
             if row.status == "none" and #parts == 0 then parts[#parts + 1] = "|cff8f8a80Not on the list|r" end
-            r.status:SetText(table.concat(parts, "  ·  "))
+            r.status:SetText(table.concat(parts, " - "))
         end
     end)
 end

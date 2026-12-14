@@ -4,7 +4,7 @@
 
 | Topic | Treatment in this site | Notes |
 |---|---|---|
-| Recruit → Initiate → Squire → Knight → Inner Council | Established | Recruit is informal, with no minimum time. |
+| Recruit > Initiate > Squire > Knight > Inner Council | Established | Recruit is informal, with no minimum time. |
 | Recruit admission to Initiate | Established by owner decision, December 11, 2026 | Inner Council admits. No minimum time, Favor or quests precede admission. The Initiate's 30 days begin on the admission date. |
 | Inner Council alone verifies deeds and quest completion, renders judgment and authorizes Favor. Knights examine evidence, witness, record testimony and recommend. | Established by owner decision, December 11, 2026 | Supersedes Section XVI rule 1 and the Section XX line on final approval. The original handbook text is preserved unchanged. |
 | Elective quests become Sworn Oaths, binding once approved | Established by owner decision, December 11, 2026 | Members still choose them for their Path, worth at least 30 Favor (Initiate) or 80 (Squire). Once Inner Council approves the Path, every Sworn Oath must be verified before promotion. Favor totals stay 180 and 500. Record fields keep their earlier names (`electiveQuestIds`) so saved records stay valid. |

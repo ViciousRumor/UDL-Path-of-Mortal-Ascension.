@@ -189,8 +189,8 @@ function ns.chronicleForBoard(input)
     local log = trim(input.log)
     assert(text ~= "" or log ~= "", "Write your report or add the week's log first")
     local name = quiet(input.character)
-    local head = "**Progress Report · " .. name .. (input.rank and (" (" .. input.rank .. ")") or "") .. "**"
-    local lines = {head, "**Week " .. tostring(input.week) .. "** · <" .. (input.guild or "Undead Lords") .. ">", ""}
+    local head = "**Progress Report - " .. name .. (input.rank and (" (" .. input.rank .. ")") or "") .. "**"
+    local lines = {head, "**Week " .. tostring(input.week) .. "** - <" .. (input.guild or "Undead Lords") .. ">", ""}
     if text ~= "" then
         lines[#lines+1] = "**This week**"
         for line in (quiet(text) .. "\n"):gmatch("(.-)\n") do lines[#lines+1] = line end
@@ -223,7 +223,7 @@ function ns.chronicleForBoard(input)
     end
     flush()
     if #parts > 1 then
-        for i = 2, #parts do parts[i] = "**Progress Report · " .. name .. " (continued)**\n" .. parts[i] end
+        for i = 2, #parts do parts[i] = "**Progress Report - " .. name .. " (continued)**\n" .. parts[i] end
         for i = 1, #parts do parts[i] = parts[i] .. ("\n`%d/%d`"):format(i, #parts) end
     end
     return parts

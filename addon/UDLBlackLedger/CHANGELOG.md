@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.60.0
+- **Short facts instead of paragraphs.** "What do these mean?" lists each part of The Path as a few one-line facts under the same names and colours as the planner (Mandatory in gold, Sworn Oaths in crimson). Black Ledger notes in the Sovereign Archive, screen help and form intros are now short lines and bullets.
+- **Quest tooltips:** objectives start with a capital letter, with no trailing semicolon. "Kind of deed: Legacy" now reads "Legacy deed, 100 Favor". Mandatory and Sworn Oath each get their own short line.
+- **Section names:** Legacy & Roleplay, PvP, PvE & Reconnaissance, Guild service & Logistics.
+- **Plain punctuation everywhere:** " - " replaces the middle dot, plain dashes replace long ones, ">" replaces arrows. The handbook's original text is unchanged.
+- Game log lines copied from earlier versions still read correctly as evidence.
+- The install guide is now short bullet lines, with a plain introduction.
+
 ## 0.59.4
 - **One name for Path Favor: Oath Favor** (the guild's decision of December 11, 2026): "What do these mean?" now explains Oath Favor as the Favor of your mandatory quests and Sworn Oaths together (180 for Initiates; 400 for Squires, plus 100 for the Epic Quest, 500 in all). The last places that still said "elective" (the Member Record form and its record, and the Path summary table) say Sworn Oaths, and the planner's messages say "add Sworn Oaths" instead of "swear". The Path mockup's counters read Sworn Oaths, Oath Favor and Epic Quest the same way.
 
@@ -7,7 +15,7 @@
 - Each section's count is shorter and colour-coded: "3 mandatory" in gold and "1 Oath added" in crimson, the same colours as the quests' edges.
 
 ## 0.59.2
-- **Plain section names in Plan my Path**: the three sections are named by the kinds of deed they hold, *Legacy · Roleplay*, *PvP · PvE · Reconnaissance* and *Guild service · Logistics*, instead of invented names. Under each name, its own line counts the section's mandatory quests and the Sworn Oaths you have added, so the count is never read as part of the name.
+- **Plain section names in Plan my Path**: the three sections are named by the kinds of deed they hold, *Legacy - Roleplay*, *PvP - PvE - Reconnaissance* and *Guild service - Logistics*, instead of invented names. Under each name, its own line counts the section's mandatory quests and the Sworn Oaths you have added, so the count is never read as part of the name.
 - The install guide describes the planner as it is now (Mandatory, gold and crimson edges, add and remove).
 
 ## 0.59.1
@@ -26,21 +34,21 @@
 
 ## 0.58.2
 - **Plan my Path speaks plainly**: pointing at any quest shows its name, rank, whether it is mandatory (required on every Path) or a Sworn Oath (you choose it; binding once approved), its kind of deed and Favor, the handbook's objectives and evidence word for word, and what selecting it does. Recruits planning ahead are reminded that deed evidence opens at admission.
-- The tree uses the handbook's words: **Mandatory** on top, then **Sworn Oaths · N Favor**. A Sworn Oath you chose now has a crimson edge (gold is mandatory, grey not sworn), and the planner says so under the counts.
+- The tree uses the handbook's words: **Mandatory** on top, then **Sworn Oaths - N Favor**. A Sworn Oath you chose now has a crimson edge (gold is mandatory, grey not sworn), and the planner says so under the counts.
 
 ## 0.58.1
 - **Recruits plan ahead** (owner's decision): a Recruit may still plan and send an Initiate Path, and Inner Council may approve it; it carries over at admission. Inner Council's Path review now says when the sender is still a Recruit, not yet admitted.
 - **Deed evidence waits for admission**: Recruits earn no Favor, so a Recruit's addon will not send deed evidence, and Inner Council's addons refuse it, until the member is admitted as an Initiate (an admission counts at once, before the guild rank changes).
 
 ## 0.58.0
-- **The Path as a journey**: the Path tab opens with Tier 1 Recruit → Tier 2 Initiate → Tier 3 Squire → Knighthood. Stages walked are gold, your stage is lit, and those ahead are dim. A line beneath says where you stand: your Favor on your approved Path and what comes next (at least 30 days as an Initiate; at least three months, the Epic Quest and your Mentor as a Squire). Readiness names the tiers too. Display only: it changes no rule.
+- **The Path as a journey**: the Path tab opens with Tier 1 Recruit > Tier 2 Initiate > Tier 3 Squire > Knighthood. Stages walked are gold, your stage is lit, and those ahead are dim. A line beneath says where you stand: your Favor on your approved Path and what comes next (at least 30 days as an Initiate; at least three months, the Epic Quest and your Mentor as a Squire). Readiness names the tiers too. Display only: it changes no rule.
 
 ## 0.57.1
-- **Welcome back is off by default** (owner's decision). Members who want it turn it on in Settings → Alerts → **Welcome back**.
+- **Welcome back is off by default** (owner's decision). Members who want it turn it on in Settings > Alerts > **Welcome back**.
 
 ## 0.57.0
-- **Last session**: when you log out after five minutes or more, the Black Ledger keeps what you did (honorable kills, deaths to enemy players, battlegrounds and wins, bosses, runs with guildmates) and tells you once at your next login. Settings → Alerts → **Last session** turns it off.
-- **Welcome back**: when a guildmate comes online after a week or more away, you are told, so you can welcome them back (at most once a day for each member). Settings → Alerts → **Welcome back** turns it off.
+- **Last session**: when you log out after five minutes or more, the Black Ledger keeps what you did (honorable kills, deaths to enemy players, battlegrounds and wins, bosses, runs with guildmates) and tells you once at your next login. Settings > Alerts > **Last session** turns it off.
+- **Welcome back**: when a guildmate comes online after a week or more away, you are told, so you can welcome them back (at most once a day for each member). Settings > Alerts > **Welcome back** turns it off.
 
 ## 0.56.0
 - **Inner Council reviews Knights' work** (owner's decision, December 13, 2026). Inner Council's Order tab gains **Examinations** (every Knight's examination of deed evidence, as the Knight wrote it) and **Mentors** (every Squire's Path with their Knight Mentor and the Mentor's note). On each, Inner Council chooses **Verdict: Approve** or **Verdict: Suggestion** (with written words) and proposes it. It takes effect once the Arch Lich and two Officers have sealed it under Seals; then it shows on that Knight's Examinations or Mentor screen and the Knight is told. Inner Council edits nothing the Knight wrote, and no Favor is awarded.
@@ -58,7 +66,7 @@
 - **Home's Most Wanted follows Top 3, 5 or 10**, the same choice as World PvP and the tracker. Guild News below it shortens to fit the window.
 - **Rivals**: your record on World PvP names the three enemies who killed you most and the three you killed most.
 - **Private notes on enemies**: type `Name: your note` (or just the note, with the enemy targeted) and select **Private note**. The note shows on World PvP and in the chat line when you see that enemy. Notes stay on your character and are never sent to anyone.
-- **Revenge alert**: an enemy who killed you within the last hour raises an on-screen alert when you see them, for you alone. Settings → Alerts → **Revenge alerts** turns it off.
+- **Revenge alert**: an enemy who killed you within the last hour raises an on-screen alert when you see them, for you alone. Settings > Alerts > **Revenge alerts** turns it off.
 
 ## 0.52.0
 - **Most Wanted: Top 3, Top 5 or Top 10**, switched with one click at the top right of World PvP. Top 3 shows large posters; Top 5 and Top 10 show smaller posters, five to a row, and the rest of the screen moves down to fit. Only one Most Wanted list shows at a time (the "Also wanted" text list is gone).
@@ -269,7 +277,7 @@
 - Fixed: the Guild Map icon showed a question mark.
 
 ## 0.25.1
-- Fixed: long messages at the bottom of the window ran off its edge. They now take up to two lines and end in "…" if longer.
+- Fixed: long messages at the bottom of the window ran off its edge. They now take up to two lines and end in "..." if longer.
 
 ## 0.25.0
 - The Calendar is now a month grid like the game's own: weekday columns, today outlined, Blizzard's holidays and the guild's events inside each day (colored by kind, with a badge for events you have not answered), arrows and Today to change month, and the chosen day's events and sign-ups below. **New event** opens Post Event on the chosen day; **< Event** and **Event >** jump between guild events.

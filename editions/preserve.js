@@ -67,8 +67,8 @@ function mount(host,site){
   try{
    const b=parse(await f.text(),site);pending=b;
    const rows=Object.entries(b.records).map(([k,v])=>describe(k,v));
-   preview.append(el('p','Backup from '+new Date(b.createdAt).toLocaleString()+' · '+rows.length+' record'+(rows.length===1?'':'s')+':'));
-   const ul=el('ul');for(const r of rows)ul.append(el('li',r.label+' · '+r.size));preview.append(ul);
+   preview.append(el('p','Backup from '+new Date(b.createdAt).toLocaleString()+' - '+rows.length+' record'+(rows.length===1?'':'s')+':'));
+   const ul=el('ul');for(const r of rows)ul.append(el('li',r.label+' - '+r.size));preview.append(ul);
    preview.append(el('p','Restoring replaces these records in this browser with the backup. A copy of the current records is saved first.'));
    confirmLabel.hidden=false;restoreBtn.hidden=false;
   }catch(e){status.textContent=e.message;}

@@ -120,7 +120,7 @@ function mount(host,ctx){
   spine.append(el('h4','The Spine'));
   for(const [key,label] of [['traditional','Traditional'],['legacy','Legacy']]){
    const group=el('div',null,'path-spine-group');
-   group.append(el('p',label+' · '+s.categories[key].planned+' Favor','path-spine-label'));
+   group.append(el('p',label+' - '+s.categories[key].planned+' Favor','path-spine-label'));
    const row=el('div',null,'path-spine-row');
    for(const q of s.spine[key])row.append(node(q,s,()=>render()));
    group.append(row);spine.append(group);
@@ -134,7 +134,7 @@ function mount(host,ctx){
    const col=el('section',null,'path-branch'+(b.planned?' active':''));
    col.setAttribute('aria-label',b.name+', '+b.planned+' Oath Favor planned');
    const head=el('header');const sym=el('span',b.symbol,'path-branch-symbol');sym.setAttribute('aria-hidden','true');
-   head.append(sym,el('strong',b.name),el('small',b.activity+' · '+b.planned+' Favor'));
+   head.append(sym,el('strong',b.name),el('small',b.activity+' - '+b.planned+' Favor'));
    col.append(head);
    const list=el('div',null,'path-branch-nodes');
    for(const q of b.quests)list.append(node(q,s,q=>{if(!s.sealed.has(q.id))ctx.setSelected(q.id,!s.chosen.has(q.id));render();}));
@@ -154,9 +154,9 @@ function mount(host,ctx){
   const q=ctx.quests.find(x=>x.id===inspected);
   if(q){
    const st=state(q,s),b=q.type==='Elective'?branchFor(q):null;
-   inspector.append(el('h4',q.name),el('p',[q.type==='Mandatory'?(spineCategory(q)==='legacy'?'Legacy':'Traditional')+' · mandatory':q.type==='Epic'?'Epic Quest':b?b.name+' · Oath':'Elective',q.favor+' Favor',stateWords[st]].join(' · '),'path-inspector-meta'));
+   inspector.append(el('h4',q.name),el('p',[q.type==='Mandatory'?(spineCategory(q)==='legacy'?'Legacy':'Traditional')+' - mandatory':q.type==='Epic'?'Epic Quest':b?b.name+' - Oath':'Elective',q.favor+' Favor',stateWords[st]].join(' - '),'path-inspector-meta'));
    const text=String(q.body||'').replace(/\s+/g,' ').trim();
-   if(text)inspector.append(el('p',text.length>260?text.slice(0,257).trimEnd()+'…':text));
+   if(text)inspector.append(el('p',text.length>260?text.slice(0,257).trimEnd()+'...':text));
    const read=el('button','Read the full quest');read.type='button';read.dataset.action='read';read.onclick=()=>ctx.openQuest(q.id);inspector.append(read);
   }else inspector.append(el('p','Select any quest in the tree to read it here.','path-tree-note'));
   section.append(inspector);

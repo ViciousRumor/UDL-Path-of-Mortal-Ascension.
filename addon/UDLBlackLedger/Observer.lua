@@ -144,8 +144,8 @@ function ns.logLines(db, questId, since)
     local kinds, lines = ns.logKindsFor(questId), {}
     for _, entry in ipairs(db.log or {}) do
         if kinds[entry.kind] and entry.t >= (since or 0) then
-            lines[#lines+1] = ("[BL-LOG %s] %s · %s · %s%s"):format(entry.id, date("!%Y-%m-%d %H:%M", entry.t),
-                entry.detail, entry.zone or "?", #entry.with > 0 and (" · with UDL: " .. table.concat(entry.with, ", ")) or " · no UDL witness")
+            lines[#lines+1] = ("[BL-LOG %s] %s - %s - %s%s"):format(entry.id, date("!%Y-%m-%d %H:%M", entry.t),
+                entry.detail, entry.zone or "?", #entry.with > 0 and (" - with UDL: " .. table.concat(entry.with, ", ")) or " - no UDL witness")
         end
     end
     local path = db.path
@@ -164,8 +164,10 @@ end
 -- Attached log lines found in evidence text: {id, t, detail, with = {names}}.
 function ns.parseLogLines(evidence)
     local found = {}
-    for id, y, mo, d, h, mi, detail, rest in tostring(evidence):gmatch(
-        "%[BL%-LOG (%x+)%] (%d+)%-(%d+)%-(%d+) (%d+):(%d+) · ([^\n]-) · ([^\n]*)") do
+    -- Logs copied from versions before 0.60.0 used a middle dot between their parts.
+    local text = tostring(evidence):gsub(" \194\183 ", " - ")
+    for id, y, mo, d, h, mi, detail, rest in text:gmatch(
+        "%[BL%-LOG (%x+)%] (%d+)%-(%d+)%-(%d+) (%d+):(%d+) %- ([^\n]-) %- ([^\n]*)") do
         local with = {}
         local names = rest:match("with UDL: (.*)$")
         if names then for name in names:gmatch("[^,%s]+") do with[#with+1] = name end end

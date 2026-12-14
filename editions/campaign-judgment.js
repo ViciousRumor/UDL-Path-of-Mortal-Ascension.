@@ -51,10 +51,10 @@
    const assignment = petition.assignment;
    get('summary').textContent = [
     assignment.character+' / '+assignment.rank,
-    assignment.campaign+' · '+assignment.questId,
+    assignment.campaign+' - '+assignment.questId,
     ...petition.objectives,
     'Member evidence: '+petition.evidence,
-    testimony ? 'Knight testimony: '+testimony.outcome+' · '+testimony.reference+'\n'+testimony.observations : 'No Knight testimony supplied.'
+    testimony ? 'Knight testimony: '+testimony.outcome+' - '+testimony.reference+'\n'+testimony.observations : 'No Knight testimony supplied.'
    ].join('\n');
    return {operation,petition,testimony};
   }

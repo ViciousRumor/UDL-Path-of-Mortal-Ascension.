@@ -212,9 +212,9 @@
     const row = node('li');
     if (selected==='awaiting') {
      const [label, target, description] = {
-      path:['Open Path review','#council-path-review','Path draft · '+subject.draftId],
-      deed:['Open deed review','#deed-chamber','Deed petition · '+subject.questId],
-      epic:['Open Epic Final Judgment','#epic-judgment','Epic evidence · '+subject.questId]
+      path:['Open Path review','#council-path-review','Path draft - '+subject.draftId],
+      deed:['Open deed review','#deed-chamber','Deed petition - '+subject.questId],
+      epic:['Open Epic Final Judgment','#epic-judgment','Epic evidence - '+subject.questId]
      }[item.kind];
      const open = node('a',label);
      open.href = target;
@@ -235,8 +235,8 @@
      list.append(row);
      continue;
     }
-    const work = item.type==='Path decision' ? 'Path revision' : item.type+' · '+subject.questId;
-    row.append(node('strong',subject.character+' / '+subject.rank),node('p',work+' · '+record.review.reference));
+    const work = item.type==='Path decision' ? 'Path revision' : item.type+' - '+subject.questId;
+    row.append(node('strong',subject.character+' / '+subject.rank),node('p',work+' - '+record.review.reference));
     if (selected==='revision') {
      const copy = node('button','Copy feedback record');
      copy.type = 'button';

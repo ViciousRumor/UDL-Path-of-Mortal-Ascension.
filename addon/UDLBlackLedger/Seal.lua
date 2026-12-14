@@ -198,23 +198,23 @@ local LABELS = {
 function ns.describeSeal(entry)
     local ok, r = pcall(ns.decode, entry.json)
     if not ok then return "Unreadable record" end
-    local lines = {(LABELS[r.schema] or r.schema) .. " · " .. tostring(ns.subjectOf(r))}
+    local lines = {(LABELS[r.schema] or r.schema) .. " - " .. tostring(ns.subjectOf(r))}
     if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
     local questId = r.questId or (type(r.petition) == "table" and r.petition.questId)
     local quest = questId and ns.catalog[questId]
-    if quest then lines[#lines+1] = tostring(quest.name) .. " · " .. tostring(quest.id) end
-    if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor · " .. tostring(r.category) end
+    if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(quest.id) end
+    if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor - " .. tostring(r.category) end
     if r.schema == "udl.mentor-note-approval" then lines[#lines+1] = "Mentor: " .. tostring(r.mentor) end
     if r.schema == "udl.order-review" then
-        lines[#lines+1] = (r.kind == "mentor" and "Mentor's work" or "Examination") .. " · " .. tostring(r.verdict)
+        lines[#lines+1] = (r.kind == "mentor" and "Mentor's work" or "Examination") .. " - " .. tostring(r.verdict)
             .. (r.text ~= "" and (": " .. tostring(r.text)) or "")
     end
     if r.schema == "udl.chronicle-share" then lines[#lines+1] = "Progress Report week " .. tostring(r.week) end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
-        for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s · %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
+        for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
     end
     local review = (type(r.review) == "table" and r.review) or (type(r.authorization) == "table" and r.authorization) or {}
-    lines[#lines+1] = "Proposed by " .. tostring(ns.reviewerOf(r)) .. " · reference " .. tostring(review.reference or r.reference or "")
+    lines[#lines+1] = "Proposed by " .. tostring(ns.reviewerOf(r)) .. " - reference " .. tostring(review.reference or r.reference or "")
     if type(review.notes) == "string" and review.notes ~= "" then lines[#lines+1] = "Notes: " .. review.notes end
     local sealers = {}
     for _, name in ipairs(nameList(entry.sealers)) do sealers[#sealers+1] = name .. " (" .. entry.sealers[name] .. ")" end

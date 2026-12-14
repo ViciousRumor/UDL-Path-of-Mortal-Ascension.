@@ -69,8 +69,8 @@ function ns.rosterDetail(row)
     if row.service then more[#more+1] = row.service end
     if row.mentor then more[#more+1] = "Mentor " .. row.mentor end
     if row.favor then more[#more+1] = "Oath Favor " .. row.favor end
-    if row.gates then more[#more+1] = ("%d of %d requirements met%s"):format(row.gatesMet, row.gates, row.ready and " · ready for Inner Council" or "") end
-    if row.mentee then more[#more+1] = "you mentor them · Path: " .. row.mentee end
+    if row.gates then more[#more+1] = ("%d of %d requirements met%s"):format(row.gatesMet, row.gates, row.ready and " - ready for Inner Council" or "") end
+    if row.mentee then more[#more+1] = "you mentor them - Path: " .. row.mentee end
     if row.duplicate then more[#more+1] = "another guild member shares this name: no seat for either"
     elseif row.unlisted then more[#more+1] = "holds the " .. row.unlisted .. " rank but is not on the sealed seat list: no seat" end
     if row.main then more[#more+1] = "alt of " .. row.main end
@@ -80,15 +80,15 @@ function ns.rosterDetail(row)
 end
 
 function ns.rosterLine(row)
-    local parts = {row.name .. " · " .. row.rank}
+    local parts = {row.name .. " - " .. row.rank}
     if row.seat then parts[#parts+1] = row.seat end
     if row.level then parts[#parts+1] = "level " .. row.level .. (row.class and (" " .. row.class) or "") end
     parts[#parts+1] = row.online and ("online" .. (row.zone and row.zone ~= "" and (" in " .. row.zone) or "")) or "offline"
-    local line = table.concat(parts, " · ")
+    local line = table.concat(parts, " - ")
     local more = ns.rosterDetail(row)
     if row.addon == false then more[#more+1] = "no Black Ledger seen"
     elseif row.addon then more[#more+1] = "Black Ledger " .. row.addon end
-    if #more > 0 then line = line .. "\n      " .. table.concat(more, " · ") end
+    if #more > 0 then line = line .. "\n      " .. table.concat(more, " - ") end
     return line
 end
 

@@ -1,8 +1,8 @@
 'use strict';
 // One Squire's journey across all three sites, through the real interfaces:
-// Knight records the Squire → Squire drafts a Path → Knight Mentor views it and adds a note → Inner Council approval →
-// deed petition → judgment → Favor credit → Codex reconciliation → Epic Quest customization →
-// Inner Council Epic decision → Epic evidence → final judgment → Epic Favor → Promotion Readiness.
+// Knight records the Squire > Squire drafts a Path > Knight Mentor views it and adds a note > Inner Council approval >
+// deed petition > judgment > Favor credit > Codex reconciliation > Epic Quest customization >
+// Inner Council Epic decision > Epic evidence > final judgment > Epic Favor > Promotion Readiness.
 // Favor must never count twice, and readiness never declares a promotion early.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');

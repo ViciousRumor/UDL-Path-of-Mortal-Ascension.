@@ -411,7 +411,7 @@ check(seesText(morth, "Inner Council suggests: Ask for the screenshot timestamps
 -- And the Mentor's work: Inner Council approves.
 RP.openTab("order")
 RP.showView("ordermentor")
-check(seesText(rumor, "Vigil · Mentor Morth") and seesText(rumor, "Strong PvP choices."), "Inner Council sees each Squire's Mentor and the Mentor's note")
+check(seesText(rumor, "Vigil - Mentor Morth") and seesText(rumor, "Strong PvP choices."), "Inner Council sees each Squire's Mentor and the Mentor's note")
 rumor.click("Propose Mentor review")
 network()
 sealAll()
@@ -530,7 +530,7 @@ rumor.click("Ranks")
 for i = 1, 5 do
     local heading
     for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("^Bone · Recruit") then heading = true end
+        if w.kind == "FontString" and w.text:find("^Bone - Recruit") then heading = true end
     end
     if heading then break end
     rumor.click("Next")
@@ -551,7 +551,7 @@ check(bone.env.printed[#bone.env.printed]:find("admitted you as an Initiate"), "
 bone.env.SlashCmdList.UDLBLACKLEDGER()
 local planner, waiting = false, false
 for _, w in ipairs(bone.env.frames) do
-    if w.kind == "FontString" and w.text == "Plan your Path · Initiate" then planner = true end
+    if w.kind == "FontString" and w.text == "Plan your Path - Initiate" then planner = true end
 end
 check(planner, "Bone plans an Initiate Path")
 bone.click("Readiness")
@@ -572,7 +572,7 @@ check(explained, "readiness says the minimum time is the earliest possible date,
 for i = 1, 5 do
     local heading
     for _, w in ipairs(rumor.env.frames) do
-        if w.kind == "FontString" and w.text:find("^Vigil · Squire") then heading = true end
+        if w.kind == "FontString" and w.text:find("^Vigil - Squire") then heading = true end
     end
     if heading then break end
     rumor.click("Next")
@@ -1049,7 +1049,7 @@ vigil.click("Mark paid")
 network()
 check(morth.env.UDLBlackLedgerCharDB.bounties[bid2].paid, "everyone sees it paid")
 morth.click("Bounties")
-check(anyText(morth, "Morth · 1 claimed · 200g paid"), "the hunters' board counts it")
+check(anyText(morth, "Morth - 1 claimed - 200g paid"), "the hunters' board counts it")
 -- Inner Council closes bounties again: Squires lose Place Bounty, but bounties placed while open still stand.
 clock = clock + 60
 rumor.click("Placing: all members")
@@ -1215,7 +1215,7 @@ check(calendarCard.width > narrow and calendarCard.width <= 230, "the list widen
 do
     local banner = ghoul.env.UDLBlackLedgerFrame.banner
     check(banner and tostring(rawget(banner, "texturePath")):find("Media\\Banner", 1, true), "the window has the guild's banner")
-    check(anyText(ghoul, "The Black Ledger") and anyText(ghoul, "THE UNDEAD LORDS  ·  SINCE 1994"), "the banner names the ledger and the guild")
+    check(anyText(ghoul, "The Black Ledger") and anyText(ghoul, "THE UNDEAD LORDS - SINCE 1994"), "the banner names the ledger and the guild")
     G2.openTab("guild")
     check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.sideTitle.text == "Guild", "the left list shows the open tab's screens")
     check(G2.tabFrames.guild.shown and G2.rows.calendar.shown and anyText(ghoul, "screens"), "the tab opens on an overview of its screens")
@@ -1480,7 +1480,7 @@ do
     open(rumor)
     rumor.ns.panel.openTab("order")
     rumor.click("Guild Roster")
-    check(anyText(rumor, "Black Ledger: 7 of") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online · Orgrimmar | test", 1, true),
+    check(anyText(rumor, "Black Ledger: 7 of") and rosterShown(rumor):find("Ghoul | 60 | Warrior | Recruit | Online - Orgrimmar | test", 1, true),
         "the roster shows who has the Black Ledger and which version")
     -- Mains and alts: Bone names Ghoul as its main; Ghoul confirms.
     local BP, GP = bone.ns.panel, ghoul.ns.panel
@@ -1503,7 +1503,7 @@ do
     rumor.ns.panel.tooltipLines(tt, "target")
     rumor.env.game.target = nil
     local joined = table.concat(tt.lines, "|")
-    check(joined:find("Undead Lords · Recruit", 1, true) and joined:find("Alt of Ghoul", 1, true) and joined:find("Black Ledger test", 1, true),
+    check(joined:find("Undead Lords - Recruit", 1, true) and joined:find("Alt of Ghoul", 1, true) and joined:find("Black Ledger test", 1, true),
         "a guildmate's tooltip shows their rank, main and Black Ledger")
     -- Guild notices: an Officer posts; members read; the Officer sees who has.
     open(rumor)
@@ -1657,7 +1657,7 @@ do
     vigil.click("Save draft")
     vigil.click("Copy for Discord")
     local box = vigil.env.UDLBlackLedgerExportBox.text
-    check(VP.exportPop.shown and box:find("**Progress Report · Vigil (Squire)**", 1, true) and box:find("**This week**", 1, true),
+    check(VP.exportPop.shown and box:find("**Progress Report - Vigil (Squire)**", 1, true) and box:find("**This week**", 1, true),
         "Copy for Discord formats the report with bold headings")
     check(box:find("- Helped Ashen", 1, true) and box:find("Recorded in the Black Ledger", 1, true), "it keeps the member's lines")
     check(not box:find("@everyone", 1, true), "and never pings the whole Discord server")
@@ -1722,7 +1722,7 @@ do
     check(needed and met and table.concat(lines, "\n"):find("independent", 1, true), "attendance Inner Council took meets the witness rule")
     -- Witness flags: a fellow candidate and the member's own alt.
     rdb.witness = rdb.witness or {}
-    local log = "[BL-LOG ab12] 2026-12-11 18:00 · Boss: Mutanus · with UDL: Vigil, Bone"
+    local log = "[BL-LOG ab12] 2026-12-11 18:00 - Boss: Mutanus - with UDL: Vigil, Bone"
     local e3 = {character = "Ghoul", questId = "Q3", json = ns_.exportPetition({schema = "udl.deed-petition", character = "Ghoul",
         rank = "Recruit", draftId = "D3", questId = "Q3", status = "Submitted", authority = "Unverified manual record", evidence = log})}
     rdb.witness["ghoul|ab12"] = {Vigil = true, Bone = true}
@@ -1906,19 +1906,19 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("mypath")
     vigil.click("Plan my Path")
-    check(anyText(vigil, "Legacy · Roleplay") and anyText(vigil, "PvP · PvE · Reconnaissance") and anyText(vigil, "Guild service · Logistics")
+    check(anyText(vigil, "Legacy & Roleplay") and anyText(vigil, "PvP, PvE & Reconnaissance") and anyText(vigil, "Guild service & Logistics")
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Path tree has three panes by kind of deed")
-    check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths · 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
-    check(anyText(vigil, "Gold edge: required for everyone. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
+    check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths - 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
+    check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
-    for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = l[2] end
+    for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
     check(guide.Mandatory:find("15 quests, 320 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
-        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("400 for Squire Paths, plus 100 for the Epic Quest, 500 in all", 1, true)
-        and guide.Approval:find("Arch Lich and two Officers", 1, true), "the guide explains each part with the right numbers")
+        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("Mandatory + Oaths: 400|Plus the Epic Quest: 500 total", 1, true)
+        and guide.Approval:find("3 seals: Arch Lich and 2 Officers", 1, true), "the guide explains each part with the right numbers")
     local ig = {}
-    for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = l[2] end
+    for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = table.concat(l[2], "|") end
     check(ig.Mandatory:find("13 quests, 150 Favor", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
         "and for Initiates")
     check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
@@ -1929,7 +1929,7 @@ do
         local m, e = 0, 0
         for _, id in ipairs(vigil.ns.questsFor("Squire", "Mandatory")) do if vigil.ns.catalog[id].activity == kind then m = m + 1 end end
         for _, id in ipairs(vigil.ns.questsFor("Squire", "Elective")) do if vigil.ns.catalog[id].activity == kind then e = e + 1 end end
-        check(lines[1][1] == kind and lines[2][1] == VP.KIND_TEXT[kind] and lines[3][1] == ("On the Squire Path: %d mandatory · %d Sworn Oaths"):format(m, e),
+        check(lines[1][1] == kind and lines[2][1] == VP.KIND_TEXT[kind] and lines[3][1] == ("On the Squire Path: %d mandatory - %d Sworn Oaths"):format(m, e),
             "the " .. kind .. " explanation is right")
     end
     local helps = 0
@@ -1943,8 +1943,8 @@ do
             local text = {}
             for _, l in ipairs(lines) do text[#text+1] = l[1] end
             text = table.concat(text, "\n")
-            check(lines[1][1] == q.name and text:find("Kind of deed: ", 1, true) and text:find(q.favor .. " Favor", 1, true)
-                and text:find(q.objectives[1], 1, true) and text:find((q.category == "Mandatory" and "You can't remove it from your Path." or "Sworn Oath: you choose whether to add it."), 1, true),
+            check(lines[1][1] == q.name and text:find(" deed, " .. q.favor .. " Favor", 1, true)
+                and text:find(VP.bullet(q.objectives[1]), 1, true) and text:find((q.category == "Mandatory" and "Can't be removed." or "You choose it. Required once your Path is approved."), 1, true),
                 "the tooltip for " .. q.name .. " is complete")
         end
     end
@@ -1979,7 +1979,7 @@ do
     check((vdb.planChoices[oath.questId] and true or false) ~= before, "clicking a Sworn Oath swears or releases it")
     oath.scripts.OnClick(oath)
     mandatory.scripts.OnClick(mandatory)
-    check(mandatory.lit and anyText(vigil, "You can't remove it from your Path."), "a mandatory quest cannot be removed")
+    check(mandatory.lit and anyText(vigil, "Can't be removed."), "a mandatory quest cannot be removed")
     vigil.click("Show my Path")
 end
 
@@ -2131,7 +2131,7 @@ do
         check(VP.hbIndex == 0 and VP.nav.view == "handbook", "Back from a section returns to the contents")
         vigil.click("Contents")
     end
-    check(anyText(vigil, "The Sovereign Archive · 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
+    check(anyText(vigil, "The Sovereign Archive - 22 sections") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
     vigil.click("Section >")
     check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
     vigil.env.UDLBlackLedgerHandbookFind:SetText("Sacred Orders")
@@ -2537,7 +2537,7 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("guild")
     vigil.click("Daily tasks")
-    check(anyText(vigil, "Daily tasks · " .. day) and anyText(vigil, "Streak: "), "Daily tasks shows today's three tasks and the streak")
+    check(anyText(vigil, "Daily tasks - " .. day) and anyText(vigil, "Streak: "), "Daily tasks shows today's three tasks and the streak")
     vigil.env.UDLBlackLedgerThankWho:SetText("Morth")
     vigil.env.UDLBlackLedgerThankWhy:SetText("for the Stratholme run")
     vigil.click("Thank")
@@ -2585,7 +2585,7 @@ do
     morth.ns.panel.openTab("guild")
     check(morth.ns.panel.badgeCounts().lfg == 1, "someone ready shows as waiting, so it reaches Home")
     morth.click("Looking for group")
-    check(anyText(morth, "Vigil  ·  Dungeon  ·  Strat live, need a healer"), "the list shows who is ready, for what")
+    check(anyText(morth, "Vigil - Dungeon - Strat live, need a healer"), "the list shows who is ready, for what")
     local lfgRows = morth.ns.panel.lfgRows
     local opened
     morth.env.ChatFrame_OpenChat = function(t) opened = t end
@@ -2711,13 +2711,13 @@ do
     VP2.setTracker("wanted", true)
     local wt = vigil.env.UDLBlackLedgerTracker_wanted
     wt.topButton.scripts.OnClick(wt.topButton)
-    check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted · top 5", "the Most Wanted tracker switches between them too")
+    check(vigil.env.UDLBlackLedgerCharDB.ui.wantedCount == 5 and wt.title.text == "Most Wanted - top 5", "the Most Wanted tracker switches between them too")
     VP2.setTracker("wanted", false)
     -- Home follows the same choice.
     VP2.openTab("home")
     local homeHead, fifth
     for _, r in ipairs(VP2.homeNewsRows) do
-        if r.shown and r.text.text == "Most Wanted this week · top 5" then homeHead = r end
+        if r.shown and r.text.text == "Most Wanted this week - top 5" then homeHead = r end
         if r.shown and tostring(r.text.text):find("^V%. ") then fifth = r end
     end
     check(homeHead and fifth and fifth.openKey == "worldpvp", "Home's Most Wanted follows Top 5")

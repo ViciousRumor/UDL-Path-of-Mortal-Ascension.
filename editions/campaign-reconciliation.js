@@ -34,10 +34,10 @@
    const name = get('character').value.trim().toLowerCase();
    const filtered = rows.filter(row=>!name||row.character.toLowerCase()===name);
    const lines = [
-    op.campaign+' · '+op.status,
+    op.campaign+' - '+op.status,
     filtered.length+' matching campaign '+(filtered.length===1?'credit':'credits')+' in the supplied records.',
     ...['Initiate','Squire'].map(rank=>rank+' campaign Favor: '+filtered.filter(row=>row.rank===rank).reduce((sum,row)=>sum+row.favor,0)),
-    ...filtered.map(row=>[row.character,row.rank,row.questId,row.favor+' Favor',row.authorization.reference].join(' · '))
+    ...filtered.map(row=>[row.character,row.rank,row.questId,row.favor+' Favor',row.authorization.reference].join(' - '))
    ];
    for (const line of lines) {
     const p = document.createElement('p');
