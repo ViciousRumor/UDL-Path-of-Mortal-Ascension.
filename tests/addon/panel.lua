@@ -1230,6 +1230,14 @@ do
     local banner = ghoul.env.UDLBlackLedgerFrame.banner
     local fill = ghoul.env.UDLBlackLedgerFrame.bannerFill
     check(fill and fill.shown ~= false and not banner.shown, "the banner is a solid crimson band")
+    local gui = ghoul.env.UDLBlackLedgerCharDB.ui
+    local was = gui.theme
+    gui.theme = "Bone"
+    ghoul.ns.panel.layout()
+    check(fill.color[1] == ghoul.ns.panel.THEMES["Knight's Codex"].active[1] and ghoul.ns.panel.footBar.color[1] == fill.color[1],
+        "the banner and footer stay the guild's crimson in every theme")
+    gui.theme = was
+    ghoul.ns.panel.layout()
     check(anyText(ghoul, "THE BLACK LEDGER"), "the banner names the ledger")
     check(ghoul.ns.panel.bannerSub.text == ghoul.ns.panel.bannerWho(), "the banner says who is reading, when the game gives a guild")
     check(anyText(ghoul, "NO EVIDENCE.  NO VERIFICATION.  NO FAVOR."), "the footer carries the guild's motto")
