@@ -8385,8 +8385,9 @@ function G.layout()
     -- The list of screens grows a little with the window; with the side menu it sits just right of it.
     local sideX = rail and (10 + railW + 8) or 10
     local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
-    -- With the menu down the side, Home's list would only repeat the menu, so Home uses the full width.
-    local sideOff = rail and G.nav.tab == "home"
+    -- With the menu down the side, the list of screens shows only once a screen is open: on Home it would repeat
+    -- the menu, and on a tab's overview it would repeat the overview's own cards.
+    local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
     G.sideLine:SetShown(not sideOff)
     local top, bottom = rail and -66 or -100, 34
@@ -8465,21 +8466,26 @@ function G.layout()
     local left = sideOff and sideX or (sideX + sideWidth + 18)
     local open = G.nav.view
     local rowsTop = -48
-    local listHeight = compact and 26 or 36
+    -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
+    local listHeight = compact and 32 or 44
     local contentHeight = height + top - bottom
+    local contentWidth = math.max(200, width - left - 12)
+    local cols = math.max(1, math.min(3, math.floor((contentWidth + 8) / 320)))
+    local colWidth = math.floor((contentWidth - 8 * (cols - 1)) / cols)
     local function placeRow(item, index, parent, offset)
-        local y = rowsTop - (offset or 0) - (index - 1) * (listHeight + 3)
+        local r, c = math.floor((index - 1) / cols), (index - 1) % cols
+        local y = rowsTop - (offset or 0) - r * (listHeight + 6)
         local fits = -y + listHeight <= contentHeight
         item:SetShown(fits)
         if not fits then return false end
         item:ClearAllPoints()
-        item:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-        item:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
+        item:SetPoint("TOPLEFT", parent, "TOPLEFT", c * (colWidth + 8), y)
+        item:SetWidth(colWidth)
         item:SetHeight(listHeight)
         G.fitRow(item, listHeight)
         G.paint(item, false)
-        item.background:SetVertexColor(t.card[1] * (index % 2 == 0 and 1.25 or 1), t.card[2] * (index % 2 == 0 and 1.25 or 1),
-            t.card[3] * (index % 2 == 0 and 1.25 or 1), .9)
+        local shade = (r % 2 == 1) and 1.25 or 1
+        item.background:SetVertexColor(t.card[1] * shade, t.card[2] * shade, t.card[3] * shade, .9)
         return true
     end
     for _, tab in ipairs(G.TABS) do
@@ -8539,7 +8545,7 @@ function G.layout()
         if placeRow(b, i, G.tabFrames.home, homeTop) then shownRows = i end
     end
     for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
-    local used = -rowsTop + homeTop + shownRows * (listHeight + 3)
+    local used = -rowsTop + homeTop + math.ceil(shownRows / cols) * (listHeight + 6)
     G.homeHint:ClearAllPoints()
     G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
     -- The emblem shows only where it covers no row or text: the corner below Home's rows.
