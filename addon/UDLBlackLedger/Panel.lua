@@ -2295,7 +2295,7 @@ function G.treeClick(n)
         status:SetText("That quest is not on your approved Path.")
         return
     end
-    if not n.treeOath then status:SetText("Mandatory quests are always on your Path."); return end
+    if not n.treeOath then status:SetText("Required for every " .. tostring(planRank or "Initiate") .. ". You can't remove it from your Path."); return end
     planChoices()[id] = not planChoices()[id] or nil
     refresh()
 end
@@ -2306,8 +2306,8 @@ G.TREE_KIND_NAMES = {Legacy = "Legacy", Roleplay = "Roleplay", PvP = "PvP", PvE 
 function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
     local lines = {{q.name, 1, .82, .25}}
-    local kind = q.category == "Mandatory" and "Mandatory: required on every " .. q.rank .. " Path"
-        or q.category == "Elective" and "Sworn Oath: you choose it; once your Path is approved it is required"
+    local kind = q.category == "Mandatory" and ("Mandatory: required for every " .. q.rank .. ". You can't remove it from your Path.")
+        or q.category == "Elective" and "Sworn Oath: you choose whether to add it. Once your Path is approved, it is required."
         or q.category
     lines[#lines+1] = {q.rank .. " · " .. kind, .9, .9, .9}
     lines[#lines+1] = {"Kind of deed: " .. tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " · " .. q.favor .. " Favor", .9, .9, .9}
@@ -2421,9 +2421,9 @@ function G.drawPlanTree()
                 elseif n.treeOath then
                     lit = planChoices()[id] and true or false
                     edge = lit and {.85, .22, .16} or {.25, .25, .25}
-                    hint = lit and "Sworn: counts toward your Sworn Oath Favor. Click to release it." or "Not sworn. Click to swear this Oath."
+                    hint = lit and "On your Path. Click to remove it from your Path." or "Not on your Path. Click to add it to your Path."
                 else
-                    lit, edge, hint = true, {1, .82, .25}, "Mandatory: always on your Path; it cannot be released."
+                    lit, edge, hint = true, {1, .82, .25}, ("Required for every " .. rank .. ". You can't remove it from your Path.")
                 end
                 n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
@@ -2464,8 +2464,8 @@ local function refreshPlan()
     planRank = planRank or "Initiate"
     planHeading:SetText("Plan your Path · " .. planRank)
     local latest = db.myPlan
-    local summary = ("Oath Favor: %d / %d. All %d mandatory quests are included; swear Oaths for the rest. Every Oath is binding once approved."
-        .. "\nGold edge: mandatory. Crimson edge: a Sworn Oath you chose. Grey: not sworn. Point at any quest for its objectives and evidence.")
+    local summary = ("Oath Favor: %d / %d. All %d mandatory quests are included; add Sworn Oaths for the rest. Every Oath you add is required once your Path is approved."
+        .. "\nGold edge: required for everyone. Crimson edge: a Sworn Oath you added. Grey: not added. Point at any quest for its objectives and evidence.")
         :format(ns.plannedOathFavor(planRank, electiveFavor(planRank)), ns.PATH_TARGETS[planRank].oathFavor, #ns.questsFor(planRank, "Mandatory"))
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
