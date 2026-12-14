@@ -961,8 +961,27 @@ do
     check(not calShown(ghoul):find("CANCELLED", 1, true), "Hide cancelled hides them again")
 end
 
--- The Bounty Hunter: Vigil places a bounty; Morth's killing blow claims it from the combat log; Vigil marks it paid.
+-- Who places bounties: Knights and Inner Council by default; Inner Council may open it to Recruits, Initiates and Squires.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+vigil.ns.panel.openTab("guild")
+check(not vigil.ns.panel.cards.placebounty.shown and morth.ns.panel.cards.placebounty.shown, "by default only Knights and above see Place Bounty")
+local early = vigil.ns.buildBounty({placer = "Vigil", target = "Nobody", gold = "10", reason = "", days = 3, today = "2026-05-11"})
+check(rumor.ns.receiveBounty(rumor.env.UDLBlackLedgerCharDB, early, rumor.ns.decode(early), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil,
+    "and a Squire's bounty is refused")
+local forgedRule = vigil.ns.buildBountyRule("Morth", true, clock)
+check(vigil.ns.receiveBounty(vigil.env.UDLBlackLedgerCharDB, forgedRule, vigil.ns.decode(forgedRule), "Morth", "Vigil", {Morth = {rank = "Knight"}}) == nil,
+    "a Knight cannot open bounties to everyone")
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+rumor.ns.panel.openTab("guild")
+rumor.click("Bounties")
+check(rumor.ns.panel.views.bounties.rule.shown and not vigil.ns.panel.views.bounties.rule.shown, "only Inner Council has the switch")
+rumor.click("Placing: Knights and up")
+network()
+check(vigil.ns.bountyRule(vigil.env.UDLBlackLedgerCharDB).open and vigil.env.printed[#vigil.env.printed]:find("opened bounties to every member", 1, true),
+    "an Officer opens bounties to every member, and members are told")
+vigil.ns.panel.openTab("guild")
+check(vigil.ns.panel.cards.placebounty.shown, "then a Squire sees Place Bounty")
+-- The Bounty Hunter: Vigil places a bounty; Morth's killing blow claims it from the combat log; Vigil marks it paid.
 vigil.click("Place Bounty")
 vigil.env.UDLBlackLedgerBountyTarget:SetText("Morth")
 vigil.env.UDLBlackLedgerBountyGold:SetText("200")
@@ -994,6 +1013,19 @@ network()
 check(morth.env.UDLBlackLedgerCharDB.bounties[bid2].paid, "everyone sees it paid")
 morth.click("Bounties")
 check(anyText(morth, "Morth · 1 claimed · 200g paid"), "the hunters' board counts it")
+-- Inner Council closes bounties again: Squires lose Place Bounty, but bounties placed while open still stand.
+clock = clock + 60
+rumor.click("Placing: all members")
+network()
+vigil.ns.panel.openTab("guild")
+check(not vigil.ns.bountyRule(vigil.env.UDLBlackLedgerCharDB).open and not vigil.ns.panel.cards.placebounty.shown, "closing bounties hides Place Bounty from Squires")
+local fresh = {bountyRule = rumor.env.UDLBlackLedgerCharDB.bountyRule}
+local held = vigil.env.UDLBlackLedgerCharDB.bounties[bid2].json
+check(rumor.ns.receiveBounty({bountyRule = fresh.bountyRule}, held, rumor.ns.decode(held), "Vigil", "X", {Vigil = {rank = "Squire"}}) == "bounty",
+    "a bounty placed while they were open still stands for members who learn of it later")
+local late = vigil.ns.buildBounty({placer = "Vigil", target = "Latecomer", gold = "5", reason = "", days = 3, today = "2026-05-11", clock = clock + 5})
+check(rumor.ns.receiveBounty({bountyRule = fresh.bountyRule}, late, rumor.ns.decode(late), "Vigil", "X", {Vigil = {rank = "Squire"}}) == nil,
+    "a Squire's new bounty after closing is refused")
 
 -- The guild map: Morth stands 100 yards north of Vigil; both share; Vigil's maps show Morth as a warlock-purple dot.
 for _, c in ipairs({vigil, morth}) do c.env.game.inInstance = false end  -- back out of the earlier dungeon
@@ -1181,6 +1213,7 @@ check(type(ghoul.env.UDLBlackLedger_Toggle) == "function" and ghoul.env.BINDING_
 do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     vigil.ns.panel.openTab("guild")
+    clock = clock + 60; rumor.click("Placing: Knights and up"); network()   -- Inner Council opens bounties again
     vigil.click("Place Bounty")
     clock = clock + 100
     vigil.env.UDLBlackLedgerBountyTarget:SetText("Skulltaker")

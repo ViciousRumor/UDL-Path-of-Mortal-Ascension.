@@ -905,6 +905,12 @@ check(ns.blizzardEvents({}, 14) == nil, "a client with no calendar is noticed")
 local today = "2026-12-11"
 check(not pcall(ns.buildBounty, {placer = "Vigil", target = "Gorehowl", gold = 0, today = today}), "a bounty pledges at least 1 gold")
 check(not pcall(ns.buildBounty, {placer = "Vigil", target = "Vigil", gold = 10, today = today}), "nobody puts a bounty on themselves")
+-- Squires place bounties only once Inner Council opens them to every member: Rumor, an Officer, does so.
+local rule = rumor.ns.buildBountyRule("Rumor", true, clock)
+rumor.ns.receiveBounty(rumor.db, rule, ns.decode(rule), "Rumor", "Rumor", rosterOf())
+rumor.courier.broadcast(rule)
+settle()
+check(ns.bountyRule(vigil.db).open and ns.bountyRule(bone.db).open, "an Officer opens bounties to every member")
 local bounty = vigil.ns.buildBounty({placer = "Vigil", target = "Gorehowl", gold = 500, reason = "Camped our Initiates in the Barrens.",
     days = 7, today = today, clock = clock})
 write("bounty.json", bounty)

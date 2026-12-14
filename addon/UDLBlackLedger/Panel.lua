@@ -1697,7 +1697,8 @@ function G.refreshBounties()
     local selected = rows[G.bounty]
     G.bountyHeading:SetText("Bounty board of <Undead Lords>")
     local lines = {}
-    if #rows == 0 then lines[#lines+1] = "No bounties. Any member may place one under Place Bounty." end
+    local rule = ns.bountyRule(db)
+    if #rows == 0 then lines[#lines+1] = "No bounties. " .. (rule.open and "Any member" or "Knights and Inner Council") .. " may place one under Place Bounty." end
     for i, b in ipairs(rows) do
         local state
         local c = b.claim and b.claims and b.claims[b.claim]
@@ -1727,13 +1728,21 @@ function G.refreshBounties()
         lines[#lines+1] = "\nHunters:"
         for _, h in ipairs(hunters) do lines[#lines+1] = ("  %s · %d claimed · %dg paid"):format(safeText(h.name), h.claims, h.gold) end
     end
-    G.bountyDetails(table.concat(lines, "\n"))
     local open = selected and selected.status == "Open" and not selected.claim
     views.bounties.withdraw:SetShown(open and ns.sameName(selected.placer, me) or false)
     views.bounties.remove:SetShown(open and (roster[me] and roster[me].rank) == "Inner Council" or false)
     views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and ns.sameName(selected.placer, me) or false)
-    G.placeHelp:SetText("Any member may put a bounty on an enemy player and pledge gold. The addon records the killing blow from the "
-        .. "combat log; you mail the gold yourself.")
+    G.placeHelp:SetText((rule.open and "Inner Council has opened bounties to every member: any member" or "Knights and Inner Council")
+        .. " may put a bounty on an enemy player and pledge gold. The addon records the killing blow; you mail the gold yourself.")
+    local council = (roster[me] and roster[me].rank) == "Inner Council"
+    if views.bounties.rule then
+        views.bounties.rule:SetShown(council)
+        views.bounties.rule:SetText(rule.open and "Placing: all members" or "Placing: Knights and up")
+    end
+    G.bountyRuleLine = (rule.open and "Recruits, Initiates and Squires may place bounties" or "Only Knights and Inner Council may place bounties")
+        .. (rule.by and (" (set by " .. safeText(rule.by) .. ")") or " (the default)") .. "."
+    lines[#lines+1] = "\n" .. G.bountyRuleLine
+    G.bountyDetails(table.concat(lines, "\n"))
     views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
 end
 
@@ -3265,7 +3274,7 @@ function refresh()
     cards.watch:SetShown(myRank() == "Inner Council")
     cards.membernotes:SetShown(myRank() == "Inner Council")
     cards.postnotice:SetShown(myRank() == "Inner Council")
-    cards.placebounty:SetShown(myRank() ~= nil)
+    cards.placebounty:SetShown(ns.canPlaceBounty(db, myRank()))
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.cdeeds:SetShown(myRank() == "Inner Council")
@@ -4633,6 +4642,7 @@ function G.layoutPoster(p, small)
     p.kosBg:SetPoint("TOPLEFT", p.kos, "TOPLEFT", small and 6 or 30, 2)
     p.kosBg:SetPoint("BOTTOMRIGHT", p.kos, "BOTTOMRIGHT", small and -6 or -30, -2)
     p.bounty:SetSize(small and 84 or 130, small and 20 or 24)
+    p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
     p.bounty:SetText(small and "Bounty" or "Place a bounty")
 end
 function G.drawPosters(wanted)
@@ -4761,6 +4771,7 @@ function G.refreshWorldPvp()
     G.wpDetails(table.concat(rows, "\n"))
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"
     G.kosAdd:SetShown(keeper); G.kosRemove:SetShown(keeper); G.kosName:SetShown(true)
+    if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
     G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
 end
 G.kosName = CreateFrame("EditBox", "UDLBlackLedgerKosName", views.worldpvp, "InputBoxTemplate")
@@ -4803,7 +4814,8 @@ end
 G.noteButton = action(views.worldpvp, 430, 110, "Private note", function() return G.saveEnemyNote() end, 36)
 G.wpAllTime = action(views.worldpvp, 0, 150, "Show: all told", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
 action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
-action(views.worldpvp, 298, 150, "Place a bounty", function()
+G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
+    assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     G.openTab("guild")
     showView("placebounty")
     local name = G.kosName:GetText()
@@ -6511,9 +6523,22 @@ views.bounties.paid = action(views.bounties, 376, 110, "Mark paid", function()
     refresh()
     return "Marked paid. Mail the gold to " .. safeText(b.claims[b.claim].hunter) .. " if you have not already."
 end)
+-- Inner Council (an Officer or the Arch Lich) opens or closes bounty placing to Recruits, Initiates and Squires.
+function G.setBountyRule(open)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert((roster[me] and roster[me].rank) == "Inner Council", "Only Inner Council sets who may place bounties")
+    local json = ns.buildBountyRule(me, open, math.max(time(), (ns.bountyRule(db).at or 0) + 1))
+    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return open and "Recruits, Initiates and Squires may now place bounties. The guild is told."
+        or "Only Knights and Inner Council may place bounties now. The guild is told."
+end
+views.bounties.rule = action(views.bounties, 490, 170, "Placing: Knights and up", function() return G.setBountyRule(not ns.bountyRule(db).open) end)
 views.placebounty.days = action(views.placebounty, 0, 130, "Lasts", function() G.days = G.days % #ns.BOUNTY_DAYS + 1; refresh() end)
 action(views.placebounty, 134, 140, "Place bounty", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     assert(not roster[ns.shortName(target)], "That is a guild member, not an enemy")
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
@@ -8746,6 +8771,7 @@ BINDING_NAME_UDLBLACKLEDGER_TOGGLE = "Open or close the Black Ledger"
 function UDLBlackLedger_Toggle() SlashCmdList.UDLBLACKLEDGER() end
 ns.panel = G
 G.cards = cards
+G.views = views
 function G.state() return db, roster, me end
 -- Open the main window on one screen, from a tracker, a key binding or a slash command.
 function G.openView(key)
@@ -8914,6 +8940,7 @@ afterReceive = function(kind, reason)
             for _, json in ipairs(ns.myCommunityRecords(db, me)) do courier.broadcast(json) end
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
             if db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
+            if db.bountyRule and db.bountyRule.json and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.bountyRule.json) end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -8975,6 +9002,9 @@ afterReceive = function(kind, reason)
         if courier and db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
         if G.refreshRosterNow then G.refreshRosterNow() end
         G.notice("seals", "Black Ledger: Inner Council's seat list is sealed. Only those on it hold seats.")
+    elseif kind == "bounty-rule" and reason then
+        G.notice("bounties", reason == "open" and "Black Ledger: Inner Council opened bounties to every member. Recruits, Initiates and Squires may now place them."
+            or "Black Ledger: Inner Council set bounties back to Knights and Inner Council only.")
     elseif kind == "hello" and reason then
         G.onHello(reason)
     elseif kind == "guild-notice" and reason and not G.announced[reason] then

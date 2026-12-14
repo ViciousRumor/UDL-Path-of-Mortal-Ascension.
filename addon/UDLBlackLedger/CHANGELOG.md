@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.55.0
+- **Who places bounties** (owner's decision, December 13, 2026): Knights and Inner Council place bounties by default. Recruits, Initiates and Squires no longer see **Place Bounty** or the **Place a bounty** buttons on World PvP and the WANTED posters, and their addons' bounties are refused by the guild.
+- **Inner Council's switch**: on the Bounties screen, an Officer or the Arch Lich selects **Placing: Knights and up** to open bounties to every member, and **Placing: all members** to close them again. The whole guild is told, and Inner Council re-sends the setting to members who come online. Bounties placed while it was open stay valid after it closes.
+
 ## 0.54.0
 - **Your best yet and guild records**: when a dungeon or raid run beats your fastest clear of that place (with as many bosses), or beats the guild's record, the end-of-run alert says so.
 - The **World PvP tracker** shows **Revenge: Name (N min ago)** while the enemy who last killed you is within the hour.

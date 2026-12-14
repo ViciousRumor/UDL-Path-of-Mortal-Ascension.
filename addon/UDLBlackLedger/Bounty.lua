@@ -1,5 +1,5 @@
--- The Bounty Hunter: a bounty board for <Undead Lords> alone. Any member may put a bounty on an enemy
--- player and pledge gold. A claim is made by the addon itself from the game's combat log when the hunter
+-- The Bounty Hunter: a bounty board for <Undead Lords> alone. Knights and Inner Council may put a bounty on an enemy
+-- player and pledge gold (Inner Council may open this to Recruits, Initiates and Squires). A claim is made by the addon itself from the game's combat log when the hunter
 -- lands the killing blow; guildmates in the hunter's group confirm it from their own logs. The placer
 -- pays the gold by mail and marks it paid: the addon never moves gold. Inner Council may remove a bounty.
 -- Records go to the guild on its hidden addon channel and are kept only from the character who made them.
@@ -107,10 +107,43 @@ function ns.rememberKill(db, source, dest, at)
     while #list > 50 or (list[1] and at - list[1].at > 3600) do table.remove(list, 1) end
 end
 
+-- Who may place bounties. Knights and Inner Council always may. Recruits, Initiates and Squires may only
+-- while Inner Council (an Officer or the Arch Lich) has opened bounties to them.
+ns.BOUNTY_ALWAYS = {Knight = true, ["Inner Council"] = true}
+ns.BOUNTY_OPENABLE = {Recruit = true, Initiate = true, Squire = true}
+function ns.bountyRule(db)
+    return type(db.bountyRule) == "table" and db.bountyRule or {open = false, at = 0}
+end
+-- rank: the placer's UDL rank; placedAt: the bounty's timestamp, so one placed while bounties were open
+-- stays valid after they close.
+function ns.canPlaceBounty(db, rank, placedAt)
+    if ns.BOUNTY_ALWAYS[rank] then return true end
+    if not ns.BOUNTY_OPENABLE[rank] then return false end
+    local r = ns.bountyRule(db)
+    if r.open then return true end
+    return type(placedAt) == "string" and r.openedAt ~= nil and r.closedAt ~= nil and placedAt >= r.openedAt and placedAt < r.closedAt
+end
+function ns.buildBountyRule(by, open, clock)
+    return "{" .. table.concat({'"schema":"udl.bounty-rule"', '"version":1', '"by":' .. ns.quote(by),
+        '"open":' .. (open and "true" or "false"), '"at":' .. math.floor(tonumber(clock) or time())}, ",") .. "}"
+end
+local function receiveRule(db, json, record, sender, roster)
+    if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council sets who may place bounties" end
+    if not ns.sameName(record.by, sender) or type(record.open) ~= "boolean" or type(record.at) ~= "number" then return nil, "invalid rule" end
+    local r = ns.bountyRule(db)
+    if record.at <= (r.at or 0) then return "bounty-rule-old", nil end
+    local nr = {open = record.open, at = record.at, by = record.by, json = ns.minify(json), openedAt = r.openedAt, closedAt = r.closedAt}
+    if record.open and not r.open then nr.openedAt, nr.closedAt = ns.timestamp(record.at), nil end
+    if not record.open and r.open then nr.closedAt = ns.timestamp(record.at) end
+    db.bountyRule = nr
+    return "bounty-rule", record.open and "open" or "closed"
+end
+
 function ns.receiveBounty(db, json, record, sender, me, roster, today)
     if record.version ~= 1 then return nil, "invalid record" end
     db.bounties = db.bounties or {}
     local s = record.schema
+    if s == "udl.bounty-rule" then return receiveRule(db, json, record, sender, roster) end
     if s == "udl.bounty" then
         if not (type(record.id) == "string" and type(record.target) == "string" and type(record.gold) == "number"
             and record.gold >= 1 and record.gold <= ns.BOUNTY_MAX_GOLD and type(record.expiresOn) == "string"
@@ -123,6 +156,9 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         if not (byPlacer or byCouncil) then return nil, "only the placer posts or withdraws a bounty" end
         local old = db.bounties[record.id]
         if old and not ns.sameName(old.placer, record.placer) then return nil, "bounty belongs to someone else" end
+        if not old and byPlacer and not ns.canPlaceBounty(db, roster[sender] and roster[sender].rank, record.placedAt) then
+            return nil, "only Knights and Inner Council place bounties"
+        end
         if old and old.status ~= "Open" and record.status == "Open" then return nil, "bounty is closed" end
         if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") then return "bounty", record.id end
         local keep = old or {}
