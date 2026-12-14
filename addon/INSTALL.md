@@ -1,4 +1,4 @@
-# The Black Ledger 0.60.1
+# The Black Ledger 0.60.2
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -147,7 +147,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
    - Add Oaths worth at least 30 Favor (Initiate) or 80 (Squire); the line above the tree counts them.
    - Once Inner Council approves the Path, every Oath you added is required, like the mandatory quests.
    - Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
-3. Select **Send to Inner Council**.
+3. Select **Send to Inner Council** (point at it for what happens next).
    - The addon delivers the Path to each Inner Council member, and to a Squire's Mentor, while they are online, and keeps trying until each one's addon confirms.
    - **Plan my Path** shows who has received it.
 4. When Inner Council decides, the decision arrives on its own.
