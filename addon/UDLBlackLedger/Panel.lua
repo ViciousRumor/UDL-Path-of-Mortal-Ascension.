@@ -2303,6 +2303,12 @@ function G.treeNode(i)
     n.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
     n.check:SetSize(16, 16)
     n.check:SetPoint("TOPRIGHT", 4, 4)
+    -- A key on Sworn Oaths whose Gate is still closed (an icon every game version has).
+    n.lock = n:CreateTexture(nil, "OVERLAY")
+    n.lock:SetTexture("Interface\\Icons\\INV_Misc_Key_03")
+    n.lock:SetSize(14, 14)
+    n.lock:SetPoint("TOPLEFT", -3, 3)
+    n.lock:Hide()
     n.favor = n:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     n.favor:SetPoint("BOTTOMRIGHT", 4, -3)
     -- The Favor number on a small dark tag at the corner, as on The Path mockup.
@@ -2349,6 +2355,42 @@ G.KIND_TEXT = {
     ["Guild service"] = "Serving the guild and its members: answering calls for help, guiding newer members, leading and planning.",
     Logistics = "Supplying the war effort: gathering, crafting and requisitions.",
 }
+-- The Gates (owner decision, December 14, 2026): each section's Mandatory quests are its Gate. Once Inner Council
+-- has verified all of them, the Gate opens and that section's Sworn Oaths may be done and their evidence sent.
+-- Planning is free: any Sworn Oath may be put on a Path before its Gate opens.
+G.GATE_NAMES = {"The Gate of Bones", "The Gate of War", "The Gate of the Covenant"}
+function G.gate(rank, pane)
+    local done, total = 0, 0
+    for _, id in ipairs(ns.questsFor(rank, "Mandatory")) do
+        if G.treePane(ns.catalog[id].activity) == pane then
+            total = total + 1
+            local j = db.judgments and db.judgments[id]
+            if j and j.status == "Verified" then done = done + 1 end
+        end
+    end
+    return done, total, done >= total
+end
+function G.gateFor(id)
+    local q = ns.catalog[id]
+    if not q or q.category ~= "Elective" then return true end
+    local pane = G.treePane(q.activity)
+    local done, total, open = G.gate(q.rank, pane)
+    return open, done, total, G.GATE_NAMES[pane], G.TREE_PANES[pane].title
+end
+-- A Gate that has just opened is announced once.
+function G.checkGates()
+    local rank = db.path and db.path.rank
+    if rank ~= "Initiate" and rank ~= "Squire" then return end
+    db.gatesOpened = db.gatesOpened or {}
+    for pane = 1, 3 do
+        local key = rank .. ":" .. pane
+        local _, total, open = G.gate(rank, pane)
+        if open and total > 0 and not db.gatesOpened[key] then
+            db.gatesOpened[key] = true
+            G.notice("records", ("Black Ledger: %s opens. The Sworn Oaths of %s are yours to begin."):format(G.GATE_NAMES[pane], G.TREE_PANES[pane].title))
+        end
+    end
+end
 function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
     local lines = {{q.name, 1, .82, .25}}
@@ -2368,6 +2410,13 @@ function G.treeTooltipLines(n)
     if q.evidence and q.evidence ~= "" then lines[#lines+1] = {"Evidence: " .. q.evidence, .6, .8, 1, true} end
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     if rankNow == "Recruit" then lines[#lines+1] = {"Planning ahead: deed evidence opens once Inner Council admits you as an Initiate.", 1, .7, .4, true} end
+    if q.category == "Elective" then
+        local open, done, total, gateName = G.gateFor(n.questId)
+        if not open then
+            lines[#lines+1] = {("Locked behind %s: %d of %d Mandatory quests in this section verified."):format(gateName, done, total), 1, .55, .45, true}
+            lines[#lines+1] = {"You may add it now. Its evidence opens with the Gate.", .8, .8, .8, true}
+        end
+    end
     lines[#lines+1] = {n.hint or "", .5, 1, .5, true}
     return lines
 end
@@ -2391,6 +2440,7 @@ function G.pathGuide(rank)
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
+    lines[#lines+1] = {"The Gates", {"Each section's Mandatory quests", "Verified, they open its Sworn Oaths", "A key marks an Oath still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2539,6 +2589,7 @@ function G.drawPlanTree()
         help:SetSize(170, 14)
     end
     local paneH = {}
+    local paneOpen = true
     for pi, pane in ipairs(G.TREE_PANES) do
         local x0 = (pi - 1) * (paneW + gap)
         local gx = x0 + math.floor((paneW - gridW) / 2)
@@ -2567,7 +2618,28 @@ function G.drawPlanTree()
         rule:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -40)
         rule:SetSize(paneW - 20, 1)
         rule:SetVertexColor(.23, .16, .13, 1)
-        local y = 46
+        -- The section's Gate: a bar filling as its Mandatory quests are verified; open, it lets the Sworn Oaths begin.
+        local gDone, gTotal, gOpen = G.gate(rank, pi)
+        paneOpen = gOpen
+        local gl = G.treeLabel("gate" .. pi)
+        gl:ClearAllPoints()
+        gl:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -45)
+        gl:SetWidth(paneW - 20)
+        gl:SetJustifyH("LEFT")
+        gl:SetText(gOpen and ("|cff8fe09a" .. G.GATE_NAMES[pi] .. " is open.|r Its Sworn Oaths may begin.")
+            or ("|cffe0b85a" .. G.GATE_NAMES[pi] .. ":|r %d of %d Mandatory verified. Then its Sworn Oaths open."):format(gDone, gTotal))
+        gl:SetTextColor(.74, .69, .63)
+        local track = G.treeTexture("gateTrack" .. pi, "ARTWORK")
+        track:ClearAllPoints()
+        track:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -60)
+        track:SetSize(paneW - 20, 4)
+        track:SetVertexColor(.16, .13, .12, 1)
+        local fill = G.treeTexture("gateFill" .. pi, "OVERLAY")
+        fill:ClearAllPoints()
+        fill:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 0)
+        fill:SetSize(math.max(1, math.floor((paneW - 20) * (gTotal > 0 and gDone / gTotal or 1))), 4)
+        if gOpen then fill:SetVertexColor(.56, .88, .60, 1) else fill:SetVertexColor(.88, .72, .35, 1) end
+        local y = 70
         local tiers = {}
         for tier in pairs(panes[pi]) do tiers[#tiers+1] = tier end
         table.sort(tiers)
@@ -2616,6 +2688,8 @@ function G.drawPlanTree()
                 n.icon:SetAlpha(lit and 1 or .55)
                 n.favor:SetTextColor(lit and .55 or .6, lit and .85 or .6, lit and .6 or .6) -- green: this Favor counts toward Oath Favor
                 n.check:SetShown(progress and verified[id] and true or false)
+                n.locked = n.treeOath and not paneOpen and not verified[id] or false
+                n.lock:SetShown(n.locked)
                 n.hint, n.lit = hint, lit and true or false
                 n:Show()
             end
@@ -3879,6 +3953,8 @@ action(views.evidence, 0, 150, "Send evidence", function()
     assert(current(), "Import your approved Path first")
     local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
+    local gateOpen, gDone, gTotal, gateName = G.gateFor(current())
+    assert(gateOpen, ("%s is still closed: %d of %d Mandatory quests in this section verified. Finish them first, then send this Sworn Oath."):format(tostring(gateName), gDone or 0, gTotal or 0))
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.exportPetition(ns.petition(db.path, current(), G.withCode(evidenceInput:GetText())))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
@@ -7692,6 +7768,7 @@ end
 G.baseRefresh = refresh
 refresh = function()
     G.baseRefresh()
+    if db then pcall(G.checkGates) end
     if G.drawTrackers then pcall(G.drawTrackers) end
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then

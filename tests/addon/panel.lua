@@ -1966,6 +1966,26 @@ do
     local columns = 0
     for _ in pairs(xs) do columns = columns + 1 end
     check(columns <= 21, "quests sit in shared columns, at most seven per pane")
+    -- The Gates: a section's Sworn Oaths open once its Mandatory quests are verified.
+    local function gateText(i) return VP.treeLabels["gate" .. i] and VP.treeLabels["gate" .. i].text or "" end
+    local d1, t1, open1 = VP.gate("Squire", 1)
+    check(t1 == 6 and gateText(1):find("The Gate of Bones", 1, true) and gateText(1):find(d1 .. " of 6 Mandatory verified", 1, true) and not open1,
+        "each section shows its Gate and how many Mandatory quests are verified")
+    local lockedShown = 0
+    for _, n in ipairs(VP.treeNodes) do if n.shown and n.locked and n.lock.shown then lockedShown = lockedShown + 1 end end
+    check(lockedShown > 0, "Sworn Oaths behind a closed Gate show a key")
+    local someOath
+    for _, id in ipairs(vigil.ns.questsFor("Squire", "Elective")) do if VP.treePane(vigil.ns.catalog[id].activity) == 1 then someOath = id break end end
+    check(not VP.gateFor(someOath), "evidence for a Sworn Oath waits for its Gate")
+    vdb.judgments = vdb.judgments or {}
+    local saved = {}
+    for _, id in ipairs(vigil.ns.questsFor("Squire", "Mandatory")) do
+        if VP.treePane(vigil.ns.catalog[id].activity) == 1 then saved[id] = vdb.judgments[id] or false; vdb.judgments[id] = {status = "Verified"} end
+    end
+    VP.drawPlanTree()
+    check(VP.gateFor(someOath) and gateText(1):find("The Gate of Bones is open.", 1, true), "verifying a section's Mandatory quests opens its Gate")
+    for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
+    VP.drawPlanTree()
     check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
     -- "What do these mean?" and the row labels explain each group.

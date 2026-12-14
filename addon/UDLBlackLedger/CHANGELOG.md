@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.63.0
+**The Gates** (owner decision, December 14, 2026): progress through The Path in order.
+- Each section's Mandatory quests are its Gate: The Gate of Bones (Legacy & Roleplay), The Gate of War (PvP, PvE & Reconnaissance), The Gate of the Covenant (Guild service & Logistics).
+- A bar under each section's name fills as Inner Council verifies its Mandatory quests. When all are verified, the Gate opens and the addon announces it.
+- Sworn Oaths behind a closed Gate show a key. You may still plan them. Their evidence can be sent once the Gate opens.
+- Point at a locked Oath to see how many Mandatory quests its Gate still needs. "What do these mean?" explains the Gates.
+- No Favor, quest count or total changes.
+
 ## 0.62.0
 The Path planner's tree takes the look of The Path mockup.
 - **Each section:** its name in gold, the two count tags, a thin rule, then MANDATORY and SWORN OATHS, BY FAVOR, each centered over its quests.

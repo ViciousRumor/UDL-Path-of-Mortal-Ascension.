@@ -1,4 +1,4 @@
-# The Black Ledger 0.62.0
+# The Black Ledger 0.63.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -145,6 +145,9 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
    - In each section, **MANDATORY** quests sit at the top with gold edges. They are on every Path and can't be removed.
    - **SWORN OATHS, BY FAVOR** sit below, one row per Favor value, grey until you add them.
    - The number on each quest's corner is its Favor.
+   - **The Gates:** each section's Mandatory quests are its Gate. A bar under the section's name fills as Inner Council verifies them.
+   - Sworn Oaths behind a closed Gate show a key. You may still add them to your Path.
+   - Once every Mandatory quest in a section is verified, its Gate opens and you can send evidence for its Sworn Oaths. The addon tells you when a Gate opens.
    - The number on each quest is its Favor. It turns green when that Favor counts toward your Oath Favor.
    - Point at any quest for its objectives and evidence. Point at a kind of deed in the row above the tree, or select **What do these mean?**, for an explanation.
 2. Click a Sworn Oath to add it to your Path (it gets a crimson edge). Click it again to remove it.
