@@ -2351,19 +2351,15 @@ end
 function G.pathGuide(rank)
     local t = ns.PATH_TARGETS[rank] or ns.PATH_TARGETS.Initiate
     local mandatoryCount = #ns.questsFor(rank, "Mandatory")
+    -- Each entry matches something visible in the planner, in the same colour.
     local lines = {
         {"Mandatory", {("%d quests, %d Favor"):format(mandatoryCount, t.mandatory), "On every " .. rank .. " Path", "Can't be removed"}, {.88, .72, .35}},
-        {"Sworn Oaths", {"You choose them", ("Add at least %d Favor"):format(t.oath), "Required once your Path is approved"}, {.85, .22, .16}},
+        {"Sworn Oaths", {"You choose them", ("Add at least %d Favor"):format(t.oath), "Required once approved"}, {.79, .54, .48}},
     }
     if rank == "Squire" then
-        lines[#lines+1] = {"Epic Quest", {"One final trial", "Worth 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Its name shows in purple below the tree"}, {.71, .48, .92}}
+        lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
-    local favor = {("Mandatory + Oaths: %d"):format(t.oathFavor)}
-    if rank == "Squire" then favor[#favor+1] = "Plus the Epic Quest: 500 total" end
-    favor[#favor+1] = "Green numbers on quests: Favor that counts"
-    favor[#favor+1] = "Counts only after verification"
-    favor[#favor+1] = "Can't be spent or traded"
-    lines[#lines+1] = {"Oath Favor", favor, {.55, .85, .6}}
+    lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
     return lines
 end
 function G.showPathGuide(owner, only)

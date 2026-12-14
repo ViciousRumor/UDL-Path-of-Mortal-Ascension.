@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.60.3
+- **Shorter guide:** three short facts per entry, the same words as The Path mockup.
+
 ## 0.60.2
 - **"What do these mean?" explains only what you see in the tree.** Every entry matches something in the planner: Mandatory (gold frames), Sworn Oaths (crimson frames), Epic Quest (purple) and Oath Favor (green numbers).
 - **Approval moved to the Send to Inner Council button.** Point at the button: send once your Oaths reach the target, Inner Council reviews your Path, it needs 3 seals (Arch Lich and 2 Officers).
