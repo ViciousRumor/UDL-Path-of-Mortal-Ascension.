@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.59.1
+- **Kinds of deed in Plan my Path**: a row above the tree shows the seven kinds (Legacy, Roleplay, PvP, PvE, Reconnaissance, Guild service, Logistics) with their icons. Point at or select one to read what it means, how many mandatory quests and Sworn Oaths of that kind are on your Path, and their names: the same as The Path mockup.
+
 ## 0.59.0
 - **Kinds of deed sorted out** (owner's decision, December 13, 2026). "Legacy" now means only the Legacy System (Legacy Points, Legacy Challenges and talents). 23 quests move to the kind their objectives describe: The Covenant of Bones, The Shadow Spreads, The Word of the Dead, The Chronicle of Mortality, Whispers of Death and The Litany of Bones to Roleplay; Blood of the Covenant, The Master's Burden, The Hand of Dominion, Guardian of the Covenant, The Shepherd of Mortals and The Trial of Judgment to Guild service; Beneath the Earth and The Relics of the Damned to PvE; Tribute to the Bone Lord, The Bone Merchant and The Arsenal of Death to Logistics; Eyes of the Reaper, The Web of Shadows and The Unseen Hand to Reconnaissance; A Debt of Blood and The Enemy's Reckoning to PvP; The Architect of Inheritance to Legacy. Only each quest's place in the planner and its icon change: no Favor, objective, evidence or Mandatory/Sworn Oath status changes. The websites' quest list changes the same way.
 - Each quest's tooltip now explains its kind of deed in a line.

@@ -1921,6 +1921,16 @@ do
     check(ig.Mandatory:find("13 quests, 150 Favor", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
         "and for Initiates")
     check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
+    -- The kinds of deed, each explained with the quests of that kind on this Path.
+    check(VP.kindLegend and #VP.kindLegend == 7 and VP.kindLegend[1].text.text == "Legacy", "the planner lists the seven kinds of deed")
+    for _, kind in ipairs(VP.KIND_ORDER) do
+        local lines = VP.kindLines(kind, "Squire")
+        local m, e = 0, 0
+        for _, id in ipairs(vigil.ns.questsFor("Squire", "Mandatory")) do if vigil.ns.catalog[id].activity == kind then m = m + 1 end end
+        for _, id in ipairs(vigil.ns.questsFor("Squire", "Elective")) do if vigil.ns.catalog[id].activity == kind then e = e + 1 end end
+        check(lines[1][1] == kind and lines[2][1] == VP.KIND_TEXT[kind] and lines[3][1] == ("On the Squire Path: %d mandatory · %d Sworn Oaths"):format(m, e),
+            "the " .. kind .. " explanation is right")
+    end
     local helps = 0
     for _, b in pairs(VP.treeLabelHelp) do if b.shown and (b.topic == "Mandatory" or b.topic == "Sworn Oaths") then helps = helps + 1 end end
     check(helps >= 4, "pointing at Mandatory or a Sworn Oaths row explains it")
