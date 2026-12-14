@@ -43,15 +43,15 @@ function ns.checkMacro(name, body)
     local problems, notes = {}, {}
     name, body = tostring(name or ""), tostring(body or "")
     if name:gsub("%s", "") == "" then problems[#problems + 1] = "Give the macro a name." end
-    if #name > ns.MACRO_NAME_MAX then problems[#problems + 1] = ("The name is %d characters; the game allows %d."):format(#name, ns.MACRO_NAME_MAX) end
+    if #name > ns.MACRO_NAME_MAX then problems[#problems + 1] = ("The name is %d characters. The game allows %d."):format(#name, ns.MACRO_NAME_MAX) end
     if body:gsub("%s", "") == "" then problems[#problems + 1] = "The macro is empty." end
-    if #body > ns.MACRO_BODY_MAX then problems[#problems + 1] = ("The macro is %d characters; the game allows %d."):format(#body, ns.MACRO_BODY_MAX) end
+    if #body > ns.MACRO_BODY_MAX then problems[#problems + 1] = ("The macro is %d characters. The game allows %d."):format(#body, ns.MACRO_BODY_MAX) end
     if body:find("{%a+}") then problems[#problems + 1] = "Fill in the {placeholders}." end
     local n = 0
     for line in (body .. "\n"):gmatch("(.-)\n") do
         n = n + 1
         if line ~= "" and not line:match("^%s*[/#]") then
-            notes[#notes + 1] = ("Line %d does not start with / or #; the game will say it as chat."):format(n)
+            notes[#notes + 1] = ("Line %d does not start with / or #. The game will say it as chat."):format(n)
         end
     end
     return #problems == 0, problems, notes

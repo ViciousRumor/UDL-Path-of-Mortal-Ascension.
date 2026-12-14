@@ -25,7 +25,7 @@ function ns.unsealedImportAllowed(record)
     local at = review.recordedAt or record.recordedAt
     return type(at) == "string" and at < ns.SEAL_RULE_FROM
 end
-local UNSEALED = "Approvals made since December 11, 2026 need the seals of the Arch Lich and two Officers; they arrive in game"
+local UNSEALED = "Approvals made since December 11, 2026 need the seals of the Arch Lich and two Officers. They arrive in game"
 ns.UNSEALED_IMPORT = UNSEALED
 
 -- Which records are approvals that need the seals.

@@ -123,7 +123,7 @@ function gear.lookUpSources()
     if ns.integrations then return ns.integrations.lookUpSources(false) end
     local _, count = gear.encounterJournal()
     G.say(count > 0 and ("found the sources of %d items in the Encounter Journal."):format(count)
-        or "this client has no Encounter Journal; item sources come from the BiS list's notes and guild crafters.")
+        or "this client has no Encounter Journal. Item sources come from the BiS list's notes and guild crafters.")
     G.refreshAll()
     return count
 end
@@ -360,7 +360,7 @@ local function editPage(page)
         slotBoxes[s[1]]:SetMaxLetters(0)
     end
     -- Stat weights.
-    U.text(body, "Stat weights (how much each point is worth; blank for none):", "GameFontNormalSmall", 10, -300)
+    U.text(body, "Stat weights (how much each point is worth, blank for none):", "GameFontNormalSmall", 10, -300)
     local weightBoxes = {}
     for i, st in ipairs(ns.STATS) do
         local col, rowN = (i - 1) % 6, math.floor((i - 1) / 6)

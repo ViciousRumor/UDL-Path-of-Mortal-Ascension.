@@ -33,17 +33,17 @@ end
 -- How independent a piece of attendance is, for a petition by `member`.
 function ns.attendanceStanding(db, id, member, roster)
     local a = db.attendance and db.attendance[id]
-    if not a then return "not found in this addon; ask the member or the organizer", false end
+    if not a then return "not found in this addon. Ask the member or the organizer", false end
     local inIt = false
     for k in pairs(a.present) do if ns.sameName(ns.mainOf(db, k), ns.mainOf(db, member)) then inIt = true end end
     if not inIt then return "the member is NOT in that attendance", false end
     if ns.sameName(ns.mainOf(db, a.by), ns.mainOf(db, member)) then
-        return "taken by the member themselves; not independent", false
+        return "taken by the member themselves. Not independent", false
     end
     local rank = roster[a.by] and roster[a.by].rank
-    if SENIOR[rank] then return "taken by " .. (rank == "Knight" and "Knight " or "Inner Council member ") .. a.by .. "; independent", true end
-    if CANDIDATE[rank] then return "taken by " .. a.by .. ", a fellow candidate (" .. rank .. "); not independent", false end
-    return "taken by " .. a.by .. "; their rank is not known", false
+    if SENIOR[rank] then return "taken by " .. (rank == "Knight" and "Knight " or "Inner Council member ") .. a.by .. ". Independent", true end
+    if CANDIDATE[rank] then return "taken by " .. a.by .. ", a fellow candidate (" .. rank .. "). Not independent", false end
+    return "taken by " .. a.by .. ". Their rank is not known", false
 end
 
 -- Every place a piece of evidence is cited, across the petitions this addon holds.

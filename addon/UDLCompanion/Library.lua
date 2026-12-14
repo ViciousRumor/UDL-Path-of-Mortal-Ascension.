@@ -46,7 +46,7 @@ function ns.unpack(text)
     text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local tag, body, sum = text:match("^(UDL%u%d):(.*):(%x%x%x%x)$")
     if not tag then return nil, "not a Companion entry" end
-    if ns.checksum(body) ~= sum then return nil, "damaged; copy it again in full" end
+    if ns.checksum(body) ~= sum then return nil, "damaged. Copy it again in full" end
     local fields = {}
     for f in (body .. "^"):gmatch("(.-)%^") do fields[#fields + 1] = ns.unesc(f) end
     return ns.LIB_KINDS[tag], fields

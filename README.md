@@ -19,7 +19,7 @@ For the project's purpose, guild rules, decisions and open questions, read [`HAN
 
 `streamlined/` (One Path) forwards to The Mortal's Path.
 
-Every site is static. Serve the folder (for example `python -m http.server`) or publish the repository with GitHub Pages; there is no build step.
+Every site is static. Serve the folder (for example `python -m http.server`) or publish the repository with GitHub Pages. There is no build step.
 
 ## How records move
 

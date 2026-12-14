@@ -1,4 +1,4 @@
-# The Black Ledger 0.60.6
+# The Black Ledger 0.60.7
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -21,7 +21,7 @@
 - **Alerts**: when you target, mouse over or see the nameplate of a kill-on-sight enemy or one of this week's five most wanted, the addon warns you on screen and tells the guild where they are (at most every two minutes for each enemy).
 - **Your record**
   - Honorable kills and deaths to enemy players, your kill streak (it ends when you die) and who slew you recently.
-  - Kills are announced on screen with the streak; **Kill announcements** turns that off.
+  - Kills are announced on screen with the streak. **Kill announcements** turns that off.
 - **Call to arms** and **Place a bounty** are one click away.
 
 - WoW: Forever hides the combat log from addons, so the addon learns about fights from what the game does show: honorable kills as they are credited, the dead enemy in your target, the enemy you were fighting when you died, and enemies you target or see.
@@ -53,14 +53,14 @@
   - Small windows that float outside the main one: Daily tasks (shown at first), Guild goal, World PvP, Most Wanted, Looking for group, Current run and Waiting for you.
   - Show or hide each one.
   - Drag a tracker's title to move it. Right-clicking it opens its screen.
-  - **-** folds it to its buttons; **+** opens it again. **x** hides it.
+  - **-** folds it to its buttons. **+** opens it again. **x** hides it.
   - **o** opens that tracker's own look: opacity, size, text size, width, lock, hide while you fight, hide in dungeons, raids and battlegrounds.
   - In Settings, the same choices apply to every tracker at once. **Use on all trackers** copies one tracker's look to the rest.
   - **Reset trackers** puts them back.
 - **Alerts**: turn each on-screen alert on or off: kills and streaks, run recaps, battleground recaps, wanted enemies nearby and calls to arms.
 - **Window**
   - Scale (60 to 200%), background opacity, lock, reset.
-  - The **_** button beside **X** folds the window into a small bar showing how much waits; select the bar to open it again.
+  - The **_** button beside **X** folds the window into a small bar showing how much waits. Select the bar to open it again.
 - **Look**: text size (9 to 22), theme (Knight's Codex, Undead Lords, Crimson, Bone, Shadow), fonts (the guild's Cinzel and Crimson Pro, the game's, Arial Narrow, Friz Quadrata, or gothic Morpheus headings), the menu down the side or across the top, compact lists, and the emblem's size on Home.
 
 **Key bindings** (Esc, Options, Keybindings, AddOns, The Black Ledger): open or close the window, call to arms, show or hide the trackers, open World PvP.
@@ -76,7 +76,7 @@ The Black Ledger keeps your records only on your own computer. In **Settings, Re
 
 - **Back up my records**
   - Shows your records as text.
-  - Press Ctrl+C and paste it into a text file you keep (a long backup comes in parts; paste every part into the same file).
+  - Press Ctrl+C and paste it into a text file you keep (a long backup comes in parts, paste every part into the same file).
   - Back up again now and then, and after big moments such as a promotion.
 - **Restore** takes a backup back: paste each part and select **Restore this part**. Your current records are kept aside first, and **Undo restore** brings them back.
 - **Ask Inner Council**
@@ -98,10 +98,10 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 
 - **The window**
   - Has a banner across the top with the guild's shield, a row of **tabs** with icons beneath it, a **list on the left** of the open tab's screens, and the open screen on the right.
-  - Drag the banner to move the window; **X** closes it.
+  - Drag the banner to move the window. **X** closes it.
 - **Details on every screen** are drawn as rows: select a section's heading to fold or unfold it (its count shows on the right). Checklists show a green mark when done.
-- **Name boxes** for a Knight Mentor, a campaign leader or member, a Recruit or a member note have a **v** button listing the right guild members; campaign Start and End boxes open the small calendar.
-- **Home** shows four tiles (your rank or Path, guildmates online, the next guild event, and how many members have the Black Ledger; each opens its screen), your pinned screens and anything waiting for you, and the latest Guild News.
+- **Name boxes** for a Knight Mentor, a campaign leader or member, a Recruit or a member note have a **v** button listing the right guild members. Campaign Start and End boxes open the small calendar.
+- **Home** shows four tiles (your rank or Path, guildmates online, the next guild event, and how many members have the Black Ledger, each opens its screen), your pinned screens and anything waiting for you, and the latest Guild News.
 - **Tabs**
   - Group the screens: **Home**, **Path** (your Path, quests, deeds, Favor, Epic Quest, reports), **Guild** (Calendar with its New event form, Bounties, Guild Map, Recruitment), **Order** (Knights' screens, the roster, which is also on Home for everyone, and Recruit activities) and **Council** (Seals, Paths, Deeds, Ranks, Epic Trials, Campaigns), with **Settings** at the right end.
   - You see only the tabs with something for you.
@@ -113,19 +113,19 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
   - They show in the lists, on tabs and on the minimap button, and clear when you deal with them or open the screen.
 - **< Back**
   - Returns to the screen before, then to the tab's overview.
-  - **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you; Home's list on the left leads to each tab.
+  - **Pin to Home** keeps a screen on **Home**, which also shows anything waiting for you. Home's list on the left leads to each tab.
   - The Black Ledger reopens where you left it, even after a reload.
-- **Resize** the window by dragging its bottom-right corner; the list on the left widens with it.
-- Each screen's header has **Options +**, which opens **Up** and **Down** to move the screen in its tab's list, **Pin to Home**, and **Hide** to tuck away a screen you never use (**Settings > Show hidden screens** brings them back); **Options -** folds them away again, and the Black Ledger remembers which you chose.
+- **Resize** the window by dragging its bottom-right corner. The list on the left widens with it.
+- Each screen's header has **Options +**, which opens **Up** and **Down** to move the screen in its tab's list, **Pin to Home**, and **Hide** to tuck away a screen you never use (**Settings > Show hidden screens** brings them back). **Options -** folds them away again, and the Black Ledger remembers which you chose.
   - Anything waiting for you still shows on Home.
-- **Settings** is a scrolling page in sections, listed on the left; choose one to jump to it:
+- **Settings** is a scrolling page in sections, listed on the left. Choose one to jump to it:
   - *Window*: scale, background opacity, lock position and size, reset.
-  - *Look*: text size; theme (it also tints the banner and the bronze frame); the guild's fonts (Cinzel and Crimson Pro, as on the websites) or the game's; compact lists; the emblem on Home (large, small or hidden); showing hidden screens.
+  - *Look*: text size. Theme (it also tints the banner and the bronze frame). The guild's fonts (Cinzel and Crimson Pro, as on the websites) or the game's. Compact lists. The emblem on Home (large, small or hidden). Showing hidden screens.
   - *Behavior*: hide the window in combat (it reopens after), open it at login when something waits, show or hide the minimap button.
-  - *Notices*: sounds; quiet inside dungeons, raids and battlegrounds; big alerts that flash important notices (seals, events, bounties, sightings) mid-screen; and each kind of chat notice on or off.
+  - *Notices*: sounds. Quiet inside dungeons, raids and battlegrounds. Big alerts that flash important notices (seals, events, bounties, sightings) mid-screen. And each kind of chat notice on or off.
   - *Guild Map*: dot size, names always beside the dots or only on mouse-over, and pausing your own sharing in battlegrounds and while PvP-flagged.
   - *Calendar*: a reminder 15, 30 or 60 minutes before events you signed up for (or none), and the role chosen first when you sign up.
-  - *Characters*: **Same on all characters** keeps the look and behavior the same on every character of your account; pins, hidden screens and their order stay with each character.
+  - *Characters*: **Same on all characters** keeps the look and behavior the same on every character of your account. Pins, hidden screens and their order stay with each character.
 - The guild's shield is the addon's icon: on the minimap button, on the banner, faintly in the banner's right end, and larger in the free lower-right corner of **Home**, where it steps aside when pinned screens need the room.
 - The minimap button: click to open or close, right-click for Settings, drag to move it around the minimap.
 
@@ -144,9 +144,9 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
    - Under each section's name, a short line counts its mandatory quests (gold) and the Sworn Oaths you have added (crimson).
    - In each section the **Mandatory** quests sit at the top with gold edges (they are on every Path and can't be removed), and the Sworn Oaths below in rows by Favor (5, 10, 15 and so on), grey until you add them.
    - The number on each quest is its Favor. It turns green when that Favor counts toward your Oath Favor.
-   - Point at any quest for its objectives and evidence; point at a kind of deed in the row above the tree, or select **What do these mean?**, for an explanation.
-2. Click a Sworn Oath to add it to your Path (it gets a crimson edge); click it again to remove it.
-   - Add Oaths worth at least 30 Favor (Initiate) or 80 (Squire); the line above the tree counts them.
+   - Point at any quest for its objectives and evidence. Point at a kind of deed in the row above the tree, or select **What do these mean?**, for an explanation.
+2. Click a Sworn Oath to add it to your Path (it gets a crimson edge). Click it again to remove it.
+   - Add Oaths worth at least 30 Favor (Initiate) or 80 (Squire). The line above the tree counts them.
    - Once Inner Council approves the Path, every Oath you added is required, like the mandatory quests.
    - Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
 3. Select **Send to Inner Council** (point at it for what happens next).
@@ -165,7 +165,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
    - Describe what you did and where the proof is (screenshots, witnesses, log references), then select **Send evidence**.
    - Every Inner Council member and every Knight receives it while online.
 2. Inner Council opens **Deeds**, reads the quest, its objectives and your evidence, and sends **Verified**, **Revision required** or **Rejected** with a Black Ledger reference and notes.
-   - The judgment arrives in your **Judgments**; if revision is required, update the evidence and send it again.
+   - The judgment arrives in your **Judgments**. If revision is required, update the evidence and send it again.
 3. For a verified deed, Inner Council selects **Authorize Favor**. Favor can be authorized only once per quest, and your addon accepts it only for a deed it has verified.
 4. **Favor ledger** shows your authorized **Oath Favor**: all Favor from your Path's quests, mandatory quests and Sworn Oaths alike, out of 180 for an Initiate or 400 for a Squire.
    - A Squire's Epic Quest adds 100, for 500.
@@ -174,7 +174,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 5. In-game Legacy Points are not part of the Path and never count toward Favor.
    - Quests that once asked for Legacy Points now ask for Legacy Challenges: things the game records about your character, such as levels, profession skill, PvP rank, and dungeons and raids cleared.
    - When a Legacy Challenge completes a quest or Oath on your Path, Inner Council verifies the deed and authorizes that quest's Favor as usual.
-   - This applies to every Path, including Paths already approved; the websites still show the original wording.
+   - This applies to every Path, including Paths already approved. The websites still show the original wording.
 
 ## Evidence codes, integrity checks and the witness rule
 
@@ -184,11 +184,11 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
   - The code is added to your petition automatically.
   - It ties the screenshots to this petition and this character, so old or borrowed screenshots stand out.
 - **Integrity checks.**
-  - On **Deeds**, Inner Council sees warnings under each petition: the same game-log entry, attendance or evidence code cited in another petition; no evidence code; a witness who is a fellow Recruit, Initiate or Squire, the member's own alt, not a ranked member, who often witnesses for the member while the member witnesses back, or who has only ever witnessed for this member; and attendance the member took themselves, that a fellow candidate took, that the member is not in, or that this addon does not hold.
+  - On **Deeds**, Inner Council sees warnings under each petition: the same game-log entry, attendance or evidence code cited in another petition. No evidence code. A witness who is a fellow Recruit, Initiate or Squire, the member's own alt, not a ranked member, who often witnesses for the member while the member witnesses back, or who has only ever witnessed for this member. And attendance the member took themselves, that a fellow candidate took, that the member is not in, or that this addon does not hold.
   - They are warnings: Inner Council judges.
 - **The witness rule.**
   - When a deed's evidence names guildmates (game-log entries with them, or attendance), it cannot be verified until a Knight or Inner Council member confirms it: a confirming witness answer, or attendance a Knight or Inner Council member took with the member in it.
-  - Deeds done alone are not affected; screenshots with the evidence code carry them.
+  - Deeds done alone are not affected. Screenshots with the evidence code carry them.
   - **Send judgment** with *Verified*, and each **Seal** on it, refuse a deed that does not meet the rule.
 
 ## Readiness, admission and promotions
@@ -201,10 +201,10 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 - **Ranks**
   - (Officers and Arch Liches) lists every Recruit, Initiate and Squire in the guild.
   - For a Recruit, enter a reference and select **Admit as Initiate**: there are no requirements before admission, and the date becomes the Initiate's entry date.
-  - For an Initiate or Squire it shows the same readiness from Inner Council's records; once every requirement is met, confirm the listed items (**Confirmed: yes**), enter a reference (and, for a new Squire, their Knight Mentor) and select **Record promotion**.
+  - For an Initiate or Squire it shows the same readiness from Inner Council's records. Once every requirement is met, confirm the listed items (**Confirmed: yes**), enter a reference (and, for a new Squire, their Knight Mentor) and select **Record promotion**.
 - The member's addon receives the admission or promotion.
-  - On promotion the finished rank's Path and Favor move to history and Favor starts again; a new Squire's Mentor is filled in for planning.
-  - **Change the member's guild rank in the guild roster yourself**; the addon does not change guild ranks.
+  - On promotion the finished rank's Path and Favor move to history and Favor starts again. A new Squire's Mentor is filled in for planning.
+  - **Change the member's guild rank in the guild roster yourself**. The addon does not change guild ranks.
 - Promotion to Knight works the same way once the Squire's Epic Quest is verified.
 
 ## The Epic Quest (Squires)
@@ -224,7 +224,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 2. While a campaign is scheduled or active, enter a member's name, choose a quest from that campaign for their rank (**Quest** cycles through them) and select **Assign**.
    - The member, the appointed Knight and Inner Council receive it.
 3. **The member > Grand Campaign** shows the campaign, the quest and its objectives.
-   - Describe the evidence (or **Attach game log**) and select **Send campaign evidence**; Inner Council and the appointed Knight receive it.
+   - Describe the evidence (or **Attach game log**) and select **Send campaign evidence**. Inner Council and the appointed Knight receive it.
 4. **The appointed Knight > Campaign Witness** chooses **Supports completion**, **Partial observation** or **Unable to corroborate**, describes what they saw and selects **Send testimony**.
    - Only the campaign's appointed Knight can testify.
 5. **Inner Council > Campaign Deeds** reads the evidence and testimony, selects **Send campaign judgment**, and for a verified deed **Authorize Campaign Favor**, once.
@@ -238,9 +238,9 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
    - Select **Publish**.
    - Until you publish, the report is your draft: it is saved in the Black Ledger as you type, stays after `/reload` or logging out, and opens again next time (**Save draft** saves it on demand).
    - The last 12 weeks of drafts are kept.
-   - One Progress Report per week (Monday to Sunday); publishing again that week replaces it, keeping any comments.
+   - One Progress Report per week (Monday to Sunday). Publishing again that week replaces it, keeping any comments.
 2. Every Knight, Officer and Arch Lich receives it under **Progress Reports**, while online, and can **Add comment**.
-   - The screen lists the reports on the left by week, newest first, with each member's rank and comment count; a mark beside a report means you have not commented on it yet.
+   - The screen lists the reports on the left by week, newest first, with each member's rank and comment count. A mark beside a report means you have not commented on it yet.
    - Select one to read it, its game log and the comments on the right, with the comment box beneath.
    - Every Knight and Inner Council member sees the whole thread.
 3. Feedback reaches the member only when both agree: Inner Council shows it with **Share feedback** for that week's Progress Report, sealed by the Arch Lich and two Officers (see Seals).
@@ -254,7 +254,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 - **Stop sharing** needs one member and stops new comments reaching the member.
 4. Each addon keeps the most recent 12 weeks for each member. A Progress Report never awards Favor.
 5. **Posting it on the guild's message board.** **Copy for Discord** turns this week's report (your text, plus the game log if you added it) into a post ready for the guild's chat server: bold headings, your own lines kept as written, the game log as a list, and your name, rank and week.
-   - A window opens with the text already selected; press **Ctrl+C**, then paste it into the channel.
+   - A window opens with the text already selected. Press **Ctrl+C**, then paste it into the channel.
    - A report longer than one message (2,000 characters) comes in numbered parts: copy each, then **Next part**.
    - Mentions of *everyone* and *here* are broken so a pasted report never alerts the whole server.
    - Posting it there is your choice and does not replace **Publish**: Knights and Inner Council read and comment on reports in the Black Ledger.
@@ -268,7 +268,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
    - The entries since your Path was approved that bear on the quest's objectives are added to your evidence, for example boss kills for a dungeon quest, or your honorable kills since approval for a PvP quest.
 2. Inner Council selects **Ask witnesses** on **Deeds**.
    - Each guild member named in an attached entry is asked, by their own addon, whether it logged the same event with you within five minutes.
-   - Their addon answers on its own, even if they are busy; the answer waits until they are online.
+   - Their addon answers on its own, even if they are busy. The answer waits until they are online.
 3. The Deeds screen shows each answer: *confirmed*, *did NOT log it*, or *not yet answered*. An entry with no guild member present shows *no UDL witness*.
 
 - You can edit your own log, but not anyone else's, so a witness's answer is the real check.
@@ -276,7 +276,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 - The log still never awards Favor: Inner Council judges every deed.
 
 - **Live test needed.** The log uses the game events and functions of WoW Classic (ENCOUNTER_END, PLAYER_PVP_KILLS_CHANGED, GetPVPLifetimeStats and others).
-- Every call is guarded, so anything the Forever client lacks is simply not logged; please report which entries appear in game.
+- Every call is guarded, so anything the Forever client lacks is simply not logged. Please report which entries appear in game.
 
 ## Knights: Examinations and the Service Record
 
@@ -290,7 +290,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
    - An examination sent after the deed is judged, or for older evidence, is refused, as is one sent by anyone who is not a Knight or signed for another Knight.
 4. **Service Record** shows six tiles with a count each (deeds examined, Squires mentored, campaigns led, campaign testimony, Progress Report comments, guild events attended) and, beneath, a list for each: the deeds you examined and your recommendation, the Squires you mentor and their Path status, the campaigns you lead, the testimony you gave, whose reports you commented on, and the events you attended.
    - Select a tile to show only its list, and a list's header to fold it.
-   - It is gathered from the records your addon holds; the Black Ledger governs.
+   - It is gathered from the records your addon holds. The Black Ledger governs.
 
 ## Guild Map
 
@@ -308,37 +308,37 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 
 ## Calendar and sign-ups
 
-- **Calendar** is a month grid like the game's own calendar: a column for each weekday, today outlined in bronze, and in each day Blizzard's holidays (gold) and the guild's events with their start time (raids orange, dungeons blue, battlegrounds red, others grey; cancelled ones dimmed).
+- **Calendar** is a month grid like the game's own calendar: a column for each weekday, today outlined in bronze, and in each day Blizzard's holidays (gold) and the guild's events with their start time (raids orange, dungeons blue, battlegrounds red, others grey, cancelled ones dimmed).
 - A small red badge marks events you have not answered.
 - **<** and **>** change the month, **Today** comes back.
 - Choose a day to see it below the grid: Blizzard's events, the guild's events that day and the chosen event in full, with who is coming by role and any attendance.
 - Beneath that, every upcoming guild event is listed so none is missed in another month.
 - **< Event** and **Event >** jump between guild events, moving the calendar to each.
 - **New event** opens Post Event with the chosen day filled in.
-- Blizzard's events show for the months the game's calendar has loaded (usually this month and the next); if this client has no calendar, the screen says so.
+- Blizzard's events show for the months the game's calendar has loaded (usually this month and the next). If this client has no calendar, the screen says so.
 
 - **Post an event (any member).**
   - On the **Calendar**, select **New event** (or right-click a day to post on it).
   - The Calendar's event form opens: select the **Where** button for the full list of WoW: Forever's dungeons (the nine new ones and the classic ones), raids (Barrow Deeps, Hyjal Summit, Onyxia's Lair) and battlegrounds (Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands).
-  - Where can only be chosen from this list; right-click the button to clear it.
+  - Where can only be chosen from this list. Right-click the button to clear it.
   - Choosing one sets **Kind** (Dungeon, Raid or Battleground) and **Group size** to match, and you can still change either before posting.
-  - Select the **Date** button to pick the day on a small calendar and the **Time** button to pick from a list every half hour (realm time), add an optional title and notes, and select **Post event**; the Calendar opens on the new event (**Cancel** returns without posting).
+  - Select the **Date** button to pick the day on a small calendar and the **Time** button to pick from a list every half hour (realm time), add an optional title and notes, and select **Post event**. The Calendar opens on the new event (**Cancel** returns without posting).
   - Every online guild member receives it at once and is told in chat.
 - **Sign up.**
   - On **Calendar**, choose the event's day (or move to it with **< Event** and **Event >**), choose **Role** (Tank, Healer, Damage) and select **Coming**, **Tentative** or **Decline**.
   - Signing up again replaces your earlier answer.
-  - Places fill in sign-up order; past the group size, members wait and move up when someone declines.
+  - Places fill in sign-up order. Past the group size, members wait and move up when someone declines.
 - **Change or cancel.**
   - Only the organizer changes an event.
-  - The organizer or any Inner Council member can **Cancel event**; a cancelled event stays cancelled.
-  - Cancelled events drop off the Calendar (everyone is told in chat); **Show cancelled** beside Today brings them back.
+  - The organizer or any Inner Council member can **Cancel event**. A cancelled event stays cancelled.
+  - Cancelled events drop off the Calendar (everyone is told in chat). **Show cancelled** beside Today brings them back.
 - **Event details open and close.** Under the month grid, select an event (on the day or in the upcoming list) to show its details beneath it, and select it again to close them.
 - **Raid tools.**
   - The chosen event shows a **Standby** list once more sign up than the group holds.
-  - The organizer or Inner Council selects **Invite those coming** to invite everyone coming who is online; past five, the addon makes a raid once someone has joined (select it again).
+  - The organizer or Inner Council selects **Invite those coming** to invite everyone coming who is online. Past five, the addon makes a raid once someone has joined (select it again).
 - **Catching up.**
   - Events and sign-ups go to whoever is online.
-  - When you log in, your addon asks the guild, and each online member re-sends the events and sign-ups they made; **Ask the guild** does the same at any time.
+  - When you log in, your addon asks the guild, and each online member re-sends the events and sign-ups they made. **Ask the guild** does the same at any time.
   - Each event and sign-up is kept only from the character who made it, so nobody can post or sign up in someone else's name.
   - Events are cleared a day after they start.
 
@@ -365,15 +365,15 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 ## Guild News
 
 - **Guild News** (on Home and under Guild) lists what happened lately: promotions, Knightings, completed deeds, bounties claimed, new members, events, notices and polls, and from the guild roster itself, guild rank promotions and demotions, members reaching level 60, and members who leave (once they have been missing from two roster reads a minute apart).
-- It is a table grouped by day with the time, the kind, the member in class colour and the news; columns sort and resize like the Guild Roster.
-- Each addon makes news from what it sees; Inner Council's addons announce what only they hold (admissions, promotions, verified deeds) to everyone.
+- It is a table grouped by day with the time, the kind, the member in class colour and the news. Columns sort and resize like the Guild Roster.
+- Each addon makes news from what it sees. Inner Council's addons announce what only they hold (admissions, promotions, verified deeds) to everyone.
 - Officers and the Arch Lich select an item and **Announce in guild chat**, or **Welcome in guild chat** for a new member.
 - The latest 100 items are kept.
 
 ## The handbook
 
 - **Handbook** (under Guild) is the Sovereign Archive, the guild's working text with Inner Council's amendments, in all 22 sections.
-- Select any section in the contents to open it, **< Back** under the section's title opens the section before (from the first section, the contents) and **Next >** beside it the one after; **Contents** (or the header's **< Back**) returns to the list; **Contents**, **< Section** and **Section >** move through it; type a word and select **Find** for the next section that has it.
+- Select any section in the contents to open it, **< Back** under the section's title opens the section before (from the first section, the contents) and **Next >** beside it the one after. **Contents** (or the header's **< Back**) returns to the list. **Contents**, **< Section** and **Section >** move through it. Type a word and select **Find** for the next section that has it.
 - On the **Quest journal**, **Read the rule** opens the section behind the chosen quest.
 - The text comes from the Archive (`tools/build-addon-handbook.py` copies it), so the two never differ.
 
@@ -391,14 +391,14 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 - **Member Notes**
   - Type a member's name to see and add notes shared only among the Arch Lich and Officers (the game does not let addons write officer notes).
   - **Withdraw my last note** takes yours back.
-  - **Propose warning**, with a reference, records a conduct warning; like every approval it needs the seals of the Arch Lich and two Officers, and then the member is told and sees it on their **Readiness** screen.
+  - **Propose warning**, with a reference, records a conduct warning. Like every approval it needs the seals of the Arch Lich and two Officers, and then the member is told and sees it on their **Readiness** screen.
 
 ## Polls
 
 - Officers and the Arch Lich ask the guild under **Polls**: a question and two to six choices, separated by commas.
 - Every member picks a choice with **Choice >** and selects **Cast vote**, and may change it until the asker closes the poll.
 - Each person counts once: alts count with their main, by their latest vote.
-- Polls are advice; Inner Council decides.
+- Polls are advice. Inner Council decides.
 
 ## Call to Arms
 
@@ -411,9 +411,9 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 ## Daily tasks and the Leaderboard
 
 - **Daily tasks** (under Guild) gives every member the same three small tasks each day (a new set at midnight UTC): one social task, such as greeting the guild in guild chat or grouping with a guildmate, and two others, such as finishing a battleground or defeating a boss.
-- The game log notices them by itself; nothing needs typing.
+- The game log notices them by itself. Nothing needs typing.
 - Finish all three to keep a streak going.
-- On the same screen, **Thank** a guildmate after a good run (once a day each); thanks show on their Daily tasks.
+- On the same screen, **Thank** a guildmate after a good run (once a day each). Thanks show on their Daily tasks.
 
 The **Leaderboard** (under Guild) shows:
 
@@ -423,7 +423,7 @@ The **Leaderboard** (under Guild) shows:
 - **This week's best**: honorable kills, battlegrounds finished, bosses defeated, runs with guildmates, daily tasks done and thanks received, each with the top five and your own place.
 - **Bounties claimed, guild events attended and Path progress.**
 
-- Only members who choose to appear are ranked (**Appear on the Leaderboard**); everyone's numbers still count toward the guild goal.
+- Only members who choose to appear are ranked (**Appear on the Leaderboard**). Everyone's numbers still count toward the guild goal.
 - Each addon shares its own character's week with the guild about every ten minutes.
 - Nothing here awards Favor.
 
@@ -434,7 +434,7 @@ The Leaderboard also names the **run of the week**: the run that brought the mos
 - When someone is ready, it shows on Home.
 
 - **Guild questions** (under Guild): ask the guild anything (who can craft something, where to farm, who is up for a quest) and answer others' questions.
-- Questions stay for a week; new ones show on Home until you have read them.
+- Questions stay for a week. New ones show on Home until you have read them.
 
 - **Welcomes and anniversaries**: when someone joins, every member is told and can select **Say welcome** on their Guild News item.
 - A year after the Black Ledger saw a member join, Guild News marks the anniversary.
@@ -459,7 +459,7 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
   - Nobody types a claim.
   - When you land the killing blow on the target, the game's combat log tells your addon, which claims the bounty, names the guildmates in your group as witnesses and tells the guild.
   - Each witness's addon confirms only if its own combat log saw that killing blow, so the board shows, for example, *1 of 2 witnesses*.
-  - The first killing blow claims it; the placer cannot claim their own bounty, and a kill before the bounty was placed does not count.
+  - The first killing blow claims it. The placer cannot claim their own bounty, and a kill before the bounty was placed does not count.
 - **If the game hides the combat log.**
   - WoW: Forever carries Blizzard's newer addon restrictions, under which even asking for the combat log is a forbidden action, so on those clients the addon never asks for it.
   - Instead the addon claims the bounty instead when the target dies and the game credits you an honorable kill for it, and guildmates in your group who also got the honorable kill confirm it.
@@ -469,28 +469,28 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
   - The addon never moves gold.
   - The placer mails the gold to the hunter, then selects **Mark paid**.
   - The hunters' board on **Bounties** ranks members by bounties claimed and gold paid.
-- **Withdraw or remove.** The placer may **Withdraw** an open bounty; any Inner Council member may **Remove** one. A closed bounty stays closed.
+- **Withdraw or remove.** The placer may **Withdraw** an open bounty. Any Inner Council member may **Remove** one. A closed bounty stays closed.
 - Bounties travel on the guild's hidden addon channel like the calendar, are kept only from the member who made each record, and are cleared 30 days after they expire.
 
 ## Guild Roster (Knights and Inner Council)
 
 - **Member Record** (Order tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
 - **Fill from the Ledger** brings in what your Black Ledger already knows about the member.
-- **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form; select one to read and copy it.
+- **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form. Select one to read and copy it.
 - Earlier entries are never changed.
 
 - **Mentor Evaluation** (Order tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
 - Choose the review (initial, periodic, pre-Epic or final), add any unresolved concerns and notes, then **Save entry**.
-- Saved entries are kept on your character; neither form awards Favor or decides a promotion.
+- Saved entries are kept on your character. Neither form awards Favor or decides a promotion.
 
 - **Write a Decree** (Order tab, Knights and Inner Council) fills in the Board of Unfinished Deaths' Blank Decree as a form: classification, reward size (which fills in the Favor, still editable), eligible ranks, quest name, sacred objectives, dates, roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit.
-- The draft is kept on your character; **Copy to post** gives the finished Decree to paste, and **Clear** starts a new one.
+- The draft is kept on your character. **Copy to post** gives the finished Decree to paste, and **Clear** starts a new one.
 
 - **Guild Roster** is open to every guild member, from Home and from the Order tab.
-- It is a table under a header for each rank (Inner Council first), with columns for name (in class colour, with the surname the roster shows), level, class, rank or seat, where they are (online members first, in green; offline members with days away) and their Black Ledger version.
+- It is a table under a header for each rank (Inner Council first), with columns for name (in class colour, with the surname the roster shows), level, class, rank or seat, where they are (online members first, in green, offline members with days away) and their Black Ledger version.
 - Select a rank's header to fold or unfold it, and select a member to see more beneath them.
-- Long cells are cut off; hover a member to read them in full.
-- Select a column heading to sort by it (again to reverse; members stay under their rank unless you select **Grouped by rank** to switch to **One list**), drag the line at a heading's right edge to widen it, and right-click a heading to reset the widths.
+- Long cells are cut off. Hover a member to read them in full.
+- Select a column heading to sort by it (again to reverse, members stay under their rank unless you select **Grouped by rank** to switch to **One list**), drag the line at a heading's right edge to widen it, and right-click a heading to reset the widths.
 - **Show** cycles through All, each rank and Online.
 - Inner Council's roster also shows, from the records its addon holds, each member's time in rank and earliest promotion date, Mentor, Oath Favor and how many promotion requirements are met.
 - When Inner Council has admitted or promoted someone but their guild rank in game has not been changed yet, the roster says so.
@@ -506,11 +506,11 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 ## Mains and alts
 
 - An alt names its main under **Settings > Characters**: type the main's name and select **Set main**.
-- Log in on the main, open **Settings > Characters** and select **Confirm** (or **Refuse**) beside the alt; the main is also told in chat.
+- Log in on the main, open **Settings > Characters** and select **Confirm** (or **Refuse**) beside the alt. The main is also told in chat.
 - The link holds only when both characters say so, so nobody can claim to be someone else's alt.
 - The roster, tooltips, notice receipts and attendance then count the alt as the member.
 - An alt's Home says where its Path is kept: Path, Favor and rank stay on the main.
-- **This is my main** clears a main you named; **Release my alts** stops counting your alts as yours. *(your account)* marks claims from characters on the same WoW account.
+- **This is my main** clears a main you named. **Release my alts** stops counting your alts as yours. *(your account)* marks claims from characters on the same WoW account.
 
 ## Tooltips
 
@@ -529,24 +529,24 @@ The Black Ledger works alongside other addons through the shared libraries they 
 - **Message pacing** (through ChatThrottleLib): the Black Ledger's messages queue with other addons' instead of competing for the game's limits.
 - Without LibDBIcon or ChatThrottleLib from another addon, the Black Ledger draws its own minimap button and paces its own messages.
 - **Patches**: the addon lists the next Forever interface numbers too, so a minor patch does not mark it out of date.
-- Other guild addons that overlap, such as ForeverGuild+ for loot and recipes, GuildForge for crafting and Uh-Oh! for nemesis lists, can be used alongside the Black Ledger; they do not share records with it yet.
+- Other guild addons that overlap, such as ForeverGuild+ for loot and recipes, GuildForge for crafting and Uh-Oh! for nemesis lists, can be used alongside the Black Ledger. They do not share records with it yet.
 
 ## Recruit Activities
 
 - Recruits earn no Favor, but a Knight or Inner Council member can give a Recruit a voluntary activity to learn the guild.
 - On **Recruit Activities**, enter the Recruit's name, choose a template with **Template** (Meet the Covenant, Stand with the Guild, Aid a Guildmate) or write your own, and select **Give activity**.
 - The Recruit sees it under **My Activities**, writes what they did and selects **Send report**.
-- Every Knight and Inner Council member sees the report; the giver or another Knight selects **Acknowledge**.
+- Every Knight and Inner Council member sees the report. The giver or another Knight selects **Acknowledge**.
 - Only Knights and Inner Council give or acknowledge activities, and only Recruits receive them.
 
 ## Recruitment
 
-- Knights and Inner Council can open **Recruitment** (Initiates, Squires and Recruits do not see it): ten messages, blank until you or Inner Council write them, each with an editable title and its own box with buttons for **General**, **Trade**, **LFG** (Looking for Group) and **Yell**.
+- Knights and Inner Council can open **Recruitment** (Initiates, Squires and Recruits do not see it): ten messages, blank until you or Inner Council write them, each with an editable title and its own box with buttons for **General**, **Trade**, **LFG** (Looking for Group), **Yell**, **Party** and **Raid**.
 - The message is sent from your own character.
-- General, Trade and LFG work only where you have joined that channel (Trade is in cities).
+- General, Trade and LFG work only where you have joined that channel (Trade is in cities). Party and Raid work only while you are in one.
 - The addon waits a minute between posts to the same channel.
-- You can edit any message and its title: your wording and titles stay on your character only and are what you post (marked *your wording*); **Guild wording** puts the guild's text and title back.
-- Inner Council can replace a message for the whole guild: on **Recruitment**, an Officer or the Arch Lich writes the new title and wording in the message's boxes, enters a reference at the bottom and selects **Propose for the guild**; the Arch Lich and two Officers seal it under **Seals**.
+- You can edit any message and its title: your wording and titles stay on your character only and are what you post (marked *your wording*). **Guild wording** puts the guild's text and title back.
+- Inner Council can replace a message for the whole guild: on **Recruitment**, an Officer or the Arch Lich writes the new title and wording in the message's boxes, enters a reference at the bottom and selects **Propose for the guild**. The Arch Lich and two Officers seal it under **Seals**.
 - Each sealer's addon then announces the new lines, and members' addons adopt them once the Arch Lich and two Officers have each announced the same lines.
 
 ## Seals: the Arch Lich and two Officers
@@ -562,19 +562,19 @@ The Black Ledger works alongside other addons through the shared libraries they 
    - A seal from anyone else counts for nothing.
    - Two Officers without the Arch Lich are not enough.
 4. **The sealed seat list.** At first, seats come from guild rank names.
-   - Any Officer or the Arch Lich selects **Propose seat list** on **Seals** (it lists the seats the roster shows now); once the Arch Lich and two Officers seal it, each sealer's addon announces it, and every member's addon follows it once three seats have announced the same list.
+   - Any Officer or the Arch Lich selects **Propose seat list** on **Seals** (it lists the seats the roster shows now). Once the Arch Lich and two Officers seal it, each sealer's addon announces it, and every member's addon follows it once three seats have announced the same list.
    - From then on a rank named Officer or Arch Lich gives a seat only to those on the list, so renaming a rank cannot create one.
    - The Guild Master always holds the Arch Lich's seat.
    - When Inner Council appoints a new Officer, change their rank in game, then propose and seal a new list.
    - **Seals** shows the list and anyone holding a seat rank who is not on it.
 5. Approvals made on the websites or pasted in by hand carry no seals.
-   - Those recorded before December 11, 2026, 6:20 PM Central stand; later ones are refused and must be made in game.
+   - Those recorded before December 11, 2026, 6:20 PM Central stand. Later ones are refused and must be made in game.
 
 ## Mentors
 
 - Paths from the Squires you mentor appear under **Mentor**.
 - You can read them and send Inner Council a note.
-- The note is advice; it approves nothing, and the Squire does not see it.
+- The note is advice. It approves nothing, and the Squire does not see it.
 
 - To let the Squire read your note, select **Let Squire read note**.
 - Inner Council must also approve: on **Inner Council**, a member selects **Share Mentor note** with a reference, and the Arch Lich and two Officers seal it.
@@ -595,11 +595,11 @@ The Black Ledger works alongside other addons through the shared libraries they 
   - A Path is kept only if its author is the sender, a Mentor note only from the Mentor the Path names, and a decision only from a character whose guild rank is Officer or Arch Lich.
   - An approval takes effect only with the seals of the Arch Lich and two Officers.
 - The addon never awards Favor. Inner Council decides every Path and deed.
-- Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online; the addon retries every two minutes for up to two weeks.
+- Delivery uses hidden addon whispers between guild members on the same realm. Recipients must be online. The addon retries every two minutes for up to two weeks.
 - **Inside dungeons, raids, battlegrounds and arenas**
   - The game may silently drop addon messages.
   - Records sent by whisper are confirmed and retried, so they are not lost.
-  - Guild-channel messages (events, notices, read receipts, attendance, hellos) get no confirmation, so the Black Ledger holds them while you are inside and sends them once you are out; it also asks the guild for anything you missed.
+  - Guild-channel messages (events, notices, read receipts, attendance, hellos) get no confirmation, so the Black Ledger holds them while you are inside and sends them once you are out. It also asks the guild for anything you missed.
   - Where the game says when messaging is blocked, the addon follows that instead.
   - Guild Map positions are still tried, since the next one replaces any that is lost.
 - **Two guild members with the same name**
@@ -648,10 +648,10 @@ The Black Ledger works alongside other addons through the shared libraries they 
 - One person may play several roles on alternate characters, but the Arch Lich and the two Officers must be three different characters.
 
 - **Before you start:** one officer types `/blackledger check` after a fight and records the eight lines.
-- Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon; note which screen).
+- Everyone opens the Black Ledger from the minimap button and checks that the tabs, the list on the left, Back, Pin to Home, resizing and Settings work for them, and that the banner, the tab icons, the screen icons and the bronze-framed buttons draw properly (a red question mark in place of an icon means this client lacks that icon, note which screen).
 - In the guild's rank settings, the ranks must be named exactly **Recruit**, **Initiate**, **Squire**, **Knight**, **Officer** and **Arch Lich**.
 - Each player types `/blackledger`.
-- The Officers and the Arch Lich open **Seals**; the screen ends with *Your seat: Officer* or *Your seat: Arch Lich*.
+- The Officers and the Arch Lich open **Seals**. The screen ends with *Your seat: Officer* or *Your seat: Arch Lich*.
 - If it says *none*, the rank name is wrong.
 
 Tick each step as it passes. When something goes wrong, write down the step, who saw it and the exact message in the window or chat.
@@ -665,29 +665,29 @@ Tick each step as it passes. When something goes wrong, write down the step, who
 3. [ ] **Path.** The Squire opens **Plan my Path**, chooses Sworn Oaths, names the Knight Mentor and selects **Send to Inner Council**.
    - Inner Council and the Mentor receive it.
    - The Mentor opens **Mentor**, writes a note and selects **Send note to Inner Council**.
-   - An Officer opens **Inner Council**, chooses **Approved**, enters a reference and notes and selects **Send decision**; the others seal.
+   - An Officer opens **Inner Council**, chooses **Approved**, enters a reference and notes and selects **Send decision**. The others seal.
    - The Squire's **My Path** loads the approved Path.
    - The Squire does **not** see the Mentor's note.
 4. [ ] **Mentor note.** The Mentor selects **Let Squire read note**.
-   - An Officer selects **Share Mentor note** with a reference; the others seal.
+   - An Officer selects **Share Mentor note** with a reference. The others seal.
    - The Squire's **Mentor Notes** screen appears with the note.
    - The Squire selects **- Hide**, then **+ Show**.
 5. [ ] **Deed and Favor.** The Squire does something the game logs (for example kills in a battleground or a dungeon boss with a guildmate), opens **Quest journal**, chooses a quest, selects **Prepare evidence**, **Attach game log**, describes it and selects **Send evidence**.
    - The Knight opens **Examinations**, marks the three checks and selects **Send examination**.
-   - An Officer opens **Deeds**, sees the Knight's recommendation, selects **Ask witnesses** if a guildmate is named (their answer appears beside the log), then **Send judgment** with *Verified*; the others seal.
-   - Then **Authorize Favor**; the others seal.
+   - An Officer opens **Deeds**, sees the Knight's recommendation, selects **Ask witnesses** if a guildmate is named (their answer appears beside the log), then **Send judgment** with *Verified*. The others seal.
+   - Then **Authorize Favor**. The others seal.
    - The Squire's **Favor ledger** shows the Favor once.
 6. [ ] **Offline sealing.** Repeat any approval with the Arch Lich logged off.
    - The Arch Lich logs in later, opens **Seals** and seals.
    - The record takes effect within a few minutes of the third seal (the addon retries every two minutes).
 7. [ ] **Progress Report.** The Squire or Recruit opens **Progress Report**, selects **Add week's log** and **Publish**.
    - The Knight opens **Progress Reports** and adds a comment.
-   - An Officer selects **Share feedback**; the others seal.
+   - An Officer selects **Share feedback**. The others seal.
    - The member sees the comment and can fold it with **- Hide**.
 8. [ ] **Knight records.** The Knight opens **Service Record** and sees the examination and the Squire they mentor.
 9. [ ] **Grand Campaign (optional).** An Officer prepares a campaign in **Campaigns** with the Knight as leader, advances it to Active and assigns the Squire a quest.
    - The Squire sends campaign evidence, the Knight testifies in **Campaign Witness**, and an Officer judges in **Campaign Deeds** and authorizes Campaign Favor, each sealed by the others.
-10. [ ] **Guild Roster.** An Officer opens **Guild Roster** and finds every participant with the right rank, seat, level and class; **Show: All** cycles through the ranks.
+10. [ ] **Guild Roster.** An Officer opens **Guild Roster** and finds every participant with the right rank, seat, level and class. **Show: All** cycles through the ranks.
    - The Recruit admitted in step 1 shows *guild rank in game still Recruit: change it to Initiate* until an officer changes the rank in the game's guild window.
    - The Knight's roster marks the Squire they mentor.
 11. [ ] **Recruit Activities.** Use a second Recruit, or do this before step 1.
@@ -695,23 +695,23 @@ Tick each step as it passes. When something goes wrong, write down the step, who
    - The Recruit opens **My Activities**, writes a report and selects **Send report**.
    - The Knight selects **Acknowledge**, and the Recruit sees it.
    - The Recruit's Favor stays at zero.
-12. [ ] **Recruitment.** A Knight or Inner Council member opens **Recruitment** and selects **Yell** on a message, then tries to yell again right away; the addon asks you to wait a minute.
-   - In a city, try **Trade**; outside one, the addon says you are not in the Trade channel.
+12. [ ] **Recruitment.** A Knight or Inner Council member opens **Recruitment** and selects **Yell** on a message, then tries to yell again right away. The addon asks you to wait a minute.
+   - In a city, try **Trade**. Outside one, the addon says you are not in the Trade channel.
    - Edit a message, post it, then select **Guild wording**.
 13. [ ] **Calendar.** The Squire opens **Calendar** and checks that this week's Blizzard events appear (if the screen says the client has no calendar, note it).
    - With **New event** on the Calendar, they post a dungeon for later today.
    - Every other participant is told in chat.
-   - Each signs up on **Calendar** with a different **Role** and **Coming**, **Tentative** or **Decline**; with a group size of 5, the sixth "Coming" waits.
-   - One participant logs out and back in; within a minute their Calendar shows the event and sign-ups again.
+   - Each signs up on **Calendar** with a different **Role** and **Coming**, **Tentative** or **Decline**. With a group size of 5, the sixth "Coming" waits.
+   - One participant logs out and back in. Within a minute their Calendar shows the event and sign-ups again.
    - An Officer cancels it with **Cancel event**.
 14. [ ] **Guild Map.** Everyone stands in the open world, a short walk apart, in the same zone.
    - Each sees the others as class-colored dots on the world map, the zone map (Shift+M in many clients) and the minimap.
    - Pointing at a dot shows the name.
-   - Check that a dot north of you sits above your arrow on the minimap; if the minimap is set to rotate, check it turns with you.
-   - One participant selects **Share my location: on** to turn it off; their dot vanishes for everyone.
-   - One participant enters a dungeon; **Guild Map** lists them under *In <dungeon>*.
+   - Check that a dot north of you sits above your arrow on the minimap. If the minimap is set to rotate, check it turns with you.
+   - One participant selects **Share my location: on** to turn it off. Their dot vanishes for everyone.
+   - One participant enters a dungeon. **Guild Map** lists them under *In <dungeon>*.
    - If you can, check the dots on a battleground map with guildmates in the same battleground.
-15. [ ] **Bounty Hunter.** Any member opens **Place Bounty**, names an enemy player of the other faction, pledges a little gold and selects **Place bounty**; everyone is told in chat.
+15. [ ] **Bounty Hunter.** Any member opens **Place Bounty**, names an enemy player of the other faction, pledges a little gold and selects **Place bounty**. Everyone is told in chat.
    - Naming a guild member is refused.
    - When anyone sees that player (target or mouseover), they get an alert and the guild learns the zone.
    - If you can, kill that player in world PvP or a battleground with a guildmate in your group: the killer's addon claims the bounty by itself, and the guildmate's addon confirms it (the board shows *1 of 1 witnesses*).
@@ -722,7 +722,7 @@ Tick each step as it passes. When something goes wrong, write down the step, who
    - The roster and the alt's tooltip show the link.
    - Pointing at any guildmate shows their guild rank in the tooltip.
 17. [ ] **Guild notice.** An Officer posts a notice under **Post Notice**.
-   - Everyone online is told in chat; each opens **Guild Notices**.
+   - Everyone online is told in chat. Each opens **Guild Notices**.
    - The Officer's **Guild Notices** shows *Read by* with the right names.
    - One participant logs out, the Officer posts a second notice, and the participant logs back in: within a minute it is there.
    - The Officer withdraws it with **Withdraw my latest**.
@@ -733,16 +733,16 @@ Tick each step as it passes. When something goes wrong, write down the step, who
    - An Officer's **Deeds** shows the integrity checks.
    - Try **Send judgment** with *Verified* before any Knight or Inner Council member confirms: it is refused.
    - Then have the Knight confirm as a witness (or take attendance on a group with the Squire) and verify.
-21. [ ] **Seat list.** An Officer selects **Propose seat list** on **Seals**; the other Officer and the Arch Lich seal it.
+21. [ ] **Seat list.** An Officer selects **Propose seat list** on **Seals**. The other Officer and the Arch Lich seal it.
    - Every participant's addon then holds it (**Seals** shows it).
    - Temporarily rename the Knight's rank to *Officer* in the guild's rank settings: the Knight still cannot seal, and **Seals** says they are not on the list.
    - Rename it back.
 22. [ ] **Inside an instance.** Enter a dungeon with a guildmate and post a Calendar event from inside: guildmates outside do not get it until you leave, then they do.
    - If `/blackledger check` inside says messages are blocked by the game, note it.
-23. [ ] **Guild News, polls and notes.** An Officer posts a poll; members vote; the Officer closes it.
-   - An Officer adds a Member Note on someone and proposes a conduct warning; the others seal it; the member sees it on Readiness.
+23. [ ] **Guild News, polls and notes.** An Officer posts a poll. Members vote. The Officer closes it.
+   - An Officer adds a Member Note on someone and proposes a conduct warning. The others seal it. The member sees it on Readiness.
    - Everyone checks Guild News shows the promotions, deeds and events from earlier steps.
-24. [ ] **Call to Arms and invites.** One member selects **Call to Arms**; everyone gets the alert and the map marker.
+24. [ ] **Call to Arms and invites.** One member selects **Call to Arms**. Everyone gets the alert and the map marker.
    - The organizer of an event with sign-ups selects **Invite those coming**.
    - On the Calendar's **New event** form, the Where button lists every dungeon, raid and battleground, and choosing one sets Kind and Group size.
 25. [ ] **Saved after reload.** Everyone types `/reload`, then logs out and back in.
