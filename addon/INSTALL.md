@@ -1,4 +1,4 @@
-# The Black Ledger 0.63.1
+# The Black Ledger 0.63.2
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -146,14 +146,14 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
      - **The Branch of Skulls:** Guild service & Logistics
    - Each branch shows its Favor at the top right, like points spent in a talent tree.
    - Under the branch's name, a short line counts its mandatory quests (gold) and the Sworn Oaths you have added (crimson).
-   - **ROOTS, MANDATORY:** the branch's Mandatory quests, with gold edges. They are on every Path and can't be removed.
-   - Above the roots, the Sworn Oaths sit in rows by Favor, grey until you add them.
+   - **THE MARROW - MANDATORY QUESTS:** the branch's Mandatory quests, with gold edges. They are on every Path and can't be removed.
+   - Above the Marrow, the Sworn Oaths sit in rows by Favor, grey until you add them.
    - **A row opens** once the Oaths you added below it in that branch add up to that row's own Favor. The first row is open from the start.
    - Each row says **open** or how much more Favor below it needs. A locked row is dimmed and its Oaths show a key.
    - You can't remove an Oath that a row above depends on. Remove the ones above it first.
    - Some branches end in a single **capstone** Oath at the top.
-   - **The work follows the tree:** a branch's Roots bar fills as Inner Council verifies its Mandatory quests.
-   - Evidence for an Oath opens once its branch's Roots are verified and the verified Oaths below its row add up to its Favor. The addon tells you each time a branch grows.
+   - **The work follows the tree:** a branch's Marrow bar fills as Inner Council verifies its Mandatory quests.
+   - Evidence for an Oath opens once its branch's Marrow is verified and the verified Oaths below its row add up to its Favor. The addon tells you each time a branch grows.
    - The number on each quest is its Favor. It turns green when that Favor counts toward your Oath Favor.
    - Point at any quest for its objectives and evidence. Point at a kind of deed in the row above the tree, or select **What do these mean?**, for an explanation.
 2. Click a Sworn Oath to add it to your Path (it gets a crimson edge). Click it again to remove it.
