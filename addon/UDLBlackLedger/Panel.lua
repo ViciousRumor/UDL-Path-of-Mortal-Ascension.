@@ -8532,8 +8532,8 @@ function G.buildSettings()
         function() return "On-screen warning when a wanted enemy is near", "Wanted: " .. G.onOff(ui().wantedAlerts ~= false) end)
     G.settingChoice("Revenge alerts", "Revenge: on", function() ui().revengeAlerts = ui().revengeAlerts == false end,
         function() return "Warning when an enemy who killed you in the last hour is near", "Revenge: " .. G.onOff(ui().revengeAlerts ~= false) end)
-    G.settingChoice("Welcome back", "Welcome back: on", function() ui().welcomeBack = ui().welcomeBack == false end,
-        function() return "Tells you when a guildmate returns after a week or more away", "Welcome back: " .. G.onOff(ui().welcomeBack ~= false) end)
+    G.settingChoice("Welcome back", "Welcome back: off", function() ui().welcomeBack = ui().welcomeBack ~= true end,
+        function() return "Tells you when a guildmate returns after a week or more away (off unless turned on)", "Welcome back: " .. G.onOff(ui().welcomeBack == true) end)
     G.settingChoice("Last session", "Session: on", function() ui().sessionSummary = ui().sessionSummary == false end,
         function() return "At login, a line on what you did last time", "Session: " .. G.onOff(ui().sessionSummary ~= false) end)
     G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
@@ -9315,12 +9315,12 @@ function G.showLastSession()
     s.shown = true
     G.notice("records", "Black Ledger: " .. ns.sessionText(s))
 end
--- A guildmate back after a week or more away: a nudge to say hello, at most once a day each.
+-- A guildmate back after a week or more away: a nudge to say hello, at most once a day each. Off by default.
 function G.checkReturns()
     if not (db and me) then return end
     db.awayMemo = type(db.awayMemo) == "table" and db.awayMemo or {}
     local back = ns.returningMembers(db.awayMemo, roster, me, 7)
-    if db.ui.welcomeBack == false then return end
+    if db.ui.welcomeBack ~= true then return end   -- off unless the member turns it on
     db.welcomed = type(db.welcomed) == "table" and db.welcomed or {}
     for _, b in ipairs(back) do
         local key = b.name:lower()

@@ -2859,6 +2859,13 @@ do
     local rdb = rumor.env.UDLBlackLedgerCharDB
     rdb.awayMemo = {Vigil = 12}
     rdb.welcomed = {}
+    local before = #rumor.env.printed
+    rumor.event("GUILD_ROSTER_UPDATE")
+    check(#rumor.env.printed == before, "Welcome back is off by default")
+    rumor.ns.panel.openTab("settings")
+    rumor.click("Welcome back: off")
+    check(rdb.ui.welcomeBack == true, "Settings turns it on")
+    rdb.awayMemo = {Vigil = 12}
     rumor.event("GUILD_ROSTER_UPDATE")
     check(rumor.env.printed[#rumor.env.printed]:find("Vigil is back after 12 days away", 1, true), "a guildmate back after a long time away is announced")
     local n = #rumor.env.printed
