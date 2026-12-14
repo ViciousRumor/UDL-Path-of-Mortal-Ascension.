@@ -3655,10 +3655,14 @@ function G.listRow(parent, iconName, withCaption)
     item.bar:Hide()
     item.label = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     item.label:SetJustifyH("LEFT")
+    -- One line only: a long name is shortened with "..." rather than wrapping over the row below.
+    if item.label.SetWordWrap then item.label:SetWordWrap(false) end
+    if item.label.SetMaxLines then item.label:SetMaxLines(1) end
     item.titleText = item.label
     detailTexts.headings[#detailTexts.headings+1] = {fs = item.label, size = 12, obj = "GameFontNormal"}
     item.caption = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     item.caption:SetJustifyH("LEFT")
+    if item.caption.SetWordWrap then item.caption:SetWordWrap(false) end
     item.caption:SetTextColor(.62, .55, .48)
     item.caption:SetShown(withCaption and true or false)
     item.withCaption = withCaption
@@ -6630,6 +6634,16 @@ views.guildmap.show = action(views.guildmap, 204, 200, "Show guild on maps", fun
 end)
 
 -- Calendar actions
+-- When the window is resized, the month grid is laid out again for the new size, so it never spills
+-- past the window's edge.
+G.calLastSize = ""
+views.calendar:HookScript("OnSizeChanged", function(self, w, h)
+    local size = math.floor(tonumber(w) or 0) .. "x" .. math.floor(tonumber(h) or 0)
+    if size == G.calLastSize or G.calSizing or not self:IsShown() then return end
+    G.calLastSize, G.calSizing = size, true
+    pcall(refresh)
+    G.calSizing = false
+end)
 -- Centers the shown buttons of one row along the bottom of a screen.
 function G.centerRow(parent, list, raise)
     local width = tonumber(parent:GetWidth()) or 0
