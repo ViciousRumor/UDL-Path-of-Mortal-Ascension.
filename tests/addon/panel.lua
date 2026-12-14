@@ -382,6 +382,43 @@ network()
 check(morth.env.UDLBlackLedgerCharDB.examinations[key].sent, "the examination is sent")
 check(council.petitions[key].examinations and council.petitions[key].examinations.morth, "Inner Council holds the Knight's examination")
 check(council.petitions[key].status == nil, "the examination judges nothing")
+local function seesText(c, needle)
+    for _, w in ipairs(c.env.frames) do
+        if w.kind == "FontString" and w.text:find(needle, 1, true) then return true end
+    end
+end
+-- Inner Council reviews the Knight's work under Order: a suggestion, sealed by the Arch Lich and two Officers.
+if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+local RP = rumor.ns.panel
+RP.openTab("order")
+check(RP.cards.orderexams.shown and RP.cards.ordermentor.shown and not morth.ns.panel.cards.orderexams.shown, "Inner Council's Order tab has Examinations and Mentors; Knights' does not")
+RP.showView("orderexams")
+check(seesText(rumor, "Morth examined Vigil") and seesText(rumor, "Recommendation: Recommend approval") and seesText(rumor, "The honor log matches the guild record."),
+    "Inner Council sees the Knight's examination as the Knight wrote it")
+rumor.click("Verdict: Approve")
+rumor.click("Propose exam review")
+check(seesText(rumor, "Write the suggestion"), "a suggestion needs words")
+rumor.env.UDLBlackLedgerOrderExamNote:SetText("Ask for the screenshot timestamps next time.")
+rumor.click("Propose exam review")
+network()
+check(not (morth.env.UDLBlackLedgerCharDB.orderReviews or {})["examination:" .. key .. ":morth"], "nothing reaches the Knight before the seals")
+sealAll()
+local rv = (morth.env.UDLBlackLedgerCharDB.orderReviews or {})["examination:" .. key .. ":morth"]
+check(rv and rv.verdict == "Suggestion" and rv.text == "Ask for the screenshot timestamps next time." and rv.by == "Rumor",
+    "once the Arch Lich and two Officers seal it, the suggestion reaches the Knight")
+morth.click("Examinations")
+check(seesText(morth, "Inner Council suggests: Ask for the screenshot timestamps next time."), "the Knight sees it beside the examination")
+-- And the Mentor's work: Inner Council approves.
+RP.openTab("order")
+RP.showView("ordermentor")
+check(seesText(rumor, "Vigil · Mentor Morth") and seesText(rumor, "Strong PvP choices."), "Inner Council sees each Squire's Mentor and the Mentor's note")
+rumor.click("Propose Mentor review")
+network()
+sealAll()
+local mv = (morth.env.UDLBlackLedgerCharDB.orderReviews or {})["mentor:" .. draftId .. ":morth"]
+check(mv and mv.verdict == "Approved", "Inner Council's approval of the Mentor's work reaches the Mentor once sealed")
+local forgedReview = rumor.ns.buildOrderReview({kind = "mentor", key = draftId, member = "Vigil", knight = "Morth", verdict = "Approved", text = "", reviewer = "Rumor"})
+check(morth.ns.receive({}, forgedReview, "Rumor", "Morth", {Rumor = {rank = "Inner Council"}, Morth = {rank = "Knight"}}) == nil, "an unsealed review is refused")
 morth.click("Service Record")
 local MPs = morth.ns.panel
 check(MPs.serviceTiles[1].value.text == "1" and MPs.serviceTiles[1].label.text == "Deeds examined"

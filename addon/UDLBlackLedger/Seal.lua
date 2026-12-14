@@ -32,7 +32,7 @@ ns.UNSEALED_IMPORT = UNSEALED
 function ns.needsSeals(record)
     local s = record.schema
     if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval"
-        or s == "udl.recruitment-lines" or s == "udl.council-seats" or s == "udl.conduct-warning" then return true end
+        or s == "udl.recruitment-lines" or s == "udl.council-seats" or s == "udl.conduct-warning" or s == "udl.order-review" then return true end
     if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
     -- Showing Knights' feedback to a member is an approval; hiding it again needs one member.
     if s == "udl.chronicle-share" then return record.shared == true end
@@ -54,6 +54,7 @@ function ns.subjectOf(record)
     if record.schema == "udl.recruitment-lines" then return "the whole guild" end
     if record.schema == "udl.council-seats" then return "Inner Council's seats" end
     if record.schema == "udl.conduct-warning" then return tostring(record.member) end
+    if record.schema == "udl.order-review" then return tostring(record.knight) .. " on " .. tostring(record.member) end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
         if type(part) == "table" and type(part.character) == "string" then return part.character end
@@ -191,6 +192,7 @@ local LABELS = {
     ["udl.mentor-note-approval"] = "Let the Squire read the Mentor note",
     ["udl.chronicle-share"] = "Show Knights' Progress Report feedback to the member",
     ["udl.recruitment-lines"] = "Replace the guild's recruitment lines",
+    ["udl.order-review"] = "Review a Knight's work",
 }
 
 function ns.describeSeal(entry)
@@ -203,6 +205,10 @@ function ns.describeSeal(entry)
     if quest then lines[#lines+1] = tostring(quest.name) .. " · " .. tostring(quest.id) end
     if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor · " .. tostring(r.category) end
     if r.schema == "udl.mentor-note-approval" then lines[#lines+1] = "Mentor: " .. tostring(r.mentor) end
+    if r.schema == "udl.order-review" then
+        lines[#lines+1] = (r.kind == "mentor" and "Mentor's work" or "Examination") .. " · " .. tostring(r.verdict)
+            .. (r.text ~= "" and (": " .. tostring(r.text)) or "")
+    end
     if r.schema == "udl.chronicle-share" then lines[#lines+1] = "Progress Report week " .. tostring(r.week) end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
         for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s · %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end

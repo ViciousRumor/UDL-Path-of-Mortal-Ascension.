@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.56.0
+- **Inner Council reviews Knights' work** (owner's decision, December 13, 2026). Inner Council's Order tab gains **Examinations** (every Knight's examination of deed evidence, as the Knight wrote it) and **Mentors** (every Squire's Path with their Knight Mentor and the Mentor's note). On each, Inner Council chooses **Verdict: Approve** or **Verdict: Suggestion** (with written words) and proposes it. It takes effect once the Arch Lich and two Officers have sealed it under Seals; then it shows on that Knight's Examinations or Mentor screen and the Knight is told. Inner Council edits nothing the Knight wrote, and no Favor is awarded.
+
 ## 0.55.0
 - **Who places bounties** (owner's decision, December 13, 2026): Knights and Inner Council place bounties by default. Recruits, Initiates and Squires no longer see **Place Bounty** or the **Place a bounty** buttons on World PvP and the WANTED posters, and their addons' bounties are refused by the guild.
 - **Inner Council's switch**: on the Bounties screen, an Officer or the Arch Lich selects **Placing: Knights and up** to open bounties to every member, and **Placing: all members** to close them again. The whole guild is told, and Inner Council re-sends the setting to members who come online. Bounties placed while it was open stay valid after it closes.
