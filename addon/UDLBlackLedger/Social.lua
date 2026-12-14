@@ -365,3 +365,43 @@ function ns.leaderboard(db, me, myStats, now, iAmRanked)
     out.goal = {kind = kind.key, name = kind.name, target = target, total = total, setBy = goal and goal.setBy}
     return out
 end
+
+-- A session's summary: kept when the character logs out, shown once at the next login.
+function ns.sessionSummary(db, from, to)
+    local s = ns.logStats(db.log, from, to)
+    local deaths = 0
+    for _, d in ipairs((db.war or {}).deaths or {}) do if d.at >= from and d.at <= to and d.pvp then deaths = deaths + 1 end end
+    return {from = from, to = to, kills = s.kills or 0, deaths = deaths, battlegrounds = s.battlegrounds or 0, wins = s.wins or 0,
+        bosses = s.bosses or 0, groupRuns = s.groupRuns or 0}
+end
+function ns.sessionText(s)
+    local mins = math.max(1, math.floor((s.to - s.from) / 60))
+    local length = mins >= 60 and ("%d h %d min"):format(math.floor(mins / 60), mins % 60) or (mins .. " min")
+    local parts = {}
+    local function add(n, one, many) if n > 0 then parts[#parts+1] = n .. " " .. (n == 1 and one or many) end end
+    add(s.kills, "honorable kill", "honorable kills")
+    add(s.deaths, "death to enemy players", "deaths to enemy players")
+    add(s.battlegrounds, "battleground", "battlegrounds")
+    add(s.wins, "win", "wins")
+    add(s.bosses, "boss", "bosses")
+    add(s.groupRuns, "run with guildmates", "runs with guildmates")
+    return ("Last time (%s, %s): %s."):format(date("%d %b", s.from), length, #parts > 0 and table.concat(parts, ", ") or "a quiet session")
+end
+
+-- Guildmates coming back after a long time away. away: what this character last saw of each member's days
+-- away while offline. Returns the names back after at least minDays, and updates away.
+function ns.returningMembers(away, roster, me, minDays)
+    local back = {}
+    for name, r in pairs(roster) do
+        if not ns.sameName(name, me) then
+            if not r.online then
+                away[name] = tonumber(r.daysAway) or away[name]
+            else
+                if away[name] and away[name] >= (minDays or 7) then back[#back+1] = {name = name, days = away[name]} end
+                away[name] = 0
+            end
+        end
+    end
+    table.sort(back, function(a, b) return a.name < b.name end)
+    return back
+end

@@ -2854,4 +2854,33 @@ do
     end
 end
 
+do
+    -- Welcome back: a guildmate online again after a week or more away.
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    rdb.awayMemo = {Vigil = 12}
+    rdb.welcomed = {}
+    rumor.event("GUILD_ROSTER_UPDATE")
+    check(rumor.env.printed[#rumor.env.printed]:find("Vigil is back after 12 days away", 1, true), "a guildmate back after a long time away is announced")
+    local n = #rumor.env.printed
+    rdb.awayMemo.Vigil = 12
+    rumor.event("GUILD_ROSTER_UPDATE")
+    check(#rumor.env.printed == n, "at most once a day for each member")
+    local away = {Bone = 3}
+    check(#rumor.ns.returningMembers(away, {Bone = {online = true}}, "Rumor", 7) == 0, "a short absence is not announced")
+    -- The last session: kept at logout, shown once at the next login.
+    local RG = rumor.ns.panel
+    RG.sessionStart = clock - 3600
+    rumor.event("PLAYER_LOGOUT")
+    check(rdb.lastSession and rdb.lastSession.to - rdb.lastSession.from >= 3600, "logging out keeps the session")
+    RG.showLastSession()
+    check(rumor.env.printed[#rumor.env.printed]:find("Black Ledger: Last time (", 1, true), "the next login shows what you did last time")
+    n = #rumor.env.printed
+    RG.showLastSession()
+    check(#rumor.env.printed == n, "only once")
+    RG.sessionStart = clock - 60
+    rdb.lastSession = nil
+    rumor.event("PLAYER_LOGOUT")
+    check(rdb.lastSession == nil, "a session under five minutes is not kept")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
