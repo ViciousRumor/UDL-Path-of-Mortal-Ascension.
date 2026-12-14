@@ -1906,7 +1906,8 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("mypath")
     vigil.click("Plan my Path")
-    check(anyText(vigil, "Legacy and Roleplay") and anyText(vigil, "PvP, PvE and Reconnaissance") and anyText(vigil, "Guild Service and Logistics"),
+    check(anyText(vigil, "Legacy · Roleplay") and anyText(vigil, "PvP · PvE · Reconnaissance") and anyText(vigil, "Guild service · Logistics")
+        and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Path tree has three panes by kind of deed")
     check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths · 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
     check(anyText(vigil, "Gold edge: required for everyone. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
