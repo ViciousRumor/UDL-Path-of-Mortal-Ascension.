@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.58.1
+- **Recruits plan ahead** (owner's decision): a Recruit may still plan and send an Initiate Path, and Inner Council may approve it; it carries over at admission. Inner Council's Path review now says when the sender is still a Recruit, not yet admitted.
+- **Deed evidence waits for admission**: Recruits earn no Favor, so a Recruit's addon will not send deed evidence, and Inner Council's addons refuse it, until the member is admitted as an Initiate (an admission counts at once, before the guild rank changes).
+
 ## 0.58.0
 - **The Path as a journey**: the Path tab opens with Tier 1 Recruit → Tier 2 Initiate → Tier 3 Squire → Knighthood. Stages walked are gold, your stage is lit, and those ahead are dim. A line beneath says where you stand: your Favor on your approved Path and what comes next (at least 30 days as an Initiate; at least three months, the Epic Quest and your Mentor as a Squire). Readiness names the tiers too. Display only: it changes no rule.
 

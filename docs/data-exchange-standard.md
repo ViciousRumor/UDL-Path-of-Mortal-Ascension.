@@ -114,7 +114,7 @@ The routing table is `ROUTES` in `editions/record-box.js`. `tests/record-box.tes
 
 ## The Black Ledger addon
 
-The addon in `addon/UDLBlackLedger/` (0.4.0) makes and checks Path drafts, Mentor notes and Inner Council Path decisions in exactly the formats above (`Records.lua`). A record that contains another (a note or decision containing the Path) embeds the original JSON text unchanged, so every copy compares equal. It still imports approved Paths and deed judgments, and exports `udl.deed-petition` records in the Mortal's Path's shape.
+The addon in `addon/UDLBlackLedger/` (0.4.0) makes and checks Path drafts, Mentor notes and Inner Council Path decisions in exactly the formats above (`Records.lua`). A record that contains another (a note or decision containing the Path) embeds the original JSON text unchanged, so every copy compares equal. It still imports approved Paths and deed judgments, and exports `udl.deed-petition` records in the Mortal's Path's shape. From 0.58.1 Inner Council's addons refuse a `udl.deed-petition` from a member whose guild rank is Recruit and who has no admission on record: Recruits earn no Favor. A Recruit may still send a `udl.ascension-plan` for the Initiate Path, and its approval carries over at admission.
 
 **In-game delivery** (`Courier.lua`). Records travel between guild members' addons as hidden addon whispers, prefix `UDLBL1`:
 

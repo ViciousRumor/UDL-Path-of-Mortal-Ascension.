@@ -2470,7 +2470,9 @@ local function refreshCouncil()
     local row = rows[councilIndex]
     councilHeading:SetText(row and (safeText(row.entry.character) .. " · " .. safeText(row.entry.rank)
         .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
-    councilDetails(row and describePlan(row.entry) or "Paths from Initiates and Squires arrive here automatically while you are online.")
+    local recruitNote = row and ns.unadmittedRecruit(db, row.entry.character, roster)
+        and ("\n\n" .. safeText(row.entry.character) .. " is still a Recruit, not yet admitted. You may approve the Path now; it carries over at admission, and deed evidence waits until then.") or ""
+    councilDetails(row and (describePlan(row.entry) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
     views.council.outcome:SetText("Decision: " .. outcomes[outcomeIndex])
 end
 
@@ -3658,6 +3660,8 @@ end)
 
 action(views.evidence, 0, 150, "Send evidence", function()
     assert(current(), "Import your approved Path first")
+    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready; send deed evidence once Inner Council admits you as an Initiate.")
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.exportPetition(ns.petition(db.path, current(), G.withCode(evidenceInput:GetText())))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
