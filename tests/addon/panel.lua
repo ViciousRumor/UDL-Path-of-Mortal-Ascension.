@@ -1833,6 +1833,19 @@ do
     check(cell13 and cell13.lines[1].text == "Darkmoon Faire", "Blizzard's events show inside their day")
     check(anyText(vigil, "Sunday  |cffe8dfd0December 13, 2026|r") and anyText(vigil, "In the game today") and anyText(vigil, "Guild events this day"), "choosing a day shows that day below the grid, with its sections")
     check(VP.event == 0, "a day without guild events selects none")
+    -- A smaller window: the month grid is laid out again and stays inside it.
+    local cv = VP.views.calendar
+    local oldW, oldH = cv.width, cv.height
+    cv.width, cv.height = 490, 520
+    cv.scripts.OnSizeChanged(cv, 490, 520)
+    local widest = 0
+    for _, c in ipairs(VP.calCells) do
+        local x = c.point and tonumber(c.point[4]) or 0
+        widest = math.max(widest, x + (c.width or 0))
+    end
+    check(widest > 400 and widest <= 490, "the month grid fits a smaller window")
+    cv.width, cv.height = oldW, oldH
+    cv.scripts.OnSizeChanged(cv, oldW, oldH)
     vigil.click("Event >")
     local e = VP.selectedEvent()
     check(e and VP.calDay == e.startsAt:sub(1, 10), "Event > moves to the next guild event and its day")

@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.60.6
+- **Calendar fits the window.** When the window is resized, the month grid is laid out again, so it no longer spills past the right edge or squeezes the day's details.
+- **Screen names stay on one line** in the list on the left; a long name ends with "..." instead of wrapping over the name below.
+
 ## 0.60.5
 - **Minimized trackers fold to their buttons.** Minimize leaves only the small buttons, in the same spot; select + to open it out again. Point at + to see which tracker it is. A minimized tracker can still be dragged by its buttons.
 - **Each tracker has its own look.** The new o button on a tracker opens its opacity, size, text size, width, lock, hide while you fight, and hide in dungeons, raids and battlegrounds. Use on all trackers copies them; Back to Settings drops them. Changing a tracker setting in Settings applies it to every tracker.
