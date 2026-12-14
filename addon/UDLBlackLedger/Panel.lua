@@ -2440,7 +2440,7 @@ function G.pathGuide(rank)
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
-    lines[#lines+1] = {"The Gates", {"Each section's Mandatory quests", "Verified, they open its Sworn Oaths", "A key marks an Oath still locked"}, {.88, .72, .35}}
+    lines[#lines+1] = {"The Gates", {"A section's Mandatory quests", "Verified, its Oaths open", "Key: Oath still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2627,7 +2627,7 @@ function G.drawPlanTree()
         gl:SetWidth(paneW - 20)
         gl:SetJustifyH("LEFT")
         gl:SetText(gOpen and ("|cff8fe09a" .. G.GATE_NAMES[pi] .. " is open.|r Its Sworn Oaths may begin.")
-            or ("|cffe0b85a" .. G.GATE_NAMES[pi] .. ":|r %d of %d Mandatory verified. Then its Sworn Oaths open."):format(gDone, gTotal))
+            or ("|cffe0b85a" .. G.GATE_NAMES[pi] .. ":|r %d of %d Mandatory verified"):format(gDone, gTotal))
         gl:SetTextColor(.74, .69, .63)
         local track = G.treeTexture("gateTrack" .. pi, "ARTWORK")
         track:ClearAllPoints()
