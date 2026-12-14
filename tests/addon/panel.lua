@@ -1961,7 +1961,7 @@ do
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Bone Tree has three branches, each named with its kinds of deed")
     check(VP.treeLabels.treeName.text:find("THE BONE TREE OF MYRKUL", 1, true), "the tree is named, with its line of lore")
-    check(anyText(vigil, "MARROW, MANDATORY"), "each branch's Mandatory quests are its Marrow")
+    check(anyText(vigil, "THE MARROW - MANDATORY QUESTS"), "each branch's Mandatory quests are its Marrow")
     -- Quests line up in the same columns in every branch.
     local xs = {}
     for _, n in ipairs(VP.treeNodes) do if n.shown then xs[n.point[4]] = true end end
@@ -2059,6 +2059,10 @@ do
             check(lines[1][1] == q.name and text:find(" deed, " .. q.favor .. " Favor", 1, true)
                 and text:find(VP.bullet(q.objectives[1]), 1, true) and text:find((q.category == "Mandatory" and "Can't be removed." or "You choose it. Required once your Path is approved."), 1, true),
                 "the tooltip for " .. q.name .. " is complete")
+            if q.category == "Mandatory" then
+                check(text:find("Marrow quest (Mandatory)", 1, true) and text:find("Verified first. Then the Oaths of The Branch of", 1, true),
+                    "the tooltip names " .. q.name .. " a Marrow quest and the branch waiting on it")
+            end
         end
     end
     -- Vigil's Path is approved: the tree shows her build.

@@ -146,7 +146,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
      - **The Branch of Skulls:** Guild service & Logistics
    - Each branch shows its Favor at the top right, like points spent in a talent tree.
    - Under the branch's name, a short line counts its mandatory quests (gold) and the Sworn Oaths you have added (crimson).
-   - **MARROW, MANDATORY:** the branch's Mandatory quests, with gold edges. They are on every Path and can't be removed.
+   - **THE MARROW - MANDATORY QUESTS:** the branch's Mandatory quests, with gold edges. They are on every Path and can't be removed.
    - Above the Marrow, the Sworn Oaths sit in rows by Favor, grey until you add them.
    - **A row opens** once the Oaths you added below it in that branch add up to that row's own Favor. The first row is open from the start.
    - Each row says **open** or how much more Favor below it needs. A locked row is dimmed and its Oaths show a key.

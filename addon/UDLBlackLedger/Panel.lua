@@ -2397,8 +2397,10 @@ function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
     local lines = {{q.name, 1, .82, .25}}
     if q.category == "Mandatory" then
-        lines[#lines+1] = {q.rank .. " - Mandatory", .88, .72, .35}
+        lines[#lines+1] = {q.rank .. " - Marrow quest (Mandatory)", .88, .72, .35}
         lines[#lines+1] = {"Required for every " .. q.rank .. ". Can't be removed.", .9, .9, .9}
+        local mb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
+        if mb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. mb.name .. " can begin.", .9, .9, .9, true} end
     elseif q.category == "Elective" then
         lines[#lines+1] = {q.rank .. " - Sworn Oath", .85, .32, .24}
         lines[#lines+1] = {"You choose it. Required once your Path is approved.", .9, .9, .9}
@@ -2446,7 +2448,7 @@ function G.pathGuide(rank)
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
-    lines[#lines+1] = {"The Bone Tree", {"Marrow: Mandatory quests", "Favor below opens each row", "Key: row still locked"}, {.88, .72, .35}}
+    lines[#lines+1] = {"The Bone Tree", {"Marrow: Mandatory quests, verified first", "Favor below opens each row", "Key: row still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2683,7 +2685,7 @@ function G.drawPlanTree()
             end)
             local rowOpen = tier == 0 or ns.treeRowOpen(rank, pi, tier, counted)
             if tier == 0 then
-                caption("mand" .. pi, x0, y, "MARROW, MANDATORY", {.88, .72, .35}, "Mandatory")
+                caption("mand" .. pi, x0, y, "THE MARROW - MANDATORY QUESTS", {.88, .72, .35}, "Mandatory")
                 y = y + 15
             else
                 -- A short line joins each row to the one below, lit once the row is open.
