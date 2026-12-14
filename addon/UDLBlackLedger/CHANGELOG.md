@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.61.1
+- **The banner and footer stay crimson in every theme.** Other themes change the rest of the window.
+- **The side menu's strip is as see-through as the window**, following Window opacity.
+- **The message line starts after the side menu** instead of running across its strip.
+
 ## 0.61.0
 The window takes the look of The Path mockup, in the same Knight's Codex colours and the websites' fonts (Cinzel and Crimson Pro).
 - **Banner:** a solid crimson band with the emblem and THE BLACK LEDGER in gold, and at its right your guild, character and guild rank.

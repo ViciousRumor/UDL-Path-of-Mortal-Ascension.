@@ -3610,10 +3610,13 @@ function G.paintWindow()
     local bg, rule, tint = t.background or {.07, .06, .06}, t.accent, t.banner
     frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
     frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
-    frame.bannerFill:SetVertexColor(t.active[1], t.active[2], t.active[3], 1)
-    if G.footBar then G.footBar:SetVertexColor(t.active[1], t.active[2], t.active[3], 1) end
+    -- The banner and the footer keep the guild's crimson (#6B0301) whatever theme is chosen.
+    local band = G.THEMES["Knight's Codex"].active
+    frame.bannerFill:SetVertexColor(band[1], band[2], band[3], 1)
+    if G.footBar then G.footBar:SetVertexColor(band[1], band[2], band[3], 1) end
     if G.railBg then
-        G.railBg:SetVertexColor(bg[1] * .8, bg[2] * .8, bg[3] * .8, 1)
+        -- The side menu's strip is a shade darker than the window and just as see-through.
+        G.railBg:SetVertexColor(bg[1] * .8, bg[2] * .8, bg[3] * .8, db.ui.opacity)
         G.railLine:SetVertexColor(rule[1], rule[2], rule[3], .25)
     end
     for _, line in ipairs({frame.ledgerRule, frame.edges[1], frame.edges[2], frame.edges[3], frame.edges[4], G.sideLine, G.tabRule, G.footRule}) do
@@ -8481,6 +8484,10 @@ function G.layout()
     G.railBg:SetShown(rail)
     G.railLine:SetShown(rail)
     G.bannerSub:SetText(G.bannerWho())
+    -- The message line starts after the side menu, so it never sits half on the menu's strip.
+    status:ClearAllPoints()
+    status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", rail and 152 or 14, 24)
+    status:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
     -- In the website's text face (Crimson Pro) when the guild's fonts are chosen, as on The Path mockup.
     local _, textFace = G.fontFiles()
     if textFace then G.bannerSub:SetFont(textFace, 15, "") elseif GameFontHighlight then G.bannerSub:SetFontObject(GameFontHighlight) end
