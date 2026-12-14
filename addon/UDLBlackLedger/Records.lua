@@ -107,11 +107,11 @@ function ns.buildPlan(input)
     local favor = 0
     for _, id in ipairs(electives) do
         local quest = ns.catalog[id]
-        assert(quest and quest.rank == rank and quest.category == "Elective", "Swear Oaths from your rank")
+        assert(quest and quest.rank == rank and quest.category == "Elective", "Add Sworn Oaths from your rank")
         favor = favor + quest.favor
     end
     if favor < MIN_ELECTIVE[rank] then
-        error(("Your Path needs %d Oath Favor (now %d). Swear more Oaths."):format(
+        error(("Your Path needs %d Oath Favor (now %d). Add more Sworn Oaths."):format(
             ns.PATH_TARGETS[rank].oathFavor, ns.plannedOathFavor(rank, favor)), 0)
     end
     local mentor = trim(input.mentor)

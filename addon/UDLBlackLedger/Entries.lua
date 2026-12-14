@@ -148,7 +148,7 @@ function ns.entryText(entry)
         lines[1] = "Black Ledger record: " .. f.character
         add("Rank", f.rank); add("Entry date", f.entry); add("Mentor", f.mentor); add("Sacred Order", f.order)
         add("Mandatory quests completed", f.mandatoryDone)
-        add("Favor", ("mandatory %s, elective %s, Epic %s = %s%s"):format(f.mandatoryFavor or "0", f.electiveFavor or "0",
+        add("Favor", ("mandatory %s, Sworn Oaths %s, Epic %s = %s%s"):format(f.mandatoryFavor or "0", f.electiveFavor or "0",
             f.epicFavor or "0", f.totalFavor or "0", f.target and (" / " .. f.target) or ""))
         add("Time in rank verified", f.timeVerified); add("Knight review", f.knightReview)
         local areas = {}

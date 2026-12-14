@@ -1915,7 +1915,7 @@ do
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = l[2] end
     check(guide.Mandatory:find("15 quests, 320 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
-        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide.Favor:find("500 Favor", 1, true)
+        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("400 for Squire Paths, plus 100 for the Epic Quest, 500 in all", 1, true)
         and guide.Approval:find("Arch Lich and two Officers", 1, true), "the guide explains each part with the right numbers")
     local ig = {}
     for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = l[2] end
