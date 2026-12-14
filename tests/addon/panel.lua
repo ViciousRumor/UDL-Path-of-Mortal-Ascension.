@@ -2947,21 +2947,28 @@ do
     check(not daily.shown and not vigil.env.UDLBlackLedgerTracker_goal.shown, "/blackledger trackers hides them all")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("trackers")
     check(daily.shown, "and shows them again")
-    -- Minimize the main window into a small bar.
+    -- Fold the main window: the emblem stays where it is, and it shows while the window is open too.
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VG.refreshMiniBar()
+    check(VG.miniBar.shown and VG.miniBar.waiting.text ~= "", "the folded window shows while the main window is open")
     VG.minimize.scripts.OnClick(VG.minimize)
-    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text == "The Black Ledger" and VG.miniBar.waiting.text ~= "", "the window folds into the emblem with its name")
-    -- Settings: the emblem alone, and a bigger size.
+    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text == "The Black Ledger", "minimizing folds the window into the emblem with its name")
+    -- Settings change it on screen at once: the emblem alone.
     local vu = vigil.env.UDLBlackLedgerCharDB.ui
     vu.miniStyle, vu.miniScale = "emblem", 1.5
-    VG.setMinimized(true)
-    check(VG.miniBar.width == 52 and not VG.miniBar.text.shown and not VG.miniBar.bg.shown,
-        "Settings can fold it to the emblem alone")
+    VG.refreshMiniBar()
+    check(VG.miniBar.width == 52 and not VG.miniBar.text.shown and not VG.miniBar.bg.shown, "Settings can fold it to the emblem alone")
     vu.miniStyle, vu.miniScale = nil, nil
-    VG.setMinimized(true)
+    VG.refreshMiniBar()
     check(VG.miniBar.width == 196 and VG.miniBar.text.shown, "and back to the emblem with its name")
     VG.miniBar.scripts.OnClick(VG.miniBar)
-    check(vigil.env.UDLBlackLedgerFrame.shown and not VG.miniBar.shown, "selecting the bar opens it again")
+    check(vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown, "selecting the emblem opens the window, and the emblem stays")
+    vu.miniOnly = true
+    VG.refreshMiniBar()
+    check(not VG.miniBar.shown, "Settings can show it only when the window is folded")
+    VG.miniBar.scripts.OnClick(VG.miniBar)
+    vu.miniOnly = nil
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     -- Slash commands open screens.
     vigil.env.SlashCmdList.UDLBLACKLEDGER("pvp")
     check(VG.nav.view == "worldpvp", "/blackledger pvp opens World PvP")

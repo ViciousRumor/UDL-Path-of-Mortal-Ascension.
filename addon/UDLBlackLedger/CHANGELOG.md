@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.61.4
+- **The folded window stays on screen** where you put it, also while the main window is open, so its Settings show at once. Select it to open the window, or to fold the window when it is open. Minimize still folds the window into it.
+- **Settings, Folded window shows:** always (the default) or only when the window is folded.
+- The folded window's name follows the font choice (guild or game fonts).
+
 ## 0.61.3
 - **Folded window, your way.** Settings, Window: Folded window shows the emblem with its name, or the emblem alone (with a small red count when something waits). Folded window size makes it smaller or larger. Point at it for its name and what waits.
 - **A tracker's look panel:** select o again to close it. Close sits on the right, and its buttons use the ledger's own style.
