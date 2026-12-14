@@ -2335,7 +2335,7 @@ function G.treeClick(n)
         chosen[id] = nil
     else
         if not ns.treeCanAdd(rank, id, chosen) then
-            status:SetText(("This row opens once the Oaths below it in the %s add up to %d Favor."):format(ns.TREE_BRANCHES[ns.branchOf(q.activity)].name, q.favor))
+            status:SetText(("This row opens once the Oaths below it in %s add up to %d Favor."):format(ns.TREE_BRANCHES[ns.branchOf(q.activity)].name, q.favor))
             return
         end
         chosen[id] = true
@@ -2379,7 +2379,7 @@ function G.checkGates()
         local key = rank .. ":" .. b
         if rooted and total > 0 and not db.gatesOpened[key] then
             db.gatesOpened[key] = true
-            G.notice("records", ("Black Ledger: the roots of the %s hold. Its first Sworn Oaths are open."):format(branch.name))
+            G.notice("records", ("Black Ledger: the roots of %s hold. Its first Sworn Oaths are open."):format(branch.name))
         end
         if rooted then
             local rows = ns.treeRows(rank, b)
@@ -2387,7 +2387,7 @@ function G.checkGates()
                 local rowKey = key .. ":" .. rows[r]
                 if not db.gatesOpened[rowKey] and ns.treeRowOpen(rank, b, rows[r], verified) then
                     db.gatesOpened[rowKey] = true
-                    G.notice("records", ("Black Ledger: the %s grows. Its %d Favor Oaths are open."):format(branch.name, rows[r]))
+                    G.notice("records", ("Black Ledger: %s grows. Its %d Favor Oaths are open."):format(branch.name, rows[r]))
                 end
             end
         end

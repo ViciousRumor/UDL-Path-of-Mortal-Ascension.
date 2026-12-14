@@ -13,9 +13,9 @@ local _, ns = ...
 ns.TREE_NAME = "The Bone Tree of Myrkul"
 ns.TREE_LORE = "Its roots drink from the grave. Each proven deed feeds it souls, and its branches reach for the Lord of Bones."
 ns.TREE_BRANCHES = {
-    {name = "Branch of Dread", kinds = "Legacy & Roleplay", activities = {Legacy = 1, Roleplay = 2}},
-    {name = "Branch of War", kinds = "PvP, PvE & Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
-    {name = "Branch of Skulls", kinds = "Guild service & Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
+    {name = "The Branch of Dread", kinds = "Legacy & Roleplay", activities = {Legacy = 1, Roleplay = 2}},
+    {name = "The Branch of War", kinds = "PvP, PvE & Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
+    {name = "The Branch of Skulls", kinds = "Guild service & Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
 }
 
 function ns.branchOf(activity)
@@ -107,11 +107,11 @@ function ns.treeEvidenceOpen(id, verified)
     local b = ns.TREE_BRANCHES[branch]
     local done, total, rooted = ns.treeRoots(q.rank, branch, verified)
     if not rooted then
-        return false, ("The roots of the %s hold %d of %d verified. Finish its Mandatory quests first."):format(b.name, done, total)
+        return false, ("The roots of %s hold %d of %d verified. Finish its Mandatory quests first."):format(b.name, done, total)
     end
     if not ns.treeRowOpen(q.rank, branch, q.favor, verified) then
         local need = q.favor - ns.treeBelow(q.rank, branch, q.favor, verified)
-        return false, ("This %d Favor row of the %s opens once %d more Favor of its Oaths below are verified."):format(q.favor, b.name, need)
+        return false, ("This %d Favor row of %s opens once %d more Favor of its Oaths below are verified."):format(q.favor, b.name, need)
     end
     return true
 end

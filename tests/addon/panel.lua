@@ -1956,7 +1956,7 @@ do
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("mypath")
     vigil.click("Plan my Path")
-    check(anyText(vigil, "Branch of Dread") and anyText(vigil, "Branch of War") and anyText(vigil, "Branch of Skulls")
+    check(anyText(vigil, "The Branch of Dread") and anyText(vigil, "The Branch of War") and anyText(vigil, "The Branch of Skulls")
         and anyText(vigil, "Legacy & Roleplay") and anyText(vigil, "PvP, PvE & Reconnaissance") and anyText(vigil, "Guild service & Logistics")
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Bone Tree has three branches, each named with its kinds of deed")
@@ -1975,7 +1975,7 @@ do
     for k, v in pairs(vdb.planChoices) do saveChoices[k] = v end
     local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
     local rows = ns2.treeRows("Squire", 1)
-    check(#rows == 4 and rows[1] == 15 and ns2.treeCapstone("Squire", 1, 30), "the Branch of Dread has rows of 15, 20 and 25 Favor and a 30 Favor capstone")
+    check(#rows == 4 and rows[1] == 15 and ns2.treeCapstone("Squire", 1, 30), "The Branch of Dread has rows of 15, 20 and 25 Favor and a 30 Favor capstone")
     local first, second
     for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do
         local q = ns2.catalog[id]
@@ -1988,7 +1988,7 @@ do
     VP.drawPlanTree()
     check(nodeFor(second).rowLocked and nodeFor(second).lock.shown, "a row not yet open is locked, under a key")
     VP.treeClick(nodeFor(second))
-    check(anyText(vigil, "This row opens once the Oaths below it in the Branch of Dread add up to 20 Favor."), "a locked row can't be added to, and says why")
+    check(anyText(vigil, "This row opens once the Oaths below it in The Branch of Dread add up to 20 Favor."), "a locked row can't be added to, and says why")
     VP.treeClick(nodeFor(first))
     local other
     for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do local q = ns2.catalog[id]; if ns2.branchOf(q.activity) == 1 and q.favor == 15 and id ~= first then other = id break end end
@@ -2008,7 +2008,7 @@ do
     check(t1 == 6 and gateText(1):find("Roots:", 1, true) and gateText(1):find(d1 .. " of 6 verified", 1, true) and not rooted,
         "each branch shows how many of its Roots are verified")
     local open1, why1 = VP.gateFor(first)
-    check(not open1 and why1:find("The roots of the Branch of Dread", 1, true), "evidence for a Sworn Oath waits for its branch's Roots")
+    check(not open1 and why1:find("The roots of The Branch of Dread", 1, true), "evidence for a Sworn Oath waits for its branch's Roots")
     vdb.judgments = vdb.judgments or {}
     local saved = {}
     for _, id in ipairs(ns2.questsFor("Squire", "Mandatory")) do
@@ -2017,7 +2017,7 @@ do
     VP.drawPlanTree()
     local open2 = VP.gateFor(first)
     local open3, why3 = VP.gateFor(second)
-    check(open2 and gateText(1):find("Roots verified.", 1, true) and not open3 and why3:find("20 Favor row of the Branch of Dread", 1, true),
+    check(open2 and gateText(1):find("Roots verified.", 1, true) and not open3 and why3:find("20 Favor row of The Branch of Dread", 1, true),
         "with the Roots verified, the first row's evidence opens and higher rows wait for verified Favor below")
     for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
     VP.drawPlanTree()
