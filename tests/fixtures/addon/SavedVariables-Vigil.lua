@@ -384,7 +384,7 @@ UDLBlackLedgerCharDB = {
 		},
 		["6939e5dae43b3"] = {
 			["created"] = 1765402074,
-			["json"] = "{\"version\":1,\"questId\":\"UDL-S-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Ran The Deadmines with Morth.\\u000a[BL-LOG 6939ded0001] 2025-12-10 20:57 · Entered dungeon: The Deadmines · The Deadmines · with UDL: Morth, Vigil\\u000a[BL-LOG 6939e5da003] 2025-12-10 21:27 · Boss defeated: Edwin VanCleef · The Deadmines · with UDL: Morth, Vigil\\u000a[BL-LOG abc123] 2025-12-10 21:27 · Boss defeated: Ragnaros · Molten Core · with UDL: Ashen, Vigil\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"}",
+			["json"] = "{\"version\":1,\"questId\":\"UDL-S-0004\",\"authority\":\"Unverified manual record\",\"character\":\"Vigil\",\"evidence\":\"Ran The Deadmines with Morth.\\u000a[BL-LOG 6939ded0001] 2025-12-10 20:57 - Entered dungeon: The Deadmines - The Deadmines - with UDL: Morth, Vigil\\u000a[BL-LOG 6939e5da003] 2025-12-10 21:27 - Boss defeated: Edwin VanCleef - The Deadmines - with UDL: Morth, Vigil\\u000a[BL-LOG abc123] 2025-12-10 21:27 - Boss defeated: Ragnaros - Molten Core - with UDL: Ashen, Vigil\",\"status\":\"Submitted\",\"draftId\":\"bl-1765400000-Vigil\",\"schema\":\"udl.deed-petition\",\"rank\":\"Squire\"}",
 			["label"] = "Deed",
 			["to"] = {
 				["Grave"] = {

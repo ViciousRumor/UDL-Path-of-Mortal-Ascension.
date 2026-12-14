@@ -205,7 +205,7 @@ local function createPage(page)
         local tpl = t[mac.template]
         tplText:SetText(tpl and (tpl.title .. (tpl.class ~= "" and (" (" .. tpl.class .. ")") or "")) or "")
         local ok, problems, notes = ns.checkMacro(mac.name, mac.body)
-        count:SetText(("%d/%d characters%s"):format(#mac.body, ns.MACRO_BODY_MAX, mac.editing and ("  ·  editing macro " .. mac.editing) or ""))
+        count:SetText(("%d/%d characters%s"):format(#mac.body, ns.MACRO_BODY_MAX, mac.editing and (" - editing macro " .. mac.editing) or ""))
         local lines = {}
         for _, p in ipairs(problems) do lines[#lines + 1] = "|cffd04040" .. p .. "|r" end
         for _, n in ipairs(notes) do lines[#lines + 1] = "|cffd9b25a" .. n .. "|r" end

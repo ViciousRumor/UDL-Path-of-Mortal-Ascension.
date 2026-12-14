@@ -61,7 +61,7 @@
     }
     assignment = next;
     const quest = quests.find(row=>row.id===assignment.questId);
-    get('summary').textContent = [assignment.character,assignment.rank,quest.name,quest.favor+' potential Favor'].join(' · ');
+    get('summary').textContent = [assignment.character,assignment.rank,quest.name,quest.favor+' potential Favor'].join(' - ');
     get('objectives').replaceChildren();
     const objectives = quest.objectives?.length ? quest.objectives : [quest.body];
     checks = objectives.map(objective => {

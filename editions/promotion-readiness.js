@@ -45,7 +45,7 @@ function assess({path,judgments,credits,entryDate,asOf},quests){
  };
  const gates=[];
  const add=(name,ok,detail)=>gates.push({name,ok:Boolean(ok),detail});
- add('Path approved by Inner Council',path.status==='Approved'&&path.review?.outcome==='Approved',path.status==='Approved'?'Approved · '+(path.review?.reference||'no reference'):'Path status: '+(path.status||'unknown'));
+ add('Path approved by Inner Council',path.status==='Approved'&&path.review?.outcome==='Approved',path.status==='Approved'?'Approved - '+(path.review?.reference||'no reference'):'Path status: '+(path.status||'unknown'));
  
  const met=serviceDate(rank,entryDate),today=DATE.test(asOf||'')?asOf:new Date().toISOString().slice(0,10);
  add('Minimum service: '+req.service,met&&met<=today,met?(met<=today?'Met on '+met:'Met on '+met+' (not yet)'):'Enter the rank entry date');
@@ -93,7 +93,7 @@ function mount(host){
   const out=$('result');out.replaceChildren();
   catalog().then(qs=>{
    const r=assess({path:parse('path','The Path decision'),judgments:parse('judgments','The judgments'),credits:parse('credits','The Favor register'),entryDate:$('entry').value,asOf:$('asof').value},qs);
-   out.append(el('h4',r.character+' · '+r.rank+' to '+r.next));
+   out.append(el('h4',r.character+' - '+r.rank+' to '+r.next));
    const p=el('p',r.status,r.ready?'pr-ready':'pr-outstanding');out.append(p);
    const ul=el('ul',null,'pr-gates');
    for(const g of r.gates){const li=el('li',null,g.ok?'met':'open');li.append(el('span',g.ok?'✓':'○','pr-mark'),el('strong',g.name),el('small',g.detail));li.querySelector('.pr-mark').setAttribute('aria-label',g.ok?'Met':'Outstanding');ul.append(li);}

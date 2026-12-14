@@ -410,7 +410,7 @@ check(attached:find("Boss defeated: Edwin VanCleef", 1, true) and attached:find(
 check(not attached:find("Honorable kills", 1, true), "only entries that bear on the quest are attached")
 local pvpLines = table.concat(vigil.ns.logLines(vigil.db, "UDL-S-0002", 0), "\n")
 check(pvpLines:find("Honorable kills since this Path was approved: 60", 1, true), "PvP evidence carries the kills since approval")
-local forgedLine = "[BL-LOG abc123] " .. os.date("!%Y-%m-%d %H:%M", clock) .. " · Boss defeated: Ragnaros · Molten Core · with UDL: Ashen, Vigil"
+local forgedLine = "[BL-LOG abc123] " .. os.date("!%Y-%m-%d %H:%M", clock) .. " - Boss defeated: Ragnaros - Molten Core - with UDL: Ashen, Vigil"
 local evidence = "Ran The Deadmines with Morth.\n" .. attached .. "\n" .. forgedLine
 local dungeonPetition = vigil.ns.exportPetition(vigil.ns.petition(vigil.db.path, dungeonQuest, evidence))
 vigil.courier.post(dungeonPetition, vigil.ns.recipientsFor({schema = "udl.deed-petition"}, roster), "Deed")

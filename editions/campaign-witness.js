@@ -78,7 +78,7 @@
    const {operation,petition} = readEvidence();
    const {character,rank,questId} = petition.assignment;
    get('summary').textContent = [
-    character+' / '+rank,operation.campaign+' · '+questId,
+    character+' / '+rank,operation.campaign+' - '+questId,
     'Appointed Knight: '+operation.leader,...petition.objectives,'Member evidence: '+petition.evidence
    ].join('\n');
    if (!get('reviewer').value.trim()) {

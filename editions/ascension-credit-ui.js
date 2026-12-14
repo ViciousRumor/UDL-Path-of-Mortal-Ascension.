@@ -23,11 +23,11 @@
   $('history').textContent = records.map(credit => [
    credit.character, credit.rank, credit.questId, credit.category, credit.favor,
    credit.authorization.reference, credit.authorization.recordedAt
-  ].join(' · ')).join('\n') || 'No local credits recorded.';
+  ].join(' - ')).join('\n') || 'No local credits recorded.';
   recoverable = records.filter(credit => credit.schema === 'udl.favor-credit' && pathCategories.includes(credit.category));
   $('recovery-choice').replaceChildren(new Option('Select a credit', ''));
   recoverable.forEach((credit, index) => {
-   const label = [credit.character, credit.rank, credit.questId, credit.authorization.reference].join(' · ');
+   const label = [credit.character, credit.rank, credit.questId, credit.authorization.reference].join(' - ');
    $('recovery-choice').add(new Option(label, String(index)));
   });
  }

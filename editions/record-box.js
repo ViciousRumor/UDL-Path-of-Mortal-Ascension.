@@ -150,7 +150,7 @@ function mount(host){
  function toolName(node){const d=node.closest('details');const s=d&&d.querySelector(':scope > summary');const h=!s&&node.closest('section')?.querySelector('h2,h3');return ((s||h)?.textContent||'the matching tool').replace(/\s+/g,' ').trim();}
  function describe(info){
   const bits=[info.facts.character,info.facts.rank,info.facts.quest,info.facts.status].filter(Boolean);
-  const p=el('p');const strong=el('strong',info.label);p.append(strong,document.createTextNode(' · for '+info.who+(bits.length?' · '+bits.join(' · '):'')));
+  const p=el('p');const strong=el('strong',info.label);p.append(strong,document.createTextNode(' - for '+info.who+(bits.length?' - '+bits.join(' - '):'')));
   return p;
  }
  function place(info,text){

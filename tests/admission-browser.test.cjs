@@ -1,5 +1,5 @@
 'use strict';
-// Admission of Recruits: Sovereign Archive → Mortal's Path → Knight's Codex.
+// Admission of Recruits: Sovereign Archive > Mortal's Path > Knight's Codex.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
@@ -36,7 +36,7 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
   // The admission date is the day the page filled in, so the test holds on any day.
   const admittedOn=JSON.parse(record).admittedOn;
   const since=new Date(admittedOn+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});
-  await page.locator('#admission-member > summary').getByText('Your admission · Initiate since '+since,{exact:false}).waitFor();
+  await page.locator('#admission-member > summary').getByText('Your admission - Initiate since '+since,{exact:false}).waitFor();
 
   await page.goto(base+'/knights/');
   const codex=page.locator('#admission-codex');

@@ -992,7 +992,7 @@ function G.refreshAll()
     if frame and frame:IsShown() then
         local fn = refreshers[G.page]
         if fn then safe(fn) end
-        frame.footer:SetText("UDL Companion " .. ns.VERSION .. (sync and ("  ·  " .. #sync.queue .. " messages waiting") or ""))
+        frame.footer:SetText("UDL Companion " .. ns.VERSION .. (sync and (" - " .. #sync.queue .. " messages waiting") or ""))
     end
     G.refreshMaps()
 end

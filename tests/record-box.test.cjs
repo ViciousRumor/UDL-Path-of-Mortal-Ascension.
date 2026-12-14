@@ -13,8 +13,8 @@ test('Every routing target exists on its site',()=>{
   for(const [site,fields] of Object.entries(route.fields)){
    assert.ok(box.SITES[site],schema+' names a known site');
    for(const f of fields){
-    if(f.id)assert.match(pages[site],new RegExp('id="'+f.id+'"'),schema+' → '+site+' #'+f.id);
-    else assert.ok(scripts.includes("'aria-label','"+f.aria+"'"),schema+' → '+site+' ['+f.aria+']');
+    if(f.id)assert.match(pages[site],new RegExp('id="'+f.id+'"'),schema+' > '+site+' #'+f.id);
+    else assert.ok(scripts.includes("'aria-label','"+f.aria+"'"),schema+' > '+site+' ['+f.aria+']');
    }
   }
  }

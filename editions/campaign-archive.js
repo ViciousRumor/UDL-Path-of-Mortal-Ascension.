@@ -29,7 +29,7 @@
   get('load-operation').disabled = true;
   try {
    for (const operation of savedOperations()) {
-    const label = [operation.campaign,operation.start+' to '+operation.end,operation.authorization.reference].join(' · ');
+    const label = [operation.campaign,operation.start+' to '+operation.end,operation.authorization.reference].join(' - ');
     choice.add(new Option(label,operationId(operation)));
    }
   } catch (error) {

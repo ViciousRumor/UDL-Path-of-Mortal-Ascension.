@@ -1,6 +1,6 @@
 # **The Path of Mortal Ascension**
 
-## **Developer Handoff — Conversation History, Decisions and Intent**
+## **Developer Handoff - Conversation History, Decisions and Intent**
 
 **Project owner:** Vicious Rumor\
 **Organization:** The Undead Lords (UDL)\
@@ -130,7 +130,7 @@ The handoff below was written by the previous assistant from its conversations a
 - Black Ledger addon 0.57.1: owner wants Welcome back off by default (db.ui.welcomeBack must be true).
 - Black Ledger addon 0.58.0: owner wants The Path to feel like a journey: Recruit is Tier 1, Initiate Tier 2, Squire Tier 3, then Knighthood (never call it a talent calculator; the name is The Path). G.drawJourney draws the strip on the Path tab (rows offset 64); Readiness heading names the tiers.
 - Black Ledger addon 0.58.1: Recruits may plan and send an Initiate Path; Inner Council may approve it (carries over at admission). ns.unadmittedRecruit (Ranks.lua) flags it on the Council screen; deed evidence from an unadmitted Recruit is blocked at send and refused by Inner Council (Records.lua).
-- Black Ledger addon 0.58.2: owner wants nothing in the planner confusing. G.treeTooltipLines gives every node's full tooltip (handbook objectives and evidence); labels Mandatory / Sworn Oaths · N Favor; sworn edge crimson. The Path mockup (artifact fb31938c) is built from the same catalog, which matches the handbook exactly (13+15 mandatory, 62 Sworn Oaths, 9 Epic).
+- Black Ledger addon 0.58.2: owner wants nothing in the planner confusing. G.treeTooltipLines gives every node's full tooltip (handbook objectives and evidence); labels Mandatory / Sworn Oaths - N Favor; sworn edge crimson. The Path mockup (artifact fb31938c) is built from the same catalog, which matches the handbook exactly (13+15 mandatory, 62 Sworn Oaths, 9 Epic).
 - Black Ledger addon 0.58.3: owner wants plain words in the planner: add/remove a Sworn Oath, and mandatory quests "can't be removed from your Path" (no swear/release wording).
 - Black Ledger addon 0.58.4: G.pathGuide(rank) explains Mandatory, Sworn Oaths, Epic Quest, Favor and Approval from ns.PATH_TARGETS; shown by the planner's "What do these mean?" button and on row labels (G.labelHelp). The Path mockup has the same "How The Path works" box.
 - Black Ledger addon 0.59.0: owner approved moving 23 quests to the kind of deed their objectives describe; "Legacy" now means only the Legacy System (handbook's Sacred Objective "The Legacy" is culture, now Roleplay/Guild service). Changed in Catalog.lua, editions/data.json and preview/definitive/data/quests-*.json together; Favor, objectives and categories unchanged. G.KIND_TEXT explains each kind in tooltips.
@@ -138,6 +138,7 @@ The handoff below was written by the previous assistant from its conversations a
 - Black Ledger addon 0.59.2: owner wants the least confusing section names: the planner's three sections are named by their kinds of deed (G.TREE_PANES titles), with a separate count line under each. The earlier names (Legacy and Roleplay, etc.) were Claude's invention, never guild terms.
 - Black Ledger addon 0.59.3: section counts in Plan my Path are short and colour-coded (gold mandatory, crimson Oaths added), matching The Path mockup's tags.
 - Black Ledger addon 0.59.4: wording pass for one vocabulary: Oath Favor = mandatory + Sworn Oaths (owner decision Dec 11); no "elective" or "swear" left in member-facing addon text (data field names such as electiveFavor unchanged).
+- Black Ledger addon 0.60.0: owner asked for no paragraphs (short one-line facts) and no AI-looking punctuation project-wide (handbook/original untouched). Path guide facts match planner names and colours; note boxes use " // " for bullet lines; evidence log parser accepts old middle-dot logs.
 - Black Ledger addon 0.25.1: footer status limited to two lines (owner screenshot showed it spilling out). 0.25.2: owner (Guild Master) saw only Calendar and Guild Map, so roster[me] was missing. readRoster now pcalls each row and skips secret values; G.addSelf fills this character from GetGuildInfo("player") (IsGuildLeader means index 0); PLAYER_GUILD_UPDATE also refreshes; /blackledger check line 7 reports roster count and the rank read. Guild Map icon INV_Misc_Map_02 missing in Forever, now INV_Misc_Map_01.
 - **December 12: the Undead Lords Companion** (`addon/UDLCompanion/`, 0.1.0 to 0.3.0), a second addon for every member, separate from the Black Ledger. First module: gathering. It reads Wowhead herb and ore nodes from each member's own GatherMate2_Data at runtime (never bundled), records the guild's own finds (herbs, ore, fishing pools, chests, fish caught) and shares them over the guild addon channel with zone-by-zone catch-up (held inside instances or during the game's messaging lockdown, like the Black Ledger's guild messages), shows a coverage report of every zone the game lists, and builds Routes-style gathering routes (per-route color, opacity and line thickness on the world map and minimap; clustering; background or foreground optimizing; no-go circles; skipped nodes; export and import; a guild route library). 0.2.0 adds three modules in a sidebar window: Gear (each slot against the BiS list a member follows, bag upgrades by stat weights, sources from the client's Encounter Journal or list notes or guild crafters, guild needs and loot alerts; any member publishes BiS lists, members choose which to follow; owner decision December 12), Professions (a leveling plan from the member's own recipe colors and reagents, shopping list with bags and bank, trainer notes, a gathering route for missing materials, the guild crafter directory) and Macros (templates, 16/255-character checks, icon picker by spell and item name or every game icon, a guild macro library where any member publishes; owner decision December 12). Published BiS lists and macros change only by their author; the author or Inner Council removes them. 0.3.0 works with other addons when installed: AtlasLoot's loot tables (AtlasLootClassic's ItemDB format, loaded on demand and re-read when AtlasLoot updates) give item sources ahead of the Encounter Journal; TomTom's arrow follows the next route stop (the Companion's own arrow steps aside), with every stop as waypoints on request; item tooltips show BiS for you, needed by, crafted by, drops from and gathered in; shift-clicked item links go into the Companion's BiS slot boxes. The Companion never registers the combat log, and registers module events only when the client reports them valid (C_EventUtils.IsEventValid). See `addon/COMPANION.md`. Not yet tested in the live client.
 - **December 11: the weekly Progress Report** (addon 0.9.0; first called the Chronicle, renamed the same day; record names keep `chronicle`), separate from the Path: Recruits, Initiates and Squires publish one report a week to every Knight and Inner Council member, who comment. Feedback reaches the member only when Inner Council shares it and the member chooses to see it.
@@ -242,7 +243,7 @@ The reasoning was to concentrate development on functionality directly supportin
 
 Features that do not materially contribute to those objectives should not consume development time without the owner's approval.
 
-## **2.3 Character talent calculator — removed**
+## **2.3 Character talent calculator - removed**
 
 **Decision: Approved by owner.**
 
@@ -266,7 +267,7 @@ The calculator was suspended, not necessarily permanently prohibited. Neverthele
 
 The final removal of Character Planning Tools was reported live on December 10.
 
-## **2.4 Legacy planning tools — removed**
+## **2.4 Legacy planning tools - removed**
 
 **Decision: Approved removal from the active member interface.**
 
@@ -280,7 +281,7 @@ Legacy quests and their associated Favor allocations remain part of the advancem
 
 Do not delete guild-required Legacy quests merely because the general-purpose Legacy planner was removed.
 
-## **2.5 Guild chat bot and Voice of Myrkul — removed**
+## **2.5 Guild chat bot and Voice of Myrkul - removed**
 
 **Decision: Explicitly approved by owner.**
 
@@ -365,9 +366,9 @@ It must not independently decide that a member deserves Favor, has satisfied a d
 
 ## **3.1 Established rank hierarchy**
 
-**Approved by owner — recorded as established guild policy.**
+**Approved by owner - recorded as established guild policy.**
 
-**Recruit → Initiate → Squire → Knight → Inner Council** (final governing authority)
+**Recruit > Initiate > Squire > Knight > Inner Council** (final governing authority)
 
 Mentor and Gatekeeper responsibilities exist alongside this advancement hierarchy. They should not automatically be treated as additional progression ranks.
 
@@ -381,7 +382,7 @@ The original guild rules must remain distinguishable from proposed expansions wr
 | Minimum time as Recruit.                       | Not discussed in retrieved history. |
 | Required Recruit Favor.                        | Not discussed.                      |
 | Mandatory Recruit quests.                      | Not discussed.                      |
-| Exact authority approving Recruit → Initiate.  | Not confirmed.                      |
+| Exact authority approving Recruit > Initiate.  | Not confirmed.                      |
 | Recruit access permissions within the website. | Not confirmed as guild policy.      |
 
 Do not introduce a Recruit Favor threshold or mandatory probation period without authorization.
@@ -400,7 +401,7 @@ Do not introduce a Recruit Favor threshold or mandatory probation period without
 
 ### **Required Favor distribution**
 
-Initiate → Squire: **180 Favor**
+Initiate > Squire: **180 Favor**
 
 | Requirement | Value |
 | --- | --- |
@@ -431,7 +432,7 @@ Upon promotion to Squire, Initiate Favor is archived and the new rank's Favor pr
 
 ### **Required Favor distribution**
 
-Squire → Knight: **500 Favor**
+Squire > Knight: **500 Favor**
 
 | Requirement | Value |
 | --- | --- |
@@ -512,7 +513,7 @@ Do not expand Gatekeeper authority based solely on the title.
 
 ## **3.9 Favor accounting rules**
 
-**Approved by owner — recorded as established policy.**
+**Approved by owner - recorded as established policy.**
 
 Favor of Myrkul, Legacy Points, DKP and Soft Reserve are distinct systems.
 
@@ -574,7 +575,7 @@ The recorded workflow terminology is:
 
 A more detailed Favor lifecycle was previously expressed as:
 
-**Assigned → Submitted → Verified and posted**
+**Assigned > Submitted > Verified and posted**
 
 Later development introduced more explicit separation between testimony, judgment and authorization.
 
@@ -611,7 +612,7 @@ The existence of the Grand Campaign system is an established project direction. 
 
 The latest reported Grand Campaign workflow allows a member to privately provide an evidence packet to an appointed Knight. The Knight records testimony, the Inner Council reviews that testimony and Favor requires separate Council authorization.
 
-# **5. World of Warcraft: Forever — The Black Ledger addon**
+# **5. World of Warcraft: Forever - The Black Ledger addon**
 
 ## **5.1 Owner's intended vision**
 
@@ -707,13 +708,13 @@ The technical direction was to enable each automatic observation field only afte
 
 ## **5.5 Addon development milestones**
 
-**v0.1.0 — Initial pilot**
+**v0.1.0 - Initial pilot**
 
 Reported functionality included importing an approved Path, exporting petitions for the Inner Council and importing judgments.
 
 This established the intended exchange of information between the game and the wider Guild Management System.
 
-**v0.2.0 — Inbox integration**
+**v0.2.0 - Inbox integration**
 
 Reported functionality added Windows inbox handling and automatic import on `/reload`.
 
@@ -721,7 +722,7 @@ Live testing with the installed Windows client remained outstanding.
 
 The term automatic import must not be interpreted as evidence that arbitrary external file access from Lua was confirmed.
 
-**v0.3.0 — Member workspace and evidence revisions**
+**v0.3.0 - Member workspace and evidence revisions**
 
 The interface was organized around four principal cards:
 
@@ -819,7 +820,7 @@ The following priority order consolidates the previously discussed development p
 3. **Complete authoritative record integrity.** Finish deed verification, authorized imports, duplicate prevention, reconciliation, corrections and audit history.
 4. **Validate the complete advancement lifecycle.** Exercise Recruit, Initiate, Squire, Knight and Inner Council workflows. Confirm the approved Favor distributions, service requirements, Epic Quest and promotion restrictions.
 5. **Test Black Ledger v0.3.0 in the real client.** Establish the actual installed build, addon loading, slash commands, persistence, available APIs and Windows import/export behavior.
-6. **Complete website–addon integration.** Make approved Paths, evidence packets, petitions, judgments and authorized records reliably exchangeable.
+6. **Complete website-addon integration.** Make approved Paths, evidence packets, petitions, judgments and authorized records reliably exchangeable.
 7. **Validate backup and recovery.** Demonstrate that member records, Favor, judgments and finalized advancement history can be restored without duplication or corruption.
 8. **Complete real-device and end-to-end testing.** Include physical iPad testing, restricted-role access tests and actual guild-user workflows.
 9. **Expand the addon beyond its core responsibilities.** Implement group finder, guides, bounties, gathering routes, BiS, professions, inventory and other requested capabilities once the foundation is reliable.

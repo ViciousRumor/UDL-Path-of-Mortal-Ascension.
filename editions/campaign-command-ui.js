@@ -47,7 +47,7 @@
   choice.replaceChildren(new Option('Select a member assignment',''));
   if (operation?.status==='Active' && quests) {
    for (const record of records) {
-    choice.add(new Option([record.character,record.rank,record.questId].join(' · '),assignmentId(record)));
+    choice.add(new Option([record.character,record.rank,record.questId].join(' - '),assignmentId(record)));
    }
    if (previous && Array.from(choice.options).some(option=>option.value===previous)) choice.value = previous;
    else if (records.length===1) choice.selectedIndex = 1;
@@ -76,7 +76,7 @@
   const scoped = assignments().filter(record=>record.campaign===operation.campaign && record.operationCreatedAt===operation.createdAt);
   for (const row of scoped) {
    const item = document.createElement('li');
-   item.textContent = [row.character,row.rank,row.questId,row.potentialFavor+' potential Favor'].join(' · ');
+   item.textContent = [row.character,row.rank,row.questId,row.potentialFavor+' potential Favor'].join(' - ');
    get('assignment-roster').append(item);
   }
   get('assignment-output').value = JSON.stringify(scoped,null,2);
@@ -89,7 +89,7 @@
   for (const quest of quests) {
    const number = Number(quest.id.split('-').at(-1));
    if (quest.type==='Campaign' && quest.rank===get('assignment-rank').value && number>=first && number<=last) {
-    choice.add(new Option(quest.name+' · '+quest.favor+' Favor',quest.id));
+    choice.add(new Option(quest.name+' - '+quest.favor+' Favor',quest.id));
    }
   }
   if (Array.from(choice.options).some(option=>option.value===previousQuest)) choice.value = previousQuest;
@@ -100,7 +100,7 @@
   const operation = records.find(row=>operationId(row)===registry.value);
   next = operation ? UDLCampaign.states[UDLCampaign.states.indexOf(operation.status)+1] : null;
   get('current').textContent = operation ? operation.status : 'Select a registered operation.';
-  get('next').textContent = next ? 'Next stage · '+next : (operation ? 'Lifecycle complete' : 'Select a registered operation.');
+  get('next').textContent = next ? 'Next stage - '+next : (operation ? 'Lifecycle complete' : 'Select a registered operation.');
   get('advance').disabled = !next;
   get('decision-confirm').checked = false;
   get('registry-status').textContent = '';
@@ -110,7 +110,7 @@
  function render(records, previous=registry.value) {
   registry.replaceChildren(new Option('Select an operation',''));
   for (const operation of records) {
-   const label = [operation.campaign,operation.start,operation.status,operation.authorization.reference].join(' · ');
+   const label = [operation.campaign,operation.start,operation.status,operation.authorization.reference].join(' - ');
    registry.add(new Option(label,operationId(operation)));
   }
   if (records.some(operation=>operationId(operation)===previous)) registry.value = previous;

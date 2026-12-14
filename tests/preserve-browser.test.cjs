@@ -25,7 +25,7 @@ const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
 
   await page.evaluate(()=>localStorage.setItem('udl-ascension-plan-v1','{}'));
   await panel.locator('input[type=file]').setInputFiles(file);
-  await panel.getByText('Path plan · 2 items',{exact:true}).waitFor();
+  await panel.getByText('Path plan - 2 items',{exact:true}).waitFor();
   await panel.getByRole('button',{name:'Restore records'}).click();
   await panel.getByText('Tick the box to confirm the replacement.',{exact:true}).waitFor();
   await panel.getByLabel('Replace these records in this browser').check();

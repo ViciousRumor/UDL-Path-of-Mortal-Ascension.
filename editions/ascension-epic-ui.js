@@ -54,7 +54,7 @@
       const placeholder = saved.length ? 'Choose a saved Path' : 'No approved Squire Paths saved in this browser';
       savedChoice.replaceChildren(new Option(placeholder, ''));
       saved.forEach((record, index) => {
-        const option = new Option(record.draft.character + ' · ' + record.review.reference, String(index));
+        const option = new Option(record.draft.character + ' - ' + record.review.reference, String(index));
         savedChoice.add(option);
         if (record.draft.draftId === selected) savedChoice.value = option.value;
       });

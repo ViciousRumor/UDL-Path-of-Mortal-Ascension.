@@ -185,7 +185,7 @@ Previously owned points count toward total requirements when applicable, but do 
 
 Keep member records and evidence private. Send copies of assignments, evidence and judgments directly to the person responsible for the next step. Authorized reviewers record decisions in the official Black Ledger.
 
-Suggested statuses: Assigned → In Progress → Awaiting Judgment → Verified or Additional Proof Required or Rejected → Archived.
+Suggested statuses: Assigned > In Progress > Awaiting Judgment > Verified or Additional Proof Required or Rejected > Archived.
 
 ### Quest IDs
 

@@ -253,7 +253,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  const register = page.locator('#favor-credit-register');
  await register.getByRole('button',{name:'History',exact:true}).click();
  const recoveryChoice = register.getByLabel('Saved Path credit');
- await recoveryChoice.selectOption({label:[credit.character,credit.rank,credit.questId,credit.authorization.reference].join(' · ')});
+ await recoveryChoice.selectOption({label:[credit.character,credit.rank,credit.questId,credit.authorization.reference].join(' - ')});
  const recover = register.getByRole('button',{name:'Recover Codex packet'});
  await page.evaluate(()=>localStorage.removeItem('udl-deed-reviews-v1'));
  await recover.click();
@@ -544,7 +544,7 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
 
  await reviewInput.fill(JSON.stringify(path.mentorReview));
  await activate(reviewRecord);
- await planner.getByRole('heading',{name:'Mentor note · Awaiting Inner Council',exact:true}).waitFor();
+ await planner.getByRole('heading',{name:'Mentor note - Awaiting Inner Council',exact:true}).waitFor();
  await planner.getByText('Mentor note: '+path.mentorReview.note.text,{exact:true}).waitFor();
  assert.equal(await loadRecords.count(),0);
 
@@ -562,7 +562,7 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  const loadJudgments=planner.getByRole('button',{name:'Load local deed judgments'});
  await loadJudgments.click();
  await planner.getByText('Verified Epic judgment loaded. Load the matching Favor credit for reconciliation.').waitFor();
- const display=planner.getByText('Verified · '+judgment.review.reference+' · '+judgment.review.notes,{exact:false});
+ const display=planner.getByText('Verified - '+judgment.review.reference+' - '+judgment.review.notes,{exact:false});
  assert.equal(await display.count(),1);
  await page.evaluate(()=>localStorage.removeItem('udl-deed-reviews-v1'));
  await loadJudgments.click();
@@ -829,7 +829,7 @@ const registered=await registry.inputValue();
 assert.ok(registered);
 assert.equal(await page.locator('#cc-current').innerText(),'Prepared');
 await reveal('cc-next');
-assert.equal(await page.locator('#cc-next').innerText(),'Next stage · Scheduled');
+assert.equal(await page.locator('#cc-next').innerText(),'Next stage - Scheduled');
 await fill('cc-decision-reviewer',input.reviewer);
 await fill('cc-decision-reference','TEST schedule');
 await click('cc-advance');
@@ -838,7 +838,7 @@ await page.locator('#cc-decision-confirm').check();
 await click('cc-advance');
 assert.equal(await registry.inputValue(),registered);
 assert.equal(await page.locator('#cc-current').innerText(),'Scheduled');
-assert.equal(await page.locator('#cc-next').innerText(),'Next stage · Active');
+assert.equal(await page.locator('#cc-next').innerText(),'Next stage - Active');
 assert.equal(await page.locator('#cc-decision-confirm').isChecked(),false);
 await fill('cc-assignment-character','TestMortal');
 await page.locator('#cc-assignment-quest').selectOption('UDL-C-0001');
@@ -853,7 +853,7 @@ await page.locator('#cc-decision-confirm').check();
 await click('cc-advance');
 assert.equal(await registry.inputValue(),registered);
 assert.equal(await page.locator('#cc-current').innerText(),'Active');
-assert.equal(await page.locator('#cc-next').innerText(),'Next stage · Under Review');
+assert.equal(await page.locator('#cc-next').innerText(),'Next stage - Under Review');
 await click('cc-backup');
 let [op]=await output('cc-registry-output');
 assert.equal(op.status,'Active');
@@ -1026,7 +1026,7 @@ const followEpicLink=async(name,id,scope=page)=>{
 await followEpicLink('Mentor customizes the framework','epic-customization');
 await ready('epic-status');
 await fill('epic-path','Unsaved Path text');
-await page.locator('#epic-saved-path').selectOption({label:path.draft.character+' · '+path.review.reference});
+await page.locator('#epic-saved-path').selectOption({label:path.draft.character+' - '+path.review.reference});
 await click('epic-load-saved');
 await page.getByText('Clear the current Path field before loading a different saved Path.',{exact:true}).waitFor();
 assert.equal(await page.locator('#epic-path').inputValue(),'Unsaved Path text');
@@ -1097,7 +1097,7 @@ await fill('credit-reviewer',input.reviewer);await fill('credit-reference','TEST
 await fill('credit-deed','');
 const favorRegister=page.locator('#favor-credit-register');
 await favorRegister.getByRole('button',{name:'History',exact:true}).click();
-await favorRegister.getByLabel('Saved Path credit').selectOption({label:[epicCredit.character,epicCredit.rank,epicCredit.questId,epicCredit.authorization.reference].join(' · ')});
+await favorRegister.getByLabel('Saved Path credit').selectOption({label:[epicCredit.character,epicCredit.rank,epicCredit.questId,epicCredit.authorization.reference].join(' - ')});
 await click('credit-recover');
 assert.deepEqual(await output('credit-packet'),{schema:'udl.path-credit-transfer',version:1,path,judgment:epic,credit:epicCredit});
 await click('credit-export');assert.deepEqual(await output('credit-output'),[c,epicCredit]);await verifyMemberEpicProgress(page,path,epic,revision,activate);

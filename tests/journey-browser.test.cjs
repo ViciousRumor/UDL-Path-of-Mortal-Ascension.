@@ -1,7 +1,7 @@
 'use strict';
 // One Initiate's journey across all three sites, through the real interfaces:
-// admission → Tree of Ascension → Path draft → Inner Council approval → deed petition →
-// deed judgment → Favor credit → sealed quest → Promotion Readiness. Favor must never count twice.
+// admission > Tree of Ascension > Path draft > Inner Council approval > deed petition >
+// deed judgment > Favor credit > sealed quest > Promotion Readiness. Favor must never count twice.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
