@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.57.1
+- **Welcome back is off by default** (owner's decision). Members who want it turn it on in Settings → Alerts → **Welcome back**.
+
 ## 0.57.0
 - **Last session**: when you log out after five minutes or more, the Black Ledger keeps what you did (honorable kills, deaths to enemy players, battlegrounds and wins, bosses, runs with guildmates) and tells you once at your next login. Settings → Alerts → **Last session** turns it off.
 - **Welcome back**: when a guildmate comes online after a week or more away, you are told, so you can welcome them back (at most once a day for each member). Settings → Alerts → **Welcome back** turns it off.
