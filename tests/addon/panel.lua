@@ -1909,7 +1909,7 @@ do
     check(anyText(vigil, "Legacy and Roleplay") and anyText(vigil, "PvP, PvE and Reconnaissance") and anyText(vigil, "Guild Service and Logistics"),
         "the Path tree has three panes by kind of deed")
     check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths · 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
-    check(anyText(vigil, "Gold edge: mandatory. Crimson edge: a Sworn Oath you chose."), "the planner says what the frames mean")
+    check(anyText(vigil, "Gold edge: required for everyone. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     -- Each quest's tooltip says what it is, from the handbook, and what selecting it does.
     for _, n in ipairs(VP.treeNodes) do
         if n.shown then
@@ -1919,7 +1919,7 @@ do
             for _, l in ipairs(lines) do text[#text+1] = l[1] end
             text = table.concat(text, "\n")
             check(lines[1][1] == q.name and text:find("Kind of deed: ", 1, true) and text:find(q.favor .. " Favor", 1, true)
-                and text:find(q.objectives[1], 1, true) and text:find((q.category == "Mandatory" and "Mandatory: required on every " or "Sworn Oath: you choose it"), 1, true),
+                and text:find(q.objectives[1], 1, true) and text:find((q.category == "Mandatory" and "You can't remove it from your Path." or "Sworn Oath: you choose whether to add it."), 1, true),
                 "the tooltip for " .. q.name .. " is complete")
         end
     end
@@ -1954,7 +1954,7 @@ do
     check((vdb.planChoices[oath.questId] and true or false) ~= before, "clicking a Sworn Oath swears or releases it")
     oath.scripts.OnClick(oath)
     mandatory.scripts.OnClick(mandatory)
-    check(mandatory.lit and anyText(vigil, "Mandatory quests are always on your Path."), "a mandatory quest cannot be removed")
+    check(mandatory.lit and anyText(vigil, "You can't remove it from your Path."), "a mandatory quest cannot be removed")
     vigil.click("Show my Path")
 end
 

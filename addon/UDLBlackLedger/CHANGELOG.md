@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.58.3
+- **Plain words in Plan my Path** (owner's request): mandatory quests say "Required for every Initiate (or Squire). You can't remove it from your Path." Sworn Oaths say "Click to add it to your Path" or "Click to remove it from your Path". The words swear and release are gone from the planner.
+
 ## 0.58.2
 - **Plan my Path speaks plainly**: pointing at any quest shows its name, rank, whether it is mandatory (required on every Path) or a Sworn Oath (you choose it; binding once approved), its kind of deed and Favor, the handbook's objectives and evidence word for word, and what selecting it does. Recruits planning ahead are reminded that deed evidence opens at admission.
 - The tree uses the handbook's words: **Mandatory** on top, then **Sworn Oaths · N Favor**. A Sworn Oath you chose now has a crimson edge (gold is mandatory, grey not sworn), and the planner says so under the counts.
