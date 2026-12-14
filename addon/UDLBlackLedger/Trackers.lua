@@ -177,11 +177,15 @@ local function makeTracker(def)
         if fs.SetWordWrap then fs:SetWordWrap(false) end
         f.lines[i] = fs
     end
-    f:SetScript("OnDragStart", function(self) if not G.trackerUi().trackerLocked then self:StartMoving() end end)
+    f:SetScript("OnDragStart", function(self)
+        if not G.trackerUi().trackerLocked then self.dragging = true; self:StartMoving() end
+    end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
+        self.dragging = nil
         local point, _, rel, x, y = self:GetPoint(1)
         G.trackerUi().trackers[def.key].point = {point or "CENTER", rel or "CENTER", x or 0, y or 0}
+        self.placedAt = nil
     end)
     -- Clicking the title opens the screen it follows.
     f:SetScript("OnMouseUp", function(self, button)
@@ -244,13 +248,19 @@ function G.drawTracker(key)
         end
     end
     f:SetSize(width, s.minimized and 22 or (28 + n * lineHeight))
-    f:ClearAllPoints()
+    -- Place the tracker only when its saved spot changes, and never while it is being dragged:
+    -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
-    if type(p) == "table" then
-        f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
-    else
-        -- Stacked down the right side until moved.
-        f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -200 - (s.slot - 1) * 110)
+    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or ("slot" .. tostring(s.slot))
+    if not f.dragging and f.placedAt ~= spot then
+        f:ClearAllPoints()
+        if type(p) == "table" then
+            f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+        else
+            -- Stacked down the right side until moved.
+            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -200 - (s.slot - 1) * 110)
+        end
+        f.placedAt = spot
     end
     f:Show()
 end

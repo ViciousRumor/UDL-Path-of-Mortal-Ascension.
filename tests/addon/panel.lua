@@ -1216,6 +1216,11 @@ do
     local banner = ghoul.env.UDLBlackLedgerFrame.banner
     check(banner and tostring(rawget(banner, "texturePath")):find("Media\\Banner", 1, true), "the window has the guild's banner")
     check(anyText(ghoul, "The Black Ledger") and anyText(ghoul, "THE UNDEAD LORDS - SINCE 1994"), "the banner names the ledger and the guild")
+    ghoul.ns.panel.openTab("home")
+    check(ghoul.ns.panel.side.shown == false, "Home does not repeat the side menu as a second list")
+    ghoul.ns.panel.openTab("guild")
+    check(ghoul.ns.panel.side.shown == true, "other tabs still list their screens")
+    ghoul.ns.panel.openTab("home")
     G2.openTab("guild")
     check(G2.sideFrames.guild.shown and not G2.sideFrames.mypath.shown and G2.sideTitle.text == "Guild", "the left list shows the open tab's screens")
     check(G2.tabFrames.guild.shown and G2.rows.calendar.shown and anyText(ghoul, "screens"), "the tab opens on an overview of its screens")
@@ -1916,7 +1921,7 @@ do
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
     check(guide.Mandatory:find("15 quests, 320 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
-        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("Mandatory + Oaths: 400|Plus the Epic Quest: 500 total", 1, true)
+        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("400 total (500 with Epic)", 1, true)
         and not guide.Approval and table.concat(VP.SEND_FACTS, "|"):find("3 seals: Arch Lich and 2 Officers", 1, true),
         "the guide explains each part of the planner; sending is explained on the Send button")
     local ig = {}
@@ -2844,6 +2849,16 @@ do
     daily.minButton.scripts.OnClick(daily.minButton)
     check(vui.trackers.daily.minimized and daily.height == 22, "a tracker minimizes to its title")
     daily.minButton.scripts.OnClick(daily.minButton)
+    -- Dragging: the regular refresh must not pull the tracker back while it moves.
+    daily.scripts.OnDragStart(daily)
+    daily:SetPoint("CENTER", nil, "CENTER", 55, 66)   -- where the cursor has taken it
+    vigil.ns.panel.drawTrackers(); vigil.ns.panel.drawTrackers()
+    check(daily.point[4] == 55 and daily.point[5] == 66, "a tracker being dragged stays under the cursor")
+    daily.GetPoint = function() return "CENTER", nil, "CENTER", 55, 66 end
+    daily.scripts.OnDragStop(daily)
+    vigil.ns.panel.drawTrackers()
+    check(daily.point[1] == "CENTER" and daily.point[4] == 55 and daily.point[5] == 66 and vui.trackers.daily.point[3] == 55,
+        "after the drag it stays where it was dropped")
     check(daily.height == before, "and opens again")
     vigil.click("Size +"); vigil.click("Fade -"); vigil.click("Larger"); vigil.click("Wider")
     check(math.abs(vui.trackerScale - 1.1) < 1e-9 and math.abs(vui.trackerAlpha - .75) < 1e-9 and vui.trackerText == 13 and vui.trackerWidth == 250
