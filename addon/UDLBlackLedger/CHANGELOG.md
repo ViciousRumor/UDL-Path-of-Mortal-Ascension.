@@ -1,6 +1,8 @@
 # The Black Ledger: changes
 
 ## 0.60.3
+- **Trackers follow the cursor when dragged.** The regular refresh no longer pulls a tracker back mid-drag, and a tracker is only re-placed when its saved spot changes.
+- **Home no longer repeats the menu.** With the menu down the side, Home drops the second list of tabs and uses the full width.
 - **Shorter guide:** three short facts per entry, the same words as The Path mockup.
 
 ## 0.60.2

@@ -8344,6 +8344,10 @@ function G.layout()
     -- The list of screens grows a little with the window; with the side menu it sits just right of it.
     local sideX = rail and (10 + railW + 8) or 10
     local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
+    -- With the menu down the side, Home's list would only repeat the menu, so Home uses the full width.
+    local sideOff = rail and G.nav.tab == "home"
+    G.side:SetShown(not sideOff)
+    G.sideLine:SetShown(not sideOff)
     local top, bottom = rail and -66 or -100, 34
     G.side:ClearAllPoints()
     G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
@@ -8417,7 +8421,7 @@ function G.layout()
         placeSide(b, i)
     end
     -- The right side.
-    local left = sideX + sideWidth + 18
+    local left = sideOff and sideX or (sideX + sideWidth + 18)
     local open = G.nav.view
     local rowsTop = -48
     local listHeight = compact and 26 or 36
