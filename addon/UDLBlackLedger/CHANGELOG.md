@@ -1,12 +1,17 @@
 # The Black Ledger: changes
 
+## 0.60.7
+- **Party and Raid** join General, Trade, LFG and Yell as places to post a recruitment message. The addon tells you if you are not in a party or raid.
+- **Folded, the window is the guild's emblem** with "The Black Ledger" beside it and what waits for you under the name. Select it to open the window.
+- **No semicolons in the addon's text.** Sentences are split, and lists inside brackets use commas. The handbook's own words are unchanged.
+
 ## 0.60.6
 - **Calendar fits the window.** When the window is resized, the month grid is laid out again, so it no longer spills past the right edge or squeezes the day's details.
-- **Screen names stay on one line** in the list on the left; a long name ends with "..." instead of wrapping over the name below.
+- **Screen names stay on one line** in the list on the left. A long name ends with "..." instead of wrapping over the name below.
 
 ## 0.60.5
-- **Minimized trackers fold to their buttons.** Minimize leaves only the small buttons, in the same spot; select + to open it out again. Point at + to see which tracker it is. A minimized tracker can still be dragged by its buttons.
-- **Each tracker has its own look.** The new o button on a tracker opens its opacity, size, text size, width, lock, hide while you fight, and hide in dungeons, raids and battlegrounds. Use on all trackers copies them; Back to Settings drops them. Changing a tracker setting in Settings applies it to every tracker.
+- **Minimized trackers fold to their buttons.** Minimize leaves only the small buttons, in the same spot. Select + to open it out again. Point at + to see which tracker it is. A minimized tracker can still be dragged by its buttons.
+- **Each tracker has its own look.** The new o button on a tracker opens its opacity, size, text size, width, lock, hide while you fight, and hide in dungeons, raids and battlegrounds. Use on all trackers copies them. Back to Settings drops them. Changing a tracker setting in Settings applies it to every tracker.
 - **Calendar day, easier to read.** The chosen day shows its name large with the full date and TODAY, the realm time under it, then In the game today, Guild events this day and Upcoming guild events, each under its own heading.
 - **Tab overviews use the whole window.** A tab lists its screens once, as cards in two or three columns with what each holds, instead of a second list beside them. The list of screens comes back once a screen is open, for switching. Home's rows use the same columns.
 - **Calendar buttons are centered** at the bottom: answering on one row, the guild's events on the row above.
@@ -37,7 +42,7 @@
 - The install guide is now short bullet lines, with a plain introduction.
 
 ## 0.59.4
-- **One name for Path Favor: Oath Favor** (the guild's decision of December 11, 2026): "What do these mean?" now explains Oath Favor as the Favor of your mandatory quests and Sworn Oaths together (180 for Initiates; 400 for Squires, plus 100 for the Epic Quest, 500 in all). The last places that still said "elective" (the Member Record form and its record, and the Path summary table) say Sworn Oaths, and the planner's messages say "add Sworn Oaths" instead of "swear". The Path mockup's counters read Sworn Oaths, Oath Favor and Epic Quest the same way.
+- **One name for Path Favor: Oath Favor** (the guild's decision of December 11, 2026): "What do these mean?" now explains Oath Favor as the Favor of your mandatory quests and Sworn Oaths together (180 for Initiates, 400 for Squires, plus 100 for the Epic Quest, 500 in all). The last places that still said "elective" (the Member Record form and its record, and the Path summary table) say Sworn Oaths, and the planner's messages say "add Sworn Oaths" instead of "swear". The Path mockup's counters read Sworn Oaths, Oath Favor and Epic Quest the same way.
 
 ## 0.59.3
 - Each section's count is shorter and colour-coded: "3 mandatory" in gold and "1 Oath added" in crimson, the same colours as the quests' edges.
@@ -50,26 +55,26 @@
 - **Kinds of deed in Plan my Path**: a row above the tree shows the seven kinds (Legacy, Roleplay, PvP, PvE, Reconnaissance, Guild service, Logistics) with their icons. Point at or select one to read what it means, how many mandatory quests and Sworn Oaths of that kind are on your Path, and their names: the same as The Path mockup.
 
 ## 0.59.0
-- **Kinds of deed sorted out** (owner's decision, December 13, 2026). "Legacy" now means only the Legacy System (Legacy Points, Legacy Challenges and talents). 23 quests move to the kind their objectives describe: The Covenant of Bones, The Shadow Spreads, The Word of the Dead, The Chronicle of Mortality, Whispers of Death and The Litany of Bones to Roleplay; Blood of the Covenant, The Master's Burden, The Hand of Dominion, Guardian of the Covenant, The Shepherd of Mortals and The Trial of Judgment to Guild service; Beneath the Earth and The Relics of the Damned to PvE; Tribute to the Bone Lord, The Bone Merchant and The Arsenal of Death to Logistics; Eyes of the Reaper, The Web of Shadows and The Unseen Hand to Reconnaissance; A Debt of Blood and The Enemy's Reckoning to PvP; The Architect of Inheritance to Legacy. Only each quest's place in the planner and its icon change: no Favor, objective, evidence or Mandatory/Sworn Oath status changes. The websites' quest list changes the same way.
+- **Kinds of deed sorted out** (owner's decision, December 13, 2026). "Legacy" now means only the Legacy System (Legacy Points, Legacy Challenges and talents). 23 quests move to the kind their objectives describe: The Covenant of Bones, The Shadow Spreads, The Word of the Dead, The Chronicle of Mortality, Whispers of Death and The Litany of Bones to Roleplay. Blood of the Covenant, The Master's Burden, The Hand of Dominion, Guardian of the Covenant, The Shepherd of Mortals and The Trial of Judgment to Guild service. Beneath the Earth and The Relics of the Damned to PvE. Tribute to the Bone Lord, The Bone Merchant and The Arsenal of Death to Logistics. Eyes of the Reaper, The Web of Shadows and The Unseen Hand to Reconnaissance. A Debt of Blood and The Enemy's Reckoning to PvP. The Architect of Inheritance to Legacy. Only each quest's place in the planner and its icon change: no Favor, objective, evidence or Mandatory/Sworn Oath status changes. The websites' quest list changes the same way.
 - Each quest's tooltip now explains its kind of deed in a line.
 
 ## 0.58.4
-- **"What do these mean?"** in Plan my Path explains each part in plain words, with your rank's numbers: Mandatory (13 quests, 150 Favor for Initiates; 15 quests, 320 Favor for Squires; can't be removed), Sworn Oaths (you choose them; add at least 30 or 80 Favor; required once approved), the Epic Quest for Squires (100 Favor, chosen with your Mentor), Favor (180 or 500; counts only once Inner Council verifies your evidence) and Approval (the seals of the Arch Lich and two Officers).
+- **"What do these mean?"** in Plan my Path explains each part in plain words, with your rank's numbers: Mandatory (13 quests, 150 Favor for Initiates, 15 quests, 320 Favor for Squires, can't be removed), Sworn Oaths (you choose them, add at least 30 or 80 Favor, required once approved), the Epic Quest for Squires (100 Favor, chosen with your Mentor), Favor (180 or 500, counts only once Inner Council verifies your evidence) and Approval (the seals of the Arch Lich and two Officers).
 - Pointing at a **Mandatory** or **Sworn Oaths** row label explains that group.
 
 ## 0.58.3
 - **Plain words in Plan my Path** (owner's request): mandatory quests say "Required for every Initiate (or Squire). You can't remove it from your Path." Sworn Oaths say "Click to add it to your Path" or "Click to remove it from your Path". The words swear and release are gone from the planner.
 
 ## 0.58.2
-- **Plan my Path speaks plainly**: pointing at any quest shows its name, rank, whether it is mandatory (required on every Path) or a Sworn Oath (you choose it; binding once approved), its kind of deed and Favor, the handbook's objectives and evidence word for word, and what selecting it does. Recruits planning ahead are reminded that deed evidence opens at admission.
+- **Plan my Path speaks plainly**: pointing at any quest shows its name, rank, whether it is mandatory (required on every Path) or a Sworn Oath (you choose it, binding once approved), its kind of deed and Favor, the handbook's objectives and evidence word for word, and what selecting it does. Recruits planning ahead are reminded that deed evidence opens at admission.
 - The tree uses the handbook's words: **Mandatory** on top, then **Sworn Oaths - N Favor**. A Sworn Oath you chose now has a crimson edge (gold is mandatory, grey not sworn), and the planner says so under the counts.
 
 ## 0.58.1
-- **Recruits plan ahead** (owner's decision): a Recruit may still plan and send an Initiate Path, and Inner Council may approve it; it carries over at admission. Inner Council's Path review now says when the sender is still a Recruit, not yet admitted.
+- **Recruits plan ahead** (owner's decision): a Recruit may still plan and send an Initiate Path, and Inner Council may approve it. It carries over at admission. Inner Council's Path review now says when the sender is still a Recruit, not yet admitted.
 - **Deed evidence waits for admission**: Recruits earn no Favor, so a Recruit's addon will not send deed evidence, and Inner Council's addons refuse it, until the member is admitted as an Initiate (an admission counts at once, before the guild rank changes).
 
 ## 0.58.0
-- **The Path as a journey**: the Path tab opens with Tier 1 Recruit > Tier 2 Initiate > Tier 3 Squire > Knighthood. Stages walked are gold, your stage is lit, and those ahead are dim. A line beneath says where you stand: your Favor on your approved Path and what comes next (at least 30 days as an Initiate; at least three months, the Epic Quest and your Mentor as a Squire). Readiness names the tiers too. Display only: it changes no rule.
+- **The Path as a journey**: the Path tab opens with Tier 1 Recruit > Tier 2 Initiate > Tier 3 Squire > Knighthood. Stages walked are gold, your stage is lit, and those ahead are dim. A line beneath says where you stand: your Favor on your approved Path and what comes next (at least 30 days as an Initiate, at least three months, the Epic Quest and your Mentor as a Squire). Readiness names the tiers too. Display only: it changes no rule.
 
 ## 0.57.1
 - **Welcome back is off by default** (owner's decision). Members who want it turn it on in Settings > Alerts > **Welcome back**.
@@ -79,7 +84,7 @@
 - **Welcome back**: when a guildmate comes online after a week or more away, you are told, so you can welcome them back (at most once a day for each member). Settings > Alerts > **Welcome back** turns it off.
 
 ## 0.56.0
-- **Inner Council reviews Knights' work** (owner's decision, December 13, 2026). Inner Council's Order tab gains **Examinations** (every Knight's examination of deed evidence, as the Knight wrote it) and **Mentors** (every Squire's Path with their Knight Mentor and the Mentor's note). On each, Inner Council chooses **Verdict: Approve** or **Verdict: Suggestion** (with written words) and proposes it. It takes effect once the Arch Lich and two Officers have sealed it under Seals; then it shows on that Knight's Examinations or Mentor screen and the Knight is told. Inner Council edits nothing the Knight wrote, and no Favor is awarded.
+- **Inner Council reviews Knights' work** (owner's decision, December 13, 2026). Inner Council's Order tab gains **Examinations** (every Knight's examination of deed evidence, as the Knight wrote it) and **Mentors** (every Squire's Path with their Knight Mentor and the Mentor's note). On each, Inner Council chooses **Verdict: Approve** or **Verdict: Suggestion** (with written words) and proposes it. It takes effect once the Arch Lich and two Officers have sealed it under Seals. Then it shows on that Knight's Examinations or Mentor screen and the Knight is told. Inner Council edits nothing the Knight wrote, and no Favor is awarded.
 
 ## 0.55.0
 - **Who places bounties** (owner's decision, December 13, 2026): Knights and Inner Council place bounties by default. Recruits, Initiates and Squires no longer see **Place Bounty** or the **Place a bounty** buttons on World PvP and the WANTED posters, and their addons' bounties are refused by the guild.
@@ -88,7 +93,7 @@
 ## 0.54.0
 - **Your best yet and guild records**: when a dungeon or raid run beats your fastest clear of that place (with as many bosses), or beats the guild's record, the end-of-run alert says so.
 - The **World PvP tracker** shows **Revenge: Name (N min ago)** while the enemy who last killed you is within the hour.
-- **/blackledger note <Name> <your note>** saves a private note on an enemy from chat; with no note it removes it.
+- **/blackledger note <Name> <your note>** saves a private note on an enemy from chat. With no note it removes it.
 
 ## 0.53.0
 - **Home's Most Wanted follows Top 3, 5 or 10**, the same choice as World PvP and the tracker. Guild News below it shortens to fit the window.
@@ -97,7 +102,7 @@
 - **Revenge alert**: an enemy who killed you within the last hour raises an on-screen alert when you see them, for you alone. Settings > Alerts > **Revenge alerts** turns it off.
 
 ## 0.52.0
-- **Most Wanted: Top 3, Top 5 or Top 10**, switched with one click at the top right of World PvP. Top 3 shows large posters; Top 5 and Top 10 show smaller posters, five to a row, and the rest of the screen moves down to fit. Only one Most Wanted list shows at a time (the "Also wanted" text list is gone).
+- **Most Wanted: Top 3, Top 5 or Top 10**, switched with one click at the top right of World PvP. Top 3 shows large posters. Top 5 and Top 10 show smaller posters, five to a row, and the rest of the screen moves down to fit. Only one Most Wanted list shows at a time (the "Also wanted" text list is gone).
 - The **Most Wanted tracker** follows the same choice, grows to fit it, and has a **#** button to switch.
 
 ## 0.51.0
@@ -110,7 +115,7 @@
 - **Minimize**: the window folds into a small movable bar with the count of what waits.
 - **Fonts**: five sets (guild, game, Arial Narrow, Friz Quadrata, gothic). Wider ranges for window scale (60 to 200%), opacity (down to 20%) and text size (9 to 22).
 - **Alerts** section: each on-screen alert can be turned off.
-- **Key bindings** for the trackers and World PvP; **slash commands** (`/blackledger help`); an entry in the game's own AddOns options.
+- **Key bindings** for the trackers and World PvP. **slash commands** (`/blackledger help`). An entry in the game's own AddOns options.
 
 ## 0.49.0
 - **New PvE tab** with **Dungeons and raids**: each run is recapped when you leave (time, bosses defeated, deaths, guildmates, rare and better loot), with your totals by place, the guild's fastest clears and the guild's recent runs.
@@ -118,16 +123,16 @@
 
 ## 0.48.0
 - **New PvP tab** with **World PvP** and **Battlegrounds**.
-- **Most Wanted**: the enemies who killed guild members most (this week or all told), with victims, kills back, guild and last seen; each addon shares its own deaths, kills and sightings with the guild.
+- **Most Wanted**: the enemies who killed guild members most (this week or all told), with victims, kills back, guild and last seen. Each addon shares its own deaths, kills and sightings with the guild.
 - **Kill on sight**: a guild list kept by Knights and Inner Council.
 - **Wanted alerts**: a kill-on-sight or top-five Most Wanted enemy you target, mouse over or see raises an on-screen warning and tells the guild where.
 - **Your record and kill streaks**: honorable kills, deaths to enemy players, streaks announced on screen (Double kill, Triple kill, Rampage, Reaper's harvest...), who slew you.
-- **Battleground recaps** from the scoreboard when a match ends: win or loss, killing blows and honorable kills with your place, deaths, honor; weekly and all-time totals.
+- **Battleground recaps** from the scoreboard when a match ends: win or loss, killing blows and honorable kills with your place, deaths, honor. Weekly and all-time totals.
 - **Game check** now also reports the combat log, enemy names and the battleground scoreboard.
 
 ## 0.47.0
-- **Looking for group** (Guild tab): say you are up for a dungeon, raid, battleground or anything, with a note; online members see you for 30 minutes and can whisper you with one click. Shows on Home when someone is ready.
-- **Guild questions** (Guild tab): ask the guild and answer others, in game. Questions stay a week; unread ones show on Home.
+- **Looking for group** (Guild tab): say you are up for a dungeon, raid, battleground or anything, with a note. Online members see you for 30 minutes and can whisper you with one click. Shows on Home when someone is ready.
+- **Guild questions** (Guild tab): ask the guild and answer others, in game. Questions stay a week. Unread ones show on Home.
 - **Run of the week** on the Leaderboard: the run that brought the most Recruits, Initiates and Squires along.
 - **Say welcome**: every member can welcome a new member from their Guild News item (Officers keep the guild announcement).
 - **Anniversaries** in Guild News, a year after the Black Ledger saw a member join.
@@ -135,8 +140,8 @@
 
 ## 0.46.0
 - **Daily tasks** (Guild tab): three small tasks a day, the same for every member, one of them social (greet the guild, group with a guildmate, a run with a guildmate, or thank someone). The game log notices them by itself. Finishing all three keeps a streak going.
-- **Thanks**: thank a guildmate from Daily tasks, once a day each; they see it on their Daily tasks.
-- **Leaderboard** (was Standings): the week's guild goal with a progress bar (Inner Council sets it), and this week's top five for honorable kills, battlegrounds, bosses, runs with guildmates, daily tasks and thanks, with your own place. Only members who choose to appear are ranked; everyone counts toward the goal.
+- **Thanks**: thank a guildmate from Daily tasks, once a day each. They see it on their Daily tasks.
+- **Leaderboard** (was Standings): the week's guild goal with a progress bar (Inner Council sets it), and this week's top five for honorable kills, battlegrounds, bosses, runs with guildmates, daily tasks and thanks, with your own place. Only members who choose to appear are ranked. Everyone counts toward the goal.
 - **Game log**: notes grouping with a guildmate and speaking in guild chat (never what was said), how many honorable kills each change added, and whether a battleground was won. Guild members in the group are now recognized by first name, as WoW: Forever shows them.
 - **Settings, Game check**: what the game reports for all of this, with Copy.
 
@@ -151,7 +156,7 @@
 - **The Black Ledger serves <Undead Lords> alone.** In another guild, or in none, it does not open (it says why in chat), sends and reads no addon messages, and shows no notices. While the game has not yet named your guild after logging in, it asks you to wait a moment. Leaving the guild closes the window. WoW: Forever reports no realm to addons, so the guild's name is the whole test.
 
 ## 0.43.4
-- **Fixed: Settings showed your surname as the realm.** In WoW: Forever the "full name" the 0.43.3 fallback read is your character's first name and surname, not a realm. The fallback is removed; the realm line now says plainly that the game does not report a realm name.
+- **Fixed: Settings showed your surname as the realm.** In WoW: Forever the "full name" the 0.43.3 fallback read is your character's first name and surname, not a realm. The fallback is removed. The realm line now says plainly that the game does not report a realm name.
 
 ## 0.43.3
 - **Settings, Realm**: WoW: Forever left the realm name empty. The addon now also asks for it another way (your full character name), and if the game still reports nothing it says so plainly.
@@ -163,7 +168,7 @@
 - **Settings, This character**: shows your guild (with your rank) and realm exactly as the game reports them to addons, with Copy to copy them out.
 
 ## 0.43.0
-- **Member Record** (Order tab, Knights and Inner Council): the handbook's Black Ledger record (XIII) as an entry form. Fill from the Ledger brings in rank, entry date, Mentor, verified mandatory quests and Favor; totals are worked out; Save entry keeps a dated, signed entry in the member's history, listed beneath the form.
+- **Member Record** (Order tab, Knights and Inner Council): the handbook's Black Ledger record (XIII) as an entry form. Fill from the Ledger brings in rank, entry date, Mentor, verified mandatory quests and Favor. Totals are worked out. Save entry keeps a dated, signed entry in the member's history, listed beneath the form.
 - **Mentor Evaluation** (Order tab): the XV worksheet as an entry form. Scores 0 to 10, the weighted score worked out against the 80% threshold, and each evaluation saved to the member's history.
 - Handbook XIII and XV have notes that open these forms. XIII no longer shows the Legacy Point tallies (total, entry and gained points).
 - **Handbook XIV** is grouped by rank: an Initiate table by days, a Squire table by month and stage.
@@ -178,7 +183,7 @@
 
 ## 0.42.0
 - **Legacy Points are out of the Path.** In-game Legacy Points no longer appear in the handbook or count toward Favor. The quests and Oaths that asked for Legacy Points, Legacy Challenges or talent allocations now ask for in-game milestones instead: levels 25, 45 and 60, profession skill 150 and 300, PvP ranks, dungeons and raids cleared. A milestone that completes a quest earns that quest's Favor once Inner Council verifies it.
-- **Totals unchanged**: every quest keeps its Favor, so an Initiate's Path is still 150 mandatory + 30 elective = 180 Favor, and a Squire's 320 mandatory + 80 elective + 100 Epic = 500. Handbook III states the new breakdown; IV now lists the milestone areas, and XVII is the Milestone Regulations.
+- **Totals unchanged**: every quest keeps its Favor, so an Initiate's Path is still 150 mandatory + 30 elective = 180 Favor, and a Squire's 320 mandatory + 80 elective + 100 Epic = 500. Handbook III states the new breakdown. IV now lists the milestone areas, and XVII is the Milestone Regulations.
 - **Readiness**: Inner Council no longer confirms "5 Legacy Points across 3 categories" (Initiate) or the "Legacy spending cap" (Squire).
 - Applies to every Path, including Paths already approved. The websites are unchanged.
 
@@ -190,42 +195,42 @@
 
 ## 0.41.0
 - **Tables in the handbook** wherever the text is a list of the same kind of thing: the ranks (II: rank, title, what it means), electives (quest, what to do, Favor), the Seven Sacred Objectives and the Sacred Orders, the Legacy categories and their points (IV), the Decree classifications and reward sizes (XI), the campaigns (XII), the progression schedule (XIV), the evaluation worksheet (XV) and the question asked at each rank (XXII). Each has a heading row and striped rows.
-- **Handbook XX**: the requirements for Knighthood are a plain list, with a Black Ledger note explaining they are a checklist for the Mentor and Inner Council, not boxes to tick; the note opens Readiness, where a Squire's progress is tracked.
+- **Handbook XX**: the requirements for Knighthood are a plain list, with a Black Ledger note explaining they are a checklist for the Mentor and Inner Council, not boxes to tick. The note opens Readiness, where a Squire's progress is tracked.
 - **Write a Decree** explains at the top what a Decree is and what it is for, and its multi-line boxes are fixed.
 
-- **Handbook III**: Initiate and Squire are headings with their Favor sum, quests and Legacy requirements listed beneath; a list item the handbook wrapped onto a second line is joined back.
-- **Handbook IV**: the six Legacy categories in a list with their launch reference points in a column and the total beneath; each Gift is a heading with what it covers; a Black Ledger note explains Legacy Points and the three Gifts.
+- **Handbook III**: Initiate and Squire are headings with their Favor sum, quests and Legacy requirements listed beneath. A list item the handbook wrapped onto a second line is joined back.
+- **Handbook IV**: the six Legacy categories in a list with their launch reference points in a column and the total beneath. Each Gift is a heading with what it covers. A Black Ledger note explains Legacy Points and the three Gifts.
 
 ## 0.40.0
-- **Write a Decree** (Order tab, for Knights and Inner Council): the Board of Unfinished Deaths' Blank Decree as a form. Choose the classification and reward size (which fills in the Favor for Initiates and Squires, still editable), who is eligible, the quest name, sacred objectives (Add picks them one by one), dates from the small calendar, the roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit. The draft is kept on your character; **Copy to post** lays the Decree out ready to paste, and **Clear** starts a new one. The Board's note in the handbook opens it.
+- **Write a Decree** (Order tab, for Knights and Inner Council): the Board of Unfinished Deaths' Blank Decree as a form. Choose the classification and reward size (which fills in the Favor for Initiates and Squires, still editable), who is eligible, the quest name, sacred objectives (Add picks them one by one), dates from the small calendar, the roleplay introduction, objectives one per line, Squire objectives, verification and expected benefit. The draft is kept on your character. **Copy to post** lays the Decree out ready to paste, and **Clear** starts a new one. The Board's note in the handbook opens it.
 
 ## 0.39.0
-- **The whole handbook laid out cleanly in game**, with every word kept: each quest is a heading with its Favor at the right that folds to the next quest; quotes are set apart; electives show the name in gold, the task beside it and the Favor in its own column; "Term: one. Two. Three." becomes a heading with its points; long rule paragraphs become lists and long prose short paragraphs; fill-in forms list their fields.
+- **The whole handbook laid out cleanly in game**, with every word kept: each quest is a heading with its Favor at the right that folds to the next quest. Quotes are set apart. Electives show the name in gold, the task beside it and the Favor in its own column. "Term: one. Two. Three." becomes a heading with its points. Long rule paragraphs become lists and long prose short paragraphs. Fill-in forms list their fields.
 - **Section XI (the Board)** is laid out as classifications, rewards, the two examples and the Blank Decree's fields. **Section XII**'s Great Inheritance is a week-by-week list.
 - **Black Ledger notes** explain the Grand Campaigns (XII), the Sacred Orders (IX) and the Board (XI) at the top of those sections, shown apart from the handbook's own text.
 - **The "Amended December 11, 2026" notices are removed** from the handbook everywhere (the Sovereign Archive's text, the definitive edition's content and the addon). The decisions themselves stay in the Policy Register.
 
-- **Recruitment messages start blank** (titled *Message 1* to *Message 10*) for each member or Inner Council to write; a blank message cannot be posted. The four drafted messages are gone.
-- **Each message's title is editable**, kept on your character like your wording; **Guild wording** restores both, and **Propose for the guild** carries the title with the wording.
+- **Recruitment messages start blank** (titled *Message 1* to *Message 10*) for each member or Inner Council to write. A blank message cannot be posted. The four drafted messages are gone.
+- **Each message's title is editable**, kept on your character like your wording. **Guild wording** restores both, and **Propose for the guild** carries the title with the wording.
 
 ## 0.38.0
 - **Recruitment: ten messages, four channels.** Each message has its own box and buttons for **General**, **Trade**, **LFG** (Looking for Group) and **Yell**. Four new messages join the six (dungeons, new players, returning players, bounty hunters). Any member may edit a message: their wording stays on their own character and is what they post, and **Guild wording** restores the guild's text. Inner Council's **Propose for the guild** still needs the Arch Lich and two Officers to seal it. A minute between posts to the same channel, as before.
 
 ## 0.37.0
-- **Calendar and Post Event are one screen.** Post Event no longer has its own place in the lists: select **New event** on the Calendar, or right-click any day, and the Calendar's event form opens on that day. **Post event** returns to the Calendar on the new event; **Cancel** returns without posting.
+- **Calendar and Post Event are one screen.** Post Event no longer has its own place in the lists: select **New event** on the Calendar, or right-click any day, and the Calendar's event form opens on that day. **Post event** returns to the Calendar on the new event. **Cancel** returns without posting.
 
 ## 0.36.6
 - **Handbook**: **< Back** in a section now opens the section before it (from section I, the contents). **Contents** at the bottom, and the header's **< Back**, still return to the list.
 - **Fixed: lists running under the buttons.** The Guild Roster, Seals, Mentor Notes, Service Record, Bounties and Guild Map lists reached past the bottom of the window, over the buttons and the status line. They now stop above the buttons.
 
 ## 0.36.5
-- **Handbook sections read better**: a line that introduces a list (such as *The Seven Sacred Objectives*) is a shaded subheading with its count that folds; list items get gold dots, numbered items their number in gold, and in "Name | text" items and "Term: text" paragraphs the name or term shows in gold. Lists are striped, and the section no longer repeats its title under the heading. The words are unchanged.
+- **Handbook sections read better**: a line that introduces a list (such as *The Seven Sacred Objectives*) is a shaded subheading with its count that folds. List items get gold dots, numbered items their number in gold, and in "Name | text" items and "Term: text" paragraphs the name or term shows in gold. Lists are striped, and the section no longer repeats its title under the heading. The words are unchanged.
 
 ## 0.36.4
 - **Handbook**: the *Next:* line at the end of a section is now a **Next >** button beside **< Back**, shown until the last section.
 
 ## 0.36.3
-- **Handbook**: the *< Back to the contents* lines above and below each section are gone. A **< Back** button under the section's title returns to the contents; the **Next:** line at the end stays.
+- **Handbook**: the *< Back to the contents* lines above and below each section are gone. A **< Back** button under the section's title returns to the contents. The **Next:** line at the end stays.
 
 ## 0.36.2
 - **Back to the handbook contents**: each section has a **< Back to the contents** line above and below its text, and a **Next:** line to the following section. The header's **< Back** also returns from a section to the contents first.
@@ -244,11 +249,11 @@
 
 ## 0.34.0
 - **Every details screen in the new style.** Thirty screens (Readiness, Favor ledger, Quest journal, Deeds, Seals, Watch, Standings, Polls, Bounties, Guild Map, Handbook, Guild News, Notices, Mentor, Examinations, Campaigns and the rest) now draw their details as rows: a title, section headings in a shaded band with their item count that fold and unfold when selected, bullets, checklists with ready and waiting marks, the chosen item marked in gold, and striped lists. A refresh keeps your place unless you move to something else.
-- **Member lists for name boxes.** Beside the Knight Mentor (Plan my Path and Ranks), the campaign leader and member, the Recruit for an activity, and Member Notes, a **v** button lists the guild's members of the right ranks, online first, in class colour. Choosing one fills the box; typing still works.
+- **Member lists for name boxes.** Beside the Knight Mentor (Plan my Path and Ranks), the campaign leader and member, the Recruit for an activity, and Member Notes, a **v** button lists the guild's members of the right ranks, online first, in class colour. Choosing one fills the box. Typing still works.
 - **Campaign dates from the small calendar.** The campaign's Start and End boxes have a **v** button that opens the same calendar as Post Event.
 
 ## 0.33.0
-- **Home** opens with four tiles: your rank (or your Path and its status), guildmates online, the next guild event with its day, time and sign-ups, and how many members have the Black Ledger. Each opens its screen. Pinned and waiting screens follow, then **Guild News** as rows with an icon for each kind and the date (or *today*); selecting news opens the whole list.
+- **Home** opens with four tiles: your rank (or your Path and its status), guildmates online, the next guild event with its day, time and sign-ups, and how many members have the Black Ledger. Each opens its screen. Pinned and waiting screens follow, then **Guild News** as rows with an icon for each kind and the date (or *today*). Selecting news opens the whole list.
 
 ## 0.32.0
 - **Progress Reports** (Knights and Inner Council): the reports are listed on the left, grouped by week with the newest first, each with the member's name in class colour, rank, comment count, and a mark until you comment. The chosen report, its game log and comments show on the right with a smaller comment box beneath. Previous and Next are replaced by the list. With no reports yet, the screen explains how they arrive, and the comment box stays hidden.
@@ -257,15 +262,15 @@
 - **Service Record** is laid out as six tiles with an icon and a count (deeds examined, Squires mentored, campaigns led, campaign testimony, Progress Report comments, events attended) and a list under a header for each. Select a tile to show only its list (again to show all), and a header to fold its list. Long lines are cut off. Progress Report comments now list whose report and which week.
 
 ## 0.30.1
-- **Fixed: members who share a first name** (two "Syrric"s with different surnames) overwrote each other on the roster since 0.29.0, which could hide a member such as the Arch Lich. Each member keeps the whole roster name again; only your own row is matched by your first name. Black Ledger versions still match members whose roster name has a surname.
+- **Fixed: members who share a first name** (two "Syrric"s with different surnames) overwrote each other on the roster since 0.29.0, which could hide a member such as the Arch Lich. Each member keeps the whole roster name again. Only your own row is matched by your first name. Black Ledger versions still match members whose roster name has a surname.
 - **Grouped by rank / One list** on the Guild Roster: switch between a header per rank and everyone in one list, which then sorts as a whole by the chosen column. The choice is remembered.
 
 ## 0.30.0
-- **Roster columns**: every cell stays on one line and is cut off when too long; hover a member to read every cell in full. Drag the line at a heading's right edge to make a column wider (the next one narrows), and right-click any heading to reset the widths. Widths are remembered.
+- **Roster columns**: every cell stays on one line and is cut off when too long. Hover a member to read every cell in full. Drag the line at a heading's right edge to make a column wider (the next one narrows), and right-click any heading to reset the widths. Widths are remembered.
 - **Sorting**: select a column heading to sort by it, and select it again to reverse (^ or v marks the sorted column). Members stay under their rank's header and are sorted within it. The sort is remembered.
 
 ## 0.29.0
-- **Guild Roster as a table**: a header for each rank (Inner Council first) with how many members and how many online; columns for name in class colour, level, class, rank or seat, where (online first, in green; offline with days away) and Black Ledger version (green, amber when old, or none). Select a rank to fold it, and a member to see time in rank, Mentor, Favor, requirements, alts and attendance beneath them.
+- **Guild Roster as a table**: a header for each rank (Inner Council first) with how many members and how many online. Columns for name in class colour, level, class, rank or seat, where (online first, in green, offline with days away) and Black Ledger version (green, amber when old, or none). Select a rank to fold it, and a member to see time in rank, Mentor, Favor, requirements, alts and attendance beneath them.
 - **Fixed: members counted twice and versions not seen.** WoW: Forever's roster gives names with a surname ("Zelax Iceblood") while the game knows the character as "Zelax". The addon now treats them as one member, so your own row is no longer duplicated, guildmates' Black Ledger versions match their rows, and records sent by whisper go to the right name. The surname still shows on the roster.
 
 ## 0.28.0
@@ -285,20 +290,20 @@
 ## 0.27.0
 - **Guild News** on Home and in the Guild tab: promotions, Knightings, completed deeds, bounties, new members, events, notices and polls. Officers announce an item, or welcome a new member, in guild chat with one button.
 - **The handbook in game**: the Sovereign Archive's 22 sections under Guild, Handbook, with Find, and **Read the rule** on each quest.
-- **First Steps** for Recruits: a welcome and a first-week checklist that ticks itself; Inner Council sees each Recruit's progress.
+- **First Steps** for Recruits: a welcome and a first-week checklist that ticks itself. Inner Council sees each Recruit's progress.
 - **Watch** for Inner Council: members away 14 days or more, Paths with no new evidence for 21 days, and missing weekly reports.
-- **Member Notes** private to Inner Council, and **conduct warnings** sealed by the Arch Lich and two Officers; the member sees theirs on Readiness.
-- **Polls**: Officers ask, everyone votes once (alts count with their main); advice only.
+- **Member Notes** private to Inner Council, and **conduct warnings** sealed by the Arch Lich and two Officers. The member sees theirs on Readiness.
+- **Polls**: Officers ask, everyone votes once (alts count with their main). Advice only.
 - **Call to Arms**: one button (or a key binding) alerts the guild and marks your spot on the Guild Map for five minutes.
 - **Standings** for bounties, attendance and Path progress, only for members who choose to appear.
 - **Raid tools** on the Calendar: standby list and **Invite those coming**.
-- **Post Event's Where** has a list of WoW: Forever's dungeons, raids and battlegrounds; choosing one sets the kind and group size.
+- **Post Event's Where** has a list of WoW: Forever's dungeons, raids and battlegrounds. Choosing one sets the kind and group size.
 
 ## 0.26.0
-- **Plan my Path is a talent tree**, like the game's talent calculator: three panes by kind of deed, required quests on top in gold, Sworn Oaths below in tiers by Favor. Click to swear or release an Oath. Once your Path is approved, the tree shows it as built, with verified quests checked; click a quest to open it in the Quest journal.
+- **Plan my Path is a talent tree**, like the game's talent calculator: three panes by kind of deed, required quests on top in gold, Sworn Oaths below in tiers by Favor. Click to swear or release an Oath. Once your Path is approved, the tree shows it as built, with verified quests checked. Click a quest to open it in the Quest journal.
 
 ## 0.25.3
-- Each screen's Up, Down, Hide and Pin to Home buttons fold away behind **Options +** (folded by default; **Options -** folds them again).
+- Each screen's Up, Down, Hide and Pin to Home buttons fold away behind **Options +** (folded by default, **Options -** folds them again).
 
 ## 0.25.2
 - Fixed: some members, the Guild Master included, saw only Calendar and Guild Map because the addon did not find them in the guild roster. It now reads your own rank straight from the game, skips roster rows the game hides instead of failing on them, and `/blackledger check` says which rank it read for you.
@@ -308,13 +313,13 @@
 - Fixed: long messages at the bottom of the window ran off its edge. They now take up to two lines and end in "..." if longer.
 
 ## 0.25.0
-- The Calendar is now a month grid like the game's own: weekday columns, today outlined, Blizzard's holidays and the guild's events inside each day (colored by kind, with a badge for events you have not answered), arrows and Today to change month, and the chosen day's events and sign-ups below. **New event** opens Post Event on the chosen day; **< Event** and **Event >** jump between guild events.
+- The Calendar is now a month grid like the game's own: weekday columns, today outlined, Blizzard's holidays and the guild's events inside each day (colored by kind, with a badge for events you have not answered), arrows and Today to change month, and the chosen day's events and sign-ups below. **New event** opens Post Event on the chosen day. **< Event** and **Event >** jump between guild events.
 
 ## 0.24.1
 - Fixed: "tried to call the protected function" at login on WoW: Forever. The addon no longer asks for the combat log where the game protects it, and claims bounties from honorable kills there.
 
 ## 0.24.0
-- Guild messages wait while inside dungeons, raids and battlegrounds (where the game can drop them) and send on the way out; the guild is asked again for anything missed.
+- Guild messages wait while inside dungeons, raids and battlegrounds (where the game can drop them) and send on the way out. The guild is asked again for anything missed.
 - Attendance adds new group members whenever they appear, before entering and after leaving.
 - Guild Map dots use the map's own pin system (HereBeDragons, now included): no blocked-action errors, square minimaps supported. The minimap button follows the minimap's shape.
 - Lists the next WoW: Forever interface numbers so a minor patch does not mark it out of date.
@@ -350,7 +355,7 @@
 - Tabs, badges, Back, Pin to Home, minimap button, key binding, resizing, scale and a Settings page.
 
 ## 0.16.0
-- Guild Map: class-colored dots for guildmates on the world map, zone map, minimap and battleground maps; who is in which dungeon.
+- Guild Map: class-colored dots for guildmates on the world map, zone map, minimap and battleground maps. Who is in which dungeon.
 
 ## 0.15.0
 - Bounty Hunter for <Undead Lords>: bounties with pledged gold, sightings, claims from the game, witnesses and payment by hand.

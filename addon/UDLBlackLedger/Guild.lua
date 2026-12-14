@@ -194,9 +194,10 @@ ns.RECRUITMENT = {
     {channel = "General", topic = "Message 9", text = ""},
     {channel = "General", topic = "Message 10", text = ""},
 }
--- The channels a recruitment message can be posted to: General, Trade, Looking for Group, or a yell.
+-- Where a recruitment message can be posted: General, Trade, Looking for Group, a yell, your party or your raid.
 ns.RECRUIT_CHANNELS = {{key = "General", label = "General", channel = "General"}, {key = "Trade", label = "Trade", channel = "Trade"},
-    {key = "LFG", label = "LFG", channel = "LookingForGroup"}, {key = "Yell", label = "Yell"}}
+    {key = "LFG", label = "LFG", channel = "LookingForGroup"}, {key = "Yell", label = "Yell", chat = "YELL"},
+    {key = "Party", label = "Party", chat = "PARTY"}, {key = "Raid", label = "Raid", chat = "RAID"}}
 ns.RECRUITMENT_COOLDOWN = 60
 
 -- Inner Council may replace the lines for the whole guild. That is an approval: the Arch Lich and two

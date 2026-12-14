@@ -156,7 +156,7 @@ saveDraft.disabled = true;
 saveDraft.onclick = () => {
   if (!report.value || !window.UDLRecordBox) return;
   UDLRecordBox.saveForAddon(report.value, 'Path draft ' + member.value.trim());
-  notice.textContent = 'Saved. Put the file in your Black Ledger Inbox folder and type /reload in game; the addon sends it to Inner Council.';
+  notice.textContent = 'Saved. Put the file in your Black Ledger Inbox folder and type /reload in game. The addon sends it to Inner Council.';
 };
 report.hidden = true;
 handoff.append(generate, report, copyDraft, saveDraft, notice);

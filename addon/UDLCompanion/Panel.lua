@@ -701,7 +701,7 @@ local function routesPage(page)
         local r = route(); local mapID, x, y = playerPosition()
         if not (r and mapID == r.map) then say("stand in the route's zone to place a no-go circle."); return end
         table.insert(r.taboo, {x = x, y = y, r = G.tabooRadius})
-        say("no-go circle added; build and optimize to route around it.")
+        say("no-go circle added. Build and optimize to route around it.")
         G.refreshAll()
     end)
     button(body, "Clear", 70, 376, -278, function() local r = route(); if r then r.taboo = {}; G.refreshAll() end end)
@@ -715,7 +715,7 @@ local function routesPage(page)
         end
         if not best or bestD > 40 then say("no route node within 40 yards."); return end
         r.skip[best.coord] = true
-        say(("skipping %s; build and optimize to leave it out."):format(best.rec.n or "that node"))
+        say(("skipping %s. Build and optimize to leave it out."):format(best.rec.n or "that node"))
         G.refreshAll()
     end)
     button(body, "Clear", 70, 376, -304, function() local r = route(); if r then r.skip = {}; G.refreshAll() end end)

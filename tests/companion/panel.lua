@@ -600,7 +600,7 @@ rumor.click("Save changes")
 check(#env.macros.general == 1 and env.macros.general[1][3]:find("/say done"), "editing saves over the same macro")
 mac.name = "This name is far too long"
 rumor.click("Save changes")
-check(rumor.said("the game allows 16"), "an over-long name is refused")
+check(rumor.said("The game allows 16"), "an over-long name is refused")
 mac.name = "Strike"
 local macSent = #env.sent
 rumor.click("Publish to the guild")
@@ -697,7 +697,7 @@ check(#ns.itemIDsFrom(headBox.text) == 3, "the box reads the pasted link with th
 env.focus = nil
 
 env.SlashCmdList.UDLCOMPANION("check")
-check(rumor.said("AtlasLoot: AtlasLootClassic r2026; item sources known: 2. TomTom: following routes. Tooltips: post%-call."), "/udlc check reports the other addons")
+check(rumor.said("AtlasLoot: AtlasLootClassic r2026. Item sources known: 2. TomTom: following routes. Tooltips: post%-call."), "/udlc check reports the other addons")
 
 -- Settings show every module's options.
 ns.G.toggle("settings")

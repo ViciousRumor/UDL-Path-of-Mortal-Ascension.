@@ -52,7 +52,7 @@ function integ.lookUpSources(quiet)
     db.sourceVersion = integ.atlasLootVersion()
     if not quiet then
         if alCount == 0 and ejCount == 0 then
-            G.say("no AtlasLoot loot tables and no Encounter Journal here; sources come from BiS list notes and guild crafters.")
+            G.say("no AtlasLoot loot tables and no Encounter Journal here. Sources come from BiS list notes and guild crafters.")
         else
             G.say(("item sources: %d from AtlasLoot, %d from the Encounter Journal (%d items in all)."):format(alCount, ejCount, total))
         end
@@ -168,7 +168,7 @@ table.insert(G.checkHooks, function()
     local al = integ.atlasLootVersion()
     local n = 0
     for _ in pairs(G.db().sourceIndex or {}) do n = n + 1 end
-    return ("AtlasLoot: %s; item sources known: %d. TomTom: %s. Tooltips: %s."):format(al or "not loaded", n,
+    return ("AtlasLoot: %s. Item sources known: %d. TomTom: %s. Tooltips: %s."):format(al or "not loaded", n,
         integ.waypoints().available() and (G.db().settings.tomtomRoute and "following routes" or "loaded, not following") or "not loaded",
         integ.tooltipMode or "not hooked")
 end)

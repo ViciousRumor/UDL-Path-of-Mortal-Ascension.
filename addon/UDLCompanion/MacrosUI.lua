@@ -74,7 +74,7 @@ function mac.save(perCharacter)
     local numGeneral, numChar = GetNumMacros()
     local freeGeneral, freeChar = ns.macroSlots(numGeneral, numChar, MAX_ACCOUNT_MACROS, MAX_CHARACTER_MACROS)
     if (perCharacter and freeChar == 0) or (not perCharacter and freeGeneral == 0) then
-        G.say("no free macro slots there; delete one in the game's macro window first.")
+        G.say("no free macro slots there. Delete one in the game's macro window first.")
         return nil
     end
     local index = CreateMacro(mac.name, mac.icon, mac.body, perCharacter and true or nil)

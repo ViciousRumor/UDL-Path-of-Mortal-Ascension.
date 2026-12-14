@@ -480,7 +480,7 @@ function ns.importRoute(text, author, now)
     text = tostring(text or ""):gsub("[\r\n]", ""):gsub("^%s+", ""):gsub("%s+$", "")
     local body, sum = text:match("^UDLR1:(.+):(%x%x%x%x)$")
     if not body then return nil, "This is not a route from the Undead Lords Companion." end
-    if checksum(body) ~= sum then return nil, "The route text is damaged; copy it again in full." end
+    if checksum(body) ~= sum then return nil, "The route text is damaged. Copy it again in full." end
     local f = {}
     for field in (body .. "^"):gmatch("([^%^]*)%^") do f[#f + 1] = field end
     if #f ~= 10 then return nil, "The route text is incomplete." end

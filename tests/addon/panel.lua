@@ -905,6 +905,20 @@ RC[5].post.Trade.scripts.OnClick(RC[5].post.Trade)
 check(#morth.env.chat == 2 and anyText(morth, "You are not in the Trade channel here"), "outside Trade, the addon says so")
 RC[6].post.LFG.scripts.OnClick(RC[6].post.LFG)
 check(#morth.env.chat == 2 and anyText(morth, "You are not in the LFG channel here"), "outside Looking for Group, the addon says so")
+-- Party and Raid: posted to your own group, and only when you are in one.
+morth.env.IsInGroup, morth.env.IsInRaid = function() return false end, function() return false end
+RC[6].post.Party.scripts.OnClick(RC[6].post.Party)
+check(#morth.env.chat == 2 and anyText(morth, "You are not in a party"), "outside a party, the addon says so")
+morth.env.IsInGroup = function() return true end
+RC[6].post.Party.scripts.OnClick(RC[6].post.Party)
+check(#morth.env.chat == 3 and morth.env.chat[3].kind == "PARTY", "the line goes to the party")
+RC[5].post.Raid.scripts.OnClick(RC[5].post.Raid)
+check(#morth.env.chat == 3 and anyText(morth, "You are not in a raid"), "outside a raid, the addon says so")
+morth.env.IsInRaid = function() return true end
+RC[5].post.Raid.scripts.OnClick(RC[5].post.Raid)
+check(#morth.env.chat == 4 and morth.env.chat[4].kind == "RAID", "the line goes to the raid")
+morth.env.IsInGroup, morth.env.IsInRaid = nil, nil
+table.remove(morth.env.chat); table.remove(morth.env.chat)
 -- A member's own wording stays on their character and is what they post.
 RC[4].box:SetText("Roleplayers wanted for the Undead Lords covenant. Whisper me.")
 RC[4].box.scripts.OnTextChanged(RC[4].box, true)
@@ -1288,7 +1302,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 9, "the check names the game interface and eight things")
-check(checkLines[7]:find("you are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
+check(checkLines[7]:find("You are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
 check(checkLines[8]:find("Account: full account", 1, true) and checkLines[8]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
 check(checkLines[9]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
 check(checkLines[2]:find("from honorable kills", 1, true), "the check says how bounties are claimed here")
@@ -1717,7 +1731,7 @@ do
         evidence = "Same run.\n" .. ns_.attendanceCitation(att) .. "\n\nEvidence code: UDL-AAAAA"})}
     local lines, needed, met = ns_.integrityReport(rdb, entry, {entry, other}, roster)
     local text = table.concat(lines, "\n")
-    check(text:find("taken by the member themselves; not independent", 1, true), "attendance the member took is marked not independent")
+    check(text:find("taken by the member themselves. Not independent", 1, true), "attendance the member took is marked not independent")
     check(text:find("DUPLICATE: attendance", 1, true) and text:find("DUPLICATE: code UDL-AAAAA", 1, true), "evidence cited in another petition is flagged")
     check(needed and not met and text:find("Witness rule NOT met", 1, true), "the witness rule is not met without a Knight or Inner Council")
     -- Attendance taken by Inner Council meets the rule.
@@ -1726,7 +1740,7 @@ do
     ns_.receiveHall(rdb, byCouncil, ns_.decode(byCouncil), "Rumor", "Rumor", roster)
     entry.json = entry.json:gsub("EV%-[^%)]+", "EV-test")
     lines, needed, met = ns_.integrityReport(rdb, entry, {entry}, roster)
-    check(needed and met and table.concat(lines, "\n"):find("independent", 1, true), "attendance Inner Council took meets the witness rule")
+    check(needed and met and table.concat(lines, "\n"):find("Independent", 1, true), "attendance Inner Council took meets the witness rule")
     -- Witness flags: a fellow candidate and the member's own alt.
     rdb.witness = rdb.witness or {}
     local log = "[BL-LOG ab12] 2026-12-11 18:00 - Boss: Mutanus - with UDL: Vigil, Bone"
@@ -2915,7 +2929,7 @@ do
     -- Minimize the main window into a small bar.
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VG.minimize.scripts.OnClick(VG.minimize)
-    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text:find("^Black Ledger"), "the window folds into a small bar")
+    check(not vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown and VG.miniBar.text.text == "The Black Ledger" and VG.miniBar.waiting.text ~= "", "the window folds into the emblem with its name")
     VG.miniBar.scripts.OnClick(VG.miniBar)
     check(vigil.env.UDLBlackLedgerFrame.shown and not VG.miniBar.shown, "selecting the bar opens it again")
     -- Slash commands open screens.
