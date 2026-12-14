@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.59.4
+- **One name for Path Favor: Oath Favor** (the guild's decision of December 11, 2026): "What do these mean?" now explains Oath Favor as the Favor of your mandatory quests and Sworn Oaths together (180 for Initiates; 400 for Squires, plus 100 for the Epic Quest, 500 in all). The last places that still said "elective" (the Member Record form and its record, and the Path summary table) say Sworn Oaths, and the planner's messages say "add Sworn Oaths" instead of "swear". The Path mockup's counters read Sworn Oaths, Oath Favor and Epic Quest the same way.
+
 ## 0.59.3
 - Each section's count is shorter and colour-coded: "3 mandatory" in gold and "1 Oath added" in crimson, the same colours as the quests' edges.
 

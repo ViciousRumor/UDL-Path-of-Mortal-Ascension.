@@ -2241,7 +2241,7 @@ end
 
 -- The Path as a talent tree, like the game's talent calculator. Three panes group the quests by kind of
 -- deed; within each, the required quests sit at the top and the Sworn Oaths below in tiers by Favor.
--- Planning, a click swears or releases an Oath. Once the Path is approved, the tree shows the build:
+-- Planning, a click adds or removes a Sworn Oath. Once the Path is approved, the tree shows the build:
 -- quests on the Path lit, verified ones marked, and a click opens the quest in the journal.
 G.TREE_PANES = {
     {title = "Legacy · Roleplay", activities = {Legacy = 1, Roleplay = 2}},
@@ -2348,7 +2348,8 @@ function G.pathGuide(rank)
     if rank == "Squire" then
         lines[#lines+1] = {"Epic Quest", "Your capstone, worth 100 Favor. Choose one with your Mentor (< Epic and Epic >)."}
     end
-    lines[#lines+1] = {"Favor", ("Your Path totals %d Favor. Favor counts only after Inner Council verifies your evidence; it can't be spent or traded."):format(t.total)}
+    lines[#lines+1] = {"Oath Favor", ("The Favor of your mandatory quests and Sworn Oaths together: %d for %s Paths%s. Favor counts only after Inner Council verifies your evidence; it can't be spent or traded.")
+        :format(t.oathFavor, rank, rank == "Squire" and ", plus 100 for the Epic Quest, 500 in all" or "")}
     lines[#lines+1] = {"Approval", "Send to Inner Council when your Oaths reach the target. Inner Council approves with the seals of the Arch Lich and two Officers."}
     return lines
 end
@@ -4205,8 +4206,8 @@ G.HANDBOOK_LAYOUT = {
                 "- Sacred Orders | " .. cap(orders), "- Grand Campaigns | " .. cap(campaigns), "- Decree classifications | " .. cap(classes),
                 "",
                 "Favor calculation", "@@cols Rank | Favor counted | Target",
-                "- Initiate | mandatory + elective | " .. it,
-                "- Squire | mandatory + elective + Epic | " .. st,
+                "- Initiate | Oath Favor (mandatory + Sworn Oaths) | " .. it,
+                "- Squire | Oath Favor (mandatory + Sworn Oaths) + Epic | " .. st,
                 "",
                 last or "",
             }, "\n")
@@ -7091,7 +7092,7 @@ G.FORMS = {
             {"Mentor", {{"mentor", "member", "knights"}}},
             {"Sacred Order", {{"order", "cycle", ns.SACRED_ORDERS, "None chosen yet"}}},
             {"Mandatory quests completed (numbers)", {{"mandatoryDone", "box"}}},
-            {"Favor: mandatory / elective / Epic", {{"mandatoryFavor", "box"}, {"electiveFavor", "box"}, {"epicFavor", "box"}}},
+            {"Favor: mandatory / Sworn Oaths / Epic", {{"mandatoryFavor", "box"}, {"electiveFavor", "box"}, {"epicFavor", "box"}}},
             {"Total Favor", {{"totalFavor", "calc"}}},
             {"Time in rank verified", {{"timeVerified", "box"}}},
             {"Knight review", {{"knightReview", "multi", 46}}},
