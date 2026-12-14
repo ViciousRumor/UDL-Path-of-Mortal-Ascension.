@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.60.1
+- **Green Favor numbers:** in Plan my Path, the number on a quest turns green when its Favor counts toward Oath Favor (every Mandatory quest and each Sworn Oath you add). Grey means not added. The guide and the line above the tree say so.
+- **Approval** in "What do these mean?" is bone white instead of grey, so it can't be mistaken for quests you haven't added, and it names the Send to Inner Council button.
+
 ## 0.60.0
 - **Short facts instead of paragraphs.** "What do these mean?" lists each part of The Path as a few one-line facts under the same names and colours as the planner (Mandatory in gold, Sworn Oaths in crimson). Black Ledger notes in the Sovereign Archive, screen help and form intros are now short lines and bullets.
 - **Quest tooltips:** objectives start with a capital letter, with no trailing semicolon. "Kind of deed: Legacy" now reads "Legacy deed, 100 Favor". Mandatory and Sworn Oath each get their own short line.
