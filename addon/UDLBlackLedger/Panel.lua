@@ -7702,7 +7702,7 @@ function G.squareButton(parent, text, width)
 end
 G.close = G.squareButton(frame, "X")
 G.close:SetPoint("TOPRIGHT", -10, -10)
-G.close:SetScript("OnClick", function() frame:Hide() end)
+G.close:SetScript("OnClick", function() frame:Hide(); G.refreshMiniBar() end)
 -- Minimize: the window folds into a small bar that keeps the count of what waits; select the bar to open it again.
 G.minimize = G.squareButton(frame, "_")
 G.minimize:SetPoint("TOPRIGHT", G.close, "TOPLEFT", -4, 0)
@@ -7737,7 +7737,7 @@ G.miniBar:SetScript("OnDragStop", function(self)
     local point, _, rel, x, y = self:GetPoint(1)
     if db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
 end)
-G.miniBar:SetScript("OnClick", function() G.setMinimized(false) end)
+G.miniBar:SetScript("OnClick", function() G.setMinimized(frame:IsShown()) end)
 -- What waits, as a small red count on the emblem when only the emblem shows.
 G.miniBar.count = G.miniBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 G.miniBar.count:SetPoint("BOTTOMRIGHT", G.miniBar.emblem, "BOTTOMRIGHT", 2, 0)
@@ -7764,31 +7764,37 @@ function G.styleMiniBar(total)
     G.miniBar.count:SetText(alone and (total or 0) > 0 and tostring(total) or "")
 end
 G.miniBar:Hide()
+-- The folded window: drawn in its chosen style, at its saved place. It stays on screen while the main window is open
+-- too (unless Settings says only when minimized), so changes to it show at once.
+function G.refreshMiniBar()
+    if not (db and db.ui) then return end
+    local t = G.theme()
+    local bgc = t.background or {.06, .05, .05}
+    G.miniBar.bg:SetVertexColor(bgc[1], bgc[2], bgc[3], .95)
+    G.miniBar.edge:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
+    local head = G.fontFiles and G.fontFiles()
+    if head then G.miniBar.text:SetFont(head, 14, "") elseif GameFontNormal then G.miniBar.text:SetFontObject(GameFontNormal) end
+    G.miniBar.text:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
+    local p = db.ui.miniPoint
+    if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
+    local total = 0
+    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    G.miniBar.text:SetText("The Black Ledger")
+    local open = frame:IsShown()
+    G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
+    G.miniBar.waiting:SetTextColor(total > 0 and 1 or .66, total > 0 and .55 or .61, total > 0 and .45 or .54)
+    G.styleMiniBar(total)
+    G.miniBar:SetShown(db.ui.miniOnly ~= true or not open)
+end
 function G.setMinimized(on)
     if not (db and db.ui) then return end
     db.ui.minimized = on and true or nil
     if on then
         frame:Hide()
-        local t = G.theme()
-        local bgc = t.background or {.06, .05, .05}
-        G.miniBar.bg:SetVertexColor(bgc[1], bgc[2], bgc[3], .95)
-        G.miniBar.edge:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
-        local head = G.fontFiles and G.fontFiles()
-        if head then G.miniBar.text:SetFont(head, 14, "") end
-        G.miniBar.text:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
-        local p = db.ui.miniPoint
-        if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
-        local total = 0
-        for _, n in pairs(G.badgeCounts()) do total = total + n end
-        G.miniBar.text:SetText("The Black Ledger")
-        G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or "Select to open")
-        G.miniBar.waiting:SetTextColor(total > 0 and 1 or .66, total > 0 and .55 or .61, total > 0 and .45 or .54)
-        G.styleMiniBar(total)
-        G.miniBar:Show()
-    else
-        G.miniBar:Hide()
-        if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    elseif not frame:IsShown() then
+        SlashCmdList.UDLBLACKLEDGER()
     end
+    G.refreshMiniBar()
 end
 
 -- The row of tabs under the banner, each with its icon; Settings sits at the right end.
@@ -8514,6 +8520,7 @@ function G.layout()
     G.bannerSub:SetText(G.bannerWho())
     -- The Path's own motto on the Path tab, the guild's battle cry everywhere else.
     G.motto:SetText(G.nav.tab == "mypath" and G.MOTTO_PATH or G.MOTTO)
+    if G.miniBar:IsShown() then pcall(G.refreshMiniBar) end
     -- The message line starts after the side menu, so it never sits half on the menu's strip.
     status:ClearAllPoints()
     status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", rail and 152 or 14, 24)
@@ -8978,15 +8985,22 @@ function G.buildSettings()
         function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. ". Drag the corner to resize", ui().locked and "Unlock window" or "Lock window" end)
     G.settingChoice("Folded window", "Change", function()
         ui().miniStyle = G.cycle(G.MINI_STYLES, ui().miniStyle or "name")
-        if ui().minimized then G.setMinimized(true) end
+        G.refreshMiniBar()
     end, function()
         return "Folded window: " .. ((ui().miniStyle or "name") == "emblem" and "the emblem only" or "the emblem and its name"),
             (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Emblem only"
     end)
     local _, rm = G.settingRow("Folded window size")
-    G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); if ui().minimized then G.setMinimized(true) end end)
-    G.settingButton(rm, 394, 90, "Size +", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) + 0.1, 0.6, 2); if ui().minimized then G.setMinimized(true) end end)
+    G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); G.refreshMiniBar() end)
+    G.settingButton(rm, 394, 90, "Size +", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) + 0.1, 0.6, 2); G.refreshMiniBar() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rm]:SetText(("Folded window size: %d%%"):format(math.floor((tonumber(ui().miniScale) or 1) * 100 + 0.5))) end
+    G.settingChoice("Folded window shows", "Change", function()
+        ui().miniOnly = not ui().miniOnly or nil
+        G.refreshMiniBar()
+    end, function()
+        return "Folded window shows: " .. (ui().miniOnly and "only when the window is folded" or "always, even with the window open"),
+            ui().miniOnly and "Show it always" or "Only when folded"
+    end)
     G.settingChoice("Size and place", "Reset window", function()
         ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
         frame:ClearAllPoints()
@@ -9329,7 +9343,8 @@ function G.openView(key)
     G.apply()
 end
 
-frame:SetScript("OnShow", function() G.layout() end)
+frame:SetScript("OnShow", function() G.layout(); pcall(G.refreshMiniBar) end)
+frame:HookScript("OnHide", function() pcall(G.refreshMiniBar) end)
 UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then G.layout() end
 end)
@@ -9694,6 +9709,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         pcall(G.makeMinimapButton)
+        C_Timer.After(1, function() pcall(G.refreshMiniBar) end)
         pcall(G.hookTooltip)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
         G.account().characters = G.account().characters or {}
