@@ -2360,10 +2360,11 @@ function G.pathGuide(rank)
     end
     local favor = {("Mandatory + Oaths: %d"):format(t.oathFavor)}
     if rank == "Squire" then favor[#favor+1] = "Plus the Epic Quest: 500 total" end
+    favor[#favor+1] = "Green numbers on quests: Favor that counts"
     favor[#favor+1] = "Counts only after verification"
     favor[#favor+1] = "Can't be spent or traded"
     lines[#lines+1] = {"Oath Favor", favor, {.55, .85, .6}}
-    lines[#lines+1] = {"Approval", {"Send when your Oaths reach the target", "Inner Council reviews it", "Needs 3 seals: Arch Lich and 2 Officers"}, {.75, .7, .65}}
+    lines[#lines+1] = {"Approval", {"Select Send to Inner Council once your Oaths reach the target", "Inner Council reviews your Path", "Needs 3 seals: Arch Lich and 2 Officers"}, {.93, .89, .80}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2561,7 +2562,7 @@ function G.drawPlanTree()
                 n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
                 n.icon:SetAlpha(lit and 1 or .55)
-                n.favor:SetTextColor(lit and 1 or .6, lit and .82 or .6, lit and .25 or .6)
+                n.favor:SetTextColor(lit and .55 or .6, lit and .85 or .6, lit and .6 or .6) -- green: this Favor counts toward Oath Favor
                 n.check:SetShown(progress and verified[id] and true or false)
                 n.hint, n.lit = hint, lit and true or false
                 n:Show()
@@ -2598,7 +2599,7 @@ local function refreshPlan()
     planHeading:SetText("Plan your Path - " .. planRank)
     local latest = db.myPlan
     local summary = ("Oath Favor: %d / %d\nAll %d mandatory quests are included. Add Sworn Oaths for the rest."
-        .. "\nGold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nPoint at any quest for its objectives and evidence.")
+        .. "\nGold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nGreen number: that Favor counts toward Oath Favor. Point at any quest for its objectives and evidence.")
         :format(ns.plannedOathFavor(planRank, electiveFavor(planRank)), ns.PATH_TARGETS[planRank].oathFavor, #ns.questsFor(planRank, "Mandatory"))
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]

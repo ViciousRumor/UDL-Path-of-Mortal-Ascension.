@@ -1911,6 +1911,7 @@ do
         "the Path tree has three panes by kind of deed")
     check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths - 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
     check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
+    check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
