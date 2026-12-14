@@ -1959,7 +1959,13 @@ do
     check(anyText(vigil, "Legacy & Roleplay") and anyText(vigil, "PvP, PvE & Reconnaissance") and anyText(vigil, "Guild service & Logistics")
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Path tree has three panes by kind of deed")
-    check(anyText(vigil, "Mandatory") and anyText(vigil, "Sworn Oaths - 15 Favor"), "mandatory quests on top, Sworn Oaths in tiers by Favor")
+    check(anyText(vigil, "MANDATORY") and anyText(vigil, "SWORN OATHS, BY FAVOR"), "mandatory quests on top, Sworn Oaths in rows by Favor")
+    -- Quests line up in the same columns in every pane.
+    local xs = {}
+    for _, n in ipairs(VP.treeNodes) do if n.shown then xs[n.point[4]] = true end end
+    local columns = 0
+    for _ in pairs(xs) do columns = columns + 1 end
+    check(columns <= 21, "quests sit in shared columns, at most seven per pane")
     check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
     -- "What do these mean?" and the row labels explain each group.

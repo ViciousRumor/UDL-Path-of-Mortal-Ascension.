@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.62.0
+The Path planner's tree takes the look of The Path mockup.
+- **Each section:** its name in gold, the two count tags, a thin rule, then MANDATORY and SWORN OATHS, BY FAVOR, each centered over its quests.
+- **Quests line up:** up to seven to a row, in the same columns in every row and section. Sworn Oaths sit in rows by Favor without separate row labels.
+- **Favor on each quest** sits on a small dark tag at the corner, green when it counts.
+- **The three sections are the same height**, on a dark ground with a thin edge.
+
 ## 0.61.4
 - **The folded window stays on screen** where you put it, also while the main window is open, so its Settings show at once. Select it to open the window, or to fold the window when it is open. Minimize still folds the window into it.
 - **Settings, Folded window shows:** always (the default) or only when the window is folded.

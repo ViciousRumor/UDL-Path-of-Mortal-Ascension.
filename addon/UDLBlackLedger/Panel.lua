@@ -2304,7 +2304,13 @@ function G.treeNode(i)
     n.check:SetSize(16, 16)
     n.check:SetPoint("TOPRIGHT", 4, 4)
     n.favor = n:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    n.favor:SetPoint("BOTTOMRIGHT", -1, 2)
+    n.favor:SetPoint("BOTTOMRIGHT", 4, -3)
+    -- The Favor number on a small dark tag at the corner, as on The Path mockup.
+    n.favorBg = n:CreateTexture(nil, "OVERLAY", nil, -1)
+    n.favorBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    n.favorBg:SetVertexColor(.05, .04, .04, .92)
+    n.favorBg:SetPoint("TOPLEFT", n.favor, "TOPLEFT", -2, 1)
+    n.favorBg:SetPoint("BOTTOMRIGHT", n.favor, "BOTTOMRIGHT", 2, -1)
     n:SetScript("OnClick", function(self) G.treeClick(self) end)
     n:SetScript("OnEnter", function(self) pcall(G.treeTooltip, self) end)
     n:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -2508,22 +2514,41 @@ function G.drawPlanTree()
     end
     local width = math.max(300, electiveArea:GetWidth() - 4)
     electiveContent:SetWidth(width)
-    local gap, node, colsPer = 10, 34, 4
+    -- As on The Path mockup: each pane has its name, two count tags, then MANDATORY and SWORN OATHS, BY FAVOR, each
+    -- centered over a grid that lines quests up in the same columns in every row and pane.
+    local gap, node, nodeGap = 8, 30, 6
     local paneW = math.floor((width - gap * 2) / 3)
-    local step = math.floor((paneW - 12) / colsPer)
+    local colsPer = math.max(4, math.min(7, math.floor((paneW - 16 + nodeGap) / (node + nodeGap))))
+    local gridW = colsPer * node + (colsPer - 1) * nodeGap
     local t = G.theme()
     local used, tallest = 0, 0
     for k in pairs(G.treeDecor) do G.treeDecor[k]:Hide() end
     for k in pairs(G.treeLabels) do G.treeLabels[k]:Hide() end
     for k in pairs(G.treeLabelHelp) do G.treeLabelHelp[k]:Hide() end
+    local function caption(key, x0, y, text, color, topic)
+        local lab = G.treeLabel(key)
+        lab:ClearAllPoints()
+        lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0, -y)
+        lab:SetWidth(paneW)
+        lab:SetJustifyH("CENTER")
+        lab:SetText(text)
+        lab:SetTextColor(color[1], color[2], color[3])
+        local help = G.labelHelp(key, lab, topic)
+        help:ClearAllPoints()
+        help:SetPoint("TOP", lab, "TOP", 0, 2)
+        help:SetSize(170, 14)
+    end
+    local paneH = {}
     for pi, pane in ipairs(G.TREE_PANES) do
         local x0 = (pi - 1) * (paneW + gap)
+        local gx = x0 + math.floor((paneW - gridW) / 2)
         local head = G.treeLabel("head" .. pi, "GameFontNormal")
         head:ClearAllPoints()
-        head:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -6)
-        head:SetWidth(paneW - 16)
+        head:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -7)
+        head:SetWidth(paneW - 20)
+        head:SetJustifyH("LEFT")
         head:SetText(pane.title)
-        head:SetTextColor(.93, .87, .78)
+        head:SetTextColor(.94, .84, .56)
         -- A count on its own line, so it is never read as part of the section's name.
         local mandatoryN, addedN = #(panes[pi][0] or {}), 0
         for tier, ids in pairs(panes[pi]) do
@@ -2531,16 +2556,22 @@ function G.drawPlanTree()
         end
         local count = G.treeLabel("count" .. pi)
         count:ClearAllPoints()
-        count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -22)
+        count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -24)
+        count:SetJustifyH("LEFT")
         -- Gold for mandatory and crimson for added Oaths, the colours of the quests' edges.
         count:SetText(("|cffe0b85a%d mandatory|r   %s%d %s added|r"):format(mandatoryN, addedN > 0 and "|cffe8806f" or "|cff8a7f74",
             addedN, addedN == 1 and "Oath" or "Oaths"))
         count:SetTextColor(.6, .55, .5)
-        local y = 42
+        local rule = G.treeTexture("rule" .. pi, "ARTWORK")
+        rule:ClearAllPoints()
+        rule:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -40)
+        rule:SetSize(paneW - 20, 1)
+        rule:SetVertexColor(.23, .16, .13, 1)
+        local y = 46
         local tiers = {}
         for tier in pairs(panes[pi]) do tiers[#tiers+1] = tier end
         table.sort(tiers)
-        local lastRowY
+        local oathsCaptioned = false
         for _, tier in ipairs(tiers) do
             local ids = panes[pi][tier]
             table.sort(ids, function(a, b)
@@ -2549,13 +2580,14 @@ function G.drawPlanTree()
                 if oa ~= ob then return oa < ob end
                 return qa.name < qb.name
             end)
-            local lab = G.treeLabel("tier" .. pi .. "-" .. tier)
-            lab:ClearAllPoints()
-            lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 8, -y)
-            lab:SetText(tier == 0 and "Mandatory" or ("Sworn Oaths - " .. tier .. " Favor"))
-            G.labelHelp("tier" .. pi .. "-" .. tier, lab, tier == 0 and "Mandatory" or "Sworn Oaths")
-            lab:SetTextColor(.73, .64, .57)
-            y = y + 14
+            if tier == 0 then
+                caption("mand" .. pi, x0, y, "MANDATORY", {.88, .72, .35}, "Mandatory")
+                y = y + 15
+            elseif not oathsCaptioned then
+                caption("oaths" .. pi, x0, y, "SWORN OATHS, BY FAVOR", {.79, .54, .48}, "Sworn Oaths")
+                y = y + 15
+                oathsCaptioned = true
+            end
             for i, id in ipairs(ids) do
                 local col, row = (i - 1) % colsPer, math.floor((i - 1) / colsPer)
                 used = used + 1
@@ -2563,7 +2595,7 @@ function G.drawPlanTree()
                 local q = ns.catalog[id]
                 n.questId, n.treeOath = id, q.category == "Elective"
                 n:ClearAllPoints()
-                n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 6 + col * step + math.floor((step - node) / 2), -(y + row * (node + 10)))
+                n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", gx + col * (node + nodeGap), -(y + row * (node + 8)))
                 n:SetSize(node, node)
                 G.setIcon(n.icon, G.TREE_ICONS[q.activity])
                 n.favor:SetText(tostring(q.favor))
@@ -2586,24 +2618,25 @@ function G.drawPlanTree()
                 n.check:SetShown(progress and verified[id] and true or false)
                 n.hint, n.lit = hint, lit and true or false
                 n:Show()
-                lastRowY = y + row * (node + 10)
             end
-            y = y + math.ceil(#ids / colsPer) * (node + 10) + 4
+            y = y + math.ceil(#ids / colsPer) * (node + 8) + 2
         end
-        -- The pane's frame, and a faint trunk down each column, as in the game's talent trees.
-        local bg = G.treeTexture("pane" .. pi, "BACKGROUND")
-        bg:ClearAllPoints()
-        bg:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0, 0)
-        bg:SetSize(paneW, y + 6)
-        bg:SetVertexColor(t.card[1], t.card[2], t.card[3], .9)
-        for c = 0, colsPer - 1 do
-            local trunk = G.treeTexture("trunk" .. pi .. "-" .. c, "BORDER")
-            trunk:ClearAllPoints()
-            trunk:SetPoint("TOP", electiveContent, "TOPLEFT", x0 + 6 + c * step + math.floor(step / 2), -42)
-            trunk:SetSize(2, math.max(1, (lastRowY or 42) - 42 + node))
-            trunk:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], .18)
-        end
+        paneH[pi] = y + 6
         tallest = math.max(tallest, y + 6)
+    end
+    -- Every pane as tall as the tallest, on the same dark ground with a thin edge.
+    for pi = 1, 3 do
+        local x0 = (pi - 1) * (paneW + gap)
+        local edge = G.treeTexture("paneEdge" .. pi, "BACKGROUND")
+        edge:ClearAllPoints()
+        edge:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0, 0)
+        edge:SetSize(paneW, tallest)
+        edge:SetVertexColor(.23, .20, .19, 1)
+        local bg = G.treeTexture("pane" .. pi, "BORDER")
+        bg:ClearAllPoints()
+        bg:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 1, -1)
+        bg:SetSize(paneW - 2, tallest - 2)
+        bg:SetVertexColor(t.card[1] * .9, t.card[2] * .9, t.card[3] * .9, .95)
     end
     for i = used + 1, #G.treeNodes do G.treeNodes[i]:Hide() end
     electiveContent:SetHeight(math.max(1, tallest))
