@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.58.4
+- **"What do these mean?"** in Plan my Path explains each part in plain words, with your rank's numbers: Mandatory (13 quests, 150 Favor for Initiates; 15 quests, 320 Favor for Squires; can't be removed), Sworn Oaths (you choose them; add at least 30 or 80 Favor; required once approved), the Epic Quest for Squires (100 Favor, chosen with your Mentor), Favor (180 or 500; counts only once Inner Council verifies your evidence) and Approval (the seals of the Arch Lich and two Officers).
+- Pointing at a **Mandatory** or **Sworn Oaths** row label explains that group.
+
 ## 0.58.3
 - **Plain words in Plan my Path** (owner's request): mandatory quests say "Required for every Initiate (or Squire). You can't remove it from your Path." Sworn Oaths say "Click to add it to your Path" or "Click to remove it from your Path". The words swear and release are gone from the planner.
 
