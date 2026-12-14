@@ -3,7 +3,7 @@
 ## 0.63.2
 - A branch's Mandatory quests are now its **Marrow**, not its Roots. The branches are bones, and the Marrow is their core.
 - "THE MARROW - MANDATORY QUESTS" heads each branch. Its bar reads "Marrow: 2 of 6 verified".
-- Guide: "Marrow: Mandatory quests, verified first".
+- Guide: "Marrow: Mandatory, verified first".
 - A Marrow quest's tooltip says "Marrow quest (Mandatory)" and which branch's Oaths wait for it.
 
 ## 0.63.1

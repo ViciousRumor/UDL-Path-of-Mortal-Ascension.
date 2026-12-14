@@ -2448,7 +2448,7 @@ function G.pathGuide(rank)
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
-    lines[#lines+1] = {"The Bone Tree", {"Marrow: Mandatory quests, verified first", "Favor below opens each row", "Key: row still locked"}, {.88, .72, .35}}
+    lines[#lines+1] = {"The Bone Tree", {"Marrow: Mandatory, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
