@@ -1,0 +1,2948 @@
+{
+ "schema": "udl.oath-pool",
+ "version": 1,
+ "about": "Proposed Sworn Oaths. Not guild policy until the owner marks one Approved. tools/build-oath-pool.py adds Approved Oaths to editions/data.json.",
+ "oaths": [
+  {
+   "id": "UDL-IE-0028",
+   "name": "The Mourner's Rite",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "Attend two in-character guild gatherings.",
+    "Stay in character for each whole gathering.",
+    "Speak at least once at each."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the organizer's confirmation.",
+   "lore": "We gather for the dead, and the dead gather for us.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0029",
+   "name": "The Name Given in Bone",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write your character's history in 150 to 300 words.",
+    "Tell how they came to serve Myrkul.",
+    "Share it with a Knight."
+   ],
+   "evidenceGuidance": "Your written history and the Knight's confirmation.",
+   "lore": "Every servant has a past. Myrkul keeps all of them.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0030",
+   "name": "The Tavern Tale",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "Tell an in-character story at a public inn.",
+    "Draw at least two players from outside UDL to answer in character.",
+    "Keep the tale within The Undead Lords' lore."
+   ],
+   "evidenceGuidance": "Screenshots of the chat or screenshots of the tale and the replies.",
+   "lore": "A tale well told is a recruit half won.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0031",
+   "name": "The Dirge for the Fallen",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write an in-character prayer, eulogy or chant to Myrkul.",
+    "Perform it at a guild gathering.",
+    "Give the written words to a Knight to keep."
+   ],
+   "evidenceGuidance": "The written piece and a participant's confirmation of the performance.",
+   "lore": "Sing for the fallen, and the Lord of Bones will listen.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0032",
+   "name": "The Mask of Another",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Roleplay",
+   "objectives": [
+    "Take a named role in a guild roleplay event.",
+    "Prepare the role with the organizer beforehand.",
+    "Stay in role from the start of the event to its end."
+   ],
+   "evidenceGuidance": "The organizer's confirmation and attendance taken by a Knight or Inner Council member.",
+   "lore": "Wear the mask long enough and it learns your face.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0033",
+   "name": "The Chronicle of Ash",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Keep an in-character journal for one month.",
+    "Write at least eight entries tied to real guild events.",
+    "Share the journal with a Knight."
+   ],
+   "evidenceGuidance": "The journal and the Knight's confirmation.",
+   "lore": "Ink fades. Ash remembers.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0034",
+   "name": "The Rival Court",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Arrange an in-character meeting with another guild's roleplayers.",
+    "Speak for The Undead Lords in character at the meeting.",
+    "Report the outcome to a Knight."
+   ],
+   "evidenceGuidance": "Meeting record or screenshots and the Knight's confirmation.",
+   "lore": "Speak softly to rivals. The grave will speak loudly later.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0035",
+   "name": "The Blooded Recruit",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for three battleground matches alongside UDL members.",
+    "Stay in the group until each match ends.",
+    "Record your kills, deaths and Honor from each match."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, honorable kills, with the guildmates present. Scoreboard screenshots from all three matches with UDL members shown.",
+   "lore": "Every Lord of Bones once bled for the first time.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0036",
+   "name": "The Duelist's Oath",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Duel five different guild members.",
+    "Ask each opponent for one lesson about fighting your class.",
+    "Note one thing you changed after each duel."
+   ],
+   "evidenceGuidance": "Duel screenshots and your note of the five lessons.",
+   "lore": "Steel is sharpened on the bones of friends.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0037",
+   "name": "The Watcher at the Crossroads",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Stand guard with a UDL patrol at a contested road or town for one hour.",
+    "Report each enemy sighting in guild chat as it happens.",
+    "Help drive off at least one attack."
+   ],
+   "evidenceGuidance": "Patrol start and end screenshots and screenshots of the guild chat of sightings.",
+   "lore": "The dead do not sleep at their post.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0038",
+   "name": "The Tithe of Honor",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Agree a weekly Honor target with a Knight before you start.",
+    "Reach it in one week of battlegrounds and world PvP with UDL.",
+    "Fight alongside at least three different members that week."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Honor tab screenshots at the start and end of the week, plus the Knight's note of the target.",
+   "lore": "Honor is a tithe, and Myrkul counts every coin.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0039",
+   "name": "The Banner Won",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Win ten battlegrounds in a UDL group.",
+    "Win in at least two different battlegrounds.",
+    "Capture or return a flag, or take a base, in at least three of the wins."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.",
+   "lore": "A banner is only cloth until blood is spilled beneath it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0040",
+   "name": "The Last One Standing",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Defend a base or flag room in five battleground matches.",
+    "Hold your post until relieved or the match ends.",
+    "Call out every incoming attack in battleground chat."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards showing bases or flags defended, and a member's confirmation.",
+   "lore": "Let them break upon us like waves upon a tomb.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0041",
+   "name": "The First Descent",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear one level-appropriate dungeon with UDL members.",
+    "Kill every boss, the final boss included.",
+    "Stay with the group from the first pull to the last."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Group screenshot at the final boss and a group member's confirmation.",
+   "lore": "The first step into the dark is the one that matters.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0042",
+   "name": "The Shield of the Crypt",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Take the role your group needs in one full dungeon run.",
+    "Learn each boss's main mechanic before you enter.",
+    "Explain one mechanic to the group before its fight."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Group confirmation naming your role and the mechanic you explained.",
+   "lore": "Know the grave before you enter it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0043",
+   "name": "The Slayer of Elites",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Kill five elite quest targets in the open world with UDL members.",
+    "Complete the quest for each one.",
+    "Help at least one member finish the same quest."
+   ],
+   "evidenceGuidance": "Game log: quests turned in, with the guildmates present. Quest completion screenshots with the group shown.",
+   "lore": "The proud fall hardest, and the elite fall loudest.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0044",
+   "name": "The Keeper of the Pulls",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Write a short route and pull plan for one dungeon.",
+    "Lead a UDL group through it using your plan.",
+    "Note what you would change next time."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Your plan and notes, plus a group member's confirmation that you led the run.",
+   "lore": "The wise walk the crypt twice, once in thought and once in blood.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0045",
+   "name": "The Rite of Five Doors",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Complete five different dungeons with UDL groups.",
+    "Kill the final boss in each.",
+    "Run at least two of them with Initiates you had not grouped with before."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.",
+   "lore": "Five doors, five graves, one servant walking out.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0046",
+   "name": "The Unbroken Party",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Run three dungeons with the same group of five.",
+    "Finish all three without a full party wipe.",
+    "Kill every boss in each run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all three runs and a group member's confirmation.",
+   "lore": "A chain holds as long as its weakest bone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0047",
+   "name": "The Emperor's Fall",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Complete Blackrock Depths with a UDL group.",
+    "Defeat Emperor Dagran Thaurissan.",
+    "Take part in at least four other boss kills in the same run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of the Emperor's defeat with group members shown.",
+   "lore": "Even emperors kneel before the Lord of Bones.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0048",
+   "name": "The Scourge's Bane",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Complete Stratholme or Scholomance with a UDL group.",
+    "Defeat the final boss of the dungeon you chose.",
+    "Run it with at least one other Initiate."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot with group members shown.",
+   "lore": "The Scourge serves a false master. We serve the true one.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0049",
+   "name": "The Eyes of Myrkul",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Watch an enemy town or flight point for 30 minutes.",
+    "Note the classes, levels and numbers of enemies you see.",
+    "Post your report in guild chat."
+   ],
+   "evidenceGuidance": "Dated screenshots from your watch and your posted report.",
+   "lore": "Myrkul sees all who walk toward death.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0050",
+   "name": "The Hidden Hollows",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Find three safe places to rest or hide in one contested zone.",
+    "Mark each one with a screenshot and its map location.",
+    "Post the three places where every member can find them."
+   ],
+   "evidenceGuidance": "Screenshots of the three places with map coordinates.",
+   "lore": "The dead know where to lie unseen.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0051",
+   "name": "The Hunter's Map",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Map the spawn points of one rare enemy or rare resource in one zone.",
+    "Check the points on two different days.",
+    "Hand the finished map to a Knight for the guild's records."
+   ],
+   "evidenceGuidance": "Your map and dated screenshots from both days.",
+   "lore": "What is hunted once is hunted again.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0052",
+   "name": "The Count of the Living",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Count enemy players at one world PvP hotspot at three set times in a day.",
+    "Record the time and number for each count.",
+    "Report when activity peaks."
+   ],
+   "evidenceGuidance": "Dated screenshots for each count and your written report.",
+   "lore": "Count the living. Soon they will be counted among the dead.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0053",
+   "name": "The Lost Graves",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Find five dungeon or raid entrances and their nearest graveyards.",
+    "Time the corpse run from each graveyard to its entrance.",
+    "Post the timed list for members heading to those places."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of each entrance and graveyard, plus your timed list.",
+   "lore": "Every servant should know the way back from death.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0054",
+   "name": "The Shadow on the Border",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Scout an enemy road before a UDL group travels it.",
+    "Report guards and enemy players as you go.",
+    "Guide the group through without losses to ambush."
+   ],
+   "evidenceGuidance": "Group leader's confirmation and your chat reports.",
+   "lore": "The road is safe because a shadow walked it first.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0055",
+   "name": "The Silent Courier",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Travel through three contested or enemy zones without dying.",
+    "Note what you see on each zone's main road.",
+    "Report each zone as you leave it."
+   ],
+   "evidenceGuidance": "Your three reports and screenshots from each zone.",
+   "lore": "Walk where the living cannot see you.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0056",
+   "name": "The Long Watch",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Track one rare spawn or world event for a week.",
+    "Record every time you check and what you find.",
+    "Alert the guild when it appears."
+   ],
+   "evidenceGuidance": "Your dated check log and a screenshot of the guild chat alert.",
+   "lore": "Patience is the virtue of the grave.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0057",
+   "name": "The Spymaster's Apprentice",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Keep a scouting log for two weeks.",
+    "Write at least six dated entries on enemy activity.",
+    "Hand the log to a Knight at the end."
+   ],
+   "evidenceGuidance": "The scouting log and the Knight's confirmation.",
+   "lore": "Secrets are bones. Gather enough and you hold a body.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0058",
+   "name": "The Gathering Stone",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Help gather the group for three guild runs.",
+    "Bring members to the meeting stone, summon them or fill a missing role.",
+    "Make sure each run starts with a full group."
+   ],
+   "evidenceGuidance": "Confirmation from each run's leader.",
+   "lore": "None march to the grave alone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0059",
+   "name": "The Greeter at the Gate",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Welcome three new members personally on their first day.",
+    "Show each one where to find The Path and The Black Ledger.",
+    "Check in with each a week later."
+   ],
+   "evidenceGuidance": "Chat screenshots of the welcomes and check-ins, plus one new member's confirmation.",
+   "lore": "Every soul that enters is greeted by the dead.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0060",
+   "name": "The Hand at the Event",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Help an organizer run one guild event.",
+    "Take one task: invites, roll call or keeping time.",
+    "Stay until the event ends."
+   ],
+   "evidenceGuidance": "The organizer's confirmation of your task.",
+   "lore": "Many hands raise a tomb.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0061",
+   "name": "The Voice That Answers",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Answer five questions from members about quests, classes or The Path.",
+    "Point each one to the right guide or officer.",
+    "Follow up if the answer did not solve it."
+   ],
+   "evidenceGuidance": "Chat screenshots of the five questions and your answers.",
+   "lore": "A question answered is a servant kept.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0062",
+   "name": "The Crier of the Crypt",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Write the guild's news for two weeks.",
+    "Include coming events, new members and finished quests.",
+    "Post it where every member can read it."
+   ],
+   "evidenceGuidance": "Both news posts and a Knight's confirmation.",
+   "lore": "The crypt has many halls. Someone must carry the word.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0063",
+   "name": "The Revel of the Dead",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Plan and host a small guild event of your own.",
+    "Pick a theme such as a race, a fishing contest or a hunt.",
+    "Draw at least five members to take part."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and a participant's confirmation.",
+   "lore": "Even the dead deserve a revel.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0064",
+   "name": "The Teacher of the Class",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Teach a newer member of your class over two sessions.",
+    "Cover talents, key abilities and how to play in a group.",
+    "Answer their questions after the second session."
+   ],
+   "evidenceGuidance": "The learner's confirmation.",
+   "lore": "What you know dies with you, unless you teach it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0065",
+   "name": "The Night of Helping Hands",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Organize a help night where members bring quests they can't finish alone.",
+    "Form groups for each request.",
+    "Finish at least six quests for other members in one night."
+   ],
+   "evidenceGuidance": "List of the quests finished and confirmation from those helped.",
+   "lore": "The strong carry the weak, and the weak become strong.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0066",
+   "name": "The Steward of the Hall",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Take on one recurring guild task for a month.",
+    "Choose the event calendar, welcome messages or the lore archive.",
+    "Report your progress to a Knight each week."
+   ],
+   "evidenceGuidance": "Your four weekly reports and the Knight's confirmation.",
+   "lore": "A hall stands because someone tends it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0067",
+   "name": "The Stocker of the Vault",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Logistics",
+   "objectives": [
+    "Prepare a set of consumables for a guild dungeon or raid night.",
+    "Use your own gathering or crafting.",
+    "Hand them to the organizer before the event."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Organizer's confirmation of what you delivered.",
+   "lore": "Bread for the living, bandages for the dying.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0068",
+   "name": "The Field Kitchen",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Cook buff food for every member of a guild event of at least ten.",
+    "Gather or buy the ingredients yourself.",
+    "Deliver it before the event starts."
+   ],
+   "evidenceGuidance": "Organizer's confirmation and a screenshot of the food delivered.",
+   "lore": "An army of the dead still marches on its stomach.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0069",
+   "name": "The Reagent Keeper",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "List the reagents and consumables your class needs for a raid night.",
+    "Stock enough for two raid nights.",
+    "Share your list with members of your class."
+   ],
+   "evidenceGuidance": "Your list, a bag screenshot and confirmation from one member who used it.",
+   "lore": "The prepared live. The unprepared join us sooner.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0070",
+   "name": "The Order Book",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Logistics",
+   "objectives": [
+    "Fill five crafting orders from guild members in one month.",
+    "Keep a list of who asked, what they asked for and when you delivered.",
+    "Deliver every order on the list."
+   ],
+   "evidenceGuidance": "Your order list and confirmation from each recipient.",
+   "lore": "A craftsman's word is a contract sealed in bone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0071",
+   "name": "The Arathi Stand",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Assault two bases in Arathi Basin across any matches.",
+    "Defend one base for at least two minutes in a single match.",
+    "Play each match in a group with UDL members."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards showing bases assaulted and defended.",
+   "lore": "Hold the ground, and the ground holds the dead.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0072",
+   "name": "The Bodyguard's Vow",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Escort a lower-level guildmate through a contested zone.",
+    "Fight off any enemy player who attacks them.",
+    "Bring them safely to the place they were going."
+   ],
+   "evidenceGuidance": "The escorted member's confirmation.",
+   "lore": "None who walk with the dead walk alone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0073",
+   "name": "The Duel at Dusk",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Enter a guild duel tournament.",
+    "Fight at least three rounds, win or lose.",
+    "Congratulate the winner in character."
+   ],
+   "evidenceGuidance": "The tournament organizer's confirmation.",
+   "lore": "Bow to your rival. Then bury them.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0074",
+   "name": "The Flag of Bone",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Play Warsong Gulch matches with UDL members until you capture or return a flag twice.",
+    "Tell your group in chat each time you take or drop a flag.",
+    "Stay in each match until it ends."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards showing your flag captures or returns.",
+   "lore": "Cloth burns. The bones beneath remember.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0075",
+   "name": "The Healer's Ward",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Guard one UDL healer for three battleground matches.",
+    "Stay within reach of them and strike whoever attacks them.",
+    "Ask the healer to name one moment you saved them."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. The healer's confirmation and the three scoreboards.",
+   "lore": "A shield of bone for the one who mends.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0076",
+   "name": "The Ninefold Kill",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Earn nine honorable kills in one evening alongside UDL members.",
+    "Take at least three of them while grouped with a guildmate.",
+    "Post your Honor tab in guild chat when the night ends."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Dated Honor tab screenshot and a guildmate's confirmation.",
+   "lore": "Nine souls for nine nights of hunger.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0077",
+   "name": "The Rival Marked",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Note three enemy players who attack UDL members more than once.",
+    "Record their class, level and where they hunt.",
+    "Give the list to a Knight."
+   ],
+   "evidenceGuidance": "Your list with dated screenshots and the Knight's confirmation.",
+   "lore": "Remember their names. Myrkul already does.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0078",
+   "name": "The Roadside Ambush",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Join a UDL ambush on a road or flight path used by the enemy.",
+    "Wait in position until the leader calls the strike.",
+    "Earn at least two honorable kills in the ambush."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The ambush leader's confirmation and an Honor tab screenshot.",
+   "lore": "Patience first. Then teeth.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0079",
+   "name": "The Tower Burner",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Help assault or burn two towers or bunkers in Alterac Valley.",
+    "Hold each one until it is taken or the match turns.",
+    "Do it with at least one UDL member beside you."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Alterac Valley scoreboards showing towers assaulted or defended.",
+   "lore": "Stone falls. Fire spreads. Myrkul smiles.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0080",
+   "name": "The Wardrum",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Call focus targets in battleground chat for one whole match.",
+    "Name each target by class and place.",
+    "Ask a guildmate in the match whether your calls helped."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the chat or screenshots of your calls and a guildmate's confirmation.",
+   "lore": "When the drum speaks, the pack strikes as one.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0081",
+   "name": "The Basin Holder",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Win two Arathi Basin matches with UDL members.",
+    "Assault or defend a base in each win.",
+    "Hold your assigned base when the group asks you to."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for both matches.",
+   "lore": "Five flags. One master.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0082",
+   "name": "The Counter-Raid",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Answer a call when enemies attack a town UDL members use.",
+    "Arrive within ten minutes of the call.",
+    "Help drive the attackers out."
+   ],
+   "evidenceGuidance": "Guild screenshots of the chat of the call and the defense leader's confirmation.",
+   "lore": "Strike us once, and the dead answer twice.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0083",
+   "name": "The Gulch Victor",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Win three Warsong Gulch matches with UDL members.",
+    "Return or capture a flag in at least one of them.",
+    "Take an assigned role in each: carrier, escort or defense."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and a guildmate's note of your roles.",
+   "lore": "The gulch drinks the blood of the careless.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0084",
+   "name": "The Hunting Pack",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Run with a UDL world PvP party of at least five for one hour.",
+    "Help the party earn 15 honorable kills together.",
+    "Keep to the party's target calls."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The party leader's confirmation and Honor tab screenshots.",
+   "lore": "Alone, a wolf. Together, a plague.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0085",
+   "name": "The Marks of Battle",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Earn three Marks of Honor from each of two different battlegrounds.",
+    "Turn them in for a battleground reputation quest.",
+    "Earn every mark in a group with a UDL member."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the marks and the completed quest.",
+   "lore": "Each mark is a tooth from the enemy's jaw.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0086",
+   "name": "The Stranger's Duel",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Win five duels against players outside UDL.",
+    "Note each opponent's class.",
+    "Tell a Knight which class gave you the most trouble and why."
+   ],
+   "evidenceGuidance": "Duel screenshots and your note to the Knight.",
+   "lore": "Every stranger is a lesson written in blood.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0087",
+   "name": "The Town Siege",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Join a UDL attack on an enemy-held town.",
+    "Help kill its guards.",
+    "Stay with the raid until it holds the town for twenty minutes."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The raid leader's confirmation and screenshots from the town.",
+   "lore": "Their walls are only stones waiting to fall.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0088",
+   "name": "The Valley Veteran",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Fight in three full Alterac Valley matches with UDL members.",
+    "Stay until each match ends.",
+    "Be present for at least one enemy general's death."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Three Alterac Valley scoreboards and a guildmate's confirmation.",
+   "lore": "The valley is a grave dug for generals.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0089",
+   "name": "The Captain of Five",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a battleground party of five UDL members for three matches.",
+    "Give each member a role before every match.",
+    "Win at least one of the three."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and confirmation from two party members.",
+   "lore": "Five who follow make one who leads.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0090",
+   "name": "The Honored Fallen",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Reach Honored with one battleground faction.",
+    "Earn the reputation playing with UDL groups.",
+    "Share what helped you most with the next Initiate who asks."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Reputation screenshot and a guildmate's confirmation.",
+   "lore": "Honor among the enemy is a debt they cannot repay.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0091",
+   "name": "The Long Night of War",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Take part in a UDL PvP night of at least four hours.",
+    "Stay until the leader ends the night.",
+    "Earn 50 honorable kills over the night."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Honor tab screenshots from the start and end, and the leader's confirmation.",
+   "lore": "The night is long. The dead do not tire.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0092",
+   "name": "The Stolen Graveyard",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Help capture an enemy graveyard in Alterac Valley in two matches.",
+    "Hold it until the match ends or it is lost.",
+    "Call for help in chat when it comes under attack."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Alterac Valley scoreboards showing graveyards assaulted or defended.",
+   "lore": "Take their graves, and their dead rise for us.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0093",
+   "name": "The Drowned Shrine",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Blackfathom Deeps with UDL members.",
+    "Light the altar's braziers.",
+    "Defeat Aku'mai."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Aku'mai's defeat with the group shown.",
+   "lore": "What drowns in the deep feeds the deeper dark.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0094",
+   "name": "The Fledgling Band",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Run a dungeon where every member is an Initiate or a Recruit.",
+    "Kill every boss.",
+    "Pick the group's leader among yourselves before you start."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.",
+   "lore": "The young learn fastest in the dark.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0095",
+   "name": "The Gathered Charge",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Collect every quest for one dungeon before your group enters.",
+    "Share the quests with your group.",
+    "Turn them all in after the run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshots of the quest log before and the turn-ins after.",
+   "lore": "Walk in with purpose. Walk out with spoils.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0096",
+   "name": "The Marker of Doom",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Mark targets with raid icons for one full dungeon run.",
+    "Mark the kill order before every pull.",
+    "Ask the group afterward whether the marks helped."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, with the guildmates present. A group member's confirmation.",
+   "lore": "Skull first. Always skull first.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0097",
+   "name": "The Mines of the Dead",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear the Deadmines with UDL members.",
+    "Defeat Edwin VanCleef.",
+    "Finish at least one Deadmines quest on the same run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of VanCleef's defeat and the completed quest.",
+   "lore": "Down in the dark, the dead already wait.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0098",
+   "name": "The Rare Hunter",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Find and kill three rare enemies in the open world.",
+    "Bring a guildmate for each kill.",
+    "Note where each one was found."
+   ],
+   "evidenceGuidance": "Screenshots of the three kills and your list of places.",
+   "lore": "The rare ones taste of fear.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0099",
+   "name": "The Scarlet Graveyard",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear the Scarlet Monastery Graveyard with UDL members.",
+    "Defeat Bloodmage Thalnos.",
+    "Help a guildmate finish a quest there."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Thalnos's defeat and the guildmate's confirmation.",
+   "lore": "The Crusade buries its dead badly.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0100",
+   "name": "The Thorn Warren",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Razorfen Kraul with UDL members.",
+    "Defeat Charlga Razorflank.",
+    "Stay with the group through every pull."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Charlga's defeat with the group shown.",
+   "lore": "Thorns tear flesh. Bone does not mind.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0101",
+   "name": "The Wailing Dark",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Wailing Caverns with UDL members.",
+    "Escort the Disciple of Naralex until Naralex wakes.",
+    "Kill Mutanus the Devourer."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Naralex awake or Mutanus slain, with the group shown.",
+   "lore": "Even dreams can be made to scream.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0102",
+   "name": "The Wolf's Keep",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Shadowfang Keep with UDL members.",
+    "Defeat Archmage Arugal.",
+    "Kill every boss on the way to him."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Arugal's defeat with the group shown.",
+   "lore": "A mage who makes monsters becomes one.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0103",
+   "name": "The Elite Camp",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear an outdoor elite area with UDL members.",
+    "Finish every quest the area offers that you hold.",
+    "Bring the group out without a wipe."
+   ],
+   "evidenceGuidance": "Game log: quests turned in, with the guildmates present. Quest completion screenshots and a group member's confirmation.",
+   "lore": "The elite fall the same as the common.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0104",
+   "name": "The Gnomish Wreck",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Gnomeregan with UDL members.",
+    "Defeat Mekgineer Thermaplugg.",
+    "Shut down the bombs he calls before they reach the group."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Thermaplugg's defeat with the group shown.",
+   "lore": "Gears rust. Bones endure.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0105",
+   "name": "The Halls of Stone",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Uldaman with UDL members.",
+    "Defeat Archaedas.",
+    "Keep a guildmate company while they finish an Uldaman quest."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Archaedas's defeat and the quest turn-in.",
+   "lore": "Stone giants fall slowly. They still fall.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0106",
+   "name": "The Library of the Crusade",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear the Scarlet Monastery Library with UDL members.",
+    "Defeat Arcanist Doan.",
+    "Keep the group's healer alive through his fight."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Doan's defeat with the group shown.",
+   "lore": "Burn their books. Keep their secrets.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0107",
+   "name": "The Main Assist",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Act as main assist for two full dungeon runs.",
+    "Call every kill target before the pull.",
+    "Keep the group on the same target through each fight."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from a group member on each run.",
+   "lore": "One will. One target. One death.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0108",
+   "name": "The Sandfury Steps",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Zul'Farrak with UDL members.",
+    "Survive the stairs event.",
+    "Defeat Chief Ukorz Sandscalp."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ukorz's defeat with the group shown.",
+   "lore": "The sand swallows all. We are already bones.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0109",
+   "name": "The Scarlet Throne",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear the Scarlet Monastery Armory and Cathedral with UDL members.",
+    "Defeat Herod.",
+    "Defeat High Inquisitor Whitemane."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of both bosses' defeats with the group shown.",
+   "lore": "Their faith ends where our patience begins.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0110",
+   "name": "The Tomb of the Quilboar",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Razorfen Downs with UDL members.",
+    "Defeat Amnennar the Coldbringer.",
+    "Hold the gong event without a wipe."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Amnennar's defeat with the group shown.",
+   "lore": "Even the Scourge's servants serve a lesser master.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0111",
+   "name": "The Lower Spire",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Lower Blackrock Spire with UDL members.",
+    "Defeat Overlord Wyrmthalak.",
+    "Help a guildmate gather a piece of the Upper Spire key."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Wyrmthalak's defeat and the guildmate's confirmation.",
+   "lore": "The mountain bleeds fire. We drink it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0112",
+   "name": "The Princess of Stone",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Maraudon to its inner halls with UDL members.",
+    "Defeat Princess Theradras.",
+    "Help a guildmate finish a Maraudon quest."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Theradras's defeat and the guildmate's confirmation.",
+   "lore": "Born of earth, returned to it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0113",
+   "name": "The Sunken Dreamer",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Clear the Temple of Atal'Hakkar with UDL members.",
+    "Defeat the Shade of Eranikus.",
+    "Defeat the Avatar of Hakkar on the way."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Eranikus's shade defeated with the group shown.",
+   "lore": "Nightmares bleed the same as men.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0114",
+   "name": "The Warpwood Rot",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Dire Maul East with UDL members.",
+    "Defeat Alzzin the Wildshaper.",
+    "Finish a Dire Maul East quest on the same run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Alzzin's defeat and the completed quest.",
+   "lore": "Rot is only life learning to die.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0036",
+   "name": "The Keeper of Rites",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write an in-character rite for welcoming new members.",
+    "Lead the rite for at least two new members.",
+    "Teach the rite to one other Squire so it can be led again."
+   ],
+   "evidenceGuidance": "The written rite and confirmation from a participant.",
+   "lore": "A rite remembered is a covenant renewed.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0037",
+   "name": "The Mentor in Character",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Coach two members in roleplay.",
+    "Help each with their character's voice and the lore of Myrkul.",
+    "Roleplay a scene with each of them."
+   ],
+   "evidenceGuidance": "Confirmation from both members.",
+   "lore": "Teach them to speak as the dead speak.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0038",
+   "name": "The Open Wake",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Host a public in-character gathering open to other guilds.",
+    "Welcome at least ten guests to the gathering.",
+    "Tell the guests of Myrkul in character."
+   ],
+   "evidenceGuidance": "Screenshots of the gathering and a participant's confirmation.",
+   "lore": "Let them come to the wake. Some will stay.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0039",
+   "name": "The Storyteller of the Crypt",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write a short in-character story event.",
+    "Run it over two sessions.",
+    "Give each attending member a part to play."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member for both sessions and a participant's confirmation.",
+   "lore": "Stories are how the dead speak to the living.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0040",
+   "name": "The Book of the Dead",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write a lore piece of at least 1,000 words on Myrkul or the guild's history.",
+    "Have a Knight review it.",
+    "Add it to the guild's lore collection."
+   ],
+   "evidenceGuidance": "The finished piece and the Knight's review.",
+   "lore": "Write it in bone, and it will outlast us all.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0041",
+   "name": "The Envoy of the Dead",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Roleplay",
+   "objectives": [
+    "Negotiate an in-character pact or truce with another guild's roleplayers.",
+    "Agree the terms out of character first.",
+    "Record the pact in the guild's lore collection."
+   ],
+   "evidenceGuidance": "The recorded pact and screenshots of both sides agreeing to it in chat.",
+   "lore": "Even the dead make treaties, and keep them better.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0042",
+   "name": "The Masquerade of Bones",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Roleplay",
+   "objectives": [
+    "Organize a themed costume event.",
+    "Set a theme and judging rules.",
+    "Have at least eight members attend and crown a winner."
+   ],
+   "evidenceGuidance": "Event screenshots and a participant's confirmation.",
+   "lore": "Behind every mask, a skull grins.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0043",
+   "name": "The Judgment of Myrkul",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "Roleplay",
+   "objectives": [
+    "Stage an in-character trial before the Lord of Bones.",
+    "Assign the accused, the accusers and the judges.",
+    "Bring it to a verdict before an audience."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member, the roles you assigned and a participant's confirmation.",
+   "lore": "All are judged. Few are found worthy.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0044",
+   "name": "The Saga in Three Acts",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write a roleplay campaign in three acts.",
+    "Run each act as its own session.",
+    "Keep at least five members with you through all three."
+   ],
+   "evidenceGuidance": "Records of all three sessions and confirmation from two participants.",
+   "lore": "Every saga ends in the same place. Make the journey worth it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0045",
+   "name": "The Drillmaster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Run a PvP training night for at least five members.",
+    "Teach focus fire, calling targets and positioning.",
+    "End with at least two battleground matches as a group."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member, match scoreboards and a participant's confirmation.",
+   "lore": "Discipline is the difference between a horde and a legion.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0046",
+   "name": "The Company of Bones",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Form a fixed battleground team of UDL members for one month.",
+    "Hold at least four weekly sessions.",
+    "Track the team's wins and losses each week."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Weekly scoreboards and your win and loss record.",
+   "lore": "Bones bound together do not break.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0047",
+   "name": "The Conqueror of the Valley",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a UDL group in Alterac Valley as its raid leader.",
+    "Win three matches under your command.",
+    "Brief the group on a plan before each match."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.",
+   "lore": "The valley is cold. The dead do not mind.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0048",
+   "name": "The Harvest of Honor",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Agree a guild-wide weekly Honor goal with Inner Council.",
+    "Organize the battleground and world PvP groups to reach it.",
+    "Report each member's share at the end of the week."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Honor screenshots from the members taking part and your final report.",
+   "lore": "Reap together and the harvest is endless.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0049",
+   "name": "The Warlord's Codex",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Write a strategy guide for one battleground.",
+    "Teach it to a UDL group.",
+    "Lead five wins using it."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. The guide, five victory scoreboards and a participant's confirmation.",
+   "lore": "Plans written in ink are fulfilled in blood.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0050",
+   "name": "The Dungeon Warden",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Lead three guild dungeon runs as group leader.",
+    "Bring at least two Initiates on each run.",
+    "Explain each boss to the group before the pull."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate on each run.",
+   "lore": "A warden carries the keys and the weight of every life inside.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0051",
+   "name": "The Lorekeeper of the Depths",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Write a boss-by-boss guide to one dungeon for level 55 and above.",
+    "Include the route, dangerous pulls and loot worth knowing.",
+    "Post it where members planning a run can use it."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. The guide and a Knight's confirmation that it is accurate.",
+   "lore": "Map the depths, and fewer of us will stay there.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0052",
+   "name": "The Baron's Due",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a UDL group through the Undead side of Stratholme.",
+    "Defeat Baron Rivendare.",
+    "Run it with at least two members who had not beaten him before."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.",
+   "lore": "A false lord of death owes Myrkul a debt.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0053",
+   "name": "The Maul of Ages",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a full clear of one Dire Maul wing.",
+    "Plan the route before you start.",
+    "Bring at least one member who had not done that wing before."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot of the wing and the group's confirmation.",
+   "lore": "Ruins remember what the living forget.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0054",
+   "name": "The Spire Breaker",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a UDL group through Upper Blackrock Spire.",
+    "Defeat General Drakkisath.",
+    "Make sure every member who needed the key or quest had it first."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of General Drakkisath's defeat with the group shown.",
+   "lore": "The dragonflight's general falls the same as any other mortal.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0055",
+   "name": "The Keybearer",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Help five members finish a dungeon key or raid attunement questline.",
+    "Plan the group steps with each of them.",
+    "Stay with them until each one finishes."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
+   "lore": "The door opens for those the dead have guided.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0056",
+   "name": "The Raid Marshal",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Organize and lead a guild raid night of at least ten members.",
+    "Plan roles, consumables and the first pulls beforehand.",
+    "Run a short review with the raid afterward."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The raid plan, kill screenshots and confirmation from two raiders.",
+   "lore": "An army is a raid that listened.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0057",
+   "name": "The Conquest of the Deep",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Lead UDL through a full clear of any raid as raid leader.",
+    "Assign roles and tactics for every boss.",
+    "Keep a record of each kill."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Kill screenshots for every boss and confirmation from Inner Council.",
+   "lore": "When the last boss falls, the raid belongs to Myrkul.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0058",
+   "name": "The Progression Keeper",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Track the guild's raid progress for one month.",
+    "Run or help run at least four raid nights in that month.",
+    "Report kills, gaps and goals to Inner Council each week."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Your four weekly reports and kill screenshots from the raid nights.",
+   "lore": "Count each fallen foe. Myrkul does.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0059",
+   "name": "The Map of Enemies",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Record where and when enemy guilds are active for two weeks.",
+    "Note zones, times and group sizes.",
+    "Turn your notes into a map for the guild."
+   ],
+   "evidenceGuidance": "Your dated notes and the finished map.",
+   "lore": "Know where they gather, and you know where they will fall.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0060",
+   "name": "The Scout Captain",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Train two Initiates in scouting.",
+    "Teach the report format, safe places and what to watch for.",
+    "Lead one scouting run with them."
+   ],
+   "evidenceGuidance": "The run's reports and confirmation from both Initiates.",
+   "lore": "One pair of eyes is a scout. Three is a network.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0061",
+   "name": "The Network of Eyes",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Organize a watch rota of at least four members over one weekend.",
+    "Assign each watcher a place and a time.",
+    "Collect their reports into one summary."
+   ],
+   "evidenceGuidance": "The rota, the watchers' reports and your summary.",
+   "lore": "A hundred eyes, one mind.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0062",
+   "name": "The Rival's File",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Compile a report on one rival guild from in-game observation only.",
+    "Cover its size, active times, favored zones and strengths.",
+    "Present it to Inner Council."
+   ],
+   "evidenceGuidance": "The report and Inner Council's confirmation.",
+   "lore": "Learn your enemy's bones before you break them.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0063",
+   "name": "The Pathfinder",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Plan the safest travel route for a guild group to a raid or far dungeon.",
+    "Scout the route before the group travels.",
+    "Guide the group along it."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Your route, scouting screenshots and the group leader's confirmation.",
+   "lore": "Every road leads to the grave. Choose the one that gets there last.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0064",
+   "name": "The Vanguard's Eyes",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Scout the target of a planned UDL PvP operation.",
+    "Brief the operation's leader before it starts.",
+    "Report changes in real time during the operation."
+   ],
+   "evidenceGuidance": "Your briefing, chat reports and the leader's confirmation.",
+   "lore": "The blade strikes where the eye has already been.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0065",
+   "name": "The Shadow War",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Provide scouting for a guild campaign of at least three operations.",
+    "Write a report before and after each operation.",
+    "Recommend the next target to the campaign's leader."
+   ],
+   "evidenceGuidance": "All six reports and the campaign leader's confirmation.",
+   "lore": "Wars are won in shadow before they are fought in light.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0066",
+   "name": "The Spymaster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Run the guild's scouting for one month.",
+    "Direct at least three scouts.",
+    "Report to Inner Council each week."
+   ],
+   "evidenceGuidance": "Your four weekly reports and confirmation from Inner Council.",
+   "lore": "The spymaster knows. The spymaster is not known.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0067",
+   "name": "The Event Steward",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Run the guild event calendar for one month.",
+    "List at least eight events.",
+    "Make sure each event has an organizer and a time."
+   ],
+   "evidenceGuidance": "The calendar for the month and a Knight's confirmation.",
+   "lore": "The dead keep time better than the living.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0068",
+   "name": "The Warden of Newcomers",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Run the guild's welcome for new members for one month.",
+    "Greet each new member and walk them through The Path.",
+    "Check on each one after their first two weeks."
+   ],
+   "evidenceGuidance": "List of members welcomed and confirmation from two of them.",
+   "lore": "The gate has a warden. No soul enters unseen.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0069",
+   "name": "The Voice of the Members",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Ask the members what they want from the guild.",
+    "Gather at least fifteen answers.",
+    "Present the results and three proposals to Inner Council."
+   ],
+   "evidenceGuidance": "The collected answers, your proposals and Inner Council's confirmation.",
+   "lore": "Listen to the bones. They rattle for a reason.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0070",
+   "name": "The Pillar of the Guild",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "Guild service",
+   "objectives": [
+    "Lead one guild program for two months, such as recruitment, events or training.",
+    "Set goals for it with Inner Council.",
+    "Report the results each month."
+   ],
+   "evidenceGuidance": "Both monthly reports and Inner Council's confirmation.",
+   "lore": "A pillar is unseen until it is gone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0071",
+   "name": "The Armorer of the Raid",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Provide resistance gear for three raiders who need it.",
+    "Craft it, or gather the materials for a crafter.",
+    "Deliver it before the raid that needs it."
+   ],
+   "evidenceGuidance": "Recipients' confirmation and screenshots of the gear.",
+   "lore": "Fire and poison take the unprepared first.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0072",
+   "name": "The Materials Broker",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Match gatherers with crafters for five guild orders.",
+    "Agree what each side provides.",
+    "See every order delivered."
+   ],
+   "evidenceGuidance": "Your list of the five orders and confirmation from each recipient.",
+   "lore": "Nothing is wasted in the house of bones.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0073",
+   "name": "The Raid Pantry",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Stock potions, food and bandages for a guild raid of at least ten.",
+    "Gather or craft most of it with guild members.",
+    "Hand it out before the raid starts."
+   ],
+   "evidenceGuidance": "List of what was delivered and the raid leader's confirmation.",
+   "lore": "A full pantry wins more fights than a sharp blade.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0074",
+   "name": "The Rare Recipe",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Logistics",
+   "objectives": [
+    "Get a rare recipe the guild lacks.",
+    "Learn it and craft the item for three members.",
+    "Add the recipe to the guild's crafting list."
+   ],
+   "evidenceGuidance": "Screenshot of the learned recipe and confirmation from all three members.",
+   "lore": "Some knowledge must be dug from the grave.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0075",
+   "name": "The Supply Chain",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Logistics",
+   "objectives": [
+    "Run a supply drive for a guild raid over one month.",
+    "Set targets, track who gives what and deliver the total.",
+    "Report the results to Inner Council."
+   ],
+   "evidenceGuidance": "Your supply ledger, the delivery and Inner Council's confirmation.",
+   "lore": "A chain of bones, link by link, reaches anywhere.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0076",
+   "name": "The Night of Forges",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Logistics",
+   "objectives": [
+    "Organize a crafting night with at least five crafters.",
+    "Collect members' orders beforehand.",
+    "Fill at least fifteen orders on the night."
+   ],
+   "evidenceGuidance": "The order list and confirmation from three recipients.",
+   "lore": "Let the forges burn as the bones are shaped.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0077",
+   "name": "The Treasury of Bones",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Logistics",
+   "objectives": [
+    "Keep track of the guild's material stock for two months.",
+    "Count it each week.",
+    "Report what is low and what is needed to Inner Council."
+   ],
+   "evidenceGuidance": "Your eight weekly counts and Inner Council's confirmation.",
+   "lore": "Count every bone in the ossuary, and none go missing.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0078",
+   "name": "The Ambush Captain",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Plan an ambush on an enemy road or flight path.",
+    "Lead at least five UDL members in it.",
+    "Earn 20 honorable kills as a group."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Group Honor screenshots and confirmation from two members.",
+   "lore": "The road narrows. So does their hope.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0079",
+   "name": "The Basin Captain",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Lead three Arathi Basin matches as party leader.",
+    "Assign each member a base before the gates open.",
+    "Win at least one of them."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and a party member's confirmation.",
+   "lore": "Command the field, and the field obeys.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0080",
+   "name": "The Bracket of Bones",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Organize a guild duel tournament of at least eight members.",
+    "Run brackets to a final.",
+    "Crown the winner in front of the guild."
+   ],
+   "evidenceGuidance": "The bracket results and confirmation from two entrants.",
+   "lore": "Let them fight. Let the worthy rise.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0081",
+   "name": "The Callout Roster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Assign flag carrier, escort, defense and healer roles for a Warsong Gulch group.",
+    "Run two matches with those roles.",
+    "Adjust the roles after the first match."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards and confirmation from two group members.",
+   "lore": "Every bone has its place in the body.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0082",
+   "name": "The Rapid Response",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Keep a defense group ready for one evening.",
+    "Answer every call for help within ten minutes.",
+    "Report each response to Inner Council afterward."
+   ],
+   "evidenceGuidance": "Guild screenshots of the chat of the calls and your report.",
+   "lore": "Call the dead, and they come running.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0083",
+   "name": "The Tutor of Blades",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Teach two Initiates the PvP basics of their class.",
+    "Duel each of them and talk through the fight.",
+    "Watch each of them play one battleground and give advice."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.",
+   "lore": "Sharpen the young blades before the old ones dull.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0084",
+   "name": "The Breaker of Towns",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a UDL attack on an enemy-held town.",
+    "Kill its flight master.",
+    "Hold the town for thirty minutes."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Screenshots from the town and confirmation from two participants.",
+   "lore": "Cut their wings, and they crawl.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0085",
+   "name": "The Gulch Strategist",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a Warsong Gulch group of UDL members for five matches.",
+    "Change your plan when a match goes badly.",
+    "Win at least three of the five."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.",
+   "lore": "Plans bend. Victory does not.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0086",
+   "name": "The Honor Ledger",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Track the weekly Honor of every UDL member who plays PvP for one month.",
+    "Post the standings each week.",
+    "Recognize the top three in guild chat at the end."
+   ],
+   "evidenceGuidance": "Your four weekly standings and a Knight's confirmation.",
+   "lore": "What is counted is remembered.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0087",
+   "name": "The Night Raid",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a late-night world PvP raid of at least ten UDL members.",
+    "Choose the targets and the route.",
+    "Bring the raid home without a full wipe."
+   ],
+   "evidenceGuidance": "Raid roster, Honor screenshots and confirmation from two raiders.",
+   "lore": "We come when the living sleep.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0088",
+   "name": "The Warden of the Road",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Hold a contested road with a UDL group for two hours.",
+    "Log every enemy group that tries to pass.",
+    "Keep at least four members on the road the whole time."
+   ],
+   "evidenceGuidance": "Your log of attackers and confirmation from two members.",
+   "lore": "The road is ours. Pay the toll in blood.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0089",
+   "name": "The Basin Sovereign",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a UDL group to five Arathi Basin wins.",
+    "Hold at least four bases at some point in three of them.",
+    "Record what won each match."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Five victory scoreboards and your notes.",
+   "lore": "Five flags bow to one master.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0090",
+   "name": "The Iron Discipline",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Hold a weekly PvP practice for one month.",
+    "Run four sessions with at least five members each.",
+    "Track one skill each member improved."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member for four sessions and your notes on each member.",
+   "lore": "Discipline is the marrow of war.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0091",
+   "name": "The Rivalry Campaign",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Run a two-week campaign against one rival guild.",
+    "Lead at least four engagements with it.",
+    "Report each result to Inner Council."
+   ],
+   "evidenceGuidance": "Your four reports and confirmation from Inner Council.",
+   "lore": "A rival is a grave not yet filled.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0092",
+   "name": "The Siege of the Capital",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Plan a raid into an enemy capital city.",
+    "Lead at least fifteen UDL members inside it.",
+    "Reach its throne room before the raid falls back."
+   ],
+   "evidenceGuidance": "Raid roster and screenshots inside the throne room.",
+   "lore": "Their kings sit on thrones of future bone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0093",
+   "name": "The Valley Marshal",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
+    "Brief them on a plan before each match.",
+    "Win at least one of the two."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
+   "lore": "The valley will remember our banners.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0094",
+   "name": "The Champion's Cup",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Organize a duel or battleground tournament with at least one other guild.",
+    "Agree the rules with their leaders.",
+    "Award the winner in front of both guilds."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. The rules, the results and screenshots of the award in front of both guilds.",
+   "lore": "Let other guilds learn what we already know.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0095",
+   "name": "The Three Fields",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Lead UDL groups to wins in all three battlegrounds in one week.",
+    "Use a different leader plan for each battleground.",
+    "Share the plans with the guild afterward."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards from all three battlegrounds and the shared plans.",
+   "lore": "Three fields. One harvest.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0096",
+   "name": "The Unbreakable Line",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Organize a defense of a contested town for a whole weekend.",
+    "Run a rota so it is never left unguarded.",
+    "Report every attack and its outcome."
+   ],
+   "evidenceGuidance": "The rota, the attack log and confirmation from Inner Council.",
+   "lore": "The line holds because the dead do not run.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0097",
+   "name": "The Warlord's Month",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Lead at least eight UDL PvP events in one month.",
+    "Mix battlegrounds and world PvP.",
+    "Report the month's results to Inner Council."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Event rosters and your report to Inner Council.",
+   "lore": "A month of war feeds a year of legend.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0098",
+   "name": "The Legion's Season",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 30,
+   "activity": "PvP",
+   "objectives": [
+    "Lead UDL's PvP effort for two months.",
+    "Plan and schedule every PvP event in that time.",
+    "Report the results to Inner Council each month."
+   ],
+   "evidenceGuidance": "Your schedule, both monthly reports and Inner Council's confirmation.",
+   "lore": "Seasons pass. The legion remains.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0099",
+   "name": "The Sack of the Crossroads",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 30,
+   "activity": "PvP",
+   "objectives": [
+    "Plan a world PvP siege of a major enemy town.",
+    "Lead at least thirty UDL members in it.",
+    "Hold the town for one hour."
+   ],
+   "evidenceGuidance": "Raid roster, screenshots across the hour and confirmation from two officers.",
+   "lore": "Where roads meet, so do the dead.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0100",
+   "name": "The Crypt Quartermaster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Hold a dungeon night that forms at least three groups at once.",
+    "Balance roles across the groups.",
+    "Check that every group finished its run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. The group lists and confirmation from each group's leader.",
+   "lore": "Three crypts. Three feasts.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0101",
+   "name": "The Pre-Raid Ledger",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "List the pre-raid gear upgrades for two members of different classes.",
+    "Run a dungeon for an item on each list.",
+    "Give each member their finished list."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, with the guildmates present. Both lists and confirmation from both members.",
+   "lore": "Arm them before the true dark.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0102",
+   "name": "The Warden of the Low Halls",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Lead two dungeon runs for Initiates below level 40.",
+    "Clear every boss in both.",
+    "Teach each Initiate one thing about their role."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from two Initiates.",
+   "lore": "Raise them in the shallow graves first.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0103",
+   "name": "The Darkmaster's End",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a UDL group through Scholomance.",
+    "Defeat Darkmaster Gandling.",
+    "Bring at least one member who had not killed him before."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.",
+   "lore": "A school of death. We were born graduates.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0104",
+   "name": "The Fivefold Night",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead five dungeon runs in one night or weekend.",
+    "Run at least three different dungeons.",
+    "Bring a different member along on each run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five runs.",
+   "lore": "One night. Five graves. No rest.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0105",
+   "name": "The Gordok Tribute",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a Dire Maul North tribute run.",
+    "Leave every ogre guard alive.",
+    "Defeat King Gordok and claim the tribute."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of the tribute chest with the group shown.",
+   "lore": "Kings pay tribute to the dead.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0106",
+   "name": "The Living Side",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a UDL group through the Scarlet side of Stratholme.",
+    "Defeat Balnazzar.",
+    "Clear every boss on the way."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
+   "lore": "Demons wear crusader skins. We wear our own.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0107",
+   "name": "The Seal of Ascension",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Lead Lower Blackrock Spire runs until every member who wants it holds the Upper Spire key.",
+    "Plan which pieces each run needs.",
+    "Help at least two members finish the key."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of the keys and confirmation from two members.",
+   "lore": "The spire opens for those who carry the dead's seal.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0108",
+   "name": "The Baron's Hour",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a timed Baron run in Stratholme.",
+    "Reach Baron Rivendare before the timer ends.",
+    "Save Ysida Harmon."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ysida saved with the group shown.",
+   "lore": "Time is a mortal's master. Not ours.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0109",
+   "name": "The Cleansing of the School",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a full clear of Scholomance.",
+    "Kill every boss, the optional ones included.",
+    "Keep the group together without a wipe."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of the bosses and confirmation from two group members.",
+   "lore": "Clean every hall. Leave only bones.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0110",
+   "name": "The Dungeon Academy",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Run a four-week dungeon program for Initiates.",
+    "Hold one session each week.",
+    "Bring each Initiate through at least two dungeons."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Attendance taken by a Knight or Inner Council member for all four sessions and confirmation from two Initiates.",
+   "lore": "Teach the dead to walk in the dark.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0111",
+   "name": "The Fire Lords' Fall",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a Blackrock Depths run that defeats Lord Incendius, Ambassador Flamelash and Magmus.",
+    "Finish it with the Emperor's defeat.",
+    "Do it all in one run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of all four bosses' defeats with the group shown.",
+   "lore": "Fire bows to the cold of the grave.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0112",
+   "name": "The First Raid Rite",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Bring three first-time raiders through their first guild raid.",
+    "Brief them on every boss beforehand.",
+    "Check on each after the raid."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The raid roster and confirmation from all three raiders.",
+   "lore": "The first raid is a rite. Guide them through it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0113",
+   "name": "The Raid Quartermaster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Organize consumables and the roster for a guild raid.",
+    "Check that every raider has the potions and resistances needed.",
+    "Report gaps to the raid leader before the raid starts."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The roster, the checklist and the raid leader's confirmation.",
+   "lore": "The prepared win. The rest feed the worms.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0114",
+   "name": "The Spire Unbound",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a full Upper Blackrock Spire clear.",
+    "Defeat Warchief Rend Blackhand and The Beast.",
+    "Clear every boss in one run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of Rend's and The Beast's defeats with the group shown.",
+   "lore": "Warchiefs and beasts. All bone in the end.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0115",
+   "name": "The Cleared Depths",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a full clear of Blackrock Depths in one run.",
+    "Kill every boss in the dungeon.",
+    "Bring at least two members who had not done a full clear."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Boss screenshots and confirmation from the two first-timers.",
+   "lore": "Every chamber emptied. Every throne cold.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0116",
+   "name": "The First Blood of the Raid",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Lead the guild's first kill of a raid boss it has never defeated.",
+    "Plan the tactics with the raid beforehand.",
+    "Record the kill for the guild."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The kill screenshot and Inner Council's confirmation that it was a first.",
+   "lore": "Every first kill is a new name in the Book of the Dead.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0117",
+   "name": "The Iron Roster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Build a raid roster of at least twenty members.",
+    "Track attendance for a month.",
+    "Fill every missing role before each raid."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Your roster, attendance record and a Knight's confirmation.",
+   "lore": "Names on a list. Bones in a wall.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0118",
+   "name": "The Loot Council",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Run a fair loot system for a month of guild raids.",
+    "Record every item and who received it.",
+    "Publish the record to the raid each week."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The loot record and confirmation from Inner Council.",
+   "lore": "Fair shares keep the dead loyal.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0119",
+   "name": "The Second Night",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Lead the same raid on two separate weeks.",
+    "Go further on the second night than on the first.",
+    "Share what changed with the raid."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Kill screenshots from both nights and confirmation from two raiders.",
+   "lore": "What breaks us once teaches us forever.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0120",
+   "name": "The Flawless Clear",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 30,
+   "activity": "PvE",
+   "objectives": [
+    "Lead a full clear of any raid.",
+    "Finish it without a single wipe.",
+    "Recognize the raid's best performers to the guild."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Kill screenshots for every boss and Inner Council's confirmation.",
+   "lore": "Perfection is the dead's only standard.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0121",
+   "name": "The Throne of the Raid",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 30,
+   "activity": "PvE",
+   "objectives": [
+    "Lead UDL's raiding for two months.",
+    "Set the schedule, the roster and the goals.",
+    "Report progress to Inner Council every two weeks."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Your four reports and Inner Council's confirmation.",
+   "lore": "A throne is a burden of bone.",
+   "status": "Proposed",
+   "note": ""
+  }
+ ]
+}

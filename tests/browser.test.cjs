@@ -695,7 +695,9 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(await page.locator('#promotion-credit').evaluate(panel=>panel.open),true);
  await page.locator('.udl-editions a').nth(2).click();
  await page.locator('.tile[data-jump="path"]').click();
- await page.waitForFunction(()=>document.querySelector('#shared-catalog-summary')?.textContent.includes('148 quest frameworks'));
+ // 148 handbook quests, plus each Sworn Oath approved from the Oath pool.
+ const questTotal=require('../editions/data.json').quests.length;
+ await page.waitForFunction(n=>document.querySelector('#shared-catalog-summary')?.textContent.includes(n+' quest frameworks'),questTotal);
  await verifyCenteredGrid(page.locator('#handbook-chapters[data-card-grid]'));
  await verifyCenteredGrid(page.locator('#path-06 .handbook-quests[data-card-grid]'));
  assert.match(await page.locator('#shared-catalog-summary').innerText(),/proposal status/);
@@ -852,7 +854,7 @@ async function verifyImportedInitiatePromotion(context) {
   const [link,...other]=action.querySelectorAll('a,button');
   return link?.hash==='#'+card.id&&other.length===0;
  }));
- assert.equal(questActions.length,148);
+ assert.equal(questActions.length,require('../editions/data.json').quests.length);
  assert.ok(questActions.every(Boolean));
  await archiveSearch.fill('the covenant of bones');
  await questResult.waitFor();
