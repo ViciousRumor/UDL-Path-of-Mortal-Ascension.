@@ -157,7 +157,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -3188,5 +3188,105 @@ do
     local admitted = {members = {bone = {rank = "Initiate", entry = "2026-12-13"}}}
     check(not rumor.ns.unadmittedRecruit(admitted, "Bone", roster), "an admission counts before the guild rank is changed")
 end
+
+-- Practice Ledger: the Arch Lich plays every rank alone. A Squire's Path goes out, Inner Council
+-- decides, two more seats seal, and the Squire's practice records load the approved Path.
+-- Nothing reaches the guild, and the real records stay as they were.
+;(function()
+    local g = grave
+    network()
+    local G, env = g.ns.panel, g.env
+    local function realQuiet(what)
+        check(#env.sent == 0, "practice sends nothing to the guild: " .. what)
+    end
+    local function ptick(n)
+        for _ = 1, n or 20 do
+            for _, tick in ipairs(env.tickers) do tick() end
+            realQuiet("while ticking")
+        end
+    end
+    local realReceived = 0
+    for _ in pairs(env.UDLBlackLedgerCharDB.received or {}) do realReceived = realReceived + 1 end
+    -- Only Inner Council may practice.
+    local vok, vwhy = vigil.env.SlashCmdList.UDLBLACKLEDGER("practice")
+    check(vok == false and tostring(vwhy):find("Inner Council", 1, true) and vigil.ns.panel.practice == nil, "practice is for Inner Council")
+    local ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    check(ok and why:find("Mournel, Squire", 1, true) and G.practice, "the Arch Lich starts practice as the Squire")
+    check(G.practiceBar.shown and G.practiceBar.text.text:find("PRACTICE", 1, true), "a strip says practice is on")
+    local store = env.UDLBlackLedgerPracticeDB.personas
+    local sq = store.Mournel
+    -- Plan the Squire's Path: Oaths, 15 Mandatory picks, the Knight Duskhelm as Mentor.
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    G.openTab("mypath")
+    sq.planPicks = sq.planPicks or {}
+    local favor, picks, perBranch, legacy = 0, 0, {0, 0, 0}, 0
+    for _, w in ipairs(env.frames) do
+        if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 80 then
+            w.scripts.OnClick(w)
+            favor = favor + g.ns.catalog[w.questId].favor
+        end
+    end
+    local function pickWhere(want)
+        for _, w in ipairs(env.frames) do
+            local q = w.kind == "Button" and rawget(w, "treeOath") == false and w.shown and g.ns.catalog[w.questId]
+            if q and q.category == "Mandatory" and not sq.planPicks[w.questId] and picks < 15 and want(q) then
+                w.scripts.OnClick(w)
+                local b = g.ns.branchOf(q.activity)
+                picks, perBranch[b] = picks + 1, perBranch[b] + 1
+                if q.activity == "Legacy" then legacy = legacy + 1 end
+            end
+        end
+    end
+    pickWhere(function(q) return q.activity == "Legacy" and legacy < 5 end)
+    pickWhere(function(q) return perBranch[g.ns.branchOf(q.activity)] < 4 end)
+    pickWhere(function() return true end)
+    check(favor >= 80 and picks == 15, "the practice Squire plans a full Path")
+    for _, w in ipairs(env.frames) do
+        if w.kind == "EditBox" and w.scripts.OnEnterPressed then w:SetText("Duskhelm"); break end
+    end
+    g.click("Send to Inner Council")
+    check(sq.myPlan and sq.myPlan.draftId, "the practice Squire sends the Path")
+    realQuiet("sending the Path")
+    local draftId = sq.myPlan.draftId
+    ptick()
+    check(store.Graveth.received[draftId] and store.Graveth.received[draftId].asCouncil, "the practice Officer receives the Path")
+    check(store.Duskhelm.received[draftId] and store.Duskhelm.received[draftId].asMentor, "the practice Mentor receives the Path")
+    -- The practice Officer approves.
+    ok = env.SlashCmdList.UDLBLACKLEDGER("practice officer")
+    check(ok and G.practice.as.name == "Graveth", "switch to the practice Officer")
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    local singleLine = {}
+    for _, w in ipairs(env.frames) do
+        if w.kind == "EditBox" and w.scripts.OnEnterPressed then singleLine[#singleLine+1] = w end
+    end
+    singleLine[2]:SetText("BL-PRACTICE-PATH")
+    env.UDLBlackLedgerDecisionNotes:SetText("Approved in practice.")
+    g.click("Send decision")
+    ptick()
+    check(not sq.path, "the practice approval waits for the seals")
+    -- The practice Arch Lich and second Officer seal.
+    for _, who in ipairs({"arch lich", "second officer"}) do
+        env.SlashCmdList.UDLBLACKLEDGER("practice " .. who)
+        if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+        g.click("Seals")
+        for _ = 1, 10 do
+            if not g.button("Seal").shown then break end
+            g.click("Seal")
+            ptick()
+        end
+    end
+    check(sq.path and sq.path.id == draftId, "the practice Squire's records load the approved Path")
+    check(sq.decisions[draftId].status == "Approved", "the practice Squire sees the decision")
+    -- Practice ends: the real records are untouched and real messages flow again.
+    ok = env.SlashCmdList.UDLBLACKLEDGER("practice end")
+    check(ok and G.practice == nil and not G.practiceBar.shown, "practice ends")
+    local after = 0
+    for _ in pairs(env.UDLBlackLedgerCharDB.received or {}) do after = after + 1 end
+    check(after == realReceived and not (env.UDLBlackLedgerCharDB.received or {})[draftId], "the real records never saw the practice Path")
+    -- Clear wipes practice records only.
+    env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    check(next(env.UDLBlackLedgerPracticeDB.personas or {}) == nil and after == realReceived, "clearing practice leaves real records")
+    network()
+end)()
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

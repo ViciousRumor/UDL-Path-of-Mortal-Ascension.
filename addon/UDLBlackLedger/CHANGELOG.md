@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.66.0
+- **Practice Ledger** (owner request, December 15, 2026): Inner Council tests everything alone, as every rank.
+- Start it in Settings, Practice, or with `/blackledger practice <rank>`.
+- Seven practice characters, from Recruit to Arch Lich, each with its own records.
+- Plan a Path, send evidence, examine, decide and seal, then switch characters to see it arrive.
+- Nothing reaches the guild. Real records wait while you practice and arrive when you stop.
+- A red strip above the window shows who you are, with Play as and End practice.
+
 ## 0.65.2
 - **Every branch offers the same number of Mandatory quests** (owner decision, December 15, 2026).
 - Initiates pick from 9 in each branch. Squires pick from 10 in each branch.

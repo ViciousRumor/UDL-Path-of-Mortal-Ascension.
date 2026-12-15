@@ -2067,7 +2067,7 @@ function G.mapTick()
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
     local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
     -- Positions are tried even inside instances: if the game drops one, the next replaces it.
-    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
+    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() and not G.practice then
         local ctl = G.libs().ctl
         if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
         else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
@@ -4370,14 +4370,14 @@ views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
     assert(item and item.kind == "joined", "Choose a new member's news item")
     local name = (roster[item.subject or ""] or {}).display or item.subject
-    if G.guildOK() then SendChatMessage("Welcome to <Undead Lords>, " .. tostring(name) .. "!", "GUILD") end
+    if G.guildOK() and not G.practice then SendChatMessage("Welcome to <Undead Lords>, " .. tostring(name) .. "!", "GUILD") end
     return "Said welcome in guild chat."
 end)
 views.news.announce = action(views.news, 168, 200, "Announce in guild chat", function()
     assert(myRank() == "Inner Council", "Officers and the Arch Lich announce news")
     local item = (db.news or {})[G.newsIndex]
     assert(item, "Choose a news item")
-    if G.guildOK() then SendChatMessage(ns.newsAnnouncement(item), "GUILD") end
+    if G.guildOK() and not G.practice then SendChatMessage(ns.newsAnnouncement(item), "GUILD") end
     return "Posted in guild chat."
 end)
 
@@ -7138,6 +7138,7 @@ function G.postRecruit(i, key)
     local text = (G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " ")
     assert(#text >= 10, "Write the message first")
     assert(#text <= 255, "A message must be 255 characters or fewer")
+    assert(not G.practice, "Practice is on. End practice to post for real")
     local last = G.lastPost[key]
     assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. spec.label .. " again")
     if key == "Party" then
@@ -9372,6 +9373,40 @@ function G.buildSettings()
     end
     G.settingChoice("Release alts", "Release my alts", function() db.myAlts = {}; pcall(G.sendHello) end,
         function() return "Stop counting your confirmed alts as yours", nil end)
+    -- Practice Ledger: Inner Council tests every rank alone. Hidden from everyone else.
+    local practiceHead, rPHead = G.settingRow("Practice", true)
+    table.remove(G.settingSections)   -- not a section in the jump list: most members never see it
+    local practiceLabel, rPractice = G.settingRow("")
+    local practiceToggle = G.settingButton(rPractice, 470, 150, "Start practice", function()
+        local _, why
+        if G.practice then _, why = G.endPractice() else _, why = G.startPractice() end
+        status:SetText(why)
+    end)
+    local asLabel, rAs = G.settingRow("Play as")
+    local asButton = G.settingButton(rAs, 300, 320, "", function()
+        if not G.practice then return end
+        local _, why = G.playAs(ns.practiceNext(G.practice.as.name).name)
+        status:SetText(why)
+    end)
+    local wipeLabel, rWipe = G.settingRow("Clear practice records")
+    local wipeButton = G.settingButton(rWipe, 300, 150, "Clear practice", function()
+        if not G.wipeArmed then G.wipeArmed = true; status:SetText("Click Clear practice again to wipe every practice record. Real records stay."); return end
+        G.wipeArmed = nil
+        local _, why = G.resetPractice()
+        status:SetText(why)
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local can = G.canPractice and G.canPractice() or false
+        for _, w in ipairs({practiceHead, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton}) do w:SetShown(can) end
+        -- The rows are last, so members' Settings end where their own rows do.
+        G.settingsContent:SetHeight(20 + (can and G.settingRows or rPHead - 1) * 30)
+        if not can then return end
+        local P = G.practice
+        practiceLabel:SetText(P and ("On: you are " .. ns.practiceLabel(P.as)) or "Play every rank alone. Nothing reaches the guild")
+        practiceToggle:SetText(P and "End practice" or "Start practice")
+        asButton:SetShown(P ~= nil); asLabel:SetShown(P ~= nil)
+        if P then asButton:SetText(ns.practiceLabel(ns.practiceNext(P.as.name))) end
+    end
     G.settingsContent:SetHeight(20 + G.settingRows * 30)
     G.skinAll(G.settingsContent)
 end
@@ -9617,6 +9652,7 @@ UIParent:HookScript("OnSizeChanged", function()
 end)
 
 local function refreshRoster()
+    if G.practice then return end
     local duplicates
     local ok, r, d = pcall(ns.readRoster, me)
     roster, duplicates = ok and r or {}, ok and d or {}
@@ -9910,7 +9946,7 @@ local function startCourier()
         if frame:IsShown() then refresh() end
         return kind, reason
     end)
-    C_Timer.NewTicker(1, function() courier.flush(1) end)
+    C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else courier.flush(1) end end)
     -- The guild map.
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.POS_PREFIX) end
     G.gm = ns.newGuildMap(G.mapApi())
@@ -9930,10 +9966,168 @@ local function startCourier()
     end)
 end
 
+-- Practice Ledger: Inner Council plays every rank in this one game (owner request, December 15, 2026).
+-- Each practice character has its own records, kept in UDLBlackLedgerPracticeDB apart from the real ones.
+-- Their records travel through the same courier as real ones, inside this game only. Real records wait.
+function G.practiceStore()
+    UDLBlackLedgerPracticeDB = type(UDLBlackLedgerPracticeDB) == "table" and UDLBlackLedgerPracticeDB or {}
+    local store = UDLBlackLedgerPracticeDB
+    store.personas = type(store.personas) == "table" and store.personas or {}
+    return store
+end
+function G.canPractice()
+    local P = G.practice
+    local r, who = P and P.real.roster or roster, P and P.real.me or me
+    local m = r and who and r[who]
+    return (m and m.rank == "Inner Council") and true or false
+end
+function G.practiceEnv(name)
+    return {now = time, random = function(n) return math.random(n) end,
+        roster = function() return G.practice and G.practice.roster or {} end,
+        send = function(prefix, text, target)
+            if G.practice then return ns.practiceSend(G.practice.wire, name, target, prefix, text) end
+        end,
+        sendGuild = function(prefix, text)
+            if not G.practice then return end
+            for _, c in ipairs(ns.PRACTICE_CAST) do
+                if c.name ~= name then ns.practiceSend(G.practice.wire, name, c.name, prefix, text) end
+            end
+        end}
+end
+function G.practiceReceiver(name)
+    return function(json, sender)
+        local P = G.practice
+        if not P then return end
+        local kind, reason = ns.receive(P.dbs[name], json, sender, name, P.roster)
+        local c = P.couriers[name]
+        if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end
+        if kind == "recover-request" and c then c.post(reason, {[sender] = true}, "Recovered records") end
+        if kind and name == me then pcall(afterReceive, kind, reason) end
+        if kind and kind ~= "witness-query" and kind ~= "recover-request" then
+            G.notice("records", ("Black Ledger practice: %s received %s from %s."):format(name, ns.practiceWhat(kind), sender))
+        end
+        return kind, reason
+    end
+end
+-- Every second while practicing: send what waits, then deliver it to each practice character.
+function G.practiceTick()
+    local P = G.practice
+    if not P then return end
+    for _, c in pairs(P.couriers) do c.pump(); c.flush(50) end
+    local wire = P.wire
+    P.wire = {}
+    for _, m in ipairs(wire) do
+        local c = P.couriers[m.to]
+        if c then c.onMessage(m.prefix, m.text, m.from) end
+    end
+    if #wire > 0 and frame:IsShown() then refresh() end
+end
+function G.startPractice(who)
+    if G.practice then return G.playAs(who or G.practice.as.name) end
+    if not db then return false, "The Black Ledger is still loading." end
+    if not G.canPractice() then return false, "Practice is for Inner Council." end
+    local store = G.practiceStore()
+    local P = {real = {db = db, me = me, roster = roster, courier = courier}, roster = ns.practiceRoster(),
+        dbs = {}, couriers = {}, wire = {}}
+    G.practice = P
+    for _, c in ipairs(ns.PRACTICE_CAST) do
+        local pdb = type(store.personas[c.name]) == "table" and store.personas[c.name] or {judgments = {}}
+        store.personas[c.name] = pdb
+        pdb.judgments = pdb.judgments or {}
+        pdb.ui = P.real.db.ui      -- the same look and window as the real character
+        P.dbs[c.name] = pdb
+        ns.applySeats(pdb, P.roster, {})
+        P.couriers[c.name] = ns.newCourier(pdb, G.practiceEnv(c.name), G.practiceReceiver(c.name))
+    end
+    return G.playAs(who or "Initiate")
+end
+function G.playAs(who)
+    local P = G.practice
+    if not P then return false, "Practice is off." end
+    local c = ns.practicePerson(who)
+    if not c then return false, "No practice character called " .. tostring(who) .. "." end
+    db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
+    P.as = c
+    G.nav = {tab = "home"}
+    activeView = nil
+    pcall(G.showPractice)
+    if frame:IsShown() then refresh(); G.layout() end
+    return true, ("Practice: you are %s. Nothing here reaches the guild."):format(ns.practiceLabel(c))
+end
+function G.endPractice()
+    local P = G.practice
+    if not P then return false, "Practice is off." end
+    db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    G.practice = nil
+    G.nav = {tab = "home"}
+    activeView = nil
+    pcall(G.showPractice)
+    pcall(refreshRoster)
+    if frame:IsShown() then refresh(); G.layout() end
+    return true, "Practice is over. You are yourself again, and your records come in as usual."
+end
+-- Wipes every practice character's records. Real records are not touched.
+function G.resetPractice()
+    local playing = G.practice and G.practice.as and G.practice.as.name
+    if G.practice then G.endPractice() end
+    if not G.canPractice() then return false, "Practice is for Inner Council." end
+    UDLBlackLedgerPracticeDB = {}
+    if playing then G.startPractice(playing) end
+    return true, "Practice records cleared. The practice characters start fresh."
+end
+-- The strip above the window while practicing: who you are, the next character, and End.
+function G.showPractice()
+    if not G.practiceBar then
+        local bar = CreateFrame("Frame", nil, frame)
+        bar:SetHeight(24)
+        bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
+        bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 2)
+        local bg = bar:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(.35, .05, .05, .9)
+        bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        bar.text:SetPoint("LEFT", bar, "LEFT", 8, 0)
+        bar.stop = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+        bar.stop:SetSize(90, 20)
+        bar.stop:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+        bar.stop:SetText("End practice")
+        bar.stop:SetScript("OnClick", function() local _, why = G.endPractice(); status:SetText(why) end)
+        bar.next = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+        bar.next:SetSize(190, 20)
+        bar.next:SetPoint("RIGHT", bar.stop, "LEFT", -4, 0)
+        bar.next:SetScript("OnClick", function()
+            local _, why = G.playAs(ns.practiceNext(G.practice.as.name).name)
+            status:SetText(why)
+        end)
+        G.practiceBar = bar
+    end
+    local P = G.practice
+    G.practiceBar:SetShown(P ~= nil)
+    if P then
+        G.practiceBar.text:SetText("PRACTICE: you are " .. ns.practiceLabel(P.as) .. ". Nothing reaches the guild.")
+        G.practiceBar.next:SetText("Play as " .. ns.practiceLabel(ns.practiceNext(P.as.name)))
+    end
+    pcall(G.refreshSettings)
+end
+-- /blackledger practice [character or rank | end | reset]
+function G.practiceSlash(rest)
+    rest = tostring(rest or ""):lower()
+    local ok, why
+    if rest == "end" or rest == "stop" or rest == "off" then ok, why = G.endPractice()
+    elseif rest == "reset" then ok, why = G.resetPractice()
+    elseif G.practice and rest ~= "" then ok, why = G.playAs(rest)
+    else ok, why = G.startPractice(rest ~= "" and rest or nil) end
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(why))
+    if ok and not frame:IsShown() and db then SlashCmdList.UDLBLACKLEDGER() end
+    return ok, why
+end
+
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
     if event == "CHAT_MSG_ADDON" then
         if not G.guildOK() then return end
+        -- While practicing, real records wait: their senders send again until this character confirms.
+        if G.practice then return end
         -- Guild members' positions, on a prefix of their own.
         if loaded == ns.POS_PREFIX then
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end

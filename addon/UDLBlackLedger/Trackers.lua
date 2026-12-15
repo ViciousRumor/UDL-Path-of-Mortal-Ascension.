@@ -490,6 +490,7 @@ G.slash = {
             "/blackledger reset - put the window and trackers back where they started",
             "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
             "/blackledger check - what your game lets the addon see",
+            "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
     end,
@@ -541,6 +542,7 @@ G.slash = {
         return "reset"
     end,
 }
+G.slash.practice = G.practiceSlash   -- Practice Ledger, in Panel.lua
 for word, view in pairs({pvp = "worldpvp", pve = "runs", daily = "daily", lfg = "lfg", wanted = "worldpvp", board = "standings", settings = "settings"}) do
     G.slash[word] = function() G.openView(view); return word end
 end
