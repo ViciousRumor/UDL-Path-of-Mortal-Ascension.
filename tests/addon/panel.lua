@@ -2996,6 +2996,27 @@ do
     vui.trackers.daily.opts = nil
     vigil.ns.panel.drawTrackers()
     menu:Hide()
+    -- The approved Path floats as the My Path tracker, with the same look options and drag as every tracker.
+    local pdb = vigil.env.UDLBlackLedgerCharDB
+    check(pdb.path and vigil.ns.panel.TRACKER_BY.path.view == "quests", "Vigil has an approved Path to track")
+    vigil.ns.panel.trackPathButton.scripts.OnClick(vigil.ns.panel.trackPathButton)
+    local myPath = vigil.env.UDLBlackLedgerTracker_path
+    check(vui.trackers.path.shown and myPath and myPath.shown and vigil.ns.panel.trackPathButton.text == "Stop tracking",
+        "Track my Path puts the Path on screen")
+    local pathLines = vigil.ns.panel.TRACKER_BY.path.lines(pdb, vigil.env.time())
+    check(pathLines[1][1]:find("^Favor %d+ / %d+ %- %d+ of %d+ verified$") and #pathLines > 1
+        and pathLines[2][1]:find("%[%a+%]"), "My Path lists the Favor, then each quest with its state")
+    myPath.scripts.OnDragStart(myPath)
+    myPath:SetPoint("CENTER", nil, "CENTER", 33, 44)
+    vigil.ns.panel.drawTrackers()
+    check(myPath.point[4] == 33 and myPath.point[5] == 44, "My Path stays under the cursor while dragged")
+    myPath.GetPoint = function() return "CENTER", nil, "CENTER", 33, 44 end
+    myPath.scripts.OnDragStop(myPath)
+    myPath.optButton.scripts.OnClick(myPath.optButton)
+    check(menu.shown and menu.title.text == "My Path: its own look", "My Path has its own look, like every tracker")
+    menu:Hide()
+    vigil.ns.panel.trackPathButton.scripts.OnClick(vigil.ns.panel.trackPathButton)
+    check(not vui.trackers.path.shown and vigil.ns.panel.trackPathButton.text == "Track my Path", "and Stop tracking hides it")
     check(daily.height == before, "and opens again")
     vigil.click("Size +"); vigil.click("Fade -"); vigil.click("Larger"); vigil.click("Wider")
     check(math.abs(vui.trackerScale - 1.1) < 1e-9 and math.abs(vui.trackerAlpha - .75) < 1e-9 and vui.trackerText == 13 and vui.trackerWidth == 250
