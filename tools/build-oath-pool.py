@@ -6,7 +6,7 @@ handbook/proposals/sworn-oaths-pool.json holds proposed Sworn Oaths, each with a
 - Proposed: waiting for the owner. Appears only in the proposals page.
 - Approved: the owner approved it. Added to editions/data.json, the one quest catalog,
   so it reaches the websites, the Black Ledger addon (Catalog.lua) and the mockup data.
-- Rejected: kept for the record. Never added.
+- Rejected or cut: listed by id under removed, so the id is never reused. Never added.
 
 This tool:
 1. Writes handbook/proposals/Sworn_Oaths_Pool.md, the readable page, from the JSON.
@@ -29,6 +29,7 @@ POOL = ROOT / 'handbook/proposals/sworn-oaths-pool.json'
 PAGE = ROOT / 'handbook/proposals/Sworn_Oaths_Pool.md'
 CATALOG = ROOT / 'editions/data.json'
 ARCHIVE = ROOT / 'preview/definitive/data/quests-elective.json'
+MARCHIVE = ROOT / 'preview/definitive/data/quests-mandatory.json'
 MPOOL = ROOT / 'handbook/proposals/mandatory-pool.json'
 MPAGE = ROOT / 'handbook/proposals/Mandatory_Pool.md'
 REWRITES = ROOT / 'handbook/proposals/oath-rewrites.json'
@@ -66,14 +67,17 @@ def page(pool):
            '- The original handbook is unchanged.',
            '- Approved Oaths join the quest catalog: the websites, the Black Ledger addon and the mockup.',
            '- Favor rules are unchanged: Initiates add at least 30 Favor of Oaths, Squires 80.',
-           '- Each Oath sits in its branch of The Bone Tree of Myrkul, in the row of its Favor.', '',
+           '- Each Oath sits in its branch of The Bone Tree of Myrkul, in the row of its Favor.',
+           '- 100 Sworn Oaths in all, the handbook\'s own included (owner decision, December 14, 2026).',
+           '- Reconnaissance Oaths are battleground scouting only.', '',
            '## How evidence works', '',
            '- Game log: what the Black Ledger records by itself. Select Attach game log on Deed evidence.',
            '- Screenshots always show the deed\'s evidence code. Select Say code before taking them.',
            '- Guildmates named in evidence: a Knight or Inner Council member confirms before verification.',
            '- Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.',
            '- Inner Council judges every deed. Nothing here awards Favor by itself.', '',
-           f'Proposed: {count("Proposed")} - Approved: {count("Approved")} - Rejected: {count("Rejected")}', '']
+           f'Proposed: {count("Proposed")} - Approved: {count("Approved")}', '']
+    out += left_out(pool)
     for rank in ['Initiate', 'Squire']:
         out += [f'## {rank}', '']
         for kind in KINDS:
@@ -91,18 +95,37 @@ def page(pool):
     return '\n'.join(out).rstrip() + '\n'
 
 
+def left_out(pool):
+    """The quests the owner rejected or the cut left out. Their ids are never given to another quest."""
+    rejected = pool.get('handbookRejected', [])
+    removed = pool.get('removed', [])
+    out = []
+    if rejected:
+        out += ['## Handbook quests the owner rejected', '',
+                '- These leave the quest catalog when the pool goes live. Until then they stay, so no approved Path breaks.', '',
+                *[f'- `{i}`' for i in rejected], '']
+    if removed:
+        out += ['## Left out', '',
+                f'- Rejected by the owner: {sum(1 for r in removed if r["why"].startswith("Rejected"))}',
+                f'- Left out when the pool was cut: {sum(1 for r in removed if not r["why"].startswith("Rejected"))}',
+                '- The review sheet keeps every one of them.', '']
+    return out
+
+
 def mandatory_page(pool):
     """The Mandatory pool is proposals only until the planner, review and Favor rules for picking 15 ship."""
     quests = pool['quests']
     out = ['# Mandatory Pool', '',
            'Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.', '',
-           '- Each rank has 100 Mandatory quests: the handbook\'s own plus these proposals.',
+           '- Each rank has 25 Mandatory quests: the handbook\'s own plus these proposals. 50 in all.',
+           '- Reconnaissance quests are battleground scouting only.',
            '- Every Initiate and Squire picks 15 when planning the Path.',
            '- Initiate Mandatory quests are 10 Favor each (150 for 15). Squire ones are 20 each (300 for 15).',
            '- At least 4 picks from each branch of The Bone Tree, so every branch has a Marrow.',
            '- At least 3 Legacy picks for Initiates and 5 for Squires.',
            '- Evidence works as on the Sworn Oath Pool page.', '',
            f'Proposed: {sum(1 for q in quests if q["status"] == "Proposed")}', '']
+    out += left_out(pool)
     for rank in ['Initiate', 'Squire']:
         out += [f'## {rank}', '']
         for kind in KINDS:
@@ -148,6 +171,15 @@ def rewritten_handbook_text(rewrites, names, text):
     for qid, r in rewrites.items():
         name = re.escape(names[qid])
         text = re.sub(r'(- ' + name + r' \| )[^|\n\\"]*?( \| \d+)', lambda m: m.group(1) + r['summary'] + m.group(2), text)
+    # A rewritten Mandatory quest (December 14, 2026: battleground scouting) gets its new steps in its own section.
+    # The section's lore and Purpose line stay. The HTML holds the text with escaped line breaks.
+    for nl in ('\n', '\\n'):
+        for qid, r in rewrites.items():
+            if not re.match(r'UDL-[IS]-', qid):
+                continue
+            head = r'(## \d+\. ' + re.escape(names[qid]) + r': \d+ Favor' + re.escape(nl) + r'(?:(?!## ).)*?Objectives:' + re.escape(nl * 2) + r')'
+            steps = r'((?:- (?:(?!' + re.escape(nl) + r').)*' + re.escape(nl) + r')+)'
+            text = re.sub(head + steps, lambda m: m.group(1) + ''.join('- ' + x + nl for x in r['objectives']), text, flags=re.S)
     return text
 
 
@@ -177,11 +209,12 @@ def main(check=False):
     names = {q['id']: q['name'] for q in data['quests']}
     catalog = json.dumps(merged_catalog(pool, data), indent=2, ensure_ascii=False) + '\n'
     archive = json.dumps(merged_archive(pool, rewritten_archive(rewrites, json.loads(ARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
+    marchive = json.dumps(rewritten_archive(rewrites, json.loads(MARCHIVE.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False)
     texts = {p: rewritten_handbook_text(rewrites, names, p.read_text(encoding='utf-8')) for p in HANDBOOK_TEXT}
     if check:
         # --check: say what is out of date, change nothing.
         mpage = mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8')))
-        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MPAGE, mpage), *texts.items())
+        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MARCHIVE, marchive), (MPAGE, mpage), *texts.items())
                  if not p.exists() or p.read_text(encoding='utf-8') != text]
         if stale:
             raise SystemExit('Out of date, run python3 tools/build-oath-pool.py: ' + ', '.join(stale))
@@ -191,6 +224,7 @@ def main(check=False):
     MPAGE.write_text(mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8'))), encoding='utf-8')
     CATALOG.write_text(catalog, encoding='utf-8')
     ARCHIVE.write_text(archive, encoding='utf-8')
+    MARCHIVE.write_text(marchive, encoding='utf-8')
     for p, text in texts.items():
         if p.read_text(encoding='utf-8') != text:
             p.write_text(text, encoding='utf-8')

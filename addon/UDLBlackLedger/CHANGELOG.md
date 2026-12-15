@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.64.2
+- **Smaller quest pools** (owner decision, December 14, 2026): 100 Sworn Oaths and 50 Mandatory quests in all, the handbook's own included.
+- Every quest rejected in the review is out. The 16 new Oaths approved in the review are now in your Quest journal.
+- **Reconnaissance is battleground scouting only.** The Forgotten Roads, The Death March, Eyes of the Reaper and The Web of Shadows now have battleground steps. Names and Favor are unchanged.
+
 ## 0.64.1
 - **No quest makes you pay in game or face a hardship** (owner decision, December 14, 2026).
 - The handbook's supply quests are reworded: requisitions are gathering and crafting runs, and crafting for others uses their materials.

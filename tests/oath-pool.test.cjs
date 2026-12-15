@@ -12,12 +12,19 @@ const data=JSON.parse(fs.readFileSync('editions/data.json','utf8'));
 const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
 const poolIds=new Set([...pool.oaths,...mpool.quests].map(o=>o.id));
 const handbook=data.quests.filter(q=>!poolIds.has(q.id));
+// The handbook's own quests the owner rejected in the review. They leave the catalog when the pool goes live.
+const rejected=new Set([...pool.handbookRejected,...mpool.handbookRejected]);
+const kept=handbook.filter(q=>!rejected.has(q.id));
+const BATTLEGROUNDS=/warsong|arathi|alterac|battleground/i;
 const KINDS=['Legacy','Roleplay','PvP','PvE','Reconnaissance','Guild service','Logistics'];
 const FAVOR={Initiate:[5,10,15],Squire:[10,15,20,25,30]};
 
 test('The pool is well formed',()=>{
  assert.equal(pool.schema,'udl.oath-pool');
  assert.equal(poolIds.size,pool.oaths.length+mpool.quests.length,'pool ids are unique');
+ const removed=[...pool.removed,...mpool.removed].map(r=>r.id);
+ assert.equal(new Set([...poolIds,...removed]).size,poolIds.size+removed.length,'a left out id is never reused');
+ for(const id of rejected)assert.ok(handbook.some(q=>q.id===id),id+' is a handbook quest');
  for(const o of pool.oaths){
   assert.match(o.id,o.rank==='Initiate'?/^UDL-IE-\d{4}$/:/^UDL-SE-\d{4}$/);
   assert.ok(!handbook.some(q=>q.id===o.id),o.id+' is not a handbook quest id');
@@ -74,7 +81,7 @@ test('With every Oath approved, the catalog still holds and the tree has room in
  for(const f of ['rank-rules.js','catalog.js'])vm.runInContext(fs.readFileSync('editions/'+f,'utf8'),ctx);
  vm.runInContext('UDLCatalog.validate',ctx)({...data,quests:all});
  for(const rank of ['Initiate','Squire']){
-  for(const kind of KINDS)assert.ok(all.filter(q=>q.rank===rank&&q.type==='Elective'&&q.activity===kind).length>=10,rank+' '+kind+' has at least 10 Oaths');
+  for(const kind of KINDS)assert.ok(all.filter(q=>q.rank===rank&&q.type==='Elective'&&q.activity===kind).length>=4,rank+' '+kind+' has at least 4 Oaths');
   for(const branch of [0,1,2]){
    const rows=bone.rows(all,rank,branch);
    const every=all.filter(q=>q.rank===rank&&q.type==='Elective'&&bone.branchOf(q.activity)===branch).map(q=>q.id);
@@ -83,7 +90,21 @@ test('With every Oath approved, the catalog still holds and the tree has room in
  }
 });
 
-test('The Mandatory pool holds 100 per rank and room for every pick rule',()=>{
+test('100 Sworn Oaths and 50 Mandatory quests in all, the handbook\'s own included (owner decision, December 14, 2026)',()=>{
+ const oaths=[...kept.filter(q=>q.type==='Elective'&&(q.rank==='Initiate'||q.rank==='Squire')),...pool.oaths];
+ const mandatory=[...kept.filter(q=>q.type==='Mandatory'&&(q.rank==='Initiate'||q.rank==='Squire')),...mpool.quests];
+ assert.equal(oaths.length,100,'100 Sworn Oaths');
+ assert.equal(mandatory.length,50,'50 Mandatory quests');
+ for(const q of [...oaths,...mandatory])assert.ok(!rejected.has(q.id),q.id+' was rejected');
+});
+
+test('Reconnaissance is battleground scouting only (owner decision, December 14, 2026)',()=>{
+ const scouting=[...kept,...pool.oaths,...mpool.quests].filter(q=>q.activity==='Reconnaissance'&&(q.type==='Elective'||q.type==='Mandatory')&&(q.rank==='Initiate'||q.rank==='Squire'));
+ assert.ok(scouting.length>=10);
+ for(const q of scouting)assert.match((q.objectives||[]).join(' '),BATTLEGROUNDS,q.id+' scouts in a battleground');
+});
+
+test('The Mandatory pool holds 25 per rank and room for every pick rule',()=>{
  assert.equal(mpool.schema,'udl.mandatory-pool');
  for(const q of mpool.quests){
   assert.equal(q.type,'Mandatory');
@@ -94,8 +115,9 @@ test('The Mandatory pool holds 100 per rank and room for every pick rule',()=>{
   for(const t of [q.name,q.lore,q.evidenceGuidance,...q.objectives])assert.doesNotMatch(t,/[;\u2014\u2013\u00b7\u2192\u2026]/,q.id+' punctuation');
  }
  for(const [rank,legacyPicks] of [['Initiate',3],['Squire',5]]){
-  const all=[...handbook.filter(q=>q.rank===rank&&q.type==='Mandatory'),...mpool.quests.filter(q=>q.rank===rank)];
-  assert.equal(all.length,100,rank+' has 100 Mandatory quests');
+  const all=[...kept.filter(q=>q.rank===rank&&q.type==='Mandatory'),...mpool.quests.filter(q=>q.rank===rank)];
+  assert.equal(all.length,25,rank+' has 25 Mandatory quests');
+  assert.ok(all.length>=15,rank+' has 15 to pick');
   for(const b of [0,1,2])assert.ok(all.filter(q=>bone.branchOf(q.activity)===b).length>=4,rank+' can pick 4 from '+bone.BRANCHES[b].name);
   assert.ok(all.filter(q=>q.activity==='Legacy').length>=legacyPicks,rank+' can make its Legacy picks');
  }

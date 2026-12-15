@@ -3,6 +3,16 @@
  "version": 1,
  "about": "The handbook's Sworn Oaths in plain, step by step wording (owner decision, December 14, 2026). Name, rank, kind of deed and Favor are unchanged. The original handbook text is preserved in handbook/original.",
  "rewrites": {
+  "UDL-I-0006": {
+   "summary": "Scout the enemy team in three battlegrounds",
+   "objectives": [
+    "Scout the enemy team at the start of three battlegrounds.",
+    "Report their numbers and classes in battleground chat.",
+    "Give a Knight a short note on what you saw."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your reports and the Knight's confirmation.",
+   "lore": "Before death arrives, its shadow must fall."
+  },
   "UDL-IE-0001": {
    "summary": "Help pay back enemies who attacked guildmates",
    "objectives": [
@@ -184,13 +194,13 @@
    "lore": "The forge answers only the master."
   },
   "UDL-IE-0019": {
-   "summary": "Explore five zones",
+   "summary": "Find the side roads of two battlegrounds",
    "objectives": [
-    "Explore five zones you have not fully seen.",
-    "Uncover every area of each.",
-    "Note one danger in each for the guild."
+    "Learn the side paths of Warsong Gulch and Arathi Basin.",
+    "Use one in a match to reach the enemy unseen.",
+    "Show the paths to a guildmate in a later match."
    ],
-   "evidenceGuidance": "Game log: new zones. Your notes.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of the paths.",
    "lore": "Forgotten roads remember every step."
   },
   "UDL-IE-0020": {
@@ -273,6 +283,16 @@
    "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The guildmate's confirmation.",
    "lore": "Crafters raise crafters."
   },
+  "UDL-S-0008": {
+   "summary": "Lead the scouting of a battleground group",
+   "objectives": [
+    "Decide who scouts what for a UDL battleground group.",
+    "Lead the group through three matches with those scouts.",
+    "Tell your Mentor what the scouting changed."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Your Mentor's confirmation and screenshots of the scouts' calls.",
+   "lore": "Knowledge is a weapon that need not be drawn from a sheath."
+  },
   "UDL-SE-0001": {
    "summary": "Lead a world PvP campaign for the whole guild",
    "objectives": [
@@ -294,13 +314,13 @@
    "lore": "The reckoning comes for every rival."
   },
   "UDL-SE-0003": {
-   "summary": "Lead an expedition into contested territory",
+   "summary": "Lead a scouting march in Alterac Valley",
    "objectives": [
-    "Plan a route through a contested zone.",
-    "Lead at least four members along it.",
-    "Report enemy activity you met."
+    "Plan a route through Alterac Valley before the match.",
+    "Lead at least four members along it, calling enemy movement.",
+    "Report what you met to the group after the match."
    ],
-   "evidenceGuidance": "Screenshots along the route and your report.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls.",
    "lore": "The march of the dead crosses every border."
   },
   "UDL-SE-0004": {
