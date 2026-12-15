@@ -55,20 +55,20 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0035",
-   "name": "The Whisper of the Guild",
+   "id": "UDL-I-0029",
+   "name": "The Lord of Bones",
    "rank": "Initiate",
    "type": "Mandatory",
    "favor": 10,
    "activity": "Roleplay",
    "objectives": [
-    "Learn the guild's in-character words and titles.",
-    "Use them correctly in three in-character conversations.",
-    "Teach one of them to a Recruit."
+    "Learn who Myrkul is and why the guild serves him.",
+    "Tell it in character to a Knight.",
+    "Answer the Knight's questions about him."
    ],
-   "evidenceGuidance": "Screenshots of the conversations and the Recruit's confirmation.",
-   "lore": "Our words are our walls.",
-   "status": "Proposed",
+   "evidenceGuidance": "The Knight's confirmation.",
+   "lore": "Know your lord, and your service has meaning.",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -278,6 +278,57 @@
    "note": ""
   },
   {
+   "id": "UDL-I-0106",
+   "name": "The Character Card",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Roleplay",
+   "objectives": [
+    "Choose your character's look and one goal in the guild.",
+    "Tell it to a Knight in character, in a few lines.",
+    "Keep it to 100 words or fewer."
+   ],
+   "evidenceGuidance": "The Knight's confirmation.",
+   "lore": "A name, a face, a purpose.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-I-0107",
+   "name": "The Ranks of the Dead",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Roleplay",
+   "objectives": [
+    "Learn the guild's ranks from Recruit to Arch Lich.",
+    "Name them in order to a Knight, in character.",
+    "Say which rank you are working toward and why."
+   ],
+   "evidenceGuidance": "The Knight's confirmation.",
+   "lore": "Know the ladder before you climb it.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-I-0108",
+   "name": "The Useful Craft",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Choose a profession the guild needs.",
+    "Raise it by 50 profession skill.",
+    "Tell a Knight what you can now make."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The Knight's confirmation.",
+   "lore": "A useful hand is a welcome hand.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
    "id": "UDL-S-0024",
    "name": "The Squire's Inheritance",
    "rank": "Squire",
@@ -291,24 +342,58 @@
    ],
    "evidenceGuidance": "Screenshots of the Legacy Challenges window before and after, and your Mentor's confirmation.",
    "lore": "The Squire's inheritance grows with service.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
-   "id": "UDL-S-0026",
-   "name": "The Conduct Keeper",
+   "id": "UDL-S-0027",
+   "name": "The Diplomatic Rite",
    "rank": "Squire",
    "type": "Mandatory",
    "favor": 20,
    "activity": "Roleplay",
    "objectives": [
-    "Learn the guild's rules of conduct in character and out.",
-    "Correct a breach kindly when you see one.",
-    "Report serious ones to a Knight."
+    "Hold an in-character meeting with another guild.",
+    "Agree the rules with their leaders first.",
+    "Record the outcome in the guild's lore collection."
    ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "The keeper of conduct keeps the guild whole.",
-   "status": "Proposed",
+   "evidenceGuidance": "Screenshots of the meeting and the recorded outcome.",
+   "lore": "Treaties are rites of the living. We honor them.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0032",
+   "name": "The Public Herald",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Roleplay",
+   "objectives": [
+    "Represent the guild in character at three public events.",
+    "Speak of Myrkul to strangers.",
+    "Report each event to your Mentor."
+   ],
+   "evidenceGuidance": "Screenshots of the three events and your Mentor's confirmation.",
+   "lore": "The herald carries the name of the grave.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0033",
+   "name": "The Recruiting Voice",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Roleplay",
+   "objectives": [
+    "Recruit in character for a week.",
+    "Bring at least one new Recruit to a gathering.",
+    "Hand them to a Knight."
+   ],
+   "evidenceGuidance": "Screenshots of your recruiting and the Knight's confirmation.",
+   "lore": "Every new soul comes through a voice.",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -410,7 +495,7 @@
    ],
    "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. Both callers' confirmation.",
    "lore": "The Squire comes when called.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -495,7 +580,7 @@
    ],
    "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
    "lore": "A leader who loses no one is a leader followed.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -530,6 +615,91 @@
    "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.",
    "lore": "Teach the young eyes where to look.",
    "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0105",
+   "name": "The Squire's Vow",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Roleplay",
+   "objectives": [
+    "Write a short vow to Myrkul, a few lines long.",
+    "Speak it in character before your Mentor.",
+    "Give your Mentor a copy."
+   ],
+   "evidenceGuidance": "Your Mentor's confirmation.",
+   "lore": "A vow spoken is a vow kept.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0106",
+   "name": "The Initiate's Friend",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Pair with one Initiate for two weeks.",
+    "Run two guild activities with them.",
+    "Answer their questions about the Path."
+   ],
+   "evidenceGuidance": "The Initiate's confirmation.",
+   "lore": "The young need a hand in the dark.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0107",
+   "name": "The Mentor's Questions",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Meet your Mentor for three talks about real guild situations.",
+    "Say what you would do in each.",
+    "Hear your Mentor's view."
+   ],
+   "evidenceGuidance": "Your Mentor's confirmation.",
+   "lore": "Judgment is learned, not given.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0108",
+   "name": "The Operation Lead",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Lead one guild night: a dungeon, a battleground or a world PvP outing.",
+    "Tell the group the plan first.",
+    "Tell your Mentor how it went."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
+   "lore": "Lead once, and you will lead again.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0109",
+   "name": "The Ready Raid",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Logistics",
+   "objectives": [
+    "Before a raid or event, check five guildmates are ready with what they already have.",
+    "Point each one to a guild crafter or a quest for anything missing.",
+    "Tell the leader who is ready."
+   ],
+   "evidenceGuidance": "Confirmation from the leader and the five guildmates.",
+   "lore": "Readiness is the first victory.",
+   "status": "Proposed",
    "note": ""
   }
  ],
@@ -607,12 +777,6 @@
    "why": "Rejected by the owner"
   },
   {
-   "id": "UDL-I-0029",
-   "name": "The Lord of Bones",
-   "rank": "Initiate",
-   "why": "Left out when the pool was cut"
-  },
-  {
    "id": "UDL-I-0030",
    "name": "The Name and the Face",
    "rank": "Initiate",
@@ -639,6 +803,12 @@
   {
    "id": "UDL-I-0034",
    "name": "The Voice in Character",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0035",
+   "name": "The Whisper of the Guild",
    "rank": "Initiate",
    "why": "Rejected by the owner"
   },
@@ -1027,10 +1197,10 @@
    "why": "Left out when the pool was cut"
   },
   {
-   "id": "UDL-S-0027",
-   "name": "The Diplomatic Rite",
+   "id": "UDL-S-0026",
+   "name": "The Conduct Keeper",
    "rank": "Squire",
-   "why": "Left out when the pool was cut"
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-S-0028",
@@ -1055,18 +1225,6 @@
    "name": "The Mentor of Voices",
    "rank": "Squire",
    "why": "Rejected by the owner"
-  },
-  {
-   "id": "UDL-S-0032",
-   "name": "The Public Herald",
-   "rank": "Squire",
-   "why": "Left out when the pool was cut"
-  },
-  {
-   "id": "UDL-S-0033",
-   "name": "The Recruiting Voice",
-   "rank": "Squire",
-   "why": "Left out when the pool was cut"
   },
   {
    "id": "UDL-S-0035",

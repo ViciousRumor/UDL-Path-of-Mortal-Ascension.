@@ -4,6 +4,23 @@
  "about": "Proposed Sworn Oaths. Not guild policy until the owner marks one Approved. tools/build-oath-pool.py adds Approved Oaths to editions/data.json.",
  "oaths": [
   {
+   "id": "UDL-IE-0028",
+   "name": "The Mourner's Rite",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "Attend two in-character guild gatherings.",
+    "Stay in character for each whole gathering.",
+    "Speak at least once at each."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the organizer's confirmation.",
+   "lore": "We gather for the dead, and the dead gather for us.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
    "id": "UDL-IE-0031",
    "name": "The Dirge for the Fallen",
    "rank": "Initiate",
@@ -395,20 +412,71 @@
    "note": ""
   },
   {
-   "id": "UDL-IE-0138",
-   "name": "The Bestiary of the Grave",
+   "id": "UDL-IE-0131",
+   "name": "The Bone Token",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "Choose an item your character carries as a token of Myrkul.",
+    "Describe its meaning in character to a Knight.",
+    "Carry it in your bags for the rest of your Initiate service."
+   ],
+   "evidenceGuidance": "A screenshot of the item and the Knight's confirmation.",
+   "lore": "Every servant carries a piece of the grave.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0135",
+   "name": "The Silent Mourner",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "Hold an in-character vigil for a fallen guildmate's character, or a fallen hero of the guild's lore.",
+    "Stand watch for ten minutes at a place tied to them.",
+    "Speak a few words of mourning in /say."
+   ],
+   "evidenceGuidance": "Screenshots of the vigil and your words.",
+   "lore": "Silence is the first prayer of the dead.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0140",
+   "name": "The Ossuary Tour",
    "rank": "Initiate",
    "type": "Elective",
    "favor": 10,
    "activity": "Roleplay",
    "objectives": [
-    "Write in-character notes on three undead or deathly creatures you have fought.",
-    "Describe where they dwell and how they fall.",
-    "Give the notes to the guild's lore collection through a Knight."
+    "Guide a Recruit in character to three places tied to death in Azeroth.",
+    "Tell the story of each place.",
+    "Answer the Recruit's questions in character."
    ],
-   "evidenceGuidance": "The written notes and the Knight's confirmation.",
-   "lore": "Know the dead, and you know yourself.",
-   "status": "Proposed",
+   "evidenceGuidance": "Screenshots at each place and the Recruit's confirmation.",
+   "lore": "Show them the bones. Let them choose.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0141",
+   "name": "The Pilgrim's Road",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Roleplay",
+   "objectives": [
+    "Travel in character with two guildmates to a place of death or ruin.",
+    "Keep the journey in character from start to end.",
+    "Write a short in-character account of the journey."
+   ],
+   "evidenceGuidance": "Screenshots along the road and your written account.",
+   "lore": "Every road leads to the Lord of Bones.",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -425,7 +493,24 @@
    ],
    "evidenceGuidance": "The portrait screenshot.",
    "lore": "The living fade. The portrait remains.",
-   "status": "Proposed",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0146",
+   "name": "The Shrine Keeper",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Roleplay",
+   "objectives": [
+    "Choose a place in the world as a shrine to Myrkul.",
+    "Hold three in-character gatherings there over a month.",
+    "Keep a short record of each gathering."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member for each gathering and your record.",
+   "lore": "Where the faithful gather, the grave grows.",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -494,6 +579,57 @@
    "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
    "lore": "See the blow before it falls.",
    "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0204",
+   "name": "The Toast to the Dead",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Roleplay",
+   "objectives": [
+    "At a guild gathering, raise an in-character toast to the guild's fallen.",
+    "Keep it to a few lines.",
+    "Name one guildmate who helped you."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
+   "lore": "Drink to the dead. They drink with us.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0205",
+   "name": "The Blackfathom Deep",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Blackfathom Deeps with UDL members.",
+    "Defeat Aku'mai.",
+    "Run it with at least one other Initiate."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+   "lore": "The deep keeps its dead in the dark.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0206",
+   "name": "The Gathering Pair",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Logistics",
+   "objectives": [
+    "Gather herbs, ore or skins alongside a guildmate for one session.",
+    "Each of you gathers at least 20.",
+    "Tell the guild which spot was best."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The guildmate's confirmation.",
+   "lore": "Two hands dig a grave twice as fast.",
+   "status": "Proposed",
    "note": ""
   },
   {
@@ -578,7 +714,7 @@
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
    "lore": "The door opens for those the dead have guided.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -680,7 +816,7 @@
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
    "lore": "Demons wear crusader skins. We wear our own.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -816,7 +952,7 @@
    ],
    "evidenceGuidance": "Screenshots of the results and confirmation from the recipients.",
    "lore": "Patience turns lead into gold.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -833,7 +969,7 @@
    ],
    "evidenceGuidance": "Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.",
    "lore": "At the top of the craft, the dead still labor.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -886,15 +1022,196 @@
    "lore": "Many eyes, one blade.",
    "status": "Approved",
    "note": ""
+  },
+  {
+   "id": "UDL-SE-0207",
+   "name": "The Two Paths",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Legacy",
+   "objectives": [
+    "Complete two Legacy Challenges in different categories during your Squire service.",
+    "Do at least one of them with a guildmate.",
+    "Show your Mentor both complete."
+   ],
+   "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. Your Mentor's confirmation.",
+   "lore": "Two roads, one inheritance.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0208",
+   "name": "The Held Base",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "In Arathi Basin, defend one base with UDL members for a whole match.",
+    "Call for help in battleground chat before it falls.",
+    "Do it in three matches."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+   "lore": "What we hold, we keep.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0209",
+   "name": "The Valley Night",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Gather at least ten UDL members for an Alterac Valley night.",
+    "Play three matches together.",
+    "Win at least one of them."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+   "lore": "The whole guild marches as one.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0210",
+   "name": "The Warsong Season",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Lead UDL groups in ten Warsong Gulch matches, over as many weeks as you like.",
+    "Win at least five of them.",
+    "Tell the guild who carried the flag best."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+   "lore": "Every season ends in a harvest.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0211",
+   "name": "The Gate Watch",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "In Warsong Gulch, watch your own flag room for a whole match.",
+    "Call every enemy who enters in battleground chat.",
+    "Do it in three matches."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+   "lore": "None pass the gate unseen.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0212",
+   "name": "The Grateful Hand",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Thank five guildmates with Thank in the Black Ledger after real help.",
+    "Say what each one did.",
+    "Spread it over two weeks."
+   ],
+   "evidenceGuidance": "The five Thanks in the Black Ledger.",
+   "lore": "Gratitude binds the dead together.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0213",
+   "name": "The Group Gatherer",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Form three groups for guildmates who ask for help.",
+    "Fill the roles from the guild.",
+    "See each group start its run or match."
+   ],
+   "evidenceGuidance": "Screenshots of the groups and confirmation from a member of each.",
+   "lore": "No servant waits alone.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0214",
+   "name": "The Welcome Guide",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Greet three new members in guild chat in their first week.",
+    "Answer their questions about the guild.",
+    "Invite each one to a guild activity."
+   ],
+   "evidenceGuidance": "Screenshots of the greetings and the new members' confirmation.",
+   "lore": "Every new soul needs a guide.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0215",
+   "name": "The Night Planner",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Plan a guild night with two activities, such as a dungeon and a battleground.",
+    "Put it in the Calendar.",
+    "Run both with at least five members."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. The Calendar event and attendance taken by a Knight or Inner Council member.",
+   "lore": "A night well planned is a night well spent.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0216",
+   "name": "The Crafter's Table",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Logistics",
+   "objectives": [
+    "Take three crafting requests from guildmates, from materials they provide.",
+    "Finish each within a week.",
+    "Mark each request done in the Black Ledger."
+   ],
+   "evidenceGuidance": "The three requests in the Black Ledger and the guildmates' confirmation.",
+   "lore": "The table is set for those who ask.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0217",
+   "name": "The Profession Partner",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Logistics",
+   "objectives": [
+    "Help two guildmates raise a profession by 50 profession skill each.",
+    "Gather or craft alongside them.",
+    "Tell the guild what each one can now make."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The guildmates' confirmation.",
+   "lore": "Teach the craft, and the craft outlives you.",
+   "status": "Proposed",
+   "note": ""
   }
  ],
  "removed": [
-  {
-   "id": "UDL-IE-0028",
-   "name": "The Mourner's Rite",
-   "rank": "Initiate",
-   "why": "Left out when the pool was cut"
-  },
   {
    "id": "UDL-IE-0029",
    "name": "The Name Given in Bone",
@@ -1370,12 +1687,6 @@
    "why": "Left out when the pool was cut"
   },
   {
-   "id": "UDL-IE-0131",
-   "name": "The Bone Token",
-   "rank": "Initiate",
-   "why": "Left out when the pool was cut"
-  },
-  {
    "id": "UDL-IE-0132",
    "name": "The Grave Greeting",
    "rank": "Initiate",
@@ -1394,12 +1705,6 @@
    "why": "Rejected by the owner"
   },
   {
-   "id": "UDL-IE-0135",
-   "name": "The Silent Mourner",
-   "rank": "Initiate",
-   "why": "Left out when the pool was cut"
-  },
-  {
    "id": "UDL-IE-0136",
    "name": "The Tavern Watch",
    "rank": "Initiate",
@@ -1412,22 +1717,16 @@
    "why": "Rejected by the owner"
   },
   {
-   "id": "UDL-IE-0139",
-   "name": "The Interrogation",
+   "id": "UDL-IE-0138",
+   "name": "The Bestiary of the Grave",
    "rank": "Initiate",
    "why": "Rejected by the owner"
   },
   {
-   "id": "UDL-IE-0140",
-   "name": "The Ossuary Tour",
+   "id": "UDL-IE-0139",
+   "name": "The Interrogation",
    "rank": "Initiate",
-   "why": "Left out when the pool was cut"
-  },
-  {
-   "id": "UDL-IE-0141",
-   "name": "The Pilgrim's Road",
-   "rank": "Initiate",
-   "why": "Left out when the pool was cut"
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-IE-0143",
@@ -1444,12 +1743,6 @@
   {
    "id": "UDL-IE-0145",
    "name": "The Envoy's Errand",
-   "rank": "Initiate",
-   "why": "Left out when the pool was cut"
-  },
-  {
-   "id": "UDL-IE-0146",
-   "name": "The Shrine Keeper",
    "rank": "Initiate",
    "why": "Left out when the pool was cut"
   },

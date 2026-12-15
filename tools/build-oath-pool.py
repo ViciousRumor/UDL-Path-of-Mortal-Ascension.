@@ -30,11 +30,15 @@ PAGE = ROOT / 'handbook/proposals/Sworn_Oaths_Pool.md'
 CATALOG = ROOT / 'editions/data.json'
 ARCHIVE = ROOT / 'preview/definitive/data/quests-elective.json'
 MARCHIVE = ROOT / 'preview/definitive/data/quests-mandatory.json'
+# Campaign and Epic quests whose steps were rewritten (battleground scouting, December 15, 2026).
+OTHER_ARCHIVES = [ROOT / 'preview/definitive/data/quests-campaign.json', ROOT / 'preview/definitive/data/quests-epic.json']
+CAMPAIGN_TEXT = ROOT / 'handbook/Grand_Campaigns_of_Myrkul.md'
 MPOOL = ROOT / 'handbook/proposals/mandatory-pool.json'
 MPAGE = ROOT / 'handbook/proposals/Mandatory_Pool.md'
 REWRITES = ROOT / 'handbook/proposals/oath-rewrites.json'
 # The handbook's working text: the Sovereign Archive's sections and its content files. handbook/original is never touched.
-HANDBOOK_TEXT = [ROOT / 'leadership/index.html', *sorted((ROOT / 'preview/definitive/content').rglob('*.md'))]
+HANDBOOK_TEXT = [ROOT / 'leadership/index.html', *sorted((ROOT / 'preview/definitive/content').rglob('*.md')),
+                 ROOT / 'handbook/Grand_Campaigns_of_Myrkul.md']
 KINDS = ['Legacy', 'Roleplay', 'PvP', 'PvE', 'Reconnaissance', 'Guild service', 'Logistics']
 BRANCH = {'Legacy': 'The Branch of Dread', 'Roleplay': 'The Branch of Dread', 'PvP': 'The Branch of War',
           'PvE': 'The Branch of War', 'Reconnaissance': 'The Branch of War',
@@ -68,7 +72,7 @@ def page(pool):
            '- Approved Oaths join the quest catalog: the websites, the Black Ledger addon and the mockup.',
            '- Favor rules are unchanged: Initiates add at least 30 Favor of Oaths, Squires 80.',
            '- Each Oath sits in its branch of The Bone Tree of Myrkul, in the row of its Favor.',
-           '- 100 Sworn Oaths in all, the handbook\'s own included (owner decision, December 14, 2026).',
+           '- At least 100 Sworn Oaths in all, the handbook\'s own included. Proposed ones wait for review.',
            '- Reconnaissance Oaths are battleground scouting only.', '',
            '## How evidence works', '',
            '- Game log: what the Black Ledger records by itself. Select Attach game log on Deed evidence.',
@@ -117,7 +121,7 @@ def mandatory_page(pool):
     quests = pool['quests']
     out = ['# Mandatory Pool', '',
            'Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.', '',
-           '- Each rank has 25 Mandatory quests: the handbook\'s own plus these proposals. 50 in all.',
+           '- At least 50 Mandatory quests in all, the handbook\'s own included. Proposed ones wait for review.',
            '- Reconnaissance quests are battleground scouting only.',
            '- Every Initiate and Squire picks 15 when planning the Path.',
            '- Initiate Mandatory quests are 10 Favor each (150 for 15). Squire ones are 20 each (300 for 15).',
@@ -140,7 +144,16 @@ def mandatory_page(pool):
     return '\n'.join(out).rstrip() + '\n'
 
 
-def rewrite_body(r):
+def new_steps(r):
+    """A Campaign quest's one line, or an Epic quest's list, in place of the old text it replaces."""
+    if len(r['objectives']) == 1:
+        return r['objectives'][0]
+    return '\n'.join('- ' + x for x in r['objectives'])
+
+
+def rewrite_body(r, body=''):
+    if r.get('replaces'):
+        return body.replace(r['replaces'], new_steps(r))
     return '> \u201c' + r['lore'] + '\u201d\n\nObjectives:\n\n' + '\n'.join('- ' + x for x in r['objectives'])
 
 
@@ -150,7 +163,7 @@ def rewritten_catalog(rewrites, data):
     for q in data['quests']:
         r = rewrites.get(q['id'])
         if r:
-            q = {**q, 'body': rewrite_body(r), 'objectives': list(r['objectives']),
+            q = {**q, 'body': rewrite_body(r, q['body']), 'objectives': list(r['objectives']),
                  'verification': 'Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: ' + r['evidenceGuidance'],
                  'completionSteps': ['Check with Inner Council before you start.', *r['objectives'],
                                      'Send the evidence listed for this quest through the Black Ledger.',
@@ -162,13 +175,22 @@ def rewritten_catalog(rewrites, data):
 
 
 def rewritten_archive(rewrites, archive):
-    return [{**q, 'body': rewrite_body(rewrites[q['id']]), 'verification': rewrites[q['id']]['evidenceGuidance']} if q['id'] in rewrites else q
+    return [{**q, 'body': rewrite_body(rewrites[q['id']], q['body']), 'verification': rewrites[q['id']]['evidenceGuidance']} if q['id'] in rewrites else q
             for q in archive]
 
 
 def rewritten_handbook_text(rewrites, names, text):
     """Each Oath's row in the handbook's tables, '- Name | what to do | Favor', gets its short plain line."""
+    for r in rewrites.values():
+        if r.get('replaces'):
+            text = text.replace(r['replaces'], new_steps(r)).replace(r['replaces'].replace('\n', '\\n'), new_steps(r).replace('\n', '\\n'))
+            if '\n' in r['replaces']:
+                # The Archive page also runs an Epic quest's steps together as sentences.
+                said = lambda lines: ' '.join(x[0].upper() + x[1:].rstrip(';.') + '.' for x in lines)
+                text = text.replace(said([x[2:] for x in r['replaces'].split('\n')]), said(r['objectives']))
     for qid, r in rewrites.items():
+        if r.get('replaces'):
+            continue
         name = re.escape(names[qid])
         text = re.sub(r'(- ' + name + r' \| )[^|\n\\"]*?( \| \d+)', lambda m: m.group(1) + r['summary'] + m.group(2), text)
     # A rewritten Mandatory quest (December 14, 2026: battleground scouting) gets its new steps in its own section.
@@ -210,6 +232,7 @@ def main(check=False):
     catalog = json.dumps(merged_catalog(pool, data), indent=2, ensure_ascii=False) + '\n'
     archive = json.dumps(merged_archive(pool, rewritten_archive(rewrites, json.loads(ARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
     marchive = json.dumps(rewritten_archive(rewrites, json.loads(MARCHIVE.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False)
+    others = {p: json.dumps(rewritten_archive(rewrites, json.loads(p.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False) for p in OTHER_ARCHIVES}
     texts = {p: rewritten_handbook_text(rewrites, names, p.read_text(encoding='utf-8')) for p in HANDBOOK_TEXT}
     if check:
         # --check: say what is out of date, change nothing.
@@ -225,6 +248,8 @@ def main(check=False):
     CATALOG.write_text(catalog, encoding='utf-8')
     ARCHIVE.write_text(archive, encoding='utf-8')
     MARCHIVE.write_text(marchive, encoding='utf-8')
+    for p, text in others.items():
+        p.write_text(text, encoding='utf-8')
     for p, text in texts.items():
         if p.read_text(encoding='utf-8') != text:
             p.write_text(text, encoding='utf-8')

@@ -682,6 +682,17 @@
     "status": "Existing Path baseline. Verification proposed"
   },
   {
+    "id": "UDL-IE-0028",
+    "name": "The Mourner's Rite",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "Roleplay",
+    "body": "> “We gather for the dead, and the dead gather for us.”\n\nObjectives:\n\n- Attend two in-character guild gatherings.\n- Stay in character for each whole gathering.\n- Speak at least once at each.",
+    "verification": "Attendance taken by a Knight or Inner Council member and the organizer's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
     "id": "UDL-IE-0031",
     "name": "The Dirge for the Fallen",
     "rank": "Initiate",
@@ -935,6 +946,72 @@
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
+    "id": "UDL-IE-0131",
+    "name": "The Bone Token",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "Roleplay",
+    "body": "> “Every servant carries a piece of the grave.”\n\nObjectives:\n\n- Choose an item your character carries as a token of Myrkul.\n- Describe its meaning in character to a Knight.\n- Carry it in your bags for the rest of your Initiate service.",
+    "verification": "A screenshot of the item and the Knight's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0135",
+    "name": "The Silent Mourner",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "Roleplay",
+    "body": "> “Silence is the first prayer of the dead.”\n\nObjectives:\n\n- Hold an in-character vigil for a fallen guildmate's character, or a fallen hero of the guild's lore.\n- Stand watch for ten minutes at a place tied to them.\n- Speak a few words of mourning in /say.",
+    "verification": "Screenshots of the vigil and your words.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0140",
+    "name": "The Ossuary Tour",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Roleplay",
+    "body": "> “Show them the bones. Let them choose.”\n\nObjectives:\n\n- Guide a Recruit in character to three places tied to death in Azeroth.\n- Tell the story of each place.\n- Answer the Recruit's questions in character.",
+    "verification": "Screenshots at each place and the Recruit's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0141",
+    "name": "The Pilgrim's Road",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Roleplay",
+    "body": "> “Every road leads to the Lord of Bones.”\n\nObjectives:\n\n- Travel in character with two guildmates to a place of death or ruin.\n- Keep the journey in character from start to end.\n- Write a short in-character account of the journey.",
+    "verification": "Screenshots along the road and your written account.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0142",
+    "name": "The Portrait of the Damned",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Roleplay",
+    "body": "> “The living fade. The portrait remains.”\n\nObjectives:\n\n- Arrange an in-character group portrait of at least five guildmates.\n- Choose a deathly place and a pose for the scene.\n- Share the screenshot with the guild.",
+    "verification": "The portrait screenshot.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0146",
+    "name": "The Shrine Keeper",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Roleplay",
+    "body": "> “Where the faithful gather, the grave grows.”\n\nObjectives:\n\n- Choose a place in the world as a shrine to Myrkul.\n- Hold three in-character gatherings there over a month.\n- Keep a short record of each gathering.",
+    "verification": "Attendance taken by a Knight or Inner Council member for each gathering and your record.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
     "id": "UDL-IE-0174",
     "name": "The Call Answered",
     "rank": "Initiate",
@@ -1023,6 +1100,17 @@
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
+    "id": "UDL-SE-0055",
+    "name": "The Keybearer",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “The door opens for those the dead have guided.”\n\nObjectives:\n\n- Help five members finish a dungeon key or raid attunement questline.\n- Plan the group steps with each of them.\n- Stay with them until each one finishes.",
+    "verification": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
     "id": "UDL-SE-0070",
     "name": "The Pillar of the Guild",
     "rank": "Squire",
@@ -1075,6 +1163,17 @@
     "activity": "PvE",
     "body": "> “A school of death. We were born graduates.”\n\nObjectives:\n\n- Lead a UDL group through Scholomance.\n- Defeat Darkmaster Gandling.\n- Bring at least one member who had not killed him before.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0106",
+    "name": "The Living Side",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Demons wear crusader skins. We wear our own.”\n\nObjectives:\n\n- Lead a UDL group through the Scarlet side of Stratholme.\n- Defeat Balnazzar.\n- Clear every boss on the way.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -1152,6 +1251,28 @@
     "activity": "Logistics",
     "body": "> “Mastery is service made visible.”\n\nObjectives:\n\n- Raise a main profession past 250 profession skill.\n- Fill three guild crafting requests on the way.\n- Teach one Initiate how you leveled it.",
     "verification": "Game log: profession skill gains. Confirmation from the requesters and the Initiate.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0191",
+    "name": "The Transmuter",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Logistics",
+    "body": "> “Patience turns lead into gold.”\n\nObjectives:\n\n- Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.\n- Do them over at least two weeks.\n- Hand each result to who asked for it.",
+    "verification": "Screenshots of the results and confirmation from the recipients.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0192",
+    "name": "The Artisan's Pinnacle",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "Logistics",
+    "body": "> “At the top of the craft, the dead still labor.”\n\nObjectives:\n\n- Raise a main profession to 300 profession skill.\n- Craft one rare or epic item for a guildmate, from materials they provide.\n- Show the finished item to the guild.",
+    "verification": "Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {

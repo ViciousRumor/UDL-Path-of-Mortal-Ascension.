@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.64.4
+- **Your picks applied** (owner decisions, December 15, 2026). 11 more Sworn Oaths are in your Quest journal.
+- **Campaign and Epic scouting is battlegrounds only.** The Shadow of Death, The Lesser Shadow, The Silent Vigil, The Master of Shadows, The Forgotten Paths and The Unseen Hand have battleground steps. Names and Favor are unchanged.
+
 ## 0.64.3
 - **Your review applied** (owner decisions, December 14, 2026).
 - 46 new Sworn Oaths you approved are now in your Quest journal.

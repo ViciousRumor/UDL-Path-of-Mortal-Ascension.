@@ -3,6 +3,63 @@
  "version": 1,
  "about": "The handbook's Sworn Oaths in plain, step by step wording (owner decision, December 14, 2026). Name, rank, kind of deed and Favor are unchanged. The original handbook text is preserved in handbook/original.",
  "rewrites": {
+  "UDL-C-0004": {
+   "summary": "Scout the enemy team in three battlegrounds",
+   "objectives": [
+    "Scout the enemy team in three battlegrounds and report it in battleground chat."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Complete three approved reconnaissance patrols."
+  },
+  "UDL-C-0025": {
+   "summary": "Call enemy attacks in three battlegrounds",
+   "objectives": [
+    "Call enemy attacks in battleground chat in three matches."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Submit three verified scouting reports."
+  },
+  "UDL-C-0027": {
+   "summary": "Watch a base or flag room in three battlegrounds",
+   "objectives": [
+    "Watch a base or flag room in three battlegrounds and call what comes."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Take part in three reconnaissance patrols."
+  },
+  "UDL-C-0029": {
+   "summary": "Lead the scouting of a battleground group in three matches",
+   "objectives": [
+    "Lead the scouting of a UDL battleground group in three matches."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Lead three reconnaissance expeditions."
+  },
+  "UDL-C-0043": {
+   "summary": "Learn the routes of two battlegrounds",
+   "objectives": [
+    "Learn the routes of two battlegrounds and show them to a guildmate in a match."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Participate in two organized exploration or leveling events."
+  },
+  "UDL-E-0004": {
+   "summary": "Lead UDL's battleground scouting",
+   "objectives": [
+    "Set up scouts for UDL battleground groups for one month.",
+    "Write a short weekly report on the enemy teams you met.",
+    "Lead two battleground operations from what the scouts found.",
+    "Teach two members to scout."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Your weekly reports and confirmation from the two members you taught. Final judgment by Inner Council.",
+   "lore": "",
+   "replaces": "- Conduct reconnaissance;\n- develop in-game intelligence dossier;\n- identify PvP opportunities;\n- lead two operations;\n- establish reporting system."
+  },
   "UDL-I-0006": {
    "summary": "Scout the enemy team in three battlegrounds",
    "objectives": [

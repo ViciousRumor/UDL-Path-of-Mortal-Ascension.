@@ -2572,29 +2572,26 @@
       "type": "Epic",
       "favor": 100,
       "activity": "Reconnaissance",
-      "body": "**Eyes of Myrkul:**\n\n- Conduct reconnaissance;\n- develop in-game intelligence dossier;\n- identify PvP opportunities;\n- lead two operations;\n- establish reporting system.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Inner Council.",
+      "body": "**Eyes of Myrkul:**\n\n- Set up scouts for UDL battleground groups for one month.\n- Write a short weekly report on the enemy teams you met.\n- Lead two battleground operations from what the scouts found.\n- Teach two members to scout.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Your weekly reports and confirmation from the two members you taught. Final judgment by Inner Council.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Conduct reconnaissance;",
-        "develop in-game intelligence dossier;",
-        "identify PvP opportunities;",
-        "lead two operations;",
-        "establish reporting system."
+        "Set up scouts for UDL battleground groups for one month.",
+        "Write a short weekly report on the enemy teams you met.",
+        "Lead two battleground operations from what the scouts found.",
+        "Teach two members to scout."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Conduct reconnaissance;",
-        "develop in-game intelligence dossier;",
-        "identify PvP opportunities;",
-        "lead two operations;",
-        "establish reporting system.",
+        "Set up scouts for UDL battleground groups for one month.",
+        "Write a short weekly report on the enemy teams you met.",
+        "Lead two battleground operations from what the scouts found.",
+        "Teach two members to scout.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed)."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Your weekly reports and confirmation from the two members you taught. Final judgment by Inner Council."
     },
     {
       "id": "UDL-E-0005",
@@ -2845,21 +2842,20 @@
       "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Complete three approved reconnaissance patrols.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+      "body": "Scout the enemy team in three battlegrounds and report it in battleground chat.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Complete three approved reconnaissance patrols."
+        "Scout the enemy team in three battlegrounds and report it in battleground chat."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Complete three approved reconnaissance patrols.",
+        "Scout the enemy team in three battlegrounds and report it in battleground chat.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0005",
@@ -3349,21 +3345,20 @@
       "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Long Shadow",
-      "body": "Submit three verified scouting reports.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+      "body": "Call enemy attacks in battleground chat in three matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Submit three verified scouting reports."
+        "Call enemy attacks in battleground chat in three matches."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Submit three verified scouting reports.",
+        "Call enemy attacks in battleground chat in three matches.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0026",
@@ -3397,21 +3392,20 @@
       "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Long Shadow",
-      "body": "Take part in three reconnaissance patrols.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+      "body": "Watch a base or flag room in three battlegrounds and call what comes.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Take part in three reconnaissance patrols."
+        "Watch a base or flag room in three battlegrounds and call what comes."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Take part in three reconnaissance patrols.",
+        "Watch a base or flag room in three battlegrounds and call what comes.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0028",
@@ -3445,21 +3439,20 @@
       "favor": 20,
       "activity": "Reconnaissance",
       "campaign": "The Long Shadow",
-      "body": "Lead three reconnaissance expeditions.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+      "body": "Lead the scouting of a UDL battleground group in three matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Lead three reconnaissance expeditions."
+        "Lead the scouting of a UDL battleground group in three matches."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead three reconnaissance expeditions.",
+        "Lead the scouting of a UDL battleground group in three matches.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0030",
@@ -3781,21 +3774,20 @@
       "favor": 10,
       "activity": "Reconnaissance",
       "campaign": "The Great Inheritance",
-      "body": "Participate in two organized exploration or leveling events.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+      "body": "Learn the routes of two battlegrounds and show them to a guildmate in a match.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Participate in two organized exploration or leveling events."
+        "Learn the routes of two battlegrounds and show them to a guildmate in a match."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Participate in two organized exploration or leveling events.",
+        "Learn the routes of two battlegrounds and show them to a guildmate in a match.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies."
     },
     {
       "id": "UDL-C-0044",
@@ -3940,6 +3932,33 @@
       ],
       "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
+    },
+    {
+      "id": "UDL-IE-0028",
+      "name": "The Mourner's Rite",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Roleplay",
+      "body": "> “We gather for the dead, and the dead gather for us.”\n\nObjectives:\n\n- Attend two in-character guild gatherings.\n- Stay in character for each whole gathering.\n- Speak at least once at each.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance taken by a Knight or Inner Council member and the organizer's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Attend two in-character guild gatherings.",
+        "Stay in character for each whole gathering.",
+        "Speak at least once at each."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Attend two in-character guild gatherings.",
+        "Stay in character for each whole gathering.",
+        "Speak at least once at each.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the organizer's confirmation.",
+      "pool": true
     },
     {
       "id": "UDL-IE-0031",
@@ -4563,6 +4582,168 @@
       "pool": true
     },
     {
+      "id": "UDL-IE-0131",
+      "name": "The Bone Token",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Roleplay",
+      "body": "> “Every servant carries a piece of the grave.”\n\nObjectives:\n\n- Choose an item your character carries as a token of Myrkul.\n- Describe its meaning in character to a Knight.\n- Carry it in your bags for the rest of your Initiate service.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: A screenshot of the item and the Knight's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Choose an item your character carries as a token of Myrkul.",
+        "Describe its meaning in character to a Knight.",
+        "Carry it in your bags for the rest of your Initiate service."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Choose an item your character carries as a token of Myrkul.",
+        "Describe its meaning in character to a Knight.",
+        "Carry it in your bags for the rest of your Initiate service.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "A screenshot of the item and the Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0135",
+      "name": "The Silent Mourner",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Roleplay",
+      "body": "> “Silence is the first prayer of the dead.”\n\nObjectives:\n\n- Hold an in-character vigil for a fallen guildmate's character, or a fallen hero of the guild's lore.\n- Stand watch for ten minutes at a place tied to them.\n- Speak a few words of mourning in /say.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the vigil and your words.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Hold an in-character vigil for a fallen guildmate's character, or a fallen hero of the guild's lore.",
+        "Stand watch for ten minutes at a place tied to them.",
+        "Speak a few words of mourning in /say."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Hold an in-character vigil for a fallen guildmate's character, or a fallen hero of the guild's lore.",
+        "Stand watch for ten minutes at a place tied to them.",
+        "Speak a few words of mourning in /say.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the vigil and your words.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0140",
+      "name": "The Ossuary Tour",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Roleplay",
+      "body": "> “Show them the bones. Let them choose.”\n\nObjectives:\n\n- Guide a Recruit in character to three places tied to death in Azeroth.\n- Tell the story of each place.\n- Answer the Recruit's questions in character.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots at each place and the Recruit's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Guide a Recruit in character to three places tied to death in Azeroth.",
+        "Tell the story of each place.",
+        "Answer the Recruit's questions in character."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Guide a Recruit in character to three places tied to death in Azeroth.",
+        "Tell the story of each place.",
+        "Answer the Recruit's questions in character.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots at each place and the Recruit's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0141",
+      "name": "The Pilgrim's Road",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Roleplay",
+      "body": "> “Every road leads to the Lord of Bones.”\n\nObjectives:\n\n- Travel in character with two guildmates to a place of death or ruin.\n- Keep the journey in character from start to end.\n- Write a short in-character account of the journey.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots along the road and your written account.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Travel in character with two guildmates to a place of death or ruin.",
+        "Keep the journey in character from start to end.",
+        "Write a short in-character account of the journey."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Travel in character with two guildmates to a place of death or ruin.",
+        "Keep the journey in character from start to end.",
+        "Write a short in-character account of the journey.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots along the road and your written account.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0142",
+      "name": "The Portrait of the Damned",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Roleplay",
+      "body": "> “The living fade. The portrait remains.”\n\nObjectives:\n\n- Arrange an in-character group portrait of at least five guildmates.\n- Choose a deathly place and a pose for the scene.\n- Share the screenshot with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The portrait screenshot.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Arrange an in-character group portrait of at least five guildmates.",
+        "Choose a deathly place and a pose for the scene.",
+        "Share the screenshot with the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Arrange an in-character group portrait of at least five guildmates.",
+        "Choose a deathly place and a pose for the scene.",
+        "Share the screenshot with the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The portrait screenshot.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0146",
+      "name": "The Shrine Keeper",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Roleplay",
+      "body": "> “Where the faithful gather, the grave grows.”\n\nObjectives:\n\n- Choose a place in the world as a shrine to Myrkul.\n- Hold three in-character gatherings there over a month.\n- Keep a short record of each gathering.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance taken by a Knight or Inner Council member for each gathering and your record.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Choose a place in the world as a shrine to Myrkul.",
+        "Hold three in-character gatherings there over a month.",
+        "Keep a short record of each gathering."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Choose a place in the world as a shrine to Myrkul.",
+        "Hold three in-character gatherings there over a month.",
+        "Keep a short record of each gathering.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member for each gathering and your record.",
+      "pool": true
+    },
+    {
       "id": "UDL-IE-0174",
       "name": "The Call Answered",
       "rank": "Initiate",
@@ -4779,6 +4960,33 @@
       "pool": true
     },
     {
+      "id": "UDL-SE-0055",
+      "name": "The Keybearer",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “The door opens for those the dead have guided.”\n\nObjectives:\n\n- Help five members finish a dungeon key or raid attunement questline.\n- Plan the group steps with each of them.\n- Stay with them until each one finishes.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Help five members finish a dungeon key or raid attunement questline.",
+        "Plan the group steps with each of them.",
+        "Stay with them until each one finishes."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Help five members finish a dungeon key or raid attunement questline.",
+        "Plan the group steps with each of them.",
+        "Stay with them until each one finishes.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
+      "pool": true
+    },
+    {
       "id": "UDL-SE-0070",
       "name": "The Pillar of the Guild",
       "rank": "Squire",
@@ -4911,6 +5119,33 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0106",
+      "name": "The Living Side",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Demons wear crusader skins. We wear our own.”\n\nObjectives:\n\n- Lead a UDL group through the Scarlet side of Stratholme.\n- Defeat Balnazzar.\n- Clear every boss on the way.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead a UDL group through the Scarlet side of Stratholme.",
+        "Defeat Balnazzar.",
+        "Clear every boss on the way."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead a UDL group through the Scarlet side of Stratholme.",
+        "Defeat Balnazzar.",
+        "Clear every boss on the way.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
       "pool": true
     },
     {
@@ -5100,6 +5335,60 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: profession skill gains. Confirmation from the requesters and the Initiate.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0191",
+      "name": "The Transmuter",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Logistics",
+      "body": "> “Patience turns lead into gold.”\n\nObjectives:\n\n- Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.\n- Do them over at least two weeks.\n- Hand each result to who asked for it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the results and confirmation from the recipients.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.",
+        "Do them over at least two weeks.",
+        "Hand each result to who asked for it."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.",
+        "Do them over at least two weeks.",
+        "Hand each result to who asked for it.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the results and confirmation from the recipients.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0192",
+      "name": "The Artisan's Pinnacle",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "Logistics",
+      "body": "> “At the top of the craft, the dead still labor.”\n\nObjectives:\n\n- Raise a main profession to 300 profession skill.\n- Craft one rare or epic item for a guildmate, from materials they provide.\n- Show the finished item to the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raise a main profession to 300 profession skill.",
+        "Craft one rare or epic item for a guildmate, from materials they provide.",
+        "Show the finished item to the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raise a main profession to 300 profession skill.",
+        "Craft one rare or epic item for a guildmate, from materials they provide.",
+        "Show the finished item to the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.",
       "pool": true
     },
     {

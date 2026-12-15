@@ -2,7 +2,7 @@
 
 Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.
 
-- Each rank has 25 Mandatory quests: the handbook's own plus these proposals. 50 in all.
+- At least 50 Mandatory quests in all, the handbook's own included. Proposed ones wait for review.
 - Reconnaissance quests are battleground scouting only.
 - Every Initiate and Squire picks 15 when planning the Path.
 - Initiate Mandatory quests are 10 Favor each (150 for 15). Squire ones are 20 each (300 for 15).
@@ -10,7 +10,7 @@ Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.
 - At least 3 Legacy picks for Initiates and 5 for Squires.
 - Evidence works as on the Sworn Oath Pool page.
 
-Proposed: 5
+Proposed: 8
 
 ## Handbook quests the owner rejected
 
@@ -28,8 +28,8 @@ Proposed: 5
 
 ## Left out
 
-- Rejected by the owner: 77
-- Left out when the pool was cut: 68
+- Rejected by the owner: 79
+- Left out when the pool was cut: 64
 - The review sheet keeps every one of them.
 
 ## Initiate
@@ -68,15 +68,35 @@ Evidence: Game log: honorable kills and battlegrounds finished, with the guildma
 
 ### Roleplay (The Branch of Dread)
 
-**The Whisper of the Guild** - 10 Favor - Proposed - `UDL-I-0035`
+**The Character Card** - 10 Favor - Proposed - `UDL-I-0106`
 
-> Our words are our walls.
+> A name, a face, a purpose.
 
-- Learn the guild's in-character words and titles.
-- Use them correctly in three in-character conversations.
-- Teach one of them to a Recruit.
+- Choose your character's look and one goal in the guild.
+- Tell it to a Knight in character, in a few lines.
+- Keep it to 100 words or fewer.
 
-Evidence: Screenshots of the conversations and the Recruit's confirmation.
+Evidence: The Knight's confirmation.
+
+**The Lord of Bones** - 10 Favor - Approved - `UDL-I-0029`
+
+> Know your lord, and your service has meaning.
+
+- Learn who Myrkul is and why the guild serves him.
+- Tell it in character to a Knight.
+- Answer the Knight's questions about him.
+
+Evidence: The Knight's confirmation.
+
+**The Ranks of the Dead** - 10 Favor - Proposed - `UDL-I-0107`
+
+> Know the ladder before you climb it.
+
+- Learn the guild's ranks from Recruit to Arch Lich.
+- Name them in order to a Knight, in character.
+- Say which rank you are working toward and why.
+
+Evidence: The Knight's confirmation.
 
 ### PvP (The Branch of War)
 
@@ -210,11 +230,21 @@ Evidence: The guildmate's confirmation.
 
 Evidence: Game log: profession skill gains. The Knight's confirmation.
 
+**The Useful Craft** - 10 Favor - Proposed - `UDL-I-0108`
+
+> A useful hand is a welcome hand.
+
+- Choose a profession the guild needs.
+- Raise it by 50 profession skill.
+- Tell a Knight what you can now make.
+
+Evidence: Game log: profession skill gains, with the guildmates present. The Knight's confirmation.
+
 ## Squire
 
 ### Legacy (The Branch of Dread)
 
-**The Squire's Inheritance** - 20 Favor - Proposed - `UDL-S-0024`
+**The Squire's Inheritance** - 20 Favor - Approved - `UDL-S-0024`
 
 > The Squire's inheritance grows with service.
 
@@ -226,15 +256,35 @@ Evidence: Screenshots of the Legacy Challenges window before and after, and your
 
 ### Roleplay (The Branch of Dread)
 
-**The Conduct Keeper** - 20 Favor - Proposed - `UDL-S-0026`
+**The Diplomatic Rite** - 20 Favor - Approved - `UDL-S-0027`
 
-> The keeper of conduct keeps the guild whole.
+> Treaties are rites of the living. We honor them.
 
-- Learn the guild's rules of conduct in character and out.
-- Correct a breach kindly when you see one.
-- Report serious ones to a Knight.
+- Hold an in-character meeting with another guild.
+- Agree the rules with their leaders first.
+- Record the outcome in the guild's lore collection.
 
-Evidence: The Knight's confirmation.
+Evidence: Screenshots of the meeting and the recorded outcome.
+
+**The Public Herald** - 20 Favor - Approved - `UDL-S-0032`
+
+> The herald carries the name of the grave.
+
+- Represent the guild in character at three public events.
+- Speak of Myrkul to strangers.
+- Report each event to your Mentor.
+
+Evidence: Screenshots of the three events and your Mentor's confirmation.
+
+**The Recruiting Voice** - 20 Favor - Approved - `UDL-S-0033`
+
+> Every new soul comes through a voice.
+
+- Recruit in character for a week.
+- Bring at least one new Recruit to a gathering.
+- Hand them to a Knight.
+
+Evidence: Screenshots of your recruiting and the Knight's confirmation.
 
 **The Remembrance** - 20 Favor - Approved - `UDL-S-0034`
 
@@ -245,6 +295,16 @@ Evidence: The Knight's confirmation.
 - Hold the remembrance in character.
 
 Evidence: Attendance and the list of names.
+
+**The Squire's Vow** - 20 Favor - Proposed - `UDL-S-0105`
+
+> A vow spoken is a vow kept.
+
+- Write a short vow to Myrkul, a few lines long.
+- Speak it in character before your Mentor.
+- Give your Mentor a copy.
+
+Evidence: Your Mentor's confirmation.
 
 ### PvP (The Branch of War)
 
@@ -280,7 +340,7 @@ Evidence: Game log: battlegrounds finished, with each result and the guildmates 
 
 ### PvE (The Branch of War)
 
-**The Calm Leader** - 20 Favor - Proposed - `UDL-S-0101`
+**The Calm Leader** - 20 Favor - Approved - `UDL-S-0101`
 
 > A leader who loses no one is a leader followed.
 
@@ -300,7 +360,7 @@ Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmate
 
 Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.
 
-**The Rescue Run** - 20 Favor - Proposed - `UDL-S-0065`
+**The Rescue Run** - 20 Favor - Approved - `UDL-S-0065`
 
 > The Squire comes when called.
 
@@ -344,6 +404,36 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: The six Calendar events and attendance taken by a Knight or Inner Council member.
 
+**The Initiate's Friend** - 20 Favor - Proposed - `UDL-S-0106`
+
+> The young need a hand in the dark.
+
+- Pair with one Initiate for two weeks.
+- Run two guild activities with them.
+- Answer their questions about the Path.
+
+Evidence: The Initiate's confirmation.
+
+**The Mentor's Questions** - 20 Favor - Proposed - `UDL-S-0107`
+
+> Judgment is learned, not given.
+
+- Meet your Mentor for three talks about real guild situations.
+- Say what you would do in each.
+- Hear your Mentor's view.
+
+Evidence: Your Mentor's confirmation.
+
+**The Operation Lead** - 20 Favor - Proposed - `UDL-S-0108`
+
+> Lead once, and you will lead again.
+
+- Lead one guild night: a dungeon, a battleground or a world PvP outing.
+- Tell the group the plan first.
+- Tell your Mentor how it went.
+
+Evidence: Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.
+
 **The Report to the Council** - 20 Favor - Approved - `UDL-S-0085`
 
 > The Council sees through the Squire's report.
@@ -375,3 +465,13 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 - Teach an Initiate the basics of your craft.
 
 Evidence: Game log: profession skill gains. Confirmation from the requesters and the Initiate.
+
+**The Ready Raid** - 20 Favor - Proposed - `UDL-S-0109`
+
+> Readiness is the first victory.
+
+- Before a raid or event, check five guildmates are ready with what they already have.
+- Point each one to a guild crafter or a quest for anything missing.
+- Tell the leader who is ready.
+
+Evidence: Confirmation from the leader and the five guildmates.

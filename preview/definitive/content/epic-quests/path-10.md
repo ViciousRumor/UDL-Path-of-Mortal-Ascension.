@@ -37,11 +37,10 @@ The Mentor designs an individual quest reflecting the Squire's strengths, weakne
 
 **Eyes of Myrkul:**
 
-- Conduct reconnaissance;
-- develop in-game intelligence dossier;
-- identify PvP opportunities;
-- lead two operations;
-- establish reporting system.
+- Set up scouts for UDL battleground groups for one month.
+- Write a short weekly report on the enemy teams you met.
+- Lead two battleground operations from what the scouts found.
+- Teach two members to scout.
 
 ## 5. The War Machine of Myrkul
 
