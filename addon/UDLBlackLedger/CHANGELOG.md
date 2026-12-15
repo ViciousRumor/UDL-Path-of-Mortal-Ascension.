@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.64.5
+- **New quests you approved** (owner decisions, December 15, 2026): 10 new Sworn Oaths are in your Quest journal.
+- They take the place of handbook Oaths you rejected, such as The Warsong Season for The Black Crusade.
+- The Last Rite will be the last Initiate step once the Mandatory pool goes live.
+
 ## 0.64.4
 - **Your picks applied** (owner decisions, December 15, 2026). 11 more Sworn Oaths are in your Quest journal.
 - **Campaign and Epic scouting is battlegrounds only.** The Shadow of Death, The Lesser Shadow, The Silent Vigil, The Master of Shadows, The Forgotten Paths and The Unseen Hand have battleground steps. Names and Favor are unchanged.

@@ -129,6 +129,13 @@ def mandatory_page(pool):
            '- At least 3 Legacy picks for Initiates and 5 for Squires.',
            '- Evidence works as on the Sworn Oath Pool page.', '',
            f'Proposed: {sum(1 for q in quests if q["status"] == "Proposed")}', '']
+    f = pool.get('finalStep')
+    if f:
+        out += ['## The last Initiate step', '',
+                '- Required for every Initiate and done last. Not one of the 15 picks. No Favor.',
+                '- It takes the place of The Judgment of the Mortal.', '',
+                f'**{f["name"]}** - {f["status"]} - `{f["id"]}`', '', f'> {f["lore"]}', '',
+                *['- ' + x for x in f['objectives']], '', f'Evidence: {f["evidenceGuidance"]}', '']
     out += left_out(pool)
     for rank in ['Initiate', 'Squire']:
         out += [f'## {rank}', '']

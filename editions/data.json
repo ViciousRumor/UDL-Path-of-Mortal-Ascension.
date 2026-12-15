@@ -4852,6 +4852,33 @@
       "pool": true
     },
     {
+      "id": "UDL-IE-0205",
+      "name": "The Blackfathom Deep",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “The deep keeps its dead in the dark.”\n\nObjectives:\n\n- Clear Blackfathom Deeps with UDL members.\n- Defeat Aku'mai.\n- Run it with at least one other Initiate.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Clear Blackfathom Deeps with UDL members.",
+        "Defeat Aku'mai.",
+        "Run it with at least one other Initiate."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Clear Blackfathom Deeps with UDL members.",
+        "Defeat Aku'mai.",
+        "Run it with at least one other Initiate.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "pool": true
+    },
+    {
       "id": "UDL-SE-0036",
       "name": "The Keeper of Rites",
       "rank": "Squire",
@@ -5470,6 +5497,249 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the scouts' calls and confirmation from two of them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0207",
+      "name": "The Two Paths",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "Legacy",
+      "body": "> “Two roads, one inheritance.”\n\nObjectives:\n\n- Complete two Legacy Challenges in different categories during your Squire service.\n- Do at least one of them with a guildmate.\n- Show your Mentor both complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. Your Mentor's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete two Legacy Challenges in different categories during your Squire service.",
+        "Do at least one of them with a guildmate.",
+        "Show your Mentor both complete."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete two Legacy Challenges in different categories during your Squire service.",
+        "Do at least one of them with a guildmate.",
+        "Show your Mentor both complete.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. Your Mentor's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0208",
+      "name": "The Held Base",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “What we hold, we keep.”\n\nObjectives:\n\n- In Arathi Basin, defend one base with UDL members for a whole match.\n- Call for help in battleground chat before it falls.\n- Do it in three matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "In Arathi Basin, defend one base with UDL members for a whole match.",
+        "Call for help in battleground chat before it falls.",
+        "Do it in three matches."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "In Arathi Basin, defend one base with UDL members for a whole match.",
+        "Call for help in battleground chat before it falls.",
+        "Do it in three matches.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0209",
+      "name": "The Valley Night",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The whole guild marches as one.”\n\nObjectives:\n\n- Gather at least ten UDL members for an Alterac Valley night.\n- Play three matches together.\n- Win at least one of them.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Gather at least ten UDL members for an Alterac Valley night.",
+        "Play three matches together.",
+        "Win at least one of them."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Gather at least ten UDL members for an Alterac Valley night.",
+        "Play three matches together.",
+        "Win at least one of them.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0210",
+      "name": "The Warsong Season",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Every season ends in a harvest.”\n\nObjectives:\n\n- Lead UDL groups in ten Warsong Gulch matches, over as many weeks as you like.\n- Win at least five of them.\n- Tell the guild who carried the flag best.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead UDL groups in ten Warsong Gulch matches, over as many weeks as you like.",
+        "Win at least five of them.",
+        "Tell the guild who carried the flag best."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead UDL groups in ten Warsong Gulch matches, over as many weeks as you like.",
+        "Win at least five of them.",
+        "Tell the guild who carried the flag best.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0211",
+      "name": "The Gate Watch",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Reconnaissance",
+      "body": "> “None pass the gate unseen.”\n\nObjectives:\n\n- In Warsong Gulch, watch your own flag room for a whole match.\n- Call every enemy who enters in battleground chat.\n- Do it in ten matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "In Warsong Gulch, watch your own flag room for a whole match.",
+        "Call every enemy who enters in battleground chat.",
+        "Do it in ten matches."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "In Warsong Gulch, watch your own flag room for a whole match.",
+        "Call every enemy who enters in battleground chat.",
+        "Do it in ten matches.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0212",
+      "name": "The Grateful Hand",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Gratitude binds the dead together.”\n\nObjectives:\n\n- Thank five guildmates with Thank in the Black Ledger after real help.\n- Say what each one did.\n- Spread it over two weeks.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The five Thanks in the Black Ledger.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Thank five guildmates with Thank in the Black Ledger after real help.",
+        "Say what each one did.",
+        "Spread it over two weeks."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Thank five guildmates with Thank in the Black Ledger after real help.",
+        "Say what each one did.",
+        "Spread it over two weeks.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The five Thanks in the Black Ledger.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0213",
+      "name": "The Group Gatherer",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “No servant waits alone.”\n\nObjectives:\n\n- Form three groups for guildmates who ask for help.\n- Fill the roles from the guild.\n- See each group start its run or match.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the groups and confirmation from a member of each.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form three groups for guildmates who ask for help.",
+        "Fill the roles from the guild.",
+        "See each group start its run or match."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form three groups for guildmates who ask for help.",
+        "Fill the roles from the guild.",
+        "See each group start its run or match.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the groups and confirmation from a member of each.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0214",
+      "name": "The Welcome Guide",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Every new soul needs a guide.”\n\nObjectives:\n\n- Greet three new members in guild chat in their first week.\n- Answer their questions about the guild.\n- Invite each one to a guild activity.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the greetings and the new members' confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Greet three new members in guild chat in their first week.",
+        "Answer their questions about the guild.",
+        "Invite each one to a guild activity."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Greet three new members in guild chat in their first week.",
+        "Answer their questions about the guild.",
+        "Invite each one to a guild activity.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the greetings and the new members' confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0215",
+      "name": "The Night Planner",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "Guild service",
+      "body": "> “A night well planned is a night well spent.”\n\nObjectives:\n\n- Plan a guild night with two activities, such as a dungeon and a battleground.\n- Put it in the Calendar.\n- Run both with at least five members.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. The Calendar event and attendance taken by a Knight or Inner Council member.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Plan a guild night with two activities, such as a dungeon and a battleground.",
+        "Put it in the Calendar.",
+        "Run both with at least five members."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Plan a guild night with two activities, such as a dungeon and a battleground.",
+        "Put it in the Calendar.",
+        "Run both with at least five members.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. The Calendar event and attendance taken by a Knight or Inner Council member.",
       "pool": true
     }
   ],

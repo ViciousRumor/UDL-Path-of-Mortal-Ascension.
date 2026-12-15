@@ -10,7 +10,7 @@ const bone=require('../editions/bone-tree.js');
 const pool=JSON.parse(fs.readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8'));
 const data=JSON.parse(fs.readFileSync('editions/data.json','utf8'));
 const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
-const poolIds=new Set([...pool.oaths,...mpool.quests].map(o=>o.id));
+const poolIds=new Set([...pool.oaths,...mpool.quests,mpool.finalStep].map(o=>o.id));
 const handbook=data.quests.filter(q=>!poolIds.has(q.id));
 // The handbook's own quests the owner rejected in the review. They leave the catalog when the pool goes live.
 const rejected=new Set([...pool.handbookRejected,...mpool.handbookRejected]);
@@ -21,7 +21,8 @@ const FAVOR={Initiate:[5,10,15],Squire:[10,15,20,25,30]};
 
 test('The pool is well formed',()=>{
  assert.equal(pool.schema,'udl.oath-pool');
- assert.equal(poolIds.size,pool.oaths.length+mpool.quests.length,'pool ids are unique');
+ assert.equal(poolIds.size,pool.oaths.length+mpool.quests.length+1,'pool ids are unique');
+ assert.equal(mpool.finalStep.replaces,'UDL-I-0010','the last Initiate step takes the place of The Judgment of the Mortal');
  const removed=[...pool.removed,...mpool.removed].map(r=>r.id);
  assert.equal(new Set([...poolIds,...removed]).size,poolIds.size+removed.length,'a left out id is never reused');
  for(const id of rejected)assert.ok(handbook.some(q=>q.id===id),id+' is a handbook quest');
