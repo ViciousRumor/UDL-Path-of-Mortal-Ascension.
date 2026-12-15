@@ -1501,7 +1501,7 @@ Evidence: Your report and Inner Council's confirmation.
 
 Evidence: Their reports and their confirmation.
 
-**The Scouting Duty** - 20 Favor - Proposed - `UDL-S-0103`
+**The Scouting Duty** - 20 Favor - Proposed - `UDL-S-0071`
 
 > Knowledge flows upward to those who lead.
 

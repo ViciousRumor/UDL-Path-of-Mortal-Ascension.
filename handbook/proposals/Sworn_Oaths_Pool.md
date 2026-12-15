@@ -2785,7 +2785,7 @@ Evidence: The board and the collected reports.
 
 Evidence: Screenshots of the scouts and the group's confirmation.
 
-**The Enemy Team Watch** - 15 Favor - Proposed - `UDL-SE-0204`
+**The Enemy Team Watch** - 15 Favor - Proposed - `UDL-SE-0153`
 
 > Learn their dance before they learn yours.
 
@@ -2895,7 +2895,7 @@ Evidence: Screenshots of the relayed sightings and your report.
 
 Evidence: Your briefing, chat reports and the leader's confirmation.
 
-**The Weekly Scouting Report** - 20 Favor - Proposed - `UDL-SE-0205`
+**The Weekly Scouting Report** - 20 Favor - Proposed - `UDL-SE-0159`
 
 > Knowledge is a blade sharpened in shadow.
 

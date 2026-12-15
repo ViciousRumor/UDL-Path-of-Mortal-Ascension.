@@ -4900,6 +4900,23 @@
    "note": ""
   },
   {
+   "id": "UDL-SE-0153",
+   "name": "The Enemy Team Watch",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Watch one organized enemy team over several battlegrounds.",
+    "Note their makeup and their plan.",
+    "Tell a UDL group what you learned before they face that team."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.",
+   "lore": "Learn their dance before they learn yours.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
    "id": "UDL-SE-0154",
    "name": "The Counter-Scout",
    "rank": "Squire",
@@ -4981,6 +4998,23 @@
    ],
    "evidenceGuidance": "Your census and Inner Council's confirmation.",
    "lore": "Count the living, and plan their graves.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0159",
+   "name": "The Weekly Scouting Report",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Write Inner Council a weekly scouting report for three weeks.",
+    "Cover rivals, Most Wanted and contested zones.",
+    "Recommend one action each week."
+   ],
+   "evidenceGuidance": "Your three briefs and Inner Council's confirmation.",
+   "lore": "Knowledge is a blade sharpened in shadow.",
    "status": "Proposed",
    "note": ""
   },
@@ -5712,40 +5746,6 @@
    ],
    "evidenceGuidance": "Screenshots of the ride and attendance at the gathering.",
    "lore": "The Order rides together.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-SE-0204",
-   "name": "The Enemy Team Watch",
-   "rank": "Squire",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Watch one organized enemy team over several battlegrounds.",
-    "Note their makeup and their plan.",
-    "Tell a UDL group what you learned before they face that team."
-   ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.",
-   "lore": "Learn their dance before they learn yours.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-SE-0205",
-   "name": "The Weekly Scouting Report",
-   "rank": "Squire",
-   "type": "Elective",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Write Inner Council a weekly scouting report for three weeks.",
-    "Cover rivals, Most Wanted and contested zones.",
-    "Recommend one action each week."
-   ],
-   "evidenceGuidance": "Your three briefs and Inner Council's confirmation.",
-   "lore": "Knowledge is a blade sharpened in shadow.",
    "status": "Proposed",
    "note": ""
   }
