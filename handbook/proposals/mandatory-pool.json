@@ -182,7 +182,7 @@
    "activity": "Legacy",
    "objectives": [
     "Complete a Tradeskills Legacy Challenge during your Initiate service.",
-    "Make something for a guildmate while you work on it.",
+    "Make something for a guildmate while you work on it, from materials they provide.",
     "Show a Knight the finished Tradeskills challenge."
    ],
    "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before and after.",
@@ -634,23 +634,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0051",
-   "name": "The Clean Run",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Run a dungeon start to finish without dying.",
-    "Keep to the group's pace.",
-    "Help the group finish without a wipe."
-   ],
-   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present.",
-   "lore": "The dead do not die twice.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0052",
    "name": "The Dungeon Ladder",
    "rank": "Initiate",
@@ -728,7 +711,7 @@
    "objectives": [
     "Lead a group through a dungeon you know well.",
     "Warn the group before each dangerous pull.",
-    "Clear it without a wipe."
+    "Clear it, regrouping calmly after any wipe."
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. A group member's confirmation.",
    "lore": "Lead the lost through the dark.",
@@ -760,9 +743,9 @@
    "favor": 10,
    "activity": "PvE",
    "objectives": [
-    "Bring food, drink and potions to three guild runs.",
-    "Repair before each run.",
-    "Offer spare supplies to your group."
+    "Ask the leader what each run needs before three guild runs.",
+    "Bring what you already have or can gather for free.",
+    "Tell the group what you brought before the first pull."
    ],
    "evidenceGuidance": "Confirmation from a group member on each run.",
    "lore": "The prepared live. The rest feed the worms.",
@@ -1017,7 +1000,7 @@
    "activity": "Reconnaissance",
    "objectives": [
     "Learn how to travel unseen past enemy towns.",
-    "Cross two enemy-held areas without being caught.",
+    "Cross two enemy-held areas, staying out of sight where you can.",
     "Share what worked in guild chat."
    ],
    "evidenceGuidance": "Screenshots from both crossings and of your post.",
@@ -1084,9 +1067,9 @@
    "favor": 10,
    "activity": "Guild service",
    "objectives": [
-    "Finish all three Daily tasks on ten different days.",
+    "Finish all three Daily tasks on ten different days, at your own pace.",
     "Group with a guildmate on at least five of them.",
-    "Keep a streak of at least three days."
+    "Thank a guildmate with Thank after a good run."
    ],
    "evidenceGuidance": "A screenshot of Daily tasks showing your days and streak.",
    "lore": "Small duties, done daily, build great servants.",
@@ -1254,7 +1237,7 @@
    "favor": 10,
    "activity": "Guild service",
    "objectives": [
-    "Publish your Progress Report every week of your Initiate service.",
+    "Publish four weekly Progress Reports.",
     "Name what you did and what comes next.",
     "Read any comment a Knight leaves."
    ],
@@ -1288,7 +1271,7 @@
    "favor": 10,
    "activity": "Logistics",
    "objectives": [
-    "Craft a useful item for a guildmate.",
+    "Craft a useful item for a guildmate, from materials they provide.",
     "Ask what they need first.",
     "Hand it over in person."
    ],
@@ -1307,27 +1290,10 @@
    "objectives": [
     "Ask a guild crafter to teach you their profession.",
     "Craft three items under their guidance.",
-    "Give one to a guildmate."
+    "Show your best one to a guildmate."
    ],
    "evidenceGuidance": "Game log: profession skill gains. The crafter's confirmation.",
    "lore": "Learn from the masters of the forge.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0091",
-   "name": "The First Requisition",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Fill one guild requisition.",
-    "Gather or craft what it asks for.",
-    "Deliver it in full."
-   ],
-   "evidenceGuidance": "The requisition and delivery receipt in the Black Ledger.",
-   "lore": "The first crate is the hardest.",
    "status": "Proposed",
    "note": ""
   },
@@ -1339,9 +1305,9 @@
    "favor": 10,
    "activity": "Logistics",
    "objectives": [
-    "Gather in three different zones for the guild.",
-    "Deliver what you gathered to a crafter.",
-    "Note which zone gave the most."
+    "Gather in three different zones.",
+    "Bring a guild crafter along for one of them.",
+    "Note which zone gave the most and tell the guild."
    ],
    "evidenceGuidance": "The crafter's confirmation and your note.",
    "lore": "Walk the land, and the land gives.",
@@ -1407,29 +1373,12 @@
    "favor": 10,
    "activity": "Logistics",
    "objectives": [
-    "Turn in materials to a faction the guild needs.",
-    "Make five turn-ins.",
-    "Tell a Knight which faction and why."
+    "Learn which factions the guild works with.",
+    "Do three quests for one of them.",
+    "Tell a Knight what the faction offers."
    ],
-   "evidenceGuidance": "Screenshots of the turn-ins and the Knight's confirmation.",
+   "evidenceGuidance": "Game log: quests turned in. The Knight's confirmation.",
    "lore": "Every faction's favor is a weapon.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0097",
-   "name": "The Run Supplier",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Bring consumables to share on two guild runs.",
-    "Offer them before the run starts.",
-    "Note who used them."
-   ],
-   "evidenceGuidance": "Confirmation from a group member on each run.",
-   "lore": "Feed the run, and the run feeds you.",
    "status": "Proposed",
    "note": ""
   },
@@ -1458,11 +1407,11 @@
    "favor": 10,
    "activity": "Logistics",
    "objectives": [
-    "Give materials you gathered to three guild crafters.",
-    "Ask each what they need first.",
-    "Keep a list of what you gave."
+    "Gather alongside three guild crafters, one session each.",
+    "Ask each what they need most.",
+    "Show each the best spots you know."
    ],
-   "evidenceGuidance": "Your list and the crafters' confirmation.",
+   "evidenceGuidance": "The crafters' confirmation.",
    "lore": "The harvest belongs to the guild.",
    "status": "Proposed",
    "note": ""
@@ -1477,10 +1426,61 @@
    "objectives": [
     "Learn how guild requisitions work from a Knight.",
     "Find one material the guild is short of.",
-    "Gather some of it for the guild."
+    "Tell the guild where it can be gathered."
    ],
    "evidenceGuidance": "The Knight's confirmation and the delivery.",
    "lore": "Know what the guild needs before it asks.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-I-0101",
+   "name": "The Careful Run",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Run a dungeon start to finish, playing carefully.",
+    "Keep to the group's pace.",
+    "Ask the group afterward what you could do more safely."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present.",
+   "lore": "The dead do not die twice.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-I-0102",
+   "name": "The Gathering Run",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Join a guild gathering run.",
+    "Gather alongside the group for the whole run.",
+    "Show the group one good spot you know."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
+   "lore": "The first crate is the hardest.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-I-0103",
+   "name": "The Run Caller",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Logistics",
+   "objectives": [
+    "Remind your group what to bring before two guild runs.",
+    "Check everyone is ready before the first pull.",
+    "Note what was missing for next time."
+   ],
+   "evidenceGuidance": "Confirmation from a group member on each run.",
+   "lore": "Feed the run, and the run feeds you.",
    "status": "Proposed",
    "note": ""
   },
@@ -1934,9 +1934,9 @@
    "favor": 20,
    "activity": "PvP",
    "objectives": [
-    "Earn Honor every week of your Squire service.",
+    "Earn Honor in four different weeks of your Squire service.",
     "Lead at least one PvP event each month.",
-    "Show your weekly Honor to your Mentor."
+    "Show your Honor to your Mentor when you meet."
    ],
    "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your Mentor's confirmation.",
    "lore": "Honor is the Squire's standard.",
@@ -2021,7 +2021,7 @@
    "objectives": [
     "Lead five world PvP outings with at least four UDL members.",
     "Set the target and the route for each.",
-    "Bring each group home without a full wipe."
+    "Bring each group home together."
    ],
    "evidenceGuidance": "Attendance taken by a Knight or Inner Council member at the five outings.",
    "lore": "Command is the first burden of the Squire.",
@@ -2127,23 +2127,6 @@
    ],
    "evidenceGuidance": "Game log: the bosses defeated, with the guildmates present. Your written tactics.",
    "lore": "Know every beast by name.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0054",
-   "name": "The Clean Leader",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Lead three dungeon runs without a single wipe.",
-    "Brief the group before each boss.",
-    "Clear every boss."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
-   "lore": "A leader who loses no one is a leader followed.",
    "status": "Proposed",
    "note": ""
   },
@@ -2275,7 +2258,7 @@
    "activity": "PvE",
    "objectives": [
     "Attend four guild raids.",
-    "Come prepared with every consumable asked for.",
+    "Come with what your role needs that you already have or can make.",
     "Follow the raid leader's calls."
    ],
    "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present.",
@@ -2410,7 +2393,7 @@
    "favor": 20,
    "activity": "Reconnaissance",
    "objectives": [
-    "Count the enemy players active in a world PvP hotspot over a weekend.",
+    "Count the enemy players active in a world PvP hotspot over two evenings.",
     "Record the numbers at set times.",
     "Recommend when the guild should strike."
    ],
@@ -2597,8 +2580,8 @@
    "favor": 20,
    "activity": "Guild service",
    "objectives": [
-    "Keep a perfect Daily tasks streak for two weeks.",
-    "Group with a different member each day.",
+    "Finish Daily tasks on ten different days within two weeks.",
+    "Group with a different member each time.",
     "Encourage others in guild chat."
    ],
    "evidenceGuidance": "A screenshot of Daily tasks showing your streak.",
@@ -2682,9 +2665,9 @@
    "favor": 20,
    "activity": "Guild service",
    "objectives": [
-    "Take charge of one guild duty for your whole Squire service.",
+    "Take charge of one guild duty for one month.",
     "Agree the duty with your Mentor.",
-    "Report on it every month."
+    "Report on it at the end."
    ],
    "evidenceGuidance": "Your monthly reports and your Mentor's confirmation.",
    "lore": "Every Squire carries a charge.",
@@ -2751,7 +2734,7 @@
    "activity": "Logistics",
    "objectives": [
     "Teach two members a profession you know.",
-    "Give them materials to start.",
+    "Show them where to gather their first materials.",
     "Help each raise it by 50 profession skill points."
    ],
    "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. Confirmation from both members.",
@@ -2769,7 +2752,7 @@
    "objectives": [
     "Lead three gathering sessions for the guild.",
     "Bring at least three members to each.",
-    "Deliver the materials to crafters."
+    "Help any crafters who came find what they need."
    ],
    "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the crafters' confirmation.",
    "lore": "The harvest is led, not wandered.",
@@ -2785,10 +2768,10 @@
    "activity": "Logistics",
    "objectives": [
     "Check the gear of five members before a raid or event.",
-    "Find each one an upgrade or fix.",
-    "See each upgrade delivered."
+    "Find each one an upgrade from a dungeon, a quest or a craft from materials they provide.",
+    "Help each one get it."
    ],
-   "evidenceGuidance": "Confirmation from the five members.",
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.",
    "lore": "No member goes to war in rags.",
    "status": "Proposed",
    "note": ""
@@ -2828,23 +2811,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0095",
-   "name": "The Mount and Means",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Help a member gather for a mount or a costly item.",
-    "Organize guildmates to help.",
-    "Be there when they get it."
-   ],
-   "evidenceGuidance": "The member's confirmation and a screenshot of the item.",
-   "lore": "The guild provides for its own.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0096",
    "name": "The Raid Supplier",
    "rank": "Squire",
@@ -2852,9 +2818,9 @@
    "favor": 20,
    "activity": "Logistics",
    "objectives": [
-    "Supply two guild raids with consumables.",
+    "Arrange guild crafters to make raid consumables from raiders' own materials for two raids.",
     "Ask the raid leader what is needed first.",
-    "Hand out the supplies before each raid."
+    "Check raiders have them before each raid."
    ],
    "evidenceGuidance": "Confirmation from the raid leader.",
    "lore": "An army fed is an army that conquers.",
@@ -2869,9 +2835,9 @@
    "favor": 20,
    "activity": "Logistics",
    "objectives": [
-    "Craft a rare or epic item for the guild.",
-    "Gather the materials with guildmates' help.",
-    "Give it to who needs it most."
+    "Craft a rare or epic item for a guildmate, from materials they provide.",
+    "Help them gather the materials if they want help.",
+    "Post a screenshot of it for the guild."
    ],
    "evidenceGuidance": "A screenshot of the item and the recipient's confirmation.",
    "lore": "Rare things come from patient hands.",
@@ -2886,11 +2852,11 @@
    "favor": 20,
    "activity": "Logistics",
    "objectives": [
-    "Lead a guild effort to raise reputation with one faction.",
-    "Collect what members can spare for the turn-ins.",
+    "Run three guild nights for members who want one faction's reputation.",
+    "Group them for the faction's quests and farming.",
     "Report the result to your Mentor."
    ],
-   "evidenceGuidance": "Screenshots of the turn-ins and your report.",
+   "evidenceGuidance": "Screenshots of the reputation gains and your report.",
    "lore": "The guild's name is known in every hall.",
    "status": "Proposed",
    "note": ""
@@ -2903,11 +2869,11 @@
    "favor": 20,
    "activity": "Logistics",
    "objectives": [
-    "Fill four guild requisitions during your Squire service.",
-    "Organize help for at least two of them.",
-    "Deliver each in full."
+    "Organize four guild gathering runs for open requisitions.",
+    "Bring at least two members to each.",
+    "Record what members chose to give."
    ],
-   "evidenceGuidance": "The requisitions and delivery receipts in the Black Ledger.",
+   "evidenceGuidance": "Attendance at the four runs and the requisitions in the Black Ledger.",
    "lore": "The stores of the guild are filled by its Squires.",
    "status": "Proposed",
    "note": ""
@@ -2926,6 +2892,40 @@
    ],
    "evidenceGuidance": "Your plan and Inner Council's confirmation.",
    "lore": "Plan the supply, and the war plans itself.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0101",
+   "name": "The Calm Leader",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Lead three dungeon runs as group leader.",
+    "Brief the group before each boss.",
+    "Keep the group calm and together through any wipes."
+   ],
+   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+   "lore": "A leader who loses no one is a leader followed.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0102",
+   "name": "The Profession Guide",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Logistics",
+   "objectives": [
+    "Help a member choose professions that suit their goals.",
+    "Show them the trainers they need.",
+    "Help them start each profession."
+   ],
+   "evidenceGuidance": "The member's confirmation.",
+   "lore": "The guild provides for its own.",
    "status": "Proposed",
    "note": ""
   }

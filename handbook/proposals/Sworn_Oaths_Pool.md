@@ -37,7 +37,7 @@ Evidence: Game log: new zones, with the guildmates present. Screenshots of the h
 
 - Choose a Tradeskills Legacy Challenge for a gathering profession.
 - Gather until you complete it.
-- Give some of what you gathered to a guild crafter.
+- Tell a guild crafter where the best nodes were.
 
 Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.
 
@@ -136,8 +136,8 @@ Evidence: Screenshots of their Legacy Challenges window after, and their confirm
 > Two crafts, one servant.
 
 - Complete Tradeskills Legacy Challenges in two different professions.
-- Make an item for a guildmate in each profession.
-- Hand both items over.
+- Make an item for a guildmate in each profession, from materials they provide.
+- Show both items to a Knight.
 
 Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.
 
@@ -377,7 +377,7 @@ Evidence: Screenshots of the exchange and the Knight's confirmation.
 
 > Ink fades. Ash remembers.
 
-- Keep an in-character journal for one month.
+- Keep an in-character journal at your own pace.
 - Write at least eight entries tied to real guild events.
 - Share the journal with a Knight.
 
@@ -699,9 +699,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 > The night is long. The dead do not tire.
 
-- Take part in a UDL PvP night of at least four hours.
+- Take part in a UDL PvP night of about two hours.
 - Stay until the leader ends the night.
-- Earn 50 honorable kills over the night.
+- Earn 30 honorable kills over the night.
 
 Evidence: Game log: honorable kills, with the guildmates present. Honor tab screenshots from the start and end, and the leader's confirmation.
 
@@ -853,7 +853,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 - Clear an outdoor elite area with UDL members.
 - Finish every quest the area offers that you hold.
-- Bring the group out without a wipe.
+- Bring the group out together.
 
 Evidence: Game log: quests turned in, with the guildmates present. Quest completion screenshots and a group member's confirmation.
 
@@ -943,7 +943,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 - Clear Razorfen Downs with UDL members.
 - Defeat Amnennar the Coldbringer.
-- Hold the gong event without a wipe.
+- Hold the gong event together as a group.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Amnennar's defeat with the group shown.
 
@@ -952,7 +952,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 > A chain holds as long as its weakest bone.
 
 - Run three dungeons with the same group of five.
-- Finish all three without a full party wipe.
+- Finish all three runs together as one group.
 - Kill every boss in each run.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all three runs and a group member's confirmation.
@@ -1185,7 +1185,7 @@ Evidence: Screenshots of the three places with map coordinates.
 
 - Scout an enemy road before a UDL group travels it.
 - Report guards and enemy players as you go.
-- Guide the group through without losses to ambush.
+- Guide the group through, warning of every ambush you spot.
 
 Evidence: Group leader's confirmation and your chat reports.
 
@@ -1193,7 +1193,7 @@ Evidence: Group leader's confirmation and your chat reports.
 
 > Walk where the living cannot see you.
 
-- Travel through three contested or enemy zones without dying.
+- Travel through three contested or enemy zones, avoiding fights where you can.
 - Note what you see on each zone's main road.
 - Report each zone as you leave it.
 
@@ -1235,7 +1235,7 @@ Evidence: Your dated check log and a screenshot of the guild chat alert.
 
 - Scout ahead of a guild group traveling through enemy land.
 - Report every threat on the way.
-- Bring the group through without losses to ambush.
+- Bring the group through, warning of every threat you spot.
 
 Evidence: The group leader's confirmation and screenshots of your reports.
 
@@ -1355,9 +1355,9 @@ Evidence: Attendance taken by a Knight or Inner Council member at the three even
 
 > Day after day, the dead endure.
 
-- Finish all three Daily tasks on seven days in a row.
-- Keep your streak unbroken.
-- Group with a different guildmate at least three of those days.
+- Finish all three Daily tasks on seven different days, at your own pace.
+- Group with a guildmate on at least three of those days.
+- Thank a guildmate with Thank on each of those days.
 
 Evidence: A screenshot of Daily tasks showing the streak.
 
@@ -1387,9 +1387,9 @@ Evidence: Chat screenshots of the five questions and your answers.
 
 - Claim a bounty from the Bounty Hunter board.
 - Report the kill with proof.
-- Collect the pledged reward by hand from the one who placed it.
+- Tell the one who placed it in guild chat.
 
-Evidence: The claimed bounty in the Black Ledger and the placer's confirmation.
+Evidence: The claimed bounty in the Black Ledger and a screenshot of your message.
 
 **The Calendar Keeper** - 10 Favor - Proposed - `UDL-IE-0173`
 
@@ -1455,7 +1455,7 @@ Evidence: The poll in the Black Ledger and a screenshot of the result shared.
 
 > Write it down, and the dead remember.
 
-- Publish your weekly Progress Report for four weeks in a row.
+- Publish a Progress Report in four different weeks.
 - Name what you did and what comes next each week.
 - Answer any comment from a Knight.
 
@@ -1525,7 +1525,7 @@ Evidence: List of the quests finished and confirmation from those helped.
 
 > A hall stands because someone tends it.
 
-- Take on one recurring guild task for a month.
+- Take on one recurring guild task for four weeks, at your own pace.
 - Choose the event calendar, welcome messages or the lore archive.
 - Report your progress to a Knight each week.
 
@@ -1549,7 +1549,7 @@ Evidence: The four Calendar events and attendance taken by a Knight or Inner Cou
 
 - Raise Fishing by at least 50 profession skill points.
 - Catch forty fish of one kind.
-- Cook them or give them to a guild cook.
+- Show a guildmate your best fishing spot.
 
 Evidence: Game log: profession skill gains. A screenshot of the catch.
 
@@ -1557,9 +1557,9 @@ Evidence: Game log: profession skill gains. A screenshot of the catch.
 
 > Room to carry is room to conquer.
 
-- Make or buy two bags for guildmates who need space.
-- Ask who needs them in guild chat first.
-- Hand them over in person.
+- Ask in guild chat who needs a bag and has the cloth for it.
+- Make a bag for two guildmates, from materials they provide.
+- Hand each bag over in person.
 
 Evidence: The recipients' confirmation.
 
@@ -1567,29 +1567,29 @@ Evidence: The recipients' confirmation.
 
 > The fallen leave their garments for the living.
 
-- Collect sixty pieces of cloth from your adventures.
-- Ask a guild tailor or First Aid user what they need.
-- Hand at least thirty pieces to them.
+- Farm cloth with a guild tailor or First Aid user for one session.
+- Pick a place where cloth drops often.
+- Split the drops however the two of you agree.
 
-Evidence: The recipient's confirmation.
+Evidence: The guildmate's confirmation.
 
 **The First Aid Kit** - 5 Favor - Proposed - `UDL-IE-0186`
 
 > Bind the wound. The grave can wait.
 
 - Raise First Aid by at least 50 profession skill points.
-- Make twenty bandages of your best kind.
-- Give ten of them to guildmates before a run.
+- Make twenty bandages of your best kind from cloth you looted.
+- Use them to keep guildmates alive in a run.
 
-Evidence: Game log: profession skill gains. The recipients' confirmation.
+Evidence: Game log: profession skill gains. A group member's confirmation.
 
 **The Herb Gatherer** - 5 Favor - Proposed - `UDL-IE-0187`
 
 > Roots and leaves become poison and cure.
 
-- Gather sixty herbs over two sessions.
-- Ask a guild alchemist which herbs they need first.
-- Deliver at least half to that alchemist.
+- Gather herbs for two sessions.
+- Bring a guild alchemist along for one of them.
+- Show them the richest herb nodes you found.
 
 Evidence: The alchemist's confirmation.
 
@@ -1597,9 +1597,9 @@ Evidence: The alchemist's confirmation.
 
 > The earth gives its bones to the dead.
 
-- Mine sixty ore or stone over two sessions.
-- Ask a guild smith or engineer which ore they need first.
-- Bring at least thirty to that crafter.
+- Mine ore or stone for two sessions.
+- Bring a guild smith or engineer along for one of them.
+- Show them the richest veins you found.
 
 Evidence: The crafter's confirmation.
 
@@ -1607,9 +1607,9 @@ Evidence: The crafter's confirmation.
 
 > Every beast leaves something behind.
 
-- Gather sixty leather or hides.
-- Ask a guild leatherworker which kind they need.
-- Give at least thirty to the leatherworker.
+- Skin beasts for two sessions.
+- Bring a guild leatherworker along for one of them.
+- Show them where the best hides are.
 
 Evidence: The leatherworker's confirmation.
 
@@ -1617,11 +1617,11 @@ Evidence: The leatherworker's confirmation.
 
 > Bread for the living, bandages for the dying.
 
-- Prepare a set of consumables for a guild dungeon or raid night.
-- Use your own gathering or crafting.
-- Hand them to the organizer before the event.
+- Ask the organizer of a guild run what the group should bring.
+- Post the list in guild chat before the run.
+- Remind each member of the list before the first pull.
 
-Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Organizer's confirmation of what you delivered.
+Evidence: Screenshots of the list and the organizer's confirmation.
 
 **The Apprentice's Leap** - 10 Favor - Proposed - `UDL-IE-0190`
 
@@ -1637,9 +1637,9 @@ Evidence: Game log: profession skill gains. The guildmate's confirmation.
 
 > Magic sleeps in dust until the dead wake it.
 
-- Gather or buy the materials for two enchantments a guildmate wants.
-- Bring them to a guild enchanter.
-- Make sure the guildmate receives the enchantments.
+- Find a guild enchanter willing to enchant a guildmate's gear.
+- Arrange a time for them to meet, with the guildmate bringing the materials.
+- Make sure the enchantment is done.
 
 Evidence: Confirmation from the guildmate and the enchanter.
 
@@ -1648,8 +1648,8 @@ Evidence: Confirmation from the guildmate and the enchanter.
 > Feed the army, and it marches farther.
 
 - Raise Cooking by at least 50 profession skill points.
-- Cook a dish that gives a buff for a guild event.
-- Serve it to at least five members.
+- Gather the ingredients for a buff dish with guildmates.
+- Cook it together at a guild event.
 
 Evidence: Game log: profession skill gains. The organizer's confirmation.
 
@@ -1657,21 +1657,21 @@ Evidence: Game log: profession skill gains. The organizer's confirmation.
 
 > An army of the dead still marches on its stomach.
 
-- Cook buff food for every member of a guild event of at least ten.
-- Gather or buy the ingredients yourself.
-- Deliver it before the event starts.
+- Gather the ingredients for a buff food yourself.
+- Cook it.
+- Show two guildmates where to gather them and how to cook it.
 
-Evidence: Organizer's confirmation and a screenshot of the food delivered.
+Evidence: Game log: profession skill gains. The two guildmates' confirmation.
 
 **The Gear Mender** - 10 Favor - Proposed - `UDL-IE-0193`
 
 > Old armor is a coffin. Replace it.
 
 - Find three guildmates with gear below their level.
-- Craft, gather for or find each one an upgrade.
-- Hand each upgrade over.
+- Help each one get an upgrade from a dungeon, a quest or a craft from materials they provide.
+- Check each one is wearing it.
 
-Evidence: Confirmation from all three guildmates.
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from all three guildmates.
 
 **The Lockbox Breaker** - 10 Favor - Proposed - `UDL-IE-0194`
 
@@ -1687,29 +1687,29 @@ Evidence: Confirmation from the owners.
 
 > A potion in the bag is a life in the bank.
 
-- Make or gather the herbs for twenty healing or mana potions.
-- Give them to a raid or dungeon leader.
-- Do it before a scheduled guild run.
+- Ask a raid or dungeon leader which potions the next run needs.
+- Find guild alchemists who can make them from raiders' own herbs.
+- Post who can make what before the run.
 
-Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. The leader's confirmation.
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of your post and the leader's confirmation.
 
 **The Reagent Keeper** - 10 Favor - Proposed - `UDL-IE-0069`
 
 > The prepared live. The unprepared join us sooner.
 
 - List the reagents and consumables your class needs for a raid night.
-- Stock enough for two raid nights.
-- Share your list with members of your class.
+- Note where each can be gathered or made without spending gold.
+- Share the list with members of your class.
 
-Evidence: Your list, a bag screenshot and confirmation from one member who used it.
+Evidence: Your list and confirmation from one member who used it.
 
 **The Reputation Courier** - 10 Favor - Proposed - `UDL-IE-0196`
 
 > Every faction can be bought with bones.
 
-- Turn in materials for a faction that a guildmate needs reputation with.
-- Make at least ten turn-ins.
-- Agree with the guildmate which faction first.
+- Help a guildmate farm the materials for their own reputation turn-ins.
+- Spend two sessions with them.
+- See them make at least ten turn-ins.
 
 Evidence: Screenshots of the turn-ins and the guildmate's confirmation.
 
@@ -1717,51 +1717,51 @@ Evidence: Screenshots of the turn-ins and the guildmate's confirmation.
 
 > Season after season, the stores fill.
 
-- Gather materials for the guild once a week for a month.
-- Deliver each week's haul to a crafter who asked.
-- Keep a list of every delivery.
+- Gather with guild crafters on four sessions, at your own pace.
+- Show each crafter the best spots you know.
+- Keep a list of each session.
 
-Evidence: Your delivery list and confirmation from two crafters.
+Evidence: Your list and confirmation from two crafters.
 
 **The Journeyman's Mark** - 15 Favor - Proposed - `UDL-IE-0198`
 
 > The hands of the dead are skilled hands.
 
 - Raise a main profession past 150 profession skill.
-- Take on one crafting request from the guild at that level.
-- Deliver it.
+- Take on one crafting request from the guild at that level, from materials they provide.
+- Finish it.
 
 Evidence: Game log: profession skill gains. The requester's confirmation.
-
-**The Mount Fund** - 15 Favor - Proposed - `UDL-IE-0199`
-
-> Even the dead ride to war.
-
-- Help a guildmate gather what they need for their first mount.
-- Bring materials they can sell or use.
-- Be there when they buy it.
-
-Evidence: The guildmate's confirmation and a screenshot of their new mount.
 
 **The Order Book** - 15 Favor - Proposed - `UDL-IE-0070`
 
 > A craftsman's word is a contract sealed in bone.
 
-- Fill five crafting orders from guild members in one month.
-- Keep a list of who asked, what they asked for and when you delivered.
-- Deliver every order on the list.
+- Fill five crafting orders from guild members, from materials they provide.
+- Keep a list of who asked, what they asked for and when you finished.
+- Finish every order on the list.
 
 Evidence: Your order list and confirmation from each recipient.
+
+**The Riding Companion** - 15 Favor - Proposed - `UDL-IE-0201`
+
+> Even the dead ride to war.
+
+- Travel with a guildmate to a far trainer or city they need to reach.
+- Keep them safe on the way.
+- Show them the fastest route for next time.
+
+Evidence: The guildmate's confirmation.
 
 **The Supply Run** - 15 Favor - Proposed - `UDL-IE-0200`
 
 > One run, one full crate, one grateful guild.
 
-- Fill an open guild requisition by yourself.
-- Gather every item it asks for.
-- Hand in the full requisition at once.
+- Lead a guild gathering run for an open requisition.
+- Bring at least two members.
+- Show the group where the requisition's materials are found.
 
-Evidence: The requisition and the delivery receipt in the Black Ledger.
+Evidence: Attendance taken by a Knight or Inner Council member and a member's confirmation.
 
 ## Squire
 
@@ -1993,9 +1993,9 @@ Evidence: The recorded pact and screenshots of both sides agreeing to it in chat
 
 > Through the long night, the dead keep watch.
 
-- Hold a night-long in-character vigil with at least five members.
+- Hold a two-hour in-character vigil with at least five members.
 - Keep watch in shifts.
-- Close it with a rite at dawn.
+- Close it with a rite.
 
 Evidence: Attendance taken by a Knight or Inner Council member and screenshots of the dawn rite.
 
@@ -2113,8 +2113,8 @@ Evidence: Records of all three sessions and confirmation from two participants.
 
 > Ages end. The Lord of Bones does not.
 
-- Plan an in-character story arc for the whole guild lasting two months.
-- Run at least six sessions of it.
+- Plan an in-character story arc for the whole guild.
+- Run at least six sessions of it, at a pace the players agree.
 - Bring it to an ending the guild will remember.
 
 Evidence: Attendance taken by a Knight or Inner Council member for each session and Inner Council's confirmation.
@@ -2237,7 +2237,7 @@ Evidence: Your four weekly standings and a Knight's confirmation.
 
 - Lead a late-night world PvP raid of at least ten UDL members.
 - Choose the targets and the route.
-- Bring the raid home without a full wipe.
+- Bring the raid home together.
 
 Evidence: Raid roster, Honor screenshots and confirmation from two raiders.
 
@@ -2355,7 +2355,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 > The line holds because the dead do not run.
 
-- Organize a defense of a contested town for a whole weekend.
+- Organize a defense of a contested town for one evening.
 - Run a rota so it is never left unguarded.
 - Report every attack and its outcome.
 
@@ -2385,9 +2385,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 > Seasons pass. The legion remains.
 
-- Lead UDL's PvP effort for two months.
-- Plan and schedule every PvP event in that time.
-- Report the results to Inner Council each month.
+- Plan a PvP season of four guild events with standings.
+- Run all four at times members can make.
+- Crown the season's champion before the guild.
 
 Evidence: Your schedule, both monthly reports and Inner Council's confirmation.
 
@@ -2473,11 +2473,11 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.
 
-**The Fivefold Night** - 15 Favor - Proposed - `UDL-SE-0104`
+**The Fivefold Week** - 15 Favor - Proposed - `UDL-SE-0201`
 
 > One night. Five graves. No rest.
 
-- Lead five dungeon runs in one night or weekend.
+- Lead five dungeon runs on any days of one week.
 - Run at least three different dungeons.
 - Bring a different member along on each run.
 
@@ -2549,7 +2549,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 - Lead a full clear of Scholomance.
 - Kill every boss, the optional ones included.
-- Keep the group together without a wipe.
+- Keep the group together through any wipes.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of the bosses and confirmation from two group members.
 
@@ -2693,12 +2693,12 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 
 Evidence: Game log: the raid and the bosses defeated, with the guildmates present. Kill screenshots from both nights and confirmation from two raiders.
 
-**The Flawless Clear** - 30 Favor - Proposed - `UDL-SE-0120`
+**The Steady Clear** - 30 Favor - Proposed - `UDL-SE-0202`
 
 > Perfection is the dead's only standard.
 
 - Lead a full clear of any raid.
-- Finish it without a single wipe.
+- Keep the raid calm through any wipes.
 - Recognize the raid's best performers to the guild.
 
 Evidence: Game log: the raid and the bosses defeated, with the guildmates present. Kill screenshots for every boss and Inner Council's confirmation.
@@ -2707,7 +2707,7 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 
 > A throne is a burden of bone.
 
-- Lead UDL's raiding for two months.
+- Lead UDL's raiding for one month.
 - Set the schedule, the roster and the goals.
 - Report progress to Inner Council every two weeks.
 
@@ -3041,9 +3041,9 @@ Evidence: Confirmation from all three Initiates.
 
 > No call goes unanswered.
 
-- Run every Call to Arms for one weekend.
+- Run every Call to Arms for one evening.
 - Answer each call yourself or find someone who will.
-- Report the weekend's calls to Inner Council.
+- Report the evening's calls to Inner Council.
 
 Evidence: The Calls to Arms in the Black Ledger and your report.
 
@@ -3072,8 +3072,8 @@ Evidence: The month's attendance in the Black Ledger and your summary.
 > Small deeds, every day, build empires.
 
 - Lead the guild's Daily tasks effort for two weeks.
-- Group members toward their tasks each day.
-- Raise the number of members with a streak.
+- Group members toward their tasks when they play.
+- Help more members finish their Daily tasks.
 
 Evidence: Screenshots of the Leaderboard at the start and end.
 
@@ -3131,9 +3131,9 @@ Evidence: The summary and Inner Council's confirmation.
 
 > A pillar is unseen until it is gone.
 
-- Lead one guild program for two months, such as recruitment, events or training.
+- Lead one guild program for one month, such as recruitment, events or training.
 - Set goals for it with Inner Council.
-- Report the results each month.
+- Report the results at the end.
 
 Evidence: Both monthly reports and Inner Council's confirmation.
 
@@ -3171,9 +3171,9 @@ Evidence: Confirmation from the Knight and the Initiate.
 
 > Pillars hold up the crypt long after they are forgotten.
 
-- Take charge of one guild-wide program for three months.
+- Take charge of one guild-wide program for one month.
 - Set its goals with Inner Council.
-- Report each month and hand it on with notes at the end.
+- Train a member to run it after you, and hand it on with notes.
 
 Evidence: Three monthly reports, the handover notes and Inner Council's confirmation.
 
@@ -3183,9 +3183,9 @@ Evidence: Three monthly reports, the handover notes and Inner Council's confirma
 
 > Fire and poison take the unprepared first.
 
-- Provide resistance gear for three raiders who need it.
-- Craft it, or gather the materials for a crafter.
-- Deliver it before the raid that needs it.
+- Craft resistance gear for three raiders, from materials they provide.
+- Ask the raid leader which three raiders need it most.
+- Finish it before the raid that needs it.
 
 Evidence: Recipients' confirmation and screenshots of the gear.
 
@@ -3204,7 +3204,7 @@ Evidence: The chart and confirmation from the three raiders.
 > Fire, meat and company.
 
 - Gather three members to raise Cooking together.
-- Supply the ingredients for the session.
+- Gather the ingredients as a group first.
 - Raise each one's profession skill.
 
 Evidence: Game log: profession skill gains, with the guildmates present. Confirmation from all three.
@@ -3233,11 +3233,11 @@ Evidence: Your list of the five orders and confirmation from each recipient.
 
 > A full pantry wins more fights than a sharp blade.
 
-- Stock potions, food and bandages for a guild raid of at least ten.
-- Gather or craft most of it with guild members.
-- Hand it out before the raid starts.
+- Plan the potions, food and bandages a guild raid of ten needs.
+- Arrange for raiders to gather or craft them together before the raid.
+- Check every raider is ready when the raid starts.
 
-Evidence: List of what was delivered and the raid leader's confirmation.
+Evidence: Your plan and the raid leader's confirmation.
 
 **The Recipe Hunter** - 10 Favor - Proposed - `UDL-SE-0186`
 
@@ -3263,9 +3263,9 @@ Evidence: The list and Inner Council's confirmation.
 
 > Courage comes in a bottle too.
 
-- Gather or make the materials for flasks or elixirs for a raid.
-- Supply at least five raiders.
-- Do it before the raid starts.
+- Find out which flasks or elixirs a raid needs.
+- Arrange guild alchemists to make them from raiders' own materials.
+- Check five raiders have theirs before the raid.
 
 Evidence: Confirmation from the raid leader and the five raiders.
 
@@ -3284,7 +3284,7 @@ Evidence: Game log: profession skill gains. Confirmation from the requesters and
 > Some knowledge must be dug from the grave.
 
 - Get a rare recipe the guild lacks.
-- Learn it and craft the item for three members.
+- Learn it and craft the item for three members, from materials they provide.
 - Add the recipe to the guild's crafting list.
 
 Evidence: Screenshot of the learned recipe and confirmation from all three members.
@@ -3293,11 +3293,11 @@ Evidence: Screenshot of the learned recipe and confirmation from all three membe
 
 > Every faction learns our name.
 
-- Run a week-long guild drive for one faction's reputation.
-- Gather members' materials for turn-ins.
-- Report how far the guild moved.
+- Run a week of guild farming nights for one faction's reputation.
+- Group the members who want that reputation.
+- Report how many members gained a reputation level.
 
-Evidence: Screenshots of the turn-ins and your report to Inner Council.
+Evidence: Screenshots of the reputation gains and your report to Inner Council.
 
 **The Supply Chain** - 15 Favor - Proposed - `UDL-SE-0075`
 
@@ -3313,9 +3313,9 @@ Evidence: Your supply ledger, the delivery and Inner Council's confirmation.
 
 > Patience turns lead into gold.
 
-- Do eight crafts for the guild that need a cooldown, such as transmutes or special cloth.
+- Do eight crafts that need a cooldown, such as transmutes or special cloth, from materials they provide.
 - Do them over at least two weeks.
-- Hand each result to who needed it.
+- Hand each result to who asked for it.
 
 Evidence: Screenshots of the results and confirmation from the recipients.
 
@@ -3324,7 +3324,7 @@ Evidence: Screenshots of the results and confirmation from the recipients.
 > At the top of the craft, the dead still labor.
 
 - Raise a main profession to 300 profession skill.
-- Craft one rare or epic item for a guildmate.
+- Craft one rare or epic item for a guildmate, from materials they provide.
 - Show the finished item to the guild.
 
 Evidence: Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.
@@ -3343,7 +3343,7 @@ Evidence: The order list and confirmation from three recipients.
 
 > Fire bows to the prepared.
 
-- Gather or craft resistance gear for five raiders.
+- Craft resistance gear for five raiders, from materials they provide.
 - Agree with the raid leader who needs it first.
 - Hand it over at least a day before that raid.
 
@@ -3363,7 +3363,7 @@ Evidence: Your four weekly reports and Inner Council's confirmation.
 
 > Count every bone in the ossuary, and none go missing.
 
-- Keep track of the guild's material stock for two months.
+- Keep track of the guild's material stock for one month.
 - Count it each week.
 - Report what is low and what is needed to Inner Council.
 
@@ -3373,9 +3373,9 @@ Evidence: Your eight weekly counts and Inner Council's confirmation.
 
 > The war chest decides the war.
 
-- Prepare a full set of raid supplies for one guild raid.
-- Cover potions, food, bandages and reagents for every raider.
-- Hand it out before the raid.
+- Write the full supply list for one guild raid.
+- Cover potions, food, bandages and reagents for every role.
+- Check before the raid that raiders have what the list asks.
 
 Evidence: The supply list and the raid leader's confirmation.
 
@@ -3393,9 +3393,9 @@ Evidence: The list and confirmation from three crafters.
 
 > Legends are forged, not found.
 
-- Gather everything needed for one epic crafted item for a guildmate.
-- Organize the members who help.
-- See it crafted and handed over.
+- Plan one epic crafted item for a guildmate with the crafter.
+- Organize guildmates to help the guildmate gather its materials.
+- See it crafted from those materials and handed over.
 
 Evidence: A screenshot of the item and the guildmate's confirmation.
 
@@ -3409,15 +3409,15 @@ Evidence: A screenshot of the item and the guildmate's confirmation.
 
 Evidence: The requisition and delivery receipts in the Black Ledger.
 
-**The Mount of the Order** - 25 Favor - Proposed - `UDL-SE-0199`
+**The Order Rides** - 25 Favor - Proposed - `UDL-SE-0203`
 
 > The Order rides together.
 
-- Help a fellow Squire or Initiate gather for an epic mount.
-- Organize guildmates to help gather.
-- Be there when it is bought.
+- Lead a guild ride across a continent to a gathering.
+- Keep the group together on the way.
+- Bring everyone safely to the gathering.
 
-Evidence: A screenshot of the mount and the member's confirmation.
+Evidence: Screenshots of the ride and attendance at the gathering.
 
 **The Quartermaster General** - 25 Favor - Proposed - `UDL-SE-0200`
 

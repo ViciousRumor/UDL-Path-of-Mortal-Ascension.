@@ -120,7 +120,7 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 > The craft remembers the crafter.
 
 - Complete a Tradeskills Legacy Challenge during your Initiate service.
-- Make something for a guildmate while you work on it.
+- Make something for a guildmate while you work on it, from materials they provide.
 - Show a Knight the finished Tradeskills challenge.
 
 Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before and after.
@@ -392,13 +392,13 @@ Evidence: Your written account.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. A group member's confirmation.
 
-**The Clean Run** - 10 Favor - Proposed - `UDL-I-0051`
+**The Careful Run** - 10 Favor - Proposed - `UDL-I-0101`
 
 > The dead do not die twice.
 
-- Run a dungeon start to finish without dying.
+- Run a dungeon start to finish, playing carefully.
 - Keep to the group's pace.
-- Help the group finish without a wipe.
+- Ask the group afterward what you could do more safely.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present.
 
@@ -448,7 +448,7 @@ Evidence: Game log: the dungeon runs, with the guildmates present. The healer's 
 
 - Lead a group through a dungeon you know well.
 - Warn the group before each dangerous pull.
-- Clear it without a wipe.
+- Clear it, regrouping calmly after any wipe.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. A group member's confirmation.
 
@@ -466,9 +466,9 @@ Evidence: Game log: the dungeon runs, with the guildmates present. The guildmate
 
 > The prepared live. The rest feed the worms.
 
-- Bring food, drink and potions to three guild runs.
-- Repair before each run.
-- Offer spare supplies to your group.
+- Ask the leader what each run needs before three guild runs.
+- Bring what you already have or can gather for free.
+- Tell the group what you brought before the first pull.
 
 Evidence: Confirmation from a group member on each run.
 
@@ -620,7 +620,7 @@ Evidence: The sightings on the Most Wanted list and screenshots of your reports.
 > The quiet dead go anywhere.
 
 - Learn how to travel unseen past enemy towns.
-- Cross two enemy-held areas without being caught.
+- Cross two enemy-held areas, staying out of sight where you can.
 - Share what worked in guild chat.
 
 Evidence: Screenshots from both crossings and of your post.
@@ -661,9 +661,9 @@ Evidence: Attendance taken by a Knight or Inner Council member at the four event
 
 > Small duties, done daily, build great servants.
 
-- Finish all three Daily tasks on ten different days.
+- Finish all three Daily tasks on ten different days, at your own pace.
 - Group with a guildmate on at least five of them.
-- Keep a streak of at least three days.
+- Thank a guildmate with Thank after a good run.
 
 Evidence: A screenshot of Daily tasks showing your days and streak.
 
@@ -761,7 +761,7 @@ Evidence: Screenshots of your thanks in Daily tasks.
 
 > Speak each week, and the guild knows you.
 
-- Publish your Progress Report every week of your Initiate service.
+- Publish four weekly Progress Reports.
 - Name what you did and what comes next.
 - Read any comment a Knight leaves.
 
@@ -783,7 +783,7 @@ Evidence: A screenshot of your bags and the Knight's confirmation.
 
 > A gift of craft binds the dead.
 
-- Craft a useful item for a guildmate.
+- Craft a useful item for a guildmate, from materials they provide.
 - Ask what they need first.
 - Hand it over in person.
 
@@ -795,29 +795,29 @@ Evidence: The guildmate's confirmation.
 
 - Ask a guild crafter to teach you their profession.
 - Craft three items under their guidance.
-- Give one to a guildmate.
+- Show your best one to a guildmate.
 
 Evidence: Game log: profession skill gains. The crafter's confirmation.
-
-**The First Requisition** - 10 Favor - Proposed - `UDL-I-0091`
-
-> The first crate is the hardest.
-
-- Fill one guild requisition.
-- Gather or craft what it asks for.
-- Deliver it in full.
-
-Evidence: The requisition and delivery receipt in the Black Ledger.
 
 **The Gatherer's Rounds** - 10 Favor - Proposed - `UDL-I-0092`
 
 > Walk the land, and the land gives.
 
-- Gather in three different zones for the guild.
-- Deliver what you gathered to a crafter.
-- Note which zone gave the most.
+- Gather in three different zones.
+- Bring a guild crafter along for one of them.
+- Note which zone gave the most and tell the guild.
 
 Evidence: The crafter's confirmation and your note.
+
+**The Gathering Run** - 10 Favor - Proposed - `UDL-I-0102`
+
+> The first crate is the hardest.
+
+- Join a guild gathering run.
+- Gather alongside the group for the whole run.
+- Show the group one good spot you know.
+
+Evidence: Attendance taken by a Knight or Inner Council member.
 
 **The Professions Chosen** - 10 Favor - Proposed - `UDL-I-0093`
 
@@ -853,19 +853,19 @@ Evidence: Confirmation from both guildmates.
 
 > Every faction's favor is a weapon.
 
-- Turn in materials to a faction the guild needs.
-- Make five turn-ins.
-- Tell a Knight which faction and why.
+- Learn which factions the guild works with.
+- Do three quests for one of them.
+- Tell a Knight what the faction offers.
 
-Evidence: Screenshots of the turn-ins and the Knight's confirmation.
+Evidence: Game log: quests turned in. The Knight's confirmation.
 
-**The Run Supplier** - 10 Favor - Proposed - `UDL-I-0097`
+**The Run Caller** - 10 Favor - Proposed - `UDL-I-0103`
 
 > Feed the run, and the run feeds you.
 
-- Bring consumables to share on two guild runs.
-- Offer them before the run starts.
-- Note who used them.
+- Remind your group what to bring before two guild runs.
+- Check everyone is ready before the first pull.
+- Note what was missing for next time.
 
 Evidence: Confirmation from a group member on each run.
 
@@ -883,11 +883,11 @@ Evidence: Game log: profession skill gains. The Knight's confirmation.
 
 > The harvest belongs to the guild.
 
-- Give materials you gathered to three guild crafters.
-- Ask each what they need first.
-- Keep a list of what you gave.
+- Gather alongside three guild crafters, one session each.
+- Ask each what they need most.
+- Show each the best spots you know.
 
-Evidence: Your list and the crafters' confirmation.
+Evidence: The crafters' confirmation.
 
 **The Supply Lesson** - 10 Favor - Proposed - `UDL-I-0100`
 
@@ -895,7 +895,7 @@ Evidence: Your list and the crafters' confirmation.
 
 - Learn how guild requisitions work from a Knight.
 - Find one material the guild is short of.
-- Gather some of it for the guild.
+- Tell the guild where it can be gathered.
 
 Evidence: The Knight's confirmation and the delivery.
 
@@ -1171,9 +1171,9 @@ Evidence: Your reports and your Mentor's confirmation.
 
 > Honor is the Squire's standard.
 
-- Earn Honor every week of your Squire service.
+- Earn Honor in four different weeks of your Squire service.
 - Lead at least one PvP event each month.
-- Show your weekly Honor to your Mentor.
+- Show your Honor to your Mentor when you meet.
 
 Evidence: Game log: honorable kills, with the guildmates present. Your Mentor's confirmation.
 
@@ -1223,7 +1223,7 @@ Evidence: The Calls to Arms in the Black Ledger and your reports.
 
 - Lead five world PvP outings with at least four UDL members.
 - Set the target and the route for each.
-- Bring each group home without a full wipe.
+- Bring each group home together.
 
 Evidence: Attendance taken by a Knight or Inner Council member at the five outings.
 
@@ -1289,13 +1289,13 @@ Evidence: Confirmation from a Knight who attended.
 
 Evidence: Game log: the bosses defeated, with the guildmates present. Your written tactics.
 
-**The Clean Leader** - 20 Favor - Proposed - `UDL-S-0054`
+**The Calm Leader** - 20 Favor - Proposed - `UDL-S-0101`
 
 > A leader who loses no one is a leader followed.
 
-- Lead three dungeon runs without a single wipe.
+- Lead three dungeon runs as group leader.
 - Brief the group before each boss.
-- Clear every boss.
+- Keep the group calm and together through any wipes.
 
 Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.
 
@@ -1374,7 +1374,7 @@ Evidence: Game log: the dungeon runs, with the guildmates present. Confirmation 
 > The raid is the guild's greatest rite.
 
 - Attend four guild raids.
-- Come prepared with every consumable asked for.
+- Come with what your role needs that you already have or can make.
 - Follow the raid leader's calls.
 
 Evidence: Game log: the raid and the bosses defeated, with the guildmates present.
@@ -1455,7 +1455,7 @@ Evidence: Your three reports and confirmation from two scouts.
 
 > Count them in secret. Strike them in the open.
 
-- Count the enemy players active in a world PvP hotspot over a weekend.
+- Count the enemy players active in a world PvP hotspot over two evenings.
 - Record the numbers at set times.
 - Recommend when the guild should strike.
 
@@ -1567,8 +1567,8 @@ Evidence: Your comments and confirmation from one of the Knights.
 
 > Lead by example, and the guild follows.
 
-- Keep a perfect Daily tasks streak for two weeks.
-- Group with a different member each day.
+- Finish Daily tasks on ten different days within two weeks.
+- Group with a different member each time.
 - Encourage others in guild chat.
 
 Evidence: A screenshot of Daily tasks showing your streak.
@@ -1617,9 +1617,9 @@ Evidence: Your monthly reports and Inner Council's confirmation.
 
 > Every Squire carries a charge.
 
-- Take charge of one guild duty for your whole Squire service.
+- Take charge of one guild duty for one month.
 - Agree the duty with your Mentor.
-- Report on it every month.
+- Report on it at the end.
 
 Evidence: Your monthly reports and your Mentor's confirmation.
 
@@ -1660,7 +1660,7 @@ Evidence: The order list and confirmation from three recipients.
 > Pass the craft to new hands.
 
 - Teach two members a profession you know.
-- Give them materials to start.
+- Show them where to gather their first materials.
 - Help each raise it by 50 profession skill points.
 
 Evidence: Game log: profession skill gains, with the guildmates present. Confirmation from both members.
@@ -1671,7 +1671,7 @@ Evidence: Game log: profession skill gains, with the guildmates present. Confirm
 
 - Lead three gathering sessions for the guild.
 - Bring at least three members to each.
-- Deliver the materials to crafters.
+- Help any crafters who came find what they need.
 
 Evidence: Attendance taken by a Knight or Inner Council member and the crafters' confirmation.
 
@@ -1680,10 +1680,10 @@ Evidence: Attendance taken by a Knight or Inner Council member and the crafters'
 > No member goes to war in rags.
 
 - Check the gear of five members before a raid or event.
-- Find each one an upgrade or fix.
-- See each upgrade delivered.
+- Find each one an upgrade from a dungeon, a quest or a craft from materials they provide.
+- Help each one get it.
 
-Evidence: Confirmation from the five members.
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.
 
 **The Master Crafter's Duty** - 20 Favor - Proposed - `UDL-S-0093`
 
@@ -1705,23 +1705,23 @@ Evidence: Game log: profession skill gains. Confirmation from the requesters and
 
 Evidence: Your four weekly records and Inner Council's confirmation.
 
-**The Mount and Means** - 20 Favor - Proposed - `UDL-S-0095`
+**The Profession Guide** - 20 Favor - Proposed - `UDL-S-0102`
 
 > The guild provides for its own.
 
-- Help a member gather for a mount or a costly item.
-- Organize guildmates to help.
-- Be there when they get it.
+- Help a member choose professions that suit their goals.
+- Show them the trainers they need.
+- Help them start each profession.
 
-Evidence: The member's confirmation and a screenshot of the item.
+Evidence: The member's confirmation.
 
 **The Raid Supplier** - 20 Favor - Proposed - `UDL-S-0096`
 
 > An army fed is an army that conquers.
 
-- Supply two guild raids with consumables.
+- Arrange guild crafters to make raid consumables from raiders' own materials for two raids.
 - Ask the raid leader what is needed first.
-- Hand out the supplies before each raid.
+- Check raiders have them before each raid.
 
 Evidence: Confirmation from the raid leader.
 
@@ -1729,9 +1729,9 @@ Evidence: Confirmation from the raid leader.
 
 > Rare things come from patient hands.
 
-- Craft a rare or epic item for the guild.
-- Gather the materials with guildmates' help.
-- Give it to who needs it most.
+- Craft a rare or epic item for a guildmate, from materials they provide.
+- Help them gather the materials if they want help.
+- Post a screenshot of it for the guild.
 
 Evidence: A screenshot of the item and the recipient's confirmation.
 
@@ -1739,21 +1739,21 @@ Evidence: A screenshot of the item and the recipient's confirmation.
 
 > The guild's name is known in every hall.
 
-- Lead a guild effort to raise reputation with one faction.
-- Collect what members can spare for the turn-ins.
+- Run three guild nights for members who want one faction's reputation.
+- Group them for the faction's quests and farming.
 - Report the result to your Mentor.
 
-Evidence: Screenshots of the turn-ins and your report.
+Evidence: Screenshots of the reputation gains and your report.
 
 **The Requisition Keeper** - 20 Favor - Proposed - `UDL-S-0099`
 
 > The stores of the guild are filled by its Squires.
 
-- Fill four guild requisitions during your Squire service.
-- Organize help for at least two of them.
-- Deliver each in full.
+- Organize four guild gathering runs for open requisitions.
+- Bring at least two members to each.
+- Record what members chose to give.
 
-Evidence: The requisitions and delivery receipts in the Black Ledger.
+Evidence: Attendance at the four runs and the requisitions in the Black Ledger.
 
 **The Supply Planner** - 20 Favor - Proposed - `UDL-S-0100`
 

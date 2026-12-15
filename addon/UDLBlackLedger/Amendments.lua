@@ -140,6 +140,20 @@ ns.MILESTONE_WORDING = {
     {"Legacy requirements or approved equivalents", "Legacy Challenge quests or approved equivalents"},
     {"Favor calculation: traditional + Legacy + elective + Epic (Squire only).", "Favor calculation: mandatory + elective + Epic (Squire only)."},
     {"acquire every Legacy Talent yet", "complete every Legacy Challenge in the game yet"},
+    -- Owner decision, December 14, 2026: no quest makes a member pay in game or face a hardship.
+    -- Requisitions and supplies are gathering and crafting runs, crafting for others uses their materials,
+    -- and nobody gives away their own gold or items.
+    {"Complete three approved guild supply requisitions.", "Take part in three guild gathering or crafting runs for approved requisitions."},
+    {"Contribute useful materials, consumables or crafted equipment.", "Help gather or craft for the guild, with materials the guild or the requester provides."},
+    {"Contributions shall be determined according to the Initiate's level, professions and financial means.", "No Initiate is asked to spend gold or give away their own items."},
+    {"Complete six approved guild requisitions.", "Take part in six guild gathering or crafting runs for approved requisitions."},
+    {"Assist with supplying a PvP or PvE event.", "Help organize the supplies for a PvP or PvE event."},
+    {"Gather approved supplies", "Join a guild gathering run for approved supplies"},
+    {"Craft useful equipment or consumables", "Craft useful equipment or consumables from materials the requester provides"},
+    {"supply two major operations;", "organize the supplies for two major operations;"},
+    {"Fulfill two approved gathering requisitions.", "Take part in two guild gathering runs for approved requisitions."},
+    {"Produce a requested supply order.", "Craft a requested supply order from materials the requester provides."},
+    {"Supply two major guild operations.", "Organize the supplies for two major guild operations."},
 }
 
 -- Sections rewritten whole: IV no longer lists Legacy Points or talent trees, and XVII governs Legacy Challenges.

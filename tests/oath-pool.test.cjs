@@ -95,3 +95,15 @@ test('The Mandatory pool holds 100 per rank and room for every pick rule',()=>{
   assert.ok(all.filter(q=>q.activity==='Legacy').length>=legacyPicks,rank+' can make its Legacy picks');
  }
 });
+
+test('No quest makes a member pay in game or face a hardship (owner rule, December 14, 2026)',()=>{
+ const cost=/\b(buy|bought|purchase|pay|paid|repair|mounts?|costly|stock (potions|food)|bring food|supply the ingredients|give (materials|some of)|deliver (at least|the materials)|your own gathering)\b|gold(?! )|\bgold\b(?! as)/i;
+ const hard=/\b(in a row|streak|perfect|without dying|without a (single |full )?(party )?wipe|without losses|four hours?|night-long|all night|whole weekend|two months|three months|every week of)\b/i;
+ for(const q of [...pool.oaths,...mpool.quests])for(const o of q.objectives){
+  assert.doesNotMatch(o.replace('without spending gold',''),cost,q.id+' asks for no gold or items: '+o);
+  assert.doesNotMatch(o,hard,q.id+' asks for no hardship: '+o);
+ }
+ // Crafting for someone else always uses materials they provide.
+ for(const q of [...pool.oaths,...mpool.quests])for(const o of q.objectives)
+  if(/^(Craft|Make)\b.*\bfor (a|three|five|two) (guildmate|raider|member)s?\b/i.test(o))assert.match(o,/from materials they provide/,q.id+': '+o);
+});

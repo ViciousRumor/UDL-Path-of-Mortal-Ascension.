@@ -2996,6 +2996,13 @@ do
     vui.trackers.daily.opts = nil
     vigil.ns.panel.drawTrackers()
     menu:Hide()
+    -- No quest makes a member pay in game (owner decision, December 14, 2026): the addon rewords the handbook's supply quests.
+    local tribute = table.concat(vigil.ns.catalog["UDL-I-0005"].objectives, " ")
+    check(tribute:find("No Initiate is asked to spend gold or give away their own items.", 1, true)
+        and not tribute:find("financial means", 1, true) and not tribute:find("Contribute useful materials", 1, true),
+        "Tribute to the Bone Lord asks for no gold or items")
+    check(table.concat(vigil.ns.catalog["UDL-IE-0005"].objectives, " "):find("from materials the requester provides", 1, true),
+        "crafting for others uses the requester's materials")
     -- The approved Path floats as the My Path tracker, with the same look options and drag as every tracker.
     local pdb = vigil.env.UDLBlackLedgerCharDB
     check(pdb.path and vigil.ns.panel.TRACKER_BY.path.view == "quests", "Vigil has an approved Path to track")
