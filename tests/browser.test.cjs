@@ -735,7 +735,9 @@ async function verifyImportedInitiatePromotion(context) {
   await card.locator('summary').press('Enter');
   assert.equal(await text.isVisible(),false);
  }
- const questSections={'path-05':13,'path-06':27,'path-07':15,'path-08':35,'path-10':9,'path-12':49};
+ // The handbook's own Oaths, plus the pool Oaths the owner approved (handbook/proposals/sworn-oaths-pool.json).
+ const approvedOaths=rank=>JSON.parse(require('node:fs').readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved'&&o.rank===rank).length;
+ const questSections={'path-05':13,'path-06':27+approvedOaths('Initiate'),'path-07':15,'path-08':35+approvedOaths('Squire'),'path-10':9,'path-12':49};
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }
