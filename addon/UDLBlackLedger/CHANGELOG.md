@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.66.2
+- **Three new Epic Quests in The Branch of Skulls** (owner decision, December 15, 2026). Every branch now offers four.
+- The Covenant of the Living Guild (The Black Sentinels), The Shepherd of the Damned Host (The Heralds of the Grave) and The Ledger of Bones (The Boneforged).
+- Each is worth 100 Favor. The Mentor turns its five objectives into six chapters with the Squire.
+
 ## 0.66.1
 - **Every branch offers about the same number of Sworn Oaths** (owner decision, December 15, 2026).
 - Initiates: 21 in Dread, 20 in War, 20 in Skulls. Squires: 20 in each branch.

@@ -7515,6 +7515,99 @@
       ],
       "evidenceGuidance": "The Knight's word and attendance at the rite. Inner Council gives the final word.",
       "finalStep": true
+    },
+    {
+      "id": "UDL-E-0010",
+      "name": "The Covenant of the Living Guild",
+      "rank": "Squire",
+      "type": "Epic",
+      "favor": 100,
+      "activity": "Guild service",
+      "body": "> “A guild lives as long as its works do.”\n\nObjectives:\n\n- Choose a guild need with your Mentor, such as training, events or welcoming new members.\n- Plan a program for it and get Inner Council's approval.\n- Run it for six weeks.\n- Bring at least ten different members into it.\n- Hand it to another member to keep running.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Mentor-approved six-chapter plan, the program's Calendar events, participant testimony and Inner Council's final judgment.",
+      "status": "Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Choose a guild need with your Mentor, such as training, events or welcoming new members.",
+        "Plan a program for it and get Inner Council's approval.",
+        "Run it for six weeks.",
+        "Bring at least ten different members into it.",
+        "Hand it to another member to keep running."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Choose a guild need with your Mentor, such as training, events or welcoming new members.",
+        "Plan a program for it and get Inner Council's approval.",
+        "Run it for six weeks.",
+        "Bring at least ten different members into it.",
+        "Hand it to another member to keep running.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Mentor-approved six-chapter plan, the program's Calendar events, participant testimony and Inner Council's final judgment.",
+      "pool": true
+    },
+    {
+      "id": "UDL-E-0011",
+      "name": "The Shepherd of the Damned Host",
+      "rank": "Squire",
+      "type": "Epic",
+      "favor": 100,
+      "activity": "Guild service",
+      "body": "> “No Initiate walks the dark alone.”\n\nObjectives:\n\n- Guide three Initiates through their first month.\n- Meet each one every week.\n- Help each one finish at least three quests.\n- Run one guild activity for all three together.\n- Report each one's progress to Inner Council.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Mentor-approved six-chapter plan, each Initiate's confirmation, the reports and Inner Council's final judgment.",
+      "status": "Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Guide three Initiates through their first month.",
+        "Meet each one every week.",
+        "Help each one finish at least three quests.",
+        "Run one guild activity for all three together.",
+        "Report each one's progress to Inner Council."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Guide three Initiates through their first month.",
+        "Meet each one every week.",
+        "Help each one finish at least three quests.",
+        "Run one guild activity for all three together.",
+        "Report each one's progress to Inner Council.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Mentor-approved six-chapter plan, each Initiate's confirmation, the reports and Inner Council's final judgment.",
+      "pool": true
+    },
+    {
+      "id": "UDL-E-0012",
+      "name": "The Ledger of Bones",
+      "rank": "Squire",
+      "type": "Epic",
+      "favor": 100,
+      "activity": "Logistics",
+      "body": "> “Every bone in its place.”\n\nObjectives:\n\n- List the guild's crafters and what each can make.\n- Build a guild crafting guide: who makes what, and where each recipe comes from.\n- Hold three crafting nights where crafters fill members' requests from the members' own materials.\n- Teach two members how to level a profession.\n- Keep the guide current for a month, then hand it to Inner Council.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Mentor-approved six-chapter plan, the guide, participant testimony and Inner Council's final judgment.",
+      "status": "Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "List the guild's crafters and what each can make.",
+        "Build a guild crafting guide: who makes what, and where each recipe comes from.",
+        "Hold three crafting nights where crafters fill members' requests from the members' own materials.",
+        "Teach two members how to level a profession.",
+        "Keep the guide current for a month, then hand it to Inner Council."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "List the guild's crafters and what each can make.",
+        "Build a guild crafting guide: who makes what, and where each recipe comes from.",
+        "Hold three crafting nights where crafters fill members' requests from the members' own materials.",
+        "Teach two members how to level a profession.",
+        "Keep the guide current for a month, then hand it to Inner Council.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Mentor-approved six-chapter plan, the guide, participant testimony and Inner Council's final judgment.",
+      "pool": true
     }
   ],
   "stages": {

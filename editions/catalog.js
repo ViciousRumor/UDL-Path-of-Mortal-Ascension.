@@ -5,7 +5,7 @@ const UDLCatalog=(()=>{
    'UDL-SE-0021','UDL-SE-0022','UDL-SE-0023','UDL-SE-0024','UDL-SE-0025','UDL-E-0001',
    'UDL-C-0005','UDL-C-0007','UDL-C-0008'
   ],
-  'The Black Sentinels':['UDL-S-0005','UDL-SE-0006','UDL-E-0002','UDL-C-0006'],
+  'The Black Sentinels':['UDL-S-0005','UDL-SE-0006','UDL-E-0002','UDL-E-0010','UDL-C-0006'],
   'The Cryptwalkers':[
    'UDL-S-0004','UDL-S-0012','UDL-SE-0004','UDL-SE-0026','UDL-SE-0027','UDL-SE-0028',
    'UDL-SE-0029','UDL-SE-0030','UDL-E-0003','UDL-C-0021','UDL-C-0022','UDL-C-0023','UDL-C-0024'
@@ -15,11 +15,11 @@ const UDLCatalog=(()=>{
    'UDL-C-0029','UDL-C-0030','UDL-C-0031','UDL-C-0032'
   ],
   'The Boneforged':[
-   'UDL-S-0006','UDL-SE-0005','UDL-SE-0019','UDL-SE-0020','UDL-E-0005',
+   'UDL-S-0006','UDL-SE-0005','UDL-SE-0019','UDL-SE-0020','UDL-E-0005','UDL-E-0012',
    'UDL-C-0013','UDL-C-0014','UDL-C-0015','UDL-C-0016'
   ],
   'The Heralds of the Grave':[
-   'UDL-S-0007','UDL-S-0009','UDL-SE-0009','UDL-SE-0010','UDL-SE-0012','UDL-E-0006',
+   'UDL-S-0007','UDL-S-0009','UDL-SE-0009','UDL-SE-0010','UDL-SE-0012','UDL-E-0006','UDL-E-0011',
    'UDL-C-0037','UDL-C-0038','UDL-C-0039','UDL-C-0040'
   ],
   'The Reliquarians':[

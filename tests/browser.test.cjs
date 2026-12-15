@@ -743,7 +743,7 @@ async function verifyImportedInitiatePromotion(context) {
  // Pool Mandatory quests removed after they went live stay listed as retired.
  const retiredOaths=rank=>JSON.parse(require('node:fs').readFileSync('editions/data.json','utf8')).quests.filter(q=>q.pool&&q.retired&&q.type==='Elective'&&q.rank===rank).length;
  const retiredMandatory=rank=>JSON.parse(require('node:fs').readFileSync('editions/data.json','utf8')).quests.filter(q=>q.pool&&q.retired&&q.type==='Mandatory'&&q.rank===rank).length;
- const questSections={'path-05':13+approvedMandatory('Initiate')+retiredMandatory('Initiate'),'path-06':27+approvedOaths('Initiate')+retiredOaths('Initiate'),'path-07':15+approvedMandatory('Squire')+retiredMandatory('Squire'),'path-08':35+approvedOaths('Squire')+retiredOaths('Squire'),'path-10':9,'path-12':49};
+ const questSections={'path-05':13+approvedMandatory('Initiate')+retiredMandatory('Initiate'),'path-06':27+approvedOaths('Initiate')+retiredOaths('Initiate'),'path-07':15+approvedMandatory('Squire')+retiredMandatory('Squire'),'path-08':35+approvedOaths('Squire')+retiredOaths('Squire'),'path-10':9+JSON.parse(require('node:fs').readFileSync('handbook/proposals/epic-pool.json','utf8')).epics.filter(e=>e.status==='Approved').length,'path-12':49};
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }

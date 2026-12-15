@@ -97,5 +97,41 @@
     "body": "**Universal:**\n\n- Complete or facilitate a challenge in each of six categories (Mortality, Creation, Blood, Discovery, Conquest, Dominion);\n- organize one collective activity per seal;\n- involve six members;\n- complete two new personal challenges;\n- facilitate ten collective points;\n- maintain chronicle;\n- conduct ceremony. Mentor may approve equivalents for unavailable or already completed challenges.",
     "verification": "Mentor-approved six-chapter plan, objective evidence, participant testimony, lasting deliverable and final judgment by Mentor plus two independent Knights (proposed).",
     "status": "Existing Path baseline. Verification proposed"
+  },
+  {
+    "id": "UDL-E-0010",
+    "name": "The Covenant of the Living Guild",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Guild service",
+    "body": "> “A guild lives as long as its works do.”\n\nObjectives:\n\n- Choose a guild need with your Mentor, such as training, events or welcoming new members.\n- Plan a program for it and get Inner Council's approval.\n- Run it for six weeks.\n- Bring at least ten different members into it.\n- Hand it to another member to keep running.",
+    "verification": "Mentor-approved six-chapter plan, the program's Calendar events, participant testimony and Inner Council's final judgment.",
+    "status": "Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-E-0011",
+    "name": "The Shepherd of the Damned Host",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Guild service",
+    "body": "> “No Initiate walks the dark alone.”\n\nObjectives:\n\n- Guide three Initiates through their first month.\n- Meet each one every week.\n- Help each one finish at least three quests.\n- Run one guild activity for all three together.\n- Report each one's progress to Inner Council.",
+    "verification": "Mentor-approved six-chapter plan, each Initiate's confirmation, the reports and Inner Council's final judgment.",
+    "status": "Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-E-0012",
+    "name": "The Ledger of Bones",
+    "rank": "Squire",
+    "type": "Epic",
+    "favor": 100,
+    "activity": "Logistics",
+    "body": "> “Every bone in its place.”\n\nObjectives:\n\n- List the guild's crafters and what each can make.\n- Build a guild crafting guide: who makes what, and where each recipe comes from.\n- Hold three crafting nights where crafters fill members' requests from the members' own materials.\n- Teach two members how to level a profession.\n- Keep the guide current for a month, then hand it to Inner Council.",
+    "verification": "Mentor-approved six-chapter plan, the guide, participant testimony and Inner Council's final judgment.",
+    "status": "Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed",
+    "pool": true
   }
 ]

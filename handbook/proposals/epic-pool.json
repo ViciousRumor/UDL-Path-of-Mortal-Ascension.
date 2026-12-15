@@ -1,0 +1,61 @@
+{
+  "schema": "udl.epic-pool",
+  "version": 1,
+  "about": "Epic Quests added to the handbook's nine, so every branch offers four (owner decision, December 15, 2026). The handbook's original text is not changed.",
+  "epics": [
+    {
+      "id": "UDL-E-0010",
+      "name": "The Covenant of the Living Guild",
+      "rank": "Squire",
+      "activity": "Guild service",
+      "favor": 100,
+      "order": "sentinels",
+      "lore": "A guild lives as long as its works do.",
+      "objectives": [
+        "Choose a guild need with your Mentor, such as training, events or welcoming new members.",
+        "Plan a program for it and get Inner Council's approval.",
+        "Run it for six weeks.",
+        "Bring at least ten different members into it.",
+        "Hand it to another member to keep running."
+      ],
+      "evidenceGuidance": "Mentor-approved six-chapter plan, the program's Calendar events, participant testimony and Inner Council's final judgment.",
+      "status": "Approved"
+    },
+    {
+      "id": "UDL-E-0011",
+      "name": "The Shepherd of the Damned Host",
+      "rank": "Squire",
+      "activity": "Guild service",
+      "favor": 100,
+      "order": "heralds",
+      "lore": "No Initiate walks the dark alone.",
+      "objectives": [
+        "Guide three Initiates through their first month.",
+        "Meet each one every week.",
+        "Help each one finish at least three quests.",
+        "Run one guild activity for all three together.",
+        "Report each one's progress to Inner Council."
+      ],
+      "evidenceGuidance": "Mentor-approved six-chapter plan, each Initiate's confirmation, the reports and Inner Council's final judgment.",
+      "status": "Approved"
+    },
+    {
+      "id": "UDL-E-0012",
+      "name": "The Ledger of Bones",
+      "rank": "Squire",
+      "activity": "Logistics",
+      "favor": 100,
+      "order": "boneforged",
+      "lore": "Every bone in its place.",
+      "objectives": [
+        "List the guild's crafters and what each can make.",
+        "Build a guild crafting guide: who makes what, and where each recipe comes from.",
+        "Hold three crafting nights where crafters fill members' requests from the members' own materials.",
+        "Teach two members how to level a profession.",
+        "Keep the guide current for a month, then hand it to Inner Council."
+      ],
+      "evidenceGuidance": "Mentor-approved six-chapter plan, the guide, participant testimony and Inner Council's final judgment.",
+      "status": "Approved"
+    }
+  ]
+}
