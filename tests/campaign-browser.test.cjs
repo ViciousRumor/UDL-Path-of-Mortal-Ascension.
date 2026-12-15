@@ -765,12 +765,25 @@ async function verifyApprovedElectiveRestore(page, path) {
  assert.equal(await electiveHeading.evaluate(heading=>heading===document.activeElement),true);
  assert.equal(await electivePanel.getByLabel('Include in my planned path').isChecked(),true);
  await openElective.press('Enter');
- const prepare = electivePanel.getByRole('button',{name:'Prepare deed evidence'});
- const copy = electivePanel.getByRole('button',{name:'Copy evidence petition'});
- const evidence = electivePanel.getByRole('textbox',{name:'Evidence for '+firstQuest.name,exact:true});
- const packet = electivePanel.getByLabel('Deed petition for '+firstQuest.name,{exact:true});
+ // The Bone Tree: an Oath's evidence waits until its branch's Marrow is verified.
+ for (const objective of await electivePanel.locator('ul input[type="checkbox"]').all()) await objective.check();
+ await electivePanel.getByRole('textbox',{name:'Evidence for '+firstQuest.name,exact:true}).fill('TEST private evidence reference');
+ await electivePanel.getByRole('button',{name:'Prepare deed evidence'}).click();
+ await electivePanel.getByText(/^The Marrow of The Branch of (Dread|War|Skulls) holds 0 of \d+ verified\. Finish its Mandatory quests first\.$/).waitFor();
+ assert.equal(await electivePanel.getByLabel('Deed petition for '+firstQuest.name,{exact:true}).inputValue(),'');
+ // A Marrow quest's evidence may always be prepared.
+ const deedQuest = mandatory;
+ const deedButton = chosenPath.getByRole('button',{name:deedQuest.name,exact:true});
+ if (!(await deedButton.isVisible())) await chosenPath.getByText(/^Mandatory assignments/).click();
+ const deedPanel = planner.locator('#ascension-quest-'+deedQuest.id);
+ if (!(await deedPanel.getByRole('button',{name:'Prepare deed evidence'}).isVisible())) await deedButton.press('Enter');
+ await deedPanel.getByRole('button',{name:'Prepare deed evidence'}).waitFor();
+ const prepare = deedPanel.getByRole('button',{name:'Prepare deed evidence'});
+ const copy = deedPanel.getByRole('button',{name:'Copy evidence petition'});
+ const evidence = deedPanel.getByRole('textbox',{name:'Evidence for '+deedQuest.name,exact:true});
+ const packet = deedPanel.getByLabel('Deed petition for '+deedQuest.name,{exact:true});
  assert.equal(await copy.isDisabled(),true);
- const objectives = await electivePanel.locator('ul input[type="checkbox"]').all();
+ const objectives = await deedPanel.locator('ul input[type="checkbox"]').all();
  assert.ok(objectives.length>0);
  for (const objective of objectives) await objective.check();
  await evidence.fill('TEST private evidence reference');
@@ -778,14 +791,14 @@ async function verifyApprovedElectiveRestore(page, path) {
  const exported = await packet.inputValue();
  const petition = JSON.parse(exported);
  assert.equal(petition.draftId,path.draft.draftId);
- assert.equal(petition.questId,firstQuest.id);
+ assert.equal(petition.questId,deedQuest.id);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:async text=>{window.copiedTestPetition=text;}
   }});
  });
  await copy.click();
- await electivePanel.getByText('Copied. Send the petition and proof privately to Inner Council.').waitFor();
+ await deedPanel.getByText('Copied. Send the petition and proof privately to Inner Council.').waitFor();
  assert.equal(await page.evaluate(()=>window.copiedTestPetition),exported);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
@@ -793,7 +806,7 @@ async function verifyApprovedElectiveRestore(page, path) {
   }});
  });
  await copy.click();
- await electivePanel.getByText('Copy the selected petition manually, then send it and your proof privately to Inner Council.').waitFor();
+ await deedPanel.getByText('Copy the selected petition manually, then send it and your proof privately to Inner Council.').waitFor();
  assert.deepEqual(await packet.evaluate(field=>[field.selectionStart,field.selectionEnd]),[0,exported.length]);
  await evidence.fill('TEST revised evidence reference');
  assert.equal(await copy.isDisabled(),true);
@@ -1010,7 +1023,7 @@ await page.evaluate(entries=>{
 await fill('ca-judgments',[j]);await fill('ca-credits',[c]);await fill('ca-reviewer',input.reviewer);await fill('ca-reference','TEST archive');await page.locator('#ca-confirm').check();await click('ca-save');const archive=await output('ca-output');assert.equal(archive.summary.creditedFavor,c.favor);assert.equal(archive.summary.participants,1);
 await click('ca-export');
 assert.deepEqual(await output('ca-output'),[archive]);
-const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'),eqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Elective').slice(0,5);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
+const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'),eqs=((r,need)=>{const T=require('../editions/bone-tree.js');const pool=quests.filter(q=>q.rank===r&&q.type==='Elective').sort((a,b)=>a.favor-b.favor);const out=[];let n=0;while(n<need){const q=pool.find(x=>!out.includes(x)&&T.canAdd(quests,x,out.map(y=>y.id)));if(!q)break;out.push(q);n+=q.favor;}return out.sort((a,b)=>quests.indexOf(a)-quests.indexOf(b));})('Squire',80);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
 const {path,revision}=await approveSquirePathThroughReview(page,{open,fill,click,output,activate},draft,dec);
 const originalPathHistory = await page.evaluate(()=>localStorage.getItem('udl-path-decisions-v1'));
 await click('council-path-save');

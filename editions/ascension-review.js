@@ -16,6 +16,10 @@ if(m.length!==mandatory.length||mandatory.some(q=>!m.includes(q.id)))throw Error
 if(e.some(id=>!elective.some(q=>q.id===id)))throw Error('Invalid Sworn Oath');
 const favor=elective.filter(q=>e.includes(q.id)).reduce((n,q)=>n+q.favor,0);
 if(favor!==d.plannedElectiveFavor||favor<(d.rank==='Initiate'?30:80))throw Error('Oath Favor does not match or is too low');
+// The Bone Tree of Myrkul (owner decision, December 14, 2026): a Path drafted from then on may not skip a row.
+const boneTree=typeof module==='object'&&module.exports?require('./bone-tree.js'):root.UDLBoneTree;
+if(!boneTree)throw Error('The Bone Tree rules did not load. Reload the page.');
+if(boneTree.governs(d)){const t=boneTree.valid(quests,d.rank,e);if(!t.ok)throw Error(t.message);}
 // Inner Council alone approves every Path (owner decision, December 11, 2026). Squire drafts made before then
 // list the Mentor too; they remain valid, but the Mentor's approval is no longer required.
 const given=JSON.stringify(d.requiredApprovals);

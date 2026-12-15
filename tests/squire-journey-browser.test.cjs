@@ -62,7 +62,7 @@ const catalog=require('../editions/data.json').quests;
   await page.locator('#record-save').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('udl-member-directory-v1')||'[]').some(i=>i.record?.character==='Vigil'));
 
-  // 2. The Squire plans a Path in the Tree of Ascension and drafts it for the Mentor.
+  // 2. The Squire plans a Path on The Bone Tree and drafts it for the Mentor.
   await page.goto(base+'/mortals/');
   const planner=page.locator('#ascension-path');
   await planner.getByRole('button',{name:'Squire',exact:true}).click();
