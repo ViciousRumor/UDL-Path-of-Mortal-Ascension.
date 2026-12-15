@@ -1,4 +1,4 @@
-# The Black Ledger 0.64.0
+# The Black Ledger 0.64.1
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -186,7 +186,9 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
    - A Squire's Epic Quest adds 100, for 500.
    - It also shows how many mandatory quests and Sworn Oaths are verified.
    - Every Inner Council member's addon keeps the same judgments and credits.
-5. In-game Legacy Points are not part of the Path and never count toward Favor.
+5. No quest asks you to spend gold, buy anything or give away your own items, and none asks for a hardship such as streaks or very long sessions.
+   - Crafting for someone else uses the materials they provide.
+6. In-game Legacy Points are not part of the Path and never count toward Favor.
    - Quests that once asked for Legacy Points now ask for Legacy Challenges: things the game records about your character, such as levels, profession skill, PvP rank, and dungeons and raids cleared.
    - When a Legacy Challenge completes a quest or Oath on your Path, Inner Council verifies the deed and authorizes that quest's Favor as usual.
    - This applies to every Path, including Paths already approved. The websites still show the original wording.

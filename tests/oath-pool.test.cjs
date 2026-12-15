@@ -1,0 +1,114 @@
+'use strict';
+// The Sworn Oath pool (handbook/proposals/sworn-oaths-pool.json): proposed Oaths reach the catalog only once approved.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {execFileSync}=require('node:child_process');
+const bone=require('../editions/bone-tree.js');
+
+const pool=JSON.parse(fs.readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8'));
+const data=JSON.parse(fs.readFileSync('editions/data.json','utf8'));
+const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
+const poolIds=new Set([...pool.oaths,...mpool.quests].map(o=>o.id));
+const handbook=data.quests.filter(q=>!poolIds.has(q.id));
+const KINDS=['Legacy','Roleplay','PvP','PvE','Reconnaissance','Guild service','Logistics'];
+const FAVOR={Initiate:[5,10,15],Squire:[10,15,20,25,30]};
+
+test('The pool is well formed',()=>{
+ assert.equal(pool.schema,'udl.oath-pool');
+ assert.equal(poolIds.size,pool.oaths.length+mpool.quests.length,'pool ids are unique');
+ for(const o of pool.oaths){
+  assert.match(o.id,o.rank==='Initiate'?/^UDL-IE-\d{4}$/:/^UDL-SE-\d{4}$/);
+  assert.ok(!handbook.some(q=>q.id===o.id),o.id+' is not a handbook quest id');
+  assert.ok(['Proposed','Approved','Rejected'].includes(o.status),o.id+' status');
+  assert.equal(o.type,'Elective');
+  assert.ok(KINDS.includes(o.activity),o.id+' kind of deed');
+  assert.ok(FAVOR[o.rank].includes(o.favor),o.id+' Favor fits its rank');
+  assert.ok(o.objectives.length>=3&&o.objectives.length<=5,o.id+' has 3 to 5 objectives');
+  for(const text of [o.name,o.lore,o.evidenceGuidance,...o.objectives]){
+   assert.ok(typeof text==='string'&&text.trim(),o.id+' text');
+   assert.doesNotMatch(text,/[;—–·→…]/,o.id+' uses plain punctuation');
+  }
+ }
+});
+
+test('Every quest has its own name and its own defining step',()=>{
+ // Plain shared steps (such as checking the Legacy Challenges window) read the same everywhere, which is clearer.
+ // Every quest still has at least one step that no other quest has, and no two quests are the same.
+ const proposed=[...pool.oaths,...mpool.quests];
+ const all=[...handbook.filter(q=>q.type==='Elective'||q.type==='Mandatory'),...proposed];
+ const names=all.map(q=>q.name),pooled=new Set(proposed.map(o=>o.name));
+ for(const n of pooled)assert.equal(names.filter(x=>x===n).length,1,'"'+n+'" is used once');
+ const uses=new Map();
+ for(const q of all)for(const o of new Set((q.objectives||[]).map(x=>x.toLowerCase())))uses.set(o,(uses.get(o)||0)+1);
+ for(const q of all)assert.ok((q.objectives||[]).some(o=>uses.get(o.toLowerCase())===1),q.id+' has a step of its own');
+ const sets=all.map(q=>(q.objectives||[]).join('|').toLowerCase());
+ assert.equal(new Set(sets).size,sets.length,'no two quests are the same');
+});
+
+test('Evidence asks only for what the Black Ledger can show',()=>{
+ // The keywords the addon matches to attach game log entries (Observer.lua KINDS).
+ const lua=fs.readFileSync('addon/UDLBlackLedger/Observer.lua','utf8');
+ const kinds=[...lua.slice(lua.indexOf('local KINDS'),lua.indexOf('function ns.logKindsFor')).matchAll(/\{"([^"]+)", "([^"]+)"\}/g)].map(m=>m[1]);
+ assert.ok(kinds.length>10);
+ for(const o of [...pool.oaths,...mpool.quests]){
+  const e=o.evidenceGuidance;
+  if(e.startsWith('Game log:')){
+   const text=(o.objectives.join(' ')+' '+e).toLowerCase();
+   assert.ok(kinds.some(k=>text.includes(k)),o.id+' promises a game log the addon can attach');
+  }
+  assert.doesNotMatch(e,/chat log|event record|other guild's representative/i,o.id+' names only Black Ledger evidence');
+  if(/dungeon|raid|boss|Defeat [A-Z]/.test(o.objectives.join(' '))&&o.activity==='PvE')assert.match(e,/^Game log:/,o.id+' uses the game log for its dungeon or raid');
+ }
+});
+
+test('Only approved Oaths are in the catalog, and the build is current',()=>{
+ for(const o of pool.oaths)assert.equal(data.quests.some(q=>q.id===o.id),o.status==='Approved',o.id+' is in the catalog only if approved');
+ execFileSync('python3',['tools/build-oath-pool.py','--check'],{stdio:'pipe'});
+});
+
+test('With every Oath approved, the catalog still holds and the tree has room in every branch',()=>{
+ const all=[...handbook,...pool.oaths.map(o=>({...o,body:o.objectives.join(' '),verification:'Inner Council',status:'Approved'}))];
+ const ctx=vm.createContext({});
+ for(const f of ['rank-rules.js','catalog.js'])vm.runInContext(fs.readFileSync('editions/'+f,'utf8'),ctx);
+ vm.runInContext('UDLCatalog.validate',ctx)({...data,quests:all});
+ for(const rank of ['Initiate','Squire']){
+  for(const kind of KINDS)assert.ok(all.filter(q=>q.rank===rank&&q.type==='Elective'&&q.activity===kind).length>=10,rank+' '+kind+' has at least 10 Oaths');
+  for(const branch of [0,1,2]){
+   const rows=bone.rows(all,rank,branch);
+   const every=all.filter(q=>q.rank===rank&&q.type==='Elective'&&bone.branchOf(q.activity)===branch).map(q=>q.id);
+   for(const favor of rows)assert.ok(bone.rowOpen(all,rank,branch,favor,every),rank+' '+bone.BRANCHES[branch].name+' '+favor+' Favor row can be reached');
+  }
+ }
+});
+
+test('The Mandatory pool holds 100 per rank and room for every pick rule',()=>{
+ assert.equal(mpool.schema,'udl.mandatory-pool');
+ for(const q of mpool.quests){
+  assert.equal(q.type,'Mandatory');
+  assert.equal(q.favor,q.rank==='Initiate'?10:20,q.id+' Favor');
+  assert.match(q.id,q.rank==='Initiate'?/^UDL-I-\d{4}$/:/^UDL-S-\d{4}$/);
+  assert.equal(q.status,'Proposed',q.id+' stays a proposal until the Mandatory pool ships');
+  assert.ok(q.objectives.length>=3&&q.objectives.length<=5,q.id+' objectives');
+  for(const t of [q.name,q.lore,q.evidenceGuidance,...q.objectives])assert.doesNotMatch(t,/[;\u2014\u2013\u00b7\u2192\u2026]/,q.id+' punctuation');
+ }
+ for(const [rank,legacyPicks] of [['Initiate',3],['Squire',5]]){
+  const all=[...handbook.filter(q=>q.rank===rank&&q.type==='Mandatory'),...mpool.quests.filter(q=>q.rank===rank)];
+  assert.equal(all.length,100,rank+' has 100 Mandatory quests');
+  for(const b of [0,1,2])assert.ok(all.filter(q=>bone.branchOf(q.activity)===b).length>=4,rank+' can pick 4 from '+bone.BRANCHES[b].name);
+  assert.ok(all.filter(q=>q.activity==='Legacy').length>=legacyPicks,rank+' can make its Legacy picks');
+ }
+});
+
+test('No quest makes a member pay in game or face a hardship (owner rule, December 14, 2026)',()=>{
+ const cost=/\b(buy|bought|purchase|pay|paid|repair|mounts?|costly|stock (potions|food)|bring food|supply the ingredients|give (materials|some of)|deliver (at least|the materials)|your own gathering)\b|gold(?! )|\bgold\b(?! as)/i;
+ const hard=/\b(in a row|streak|perfect|without dying|without a (single |full )?(party )?wipe|without losses|four hours?|night-long|all night|whole weekend|two months|three months|every week of)\b/i;
+ for(const q of [...pool.oaths,...mpool.quests])for(const o of q.objectives){
+  assert.doesNotMatch(o.replace('without spending gold',''),cost,q.id+' asks for no gold or items: '+o);
+  assert.doesNotMatch(o,hard,q.id+' asks for no hardship: '+o);
+ }
+ // Crafting for someone else always uses materials they provide.
+ for(const q of [...pool.oaths,...mpool.quests])for(const o of q.objectives)
+  if(/^(Craft|Make)\b.*\bfor (a|three|five|two) (guildmate|raider|member)s?\b/i.test(o))assert.match(o,/from materials they provide/,q.id+': '+o);
+});

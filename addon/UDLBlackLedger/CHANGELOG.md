@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.64.1
+- **No quest makes you pay in game or face a hardship** (owner decision, December 14, 2026).
+- The handbook's supply quests are reworded: requisitions are gathering and crafting runs, and crafting for others uses their materials.
+- Reworded: Tribute to the Bone Lord, The Arsenal of Death, The Gravedigger, The Bone Merchant, The War Machine of Myrkul, The Tribute of Earth, The Mortal's Labor and The Forge Eternal.
+- The original handbook text is unchanged.
+- **Every handbook Sworn Oath now has three plain objectives**, with evidence the Black Ledger can show. Names, kinds of deed and Favor are unchanged.
+- Example: The Gathering of Mortals was "Join Legacy leveling expedition". It is now: join a guild leveling group, level with it for a session, gain a level alongside them.
+
 ## 0.64.0
 - **My Path tracker**: once your Path is approved, select **Track my Path** in the Quest journal, or turn on My Path under Settings, Trackers.
 - It lists your Favor and each quest by what to do next: [fix], [open], [sent], [locked], [sealed], [done]. Marrow quests are marked.

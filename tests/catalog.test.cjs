@@ -3,7 +3,9 @@ const ctx=vm.createContext({});
 for(const f of ['rank-rules.js','catalog.js'])vm.runInContext(fs.readFileSync('editions/'+f,'utf8'),ctx);
 const validate=vm.runInContext('UDLCatalog.validate',ctx);
 const fresh=()=>JSON.parse(fs.readFileSync('editions/data.json','utf8'));
-test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148));
+// 148 handbook quests, plus each Sworn Oath the owner has approved from the Oath pool.
+const approvedOaths=JSON.parse(fs.readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved').length;
+test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths));
 test('Squire Order titles follow completed quest counts rather than Favor',()=>{
  const standings=vm.runInContext('UDLCatalog.squireOrderStandings',ctx);
  const orderFor=vm.runInContext('UDLCatalog.sacredOrder',ctx);
