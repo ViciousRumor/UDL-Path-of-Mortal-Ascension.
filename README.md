@@ -11,7 +11,7 @@ For the project's purpose, guild rules, decisions and open questions, read [`HAN
 | Site | Folder | Who it serves |
 | --- | --- | --- |
 | The Gate | `index.html` | The public front page: who UDL is, the five ranks and where each one works, how a Recruit begins, and the handbook. Old archive links (`/#path`, `/#council-path-review`) forward to the Sovereign Archive |
-| The Mortal's Path | `mortals/` | Recruit activities, Initiates and Squires: rank requirements, the Tree of Ascension Path planner, Path drafts, deed evidence and campaign packets |
+| The Mortal's Path | `mortals/` | Recruit activities, Initiates and Squires: rank requirements, The Bone Tree of Myrkul Path planner, Path drafts, deed evidence and campaign packets |
 | The Knight's Codex | `knights/` | Knights and Mentors: member directory, assignments, records, witness testimony, Mentor view and notes, and Grand Campaign command |
 | The Sovereign Archive | `leadership/` | Inner Council: Path review, deed and Epic Quest judgments, the Favor register and the Grand Campaign archive, plus the original unabridged handbook and leadership pages (mechanics, operations, workflow, release readiness) |
 | Guides | `guides/` | How to use the sites at each rank: Recruits, Initiates and Squires, Knights and Mentors, Inner Council |
@@ -33,7 +33,8 @@ GitHub Pages publishes everything in this repository. Never commit member record
 
 - `editions/data.json`: the 148-quest catalog every site reads.
 - `editions/rank-rules.js`: published rank thresholds.
-- `editions/path-tree.js` and `editions/path-tree.css`: the Tree of Ascension Path planner.
+- `editions/bone-tree.js`: the rules of The Bone Tree of Myrkul (rows, Marrow, evidence order), shared by the planner and Path review. The addon's Tree.lua holds the same rules.
+- `editions/path-tree.js` and `editions/path-tree.css`: The Bone Tree of Myrkul Path planner.
 - `editions/record-box.js`: the Receive a record box and its routing table.
 - `addon/`: The Black Ledger World of Warcraft: Forever addon (`UDLBlackLedger/`), its Windows inbox helper and install guide ([`addon/INSTALL.md`](addon/INSTALL.md)). Not yet tested in the live client.
   The Undead Lords Companion (`UDLCompanion/`), the guild-wide addon for every member: gathering routes and zone coverage, gear and BiS lists, profession leveling and crafters, and a Macro Creator, with AtlasLoot, TomTom and item tooltip integration ([`addon/COMPANION.md`](addon/COMPANION.md)). Not yet tested in the live client.

@@ -1,6 +1,6 @@
 'use strict';
 // One Initiate's journey across all three sites, through the real interfaces:
-// admission > Tree of Ascension > Path draft > Inner Council approval > deed petition >
+// admission > The Bone Tree > Path draft > Inner Council approval > deed petition >
 // deed judgment > Favor credit > sealed quest > Promotion Readiness. Favor must never count twice.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -39,7 +39,7 @@ const today=new Date().toLocaleDateString('en-CA');
   await page.locator('#admit-prepare').click();
   const admission=await page.locator('#admit-output').inputValue();
 
-  // 2. The new Initiate loads the admission and plans a Path in the Tree of Ascension.
+  // 2. The new Initiate loads the admission and plans a Path on The Bone Tree.
   await page.goto(base+'/mortals/');
   await receive(admission);
   await page.locator('#admission-load').click();
