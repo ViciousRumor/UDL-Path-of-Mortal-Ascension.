@@ -6,6 +6,7 @@
 // Favor must never count twice, and readiness never declares a promotion early.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {pickInTree}=require('./pick-helper.cjs');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
 const iso=d=>d.toLocaleDateString('en-CA');
 const today=iso(new Date());
@@ -68,6 +69,8 @@ const catalog=require('../editions/data.json').quests;
   await planner.getByRole('button',{name:'Squire',exact:true}).click();
   const tree=page.locator('.path-tree');
   await tree.waitFor();
+  // The Mandatory pool: pick 15 by the rules first.
+  await pickInTree(tree,catalog,'Squire');
   for(let i=0;i<60;i++){
    if(await tree.locator('.path-tree-status.ready').count())break;
    const epic=planner.getByLabel('Proposed Epic Quest framework',{exact:true});
@@ -76,7 +79,7 @@ const catalog=require('../editions/data.json').quests;
     await epic.selectOption(options[0]);
     continue;
    }
-   await tree.locator('.path-branch .path-node-open').first().click();
+   await tree.locator('.path-branch-nodes .path-node-open').first().click();
   }
   await tree.locator('.path-tree-status.ready').waitFor();
   const panel=async title=>{const s=planner.locator('.mortal-workflow-panel > summary').filter({hasText:new RegExp('^'+title+'$')});if(!(await s.evaluate(n=>n.parentElement.open)))await s.click();};
@@ -249,13 +252,16 @@ const catalog=require('../editions/data.json').quests;
   await page.locator('#pr-check').click();
   const result=page.locator('#pr-result');
   await result.getByText('Mandatory quests verified: 1 / 15',{exact:false}).waitFor();
-  const deedFavor=catalog.find(q=>q.id===questId).favor;
-  const traditional=await result.locator('li').filter({hasText:'Traditional Favor authorized'}).locator('strong').textContent();
-  assert.match(traditional,new RegExp('authorized: '+deedFavor+' / 220'));
+  // A Path planned with picks: every Squire Mandatory pick is worth 20 Favor.
+  const deedFavor=require('../editions/mandatory-picks.js').favorOf(catalog.find(q=>q.id===questId),{mandatoryPicks:true});
+  // Its 5 Legacy picks fill the Legacy Favor (100), the other 10 the Traditional (200).
+  const legacyDeed=catalog.find(q=>q.id===questId).activity==='Legacy';
+  const traditional=await result.locator('li').filter({hasText:(legacyDeed?'Legacy':'Traditional')+' Favor authorized'}).locator('strong').textContent();
+  assert.match(traditional,new RegExp('authorized: '+deedFavor+' / '+(legacyDeed?100:200)));
   const text=await result.innerText();
   assert.match(text,/Epic Quest verified by Inner Council/);
   assert.match(text,/Epic Quest Favor authorized: 100 \/ 100/);
-  assert.match(text,new RegExp('Path Favor authorized: '+(deedFavor+100)+' \\/ 500'),'Deed and Epic Favor each counted once');
+  assert.match(text,new RegExp('Path Favor authorized: '+(deedFavor+100)+' \\/ 480'),'Deed and Epic Favor each counted once');
   assert.equal(await result.locator('.pr-ready').count(),0,'Readiness never declares a promotion early');
 
   assert.deepEqual(errors,[]);

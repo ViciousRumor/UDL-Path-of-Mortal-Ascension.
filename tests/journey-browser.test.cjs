@@ -4,6 +4,7 @@
 // deed judgment > Favor credit > sealed quest > Promotion Readiness. Favor must never count twice.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {pickInTree}=require('./pick-helper.cjs');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
 const today=new Date().toLocaleDateString('en-CA');
 
@@ -46,9 +47,11 @@ const today=new Date().toLocaleDateString('en-CA');
   await page.locator('#admission-status').getByText('minimum service is met',{exact:false}).waitFor();
   const tree=page.locator('.path-tree');
   await tree.waitFor();
+  // The Mandatory pool: pick 15 by the rules first.
+  await pickInTree(tree,require('../editions/data.json').quests,'Initiate');
   for(let i=0;i<40;i++){
    if(await tree.locator('.path-tree-status.ready').count())break;
-   await tree.locator('.path-branch .path-node-open').first().click();
+   await tree.locator('.path-branch-nodes .path-node-open').first().click();
   }
   await tree.locator('.path-tree-status.ready').waitFor();
   const planner=page.locator('#ascension-path');
@@ -140,10 +143,13 @@ const today=new Date().toLocaleDateString('en-CA');
   await page.locator('#pr-status').getByText('1 judgment and 1 Favor credit found',{exact:false}).waitFor();
   await page.locator('#pr-entry').fill(today);
   await page.locator('#pr-check').click();
-  await page.locator('#pr-result').getByText('Mandatory quests verified: 1 / 13',{exact:false}).waitFor();
-  const traditional=await page.locator('#pr-result li').filter({hasText:'Traditional Favor authorized'}).locator('strong').textContent();
-  const favor=require('../editions/data.json').quests.find(q=>q.id===questId).favor;
-  assert.match(traditional,new RegExp('authorized: '+favor+' / 120'));
+  await page.locator('#pr-result').getByText('Mandatory quests verified: 1 / 16',{exact:false}).waitFor();
+  // A Path planned with picks: every Initiate Mandatory pick is worth 10 Favor. Its 3 Legacy picks fill the Legacy Favor.
+  const deedQuest=require('../editions/data.json').quests.find(q=>q.id===questId);
+  const favor=require('../editions/mandatory-picks.js').favorOf(deedQuest,{mandatoryPicks:true});
+  const legacyDeed=deedQuest.activity==='Legacy';
+  const traditional=await page.locator('#pr-result li').filter({hasText:(legacyDeed?'Legacy':'Traditional')+' Favor authorized'}).locator('strong').textContent();
+  assert.match(traditional,new RegExp('authorized: '+favor+' / '+(legacyDeed?30:120)));
   assert.equal(await page.locator('#pr-result .pr-ready').count(),0,'Readiness never declares a promotion early');
 
   // 8. One backup file holds the Archive's records exactly once.

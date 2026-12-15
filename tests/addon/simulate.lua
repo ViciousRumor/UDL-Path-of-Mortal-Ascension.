@@ -121,6 +121,27 @@ local function sealed(proposer, json, to, sealers)
     end
 end
 local ns = vigil.ns
+-- The Mandatory pool: 15 picks by the rules (Legacy first, then 4 in every branch, then any).
+function picksFor(rank) -- a global: the test is at its local limit
+    local rule, out, set, per, legacy = ns.PICK_RULES[rank], {}, {}, {0, 0, 0}, 0
+    local function take(want)
+        for _, id in ipairs(ns.pickable(rank)) do
+            local q = ns.catalog[id]
+            if #out < rule.picks and not set[id] and want(q) then
+                out[#out+1], set[id] = id, true
+                local b = ns.branchOf(q.activity)
+                per[b] = per[b] + 1
+                if q.activity == "Legacy" then legacy = legacy + 1 end
+            end
+        end
+    end
+    -- The dungeon and PvP quests this simulation sends evidence for come first.
+    take(function(q) return rank == "Squire" and (q.name == ns.catalog["UDL-S-0004"].name or q.name == ns.catalog["UDL-S-0002"].name) end)
+    take(function(q) return q.activity == "Legacy" and legacy < rule.legacy end)
+    take(function(q) return per[ns.branchOf(q.activity)] < rule.perBranch end)
+    take(function() return true end)
+    return out
+end
 -- Vigil has 100 lifetime honorable kills before the Path is approved.
 vigil.game.kills = 100
 vigil.observer.kills()
@@ -129,15 +150,15 @@ vigil.observer.kills()
 local electives = ns.questsFor("Squire", "Elective")
 -- Lowest rows first, so the plan grows the Bone Tree from the bottom.
 table.sort(electives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.catalog[b].favor; if fa ~= fb then return fa < fb end return a < b end)
-local ok, err = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
+local ok, err = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = {electives[1]}, now = now()})
-check(not ok and tostring(err):find("Your Path needs 400 Oath Favor"), "a Path with too little Favor is refused")
+check(not ok and tostring(err):find("Your Path needs 380 Oath Favor"), "a Path with too little Favor is refused")
 do
     local top
     for _, id in ipairs(electives) do if ns.treeCapstone("Squire", ns.branchOf(ns.catalog[id].activity), ns.catalog[id].favor) then top = id end end
     local skip = {top}
     for _, id in ipairs(electives) do if #skip < 6 and ns.catalog[id].favor <= 15 and ns.branchOf(ns.catalog[id].activity) ~= ns.branchOf(ns.catalog[top].activity) then skip[#skip+1] = id end end
-    local refused, why = pcall(ns.buildPlan, {rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004", electives = skip, now = now()})
+    local refused, why = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004", electives = skip, now = now()})
     check(not refused and tostring(why):find("which is not open yet", 1, true), "a Path that skips a row of the Bone Tree is refused")
 end
 local chosen, favor = {}, 0
@@ -145,7 +166,7 @@ for _, id in ipairs(electives) do
     if favor >= 80 then break end
     chosen[#chosen+1] = id; favor = favor + ns.catalog[id].favor
 end
-local plan = ns.buildPlan({rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
+local plan = ns.buildPlan({rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = chosen, now = now()})
 write("squire-plan.json", plan)
 
@@ -176,7 +197,7 @@ delivered, waiting = vigil.courier.status(delivery)
 check(#waiting == 1 and waiting[1] == "Wraith", "only the offline Officer is waiting")
 
 -- 5. A forged Path, claiming to be Vigil's but sent by Liar, is refused.
-local forged = ns.buildPlan({rank = "Squire", character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
+local forged = ns.buildPlan({rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = chosen, now = now() + 5})
 liar.courier.post(forged, {Rumor = true}, "Forged Path")
 settle()
@@ -298,7 +319,7 @@ for _, id in ipairs(initiateElectives) do
     if initiateFavor >= 30 then break end
     picks[#picks+1] = id; initiateFavor = initiateFavor + ns.catalog[id].favor
 end
-local initiatePlan = ns.buildPlan({rank = "Initiate", character = "Ashen", electives = picks, now = now()})
+local initiatePlan = ns.buildPlan({rank = "Initiate", picks = picksFor("Initiate"), character = "Ashen", electives = picks, now = now()})
 write("initiate-plan.json", initiatePlan)
 local initiateRecipients = ns.recipientsFor(ns.decode(initiatePlan), roster)
 check(not initiateRecipients.Morth, "an Initiate Path does not go to a Knight")
@@ -350,7 +371,7 @@ check(not vigil.db.examinations and not (vigil.db.petitions or {})[key], "the me
 check(rumor.db.petitions[key].status == nil, "an examination decides nothing")
 
 -- 13. Inner Council verifies the deed. The judgment goes to the member and the other Inner Council members.
-local judgment = rumor.ns.buildJudgment(rumor.db.petitions[key].json, {outcome = "Verified", reference = "BL-VIGIL-DEED-1",
+local judgment = rumor.ns.buildJudgment(rumor.db.petitions[key].json, {picks = rumor.ns.pathPicked(rumor.db, draftId), outcome = "Verified", reference = "BL-VIGIL-DEED-1",
     notes = "Verified against the PvP log.", reviewer = "Rumor", now = now()})
 write("deed-judgment.json", judgment)
 sealed(rumor, judgment, {Vigil = true, Grave = true})
@@ -373,18 +394,20 @@ local service = morth.ns.serviceRecord(morth.db, "Morth")
 check(#service.examinations == 1 and #service.squires == 1 and service.squires[1].character == "Vigil", "the Service Record lists examinations and Squires mentored")
 
 -- 14. Inner Council authorizes the Favor once. The member's ledger counts it once.
-local credit = rumor.ns.buildCredit(judgment, {reference = "BL-VIGIL-FAVOR-1", reviewer = "Rumor", now = now()})
+local credit = rumor.ns.buildCredit(judgment, {picks = rumor.ns.pathPicked(rumor.db, draftId), reference = "BL-VIGIL-FAVOR-1", reviewer = "Rumor", now = now()})
 write("favor-credit.json", credit)
 sealed(rumor, credit, {Vigil = true, Grave = true})
 settle()
 local quest = ns.catalog[questId]
-check(vigil.db.credits[questId] and vigil.db.credits[questId].favor == quest.favor, "the member's ledger holds the Favor")
+-- A Path planned with picks: every Mandatory quest is worth 20 Favor for a Squire, against 380 (480 with the Epic Quest).
+worth = ns.questFavor(questId, true)
+check(vigil.db.credits[questId] and vigil.db.credits[questId].favor == worth, "the member's ledger holds the Favor")
 local summary = vigil.ns.favorSummary(vigil.db)
-check(summary.oathFavor == quest.favor and summary.target.oathFavor == 400 and summary.mandatoryVerified == 1
-    and summary.target.total == 500, "the ledger counts it as Oath Favor against 400, 500 with the Epic Quest")
+check(summary.oathFavor == worth and summary.target.oathFavor == 380 and summary.mandatoryVerified == 1
+    and summary.target.total == 480, "the ledger counts it as Oath Favor against 380, 480 with the Epic Quest")
 sealed(rumor, credit, {Vigil = true})
 settle()
-check(vigil.ns.favorSummary(vigil.db).mandatory == quest.favor, "the same Favor never counts twice")
+check(vigil.ns.favorSummary(vigil.db).mandatory == worth, "the same Favor never counts twice")
 check(grave.db.creditsIssued[key], "other Inner Council members know the Favor was issued")
 -- Favor for a deed this member has not had verified is refused.
 local otherQuest = vigil.db.path.quests[2]
@@ -540,7 +563,7 @@ local admittedOn = os.date("!%Y-%m-%d", os.time() - 40 * 86400)
 local ashenAdmission = rumor.ns.buildAdmission({character = "Ashen", reviewer = "Rumor", reference = "BL-ASHEN-ADM", admittedOn = admittedOn})
 rumor.ns.receiveRank(rumor.db, rumor.ns.decode(ashenAdmission), "Rumor", "Rumor", roster)
 sealed(rumor, ashenAdmission, {Ashen = true})
-local ashenPlan = ns.buildPlan({rank = "Initiate", character = "Ashen", electives = picks, now = now() + 60, previousDraftId = initiateId})
+local ashenPlan = ns.buildPlan({rank = "Initiate", picks = picksFor("Initiate"), character = "Ashen", electives = picks, now = now() + 60, previousDraftId = initiateId})
 ashen.courier.post(ashenPlan, ns.recipientsFor(ns.decode(ashenPlan), roster), "Path")
 settle()
 local ashenId = ns.decode(ashenPlan).draftId
@@ -557,14 +580,14 @@ end
 settle()
 for _, id in ipairs(ashen.db.path.quests) do
     local k = ns.petitionKey({character = "Ashen", rank = "Initiate", draftId = ashenId, questId = id})
-    local j = rumor.ns.buildJudgment(rumor.db.petitions[k].json, {outcome = "Verified", reference = "BL-" .. id, notes = "Verified.", reviewer = "Rumor"})
+    local j = rumor.ns.buildJudgment(rumor.db.petitions[k].json, {picks = rumor.ns.pathPicked(rumor.db, ashenId), outcome = "Verified", reference = "BL-" .. id, notes = "Verified.", reviewer = "Rumor"})
     rumor.db.petitions[k].judgment, rumor.db.petitions[k].status = j, "Verified"
     sealed(rumor, j, {Ashen = true})
 end
 settle()
 for _, id in ipairs(ashen.db.path.quests) do
     local k = ns.petitionKey({character = "Ashen", rank = "Initiate", draftId = ashenId, questId = id})
-    local c = rumor.ns.buildCredit(rumor.db.petitions[k].judgment, {reference = "BL-F-" .. id, reviewer = "Rumor"})
+    local c = rumor.ns.buildCredit(rumor.db.petitions[k].judgment, {picks = rumor.ns.pathPicked(rumor.db, ashenId), reference = "BL-F-" .. id, reviewer = "Rumor"})
     rumor.db.petitions[k].credit = c
     sealed(rumor, c, {Ashen = true})
 end

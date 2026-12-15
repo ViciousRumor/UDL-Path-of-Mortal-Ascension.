@@ -9,11 +9,17 @@ if(d.previousDraftId!==undefined&&d.previousDraftId!==null&&(typeof d.previousDr
 const orders=['The Reapers','The Black Sentinels','The Cryptwalkers','The Eyes of Myrkul','The Boneforged','The Heralds of the Grave','The Reliquarians'];
 if(d.proposedOrder!=null&&(d.rank!=='Squire'||!orders.includes(d.proposedOrder)))throw Error('Invalid proposed Sacred Order');
 if(d.proposedEpicQuestId!=null&&(d.rank!=='Squire'||!quests.some(q=>q.id===d.proposedEpicQuestId&&q.rank==='Squire'&&q.type==='Epic')))throw Error('Invalid proposed Epic Quest');
-const rows=quests.filter(q=>q.rank===d.rank), mandatory=rows.filter(q=>q.type==='Mandatory'), elective=rows.filter(q=>q.type==='Elective');
+const rows=quests.filter(q=>q.rank===d.rank), elective=rows.filter(q=>q.type==='Elective');
 function ids(v){if(!Array.isArray(v)||v.some(x=>typeof x!=='string')||new Set(v).size!==v.length)throw Error('Invalid or duplicate quest IDs');return v;}
 const m=ids(d.mandatoryQuestIds),e=ids(d.electiveQuestIds);
-if(m.length!==mandatory.length||mandatory.some(q=>!m.includes(q.id)))throw Error('Mandatory assignments cannot be omitted or substituted');
+// The Mandatory pool (owner decisions, December 14 and 15, 2026): a Path drafted with picks holds 15 picked
+// Mandatory quests and the last step. Older Paths keep the handbook's fixed Mandatory quests.
+const picks=typeof module==='object'&&module.exports?require('./mandatory-picks.js'):root.UDLPicks;
+if(!picks)throw Error('The Mandatory pool rules did not load. Reload the page.');
+if(d.mandatoryPicks!==undefined&&d.mandatoryPicks!==true)throw Error('Invalid Mandatory picks');
+picks.checkDraft(quests,d);
 if(e.some(id=>!elective.some(q=>q.id===id)))throw Error('Invalid Sworn Oath');
+if(picks.picked(d)&&e.some(id=>elective.find(q=>q.id===id).retired))throw Error('A Sworn Oath on this Path is no longer offered');
 const favor=elective.filter(q=>e.includes(q.id)).reduce((n,q)=>n+q.favor,0);
 if(favor!==d.plannedElectiveFavor||favor<(d.rank==='Initiate'?30:80))throw Error('Oath Favor does not match or is too low');
 // The Bone Tree of Myrkul (owner decision, December 14, 2026): a Path drafted from then on may not skip a row.
@@ -26,7 +32,7 @@ const given=JSON.stringify(d.requiredApprovals);
 const allowed=d.rank==='Squire'?[JSON.stringify(['Inner Council']),JSON.stringify(['Assigned Knight Mentor','Inner Council'])]:[JSON.stringify(['Inner Council'])];
 if(!allowed.includes(given))throw Error('Incorrect approval sequence');
 const approvals=JSON.parse(given);
-return {character:d.character,rank:d.rank,mentor:d.rank==='Squire'?d.mentor:null,draftId:d.draftId,mandatoryQuestIds:[...m],electiveQuestIds:[...e],plannedElectiveFavor:favor,requiredApprovals:approvals,status:'Draft'};
+return {character:d.character,rank:d.rank,mentor:d.rank==='Squire'?d.mentor:null,draftId:d.draftId,...(picks.picked(d)?{mandatoryPicks:true}:{}),mandatoryQuestIds:[...m],electiveQuestIds:[...e],plannedElectiveFavor:favor,requiredApprovals:approvals,status:'Draft'};
 }
 function mentorReview(d,quests,decision){
 const plan=validatePath(d,quests);

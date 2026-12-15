@@ -3,6 +3,7 @@
 // The saved files in tests/fixtures/addon come from the simulated guild (tests/addon/simulate.lua).
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {pickInTree}=require('./pick-helper.cjs');
 const path=require('node:path');
 const fs=require('node:fs');
 const base=process.env.UDL_BASE_URL||'http://127.0.0.1:8765';
@@ -52,9 +53,15 @@ const fixture=name=>path.join(__dirname,'fixtures','addon','SavedVariables-'+nam
   // A Path drafted on the Mortal's Path can be saved for the addon's inbox.
   const planner=page.locator('#ascension-path');
   await page.goto(base+'/mortals/');
+  // The Mandatory pool: 15 picks by the rules, saved in this browser's plan as the planner keeps them.
+  const {picksFor}=require('./pick-helper.cjs');
+  const allQuests=require('../editions/data.json').quests;
+  const picked=[...picksFor(allQuests,'Initiate'),...picksFor(allQuests,'Squire')];
+  await page.evaluate(ids=>{const plan=JSON.parse(localStorage.getItem('udl-ascension-plan-v1')||'{}');for(const id of ids)plan[id]=true;localStorage.setItem('udl-ascension-plan-v1',JSON.stringify(plan));},picked);
+  await page.reload();
   const tree=page.locator('.path-tree');
   await tree.waitFor();
-  for(let i=0;i<40;i++){if(await tree.locator('.path-tree-status.ready').count())break;await tree.locator('.path-branch .path-node-open').first().click();}
+  for(let i=0;i<40;i++){if(await tree.locator('.path-tree-status.ready').count())break;await tree.locator('.path-branch-nodes .path-node-open').first().click();}
   const draftPanel=planner.locator('.mortal-workflow-panel > summary').filter({hasText:/^Draft your Path$/});
   if(!(await draftPanel.evaluate(n=>n.parentElement.open)))await draftPanel.click();
   const save=planner.getByRole('button',{name:'Save for the Black Ledger addon',exact:true});

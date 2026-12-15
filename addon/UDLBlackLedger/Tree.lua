@@ -70,7 +70,7 @@ end
 function ns.treeValid(rank, chosen)
     for id in pairs(chosen) do
         local q = ns.catalog[id]
-        if q and q.category == "Elective" and not ns.treeRowOpen(rank, ns.branchOf(q.activity), q.favor, chosen) then return false, id end
+        if q and q.category == "Elective" and not q.retired and not ns.treeRowOpen(rank, ns.branchOf(q.activity), q.favor, chosen) then return false, id end
     end
     return true
 end
@@ -78,6 +78,7 @@ end
 -- Planning: may this Oath be added, or removed, without breaking the tree?
 function ns.treeCanAdd(rank, id, chosen)
     local q = ns.catalog[id]
+    if not q or q.retired then return false end
     return ns.treeRowOpen(rank, ns.branchOf(q.activity), q.favor, chosen)
 end
 function ns.treeCanRemove(rank, id, chosen)
@@ -87,10 +88,13 @@ function ns.treeCanRemove(rank, id, chosen)
 end
 
 -- The work: has Inner Council verified every Mandatory quest of this branch?
-function ns.treeRoots(rank, branch, verified)
+-- mandatory: the Path's own Mandatory quests (a list of ids). Without it, the handbook's fixed Mandatory quests.
+-- The Last Rite is no part of any Marrow: it is the Initiate's last step.
+function ns.treeRoots(rank, branch, verified, mandatory)
     local done, total = 0, 0
-    for _, id in ipairs(ns.questsFor(rank, "Mandatory")) do
-        if ns.branchOf(ns.catalog[id].activity) == branch then
+    for _, id in ipairs(mandatory or ns.questsFor(rank, "Mandatory")) do
+        local q = ns.catalog[id]
+        if q and q.category == "Mandatory" and not q.finalStep and ns.branchOf(q.activity) == branch then
             total = total + 1
             if verified[id] then done = done + 1 end
         end
@@ -100,12 +104,12 @@ end
 
 -- May evidence for this quest be sent now? Mandatory quests and the Epic Quest always may.
 -- Returns open, and when closed a plain reason.
-function ns.treeEvidenceOpen(id, verified)
+function ns.treeEvidenceOpen(id, verified, mandatory)
     local q = ns.catalog[id]
     if not q or q.category ~= "Elective" then return true end
     local branch = ns.branchOf(q.activity)
     local b = ns.TREE_BRANCHES[branch]
-    local done, total, rooted = ns.treeRoots(q.rank, branch, verified)
+    local done, total, rooted = ns.treeRoots(q.rank, branch, verified, mandatory)
     if not rooted then
         return false, ("The Marrow of %s holds %d of %d verified. Finish its Mandatory quests first."):format(b.name, done, total)
     end
@@ -114,4 +118,64 @@ function ns.treeEvidenceOpen(id, verified)
         return false, ("This %d Favor row of %s opens once %d more Favor of its Oaths below are verified."):format(q.favor, b.name, need)
     end
     return true
+end
+
+-- The Mandatory pool (owner decisions, December 14 and 15, 2026). The same rules as the sites' mandatory-picks.js.
+-- A Path drafted with picks holds 15 Mandatory quests the member chose, and the Initiate's last step, The Last Rite.
+-- At least 4 picks from each branch, and at least 3 Legacy picks for Initiates, 5 for Squires.
+-- Each pick is worth 10 Favor for Initiates and 20 for Squires. The Last Rite gives none.
+-- Paths drafted before the pool keep the handbook's fixed Mandatory quests.
+ns.PICK_RULES = {Initiate = {picks = 15, favor = 10, perBranch = 4, legacy = 3},
+    Squire = {picks = 15, favor = 20, perBranch = 4, legacy = 5}}
+
+-- The quests a member may pick from. Quests the owner retired are no longer offered.
+function ns.pickable(rank)
+    local ids = {}
+    for id, q in pairs(ns.catalog) do
+        if q.rank == rank and q.category == "Mandatory" and not q.retired and not q.finalStep then ids[#ids+1] = id end
+    end
+    table.sort(ids, function(a, b) return ns.catalog[a].name < ns.catalog[b].name end)
+    return ids
+end
+
+-- The last step every member of the rank takes, if the rank has one.
+function ns.finalStep(rank)
+    for id, q in pairs(ns.catalog) do
+        if q.rank == rank and q.category == "Mandatory" and q.finalStep then return id end
+    end
+end
+
+-- Do these picks (a set of ids) keep every rule? Returns ok and, when not, a plain reason.
+function ns.picksValid(rank, picked)
+    local r = ns.PICK_RULES[rank]
+    if not r then return false, "Only Initiates and Squires pick Mandatory quests." end
+    local total, legacy, branches = 0, 0, {0, 0, 0}
+    for id in pairs(picked) do
+        local q = ns.catalog[id]
+        if not q or q.rank ~= rank or q.category ~= "Mandatory" or q.retired or q.finalStep then
+            return false, "Pick Mandatory quests from your own rank."
+        end
+        total = total + 1
+        local b = ns.branchOf(q.activity)
+        branches[b] = branches[b] + 1
+        if q.activity == "Legacy" then legacy = legacy + 1 end
+    end
+    if total ~= r.picks then return false, ("Pick %d Mandatory quests (now %d)."):format(r.picks, total) end
+    for b = 1, 3 do
+        if branches[b] < r.perBranch then
+            return false, ("Pick at least %d Mandatory quests from %s (now %d)."):format(r.perBranch, ns.TREE_BRANCHES[b].name, branches[b])
+        end
+    end
+    if legacy < r.legacy then return false, ("Pick at least %d Legacy quests (now %d)."):format(r.legacy, legacy) end
+    return true
+end
+
+-- The Favor a quest is worth on a Path. On a Path planned with picks every Mandatory quest is worth the same,
+-- and the last step gives none.
+function ns.questFavor(id, picks)
+    local q = ns.catalog[id]
+    if not q then return 0 end
+    if q.finalStep then return 0 end
+    if picks and q.category == "Mandatory" then return ns.PICK_RULES[q.rank].favor end
+    return q.favor
 end

@@ -9,7 +9,7 @@ class RankRulesTests(unittest.TestCase):
         quests = data["quests"]
         self.assertEqual(len({q["id"] for q in quests}), len(quests))
         for rank, count, favor in [("Initiate",13,150),("Squire",15,320)]:
-            mandatory = [q for q in quests if q["rank"] == rank and q["type"] == "Mandatory"]
+            mandatory = [q for q in quests if q["rank"] == rank and q["type"] == "Mandatory" and not q.get("pool") and not q.get("finalStep")]
             self.assertEqual(len(mandatory), count)
             self.assertEqual(sum(q["favor"] for q in mandatory), favor)
     def test_rules(self):

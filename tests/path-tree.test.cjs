@@ -7,7 +7,8 @@ const tree=require('../editions/path-tree.js');
 const review=require('../editions/ascension-review.js');
 const {quests}=JSON.parse(fs.readFileSync(path.join(__dirname,'..','editions','data.json'),'utf8'));
 
-const electives=rank=>quests.filter(q=>q.rank===rank&&q.type==='Elective').sort((a,b)=>b.favor-a.favor);
+// Oaths the owner retired are no longer offered on the tree.
+const electives=rank=>quests.filter(q=>q.rank===rank&&q.type==='Elective'&&!q.retired).sort((a,b)=>b.favor-a.favor);
 const bone=require('../editions/bone-tree.js');
 // Pick Oaths the way a member must: only from open rows, lowest first, until the Favor is reached.
 const pick=(rank,favor)=>{const out=[];let n=0;const pool=electives(rank).sort((a,b)=>a.favor-b.favor);while(n<favor){const q=pool.find(x=>!out.includes(x.id)&&bone.canAdd(quests,x,out));if(!q)break;out.push(q.id);n+=q.favor;}return out;};
@@ -31,7 +32,7 @@ test('Every quest grows on one of the three branches of the Bone Tree',()=>{
  assert.deepEqual(tree.BRANCHES.map(b=>b.name),['The Branch of Dread','The Branch of War','The Branch of Skulls']);
  for(const rank of ['Initiate','Squire']){
   const s=tree.summarize(rank,quests,[],null,[]);
-  assert.equal(s.branches.reduce((n,b)=>n+b.marrow.length,0),quests.filter(q=>q.rank===rank&&q.type==='Mandatory').length,'every Mandatory quest is in a Marrow');
+  assert.equal(s.branches.reduce((n,b)=>n+b.marrow.length,0),quests.filter(q=>q.rank===rank&&q.type==='Mandatory'&&!q.pool&&!q.finalStep).length,'every Mandatory quest is in a Marrow');
   for(const b of s.branches){assert.equal(b.rows[0].open,true,'the first row is open');for(const r of b.rows.slice(1))assert.equal(r.open,false,'higher rows start locked');}
  }
 });
@@ -100,7 +101,7 @@ test('Rows open by the Favor of the Oaths below them, as in the addon',()=>{
 test('Oath evidence waits for the Marrow, then for verified Favor below',()=>{
  const dread=electives('Squire').filter(q=>bone.branchOf(q.activity)===0);
  const first=dread.find(q=>q.favor===15),higher=dread.find(q=>q.favor===20);
- const marrow=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'&&bone.branchOf(q.activity)===0).map(q=>q.id);
+ const marrow=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'&&!q.pool&&!q.finalStep&&bone.branchOf(q.activity)===0).map(q=>q.id);
  assert.equal(bone.evidenceOpen(quests,first,[]).reason,'The Marrow of The Branch of Dread holds 0 of '+marrow.length+' verified. Finish its Mandatory quests first.');
  assert.equal(bone.evidenceOpen(quests,first,marrow).open,true);
  assert.equal(bone.evidenceOpen(quests,higher,marrow).reason,'This 20 Favor row of The Branch of Dread opens once 20 more Favor of its Oaths below are verified.');
@@ -108,7 +109,7 @@ test('Oath evidence waits for the Marrow, then for verified Favor below',()=>{
 });
 
 test('Path review refuses a skipped row from today, and keeps older Paths valid',()=>{
- const rank='Squire',m=quests.filter(q=>q.rank===rank&&q.type==='Mandatory');
+ const rank='Squire',m=quests.filter(q=>q.rank===rank&&q.type==='Mandatory'&&!q.pool&&!q.finalStep);
  const dread=electives(rank).filter(q=>bone.branchOf(q.activity)===0&&q.favor>=20).slice(0,4);
  const favor=dread.reduce((n,q)=>n+q.favor,0);
  const base={schema:'udl.ascension-plan',version:1,draftId:'tree-skip',previousDraftId:null,proposedOrder:null,proposedEpicQuestId:null,character:'Synthetic',rank,mentor:'Synthetic Mentor',mandatoryQuestIds:m.map(q=>q.id),electiveQuestIds:dread.map(q=>q.id),plannedElectiveFavor:favor,requiredApprovals:['Inner Council'],status:'Draft'};

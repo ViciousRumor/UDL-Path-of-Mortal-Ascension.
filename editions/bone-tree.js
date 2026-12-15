@@ -21,7 +21,8 @@ const SINCE='2026-12-14T00:00:00.000Z';
 
 function branchOf(activity){const i=BRANCHES.findIndex(b=>b.activities.includes(activity));return i<0?2:i;}
 function asSet(ids){return ids instanceof Set?ids:new Set(ids||[]);}
-function oaths(quests,rank,branch){return (quests||[]).filter(q=>q.rank===rank&&q.type==='Elective'&&branchOf(q.activity)===branch);}
+// Oaths the owner retired are no longer offered, so they hold no row. A Path that already has one keeps it.
+function oaths(quests,rank,branch){return (quests||[]).filter(q=>q.rank===rank&&q.type==='Elective'&&!q.retired&&branchOf(q.activity)===branch);}
 // The Favor values of a branch's Oath rows, lowest first.
 function rows(quests,rank,branch){return [...new Set(oaths(quests,rank,branch).map(q=>q.favor))].sort((a,b)=>a-b);}
 // The Favor of the counted Oaths below a row.
@@ -33,25 +34,28 @@ function capstone(quests,rank,branch,favor){const r=rows(quests,rank,branch);if(
 function valid(quests,rank,chosen){
  const c=asSet(chosen);
  for(const q of quests||[]){
-  if(q.rank!==rank||q.type!=='Elective'||!c.has(q.id))continue;
+  if(q.rank!==rank||q.type!=='Elective'||q.retired||!c.has(q.id))continue;
   const b=branchOf(q.activity);
   if(!rowOpen(quests,rank,b,q.favor,c))return {ok:false,id:q.id,message:q.name+' sits in the '+q.favor+' Favor row of '+BRANCHES[b].name+', which is not open yet. Add Oaths below it first.'};
  }
  return {ok:true};
 }
 // Planning: may this Oath be added, or removed, without breaking the tree?
-function canAdd(quests,q,chosen){return rowOpen(quests,q.rank,branchOf(q.activity),q.favor,chosen);}
+function canAdd(quests,q,chosen){return !q.retired&&rowOpen(quests,q.rank,branchOf(q.activity),q.favor,chosen);}
 function canRemove(quests,q,chosen){const c=new Set(asSet(chosen));c.delete(q.id);return valid(quests,q.rank,c).ok;}
 // The work: how much of a branch's Marrow has Inner Council verified?
-function marrow(quests,rank,branch,verified){
- const v=asSet(verified),m=(quests||[]).filter(q=>q.rank===rank&&q.type==='Mandatory'&&branchOf(q.activity)===branch);
+// mandatoryIds: the Path's own Mandatory quests. Without them, the handbook's fixed Mandatory quests.
+// The Last Rite is no part of any Marrow: it is the Initiate's last step.
+function marrow(quests,rank,branch,verified,mandatoryIds){
+ const v=asSet(verified),own=mandatoryIds?asSet(mandatoryIds):null;
+ const m=(quests||[]).filter(q=>q.rank===rank&&q.type==='Mandatory'&&!q.finalStep&&branchOf(q.activity)===branch&&(own?own.has(q.id):!q.pool));
  const done=m.filter(q=>v.has(q.id)).length;
  return {done,total:m.length,complete:done>=m.length};
 }
 // May evidence for this quest be sent now? Mandatory quests and the Epic Quest always may.
-function evidenceOpen(quests,q,verified){
+function evidenceOpen(quests,q,verified,mandatoryIds){
  if(!q||q.type!=='Elective')return {open:true};
- const b=branchOf(q.activity),name=BRANCHES[b].name,m=marrow(quests,q.rank,b,verified);
+ const b=branchOf(q.activity),name=BRANCHES[b].name,m=marrow(quests,q.rank,b,verified,mandatoryIds);
  if(!m.complete)return {open:false,reason:'The Marrow of '+name+' holds '+m.done+' of '+m.total+' verified. Finish its Mandatory quests first.'};
  if(!rowOpen(quests,q.rank,b,q.favor,verified)){
   const need=q.favor-below(quests,q.rank,b,q.favor,verified);

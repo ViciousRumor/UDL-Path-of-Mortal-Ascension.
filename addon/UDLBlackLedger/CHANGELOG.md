@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.65.0
+- **Pick your 15 Mandatory quests** (owner decisions, December 14 and 15, 2026). The Mandatory pool is live.
+- In the planner, each branch's Marrow lists the Mandatory quests to pick from. Click one to pick it.
+- Pick 15: at least 4 from each branch, and at least 3 Legacy (Initiates) or 5 (Squires).
+- Each pick is worth 10 Favor for an Initiate and 20 for a Squire. A Squire Path is 380 Oath Favor, 480 with the Epic Quest.
+- Initiates finish with **The Last Rite**: required, last, no Favor.
+- Quests you rejected in the review are no longer offered. A Path already approved keeps them and finishes as planned.
+- A Path approved before the pool keeps its fixed Mandatory quests and its Favor.
+
 ## 0.64.5
 - **New quests you approved** (owner decisions, December 15, 2026): 10 new Sworn Oaths are in your Quest journal.
 - They take the place of handbook Oaths you rejected, such as The Warsong Season for The Black Crusade.

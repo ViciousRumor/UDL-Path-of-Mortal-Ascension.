@@ -256,7 +256,8 @@ for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "" t
 vigil.click("Send to Inner Council")
 local refused = false
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Enter your assigned Knight Mentor") or (w.kind == "FontString" and w.text:find("Your Path needs 400 Oath Favor")) then refused = true end
+    if w.kind == "FontString" and (w.text:find("Enter your assigned Knight Mentor") or w.text:find("Your Path needs 380 Oath Favor")
+        or w.text:find("Pick 15 Mandatory quests %(now 0%)")) then refused = true end
 end
 check(refused, "sending an incomplete Path explains what is missing")
 
@@ -269,6 +270,26 @@ for _, w in ipairs(vigil.env.frames) do
     end
 end
 check(favor >= 80, "the talent tree lists enough Squire Sworn Oaths to swear")
+-- The Mandatory pool: pick 15 in the Marrow, 5 Legacy and at least 4 in every branch.
+local picks, perBranch, legacy = 0, {0, 0, 0}, 0
+local function pickWhere(want)
+    for _, w in ipairs(vigil.env.frames) do
+        local q = w.kind == "Button" and rawget(w, "treeOath") == false and w.shown and vigil.ns.catalog[w.questId]
+        if q and q.category == "Mandatory" and not vigil.env.UDLBlackLedgerCharDB.planPicks[w.questId] and picks < 15 and want(q) then
+            w.scripts.OnClick(w)
+            local b = vigil.ns.branchOf(q.activity)
+            picks, perBranch[b] = picks + 1, perBranch[b] + 1
+            if q.activity == "Legacy" then legacy = legacy + 1 end
+        end
+    end
+end
+vigil.env.UDLBlackLedgerCharDB.planPicks = vigil.env.UDLBlackLedgerCharDB.planPicks or {}
+-- The quests this test sends evidence for come first.
+pickWhere(function(q) return q.name == "The Subjugation of Monsters" or q.name == "The Tithe of Souls" end)
+pickWhere(function(q) return q.activity == "Legacy" and legacy < 5 end)
+pickWhere(function(q) local b = vigil.ns.branchOf(q.activity) return perBranch[b] < 4 end)
+pickWhere(function() return true end)
+check(picks == 15 and legacy >= 5, "the Marrow lists enough Mandatory quests to pick 15 by the rules")
 for _, w in ipairs(vigil.env.frames) do
     if w.kind == "EditBox" and w.maxLetters == nil and w.text == "" and not w.multi then end
 end
@@ -457,7 +478,7 @@ rumor.click("Authorize Favor")
 network()
 sealAll()
 check(council.creditsIssued and council.creditsIssued[key], "the Favor is marked as issued once sealed")
-local favor = vigil.ns.catalog[questId].favor
+local favor = vigil.ns.questFavor(questId, vigil.env.UDLBlackLedgerCharDB.path.picks)
 check(db.credits and db.credits[questId] and db.credits[questId].favor == favor, "the Squire's ledger holds the Favor")
 rumor.click("Authorize Favor")
 network()
@@ -467,7 +488,7 @@ check(vigil.ns.favorSummary(db).mandatory == favor, "a second authorization is r
 vigil.click("Favor ledger")
 local shown = false
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Oath Favor: " .. favor .. " / 400") then shown = true end
+    if w.kind == "FontString" and w.text:find("Oath Favor: " .. favor .. " / 380") then shown = true end
 end
 check(shown, "the Favor ledger shows authorized Favor against the Path")
 
@@ -2004,14 +2025,15 @@ do
     VP.drawPlanTree()
     -- The work: the Marrow first, then the verified Favor below each row.
     local function gateText(i) return VP.treeLabels["gate" .. i] and VP.treeLabels["gate" .. i].text or "" end
-    local d1, t1, rooted = ns2.treeRoots("Squire", 1, VP.verifiedSet())
-    check(t1 == 6 and gateText(1):find("Marrow:", 1, true) and gateText(1):find(d1 .. " of 6 verified", 1, true) and not rooted,
+    -- The approved Path was planned with picks: its Marrow is the Mandatory quests it picked in this branch.
+    local d1, t1, rooted = ns2.treeRoots("Squire", 1, VP.verifiedSet(), VP.pathMarrow())
+    check(t1 >= 4 and gateText(1):find("Marrow:", 1, true) and gateText(1):find(d1 .. " of " .. t1 .. " verified", 1, true) and not rooted,
         "each branch shows how much of its Marrow is verified")
     local open1, why1 = VP.gateFor(first)
     check(not open1 and why1:find("The Marrow of The Branch of Dread", 1, true), "evidence for a Sworn Oath waits for its branch's Marrow")
     vdb.judgments = vdb.judgments or {}
     local saved = {}
-    for _, id in ipairs(ns2.questsFor("Squire", "Mandatory")) do
+    for _, id in ipairs(VP.pathMarrow() or ns2.questsFor("Squire", "Mandatory")) do
         if VP.treePane(ns2.catalog[id].activity) == 1 then saved[id] = vdb.judgments[id] or false; vdb.judgments[id] = {status = "Verified"} end
     end
     VP.drawPlanTree()
@@ -2021,18 +2043,18 @@ do
         "with the Marrow verified, the first row's evidence opens and higher rows wait for verified Favor below")
     for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
     VP.drawPlanTree()
-    check(anyText(vigil, "Gold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
+    check(anyText(vigil, "Gold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
-    check(guide.Mandatory:find("15 quests, 320 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
-        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("400 total (500 with Epic)", 1, true)
+    check(guide.Mandatory:find("Pick 15, 300 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
+        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("380 total (480 with Epic)", 1, true)
         and not guide.Approval and table.concat(VP.SEND_FACTS, "|"):find("3 seals: Arch Lich and 2 Officers", 1, true),
         "the guide explains each part of the planner; sending is explained on the Send button")
     local ig = {}
     for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = table.concat(l[2], "|") end
-    check(ig.Mandatory:find("13 quests, 150 Favor", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
+    check(ig.Mandatory:find("Pick 15, 150 Favor", 1, true) and ig.Mandatory:find("Then The Last Rite", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
         "and for Initiates")
     check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
     -- The kinds of deed, each explained with the quests of that kind on this Path.
@@ -2040,9 +2062,9 @@ do
     for _, kind in ipairs(VP.KIND_ORDER) do
         local lines = VP.kindLines(kind, "Squire")
         local m, e = 0, 0
-        for _, id in ipairs(vigil.ns.questsFor("Squire", "Mandatory")) do if vigil.ns.catalog[id].activity == kind then m = m + 1 end end
+        for _, id in ipairs(vigil.ns.pickable("Squire")) do if vigil.ns.catalog[id].activity == kind then m = m + 1 end end
         for _, id in ipairs(vigil.ns.questsFor("Squire", "Elective")) do if vigil.ns.catalog[id].activity == kind then e = e + 1 end end
-        check(lines[1][1] == kind and lines[2][1] == VP.KIND_TEXT[kind] and lines[3][1] == ("On the Squire Path: %d mandatory - %d Sworn Oaths"):format(m, e),
+        check(lines[1][1] == kind and lines[2][1] == VP.KIND_TEXT[kind] and lines[3][1] == ("For the Squire Path: %d Mandatory to pick from - %d Sworn Oaths"):format(m, e),
             "the " .. kind .. " explanation is right")
     end
     local helps = 0
@@ -2056,7 +2078,7 @@ do
             local text = {}
             for _, l in ipairs(lines) do text[#text+1] = l[1] end
             text = table.concat(text, "\n")
-            check(lines[1][1] == q.name and text:find(" deed, " .. q.favor .. " Favor", 1, true)
+            check(lines[1][1] == q.name and text:find(" deed, " .. vigil.ns.questFavor(n.questId, vdb.path.picks) .. " Favor", 1, true)
                 and text:find(VP.bullet(q.objectives[1]), 1, true) and text:find((q.category == "Mandatory" and "Can't be removed." or "You choose it. Required once your Path is approved."), 1, true),
                 "the tooltip for " .. q.name .. " is complete")
             if q.category == "Mandatory" then
@@ -2095,8 +2117,12 @@ do
     oath.scripts.OnClick(oath)
     check((vdb.planChoices[oath.questId] and true or false) ~= before, "clicking a Sworn Oath swears or releases it")
     oath.scripts.OnClick(oath)
+    -- The Mandatory pool: clicking a Marrow quest picks it, and clicking again releases it.
+    local picked = vdb.planPicks and vdb.planPicks[mandatory.questId] and true or false
     mandatory.scripts.OnClick(mandatory)
-    check(mandatory.lit and anyText(vigil, "Can't be removed."), "a mandatory quest cannot be removed")
+    check((vdb.planPicks[mandatory.questId] and true or false) ~= picked, "clicking a Mandatory quest picks or releases it")
+    mandatory.scripts.OnClick(mandatory)
+    check((vdb.planPicks[mandatory.questId] and true or false) == picked, "and clicking again undoes it")
     vigil.click("Show my Path")
 end
 
@@ -3080,9 +3106,10 @@ do
             check(not o:lower():find("milestone"), id .. " says Legacy Challenge, not milestone")
             check(not o:find("Legacy Point") and not o:find("Legacy Talent"), id .. " no longer asks for Legacy Points: " .. o)
         end
-        if q.category == "Mandatory" then sums[q.rank] = (sums[q.rank] or 0) + q.favor end
+        -- The handbook's fixed Mandatory quests, which Paths drafted before the Mandatory pool hold.
+        if q.category == "Mandatory" and not q.pool and not q.finalStep then sums[q.rank] = (sums[q.rank] or 0) + q.favor end
     end
-    check(sums.Initiate == 150 and sums.Squire == 320, "Mandatory Favor stays 150 and 320")
+    check(sums.Initiate == 150 and sums.Squire == 320, "the handbook's fixed Mandatory Favor stays 150 and 320")
     check(ns.catalog["UDL-I-0011"].objectives[1] == "Reach level 25 on this character.", "Initiate Legacy Challenge quest asks for level 25")
     for _, s in ipairs(ns.handbook) do
         check(not s.text:find("Legacy Points across") and not s.text:find("spending cap") and not s.text:find("Legacy Talent"), s.id .. " drops Legacy Points")

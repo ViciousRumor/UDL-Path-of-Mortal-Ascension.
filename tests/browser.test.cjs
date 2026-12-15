@@ -72,7 +72,7 @@ async function verifyPromotionCreditImport(context, completeKnighthood) {
  const E = require('../editions/ascension-epic.js');
  const {quests} = require('../editions/data.json');
  const character = 'PathCreditTest', rank = 'Squire';
- const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory' && !q.pool && !q.finalStep);
  const electives = quests.filter(q => q.rank === rank && q.type === 'Elective');
  const draft = {
   schema: 'udl.ascension-plan', version: 1, draftId: 'browser-promotion-credit',
@@ -248,7 +248,7 @@ async function verifyImportedInitiatePromotion(context) {
  const D = require('../editions/ascension-deeds.js');
  const {quests} = require('../editions/data.json');
  const rank = 'Initiate', character = 'ImportPromotionTest';
- const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory' && !q.pool && !q.finalStep);
  const electives = quests.filter(q => q.rank === rank && q.type === 'Elective');
  const draft = {
   schema: 'udl.ascension-plan', version: 1, draftId: 'browser-initiate-promotion',
@@ -737,7 +737,10 @@ async function verifyImportedInitiatePromotion(context) {
  }
  // The handbook's own Oaths, plus the pool Oaths the owner approved (handbook/proposals/sworn-oaths-pool.json).
  const approvedOaths=rank=>JSON.parse(require('node:fs').readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved'&&o.rank===rank).length;
- const questSections={'path-05':13,'path-06':27+approvedOaths('Initiate'),'path-07':15,'path-08':35+approvedOaths('Squire'),'path-10':9,'path-12':49};
+ // The handbook's own Mandatory quests, plus the approved Mandatory pool quests and the last Initiate step.
+ const mpool=JSON.parse(require('node:fs').readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
+ const approvedMandatory=rank=>mpool.quests.filter(q=>q.status==='Approved'&&q.rank===rank).length+(mpool.finalStep&&mpool.finalStep.rank===rank&&mpool.finalStep.status==='Approved'?1:0);
+ const questSections={'path-05':13+approvedMandatory('Initiate'),'path-06':27+approvedOaths('Initiate'),'path-07':15+approvedMandatory('Squire'),'path-08':35+approvedOaths('Squire'),'path-10':9,'path-12':49};
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }

@@ -56,7 +56,7 @@ const UDLCatalog=(()=>{
    ids.add(q.id);
   }
   for(const rank of ['Initiate','Squire']){
-   const rules=UDLRankRules[rank],mandatory=d.quests.filter(q=>q.rank===rank&&q.type==='Mandatory');
+   const rules=UDLRankRules[rank],mandatory=d.quests.filter(q=>q.rank===rank&&q.type==='Mandatory'&&!q.pool&&!q.finalStep);
    if(mandatory.length!==rules.mandatoryCount||mandatory.reduce((n,q)=>n+q.favor,0)!==rules.mandatoryFavor)throw Error('Mandatory catalog conflicts with rank rules');
    const stages=d.stages[rank],seen=new Set();
    if(!Array.isArray(stages))throw Error('Missing progression stages');

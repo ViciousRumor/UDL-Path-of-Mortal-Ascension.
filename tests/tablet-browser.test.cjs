@@ -7,7 +7,7 @@ const tabletViewports = [{width: 800, height: 1024}, {width: 1024, height: 800}]
 
 async function verifyTabletRecordRefresh(browser, base) {
  const rank = 'Initiate';
- const mandatory = quests.filter(quest => quest.rank === rank && quest.type === 'Mandatory');
+ const mandatory = quests.filter(quest => quest.rank === rank && quest.type === 'Mandatory' && !quest.pool && !quest.finalStep);
  // A Path that follows The Bone Tree: open rows only, lowest first, until 30 Oath Favor.
  const electives = ((r,need)=>{const T=require('../editions/bone-tree.js');const pool=quests.filter(q=>q.rank===r&&q.type==='Elective').sort((a,b)=>a.favor-b.favor);const out=[];let n=0;while(n<need){const q=pool.find(x=>!out.includes(x)&&T.canAdd(quests,x,out.map(y=>y.id)));if(!q)break;out.push(q);n+=q.favor;}return out.sort((a,b)=>quests.indexOf(a)-quests.indexOf(b));})(rank, 30);
  const draft = {
@@ -30,7 +30,8 @@ async function verifyTabletRecordRefresh(browser, base) {
  const path = PathReview.councilReview(draft, quests, null, approval);
  const revision = PathReview.councilReview({...draft,draftId:'tablet-council-revision'}, quests, null,
   {...approval,outcome:'Revision required',notes:'Review the elective choices.'});
- const extra = quests.find(quest=>quest.rank===rank&&quest.type==='Elective'&&!draft.electiveQuestIds.includes(quest.id));
+ // An extra Oath the tree allows beside the Path's own (retired Oaths are no longer offered).
+ const extra = quests.find(quest=>quest.rank===rank&&quest.type==='Elective'&&!draft.electiveQuestIds.includes(quest.id)&&require('../editions/bone-tree.js').canAdd(quests,quest,draft.electiveQuestIds));
  const petition = Deeds.petition(path, mandatory[0].id, 'Synthetic tablet evidence', quests);
  const judgment = Deeds.reviewDeed(petition, path, quests, {...approval, outcome: 'Verified', reference: 'TEST-TABLET-DEED'});
  const credit = Deeds.creditFavor(path, judgment, quests, {...approval, reference: 'TEST-TABLET-CREDIT'});
@@ -39,12 +40,14 @@ async function verifyTabletRecordRefresh(browser, base) {
   const page = await browser.newPage({viewport, hasTouch: true, isMobile: true});
   try {
    await page.goto(base + '/mortals/#quest-planner');
-   await page.evaluate(({path, judgment, credit, extraId}) => {
-    const plan = Object.fromEntries([...path.draft.electiveQuestIds,extraId].map(id => [id, true]));
+   // The Mandatory pool: 15 picks by the rules come with the plan.
+   const picks = require('./pick-helper.cjs').picksFor(quests, path.draft.rank);
+   await page.evaluate(({path, judgment, credit, extraId, picks}) => {
+    const plan = Object.fromEntries([...path.draft.electiveQuestIds,extraId,...picks].map(id => [id, true]));
     localStorage.setItem('udl-ascension-plan-v1', JSON.stringify(plan));
     localStorage.setItem('udl-deed-reviews-v1', JSON.stringify([judgment]));
     localStorage.setItem('udl-favor-credits-v1', JSON.stringify([credit]));
-   }, {path, judgment, credit, extraId:extra.id});
+   }, {path, judgment, credit, extraId:extra.id, picks});
    await page.reload();
 
    const planner = page.locator('#ascension-path');

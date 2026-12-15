@@ -2152,13 +2152,13 @@ end
 local function describePlan(entry)
     local ok, draft = pcall(ns.decode, entry.plan)
     if not ok then return "This Path could not be read." end
-    local rows = {("%d mandatory quests"):format(#draft.mandatoryQuestIds), "Sworn Oaths:"}
+    local rows = {("%d mandatory quests%s"):format(#draft.mandatoryQuestIds, draft.mandatoryPicks == true and " (picked)" or ""), "Sworn Oaths:"}
     for _, id in ipairs(draft.electiveQuestIds) do
         local quest = ns.catalog[id]
         rows[#rows+1] = "  • " .. safeText(quest and quest.name or id) .. (quest and (" - " .. quest.favor .. " Favor") or "")
     end
-    local target = ns.PATH_TARGETS[draft.rank]
-    rows[#rows+1] = ("Planned Oath Favor: %d / %d"):format(ns.plannedOathFavor(draft.rank, tonumber(draft.plannedElectiveFavor) or 0),
+    local target = ns.pathTarget(draft.rank, draft.mandatoryPicks == true)
+    rows[#rows+1] = ("Planned Oath Favor: %d / %d"):format(ns.plannedOathFavor(draft.rank, tonumber(draft.plannedElectiveFavor) or 0, draft.mandatoryPicks == true),
         target and target.oathFavor or 0)
     if type(draft.proposedEpicQuestId) == "string" then
         local epic = ns.catalog[draft.proposedEpicQuestId]
@@ -2327,7 +2327,20 @@ function G.treeClick(n)
         status:SetText("That quest is not on your approved Path.")
         return
     end
-    if not n.treeOath then status:SetText("Required for every " .. tostring(planRank or "Initiate") .. ". Can't be removed."); return end
+    if not n.treeOath then
+        -- The Mandatory pool: pick 15.
+        local rank, picks = planRank or "Initiate", G.planPicks()
+        if picks[id] then
+            picks[id] = nil
+        elseif G.pickCount(rank) >= ns.PICK_RULES[rank].picks then
+            status:SetText(("You have picked %d. Remove one before you add another."):format(ns.PICK_RULES[rank].picks))
+            return
+        else
+            picks[id] = true
+        end
+        refresh()
+        return
+    end
     local rank, chosen, q = planRank or "Initiate", planChoices(), ns.catalog[id]
     -- The Bone Tree: rows open from the bottom, and an Oath holding up a row above can't be removed first.
     if chosen[id] then
@@ -2367,7 +2380,19 @@ function G.verifiedSet()
     for id, j in pairs(db.judgments or {}) do if j.status == "Verified" then set[id] = true end end
     return set
 end
-function G.gateFor(id) return ns.treeEvidenceOpen(id, G.verifiedSet()) end
+-- The approved Path's own Marrow when it was planned with picks (the Mandatory pool), else nil: the fixed list.
+function G.pathMarrow() return db.path and db.path.picks and db.path.mandatory or nil end
+function G.gateFor(id) return ns.treeEvidenceOpen(id, G.verifiedSet(), G.pathMarrow()) end
+-- The Mandatory quests picked while planning (the Mandatory pool).
+function G.planPicks()
+    db.planPicks = db.planPicks or {}
+    return db.planPicks
+end
+function G.pickCount(rank)
+    local n = 0
+    for _, id in ipairs(ns.pickable(rank)) do if G.planPicks()[id] then n = n + 1 end end
+    return n
+end
 -- A branch whose Marrow or rows have just opened is announced once.
 function G.checkGates()
     local rank = db.path and db.path.rank
@@ -2375,7 +2400,7 @@ function G.checkGates()
     db.gatesOpened = db.gatesOpened or {}
     local verified = G.verifiedSet()
     for b, branch in ipairs(ns.TREE_BRANCHES) do
-        local _, total, rooted = ns.treeRoots(rank, b, verified)
+        local _, total, rooted = ns.treeRoots(rank, b, verified, G.pathMarrow())
         local key = rank .. ":" .. b
         if rooted and total > 0 and not db.gatesOpened[key] then
             db.gatesOpened[key] = true
@@ -2396,9 +2421,16 @@ end
 function G.treeTooltipLines(n)
     local q = ns.catalog[n.questId]
     local lines = {{q.name, 1, .82, .25}}
-    if q.category == "Mandatory" then
+    if q.category == "Mandatory" and not G.treeProgress() then
+        lines[#lines+1] = {q.rank .. " - Mandatory quest to pick", .88, .72, .35}
+        lines[#lines+1] = {("Pick 15: at least 4 per branch, at least %d Legacy."):format(ns.PICK_RULES[q.rank].legacy), .9, .9, .9}
+        local mb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
+        if mb then lines[#lines+1] = {"Picked quests are the Marrow of " .. mb.name .. ", verified first.", .9, .9, .9, true} end
+    elseif q.category == "Mandatory" then
         lines[#lines+1] = {q.rank .. " - Marrow quest (Mandatory)", .88, .72, .35}
-        lines[#lines+1] = {"Required for every " .. q.rank .. ". Can't be removed.", .9, .9, .9}
+        lines[#lines+1] = {"On your Path. Can't be removed.", .9, .9, .9}
+        local pb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
+        if pb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. pb.name .. " can begin.", .9, .9, .9, true} end
         local mb = ns.TREE_BRANCHES[ns.branchOf(q.activity) or 0]
         if mb then lines[#lines+1] = {"Verified first. Then the Oaths of " .. mb.name .. " can begin.", .9, .9, .9, true} end
     elseif q.category == "Elective" then
@@ -2407,7 +2439,8 @@ function G.treeTooltipLines(n)
     else
         lines[#lines+1] = {q.rank .. " - " .. tostring(q.category), .95, .82, .45}
     end
-    lines[#lines+1] = {tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " deed, " .. q.favor .. " Favor", .9, .9, .9}
+    local shownFavor = q.category == "Mandatory" and (not G.treeProgress() or (db.path and db.path.picks)) and ns.questFavor(n.questId, true) or q.favor
+    lines[#lines+1] = {tostring(G.TREE_KIND_NAMES[q.activity] or q.activity) .. " deed, " .. shownFavor .. " Favor", .9, .9, .9}
     if G.KIND_TEXT[q.activity] then lines[#lines+1] = {G.KIND_TEXT[q.activity], .7, .7, .7, true} end
     lines[#lines+1] = {"Objectives:", 1, .82, .25}
     for _, o in ipairs(q.objectives) do lines[#lines+1] = {"• " .. G.bullet(o), .8, .8, .8, true} end
@@ -2437,18 +2470,19 @@ end
 -- What each part of the planner means, in plain words. Shown by "What do these mean?" and by pointing at a
 -- row's label.
 function G.pathGuide(rank)
-    local t = ns.PATH_TARGETS[rank] or ns.PATH_TARGETS.Initiate
-    local mandatoryCount = #ns.questsFor(rank, "Mandatory")
+    local t = ns.pathTarget(rank, true) or ns.PICK_TARGETS.Initiate
+    local r = ns.PICK_RULES[rank] or ns.PICK_RULES.Initiate
     -- Each entry matches something visible in the planner, in the same colour.
     local lines = {
-        {"Mandatory", {("%d quests, %d Favor"):format(mandatoryCount, t.mandatory), "On every " .. rank .. " Path", "Can't be removed"}, {.88, .72, .35}},
+        {"Mandatory", {("Pick %d, %d Favor"):format(r.picks, t.mandatory), ("At least %d per branch, %d Legacy"):format(r.perBranch, r.legacy),
+            rank == "Initiate" and "Then The Last Rite, the last step" or "Picked ones are your Marrow"}, {.88, .72, .35}},
         {"Sworn Oaths", {"You choose them", ("Add at least %d Favor"):format(t.oath), "Required once approved"}, {.79, .54, .48}},
     }
     if rank == "Squire" then
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
-    lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (500 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
-    lines[#lines+1] = {"The Bone Tree", {"Marrow: Mandatory, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}
+    lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (480 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
+    lines[#lines+1] = {"The Bone Tree", {"Marrow: your picks, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2487,12 +2521,12 @@ function G.kindLines(kind, rank)
     local lines = {{kind, 1, .82, .25}, {G.KIND_TEXT[kind] or "", .9, .9, .9, true}}
     local m, e = {}, {}
     for _, cat in ipairs({"Mandatory", "Elective"}) do
-        for _, id in ipairs(ns.questsFor(rank, cat)) do
+        for _, id in ipairs(cat == "Mandatory" and ns.pickable(rank) or ns.questsFor(rank, cat)) do
             local q = ns.catalog[id]
             if q.activity == kind then table.insert(cat == "Mandatory" and m or e, q.name) end
         end
     end
-    lines[#lines+1] = {("On the %s Path: %d mandatory - %d Sworn Oaths"):format(rank, #m, #e), .73, .64, .57}
+    lines[#lines+1] = {("For the %s Path: %d Mandatory to pick from - %d Sworn Oaths"):format(rank, #m, #e), .73, .64, .57}
     if #m > 0 then lines[#lines+1] = {"Mandatory: " .. table.concat(m, ", "), .8, .8, .8, true} end
     if #e > 0 then lines[#lines+1] = {"Sworn Oaths: " .. table.concat(e, ", "), .8, .8, .8, true} end
     return lines
@@ -2561,13 +2595,19 @@ function G.drawPlanTree()
     views.plan.treeMode:SetText(progress and "Show planner" or "Show my Path")
     -- Gather the quests into panes and tiers.
     local panes = {{}, {}, {}}
+    -- The Marrow: planning, the Mandatory quests to pick from. On an approved Path, its own Mandatory quests.
+    local marrowIds = progress and (G.pathMarrow() or ns.questsFor(rank, "Mandatory")) or ns.pickable(rank)
+    local picking = not progress
     for _, kind in ipairs({"Mandatory", "Elective"}) do
-        for _, id in ipairs(ns.questsFor(rank, kind)) do
+        for _, id in ipairs(kind == "Mandatory" and marrowIds or ns.questsFor(rank, kind)) do
             local q = ns.catalog[id]
+            if q.finalStep then q = nil end
+        if q then
             local p = panes[G.treePane(q.activity)]
             local tier = kind == "Mandatory" and 0 or q.favor
             p[tier] = p[tier] or {}
             table.insert(p[tier], id)
+        end
         end
     end
     local width = math.max(300, electiveArea:GetWidth() - 4)
@@ -2640,6 +2680,10 @@ function G.drawPlanTree()
         kinds:SetTextColor(.66, .61, .54)
         -- A count on its own line, so it is never read as part of the branch's name.
         local mandatoryN, addedN = #(panes[pi][0] or {}), 0
+        if picking then
+            mandatoryN = 0
+            for _, id in ipairs(panes[pi][0] or {}) do if G.planPicks()[id] then mandatoryN = mandatoryN + 1 end end
+        end
         for tier, ids in pairs(panes[pi]) do
             if tier ~= 0 then for _, id in ipairs(ids) do if (progress and onPath[id]) or (not progress and planChoices()[id]) then addedN = addedN + 1 end end end
         end
@@ -2648,18 +2692,24 @@ function G.drawPlanTree()
         count:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 37))
         count:SetJustifyH("LEFT")
         -- Gold for mandatory and crimson for added Oaths, the colours of the quests' edges.
-        count:SetText(("|cffe0b85a%d mandatory|r   %s%d %s added|r"):format(mandatoryN, addedN > 0 and "|cffe8806f" or "|cff8a7f74",
+        count:SetText(("|cffe0b85a%d %s|r   %s%d %s added|r"):format(mandatoryN, picking and "picked" or "mandatory", addedN > 0 and "|cffe8806f" or "|cff8a7f74",
             addedN, addedN == 1 and "Oath" or "Oaths"))
         count:SetTextColor(.6, .55, .5)
         -- The Marrow: a bar filling as the branch's Mandatory quests are verified.
-        local rDone, rTotal, rooted = ns.treeRoots(rank, pi, verifiedSet)
+        local rDone, rTotal, rooted = ns.treeRoots(rank, pi, verifiedSet, progress and G.pathMarrow() or nil)
         local gl = G.treeLabel("gate" .. pi)
         gl:ClearAllPoints()
         gl:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x0 + 10, -(top + 52))
         gl:SetWidth(paneW - 20)
         gl:SetJustifyH("LEFT")
-        gl:SetText(rooted and "|cff8fe09aMarrow verified.|r Its Oaths' evidence may begin."
-            or ("|cffe0b85aMarrow:|r %d of %d verified"):format(rDone, rTotal))
+        if picking then
+            local need = ns.PICK_RULES[rank].perBranch
+            rDone, rTotal, rooted = math.min(mandatoryN, need), need, mandatoryN >= need
+            gl:SetText(("|cffe0b85aMarrow:|r %d picked (at least %d)"):format(mandatoryN, need))
+        else
+            gl:SetText(rooted and "|cff8fe09aMarrow verified.|r Its Oaths' evidence may begin."
+                or ("|cffe0b85aMarrow:|r %d of %d verified"):format(rDone, rTotal))
+        end
         gl:SetTextColor(.74, .69, .63)
         local track = G.treeTexture("gateTrack" .. pi, "ARTWORK")
         track:ClearAllPoints()
@@ -2685,7 +2735,7 @@ function G.drawPlanTree()
             end)
             local rowOpen = tier == 0 or ns.treeRowOpen(rank, pi, tier, counted)
             if tier == 0 then
-                caption("mand" .. pi, x0, y, "THE MARROW - MANDATORY QUESTS", {.88, .72, .35}, "Mandatory")
+                caption("mand" .. pi, x0, y, picking and "THE MARROW - PICK MANDATORY QUESTS" or "THE MARROW - MANDATORY QUESTS", {.88, .72, .35}, "Mandatory")
                 y = y + 15
             else
                 -- A short line joins each row to the one below, lit once the row is open.
@@ -2712,7 +2762,7 @@ function G.drawPlanTree()
                 n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", gx + col * (node + nodeGap), -(y + row * (node + 8)))
                 n:SetSize(node, node)
                 G.setIcon(n.icon, G.TREE_ICONS[q.activity])
-                n.favor:SetText(tostring(q.favor))
+                n.favor:SetText(tostring((q.category == "Mandatory" and (picking or G.pathMarrow())) and ns.questFavor(id, true) or q.favor))
                 local lit, edge, hint
                 if progress then
                     lit = onPath[id]
@@ -2723,7 +2773,10 @@ function G.drawPlanTree()
                     edge = lit and {.85, .22, .16} or {.25, .25, .25}
                     hint = lit and "On your Path. Click to remove it." or rowOpen and "Not on your Path. Click to add it." or "Not on your Path. Its row is still locked."
                 else
-                    lit, edge, hint = true, {1, .82, .25}, ("Required for every " .. rank .. ". Can't be removed.")
+                    -- The Mandatory pool: gold once picked.
+                    lit = G.planPicks()[id] and true or false
+                    edge = lit and {1, .82, .25} or {.25, .25, .25}
+                    hint = lit and "Picked. Click to remove it." or "Not picked. Click to pick it."
                 end
                 n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
@@ -2769,9 +2822,12 @@ local function refreshPlan()
     planRank = planRank or "Initiate"
     planHeading:SetText("Plan your Path - " .. planRank)
     local latest = db.myPlan
-    local summary = ("Oath Favor: %d / %d\nAll %d mandatory quests are included. Add Sworn Oaths for the rest."
-        .. "\nGold edge: Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nGreen number: that Favor counts toward Oath Favor. Point at any quest for its objectives and evidence.")
-        :format(ns.plannedOathFavor(planRank, electiveFavor(planRank)), ns.PATH_TARGETS[planRank].oathFavor, #ns.questsFor(planRank, "Mandatory"))
+    local rule = ns.PICK_RULES[planRank]
+    local last = ns.finalStep(planRank)
+    local summary = ("Oath Favor: %d / %d\nMandatory picked: %d / %d (at least %d per branch, %d Legacy)%s"
+        .. "\nGold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nGreen number: that Favor counts toward Oath Favor. Point at any quest for its objectives and evidence.")
+        :format(electiveFavor(planRank) + G.pickCount(planRank) * rule.favor, ns.pathTarget(planRank, true).oathFavor,
+            G.pickCount(planRank), rule.picks, rule.perBranch, rule.legacy, last and ("\nLast step: " .. ns.catalog[last].name .. ", no Favor") or "")
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
         summary = summary .. "\nEpic Quest: |cffb57bea" .. safeText(epic and epic.name or "none") .. "|r"
@@ -6200,7 +6256,11 @@ end)
 G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.buildPlan({rank = planRank, character = me, mentor = mentorInput:GetText(),
-        epic = epicIds()[epicIndex], electives = (function()
+        epic = epicIds()[epicIndex], picks = (function()
+            local ids = {}
+            for _, id in ipairs(ns.pickable(planRank)) do if G.planPicks()[id] then ids[#ids+1] = id end end
+            return ids
+        end)(), electives = (function()
             local ids = {}
             for _, id in ipairs(ns.questsFor(planRank, "Elective")) do
                 if planChoices()[id] then ids[#ids+1] = id end
@@ -6216,7 +6276,7 @@ G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
         .. " while they are online."
 end)
 -- What sending does, on the button itself rather than in the guide.
-G.SEND_FACTS = {"Send once your Oaths reach the target", "Inner Council reviews your Path", "Needs 3 seals: Arch Lich and 2 Officers"}
+G.SEND_FACTS = {"Send once you have 15 Mandatory picks and enough Oaths", "Inner Council reviews your Path", "Needs 3 seals: Arch Lich and 2 Officers"}
 if G.planSend and G.planSend.HookScript then
     G.planSend:HookScript("OnEnter", function(self)
         if not GameTooltip then return end
@@ -6294,7 +6354,8 @@ action(views.deeds, 296, 130, "Send judgment", function()
     assert(row.entry.status ~= "Verified", "This deed is already verified")
     if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
-        reference = deedReference:GetText(), notes = deedNotes:GetText(), reviewer = me})
+        reference = deedReference:GetText(), notes = deedNotes:GetText(), reviewer = me,
+        picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
     deedNotes:SetText("")
     if ns.needsSeals(ns.decode(json)) then
         propose(json, {[ns.shortName(row.entry.character)] = true}, "Judgment")
@@ -6335,7 +6396,8 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     db.creditsIssued = db.creditsIssued or {}
     assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local json = ns.buildCredit(row.entry.judgment, {reference = deedReference:GetText(), reviewer = me})
+    local json = ns.buildCredit(row.entry.judgment, {reference = deedReference:GetText(), reviewer = me,
+        picks = ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)})
     row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
     deedReference:SetText("")

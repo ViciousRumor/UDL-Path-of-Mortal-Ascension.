@@ -31,6 +31,12 @@ function ns.approvedPath(row, character)
     end
     add(draft.mandatoryQuestIds, "Mandatory")
     add(draft.electiveQuestIds, "Elective")
+    -- Planned with the Mandatory pool: the Path's own Marrow is its picks.
+    if draft.mandatoryPicks == true then
+        path.picks = true
+        path.mandatory = {}
+        for _, id in ipairs(draft.mandatoryQuestIds) do path.mandatory[#path.mandatory+1] = id end
+    end
     assert(#path.quests > 0, "Path has no supported quests")
     table.sort(path.quests)
     return path

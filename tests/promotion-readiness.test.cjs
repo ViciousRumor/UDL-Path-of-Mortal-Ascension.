@@ -8,7 +8,7 @@ const review=require('../editions/ascension-review.js');
 const {quests}=JSON.parse(fs.readFileSync(path.join(__dirname,'..','editions','data.json'),'utf8'));
 
 function plan(rank){
- const mandatory=quests.filter(q=>q.rank===rank&&q.type==='Mandatory');
+ const mandatory=quests.filter(q=>q.rank===rank&&q.type==='Mandatory'&&!q.pool&&!q.finalStep);
  const pool=quests.filter(q=>q.rank===rank&&q.type==='Elective').sort((a,b)=>b.favor-a.favor);
  const need=rank==='Initiate'?30:80,electives=[];let n=0;for(const q of pool){if(n>=need)break;electives.push(q);n+=q.favor;}
  const draft={schema:'udl.ascension-plan',version:1,draftId:'synthetic-'+rank,createdAt:'2026-10-01T00:00:00.000Z',previousDraftId:null,proposedOrder:null,
