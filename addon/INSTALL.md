@@ -1,4 +1,4 @@
-# The Black Ledger 0.63.2
+# The Black Ledger 0.64.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -171,6 +171,10 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 A Path drafted on the Mortal's Path website can be sent the same way: save it as a `.json` file in the inbox (below) and `/reload`.
 
 ## Deeds and Favor
+
+- **My Path tracker**: once your Path is approved, select **Track my Path** in the Quest journal (or Settings, Trackers, My Path).
+  - It shows your Favor and every quest by what to do next: [fix], [open], [sent], [locked], [sealed], [done].
+  - It moves, minimizes and takes its own look like every other tracker.
 
 1. In the **Quest journal**, choose a quest on your approved Path and select **Prepare evidence**.
    - Describe what you did and where the proof is (screenshots, witnesses, log references), then select **Send evidence**.

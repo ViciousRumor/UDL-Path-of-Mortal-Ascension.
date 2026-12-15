@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.64.0
+- **My Path tracker**: once your Path is approved, select **Track my Path** in the Quest journal, or turn on My Path under Settings, Trackers.
+- It lists your Favor and each quest by what to do next: [fix], [open], [sent], [locked], [sealed], [done]. Marrow quests are marked.
+- It works like every tracker: drag without skipping, minimize, close, its own look from its o button, and the shared Settings options.
+
 ## 0.63.2
 - A branch's Mandatory quests are now its **Marrow**, not its Roots. The branches are bones, and the Marrow is their core.
 - "THE MARROW - MANDATORY QUESTS" heads each branch. Its bar reads "Marrow: 2 of 6 verified".
