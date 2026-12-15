@@ -64,7 +64,7 @@ function summarize(rank,quests,selectedIds,epicId,verifiedIds,picks,onlyPicked){
  else if(mandatory.length!==req.mandatory||categories.traditional.planned!==req.traditional||categories.legacy.planned!==req.legacy||unbranched.length)gaps.push('The quest catalog does not match the handbook. Ask a Knight before submitting this Path.');
  if(!tree.ok)gaps.push(tree.message);
  if(electiveFavor<req.elective)gaps.push('Choose '+(req.elective-electiveFavor)+' more Elective Favor from any branch.');
- if(rank==='Squire'&&!epic)gaps.push('Choose your Epic Quest, the capstone of the Squire Path.');
+ // The Epic Quest is chosen with the Mentor (owner decision, December 15, 2026): proposing one now is optional.
  const sealedFavor=msum(mandatory.filter(q=>sealed.has(q.id)))+sum(planned.filter(q=>sealed.has(q.id)))+(epic&&sealed.has(epic.id)?epic.favor:0);
  return {
   rank,requirements:req,
@@ -150,7 +150,7 @@ function mount(host,ctx){
   const rule=P.RULES[ctx.rank];
   if(s.pickMode)counters.append(counter('Mandatory',s.categories.mandatory,s.mandatory.length+' of '+rule.picks+' picked'),counter('Legacy',s.categories.legacy,'At least '+rule.legacy+' Legacy picks'),counter('Elective',s.categories.elective,s.surplus?'+'+s.surplus+' beyond the requirement':null));
   else counters.append(counter('Traditional',s.categories.traditional,'Held by the Marrow'),counter('Legacy',s.categories.legacy,'Held by the Marrow'),counter('Elective',s.categories.elective,s.surplus?'+'+s.surplus+' beyond the requirement':null));
-  if(squire)counters.append(counter('Epic Quest',s.categories.epic,s.epic?s.epic.name:'Not chosen yet'));
+  if(squire)counters.append(counter('Epic Quest',s.categories.epic,s.epic?s.epic.name+' (a proposal)':'Chosen with your Mentor'));
   const total=counter('Path total',s.total,'Minimum service: '+s.requirements.service);total.classList.add('path-counter-total');counters.append(total);
   section.append(counters);
   const status=el('p',notice||(s.ready?'Your Path holds every Favor requirement. Prepare it for Ascension below.':s.gaps.join(' ')),'path-tree-status'+(s.ready&&!notice?' ready':''));
@@ -188,7 +188,7 @@ function mount(host,ctx){
 
   if(squire){
    const cap=el('div',null,'path-capstone');
-   cap.append(el('h4','Epic Quest - The Final Offering'),el('p','Claim one. Your Mentor customizes it and Inner Council approves it.','path-tree-note'));
+   cap.append(el('h4','Epic Quest - The Final Offering'),el('p','Optional: propose one. You and your Mentor choose it, your Mentor customizes it, and Inner Council approves it.','path-tree-note'));
    const row=el('div',null,'path-capstone-row');
    for(const q of s.epics)row.append(node(q,s,q=>{if(!s.sealed.has(q.id))ctx.setEpic(s.epic&&s.epic.id===q.id?null:q.id);render();}));
    cap.append(row);section.append(cap);

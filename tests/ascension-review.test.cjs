@@ -47,3 +47,21 @@ test('A Mentor note travels with the Squire Path but approves nothing',()=>{cons
  assert.throws(()=>councilReview(draft('Initiate'),quests,note,decision));
  assert.equal(councilReview(d,quests,note,{...decision,outcome:'Revision required'}).status,'Revision required');
 });
+
+// The Mentor chooses the Epic Quest with the Squire (owner decision, December 15, 2026). A Path may be sent without one.
+test('The Mentor chooses the Epic Quest when the Path proposed none, and the whole lifecycle keeps that choice',()=>{
+ const E=require('../editions/ascension-epic.js'),R=require('../editions/ascension-review.js');
+ const d={...draft('Squire'),proposedEpicQuestId:null};
+ const decision={role:'Inner Council',confirmed:true,reviewer:'Council',reference:'TEST',notes:'Reviewed',outcome:'Approved'};
+ const path=R.councilReview(d,quests,R.mentorReview(d,quests,{...decision,reviewer:d.mentor}),decision);
+ const input={mentor:d.mentor,confirmed:true,reference:'TEST mentor',benefit:'Guild benefit',evidence:'Independent evidence',chapters:E.chapters.map(name=>({name,objective:'TEST '+name}))};
+ assert.throws(()=>E.customize(path,quests,input),/Choose the Epic Quest framework/);
+ const chosen=quests.find(q=>q.type==='Epic'&&q.rank==='Squire');
+ const custom=E.customize(path,quests,{...input,questId:chosen.id});
+ assert.equal(custom.questId,chosen.id);
+ const review=E.review(path,custom,quests,decision);
+ const packet={schema:'udl.epic-petition',version:1,review,chapters:E.chapters,evidence:'TEST evidence',createdAt:new Date().toISOString(),authority:'Unverified manual record',status:'Prepared'};
+ const credit=E.credit(path,E.judge(path,packet,quests,{...decision,outcome:'Verified'}),quests,decision);
+ assert.equal(credit.questId,chosen.id);
+ assert.throws(()=>E.customize(path,quests,{...input,questId:quests.find(q=>q.type==='Elective').id}),/Choose the Epic Quest framework/);
+});

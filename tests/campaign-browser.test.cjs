@@ -1049,7 +1049,9 @@ await page.getByText('Clear the current Path field before loading a different sa
 assert.equal(await page.locator('#epic-path').inputValue(),'Unsaved Path text');
 await fill('epic-path','');
 await click('epic-load-saved');
-await page.getByText('Framework loaded. Customize all six chapters.',{exact:true}).waitFor();
+// The Mentor chooses the Epic Quest with the Squire, starting from the Squire's proposal.
+await page.getByText('Path loaded. Confirm the Epic Quest, then customize all six chapters.',{exact:true}).waitFor();
+assert.equal(await page.locator('#epic-quest').inputValue(),d.proposedEpicQuestId);
 assert.deepEqual(await output('epic-path'),path);
 assert.equal(await page.locator('#epic-mentor').inputValue(),d.mentor);
 assert.equal(await page.locator('#epic-confirm').isChecked(),false);

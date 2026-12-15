@@ -162,8 +162,9 @@ function ns.buildPlan(input)
     local mentor = trim(input.mentor)
     if rank == "Squire" then
         assert(mentor ~= "", "Enter your assigned Knight Mentor")
-        assert(input.epic and ns.catalog[input.epic] and ns.catalog[input.epic].category == "Epic",
-            "Choose your Epic Quest")
+        -- The Epic Quest is optional here: a proposal the Mentor confirms or changes later.
+        assert(input.epic == nil or (ns.catalog[input.epic] and ns.catalog[input.epic].category == "Epic"),
+            "Choose a valid Epic Quest, or none")
     end
     local now = input.now or time()
     local id = ("bl-%d-%s"):format(now, input.character:gsub("[^%w]", ""))
@@ -173,7 +174,7 @@ function ns.buildPlan(input)
         '"createdAt":' .. ns.quote(ns.timestamp(now)),
         '"previousDraftId":' .. (input.previousDraftId and ns.quote(input.previousDraftId) or "null"),
         '"proposedOrder":null',
-        '"proposedEpicQuestId":' .. (rank == "Squire" and ns.quote(input.epic) or "null"),
+        '"proposedEpicQuestId":' .. (rank == "Squire" and input.epic and ns.quote(input.epic) or "null"),
         '"character":' .. ns.quote(input.character),
         '"rank":' .. ns.quote(rank),
         '"mentor":' .. (rank == "Squire" and ns.quote(mentor) or "null"),
