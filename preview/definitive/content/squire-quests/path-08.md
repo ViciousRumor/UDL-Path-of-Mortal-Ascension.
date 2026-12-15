@@ -6,7 +6,7 @@ Earn at least 80 elective Favor.
 
 - The Black Crusade | Lead a world PvP campaign for the whole guild | 20
 - The Enemy's Reckoning | Lead an operation against a rival guild | 15
-- The Death March | Lead an expedition into contested territory | 15
+- The Death March | Lead a scouting march in Alterac Valley | 15
 - The Collector of Relics | Organize dungeon runs for guild gear | 15
 - The Mortal Forge | Start a crafting or gathering project | 15
 - The Unbroken Line | Lead a defense of guild territory | 15

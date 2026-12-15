@@ -61,8 +61,8 @@
     "type": "Mandatory",
     "favor": 10,
     "activity": "Reconnaissance",
-    "body": "> “Before death arrives, its shadow must fall.”\n\nSacred objectives: The Dominion\n\nObjectives:\n\n- Scout three contested zones.\n- Identify areas of enemy activity.\n- Report relevant enemy guild presence, gathering locations or strategic objectives.\n- Identify useful travel routes and potential rally points.\n- Provide a useful in-game intelligence report to a Knight.\nPurpose: Develop reconnaissance and situational awareness.",
-    "verification": "Three useful scouting reports with screenshots",
+    "body": "> “Before death arrives, its shadow must fall.”\n\nObjectives:\n\n- Scout the enemy team at the start of three battlegrounds.\n- Report their numbers and classes in battleground chat.\n- Give a Knight a short note on what you saw.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your reports and the Knight's confirmation.",
     "status": "Existing Path baseline. Verification proposed"
   },
   {
@@ -226,8 +226,8 @@
     "type": "Mandatory",
     "favor": 20,
     "activity": "Reconnaissance",
-    "body": "> “Knowledge is a weapon that need not be drawn from a sheath.”\n\nSacred objectives: The Dominion\n\nObjectives:\n\n- Produce three useful in-game intelligence reports.\n- Identify recurring enemy activity within Azeroth.\n- Identify potential opportunities for guild operations.\n- Lead a reconnaissance expedition.\n- Recommend an operation based on gathered intelligence.\nPurpose: Develop strategic thinking and battlefield awareness.",
-    "verification": "Three reports and reconnaissance command",
+    "body": "> “Knowledge is a weapon that need not be drawn from a sheath.”\n\nObjectives:\n\n- Decide who scouts what for a UDL battleground group.\n- Lead the group through three matches with those scouts.\n- Tell your Mentor what the scouting changed.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Your Mentor's confirmation and screenshots of the scouts' calls.",
     "status": "Existing Path baseline. Verification proposed"
   },
   {

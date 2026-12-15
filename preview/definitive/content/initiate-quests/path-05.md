@@ -82,11 +82,9 @@ Sacred objectives: The Dominion
 
 Objectives:
 
-- Scout three contested zones.
-- Identify areas of enemy activity.
-- Report relevant enemy guild presence, gathering locations or strategic objectives.
-- Identify useful travel routes and potential rally points.
-- Provide a useful in-game intelligence report to a Knight.
+- Scout the enemy team at the start of three battlegrounds.
+- Report their numbers and classes in battleground chat.
+- Give a Knight a short note on what you saw.
 Purpose: Develop reconnaissance and situational awareness.
 
 ## 7. The Shadow Spreads: 10 Favor

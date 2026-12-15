@@ -4,40 +4,6 @@
  "about": "Proposed Mandatory quests for the Mandatory pool (owner decision, December 14, 2026). Members pick 15. Not live until the pool ships and the owner approves each quest.",
  "quests": [
   {
-   "id": "UDL-I-0014",
-   "name": "The Adventure Path",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete an Adventure Legacy Challenge during your Initiate service.",
-    "Travel part of it with a guildmate.",
-    "Show a Knight the finished Adventure challenge."
-   ],
-   "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "The world is the first legacy.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0015",
-   "name": "The Classes Path",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a Classes Legacy Challenge during your Initiate service.",
-    "Level with guildmates for part of it.",
-    "Show a Knight the finished Classes challenge."
-   ],
-   "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "Every class is a body the soul can wear.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0016",
    "name": "The Dungeon Path",
    "rank": "Initiate",
@@ -72,74 +38,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0018",
-   "name": "The Legacy Awakened",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Open the Legacy System and learn its six categories.",
-    "Explain them to a Knight.",
-    "Name three challenges you will pursue as an Initiate."
-   ],
-   "evidenceGuidance": "Screenshots of the Legacy Challenges window and the Knight's confirmation.",
-   "lore": "The inheritance of the dead awakens.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0019",
-   "name": "The Legacy Gathering",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Attend a guild Legacy night.",
-    "Work on a Legacy Challenge during it.",
-    "Help one other member with theirs."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the member's confirmation.",
-   "lore": "Legacies grow faster together.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0020",
-   "name": "The Legacy Helper",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Help a guildmate complete a Legacy Challenge.",
-    "Stay grouped with them through the last step of it.",
-    "Show their challenge complete."
-   ],
-   "evidenceGuidance": "Screenshots of their Legacy Challenges window and their confirmation.",
-   "lore": "Lift another's legacy, and yours grows.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0021",
-   "name": "The Legacy Plan",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Write a plan for which Legacy Challenges you will finish next.",
-    "Cover at least three categories.",
-    "Review it with a Knight."
-   ],
-   "evidenceGuidance": "Your plan and the Knight's confirmation.",
-   "lore": "A legacy planned is a legacy claimed.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0022",
    "name": "The PvP Path",
    "rank": "Initiate",
@@ -157,227 +55,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0023",
-   "name": "The Raid Glimpse",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Join a guild raid as soon as you are able.",
-    "Learn the raid's rules from its leader.",
-    "Work toward a Raids Legacy Challenge in it."
-   ],
-   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present.",
-   "lore": "The great graves await the worthy.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0024",
-   "name": "The Tradeskill Path",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a Tradeskills Legacy Challenge during your Initiate service.",
-    "Make something for a guildmate while you work on it, from materials they provide.",
-    "Show a Knight the finished Tradeskills challenge."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "The craft remembers the crafter.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0025",
-   "name": "The Two Categories",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete Legacy Challenges in two different categories during your Initiate service.",
-    "Work on at least one of them in a group with guildmates.",
-    "Show both complete."
-   ],
-   "evidenceGuidance": "Screenshots of the Legacy Challenges window before and after.",
-   "lore": "Two roads, one inheritance.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0026",
-   "name": "The Creed of the Dead",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn the guild's creed and its meaning.",
-    "Recite it in character to a Knight.",
-    "Explain one line of it in your own words."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "The creed is the spine of the guild.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0027",
-   "name": "The Guild's Story",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn the guild's history from 1994 to today.",
-    "Retell one era of it in character.",
-    "Name the games the guild has fought in."
-   ],
-   "evidenceGuidance": "The Knight's confirmation after your retelling.",
-   "lore": "Thirty years of bones hold up the crypt.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0028",
-   "name": "The Initiate's Account",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Write an in-character account of your first weeks in the guild.",
-    "Name the guildmates who shaped them.",
-    "Read it to a Knight or give it to one."
-   ],
-   "evidenceGuidance": "Your written account and the Knight's confirmation.",
-   "lore": "Every servant writes their first chapter.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0029",
-   "name": "The Lord of Bones",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn who Myrkul is and why the guild serves him.",
-    "Tell it in character to a Knight.",
-    "Answer the Knight's questions about him."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "Know your lord, and your service has meaning.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0030",
-   "name": "The Name and the Face",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Give your character a name, a past and a look that fit the guild.",
-    "Show the look at a gathering.",
-    "Tell the story behind the name in character."
-   ],
-   "evidenceGuidance": "Attendance at the gathering and a Knight's confirmation.",
-   "lore": "A servant needs a face the grave will know.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0031",
-   "name": "The Public Face",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Represent the guild in character at a public event or city gathering.",
-    "Speak well of the guild to strangers.",
-    "Report how it went to a Knight."
-   ],
-   "evidenceGuidance": "Screenshots of the event and the Knight's confirmation.",
-   "lore": "The guild's face is the face you wear.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0032",
-   "name": "The Respect of Rivals",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn how the guild treats rivals in character and out of it.",
-    "Have one in-character exchange with a rival guild member.",
-    "Stay within the rules of conduct throughout."
-   ],
-   "evidenceGuidance": "Screenshots of the exchange.",
-   "lore": "Respect your enemy until it is time to bury them.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0033",
-   "name": "The Rite Attended",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Attend a guild rite or ceremony.",
-    "Learn your part from its leader beforehand.",
-    "Perform your part in character."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the rite leader's confirmation.",
-   "lore": "Rites bind the living to the dead.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0034",
-   "name": "The Voice in Character",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Spend three guild gatherings fully in character.",
-    "Say something in character at every one of them.",
-    "Keep out-of-character talk to whispers or the right channel."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member at the three gatherings.",
-   "lore": "Wear the voice of the dead.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0035",
-   "name": "The Whisper of the Guild",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn the guild's in-character words and titles.",
-    "Use them correctly in three in-character conversations.",
-    "Teach one of them to a Recruit."
-   ],
-   "evidenceGuidance": "Screenshots of the conversations and the Recruit's confirmation.",
-   "lore": "Our words are our walls.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0036",
    "name": "The Battleground Roles",
    "rank": "Initiate",
@@ -391,159 +68,6 @@
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. The Knight's confirmation.",
    "lore": "Every bone has its place in the body of war.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0037",
-   "name": "The Blooding of the Initiate",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Earn your first 30 honorable kills as an Initiate.",
-    "Earn at least ten of them in world PvP.",
-    "Fight beside a Knight for at least five of them."
-   ],
-   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The Knight's confirmation.",
-   "lore": "Every servant bleeds the enemy first.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0038",
-   "name": "The Defender's Pledge",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Answer two calls to defend guildmates under attack.",
-    "Arrive while the fight is still on.",
-    "Stay until the attackers are dead or gone."
-   ],
-   "evidenceGuidance": "The Calls to Arms in the Black Ledger and the callers' confirmation.",
-   "lore": "Strike one of us, and the grave answers.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0039",
-   "name": "The Duelist's Lesson",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Duel a Knight three times.",
-    "Ask what you did wrong after each duel.",
-    "Win one duel against any guildmate afterward."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "Lose to your masters, and win against the world.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0040",
-   "name": "The Escort of the Living",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Escort a guild gatherer or lower-level member through enemy land.",
-    "Fight off every attack on them.",
-    "Make an escort on two separate days."
-   ],
-   "evidenceGuidance": "Confirmation from both members you escorted.",
-   "lore": "Guard the weak, and they grow strong.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0041",
-   "name": "The Fallen Avenged",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "When a guildmate is killed by an enemy player, find that enemy.",
-    "Avenge the guildmate with at least one other member.",
-    "Do it twice during your Initiate service."
-   ],
-   "evidenceGuidance": "The Most Wanted list in the Black Ledger and the avenged guildmates' confirmation.",
-   "lore": "No death goes unanswered.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0042",
-   "name": "The Field Lessons",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Learn the objective of each battleground from a Knight or Squire.",
-    "Play each battleground at least once with UDL members.",
-    "Explain each objective back to the one who taught you."
-   ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with each result. The teacher's confirmation.",
-   "lore": "Learn the field, and the field gives up its dead.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0043",
-   "name": "The Kill on Sight",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Learn the names on the guild's kill on sight list.",
-    "Strike one of them when you meet them, alone or with guildmates.",
-    "Report the fight in guild chat."
-   ],
-   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Screenshots of the fight and of your report.",
-   "lore": "The list is long. The reaper is patient.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0044",
-   "name": "The Measure of Honor",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Earn Honor in two separate weeks of play with UDL members.",
-    "Show your weekly Honor to a Knight each week.",
-    "Name one way to earn more next week."
-   ],
-   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The Knight's confirmation.",
-   "lore": "Honor is the coin of the grave.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0045",
-   "name": "The Night Watch",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Stand watch in a contested place with a guildmate for an hour.",
-    "Fight any enemy who attacks.",
-    "Report the watch in guild chat at the end."
-   ],
-   "evidenceGuidance": "Screenshots from the watch and of your report.",
-   "lore": "The dead keep watch while the living sleep.",
    "status": "Proposed",
    "note": ""
   },
@@ -566,23 +90,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0047",
-   "name": "The Rule of the Pack",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Join four world PvP outings led by a Knight or Squire.",
-    "Follow the leader's calls in each.",
-    "Stay with the pack until it is released."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member at the four outings.",
-   "lore": "The pack hunts as one or starves alone.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0048",
    "name": "The Valley Rite",
    "rank": "Initiate",
@@ -596,210 +103,6 @@
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
    "lore": "The valley is where the dead learn war.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0049",
-   "name": "The War Report",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Write an account of a PvP fight you took part in.",
-    "Name what went right and wrong.",
-    "Post it where the guild can read it."
-   ],
-   "evidenceGuidance": "Your written account.",
-   "lore": "Every battle teaches. Write the lesson.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0050",
-   "name": "The Boss Scholar",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Learn the tactics of every boss in one dungeon before entering.",
-    "Explain them to your group before each fight.",
-    "Clear the dungeon."
-   ],
-   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. A group member's confirmation.",
-   "lore": "Know the beast before you face it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0052",
-   "name": "The Dungeon Ladder",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Clear three dungeons that rise in level, each with UDL members.",
-    "Run them in order from lowest to highest.",
-    "Keep a note of what each taught you."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your notes.",
-   "lore": "Step by step, deeper into the dark.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0053",
-   "name": "The Elite Duty",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Help guildmates with three elite quests they cannot finish alone.",
-    "Stay until each quest is done.",
-    "Finish at least one of them for yourself too."
-   ],
-   "evidenceGuidance": "Game log: quests turned in, with the guildmates present.",
-   "lore": "Elites fall to the many.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0054",
-   "name": "The Group Finder",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Form two dungeon groups yourself using Looking for group.",
-    "Fill every role.",
-    "Run both dungeons to the end."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
-   "lore": "Gather the bones, then march.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0055",
-   "name": "The Healer's Patience",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Run two dungeons alongside a guild healer.",
-    "Learn what makes a run easy for a healer.",
-    "Change one thing in how you play because of it."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. The healer's confirmation.",
-   "lore": "Protect the mender, and the mender protects you.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0056",
-   "name": "The Instance Guide",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Lead a group through a dungeon you know well.",
-    "Warn the group before each dangerous pull.",
-    "Clear it, regrouping calmly after any wipe."
-   ],
-   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. A group member's confirmation.",
-   "lore": "Lead the lost through the dark.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0057",
-   "name": "The Loot Oath",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Learn the guild's loot rules.",
-    "Follow them in three dungeon runs.",
-    "Pass an item you do not need to a guildmate who does."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation.",
-   "lore": "Greed rots faster than flesh.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0058",
-   "name": "The Preparation Rite",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Ask the leader what each run needs before three guild runs.",
-    "Bring what you already have or can gather for free.",
-    "Tell the group what you brought before the first pull."
-   ],
-   "evidenceGuidance": "Confirmation from a group member on each run.",
-   "lore": "The prepared live. The rest feed the worms.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0059",
-   "name": "The Questline of Bones",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Finish a long dungeon questline with guildmates.",
-    "Run the dungeons it needs with UDL members.",
-    "Turn in its final quest."
-   ],
-   "evidenceGuidance": "Game log: quests turned in and the dungeon runs, with the guildmates present.",
-   "lore": "Long roads end in deep graves.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0060",
-   "name": "The Rare Elite Hunt",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Hunt a rare elite enemy with guildmates.",
-    "Plan the pull together.",
-    "Defeat it."
-   ],
-   "evidenceGuidance": "A screenshot of the defeated elite with the group shown.",
-   "lore": "The rarest prey teaches the most.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0061",
-   "name": "The Shared Burden",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "Run a dungeon for a guildmate who needs it more than you do.",
-    "Run for two different guildmates in this way.",
-    "Help each of them finish what they came for."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. Both guildmates' confirmation.",
-   "lore": "Carry another, and you are carried.",
    "status": "Proposed",
    "note": ""
   },
@@ -822,227 +125,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0063",
-   "name": "The Wipe Recovery",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvE",
-   "objectives": [
-    "When your group wipes, help it recover calmly.",
-    "Help work out what went wrong.",
-    "Try again and win the fight."
-   ],
-   "evidenceGuidance": "Game log: the bosses defeated, with the guildmates present. A group member's confirmation.",
-   "lore": "The dead rise again. So should you.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0064",
-   "name": "The Daily Eye",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Post one short scouting note in guild chat each day for a week.",
-    "Keep each to the place, the enemy and the time.",
-    "Answer any guildmate who asks for more."
-   ],
-   "evidenceGuidance": "Screenshots of your seven notes.",
-   "lore": "A little seen each day is much known each week.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0065",
-   "name": "The Danger Hours",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Find the busiest hours for enemy players in one contested zone.",
-    "Check it on three different days.",
-    "Report the danger hours to the guild."
-   ],
-   "evidenceGuidance": "Your dated notes and screenshots.",
-   "lore": "Every hour has its hunters.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0066",
-   "name": "The Enemy Guilds",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Learn the names of the enemy guilds UDL faces most.",
-    "Find out their leaders and when they play.",
-    "Report what you learned to a Knight."
-   ],
-   "evidenceGuidance": "Your report and the Knight's confirmation.",
-   "lore": "Know their banners before you burn them.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0067",
-   "name": "The First Eyes",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Learn the guild's scouting report format from a Knight.",
-    "Scout a contested zone and write a report in it.",
-    "Give it to the Knight."
-   ],
-   "evidenceGuidance": "Your report and the Knight's confirmation.",
-   "lore": "The first eyes see the most.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0068",
-   "name": "The Graveyard Map",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Find the graveyards nearest three contested places.",
-    "Note the fastest way back from each.",
-    "Share the list with the guild."
-   ],
-   "evidenceGuidance": "Your list with screenshots.",
-   "lore": "Even death has a shortest road.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0069",
-   "name": "The Rally Point",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Find a rally point for guild PvP in a contested zone.",
-    "Check that it is safe to gather there.",
-    "Propose it to a Knight."
-   ],
-   "evidenceGuidance": "Screenshots of the place and the Knight's confirmation.",
-   "lore": "Where the dead gather, the living tremble.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0070",
-   "name": "The Roads of the Realm",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Learn the main roads and flight paths between the guild's usual places.",
-    "Travel each with a guildmate.",
-    "Draw or describe them for a Knight."
-   ],
-   "evidenceGuidance": "Your description and the Knight's confirmation.",
-   "lore": "Know the roads, and no road betrays you.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0071",
-   "name": "The Scout's Partner",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Scout a zone together with a guildmate.",
-    "Split the zone between you.",
-    "Combine your findings into one report."
-   ],
-   "evidenceGuidance": "The combined report and the guildmate's confirmation.",
-   "lore": "Two shadows see twice as much.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0072",
-   "name": "The Sightings Ledger",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Report enemy sightings in guild chat on five different days.",
-    "Name the enemy, the place and the time.",
-    "Keep the Black Ledger running so it logs what you see."
-   ],
-   "evidenceGuidance": "The sightings on the Most Wanted list and screenshots of your reports.",
-   "lore": "Every sighting is a step closer to the grave.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0073",
-   "name": "The Silent Approach",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Learn how to travel unseen past enemy towns.",
-    "Cross two enemy-held areas, staying out of sight where you can.",
-    "Share what worked in guild chat."
-   ],
-   "evidenceGuidance": "Screenshots from both crossings and of your post.",
-   "lore": "The quiet dead go anywhere.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0074",
-   "name": "The Trail of the Hunter",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Track an enemy who keeps attacking guildmates.",
-    "Find where they usually go.",
-    "Report it so the guild can answer."
-   ],
-   "evidenceGuidance": "The sightings on the Most Wanted list and your report.",
-   "lore": "The hunter becomes the hunted.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0075",
-   "name": "The Watchful Gatherer",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "While gathering in a contested zone, report every enemy you see.",
-    "Do it on three sessions.",
-    "Warn guild gatherers in the same zone."
-   ],
-   "evidenceGuidance": "Screenshots of your warnings.",
-   "lore": "Gather with one eye open.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0076",
    "name": "The Calendar Oath",
    "rank": "Initiate",
@@ -1056,40 +138,6 @@
    ],
    "evidenceGuidance": "Attendance taken by a Knight or Inner Council member at the four events.",
    "lore": "A promise of time is a promise of blood.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0077",
-   "name": "The Daily Duty",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Finish all three Daily tasks on ten different days, at your own pace.",
-    "Group with a guildmate on at least five of them.",
-    "Thank a guildmate with Thank after a good run."
-   ],
-   "evidenceGuidance": "A screenshot of Daily tasks showing your days and streak.",
-   "lore": "Small duties, done daily, build great servants.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0078",
-   "name": "The Guild Rules",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Read the guild's rules of conduct.",
-    "Explain three of them to a Knight in your own words.",
-    "Ask about any rule you did not understand."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "Rules are the bones beneath the flesh.",
    "status": "Proposed",
    "note": ""
   },
@@ -1111,57 +159,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0080",
-   "name": "The Guild Voice",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Take part in a guild poll in the Black Ledger.",
-    "Give your view on one guild matter in guild chat or a meeting.",
-    "Listen to at least two other members' views."
-   ],
-   "evidenceGuidance": "Your vote in the Black Ledger and a Knight's confirmation.",
-   "lore": "Every voice of the dead is heard.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0081",
-   "name": "The Guild's Ranks",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Learn each guild rank and what it does.",
-    "Name the Knights and Inner Council members.",
-    "Ask a Knight how they earned their rank."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "Know the hierarchy, and climb it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0082",
-   "name": "The Hand Offered",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Answer five calls for help from guildmates.",
-    "Help each one finish what they needed.",
-    "Do it without being asked twice."
-   ],
-   "evidenceGuidance": "Confirmation from three of the guildmates you helped.",
-   "lore": "A hand offered is a soul kept.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0083",
    "name": "The Knight's Errand",
    "rank": "Initiate",
@@ -1175,91 +172,6 @@
    ],
    "evidenceGuidance": "The Knight's confirmation.",
    "lore": "Serve the Knight, and learn to be one.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0084",
-   "name": "The Ledger Learned",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Learn the main screens of the Black Ledger from a Knight or guide.",
-    "Publish your first weekly Progress Report.",
-    "Send a question to the guild in Guild questions."
-   ],
-   "evidenceGuidance": "Your Progress Report and your Guild question in the Black Ledger.",
-   "lore": "The ledger remembers what you forget.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0085",
-   "name": "The Recruit's Friend",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Befriend a Recruit during your Initiate service.",
-    "Play with them at least twice.",
-    "Answer their questions about the guild."
-   ],
-   "evidenceGuidance": "The Recruit's confirmation.",
-   "lore": "Bring the next soul in.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0086",
-   "name": "The Thanks Given",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Thank ten different guildmates with Thank during your Initiate service.",
-    "Tell each what they did well.",
-    "Do it after real runs or help, not for nothing."
-   ],
-   "evidenceGuidance": "Screenshots of your thanks in Daily tasks.",
-   "lore": "Gratitude is the mortar of the crypt.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0087",
-   "name": "The Weekly Word",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Guild service",
-   "objectives": [
-    "Publish four weekly Progress Reports.",
-    "Name what you did and what comes next.",
-    "Read any comment a Knight leaves."
-   ],
-   "evidenceGuidance": "Your Progress Reports in the Black Ledger.",
-   "lore": "Speak each week, and the guild knows you.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0088",
-   "name": "The Bag of Holding",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Organize your bags and bank to carry guild supplies.",
-    "Keep one bag ready for consumables.",
-    "Show a Knight your setup."
-   ],
-   "evidenceGuidance": "A screenshot of your bags and the Knight's confirmation.",
-   "lore": "Order in the pack, order in the war.",
    "status": "Proposed",
    "note": ""
   },
@@ -1281,108 +193,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0090",
-   "name": "The Crafter's Apprentice",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Ask a guild crafter to teach you their profession.",
-    "Craft three items under their guidance.",
-    "Show your best one to a guildmate."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains. The crafter's confirmation.",
-   "lore": "Learn from the masters of the forge.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0092",
-   "name": "The Gatherer's Rounds",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Gather in three different zones.",
-    "Bring a guild crafter along for one of them.",
-    "Note which zone gave the most and tell the guild."
-   ],
-   "evidenceGuidance": "The crafter's confirmation and your note.",
-   "lore": "Walk the land, and the land gives.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0093",
-   "name": "The Professions Chosen",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Choose two professions that help the guild.",
-    "Explain your choice to a Knight.",
-    "Raise each by at least 50 profession skill points."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains. The Knight's confirmation.",
-   "lore": "Choose your craft, and serve with it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0094",
-   "name": "The Recipe Gathered",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Learn a new recipe that the guild finds useful.",
-    "Make the item for at least one guildmate.",
-    "Add the recipe to the guild's crafting list through a Knight."
-   ],
-   "evidenceGuidance": "The guildmate's and the Knight's confirmation.",
-   "lore": "Every recipe is a weapon in the armory.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0095",
-   "name": "The Repair Duty",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Help a guildmate with repairs or gear before a run.",
-    "Help two different guildmates this way.",
-    "Make sure each was ready when the run began."
-   ],
-   "evidenceGuidance": "Confirmation from both guildmates.",
-   "lore": "Broken gear breaks armies.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0096",
-   "name": "The Reputation Errand",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Learn which factions the guild works with.",
-    "Do three quests for one of them.",
-    "Tell a Knight what the faction offers."
-   ],
-   "evidenceGuidance": "Game log: quests turned in. The Knight's confirmation.",
-   "lore": "Every faction's favor is a weapon.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0098",
    "name": "The Secondary Arts",
    "rank": "Initiate",
@@ -1396,40 +206,6 @@
    ],
    "evidenceGuidance": "Game log: profession skill gains. The Knight's confirmation.",
    "lore": "The small arts keep the army alive.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0099",
-   "name": "The Shared Harvest",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Gather alongside three guild crafters, one session each.",
-    "Ask each what they need most.",
-    "Show each the best spots you know."
-   ],
-   "evidenceGuidance": "The crafters' confirmation.",
-   "lore": "The harvest belongs to the guild.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0100",
-   "name": "The Supply Lesson",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Logistics",
-   "objectives": [
-    "Learn how guild requisitions work from a Knight.",
-    "Find one material the guild is short of.",
-    "Tell the guild where it can be gathered."
-   ],
-   "evidenceGuidance": "The Knight's confirmation and the delivery.",
-   "lore": "Know what the guild needs before it asks.",
    "status": "Proposed",
    "note": ""
   },
@@ -1451,138 +227,36 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0102",
-   "name": "The Gathering Run",
+   "id": "UDL-I-0104",
+   "name": "The Graveyard Watch",
    "rank": "Initiate",
    "type": "Mandatory",
    "favor": 10,
-   "activity": "Logistics",
+   "activity": "Reconnaissance",
    "objectives": [
-    "Join a guild gathering run.",
-    "Gather alongside the group for the whole run.",
-    "Show the group one good spot you know."
+    "Watch an enemy graveyard in a battleground.",
+    "Call in battleground chat when enemies are about to come back.",
+    "Do it in two matches."
    ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
-   "lore": "The first crate is the hardest.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+   "lore": "Watch the grave. It always gives back.",
    "status": "Proposed",
    "note": ""
   },
   {
-   "id": "UDL-I-0103",
-   "name": "The Run Caller",
+   "id": "UDL-I-0105",
+   "name": "The Incoming Call",
    "rank": "Initiate",
    "type": "Mandatory",
    "favor": 10,
-   "activity": "Logistics",
+   "activity": "Reconnaissance",
    "objectives": [
-    "Remind your group what to bring before two guild runs.",
-    "Check everyone is ready before the first pull.",
-    "Note what was missing for next time."
+    "In a battleground, call every enemy attack on your base or flag in battleground chat.",
+    "Name the place in each call.",
+    "Do it for three whole matches."
    ],
-   "evidenceGuidance": "Confirmation from a group member on each run.",
-   "lore": "Feed the run, and the run feeds you.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0016",
-   "name": "The Adventure Inheritance",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete an Adventure Legacy Challenge during your Squire service.",
-    "Guide a guildmate through part of it.",
-    "Show your Mentor the finished Adventure challenge."
-   ],
-   "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "The wide world is the Squire's legacy.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0017",
-   "name": "The Classes Inheritance",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a Classes Legacy Challenge during your Squire service.",
-    "Level part of it with guildmates.",
-    "Show your Mentor the finished Classes challenge."
-   ],
-   "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "Another body, the same loyal soul.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0018",
-   "name": "The Crafted Inheritance",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a Tradeskills Legacy Challenge during your Squire service.",
-    "Fill a guild crafting request while you work on it.",
-    "Show your Mentor the finished Tradeskills challenge."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "The master's craft becomes a legacy.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0019",
-   "name": "The Dungeon Inheritance",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a Dungeons Legacy Challenge during your Squire service.",
-    "Lead at least two of the runs for it.",
-    "Show your Mentor the finished Dungeons challenge."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "The deep gives its legacy to the leader.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0020",
-   "name": "The Legacy Leader",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Lead a guild Legacy night.",
-    "Group members by the challenges they need.",
-    "See at least three members finish a challenge."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the members' confirmation.",
-   "lore": "Lead others to their inheritance.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0021",
-   "name": "The Legacy Record",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Keep a record of your Legacy progress for your whole Squire service.",
-    "Update it each month.",
-    "Review it with your Mentor at the end."
-   ],
-   "evidenceGuidance": "Your record and your Mentor's confirmation.",
-   "lore": "A legacy recorded is a legacy kept.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+   "lore": "A warning in time is a life saved.",
    "status": "Proposed",
    "note": ""
   },
@@ -1604,91 +278,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0023",
-   "name": "The Raid Inheritance Duty",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Work toward a Raids Legacy Challenge in guild raids.",
-    "Attend every raid you can for a month.",
-    "Show your progress to your Mentor."
-   ],
-   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Your Mentor's confirmation.",
-   "lore": "The great graves hold the greatest legacy.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0024",
-   "name": "The Squire's Inheritance",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete Legacy Challenges in three categories during your Squire service.",
-    "Finish at least one of them in a guild group.",
-    "Show your Mentor the before and after."
-   ],
-   "evidenceGuidance": "Screenshots of the Legacy Challenges window before and after, and your Mentor's confirmation.",
-   "lore": "The Squire's inheritance grows with service.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0025",
-   "name": "The War Inheritance",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a PvP Legacy Challenge during your Squire service.",
-    "Win it at the head of UDL members.",
-    "Show your Mentor the finished PvP challenge."
-   ],
-   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
-   "lore": "War leaves a legacy in blood.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0026",
-   "name": "The Conduct Keeper",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn the guild's rules of conduct in character and out.",
-    "Correct a breach kindly when you see one.",
-    "Report serious ones to a Knight."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "The keeper of conduct keeps the guild whole.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0027",
-   "name": "The Diplomatic Rite",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Hold an in-character meeting with another guild.",
-    "Agree the rules with their leaders first.",
-    "Record the outcome in the guild's lore collection."
-   ],
-   "evidenceGuidance": "Screenshots of the meeting and the recorded outcome.",
-   "lore": "Treaties are rites of the living. We honor them.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0028",
    "name": "The Guild Event Host",
    "rank": "Squire",
@@ -1702,91 +291,6 @@
    ],
    "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
    "lore": "Gather the guild, and the guild grows.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0029",
-   "name": "The Keeper of the Creed",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Teach the guild's creed to two Initiates in character.",
-    "Explain each line.",
-    "Hear each recite it."
-   ],
-   "evidenceGuidance": "Confirmation from both Initiates.",
-   "lore": "The creed passes from Squire to Initiate.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0030",
-   "name": "The Loremaster's Task",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Write a piece of guild lore of at least 500 words.",
-    "Have your Mentor review it.",
-    "Have it placed with the guild's lore."
-   ],
-   "evidenceGuidance": "The written piece and your Mentor's review.",
-   "lore": "The lore of the dead is written by the living.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0031",
-   "name": "The Mentor of Voices",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Help two members improve their roleplay.",
-    "Play a scene with each.",
-    "Tell each one thing to work on."
-   ],
-   "evidenceGuidance": "Confirmation from both members.",
-   "lore": "Teach the dead to speak.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0032",
-   "name": "The Public Herald",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Represent the guild in character at three public events.",
-    "Speak of Myrkul to strangers.",
-    "Report each event to your Mentor."
-   ],
-   "evidenceGuidance": "Screenshots of the three events and your Mentor's confirmation.",
-   "lore": "The herald carries the name of the grave.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0033",
-   "name": "The Recruiting Voice",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Recruit in character for a week.",
-    "Bring at least one new Recruit to a gathering.",
-    "Hand them to a Knight."
-   ],
-   "evidenceGuidance": "Screenshots of your recruiting and the Knight's confirmation.",
-   "lore": "Every new soul comes through a voice.",
    "status": "Proposed",
    "note": ""
   },
@@ -1808,74 +312,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0035",
-   "name": "The Rite Leader",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Lead a guild rite or ceremony.",
-    "Assign the parts and rehearse them.",
-    "Perform it before the guild."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
-   "lore": "The rite leader carries the weight of tradition.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0036",
-   "name": "The Sacred Order's Voice",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn the history and duty of your Sacred Order.",
-    "Speak of it in character at a gathering.",
-    "Answer questions about it."
-   ],
-   "evidenceGuidance": "Attendance at the gathering and confirmation from a Knight of your Order.",
-   "lore": "Every Order has a voice. Be it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0037",
-   "name": "The Story of the Squire",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Write the in-character story of your rise from Initiate to Squire.",
-    "Read it at a guild gathering.",
-    "Give it to your Mentor."
-   ],
-   "evidenceGuidance": "The written story and attendance at the gathering.",
-   "lore": "Every Squire has a tale worth telling.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0038",
-   "name": "The Voice of the Order",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Lead an in-character gathering of the guild.",
-    "Open and close it with a rite.",
-    "Keep it in character from start to end."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
-   "lore": "The Squire speaks for the Order.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0039",
    "name": "The Battleground Captaincy",
    "rank": "Squire",
@@ -1889,108 +325,6 @@
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present.",
    "lore": "Captains are made in the field.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0040",
-   "name": "The Blooded Hundred",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Earn 100 honorable kills during your Squire service.",
-    "Earn at least half of them while leading a group.",
-    "Report your total to your Mentor each month."
-   ],
-   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your Mentor's confirmation.",
-   "lore": "A hundred souls for the Lord of Bones.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0041",
-   "name": "The Field Report",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Write a report after each PvP event you lead for a month.",
-    "Name what worked and what to change.",
-    "Share the reports with your Mentor."
-   ],
-   "evidenceGuidance": "Your reports and your Mentor's confirmation.",
-   "lore": "Write the war, and the next war is won.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0042",
-   "name": "The Honor Standard",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Earn Honor in four different weeks of your Squire service.",
-    "Lead at least one PvP event each month.",
-    "Show your Honor to your Mentor when you meet."
-   ],
-   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your Mentor's confirmation.",
-   "lore": "Honor is the Squire's standard.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0043",
-   "name": "The Line Held",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Defend a contested place with a group you lead for two hours.",
-    "Set a schedule so the place is never empty.",
-    "Log every attack."
-   ],
-   "evidenceGuidance": "Your attack log and confirmation from two defenders.",
-   "lore": "The line holds because the Squire holds it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0044",
-   "name": "The Rank of the Reaper",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Raise your PvP rank by at least two during your Squire service.",
-    "Earn it mostly with UDL members.",
-    "Show your rank before and after to your Mentor."
-   ],
-   "evidenceGuidance": "Screenshots of your rank before and after, and your Mentor's confirmation.",
-   "lore": "The reaper climbs on the bones of the fallen.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0045",
-   "name": "The Rival Answered",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Lead UDL against one rival guild at least three times.",
-    "Plan each fight.",
-    "Report the outcome of each to Inner Council."
-   ],
-   "evidenceGuidance": "Your three reports and Inner Council's confirmation.",
-   "lore": "Every rival will learn our name.",
    "status": "Proposed",
    "note": ""
   },
@@ -2012,57 +346,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0047",
-   "name": "The Squire's Command",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Lead five world PvP outings with at least four UDL members.",
-    "Set the target and the route for each.",
-    "Bring each group home together."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member at the five outings.",
-   "lore": "Command is the first burden of the Squire.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0048",
-   "name": "The Strike of Many",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Lead a world PvP raid of at least ten UDL members.",
-    "Choose a target that hurts the enemy.",
-    "Hold or destroy it."
-   ],
-   "evidenceGuidance": "Raid roster, screenshots of the target and confirmation from two raiders.",
-   "lore": "Ten blades, one will.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0049",
-   "name": "The Teacher of War",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Teach three Initiates how UDL fights in world PvP.",
-    "Take each on an outing you lead.",
-    "Report each one's progress to your Mentor."
-   ],
-   "evidenceGuidance": "Confirmation from the three Initiates and your Mentor.",
-   "lore": "War is learned at the side of the veteran.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0050",
    "name": "The Three Battlegrounds",
    "rank": "Squire",
@@ -2076,57 +359,6 @@
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Your plans.",
    "lore": "Three fields, three victories, one Squire.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0051",
-   "name": "The Vengeance Ledger",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Keep the guild's revenge for one month.",
-    "Answer every Most Wanted enemy who kills a member, alone or with a group.",
-    "Report each answer in guild chat."
-   ],
-   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The Most Wanted list in the Black Ledger and screenshots of your reports.",
-   "lore": "The ledger of vengeance is never closed.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0052",
-   "name": "The War Council Seat",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Sit in on three PvP planning talks with Knights or Inner Council.",
-    "Offer a plan of your own at one of them.",
-    "Carry out a plan agreed there."
-   ],
-   "evidenceGuidance": "Confirmation from a Knight who attended.",
-   "lore": "Earn your seat at the table of war.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0053",
-   "name": "The Boss Lore",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Write tactics for three bosses for the guild.",
-    "Test them in runs you lead.",
-    "Share the finished tactics."
-   ],
-   "evidenceGuidance": "Game log: the bosses defeated, with the guildmates present. Your written tactics.",
-   "lore": "Know every beast by name.",
    "status": "Proposed",
    "note": ""
   },
@@ -2148,142 +380,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0056",
-   "name": "The Elite Night",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Lead a night of elite quests for guildmates.",
-    "Finish at least four elite quests with the group.",
-    "Bring at least one Initiate."
-   ],
-   "evidenceGuidance": "Game log: quests turned in, with the guildmates present.",
-   "lore": "The elite fall to the led.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0057",
-   "name": "The Endgame Step",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Run every level 55 and above dungeon at least once with UDL members.",
-    "Lead at least three of them.",
-    "Keep a list of the ones you led."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list.",
-   "lore": "Every endgame door, opened by the Squire.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0058",
-   "name": "The Gear of the Guild",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Help five members get a dungeon item they need.",
-    "Run with each until they have it.",
-    "Keep a list of who got what."
-   ],
-   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Your list and confirmation from the five members.",
-   "lore": "Arm the guild, and the guild conquers.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0059",
-   "name": "The Group Builder",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Build five dungeon groups from Looking for group and guild chat.",
-    "Balance the roles in each.",
-    "See every group finish its run."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present.",
-   "lore": "Gather the bones into a body.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0060",
-   "name": "The Key Bearer of the Guild",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Earn a dungeon key or attunement that the guild needs.",
-    "Use it to open runs for guildmates.",
-    "Open at least three runs with it."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. A screenshot of the key or attunement.",
-   "lore": "The Squire carries the keys of the crypt.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0061",
-   "name": "The Loot Judge",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Run loot fairly in five runs you lead.",
-    "Explain the loot rules before each.",
-    "Settle any dispute fairly."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. Confirmation from two group members.",
-   "lore": "Fair loot keeps the dead loyal.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0062",
-   "name": "The Raid Duty",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Attend four guild raids.",
-    "Come with what your role needs that you already have or can make.",
-    "Follow the raid leader's calls."
-   ],
-   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present.",
-   "lore": "The raid is the guild's greatest rite.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0063",
-   "name": "The Raid Preparation",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Help prepare a guild raid.",
-    "Check the roster, roles and consumables with the raid leader.",
-    "Fix one gap before the raid starts."
-   ],
-   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The raid leader's confirmation.",
-   "lore": "A raid is won before it begins.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0064",
    "name": "The Raid Role",
    "rank": "Squire",
@@ -2297,244 +393,6 @@
    ],
    "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The raid leader's confirmation.",
    "lore": "Every raider is a bone in the great body.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0065",
-   "name": "The Rescue Run",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Answer a guildmate's call for help in a dungeon.",
-    "Join or fill their group within fifteen minutes.",
-    "Finish the run with them, twice during your service."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. Both callers' confirmation.",
-   "lore": "The Squire comes when called.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0066",
-   "name": "The Teacher of Depths",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Teach three Initiates their role in a dungeon group.",
-    "Lead a run for each.",
-    "Give your Mentor a note on each of them."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. Confirmation from the three Initiates.",
-   "lore": "Teach the young the ways of the deep.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0067",
-   "name": "The After-Action Eye",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "After two guild operations, review what the scouting got right and wrong.",
-    "Write it down.",
-    "Share the lessons with the guild's scouts."
-   ],
-   "evidenceGuidance": "Your two reviews.",
-   "lore": "Every operation teaches the eyes.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0068",
-   "name": "The Danger Map",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Make a map of the most dangerous places for guildmates in two zones.",
-    "Mark times and enemy numbers.",
-    "Post the map for every member."
-   ],
-   "evidenceGuidance": "The map.",
-   "lore": "Mark the dangers, and the guild walks safely.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0069",
-   "name": "The Eyes of Command",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Lead three scouting expeditions with at least two members.",
-    "Assign each scout a place.",
-    "Combine their findings into one report each time."
-   ],
-   "evidenceGuidance": "Your three reports and confirmation from two scouts.",
-   "lore": "The commander sees through many eyes.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0070",
-   "name": "The Hidden Count",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Count the enemy players active in a world PvP hotspot over two evenings.",
-    "Record the numbers at set times.",
-    "Recommend when the guild should strike."
-   ],
-   "evidenceGuidance": "Your counts with dated screenshots and your recommendation.",
-   "lore": "Count them in secret. Strike them in the open.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0071",
-   "name": "The Scouting Duty",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Write your Mentor a weekly scouting note for one month.",
-    "Cover enemy activity and rivals.",
-    "End each note with one thing the guild should do."
-   ],
-   "evidenceGuidance": "Your four notes and your Mentor's confirmation.",
-   "lore": "Knowledge flows upward to those who lead.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0072",
-   "name": "The Most Wanted Keeper",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Keep the guild's Most Wanted up to date for one month.",
-    "Report new sightings each week.",
-    "Propose kill on sight names with evidence."
-   ],
-   "evidenceGuidance": "The Most Wanted list in the Black Ledger and the Knight who reviewed your proposals.",
-   "lore": "The wanted cannot hide from the keeper.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0073",
-   "name": "The Pre-Raid Scout",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Scout the route before two guild raids or operations.",
-    "Report threats before the group moves.",
-    "Guide the group along the safe route."
-   ],
-   "evidenceGuidance": "Screenshots of your reports and the leaders' confirmation.",
-   "lore": "The road is cleared by the scout.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0074",
-   "name": "The Rival Watch",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Watch one rival guild for a month.",
-    "Record its leaders, numbers and habits.",
-    "Report what you found to Inner Council."
-   ],
-   "evidenceGuidance": "Your report and Inner Council's confirmation.",
-   "lore": "Watch the rival until you know its heartbeat.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0075",
-   "name": "The Scout Trainer",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Train two Initiates to scout.",
-    "Teach them the report format.",
-    "Check one report from each."
-   ],
-   "evidenceGuidance": "Their reports and their confirmation.",
-   "lore": "Raise new eyes for the guild.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0076",
-   "name": "The Sightings Chain",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Organize three members to report sightings from three zones in one evening.",
-    "Collect the reports.",
-    "Pass the summary to a Knight."
-   ],
-   "evidenceGuidance": "The collected reports and the Knight's confirmation.",
-   "lore": "One chain of eyes across the world.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0077",
-   "name": "The Target Finder",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Find three targets for guild PvP operations.",
-    "Scout each twice.",
-    "Present them to Inner Council."
-   ],
-   "evidenceGuidance": "Your findings and Inner Council's confirmation.",
-   "lore": "Find the weak place, and strike it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0078",
-   "name": "The Zone Mastery",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Learn one contested zone completely.",
-    "Know its roads, camps, resources and danger times.",
-    "Explain the zone to a group before an operation there."
-   ],
-   "evidenceGuidance": "Your brief and the operation leader's confirmation.",
-   "lore": "Master the ground, and the ground serves you.",
    "status": "Proposed",
    "note": ""
   },
@@ -2556,91 +414,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0080",
-   "name": "The Feedback Duty",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Comment on the Progress Reports of three Initiates each week for a month.",
-    "Give one helpful note each time.",
-    "Tell their Knights what you see."
-   ],
-   "evidenceGuidance": "Your comments and confirmation from one of the Knights.",
-   "lore": "Words of guidance shape the young.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0081",
-   "name": "The Guild's Example",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Finish Daily tasks on ten different days within two weeks.",
-    "Group with a different member each time.",
-    "Encourage others in guild chat."
-   ],
-   "evidenceGuidance": "A screenshot of Daily tasks showing your streak.",
-   "lore": "Lead by example, and the guild follows.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0082",
-   "name": "The Initiate's Guide",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Guide two Initiates through their Path.",
-    "Meet each at least twice a month.",
-    "Help each finish at least three quests."
-   ],
-   "evidenceGuidance": "Confirmation from both Initiates.",
-   "lore": "Guide the next steps on the Path.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0083",
-   "name": "The Problem Solver",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Solve three problems members bring to you.",
-    "Ask a Knight when it is beyond you.",
-    "Follow up on each."
-   ],
-   "evidenceGuidance": "Confirmation from the three members.",
-   "lore": "A Squire solves what others cannot.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0084",
-   "name": "The Recruitment Duty",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Help with recruitment for a month.",
-    "Post recruitment messages each week.",
-    "Bring at least two new Recruits."
-   ],
-   "evidenceGuidance": "Screenshots of your messages and the Knight's confirmation.",
-   "lore": "The grave must always grow.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0085",
    "name": "The Report to the Council",
    "rank": "Squire",
@@ -2654,108 +427,6 @@
    ],
    "evidenceGuidance": "Your monthly reports and Inner Council's confirmation.",
    "lore": "The Council sees through the Squire's report.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0086",
-   "name": "The Squire's Charge",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Take charge of one guild duty for one month.",
-    "Agree the duty with your Mentor.",
-    "Report on it at the end."
-   ],
-   "evidenceGuidance": "Your monthly reports and your Mentor's confirmation.",
-   "lore": "Every Squire carries a charge.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0087",
-   "name": "The Welcome Keeper",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Welcome every new member for one month.",
-    "Show each where to begin.",
-    "Check on each after their first week."
-   ],
-   "evidenceGuidance": "Screenshots of your welcomes and a Knight's confirmation.",
-   "lore": "The first face they see is the Squire's.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0088",
-   "name": "The Consumables Standard",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Write the consumables every raider should bring.",
-    "Publish it for every raider.",
-    "Check it is followed in one raid."
-   ],
-   "evidenceGuidance": "The written standard and the raid leader's confirmation.",
-   "lore": "Set the standard, and the raid meets it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0089",
-   "name": "The Crafting Night",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Run a crafting night for guild members.",
-    "Collect orders beforehand.",
-    "Fill at least ten orders on the night."
-   ],
-   "evidenceGuidance": "The order list and confirmation from three recipients.",
-   "lore": "Let the forges of the dead burn bright.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0090",
-   "name": "The Crafting Teacher",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Teach two members a profession you know.",
-    "Show them where to gather their first materials.",
-    "Help each raise it by 50 profession skill points."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. Confirmation from both members.",
-   "lore": "Pass the craft to new hands.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0091",
-   "name": "The Gatherers' Captain",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Lead three gathering sessions for the guild.",
-    "Bring at least three members to each.",
-    "Help any crafters who came find what they need."
-   ],
-   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and the crafters' confirmation.",
-   "lore": "The harvest is led, not wandered.",
    "status": "Proposed",
    "note": ""
   },
@@ -2794,140 +465,931 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0094",
-   "name": "The Material Ledger",
+   "id": "UDL-S-0103",
+   "name": "The Enemy Count",
    "rank": "Squire",
    "type": "Mandatory",
    "favor": 20,
-   "activity": "Logistics",
+   "activity": "Reconnaissance",
    "objectives": [
-    "Keep a record of the guild's shared materials for a month.",
-    "Count the stores again every week.",
-    "Report what is short to Inner Council."
+    "At the start of three battlegrounds, count the enemy healers, casters and fighters.",
+    "Tell your group the count in battleground chat.",
+    "Name a first target from it."
    ],
-   "evidenceGuidance": "Your four weekly records and Inner Council's confirmation.",
-   "lore": "Count the stores, and none are wasted.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts and calls.",
+   "lore": "Know their number before you take it.",
    "status": "Proposed",
    "note": ""
+  },
+  {
+   "id": "UDL-S-0104",
+   "name": "The Scout Teacher",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Teach two Initiates to call enemy moves in battlegrounds.",
+    "Play two battlegrounds with each of them.",
+    "Tell each one thing to improve."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.",
+   "lore": "Teach the young eyes where to look.",
+   "status": "Proposed",
+   "note": ""
+  }
+ ],
+ "removed": [
+  {
+   "id": "UDL-I-0014",
+   "name": "The Adventure Path",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0015",
+   "name": "The Classes Path",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0018",
+   "name": "The Legacy Awakened",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0019",
+   "name": "The Legacy Gathering",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0020",
+   "name": "The Legacy Helper",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0021",
+   "name": "The Legacy Plan",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0023",
+   "name": "The Raid Glimpse",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0024",
+   "name": "The Tradeskill Path",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0025",
+   "name": "The Two Categories",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0026",
+   "name": "The Creed of the Dead",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0027",
+   "name": "The Guild's Story",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0028",
+   "name": "The Initiate's Account",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0029",
+   "name": "The Lord of Bones",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0030",
+   "name": "The Name and the Face",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0031",
+   "name": "The Public Face",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0032",
+   "name": "The Respect of Rivals",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0033",
+   "name": "The Rite Attended",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0034",
+   "name": "The Voice in Character",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0035",
+   "name": "The Whisper of the Guild",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0037",
+   "name": "The Blooding of the Initiate",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0038",
+   "name": "The Defender's Pledge",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0039",
+   "name": "The Duelist's Lesson",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0040",
+   "name": "The Escort of the Living",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0041",
+   "name": "The Fallen Avenged",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0042",
+   "name": "The Field Lessons",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0043",
+   "name": "The Kill on Sight",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0044",
+   "name": "The Measure of Honor",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0045",
+   "name": "The Night Watch",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0047",
+   "name": "The Rule of the Pack",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0049",
+   "name": "The War Report",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0050",
+   "name": "The Boss Scholar",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0052",
+   "name": "The Dungeon Ladder",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0053",
+   "name": "The Elite Duty",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0054",
+   "name": "The Group Finder",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0055",
+   "name": "The Healer's Patience",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0056",
+   "name": "The Instance Guide",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0057",
+   "name": "The Loot Oath",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0058",
+   "name": "The Preparation Rite",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0059",
+   "name": "The Questline of Bones",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0060",
+   "name": "The Rare Elite Hunt",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0061",
+   "name": "The Shared Burden",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0063",
+   "name": "The Wipe Recovery",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0064",
+   "name": "The Daily Eye",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0065",
+   "name": "The Danger Hours",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0066",
+   "name": "The Enemy Guilds",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0067",
+   "name": "The First Eyes",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0068",
+   "name": "The Graveyard Map",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0069",
+   "name": "The Rally Point",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0070",
+   "name": "The Roads of the Realm",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0071",
+   "name": "The Scout's Partner",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0072",
+   "name": "The Sightings Ledger",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0073",
+   "name": "The Silent Approach",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0074",
+   "name": "The Trail of the Hunter",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0075",
+   "name": "The Watchful Gatherer",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0077",
+   "name": "The Daily Duty",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0078",
+   "name": "The Guild Rules",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0080",
+   "name": "The Guild Voice",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0081",
+   "name": "The Guild's Ranks",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0082",
+   "name": "The Hand Offered",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0084",
+   "name": "The Ledger Learned",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0085",
+   "name": "The Recruit's Friend",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0086",
+   "name": "The Thanks Given",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0087",
+   "name": "The Weekly Word",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0088",
+   "name": "The Bag of Holding",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0090",
+   "name": "The Crafter's Apprentice",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0092",
+   "name": "The Gatherer's Rounds",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0093",
+   "name": "The Professions Chosen",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0094",
+   "name": "The Recipe Gathered",
+   "rank": "Initiate",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0095",
+   "name": "The Repair Duty",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0096",
+   "name": "The Reputation Errand",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0099",
+   "name": "The Shared Harvest",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0100",
+   "name": "The Supply Lesson",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0102",
+   "name": "The Gathering Run",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0103",
+   "name": "The Run Caller",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0016",
+   "name": "The Adventure Inheritance",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0017",
+   "name": "The Classes Inheritance",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0018",
+   "name": "The Crafted Inheritance",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0019",
+   "name": "The Dungeon Inheritance",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0020",
+   "name": "The Legacy Leader",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0021",
+   "name": "The Legacy Record",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0023",
+   "name": "The Raid Inheritance Duty",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0024",
+   "name": "The Squire's Inheritance",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0025",
+   "name": "The War Inheritance",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0026",
+   "name": "The Conduct Keeper",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0027",
+   "name": "The Diplomatic Rite",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0029",
+   "name": "The Keeper of the Creed",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0030",
+   "name": "The Loremaster's Task",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0031",
+   "name": "The Mentor of Voices",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0032",
+   "name": "The Public Herald",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0033",
+   "name": "The Recruiting Voice",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0035",
+   "name": "The Rite Leader",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0036",
+   "name": "The Sacred Order's Voice",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0037",
+   "name": "The Story of the Squire",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0038",
+   "name": "The Voice of the Order",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0040",
+   "name": "The Blooded Hundred",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0041",
+   "name": "The Field Report",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0042",
+   "name": "The Honor Standard",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0043",
+   "name": "The Line Held",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0044",
+   "name": "The Rank of the Reaper",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0045",
+   "name": "The Rival Answered",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0047",
+   "name": "The Squire's Command",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0048",
+   "name": "The Strike of Many",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0049",
+   "name": "The Teacher of War",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0051",
+   "name": "The Vengeance Ledger",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0052",
+   "name": "The War Council Seat",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0053",
+   "name": "The Boss Lore",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0056",
+   "name": "The Elite Night",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0057",
+   "name": "The Endgame Step",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0058",
+   "name": "The Gear of the Guild",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0059",
+   "name": "The Group Builder",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0060",
+   "name": "The Key Bearer of the Guild",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0061",
+   "name": "The Loot Judge",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0062",
+   "name": "The Raid Duty",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0063",
+   "name": "The Raid Preparation",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0065",
+   "name": "The Rescue Run",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0066",
+   "name": "The Teacher of Depths",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0067",
+   "name": "The After-Action Eye",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0068",
+   "name": "The Danger Map",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0069",
+   "name": "The Eyes of Command",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0070",
+   "name": "The Hidden Count",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0071",
+   "name": "The Scouting Duty",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0072",
+   "name": "The Most Wanted Keeper",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0073",
+   "name": "The Pre-Raid Scout",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0074",
+   "name": "The Rival Watch",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0075",
+   "name": "The Scout Trainer",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0076",
+   "name": "The Sightings Chain",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0077",
+   "name": "The Target Finder",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0078",
+   "name": "The Zone Mastery",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0080",
+   "name": "The Feedback Duty",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0081",
+   "name": "The Guild's Example",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0082",
+   "name": "The Initiate's Guide",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0083",
+   "name": "The Problem Solver",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0084",
+   "name": "The Recruitment Duty",
+   "rank": "Squire",
+   "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-S-0086",
+   "name": "The Squire's Charge",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0087",
+   "name": "The Welcome Keeper",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0088",
+   "name": "The Consumables Standard",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0089",
+   "name": "The Crafting Night",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0090",
+   "name": "The Crafting Teacher",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0091",
+   "name": "The Gatherers' Captain",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0094",
+   "name": "The Material Ledger",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-S-0096",
    "name": "The Raid Supplier",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Arrange guild crafters to make raid consumables from raiders' own materials for two raids.",
-    "Ask the raid leader what is needed first.",
-    "Check raiders have them before each raid."
-   ],
-   "evidenceGuidance": "Confirmation from the raid leader.",
-   "lore": "An army fed is an army that conquers.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-S-0097",
    "name": "The Rare Craft",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Craft a rare or epic item for a guildmate, from materials they provide.",
-    "Help them gather the materials if they want help.",
-    "Post a screenshot of it for the guild."
-   ],
-   "evidenceGuidance": "A screenshot of the item and the recipient's confirmation.",
-   "lore": "Rare things come from patient hands.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Left out when the pool was cut"
   },
   {
    "id": "UDL-S-0098",
    "name": "The Reputation Leader",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Run three guild nights for members who want one faction's reputation.",
-    "Group them for the faction's quests and farming.",
-    "Report the result to your Mentor."
-   ],
-   "evidenceGuidance": "Screenshots of the reputation gains and your report.",
-   "lore": "The guild's name is known in every hall.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-S-0099",
    "name": "The Requisition Keeper",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Organize four guild gathering runs for open requisitions.",
-    "Bring at least two members to each.",
-    "Record what members chose to give."
-   ],
-   "evidenceGuidance": "Attendance at the four runs and the requisitions in the Black Ledger.",
-   "lore": "The stores of the guild are filled by its Squires.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-S-0100",
    "name": "The Supply Planner",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Plan the supplies for a month of guild events.",
-    "List what each event needs.",
-    "Make sure each event has its supplies."
-   ],
-   "evidenceGuidance": "Your plan and Inner Council's confirmation.",
-   "lore": "Plan the supply, and the war plans itself.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-S-0101",
    "name": "The Calm Leader",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Lead three dungeon runs as group leader.",
-    "Explain each boss to the group before the fight.",
-    "Keep the group calm and together through any wipes."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
-   "lore": "A leader who loses no one is a leader followed.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Left out when the pool was cut"
   },
   {
    "id": "UDL-S-0102",
    "name": "The Profession Guide",
    "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Help a member choose professions that suit their goals.",
-    "Show them the trainers they need.",
-    "Help them start each profession."
-   ],
-   "evidenceGuidance": "The member's confirmation.",
-   "lore": "The guild provides for its own.",
-   "status": "Proposed",
-   "note": ""
+   "why": "Rejected by the owner"
   }
+ ],
+ "handbookRejected": [
+  "UDL-I-0005",
+  "UDL-I-0007",
+  "UDL-I-0010",
+  "UDL-S-0003",
+  "UDL-S-0006",
+  "UDL-S-0007",
+  "UDL-S-0010"
  ]
 }

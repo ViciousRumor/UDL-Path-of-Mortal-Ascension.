@@ -24,7 +24,7 @@ Earn at least 30 elective Favor.
 - The Apprentice of Bones | Reach a profession skill of 150 | 5
 - The Artisan of Death | Reach a profession skill of 225 | 10
 - The Master of the Forge | Reach a profession skill of 300 | 15
-- The Forgotten Roads | Explore five zones | 5
+- The Forgotten Roads | Find the side roads of two battlegrounds | 5
 - The Cartographer of Death | Finish an exploring Legacy Challenge | 15
 - The Descent into Darkness | Finish your first Dungeons Legacy Challenge | 10
 - The First Bloodletting | Reach PvP rank 3 | 5

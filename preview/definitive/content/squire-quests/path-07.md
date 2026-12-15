@@ -116,11 +116,9 @@ Sacred objectives: The Dominion
 
 Objectives:
 
-- Produce three useful in-game intelligence reports.
-- Identify recurring enemy activity within Azeroth.
-- Identify potential opportunities for guild operations.
-- Lead a reconnaissance expedition.
-- Recommend an operation based on gathered intelligence.
+- Decide who scouts what for a UDL battleground group.
+- Lead the group through three matches with those scouts.
+- Tell your Mentor what the scouting changed.
 Purpose: Develop strategic thinking and battlefield awareness.
 
 ## 9. The Litany of Bones: 20 Favor
