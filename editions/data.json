@@ -151,7 +151,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Three recipient-confirmed requisitions"
+      "evidenceGuidance": "Three recipient-confirmed requisitions",
+      "retired": true
     },
     {
       "id": "UDL-I-0006",
@@ -206,7 +207,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Three activity attendance records, recruit assistance and RP"
+      "evidenceGuidance": "Three activity attendance records, recruit assistance and RP",
+      "retired": true
     },
     {
       "id": "UDL-I-0008",
@@ -264,7 +266,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Biography and reviewed in-character experience"
+      "evidenceGuidance": "Biography and reviewed in-character experience",
+      "retired": true
     },
     {
       "id": "UDL-I-0010",
@@ -299,7 +302,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Complete ledger audit, 30 days and Knight recommendation for final Inner Council judgment"
+      "evidenceGuidance": "Complete ledger audit, 30 days and Knight recommendation for final Inner Council judgment",
+      "retired": true
     },
     {
       "id": "UDL-I-0011",
@@ -489,7 +493,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Three plans, participant evidence and after-action reports"
+      "evidenceGuidance": "Three plans, participant evidence and after-action reports",
+      "retired": true
     },
     {
       "id": "UDL-S-0004",
@@ -582,7 +587,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Six requisition receipts and gathering/crafting event"
+      "evidenceGuidance": "Six requisition receipts and gathering/crafting event",
+      "retired": true
     },
     {
       "id": "UDL-S-0007",
@@ -615,7 +621,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Recruit/Initiate confirmations and Mentor observation"
+      "evidenceGuidance": "Recruit/Initiate confirmations and Mentor observation",
+      "retired": true
     },
     {
       "id": "UDL-S-0008",
@@ -670,7 +677,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Roleplay event, ritual/tradition and participation"
+      "evidenceGuidance": "Roleplay event, ritual/tradition and participation",
+      "retired": true
     },
     {
       "id": "UDL-S-0010",
@@ -701,7 +709,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "instructionStatus": "Detailed guidance is pending",
-      "evidenceGuidance": "Five Knight-administered scenarios"
+      "evidenceGuidance": "Five Knight-administered scenarios",
+      "retired": true
     },
     {
       "id": "UDL-S-0011",
@@ -908,7 +917,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member."
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0003",
@@ -1090,7 +1100,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Screenshots of your gear before and after, and the Knight's or Squire's confirmation."
+      "evidenceGuidance": "Screenshots of your gear before and after, and the Knight's or Squire's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0010",
@@ -1142,7 +1153,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Screenshots of your messages and the organizer's confirmation."
+      "evidenceGuidance": "Screenshots of your messages and the organizer's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0012",
@@ -1584,7 +1596,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Inner Council's confirmation."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Inner Council's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0002",
@@ -1688,7 +1701,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Your report and Inner Council's confirmation."
+      "evidenceGuidance": "Your report and Inner Council's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0006",
@@ -1714,7 +1728,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Confirmation from two defenders."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Confirmation from two defenders.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0007",
@@ -1766,7 +1781,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "The guide or resource and the Knight's approval."
+      "evidenceGuidance": "The guide or resource and the Knight's approval.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0009",
@@ -1818,7 +1834,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Your written record and attendance at the gathering."
+      "evidenceGuidance": "Your written record and attendance at the gathering.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0011",
@@ -1844,7 +1861,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and screenshots of the event."
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and screenshots of the event.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0012",
@@ -1896,7 +1914,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "The plan and a Knight's confirmation."
+      "evidenceGuidance": "The plan and a Knight's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0014",
@@ -1922,7 +1941,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Your stage reports and Inner Council's confirmation."
+      "evidenceGuidance": "Your stage reports and Inner Council's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0015",
@@ -2078,7 +2098,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. Your report."
+      "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. Your report.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0021",
@@ -2364,7 +2385,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: new zones, with the guildmates present. Your map and notes."
+      "evidenceGuidance": "Game log: new zones, with the guildmates present. Your map and notes.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0032",
@@ -2442,7 +2464,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "The guide and your Mentor's review."
+      "evidenceGuidance": "The guide and your Mentor's review.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0035",
@@ -5741,6 +5764,1036 @@
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. The Calendar event and attendance taken by a Knight or Inner Council member.",
       "pool": true
+    },
+    {
+      "id": "UDL-I-0016",
+      "name": "The Dungeon Path",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “The deep places give up their legacy.”\n\nObjectives:\n\n- Complete a Dungeons Legacy Challenge during your Initiate service.\n- Run the dungeons with UDL members.\n- Show a Knight the finished Dungeons challenge.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete a Dungeons Legacy Challenge during your Initiate service.",
+        "Run the dungeons with UDL members.",
+        "Show a Knight the finished Dungeons challenge."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete a Dungeons Legacy Challenge during your Initiate service.",
+        "Run the dungeons with UDL members.",
+        "Show a Knight the finished Dungeons challenge.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0017",
+      "name": "The First Challenge",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “The first step on the Legacy road.”\n\nObjectives:\n\n- Complete one Legacy Challenge during your Initiate service.\n- Show the window before and after.\n- Tell a guildmate how you did it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before and after.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete one Legacy Challenge during your Initiate service.",
+        "Show the window before and after.",
+        "Tell a guildmate how you did it."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete one Legacy Challenge during your Initiate service.",
+        "Show the window before and after.",
+        "Tell a guildmate how you did it.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before and after.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0022",
+      "name": "The PvP Path",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “War writes its own legacy.”\n\nObjectives:\n\n- Complete a PvP Legacy Challenge during your Initiate service.\n- Fight for it alongside UDL members.\n- Show a Knight the finished PvP challenge.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete a PvP Legacy Challenge during your Initiate service.",
+        "Fight for it alongside UDL members.",
+        "Show a Knight the finished PvP challenge."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete a PvP Legacy Challenge during your Initiate service.",
+        "Fight for it alongside UDL members.",
+        "Show a Knight the finished PvP challenge.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0029",
+      "name": "The Lord of Bones",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Roleplay",
+      "body": "> “Know your lord, and your service has meaning.”\n\nObjectives:\n\n- Learn who Myrkul is and why the guild serves him.\n- Tell it in character to a Knight.\n- Answer the Knight's questions about him.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Knight's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Learn who Myrkul is and why the guild serves him.",
+        "Tell it in character to a Knight.",
+        "Answer the Knight's questions about him."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Learn who Myrkul is and why the guild serves him.",
+        "Tell it in character to a Knight.",
+        "Answer the Knight's questions about him.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0036",
+      "name": "The Battleground Roles",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Every bone has its place in the body of war.”\n\nObjectives:\n\n- Play attack, defense and support in battlegrounds with UDL members.\n- Hold each role for a whole match.\n- Tell a Knight which role suits you best.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the guildmates present. The Knight's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Play attack, defense and support in battlegrounds with UDL members.",
+        "Hold each role for a whole match.",
+        "Tell a Knight which role suits you best."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Play attack, defense and support in battlegrounds with UDL members.",
+        "Hold each role for a whole match.",
+        "Tell a Knight which role suits you best.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. The Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0046",
+      "name": "The Oath of the Blade",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The blade is sworn before it is drawn.”\n\nObjectives:\n\n- Fight in five battlegrounds with UDL members.\n- Finish every match you enter.\n- Learn the guild's call for focus targets.\n- Answer the call in at least one match.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Fight in five battlegrounds with UDL members.",
+        "Finish every match you enter.",
+        "Learn the guild's call for focus targets.",
+        "Answer the call in at least one match."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Fight in five battlegrounds with UDL members.",
+        "Finish every match you enter.",
+        "Learn the guild's call for focus targets.",
+        "Answer the call in at least one match.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0048",
+      "name": "The Valley Rite",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The valley is where the dead learn war.”\n\nObjectives:\n\n- Fight in an Alterac Valley match with UDL members.\n- Help capture a graveyard, tower or mine.\n- Stay until the match ends.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Fight in an Alterac Valley match with UDL members.",
+        "Help capture a graveyard, tower or mine.",
+        "Stay until the match ends."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Fight in an Alterac Valley match with UDL members.",
+        "Help capture a graveyard, tower or mine.",
+        "Stay until the match ends.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0062",
+      "name": "The Ward of the Group",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “A group is a body. Be its bone, not its burden.”\n\nObjectives:\n\n- Run four dungeons with UDL members.\n- Learn your role's duty in a group from a Knight or Squire.\n- Keep to it in every run.\n- Ask your group for one thing to improve after each run.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Run four dungeons with UDL members.",
+        "Learn your role's duty in a group from a Knight or Squire.",
+        "Keep to it in every run.",
+        "Ask your group for one thing to improve after each run."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Run four dungeons with UDL members.",
+        "Learn your role's duty in a group from a Knight or Squire.",
+        "Keep to it in every run.",
+        "Ask your group for one thing to improve after each run.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0076",
+      "name": "The Calendar Oath",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “A promise of time is a promise of blood.”\n\nObjectives:\n\n- Sign up for and attend four guild events.\n- Arrive on time for each.\n- Tell the organizer in advance if you cannot come.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance taken by a Knight or Inner Council member at the four events.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Sign up for and attend four guild events.",
+        "Arrive on time for each.",
+        "Tell the organizer in advance if you cannot come."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Sign up for and attend four guild events.",
+        "Arrive on time for each.",
+        "Tell the organizer in advance if you cannot come.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member at the four events.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0079",
+      "name": "The Guild Run",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Show up, and the guild shows up for you.”\n\nObjectives:\n\n- Join three runs or matches organized by the guild.\n- Stay until each ends.\n- Thank the organizer with Thank.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the runs or battlegrounds, with the guildmates present.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Join three runs or matches organized by the guild.",
+        "Stay until each ends.",
+        "Thank the organizer with Thank."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Join three runs or matches organized by the guild.",
+        "Stay until each ends.",
+        "Thank the organizer with Thank.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the runs or battlegrounds, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0083",
+      "name": "The Knight's Errand",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Serve the Knight, and learn to be one.”\n\nObjectives:\n\n- Ask a Knight for an errand that helps the guild.\n- Do it.\n- Report back to the Knight when it is done.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Knight's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Ask a Knight for an errand that helps the guild.",
+        "Do it.",
+        "Report back to the Knight when it is done."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Ask a Knight for an errand that helps the guild.",
+        "Do it.",
+        "Report back to the Knight when it is done.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0089",
+      "name": "The Crafted Gift",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Logistics",
+      "body": "> “A gift of craft binds the dead.”\n\nObjectives:\n\n- Craft a useful item for a guildmate, from materials they provide.\n- Ask what they need first.\n- Hand it over in person.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The guildmate's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Craft a useful item for a guildmate, from materials they provide.",
+        "Ask what they need first.",
+        "Hand it over in person."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Craft a useful item for a guildmate, from materials they provide.",
+        "Ask what they need first.",
+        "Hand it over in person.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The guildmate's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0098",
+      "name": "The Secondary Arts",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Logistics",
+      "body": "> “The small arts keep the army alive.”\n\nObjectives:\n\n- Raise Cooking, Fishing or First Aid by at least 75 profession skill points.\n- Use it to help the guild once.\n- Tell a Knight how you used it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. The Knight's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raise Cooking, Fishing or First Aid by at least 75 profession skill points.",
+        "Use it to help the guild once.",
+        "Tell a Knight how you used it."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raise Cooking, Fishing or First Aid by at least 75 profession skill points.",
+        "Use it to help the guild once.",
+        "Tell a Knight how you used it.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: profession skill gains. The Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0101",
+      "name": "The Careful Run",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The dead do not die twice.”\n\nObjectives:\n\n- Run a dungeon start to finish, playing carefully.\n- Keep to the group's pace.\n- Ask the group afterward what you could do more safely.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Run a dungeon start to finish, playing carefully.",
+        "Keep to the group's pace.",
+        "Ask the group afterward what you could do more safely."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Run a dungeon start to finish, playing carefully.",
+        "Keep to the group's pace.",
+        "Ask the group afterward what you could do more safely.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0104",
+      "name": "The Graveyard Watch",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Reconnaissance",
+      "body": "> “Watch the grave. It always gives back.”\n\nObjectives:\n\n- Watch an enemy graveyard in a battleground.\n- Call in battleground chat when enemies are about to come back.\n- Do it in two matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Watch an enemy graveyard in a battleground.",
+        "Call in battleground chat when enemies are about to come back.",
+        "Do it in two matches."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Watch an enemy graveyard in a battleground.",
+        "Call in battleground chat when enemies are about to come back.",
+        "Do it in two matches.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0105",
+      "name": "The Incoming Call",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Reconnaissance",
+      "body": "> “A warning in time is a life saved.”\n\nObjectives:\n\n- In a battleground, call every enemy attack on your base or flag in battleground chat.\n- Name the place in each call.\n- Do it for three whole matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "In a battleground, call every enemy attack on your base or flag in battleground chat.",
+        "Name the place in each call.",
+        "Do it for three whole matches."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "In a battleground, call every enemy attack on your base or flag in battleground chat.",
+        "Name the place in each call.",
+        "Do it for three whole matches.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0108",
+      "name": "The Useful Craft",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 10,
+      "activity": "Logistics",
+      "body": "> “A useful hand is a welcome hand.”\n\nObjectives:\n\n- Choose a profession the guild needs.\n- Raise it by 50 profession skill.\n- Tell a Knight what you can now make.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains, with the guildmates present. The Knight's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Choose a profession the guild needs.",
+        "Raise it by 50 profession skill.",
+        "Tell a Knight what you can now make."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Choose a profession the guild needs.",
+        "Raise it by 50 profession skill.",
+        "Tell a Knight what you can now make.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0024",
+      "name": "The Squire's Inheritance",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Legacy",
+      "body": "> “The Squire's inheritance grows with service.”\n\nObjectives:\n\n- Complete Legacy Challenges in three categories during your Squire service.\n- Finish at least one of them in a guild group.\n- Show your Mentor the before and after.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before and after, and your Mentor's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete Legacy Challenges in three categories during your Squire service.",
+        "Finish at least one of them in a guild group.",
+        "Show your Mentor the before and after."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete Legacy Challenges in three categories during your Squire service.",
+        "Finish at least one of them in a guild group.",
+        "Show your Mentor the before and after.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before and after, and your Mentor's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0027",
+      "name": "The Diplomatic Rite",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Roleplay",
+      "body": "> “Treaties are rites of the living. We honor them.”\n\nObjectives:\n\n- Hold an in-character meeting with another guild.\n- Agree the rules with their leaders first.\n- Record the outcome in the guild's lore collection.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the meeting and the recorded outcome.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Hold an in-character meeting with another guild.",
+        "Agree the rules with their leaders first.",
+        "Record the outcome in the guild's lore collection."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Hold an in-character meeting with another guild.",
+        "Agree the rules with their leaders first.",
+        "Record the outcome in the guild's lore collection.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the meeting and the recorded outcome.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0032",
+      "name": "The Public Herald",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Roleplay",
+      "body": "> “The herald carries the name of the grave.”\n\nObjectives:\n\n- Represent the guild in character at three public events.\n- Speak of Myrkul to strangers.\n- Report each event to your Mentor.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the three events and your Mentor's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Represent the guild in character at three public events.",
+        "Speak of Myrkul to strangers.",
+        "Report each event to your Mentor."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Represent the guild in character at three public events.",
+        "Speak of Myrkul to strangers.",
+        "Report each event to your Mentor.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the three events and your Mentor's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0033",
+      "name": "The Recruiting Voice",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Roleplay",
+      "body": "> “Every new soul comes through a voice.”\n\nObjectives:\n\n- Recruit in character for a week.\n- Bring at least one new Recruit to a gathering.\n- Hand them to a Knight.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of your recruiting and the Knight's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Recruit in character for a week.",
+        "Bring at least one new Recruit to a gathering.",
+        "Hand them to a Knight."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Recruit in character for a week.",
+        "Bring at least one new Recruit to a gathering.",
+        "Hand them to a Knight.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of your recruiting and the Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0034",
+      "name": "The Remembrance",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Roleplay",
+      "body": "> “We forget no one.”\n\nObjectives:\n\n- Organize a remembrance for the guild's fallen or departed members.\n- Gather their names.\n- Hold the remembrance in character.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance and the list of names.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Organize a remembrance for the guild's fallen or departed members.",
+        "Gather their names.",
+        "Hold the remembrance in character."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Organize a remembrance for the guild's fallen or departed members.",
+        "Gather their names.",
+        "Hold the remembrance in character.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Attendance and the list of names.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0039",
+      "name": "The Battleground Captaincy",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Captains are made in the field.”\n\nObjectives:\n\n- Lead UDL battleground groups for ten matches.\n- Give every member a role before each match.\n- Win at least five of them.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead UDL battleground groups for ten matches.",
+        "Give every member a role before each match.",
+        "Win at least five of them."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead UDL battleground groups for ten matches.",
+        "Give every member a role before each match.",
+        "Win at least five of them.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0046",
+      "name": "The Shield of the Guild",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The guild's shield is held by its Squires.”\n\nObjectives:\n\n- Lead the response to five calls for defense.\n- Gather defenders and lead them to the fight.\n- Report each defense to Inner Council.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Calls to Arms in the Black Ledger and your reports.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead the response to five calls for defense.",
+        "Gather defenders and lead them to the fight.",
+        "Report each defense to Inner Council."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead the response to five calls for defense.",
+        "Gather defenders and lead them to the fight.",
+        "Report each defense to Inner Council.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Calls to Arms in the Black Ledger and your reports.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0050",
+      "name": "The Three Battlegrounds",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Three fields, three victories, one Squire.”\n\nObjectives:\n\n- Lead UDL groups to wins in Warsong Gulch, Arathi Basin and Alterac Valley.\n- Plan each battleground differently.\n- Share the plans with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Your plans.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead UDL groups to wins in Warsong Gulch, Arathi Basin and Alterac Valley.",
+        "Plan each battleground differently.",
+        "Share the plans with the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead UDL groups to wins in Warsong Gulch, Arathi Basin and Alterac Valley.",
+        "Plan each battleground differently.",
+        "Share the plans with the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Your plans.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0055",
+      "name": "The Dungeon Command",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “The dark obeys those who lead into it.”\n\nObjectives:\n\n- Lead eight dungeon runs as group leader.\n- Bring Initiates or Recruits on at least four.\n- Clear every boss in each.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead eight dungeon runs as group leader.",
+        "Bring Initiates or Recruits on at least four.",
+        "Clear every boss in each."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead eight dungeon runs as group leader.",
+        "Bring Initiates or Recruits on at least four.",
+        "Clear every boss in each.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0065",
+      "name": "The Rescue Run",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “The Squire comes when called.”\n\nObjectives:\n\n- Answer a guildmate's call for help in a dungeon.\n- Join or fill their group within fifteen minutes.\n- Finish the run with them, twice during your service.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs, with the guildmates present. Both callers' confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Answer a guildmate's call for help in a dungeon.",
+        "Join or fill their group within fifteen minutes.",
+        "Finish the run with them, twice during your service."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Answer a guildmate's call for help in a dungeon.",
+        "Join or fill their group within fifteen minutes.",
+        "Finish the run with them, twice during your service.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. Both callers' confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0079",
+      "name": "The Event Organizer",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Guild service",
+      "body": "> “The guild lives in its gatherings.”\n\nObjectives:\n\n- Organize six guild events during your Squire service.\n- Put each in the Calendar.\n- Run each to the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The six Calendar events and attendance taken by a Knight or Inner Council member.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Organize six guild events during your Squire service.",
+        "Put each in the Calendar.",
+        "Run each to the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Organize six guild events during your Squire service.",
+        "Put each in the Calendar.",
+        "Run each to the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The six Calendar events and attendance taken by a Knight or Inner Council member.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0085",
+      "name": "The Report to the Council",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Guild service",
+      "body": "> “The Council sees through the Squire's report.”\n\nObjectives:\n\n- Report to Inner Council on your work every month of your service.\n- Name what you did and what you will do.\n- Answer their questions.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your monthly reports and Inner Council's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Report to Inner Council on your work every month of your service.",
+        "Name what you did and what you will do.",
+        "Answer their questions."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Report to Inner Council on your work every month of your service.",
+        "Name what you did and what you will do.",
+        "Answer their questions.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Your monthly reports and Inner Council's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0092",
+      "name": "The Gear Check",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Logistics",
+      "body": "> “No member goes to war in rags.”\n\nObjectives:\n\n- Check the gear of five members before a raid or event.\n- Find each one an upgrade from a dungeon or a quest.\n- Help each one get it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Check the gear of five members before a raid or event.",
+        "Find each one an upgrade from a dungeon or a quest.",
+        "Help each one get it."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Check the gear of five members before a raid or event.",
+        "Find each one an upgrade from a dungeon or a quest.",
+        "Help each one get it.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0093",
+      "name": "The Master Crafter's Duty",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Logistics",
+      "body": "> “The craft of the Squire arms the guild.”\n\nObjectives:\n\n- Raise one main profession to at least 250 profession skill.\n- Fill five guild crafting requests.\n- Teach an Initiate the basics of your craft.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. Confirmation from the requesters and the Initiate.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raise one main profession to at least 250 profession skill.",
+        "Fill five guild crafting requests.",
+        "Teach an Initiate the basics of your craft."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raise one main profession to at least 250 profession skill.",
+        "Fill five guild crafting requests.",
+        "Teach an Initiate the basics of your craft.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: profession skill gains. Confirmation from the requesters and the Initiate.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0101",
+      "name": "The Calm Leader",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “A leader who loses no one is a leader followed.”\n\nObjectives:\n\n- Lead three dungeon runs as group leader.\n- Explain each boss to the group before the fight.\n- Keep the group calm and together through any wipes.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead three dungeon runs as group leader.",
+        "Explain each boss to the group before the fight.",
+        "Keep the group calm and together through any wipes."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead three dungeon runs as group leader.",
+        "Explain each boss to the group before the fight.",
+        "Keep the group calm and together through any wipes.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0103",
+      "name": "The Enemy Count",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Reconnaissance",
+      "body": "> “Know their number before you take it.”\n\nObjectives:\n\n- At the start of three battlegrounds, count the enemy healers, casters and fighters.\n- Tell your group the count in battleground chat.\n- Name a first target from it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts and calls.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "At the start of three battlegrounds, count the enemy healers, casters and fighters.",
+        "Tell your group the count in battleground chat.",
+        "Name a first target from it."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "At the start of three battlegrounds, count the enemy healers, casters and fighters.",
+        "Tell your group the count in battleground chat.",
+        "Name a first target from it.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts and calls.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0104",
+      "name": "The Scout Teacher",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Reconnaissance",
+      "body": "> “Teach the young eyes where to look.”\n\nObjectives:\n\n- Teach two Initiates to call enemy moves in battlegrounds.\n- Play two battlegrounds with each of them.\n- Tell each one thing to improve.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Teach two Initiates to call enemy moves in battlegrounds.",
+        "Play two battlegrounds with each of them.",
+        "Tell each one thing to improve."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Teach two Initiates to call enemy moves in battlegrounds.",
+        "Play two battlegrounds with each of them.",
+        "Tell each one thing to improve.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0105",
+      "name": "The Squire's Vow",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Roleplay",
+      "body": "> “A vow spoken is a vow kept.”\n\nObjectives:\n\n- Write a short vow to Myrkul, a few lines long.\n- Speak it in character before your Mentor.\n- Give your Mentor a copy.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your Mentor's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Write a short vow to Myrkul, a few lines long.",
+        "Speak it in character before your Mentor.",
+        "Give your Mentor a copy."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Write a short vow to Myrkul, a few lines long.",
+        "Speak it in character before your Mentor.",
+        "Give your Mentor a copy.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Your Mentor's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0106",
+      "name": "The Initiate's Friend",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Guild service",
+      "body": "> “The young need a hand in the dark.”\n\nObjectives:\n\n- Pair with one Initiate for two weeks.\n- Run two guild activities with them.\n- Answer their questions about the Path.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Initiate's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Pair with one Initiate for two weeks.",
+        "Run two guild activities with them.",
+        "Answer their questions about the Path."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Pair with one Initiate for two weeks.",
+        "Run two guild activities with them.",
+        "Answer their questions about the Path.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Initiate's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-S-0108",
+      "name": "The Operation Lead",
+      "rank": "Squire",
+      "type": "Mandatory",
+      "favor": 20,
+      "activity": "Guild service",
+      "body": "> “Lead once, and you will lead again.”\n\nObjectives:\n\n- Lead one guild night: a dungeon, a battleground or a world PvP outing.\n- Tell the group the plan first.\n- Tell your Mentor how it went.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
+      "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead one guild night: a dungeon, a battleground or a world PvP outing.",
+        "Tell the group the plan first.",
+        "Tell your Mentor how it went."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead one guild night: a dungeon, a battleground or a world PvP outing.",
+        "Tell the group the plan first.",
+        "Tell your Mentor how it went.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-I-0109",
+      "name": "The Last Rite",
+      "rank": "Initiate",
+      "type": "Mandatory",
+      "favor": 0,
+      "activity": "Guild service",
+      "body": "> “The mortal dies at the rite. The Squire rises from it.”\n\nObjectives:\n\n- A Knight who played with you speaks for you to Inner Council.\n- Attend a short in-character rite where Inner Council accepts you.\n- Meet your Knight Mentor.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Knight's word and attendance at the rite. Inner Council gives the final word.",
+      "status": "The last Initiate step, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "A Knight who played with you speaks for you to Inner Council.",
+        "Attend a short in-character rite where Inner Council accepts you.",
+        "Meet your Knight Mentor."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "A Knight who played with you speaks for you to Inner Council.",
+        "Attend a short in-character rite where Inner Council accepts you.",
+        "Meet your Knight Mentor.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Knight's word and attendance at the rite. Inner Council gives the final word.",
+      "finalStep": true
     }
   ],
   "stages": {

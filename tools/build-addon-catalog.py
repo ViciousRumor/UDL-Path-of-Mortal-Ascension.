@@ -13,6 +13,11 @@ def lua(text):
     return '"' + str(text).replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
 
 
+def flags(q):
+    """Mandatory pool quests, the last Initiate step, and quests the owner retired (no longer offered)."""
+    return ''.join(f', {k}=true' for k in ('pool', 'finalStep', 'retired') if q.get(k))
+
+
 def main():
     quests = json.loads((ROOT / 'editions/data.json').read_text(encoding='utf-8'))['quests']
     lines = ['local _, ns = ...', 'ns.catalog = {']
@@ -25,7 +30,7 @@ def main():
         lines.append(
             f'    [{lua(q["id"])}] = {{name={lua(q["name"])}, rank={lua(q["rank"])}, category={lua(q["type"])}, '
             f'objectives={{{objectives}}}, evidence={lua(q.get("evidenceGuidance") or "")}, favor={int(q["favor"])}, '
-            f'activity={lua(q.get("activity") or "")}{campaign}}},'
+            f'activity={lua(q.get("activity") or "")}{campaign}{flags(q)}}},'
         )
     lines.append('}')
     (ROOT / 'addon/UDLBlackLedger/Catalog.lua').write_text('\n'.join(lines) + '\n', encoding='utf-8')

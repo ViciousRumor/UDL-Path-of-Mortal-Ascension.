@@ -32,14 +32,20 @@ function assess({path,judgments,credits,entryDate,asOf},quests){
  }
  const mandatory=draft.mandatoryQuestIds.map(q=>byId.get(q)),electives=draft.electiveQuestIds.map(q=>byId.get(q));
  const epicIds=quests.filter(q=>q.rank==='Squire'&&q.type==='Epic').map(q=>q.id);
- const sum=(rows,set)=>rows.filter(q=>set.has(q.id)).reduce((n,q)=>n+q.favor,0);
- const trad=mandatory.filter(q=>tree.spineCategory(q)==='traditional'),legacy=mandatory.filter(q=>tree.spineCategory(q)==='legacy');
+ const picks=typeof module==='object'&&module.exports?require('./mandatory-picks.js'):root.UDLPicks;
+ const worth=q=>picks?picks.favorOf(q,draft):q.favor;
+ const sum=(rows,set)=>rows.filter(q=>set.has(q.id)).reduce((n,q)=>n+worth(q),0);
+ // A Path planned with picks: its Legacy picks fill the Legacy Favor and the rest the Traditional. The Last Rite gives none.
+ const picked=picks&&picks.picked(draft);
+ const isLegacy=q=>picked?q.activity==='Legacy':tree.spineCategory(q)==='legacy';
+ const trad=mandatory.filter(q=>!isLegacy(q)&&!q.finalStep),legacy=mandatory.filter(q=>isLegacy(q)&&!q.finalStep);
+ const need=picked?{traditional:trad.reduce((n,q)=>n+worth(q),0),legacy:legacy.reduce((n,q)=>n+worth(q),0)}:{traditional:req.traditional,legacy:req.legacy};
  const credited=(rows,category)=>rows.reduce((n,q)=>{const c=authorized.get(q.id);return n+(c&&c.category===category?c.favor:0);},0);
  const epicVerified=epicIds.find(q=>verified.has(q));
  const epicCredit=epicIds.map(q=>authorized.get(q)).find(c=>c&&c.category==='Epic');
  const favor={
-  traditional:{verified:sum(trad,verified),authorized:credited(trad,'Mandatory'),required:req.traditional},
-  legacy:{verified:sum(legacy,verified),authorized:credited(legacy,'Mandatory'),required:req.legacy},
+  traditional:{verified:sum(trad,verified),authorized:credited(trad,'Mandatory'),required:need.traditional},
+  legacy:{verified:sum(legacy,verified),authorized:credited(legacy,'Mandatory'),required:need.legacy},
   elective:{verified:sum(electives,verified),authorized:credited(electives,'Elective'),required:req.elective},
   epic:{verified:epicVerified?100:0,authorized:epicCredit?epicCredit.favor:0,required:req.epic}
  };
@@ -67,7 +73,7 @@ function assess({path,judgments,credits,entryDate,asOf},quests){
   ?['5 Legacy Points across 3 categories','Conduct in good standing']
   :['Legacy spending cap across 4 categories','Sacred Order duties','Mentor evaluation completed','Conduct in good standing','Knighting ceremony arranged'];
  const ready=gates.every(g=>g.ok);
- return {rank,character:who,draftId:id,next:rank==='Initiate'?'Squire':'Knight',gates,favor,total:{authorized:total,required:req.total},confirm,ready,
+ return {rank,character:who,draftId:id,next:rank==='Initiate'?'Squire':'Knight',gates,favor,total:{authorized:total,required:picked?need.traditional+need.legacy+req.elective+req.epic:req.total},confirm,ready,
   status:ready?'Every recorded requirement is met. Inner Council confirms the items below and renders the final judgment.':gates.filter(g=>!g.ok).length+' requirement'+(gates.filter(g=>!g.ok).length===1?'':'s')+' outstanding.'};
 }
 

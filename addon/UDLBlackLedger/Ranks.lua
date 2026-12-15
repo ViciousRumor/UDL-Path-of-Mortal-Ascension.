@@ -97,7 +97,7 @@ local CONFIRM = {
 -- It never promotes anyone; Inner Council confirms the listed items and decides.
 function ns.readiness(input)
     local rank = input.rank
-    local target = ns.PATH_TARGETS[rank]
+    local target = ns.pathTarget(rank, input.picks)
     assert(target, "Readiness is for Initiates and Squires")
     local gates = {}
     local function add(name, ok, detail) gates[#gates+1] = {name = name, ok = ok and true or false, detail = detail} end
@@ -135,18 +135,18 @@ function ns.myReadiness(db, rank)
     for id, judgment in pairs(db.judgments or {}) do if judgment.status == "Verified" then verified[id] = true end end
     for id, credit in pairs(db.credits or {}) do credited[id] = credit.favor end
     return ns.readiness({rank = path and path.rank or rank, entry = db.rankEntry, quests = path and path.quests,
-        verified = verified, credited = credited, epicVerified = db.epicVerified})
+        verified = verified, credited = credited, epicVerified = db.epicVerified, picks = path and path.picks})
 end
 
 -- What an Inner Council member's addon knows about another member.
 function ns.councilReadiness(db, character, rank)
     local member = db.members and db.members[character:lower()] or {}
-    local quests, draftId
+    local quests, draftId, picks
     for key, entry in pairs(db.received or {}) do
         if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
             local ok, draft = pcall(ns.decode, entry.plan)
             if ok then
-                quests, draftId = {}, key
+                quests, draftId, picks = {}, key, draft.mandatoryPicks == true
                 for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
                     for _, id in ipairs(list) do quests[#quests+1] = id end
                 end
@@ -157,11 +157,11 @@ function ns.councilReadiness(db, character, rank)
     for _, entry in pairs(db.petitions or {}) do
         if ns.sameName(entry.character, character) and entry.draftId == draftId then
             if entry.status == "Verified" then verified[entry.questId] = true end
-            if entry.credit then credited[entry.questId] = ns.catalog[entry.questId].favor end
+            if entry.credit then credited[entry.questId] = ns.questFavor(entry.questId, picks) end
         end
     end
     return ns.readiness({rank = rank, entry = member.entry, quests = quests, verified = verified, credited = credited,
-        epicVerified = member.epicVerified})
+        epicVerified = member.epicVerified, picks = picks})
 end
 
 -- Keep an admission or promotion. Returns kind, key, or nil and the reason.

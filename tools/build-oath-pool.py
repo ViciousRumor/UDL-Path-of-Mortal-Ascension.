@@ -212,11 +212,49 @@ def rewritten_handbook_text(rewrites, names, text):
     return text
 
 
-def merged_catalog(pool, data):
-    pool_ids = {o['id'] for o in pool['oaths']}
-    quests = [q for q in data['quests'] if q['id'] not in pool_ids]
+def mandatory_record(q):
+    """An approved Mandatory pool quest, or the last Initiate step, as a catalog quest a member may pick."""
+    r = catalog_record({**q, 'activity': q['activity']})
+    r.update({'type': 'Mandatory', 'favor': q['favor'],
+              'status': 'Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed'})
+    if q.get('replaces'):
+        r.update({'finalStep': True, 'status': 'The last Initiate step, approved by the owner. Verification procedure proposed'})
+        r.pop('pool', None)
+    return r
+
+
+def retire(q, rejected):
+    """A handbook quest the owner rejected stays for Paths already approved, but is no longer offered."""
+    if q['id'] in rejected:
+        return {**q, 'retired': True}
+    return {k: v for k, v in q.items() if k != 'retired'}
+
+
+def merged_catalog(pool, data, mpool=None):
+    mpool = mpool or {'quests': []}
+    pool_ids = {o['id'] for o in pool['oaths']} | {q['id'] for q in mpool['quests']}
+    if mpool.get('finalStep'):
+        pool_ids.add(mpool['finalStep']['id'])
+    rejected = set(pool.get('handbookRejected', [])) | set(mpool.get('handbookRejected', []))
+    quests = [retire(q, rejected) for q in data['quests'] if q['id'] not in pool_ids]
     quests += [catalog_record(o) for o in pool['oaths'] if o['status'] == 'Approved']
+    quests += [mandatory_record(q) for q in mpool['quests'] if q['status'] == 'Approved']
+    if mpool.get('finalStep', {}).get('status') == 'Approved':
+        quests.append(mandatory_record(mpool['finalStep']))
     return {**data, 'quests': quests}
+
+
+def merged_mandatory_archive(mpool, archive):
+    """The Sovereign Archive's Mandatory quests, with the approved pool quests and the last Initiate step."""
+    ids = {q['id'] for q in mpool['quests']} | ({mpool['finalStep']['id']} if mpool.get('finalStep') else set())
+    rejected = set(mpool.get('handbookRejected', []))
+    out = [retire(q, rejected) for q in archive if q['id'] not in ids]
+    extra = [q for q in mpool['quests'] if q['status'] == 'Approved'] + ([mpool['finalStep']] if mpool.get('finalStep') else [])
+    for q in extra:
+        r = mandatory_record(q)
+        out.append({k: r[k] for k in ('id', 'name', 'rank', 'type', 'favor', 'activity', 'body')} | {
+            'verification': q['evidenceGuidance'], 'status': r['status'], **({'finalStep': True} if r.get('finalStep') else {'pool': True})})
+    return out
 
 
 def archive_record(o):
@@ -228,7 +266,8 @@ def archive_record(o):
 
 def merged_archive(pool, archive):
     pool_ids = {o['id'] for o in pool['oaths']}
-    return [q for q in archive if q['id'] not in pool_ids] + [archive_record(o) for o in pool['oaths'] if o['status'] == 'Approved']
+    rejected = set(pool.get('handbookRejected', []))
+    return [retire(q, rejected) for q in archive if q['id'] not in pool_ids] + [archive_record(o) for o in pool['oaths'] if o['status'] == 'Approved']
 
 
 def main(check=False):
@@ -236,9 +275,10 @@ def main(check=False):
     rewrites = json.loads(REWRITES.read_text(encoding='utf-8'))['rewrites']
     data = rewritten_catalog(rewrites, json.loads(CATALOG.read_text(encoding='utf-8')))
     names = {q['id']: q['name'] for q in data['quests']}
-    catalog = json.dumps(merged_catalog(pool, data), indent=2, ensure_ascii=False) + '\n'
+    mpool = json.loads(MPOOL.read_text(encoding='utf-8'))
+    catalog = json.dumps(merged_catalog(pool, data, mpool), indent=2, ensure_ascii=False) + '\n'
     archive = json.dumps(merged_archive(pool, rewritten_archive(rewrites, json.loads(ARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
-    marchive = json.dumps(rewritten_archive(rewrites, json.loads(MARCHIVE.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False)
+    marchive = json.dumps(merged_mandatory_archive(mpool, rewritten_archive(rewrites, json.loads(MARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
     others = {p: json.dumps(rewritten_archive(rewrites, json.loads(p.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False) for p in OTHER_ARCHIVES}
     texts = {p: rewritten_handbook_text(rewrites, names, p.read_text(encoding='utf-8')) for p in HANDBOOK_TEXT}
     if check:

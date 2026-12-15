@@ -19,7 +19,7 @@ async function verifySavedCouncilRecords(page, {open, fill, click, output, activ
  const R = require('../editions/ascension-review.js');
  const D = require('../editions/ascension-deeds.js');
  const rank = 'Initiate';
- const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory' && !q.pool && !q.finalStep);
  const elective = quests.filter(q => q.rank === rank && q.type === 'Elective');
  const draft = {
   schema: 'udl.ascension-plan', version: 1, draftId: 'archive-judgment-test',
@@ -515,7 +515,9 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
  await planner.getByText('Proposed Order: '+revision.draft.proposedOrder,{exact:true}).waitFor();
  const selected=await page.evaluate(()=>Object.entries(JSON.parse(localStorage.getItem('udl-ascension-plan-v1')))
   .filter(([,checked])=>checked).map(([id])=>id).sort());
- assert.deepEqual(selected,[...revision.draft.electiveQuestIds,initiate.id].sort());
+ // A draft planned with picks brings its picks back with its Oaths.
+ const revisionPicks=revision.draft.mandatoryPicks?revision.draft.mandatoryQuestIds:[];
+ assert.deepEqual(selected,[...revision.draft.electiveQuestIds,...revisionPicks,initiate.id].sort());
  assert.equal(await loadRecords.count(),0);
  await activate(planner.getByRole('button',{name:'Generate Path submission draft',exact:true}));
  await planner.getByText('Draft ready. Share it privately with Inner Council for review.',{exact:true}).waitFor();
@@ -592,9 +594,11 @@ async function verifyMemberEpicProgress(page, path, judgment, revision, activate
 
 async function prepareSquireDraft(page, template, activate) {
  await page.goto(base+'/mortals/#quest-planner');
+ // The Mandatory pool: the template's own picks, or 15 by the rules for a template from before the pool.
+ const pickIds=template.mandatoryPicks?template.mandatoryQuestIds:require('./pick-helper.cjs').picksFor(quests,'Squire');
  await page.evaluate(ids=>localStorage.setItem('udl-ascension-plan-v1',JSON.stringify(
   Object.fromEntries(ids.map(id=>[id,true]))
- )),template.electiveQuestIds);
+ )),[...template.electiveQuestIds,...pickIds]);
  await page.reload();
  const planner = page.locator('#ascension-path');
  await activate(planner.getByRole('button',{name:'Squire',exact:true}));
@@ -1023,7 +1027,7 @@ await page.evaluate(entries=>{
 await fill('ca-judgments',[j]);await fill('ca-credits',[c]);await fill('ca-reviewer',input.reviewer);await fill('ca-reference','TEST archive');await page.locator('#ca-confirm').check();await click('ca-save');const archive=await output('ca-output');assert.equal(archive.summary.creditedFavor,c.favor);assert.equal(archive.summary.participants,1);
 await click('ca-export');
 assert.deepEqual(await output('ca-output'),[archive]);
-const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'),eqs=((r,need)=>{const T=require('../editions/bone-tree.js');const pool=quests.filter(q=>q.rank===r&&q.type==='Elective').sort((a,b)=>a.favor-b.favor);const out=[];let n=0;while(n<need){const q=pool.find(x=>!out.includes(x)&&T.canAdd(quests,x,out.map(y=>y.id)));if(!q)break;out.push(q);n+=q.favor;}return out.sort((a,b)=>quests.indexOf(a)-quests.indexOf(b));})('Squire',80);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
+const E=require('../editions/ascension-epic.js');const mqs=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'&&!q.pool&&!q.finalStep),eqs=((r,need)=>{const T=require('../editions/bone-tree.js');const pool=quests.filter(q=>q.rank===r&&q.type==='Elective').sort((a,b)=>a.favor-b.favor);const out=[];let n=0;while(n<need){const q=pool.find(x=>!out.includes(x)&&T.canAdd(quests,x,out.map(y=>y.id)));if(!q)break;out.push(q);n+=q.favor;}return out.sort((a,b)=>quests.indexOf(a)-quests.indexOf(b));})('Squire',80);const d={schema:'udl.ascension-plan',version:1,draftId:'epic-browser-test',createdAt:new Date().toISOString(),character:'TestSquire',rank:'Squire',mentor:'TestKnight',status:'Draft',mandatoryQuestIds:mqs.map(q=>q.id),electiveQuestIds:eqs.map(q=>q.id),plannedElectiveFavor:eqs.reduce((n,q)=>n+q.favor,0),requiredApprovals:['Assigned Knight Mentor','Inner Council'],proposedEpicQuestId:'UDL-E-0001'};const dec={...input,outcome:'Approved',notes:'TEST review'};const draft=await prepareSquireDraft(page,d,activate);
 const {path,revision}=await approveSquirePathThroughReview(page,{open,fill,click,output,activate},draft,dec);
 const originalPathHistory = await page.evaluate(()=>localStorage.getItem('udl-path-decisions-v1'));
 await click('council-path-save');

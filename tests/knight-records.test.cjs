@@ -15,7 +15,7 @@ for(const [start,end] of [['function councilCompletionEntry(','\nlet history='],
 const totals=vm.runInContext('historyTotals',context);
 const draft=vm.runInContext('recordDraft',context);
 const quests=JSON.parse(fs.readFileSync(path.join(dir,'data.json'),'utf8')).quests;
-const mandatory=quests.filter(q=>q.rank==='Initiate'&&q.type==='Mandatory');
+const mandatory=quests.filter(q=>q.rank==='Initiate'&&q.type==='Mandatory'&&!q.pool&&!q.finalStep);
 const entry=(q,i)=>({quest:q.id,id:'TEST-'+i,ref:'SIMULATED-'+i});
 const history=entries=>({character:'TestInitiate',rank:'Initiate',entries});
 test('full Initiate mandatory history totals 150',()=>{const t=totals(history(mandatory.map(entry)),quests);assert.equal(t.m,150);assert.equal(t.mandatory.size,13);});
@@ -150,7 +150,7 @@ const knightStart=source.indexOf('function prepareKnightCompletion(');
 assert.ok(knightStart>=0&&admissionStart>knightStart);
 vm.runInContext(source.slice(knightStart,admissionStart),context);
 const finishKnight=vm.runInContext('prepareKnightCompletion',context);
-const sqMandatory=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory');
+const sqMandatory=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'&&!q.pool&&!q.finalStep);
 const sqElective=quests.find(q=>q.rank==='Squire'&&q.type==='Elective'&&q.favor>0);
 const sqEpic=quests.find(q=>q.rank==='Squire'&&q.type==='Epic');
 const sqHistory={character:squire.character,rank:'Squire',entries:[...sqMandatory.map(entry),...Array.from({length:Math.ceil(80/sqElective.favor)},(_,i)=>entry(sqElective,100+i)),entry(sqEpic,999)]};

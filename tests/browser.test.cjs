@@ -72,7 +72,7 @@ async function verifyPromotionCreditImport(context, completeKnighthood) {
  const E = require('../editions/ascension-epic.js');
  const {quests} = require('../editions/data.json');
  const character = 'PathCreditTest', rank = 'Squire';
- const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory' && !q.pool && !q.finalStep);
  const electives = quests.filter(q => q.rank === rank && q.type === 'Elective');
  const draft = {
   schema: 'udl.ascension-plan', version: 1, draftId: 'browser-promotion-credit',
@@ -248,7 +248,7 @@ async function verifyImportedInitiatePromotion(context) {
  const D = require('../editions/ascension-deeds.js');
  const {quests} = require('../editions/data.json');
  const rank = 'Initiate', character = 'ImportPromotionTest';
- const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory');
+ const mandatory = quests.filter(q => q.rank === rank && q.type === 'Mandatory' && !q.pool && !q.finalStep);
  const electives = quests.filter(q => q.rank === rank && q.type === 'Elective');
  const draft = {
   schema: 'udl.ascension-plan', version: 1, draftId: 'browser-initiate-promotion',

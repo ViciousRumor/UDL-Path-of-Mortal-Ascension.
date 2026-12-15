@@ -51,10 +51,19 @@ local function list(ids)
 end
 
 -- The quests a rank must complete, and those it may choose from.
+-- Mandatory: the handbook's fixed Mandatory quests, which Paths drafted before the Mandatory pool hold.
+-- The pool's quests and the last step come from ns.pickable and ns.finalStep (Tree.lua).
+-- Other kinds: what is offered. Quests the owner retired are not.
 function ns.questsFor(rank, category)
     local ids = {}
     for id, quest in pairs(ns.catalog) do
-        if quest.rank == rank and quest.category == category then ids[#ids+1] = id end
+        if quest.rank == rank and quest.category == category then
+            if category == "Mandatory" then
+                if not quest.pool and not quest.finalStep then ids[#ids+1] = id end
+            elseif not quest.retired then
+                ids[#ids+1] = id
+            end
+        end
     end
     table.sort(ids)
     return ids
@@ -81,9 +90,25 @@ function ns.checkPlan(draft)
         end
         return count
     end
-    assert(ids(draft.mandatoryQuestIds, "Mandatory") == #ns.questsFor(draft.rank, "Mandatory"),
-        "Every mandatory quest must be on the Path")
+    local mandatoryCount = ids(draft.mandatoryQuestIds, "Mandatory")
+    if draft.mandatoryPicks == true then
+        -- The Mandatory pool: 15 picks that keep the rules, and the last step.
+        local last, picked = ns.finalStep(draft.rank), {}
+        for _, id in ipairs(draft.mandatoryQuestIds) do if id ~= last then picked[id] = true end end
+        if last then assert(seen[last], ns.catalog[last].name .. " must be on every " .. draft.rank .. " Path") end
+        local ok, why = ns.picksValid(draft.rank, picked)
+        assert(ok, why)
+    else
+        assert(draft.mandatoryPicks == nil, "Invalid Mandatory picks")
+        assert(mandatoryCount == #ns.questsFor(draft.rank, "Mandatory"), "Every mandatory quest must be on the Path")
+        for _, id in ipairs(draft.mandatoryQuestIds) do
+            assert(not ns.catalog[id].pool and not ns.catalog[id].finalStep, "Every mandatory quest must be on the Path")
+        end
+    end
     ids(draft.electiveQuestIds, "Elective")
+    if draft.mandatoryPicks == true then
+        for _, id in ipairs(draft.electiveQuestIds) do assert(not ns.catalog[id].retired, "A Sworn Oath on this Path is no longer offered") end
+    end
     local favor = 0
     for _, id in ipairs(draft.electiveQuestIds) do favor = favor + ns.catalog[id].favor end
     assert(favor == draft.plannedElectiveFavor and favor >= MIN_ELECTIVE[draft.rank],
@@ -123,8 +148,17 @@ function ns.buildPlan(input)
     end
     if favor < MIN_ELECTIVE[rank] then
         error(("Your Path needs %d Oath Favor (now %d). Add more Sworn Oaths."):format(
-            ns.PATH_TARGETS[rank].oathFavor, ns.plannedOathFavor(rank, favor)), 0)
+            ns.pathTarget(rank, true).oathFavor, ns.plannedOathFavor(rank, favor, true)), 0)
     end
+    -- The Mandatory pool: the member's 15 picks, then the last step.
+    local picked, mandatory = {}, {}
+    for _, id in ipairs(input.picks or {}) do picked[id] = true end
+    local ok, why = ns.picksValid(rank, picked)
+    if not ok then error(why, 0) end
+    for id in pairs(picked) do mandatory[#mandatory+1] = id end
+    table.sort(mandatory)
+    local last = ns.finalStep(rank)
+    if last then mandatory[#mandatory+1] = last end
     local mentor = trim(input.mentor)
     if rank == "Squire" then
         assert(mentor ~= "", "Enter your assigned Knight Mentor")
@@ -143,7 +177,8 @@ function ns.buildPlan(input)
         '"character":' .. ns.quote(input.character),
         '"rank":' .. ns.quote(rank),
         '"mentor":' .. (rank == "Squire" and ns.quote(mentor) or "null"),
-        '"mandatoryQuestIds":' .. list(ns.questsFor(rank, "Mandatory")),
+        '"mandatoryPicks":true',
+        '"mandatoryQuestIds":' .. list(mandatory),
         '"electiveQuestIds":' .. list(electives),
         '"plannedElectiveFavor":' .. favor,
         '"status":"Draft"',
@@ -202,9 +237,19 @@ local JUDGMENTS = {Verified=true, ["Revision required"]=true, Rejected=true}
 ns.PATH_TARGETS = {Initiate = {mandatory = 150, oath = 30, oathFavor = 180, epic = 0, total = 180},
     Squire = {mandatory = 320, oath = 80, oathFavor = 400, epic = 100, total = 500}}
 
--- Oath Favor a Path plans: every mandatory quest plus the Sworn Oaths chosen.
-function ns.plannedOathFavor(rank, electiveFavor)
+-- With the Mandatory pool, 15 picks at 10 (Initiate) or 20 (Squire) Favor each: a Squire Path totals 480.
+ns.PICK_TARGETS = {Initiate = {mandatory = 150, oath = 30, oathFavor = 180, epic = 0, total = 180},
+    Squire = {mandatory = 300, oath = 80, oathFavor = 380, epic = 100, total = 480}}
+-- The targets of a Path planned with picks, or of an older Path with the fixed Mandatory quests.
+function ns.pathTarget(rank, picks)
+    return (picks and ns.PICK_TARGETS or ns.PATH_TARGETS)[rank]
+end
+
+-- Oath Favor a Path plans: its mandatory quests plus the Sworn Oaths chosen.
+-- picks: planned with the Mandatory pool, where every pick is worth the same.
+function ns.plannedOathFavor(rank, electiveFavor, picks)
     local favor = electiveFavor or 0
+    if picks then return favor + ns.PICK_TARGETS[rank].mandatory end
     for _, id in ipairs(ns.questsFor(rank, "Mandatory")) do favor = favor + ns.catalog[id].favor end
     return favor
 end
@@ -235,7 +280,7 @@ function ns.buildJudgment(petitionJson, input)
     assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
     assert(notes ~= "" and #notes <= 4000, "Write the judgment notes for the member")
     assert(reviewer ~= "", "Reviewer name missing")
-    local favor = input.outcome == "Verified" and ns.catalog[p.questId].favor or 0
+    local favor = input.outcome == "Verified" and ns.questFavor(p.questId, input.picks) or 0
     return "{" .. table.concat({
         '"schema":"udl.deed-review"', '"version":1',
         '"petition":' .. ns.minify(petitionJson),
@@ -262,7 +307,7 @@ function ns.buildCredit(judgmentJson, input)
         '"schema":"udl.favor-credit"', '"version":1',
         '"character":' .. ns.quote(p.character), '"rank":' .. ns.quote(p.rank),
         '"draftId":' .. ns.quote(p.draftId), '"questId":' .. ns.quote(p.questId),
-        '"category":' .. ns.quote(quest.category), '"favor":' .. quest.favor,
+        '"category":' .. ns.quote(quest.category), '"favor":' .. ns.questFavor(p.questId, input.picks),
         '"deedReference":' .. ns.quote(deed.review.reference),
         '"authorization":{"role":"Inner Council","reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
             .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
@@ -274,7 +319,7 @@ end
 function ns.favorSummary(db)
     local path = db.path
     if not path then return nil end
-    local target = ns.PATH_TARGETS[path.rank]
+    local target = ns.pathTarget(path.rank, path.picks)
     local s = {rank = path.rank, target = target, mandatory = 0, oath = 0, mandatoryCount = 0, oathCount = 0,
         mandatoryVerified = 0, oathVerified = 0}
     for _, id in ipairs(path.quests) do
@@ -515,7 +560,10 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
         local quest = ns.catalog[record.questId]
         local auth = record.authorization
-        if not (quest and record.favor == quest.favor and record.category == quest.category
+        -- On a Path planned with picks, a Mandatory quest is worth the pick Favor.
+        local fits = quest and (record.favor == quest.favor
+            or (quest.category == "Mandatory" and record.favor == ns.questFavor(record.questId, true)))
+        if not (fits and record.category == quest.category
             and (quest.category == "Mandatory" or quest.category == "Elective")
             and type(auth) == "table" and auth.role == "Inner Council" and ns.sameName(auth.reviewer, sender)
             and nonempty(record.deedReference, 4000)) then
@@ -525,6 +573,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
             if not (db.path and db.path.id == record.draftId and db.path.rank == record.rank) then
                 return nil, "no matching approved Path"
             end
+            if record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
             local judgment = db.judgments and db.judgments[record.questId]
             if not (judgment and judgment.status == "Verified") then return nil, "deed not yet verified here" end
             db.credits = db.credits or {}
@@ -574,4 +623,12 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return ns.receiveRank(db, record, sender, me, roster)
     end
     return nil, "unsupported record"
+end
+
+-- Was this Path (by its draft id) planned with picks? Inner Council's addon keeps the Paths it received.
+function ns.pathPicked(db, draftId)
+    local entry = db and db.received and db.received[draftId]
+    if not entry or not entry.plan then return false end
+    local ok, draft = pcall(ns.decode, entry.plan)
+    return ok and type(draft) == "table" and draft.mandatoryPicks == true or false
 end

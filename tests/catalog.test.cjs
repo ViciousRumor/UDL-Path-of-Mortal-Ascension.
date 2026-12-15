@@ -5,7 +5,10 @@ const validate=vm.runInContext('UDLCatalog.validate',ctx);
 const fresh=()=>JSON.parse(fs.readFileSync('editions/data.json','utf8'));
 // 148 handbook quests, plus each Sworn Oath the owner has approved from the Oath pool.
 const approvedOaths=JSON.parse(fs.readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved').length;
-test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths));
+// The approved Mandatory pool quests and the last Initiate step joined the catalog with the pick-15 planner.
+const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
+const approvedMandatory=mpool.quests.filter(q=>q.status==='Approved').length+(mpool.finalStep&&mpool.finalStep.status==='Approved'?1:0);
+test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths+approvedMandatory));
 test('Squire Order titles follow completed quest counts rather than Favor',()=>{
  const standings=vm.runInContext('UDLCatalog.squireOrderStandings',ctx);
  const orderFor=vm.runInContext('UDLCatalog.sacredOrder',ctx);

@@ -1,4 +1,4 @@
-# The Black Ledger 0.64.5
+# The Black Ledger 0.65.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -145,8 +145,11 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
      - **The Branch of War:** PvP, PvE & Reconnaissance
      - **The Branch of Skulls:** Guild service & Logistics
    - Each branch shows its Favor at the top right, like points spent in a talent tree.
-   - Under the branch's name, a short line counts its mandatory quests (gold) and the Sworn Oaths you have added (crimson).
-   - **THE MARROW - MANDATORY QUESTS:** the branch's Mandatory quests, with gold edges. They are on every Path and can't be removed.
+   - Under the branch's name, a short line counts the Mandatory quests you picked (gold) and the Sworn Oaths you have added (crimson).
+   - **THE MARROW - PICK MANDATORY QUESTS:** the branch's Mandatory quests to pick from. Click one to pick it; it turns gold.
+   - Pick 15 in all: at least 4 from each branch, and at least 3 Legacy quests (Initiates) or 5 (Squires).
+   - Each pick is worth 10 Favor for an Initiate and 20 for a Squire.
+   - Initiates finish with The Last Rite, the last step. It is on every Initiate Path and gives no Favor.
    - Above the Marrow, the Sworn Oaths sit in rows by Favor, grey until you add them.
    - **A row opens** once the Oaths you added below it in that branch add up to that row's own Favor. The first row is open from the start.
    - Each row says **open** or how much more Favor below it needs. A locked row is dimmed and its Oaths show a key.
@@ -182,7 +185,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 2. Inner Council opens **Deeds**, reads the quest, its objectives and your evidence, and sends **Verified**, **Revision required** or **Rejected** with a Black Ledger reference and notes.
    - The judgment arrives in your **Judgments**. If revision is required, update the evidence and send it again.
 3. For a verified deed, Inner Council selects **Authorize Favor**. Favor can be authorized only once per quest, and your addon accepts it only for a deed it has verified.
-4. **Favor ledger** shows your authorized **Oath Favor**: all Favor from your Path's quests, mandatory quests and Sworn Oaths alike, out of 180 for an Initiate or 400 for a Squire.
+4. **Favor ledger** shows your authorized **Oath Favor**: all Favor from your Path's quests, mandatory quests and Sworn Oaths alike, out of 180 for an Initiate or 380 for a Squire (400 on a Path approved before the Mandatory pool).
    - A Squire's Epic Quest adds 100, for 500.
    - It also shows how many mandatory quests and Sworn Oaths are verified.
    - Every Inner Council member's addon keeps the same judgments and credits.
@@ -211,7 +214,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 ## Readiness, admission and promotions
 
 - **Readiness**
-  - (Initiates and Squires) shows what Inner Council's records show so far: the approved Path, minimum service (30 days for an Initiate, three months for a Squire, from your admission or promotion date), mandatory quests and Sworn Oaths verified, Oath Favor authorized (180 or 400) and, for a Squire, the Epic Quest.
+  - (Initiates and Squires) shows what Inner Council's records show so far: the approved Path, minimum service (30 days for an Initiate, three months for a Squire, from your admission or promotion date), mandatory quests and Sworn Oaths verified, Oath Favor authorized (180, or 380 for a Squire) and, for a Squire, the Epic Quest.
   - It also lists what Inner Council confirms in the Black Ledger, such as Legacy Points and conduct.
   - It never promotes anyone.
   - **The minimum time in a rank is the earliest a member could be promoted, not a promotion date:** promotion comes only when every requirement is met and Inner Council decides, which may take longer depending on the member's progress.

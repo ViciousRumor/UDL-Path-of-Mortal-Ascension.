@@ -52,7 +52,8 @@
     "activity": "Logistics",
     "body": "> “Wars are not sustained by devotion alone.”\n\nSacred objectives: The War Effort\n\nObjectives:\n\n- Complete three approved guild supply requisitions.\n- Contribute useful materials, consumables or crafted equipment.\n- Learn how personal professions can support guild operations.\n- Identify materials needed for guild progression.\n- Contributions shall be determined according to the Initiate's level, professions and financial means.\nPurpose: Strengthen the guild's logistical capabilities.",
     "verification": "Three recipient-confirmed requisitions",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-I-0006",
@@ -74,7 +75,8 @@
     "activity": "Roleplay",
     "body": "> “Let the inhabitants of Azeroth grow familiar with the name of their eventual demise.”\n\nSacred objectives: The Dominion, The Legacy\n\nObjectives:\n\n- Participate in three public guild activities.\n- Introduce a prospective Recruit to UDL or assist an existing Recruit.\n- Participate in an approved in-character guild interaction.\n- Represent The Undead Lords appropriately in public encounters.\nPurpose: Strengthen the guild's reputation and recruitment efforts.",
     "verification": "Three activity attendance records, recruit assistance and RP",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-I-0008",
@@ -96,7 +98,8 @@
     "activity": "Roleplay",
     "body": "> “Every mortal has a story. Few are worthy of remembrance.”\n\nSacred objectives: The Legacy\n\nObjectives:\n\n- Create an in-character background for the Initiate.\n- Explain why their character has pledged themselves to Myrkul.\n- Describe their character's ambitions within UDL.\n- Record a significant experience from their Initiate period.\nPurpose: Integrate the character into the ongoing story of The Undead Lords.",
     "verification": "Biography and reviewed in-character experience",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-I-0010",
@@ -107,7 +110,8 @@
     "activity": "Guild service",
     "body": "> “Thy deeds have been witnessed. Now they shall be weighed.”\n\nSacred objectives: All seven\n\nObjectives:\n\n- Complete all other mandatory Initiate quests.\n- Accumulate the required elective Favor.\n- Satisfy the minimum 30-day Initiate period.\n- Receive evaluations from Knights who have played alongside the Initiate.\n- Attend an in-character review of their service.\n- Demonstrate readiness to accept a Knight Mentor.\n- This quest is completed last, regardless of its numerical position.\nPurpose: Determine whether the Initiate is worthy of becoming a Squire.",
     "verification": "Complete ledger audit, 30 days and final Knight judgment",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-I-0011",
@@ -173,7 +177,8 @@
     "activity": "Guild service",
     "body": "> “A servant who commands only himself has yet to understand power.”\n\nSacred objectives: The Dominion\n\nObjectives:\n\n- Plan and lead three guild operations.\n- Establish objectives and communicate them to participants.\n- Organize group composition and preparation.\n- Adapt when operations do not proceed as planned.\n- Submit after-action reports.\n- Operations may include world PvP, battlegrounds, dungeon expeditions, Legacy campaigns or other approved guild activities.\n\nPurpose: Develop leadership and tactical judgment.",
     "verification": "Three plans, participant evidence and after-action reports",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-S-0004",
@@ -206,7 +211,8 @@
     "activity": "Logistics",
     "body": "> “The blade that harvests a thousand souls was forged by another's labor.”\n\nSacred objectives: The War Effort\n\nObjectives:\n\n- Complete six approved guild requisitions.\n- Organize one guild gathering or crafting expedition.\n- Assist with supplying a PvP or PvE event.\n- Identify and address a recurring logistical need within the guild.\n- Consider opportunities for profession Legacy progression.\nPurpose: Develop an understanding of guild sustainability.",
     "verification": "Six requisition receipts and gathering/crafting event",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-S-0007",
@@ -217,7 +223,8 @@
     "activity": "Guild service",
     "body": "> “Bring forth those who possess the potential to serve. Leave the unworthy to their fate.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Assist with the introduction of prospective Recruits.\n- Organize activities involving Recruits or Initiates.\n- Help newer members understand guild expectations.\n- Assist Initiates with their assigned quests.\n- Provide constructive observations to the assigned Mentor.\n- Squires do not possess independent authority to approve membership or promotions.\nPurpose: Prepare the Squire for future mentorship responsibilities.",
     "verification": "Recruit/Initiate confirmations and Mentor observation",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-S-0008",
@@ -239,7 +246,8 @@
     "activity": "Roleplay",
     "body": "> “The traditions of the dead endure only through the devotion of the living.”\n\nSacred objectives: The Legacy\n\nObjectives:\n\n- Organize an in-character guild gathering.\n- Demonstrate knowledge of Myrkul and the history of UDL.\n- Create an original prayer, ritual, story or ceremonial tradition suitable for guild use.\n- Demonstrate consistent adherence to the guild's Neutral Evil identity.\nPurpose: Ensure that future Knights preserve the culture of The Undead Lords.",
     "verification": "Roleplay event, ritual/tradition and participation",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-S-0010",
@@ -250,7 +258,8 @@
     "activity": "Guild service",
     "body": "> “Obedience requires little thought. Judgment is the burden of those entrusted with power.”\n\nSacred objectives: The Covenant, The Legacy\n\nObjectives:\n\n- Complete five scenarios presented by the Mentor.\n- Demonstrate sound judgment during guild activities.\n- Resolve a simulated dispute involving loot, PvP, diplomacy or guild conduct.\n- Explain how personal ambition must coexist with loyalty to UDL.\n- Demonstrate an understanding of when to act independently and when to seek guidance.\nPurpose: Evaluate maturity and suitability for Knighthood.",
     "verification": "Five Knight-administered scenarios",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-S-0011",
@@ -306,5 +315,461 @@
     "body": "> “Thou art no longer merely a mortal seeking power. Thou art becoming a vessel through which His will may be imposed upon Azeroth.”\n\nSacred objectives: The Inheritance\n\nObjectives:\n\n- Acquire sufficient Legacy Points to reach the current character spending cap, subject to Mentor-approved exceptions.\n\n- Demonstrate an understanding of how the three Legacy Talent trees support guild operations.\n- Explain how different characters can be specialized to benefit UDL.\n- Present a continued Legacy progression plan extending beyond Knighthood.\n- Receive approval from the assigned Mentor.\nPurpose: Establish the Squire as a knowledgeable and developed servant capable of maximizing their usefulness to\n\nThe Undead Lords.\n",
     "verification": "Spending cap or approved equivalent, plan and Mentor review",
     "status": "Existing Path baseline. Verification proposed"
+  },
+  {
+    "id": "UDL-I-0016",
+    "name": "The Dungeon Path",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Legacy",
+    "body": "> “The deep places give up their legacy.”\n\nObjectives:\n\n- Complete a Dungeons Legacy Challenge during your Initiate service.\n- Run the dungeons with UDL members.\n- Show a Knight the finished Dungeons challenge.",
+    "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0017",
+    "name": "The First Challenge",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Legacy",
+    "body": "> “The first step on the Legacy road.”\n\nObjectives:\n\n- Complete one Legacy Challenge during your Initiate service.\n- Show the window before and after.\n- Tell a guildmate how you did it.",
+    "verification": "Screenshots of the Legacy Challenges window before and after.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0022",
+    "name": "The PvP Path",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Legacy",
+    "body": "> “War writes its own legacy.”\n\nObjectives:\n\n- Complete a PvP Legacy Challenge during your Initiate service.\n- Fight for it alongside UDL members.\n- Show a Knight the finished PvP challenge.",
+    "verification": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before and after.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0029",
+    "name": "The Lord of Bones",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Roleplay",
+    "body": "> “Know your lord, and your service has meaning.”\n\nObjectives:\n\n- Learn who Myrkul is and why the guild serves him.\n- Tell it in character to a Knight.\n- Answer the Knight's questions about him.",
+    "verification": "The Knight's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0036",
+    "name": "The Battleground Roles",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “Every bone has its place in the body of war.”\n\nObjectives:\n\n- Play attack, defense and support in battlegrounds with UDL members.\n- Hold each role for a whole match.\n- Tell a Knight which role suits you best.",
+    "verification": "Game log: battlegrounds finished, with the guildmates present. The Knight's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0046",
+    "name": "The Oath of the Blade",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “The blade is sworn before it is drawn.”\n\nObjectives:\n\n- Fight in five battlegrounds with UDL members.\n- Finish every match you enter.\n- Learn the guild's call for focus targets.\n- Answer the call in at least one match.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0048",
+    "name": "The Valley Rite",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “The valley is where the dead learn war.”\n\nObjectives:\n\n- Fight in an Alterac Valley match with UDL members.\n- Help capture a graveyard, tower or mine.\n- Stay until the match ends.",
+    "verification": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0062",
+    "name": "The Ward of the Group",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “A group is a body. Be its bone, not its burden.”\n\nObjectives:\n\n- Run four dungeons with UDL members.\n- Learn your role's duty in a group from a Knight or Squire.\n- Keep to it in every run.\n- Ask your group for one thing to improve after each run.",
+    "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0076",
+    "name": "The Calendar Oath",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “A promise of time is a promise of blood.”\n\nObjectives:\n\n- Sign up for and attend four guild events.\n- Arrive on time for each.\n- Tell the organizer in advance if you cannot come.",
+    "verification": "Attendance taken by a Knight or Inner Council member at the four events.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0079",
+    "name": "The Guild Run",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “Show up, and the guild shows up for you.”\n\nObjectives:\n\n- Join three runs or matches organized by the guild.\n- Stay until each ends.\n- Thank the organizer with Thank.",
+    "verification": "Game log: the runs or battlegrounds, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0083",
+    "name": "The Knight's Errand",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “Serve the Knight, and learn to be one.”\n\nObjectives:\n\n- Ask a Knight for an errand that helps the guild.\n- Do it.\n- Report back to the Knight when it is done.",
+    "verification": "The Knight's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0089",
+    "name": "The Crafted Gift",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Logistics",
+    "body": "> “A gift of craft binds the dead.”\n\nObjectives:\n\n- Craft a useful item for a guildmate, from materials they provide.\n- Ask what they need first.\n- Hand it over in person.",
+    "verification": "The guildmate's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0098",
+    "name": "The Secondary Arts",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Logistics",
+    "body": "> “The small arts keep the army alive.”\n\nObjectives:\n\n- Raise Cooking, Fishing or First Aid by at least 75 profession skill points.\n- Use it to help the guild once.\n- Tell a Knight how you used it.",
+    "verification": "Game log: profession skill gains. The Knight's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0101",
+    "name": "The Careful Run",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The dead do not die twice.”\n\nObjectives:\n\n- Run a dungeon start to finish, playing carefully.\n- Keep to the group's pace.\n- Ask the group afterward what you could do more safely.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0104",
+    "name": "The Graveyard Watch",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Reconnaissance",
+    "body": "> “Watch the grave. It always gives back.”\n\nObjectives:\n\n- Watch an enemy graveyard in a battleground.\n- Call in battleground chat when enemies are about to come back.\n- Do it in two matches.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0105",
+    "name": "The Incoming Call",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Reconnaissance",
+    "body": "> “A warning in time is a life saved.”\n\nObjectives:\n\n- In a battleground, call every enemy attack on your base or flag in battleground chat.\n- Name the place in each call.\n- Do it for three whole matches.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0108",
+    "name": "The Useful Craft",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Logistics",
+    "body": "> “A useful hand is a welcome hand.”\n\nObjectives:\n\n- Choose a profession the guild needs.\n- Raise it by 50 profession skill.\n- Tell a Knight what you can now make.",
+    "verification": "Game log: profession skill gains, with the guildmates present. The Knight's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0024",
+    "name": "The Squire's Inheritance",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Legacy",
+    "body": "> “The Squire's inheritance grows with service.”\n\nObjectives:\n\n- Complete Legacy Challenges in three categories during your Squire service.\n- Finish at least one of them in a guild group.\n- Show your Mentor the before and after.",
+    "verification": "Screenshots of the Legacy Challenges window before and after, and your Mentor's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0027",
+    "name": "The Diplomatic Rite",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Roleplay",
+    "body": "> “Treaties are rites of the living. We honor them.”\n\nObjectives:\n\n- Hold an in-character meeting with another guild.\n- Agree the rules with their leaders first.\n- Record the outcome in the guild's lore collection.",
+    "verification": "Screenshots of the meeting and the recorded outcome.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0032",
+    "name": "The Public Herald",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Roleplay",
+    "body": "> “The herald carries the name of the grave.”\n\nObjectives:\n\n- Represent the guild in character at three public events.\n- Speak of Myrkul to strangers.\n- Report each event to your Mentor.",
+    "verification": "Screenshots of the three events and your Mentor's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0033",
+    "name": "The Recruiting Voice",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Roleplay",
+    "body": "> “Every new soul comes through a voice.”\n\nObjectives:\n\n- Recruit in character for a week.\n- Bring at least one new Recruit to a gathering.\n- Hand them to a Knight.",
+    "verification": "Screenshots of your recruiting and the Knight's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0034",
+    "name": "The Remembrance",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Roleplay",
+    "body": "> “We forget no one.”\n\nObjectives:\n\n- Organize a remembrance for the guild's fallen or departed members.\n- Gather their names.\n- Hold the remembrance in character.",
+    "verification": "Attendance and the list of names.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0039",
+    "name": "The Battleground Captaincy",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “Captains are made in the field.”\n\nObjectives:\n\n- Lead UDL battleground groups for ten matches.\n- Give every member a role before each match.\n- Win at least five of them.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0046",
+    "name": "The Shield of the Guild",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “The guild's shield is held by its Squires.”\n\nObjectives:\n\n- Lead the response to five calls for defense.\n- Gather defenders and lead them to the fight.\n- Report each defense to Inner Council.",
+    "verification": "The Calls to Arms in the Black Ledger and your reports.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0050",
+    "name": "The Three Battlegrounds",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “Three fields, three victories, one Squire.”\n\nObjectives:\n\n- Lead UDL groups to wins in Warsong Gulch, Arathi Basin and Alterac Valley.\n- Plan each battleground differently.\n- Share the plans with the guild.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Your plans.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0055",
+    "name": "The Dungeon Command",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “The dark obeys those who lead into it.”\n\nObjectives:\n\n- Lead eight dungeon runs as group leader.\n- Bring Initiates or Recruits on at least four.\n- Clear every boss in each.",
+    "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0065",
+    "name": "The Rescue Run",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “The Squire comes when called.”\n\nObjectives:\n\n- Answer a guildmate's call for help in a dungeon.\n- Join or fill their group within fifteen minutes.\n- Finish the run with them, twice during your service.",
+    "verification": "Game log: the dungeon runs, with the guildmates present. Both callers' confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0079",
+    "name": "The Event Organizer",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Guild service",
+    "body": "> “The guild lives in its gatherings.”\n\nObjectives:\n\n- Organize six guild events during your Squire service.\n- Put each in the Calendar.\n- Run each to the end.",
+    "verification": "The six Calendar events and attendance taken by a Knight or Inner Council member.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0085",
+    "name": "The Report to the Council",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Guild service",
+    "body": "> “The Council sees through the Squire's report.”\n\nObjectives:\n\n- Report to Inner Council on your work every month of your service.\n- Name what you did and what you will do.\n- Answer their questions.",
+    "verification": "Your monthly reports and Inner Council's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0092",
+    "name": "The Gear Check",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Logistics",
+    "body": "> “No member goes to war in rags.”\n\nObjectives:\n\n- Check the gear of five members before a raid or event.\n- Find each one an upgrade from a dungeon or a quest.\n- Help each one get it.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0093",
+    "name": "The Master Crafter's Duty",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Logistics",
+    "body": "> “The craft of the Squire arms the guild.”\n\nObjectives:\n\n- Raise one main profession to at least 250 profession skill.\n- Fill five guild crafting requests.\n- Teach an Initiate the basics of your craft.",
+    "verification": "Game log: profession skill gains. Confirmation from the requesters and the Initiate.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0101",
+    "name": "The Calm Leader",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “A leader who loses no one is a leader followed.”\n\nObjectives:\n\n- Lead three dungeon runs as group leader.\n- Explain each boss to the group before the fight.\n- Keep the group calm and together through any wipes.",
+    "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0103",
+    "name": "The Enemy Count",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Reconnaissance",
+    "body": "> “Know their number before you take it.”\n\nObjectives:\n\n- At the start of three battlegrounds, count the enemy healers, casters and fighters.\n- Tell your group the count in battleground chat.\n- Name a first target from it.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts and calls.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0104",
+    "name": "The Scout Teacher",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Reconnaissance",
+    "body": "> “Teach the young eyes where to look.”\n\nObjectives:\n\n- Teach two Initiates to call enemy moves in battlegrounds.\n- Play two battlegrounds with each of them.\n- Tell each one thing to improve.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0105",
+    "name": "The Squire's Vow",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Roleplay",
+    "body": "> “A vow spoken is a vow kept.”\n\nObjectives:\n\n- Write a short vow to Myrkul, a few lines long.\n- Speak it in character before your Mentor.\n- Give your Mentor a copy.",
+    "verification": "Your Mentor's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0106",
+    "name": "The Initiate's Friend",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Guild service",
+    "body": "> “The young need a hand in the dark.”\n\nObjectives:\n\n- Pair with one Initiate for two weeks.\n- Run two guild activities with them.\n- Answer their questions about the Path.",
+    "verification": "The Initiate's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0108",
+    "name": "The Operation Lead",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Guild service",
+    "body": "> “Lead once, and you will lead again.”\n\nObjectives:\n\n- Lead one guild night: a dungeon, a battleground or a world PvP outing.\n- Tell the group the plan first.\n- Tell your Mentor how it went.",
+    "verification": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0109",
+    "name": "The Last Rite",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 0,
+    "activity": "Guild service",
+    "body": "> “The mortal dies at the rite. The Squire rises from it.”\n\nObjectives:\n\n- A Knight who played with you speaks for you to Inner Council.\n- Attend a short in-character rite where Inner Council accepts you.\n- Meet your Knight Mentor.",
+    "verification": "The Knight's word and attendance at the rite. Inner Council gives the final word.",
+    "status": "The last Initiate step, approved by the owner. Verification procedure proposed",
+    "finalStep": true
   }
 ]

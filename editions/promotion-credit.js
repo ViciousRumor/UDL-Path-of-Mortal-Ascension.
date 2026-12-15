@@ -16,6 +16,12 @@
     return 'PATH-CREDIT:' + JSON.stringify([draftId, questId]);
   }
 
+  // A Mandatory quest on a Path planned with picks (the Mandatory pool) is worth the pick Favor.
+  function favorFits(favor, quest) {
+    const P = typeof module === 'object' && module.exports ? require('./mandatory-picks.js') : globalThis.UDLPicks;
+    return favor === quest.favor || Boolean(P && quest.type === 'Mandatory' && favor === P.favorOf(quest, {mandatoryPicks: true}));
+  }
+
   function validateEntry(entry, quest) {
     const source = entry.pathCredit;
     if (source === undefined) return;
@@ -23,7 +29,7 @@
         typeof source.draftId !== 'string' || !source.draftId.trim() || source.draftId.length > 200 ||
         !['pathReference', 'deedReference', 'reviewer'].every(key =>
           typeof source[key] === 'string' && source[key].trim() && source[key].length <= 4000) ||
-        entry.ref.length > 4000 || source.category !== quest.type || source.favor !== quest.favor ||
+        entry.ref.length > 4000 || source.category !== quest.type || !favorFits(source.favor, quest) ||
         !['Mandatory', 'Elective', 'Epic'].includes(source.category) ||
         entry.id !== creditId(source.draftId, quest.id)) {
       throw Error('Invalid Path credit history entry.');
