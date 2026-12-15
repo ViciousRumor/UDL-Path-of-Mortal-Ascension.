@@ -737,7 +737,10 @@ async function verifyImportedInitiatePromotion(context) {
  }
  // The handbook's own Oaths, plus the pool Oaths the owner approved (handbook/proposals/sworn-oaths-pool.json).
  const approvedOaths=rank=>JSON.parse(require('node:fs').readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved'&&o.rank===rank).length;
- const questSections={'path-05':13,'path-06':27+approvedOaths('Initiate'),'path-07':15,'path-08':35+approvedOaths('Squire'),'path-10':9,'path-12':49};
+ // The handbook's own Mandatory quests, plus the approved Mandatory pool quests and the last Initiate step.
+ const mpool=JSON.parse(require('node:fs').readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
+ const approvedMandatory=rank=>mpool.quests.filter(q=>q.status==='Approved'&&q.rank===rank).length+(mpool.finalStep&&mpool.finalStep.rank===rank&&mpool.finalStep.status==='Approved'?1:0);
+ const questSections={'path-05':13+approvedMandatory('Initiate'),'path-06':27+approvedOaths('Initiate'),'path-07':15+approvedMandatory('Squire'),'path-08':35+approvedOaths('Squire'),'path-10':9,'path-12':49};
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }
