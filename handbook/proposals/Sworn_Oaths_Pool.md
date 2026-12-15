@@ -901,7 +901,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 > One will. One target. One death.
 
-- Act as main assist for two full dungeon runs.
+- Be the one who picks targets for two full dungeon runs.
 - Call every kill target before the pull.
 - Keep the group on the same target through each fight.
 
@@ -1023,7 +1023,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 > Know when the enemy gathers to die.
 
-- Ask in battleground chat or watch the queue to judge how busy each battleground is.
+- Check how busy each battleground is.
 - Do it at two different times of day.
 - Report the busiest times to a Knight.
 
@@ -1668,7 +1668,7 @@ Evidence: Game log: profession skill gains. The two guildmates' confirmation.
 > Old armor is a coffin. Replace it.
 
 - Find three guildmates with gear below their level.
-- Help each one get an upgrade from a dungeon, a quest or a craft from materials they provide.
+- Help each one get an upgrade from a dungeon or a quest.
 - Check each one is wearing it.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from all three guildmates.
@@ -2277,7 +2277,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 - Lead a UDL group in Alterac Valley as its raid leader.
 - Win three matches under your command.
-- Brief the group on a plan before each match.
+- Explain the plan to the group before each match.
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.
 
@@ -2316,7 +2316,7 @@ Evidence: Raid roster and screenshots inside the throne room.
 > The valley will remember our banners.
 
 - Lead a group of at least fifteen UDL members into Alterac Valley twice.
-- Brief them on a plan before each match.
+- Explain the plan to them before each match.
 - Win at least one of the two.
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.
@@ -2356,10 +2356,10 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 > The line holds because the dead do not run.
 
 - Organize a defense of a contested town for one evening.
-- Run a rota so it is never left unguarded.
+- Set a schedule so someone is always guarding it.
 - Report every attack and its outcome.
 
-Evidence: The rota, the attack log and confirmation from Inner Council.
+Evidence: The schedule, the attack log and confirmation from Inner Council.
 
 **The Warlord's Codex** - 25 Favor - Proposed - `UDL-SE-0049`
 
@@ -2578,7 +2578,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 > The first raid is a rite. Guide them through it.
 
 - Bring three first-time raiders through their first guild raid.
-- Brief them on every boss beforehand.
+- Explain every boss to them before the fight.
 - Check on each after the raid.
 
 Evidence: Game log: the raid and the bosses defeated, with the guildmates present. The raid roster and confirmation from all three raiders.
@@ -2775,16 +2775,6 @@ Evidence: The run's reports and confirmation from both Initiates.
 
 Evidence: The board and the collected reports.
 
-**The Battleground Intelligence** - 15 Favor - Proposed - `UDL-SE-0153`
-
-> Learn their dance before they learn yours.
-
-- Study one enemy premade team over several battlegrounds.
-- Note their makeup and their plan.
-- Brief a UDL group before facing them.
-
-Evidence: Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.
-
 **The Counter-Scout** - 15 Favor - Proposed - `UDL-SE-0154`
 
 > Watch the watchers.
@@ -2794,6 +2784,16 @@ Evidence: Game log: battlegrounds finished, with the guildmates present. Your br
 - Lead a group to drive them off once.
 
 Evidence: Screenshots of the scouts and the group's confirmation.
+
+**The Enemy Team Watch** - 15 Favor - Proposed - `UDL-SE-0204`
+
+> Learn their dance before they learn yours.
+
+- Watch one organized enemy team over several battlegrounds.
+- Note their makeup and their plan.
+- Tell a UDL group what you learned before they face that team.
+
+Evidence: Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.
 
 **The Eyes of the Order** - 15 Favor - Proposed - `UDL-SE-0155`
 
@@ -2809,11 +2809,11 @@ Evidence: The form and the collected reports.
 
 > A hundred eyes, one mind.
 
-- Organize a watch rota of at least four members over one weekend.
+- Set a watch schedule for at least four members over one weekend.
 - Assign each watcher a place and a time.
 - Collect their reports into one summary.
 
-Evidence: The rota, the watchers' reports and your summary.
+Evidence: The schedule, the watchers' reports and your summary.
 
 **The Rival's File** - 15 Favor - Proposed - `UDL-SE-0062`
 
@@ -2855,23 +2855,13 @@ Evidence: Your findings and confirmation from two ambush members.
 
 Evidence: Your census and Inner Council's confirmation.
 
-**The Intelligence Brief** - 20 Favor - Proposed - `UDL-SE-0159`
-
-> Knowledge is a blade sharpened in shadow.
-
-- Write a weekly intelligence brief for Inner Council for three weeks.
-- Cover rivals, Most Wanted and contested zones.
-- Recommend one action each week.
-
-Evidence: Your three briefs and Inner Council's confirmation.
-
 **The Operation Map** - 20 Favor - Proposed - `UDL-SE-0160`
 
 > Victory is drawn before it is fought.
 
 - Prepare the map for a planned guild PvP operation.
 - Mark approaches, retreats and enemy strengths.
-- Brief the operation's leader with it.
+- Go over it with the operation's leader.
 
 Evidence: The map and the operation leader's confirmation.
 
@@ -2900,10 +2890,20 @@ Evidence: Screenshots of the relayed sightings and your report.
 > The blade strikes where the eye has already been.
 
 - Scout the target of a planned UDL PvP operation.
-- Brief the operation's leader before it starts.
+- Tell the operation's leader what you found before it starts.
 - Report changes in real time during the operation.
 
 Evidence: Your briefing, chat reports and the leader's confirmation.
+
+**The Weekly Scouting Report** - 20 Favor - Proposed - `UDL-SE-0205`
+
+> Knowledge is a blade sharpened in shadow.
+
+- Write Inner Council a weekly scouting report for three weeks.
+- Cover rivals, Most Wanted and contested zones.
+- Recommend one action each week.
+
+Evidence: Your three briefs and Inner Council's confirmation.
 
 **The Campaign Eyes** - 25 Favor - Proposed - `UDL-SE-0162`
 
@@ -2920,8 +2920,8 @@ Evidence: Your reports and the campaign leader's confirmation.
 > Every whisper reaches the master.
 
 - Run the guild's scouts for one month.
-- Hold a weekly briefing with them.
-- Report the month's intelligence to Inner Council.
+- Meet with them once a week.
+- Tell Inner Council what the scouts found this month.
 
 Evidence: Your four briefings and Inner Council's confirmation.
 
@@ -3305,7 +3305,7 @@ Evidence: Screenshots of the reputation gains and your report to Inner Council.
 
 - Run a supply drive for a guild raid over one month.
 - Set targets, track who gives what and deliver the total.
-- Send Inner Council the drive's final tally.
+- Send Inner Council the drive's final total.
 
 Evidence: Your supply ledger, the delivery and Inner Council's confirmation.
 
@@ -3313,7 +3313,7 @@ Evidence: Your supply ledger, the delivery and Inner Council's confirmation.
 
 > Patience turns lead into gold.
 
-- Do eight crafts that need a cooldown, such as transmutes or special cloth, from materials they provide.
+- Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.
 - Do them over at least two weeks.
 - Hand each result to who asked for it.
 

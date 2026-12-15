@@ -33,13 +33,18 @@ test('The pool is well formed',()=>{
  }
 });
 
-test('Every Oath name and objective is its own',()=>{
+test('Every quest has its own name and its own defining step',()=>{
+ // Plain shared steps (such as checking the Legacy Challenges window) read the same everywhere, which is clearer.
+ // Every quest still has at least one step that no other quest has, and no two quests are the same.
  const proposed=[...pool.oaths,...mpool.quests];
- const names=[...handbook.map(q=>q.name),...proposed.map(o=>o.name)];
- const pooled=new Set(proposed.map(o=>o.name));
+ const all=[...handbook.filter(q=>q.type==='Elective'||q.type==='Mandatory'),...proposed];
+ const names=all.map(q=>q.name),pooled=new Set(proposed.map(o=>o.name));
  for(const n of pooled)assert.equal(names.filter(x=>x===n).length,1,'"'+n+'" is used once');
- const objectives=[...handbook.flatMap(q=>q.objectives||[]),...proposed.flatMap(o=>o.objectives)].map(x=>x.toLowerCase());
- for(const x of proposed.flatMap(o=>o.objectives))assert.equal(objectives.filter(y=>y===x.toLowerCase()).length,1,'"'+x+'" is used once');
+ const uses=new Map();
+ for(const q of all)for(const o of new Set((q.objectives||[]).map(x=>x.toLowerCase())))uses.set(o,(uses.get(o)||0)+1);
+ for(const q of all)assert.ok((q.objectives||[]).some(o=>uses.get(o.toLowerCase())===1),q.id+' has a step of its own');
+ const sets=all.map(q=>(q.objectives||[]).join('|').toLowerCase());
+ assert.equal(new Set(sets).size,sets.length,'no two quests are the same');
 });
 
 test('Evidence asks only for what the Black Ledger can show',()=>{

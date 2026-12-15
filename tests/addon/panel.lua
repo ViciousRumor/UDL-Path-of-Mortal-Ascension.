@@ -2212,7 +2212,7 @@ do
         quest.w.scripts.OnClick(quest.w)
         VP.hbIndex = 6; VP.refreshHandbook()
         local debt = findRow("A Debt of Blood")
-        check(debt and debt.c3 == "10 Favor" and debt.c2:find("^Organized retaliation"), "electives are a table of quest, task and Favor")
+        check(debt and debt.c3 == "10 Favor" and debt.c2 == "Help pay back enemies who attacked guildmates", "electives are a table of quest, task and Favor, in plain words")
         check(not anyText(vigil, "Amended December"), "no amendment notices in the handbook")
         VP.hbIndex = 11; VP.refreshHandbook()
         check(findRow("Crimson") and findRow("Classification / Quest name") and findRow("^%- Classifications"), "the Board's run-on text is laid out as lists")
@@ -3001,7 +3001,7 @@ do
     check(tribute:find("No Initiate is asked to spend gold or give away their own items.", 1, true)
         and not tribute:find("financial means", 1, true) and not tribute:find("Contribute useful materials", 1, true),
         "Tribute to the Bone Lord asks for no gold or items")
-    check(table.concat(vigil.ns.catalog["UDL-IE-0005"].objectives, " "):find("from materials the requester provides", 1, true),
+    check(table.concat(vigil.ns.catalog["UDL-IE-0005"].objectives, " "):find("from materials they provide", 1, true),
         "crafting for others uses the requester's materials")
     -- The approved Path floats as the My Path tracker, with the same look options and drag as every tracker.
     local pdb = vigil.env.UDLBlackLedgerCharDB

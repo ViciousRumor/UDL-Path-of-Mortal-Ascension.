@@ -1354,7 +1354,7 @@
    "favor": 10,
    "activity": "PvE",
    "objectives": [
-    "Act as main assist for two full dungeon runs.",
+    "Be the one who picks targets for two full dungeon runs.",
     "Call every kill target before the pull.",
     "Keep the group on the same target through each fight."
    ],
@@ -2068,7 +2068,7 @@
    "favor": 5,
    "activity": "Reconnaissance",
    "objectives": [
-    "Ask in battleground chat or watch the queue to judge how busy each battleground is.",
+    "Check how busy each battleground is.",
     "Do it at two different times of day.",
     "Report the busiest times to a Knight."
    ],
@@ -2817,7 +2817,7 @@
    "activity": "Logistics",
    "objectives": [
     "Find three guildmates with gear below their level.",
-    "Help each one get an upgrade from a dungeon, a quest or a craft from materials they provide.",
+    "Help each one get an upgrade from a dungeon or a quest.",
     "Check each one is wearing it."
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from all three guildmates.",
@@ -3141,7 +3141,7 @@
    "objectives": [
     "Lead a UDL group in Alterac Valley as its raid leader.",
     "Win three matches under your command.",
-    "Brief the group on a plan before each match."
+    "Explain the plan to the group before each match."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.",
    "lore": "The valley is cold. The dead do not mind.",
@@ -3377,11 +3377,11 @@
    "favor": 15,
    "activity": "Reconnaissance",
    "objectives": [
-    "Organize a watch rota of at least four members over one weekend.",
+    "Set a watch schedule for at least four members over one weekend.",
     "Assign each watcher a place and a time.",
     "Collect their reports into one summary."
    ],
-   "evidenceGuidance": "The rota, the watchers' reports and your summary.",
+   "evidenceGuidance": "The schedule, the watchers' reports and your summary.",
    "lore": "A hundred eyes, one mind.",
    "status": "Proposed",
    "note": ""
@@ -3429,7 +3429,7 @@
    "activity": "Reconnaissance",
    "objectives": [
     "Scout the target of a planned UDL PvP operation.",
-    "Brief the operation's leader before it starts.",
+    "Tell the operation's leader what you found before it starts.",
     "Report changes in real time during the operation."
    ],
    "evidenceGuidance": "Your briefing, chat reports and the leader's confirmation.",
@@ -3617,7 +3617,7 @@
    "objectives": [
     "Run a supply drive for a guild raid over one month.",
     "Set targets, track who gives what and deliver the total.",
-    "Send Inner Council the drive's final tally."
+    "Send Inner Council the drive's final total."
    ],
    "evidenceGuidance": "Your supply ledger, the delivery and Inner Council's confirmation.",
    "lore": "A chain of bones, link by link, reaches anywhere.",
@@ -3922,7 +3922,7 @@
    "activity": "PvP",
    "objectives": [
     "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
-    "Brief them on a plan before each match.",
+    "Explain the plan to them before each match.",
     "Win at least one of the two."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
@@ -3973,10 +3973,10 @@
    "activity": "PvP",
    "objectives": [
     "Organize a defense of a contested town for one evening.",
-    "Run a rota so it is never left unguarded.",
+    "Set a schedule so someone is always guarding it.",
     "Report every attack and its outcome."
    ],
-   "evidenceGuidance": "The rota, the attack log and confirmation from Inner Council.",
+   "evidenceGuidance": "The schedule, the attack log and confirmation from Inner Council.",
    "lore": "The line holds because the dead do not run.",
    "status": "Proposed",
    "note": ""
@@ -4228,7 +4228,7 @@
    "activity": "PvE",
    "objectives": [
     "Bring three first-time raiders through their first guild raid.",
-    "Brief them on every boss beforehand.",
+    "Explain every boss to them before the fight.",
     "Check on each after the raid."
    ],
    "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. The raid roster and confirmation from all three raiders.",
@@ -4900,23 +4900,6 @@
    "note": ""
   },
   {
-   "id": "UDL-SE-0153",
-   "name": "The Battleground Intelligence",
-   "rank": "Squire",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Study one enemy premade team over several battlegrounds.",
-    "Note their makeup and their plan.",
-    "Brief a UDL group before facing them."
-   ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.",
-   "lore": "Learn their dance before they learn yours.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-SE-0154",
    "name": "The Counter-Scout",
    "rank": "Squire",
@@ -5002,23 +4985,6 @@
    "note": ""
   },
   {
-   "id": "UDL-SE-0159",
-   "name": "The Intelligence Brief",
-   "rank": "Squire",
-   "type": "Elective",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Write a weekly intelligence brief for Inner Council for three weeks.",
-    "Cover rivals, Most Wanted and contested zones.",
-    "Recommend one action each week."
-   ],
-   "evidenceGuidance": "Your three briefs and Inner Council's confirmation.",
-   "lore": "Knowledge is a blade sharpened in shadow.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-SE-0160",
    "name": "The Operation Map",
    "rank": "Squire",
@@ -5028,7 +4994,7 @@
    "objectives": [
     "Prepare the map for a planned guild PvP operation.",
     "Mark approaches, retreats and enemy strengths.",
-    "Brief the operation's leader with it."
+    "Go over it with the operation's leader."
    ],
    "evidenceGuidance": "The map and the operation leader's confirmation.",
    "lore": "Victory is drawn before it is fought.",
@@ -5078,8 +5044,8 @@
    "activity": "Reconnaissance",
    "objectives": [
     "Run the guild's scouts for one month.",
-    "Hold a weekly briefing with them.",
-    "Report the month's intelligence to Inner Council."
+    "Meet with them once a week.",
+    "Tell Inner Council what the scouts found this month."
    ],
    "evidenceGuidance": "Your four briefings and Inner Council's confirmation.",
    "lore": "Every whisper reaches the master.",
@@ -5553,7 +5519,7 @@
    "favor": 15,
    "activity": "Logistics",
    "objectives": [
-    "Do eight crafts that need a cooldown, such as transmutes or special cloth, from materials they provide.",
+    "Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.",
     "Do them over at least two weeks.",
     "Hand each result to who asked for it."
    ],
@@ -5746,6 +5712,40 @@
    ],
    "evidenceGuidance": "Screenshots of the ride and attendance at the gathering.",
    "lore": "The Order rides together.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0204",
+   "name": "The Enemy Team Watch",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Watch one organized enemy team over several battlegrounds.",
+    "Note their makeup and their plan.",
+    "Tell a UDL group what you learned before they face that team."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.",
+   "lore": "Learn their dance before they learn yours.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0205",
+   "name": "The Weekly Scouting Report",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Write Inner Council a weekly scouting report for three weeks.",
+    "Cover rivals, Most Wanted and contested zones.",
+    "Recommend one action each week."
+   ],
+   "evidenceGuidance": "Your three briefs and Inner Council's confirmation.",
+   "lore": "Knowledge is a blade sharpened in shadow.",
    "status": "Proposed",
    "note": ""
   }

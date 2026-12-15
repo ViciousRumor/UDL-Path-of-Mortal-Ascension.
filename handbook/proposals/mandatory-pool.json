@@ -1952,7 +1952,7 @@
    "activity": "PvP",
    "objectives": [
     "Defend a contested place with a group you lead for two hours.",
-    "Keep a rota so the place is never empty.",
+    "Set a schedule so the place is never empty.",
     "Log every attack."
    ],
    "evidenceGuidance": "Your attack log and confirmation from two defenders.",
@@ -2403,23 +2403,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0071",
-   "name": "The Intelligence Duty",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Reconnaissance",
-   "objectives": [
-    "Produce a weekly intelligence note for your Mentor for one month.",
-    "Cover enemy activity and rivals.",
-    "End each note with one thing the guild should do."
-   ],
-   "evidenceGuidance": "Your four notes and your Mentor's confirmation.",
-   "lore": "Knowledge flows upward to those who lead.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0072",
    "name": "The Most Wanted Keeper",
    "rank": "Squire",
@@ -2531,7 +2514,7 @@
    "objectives": [
     "Learn one contested zone completely.",
     "Know its roads, camps, resources and danger times.",
-    "Brief a group before an operation there."
+    "Explain the zone to a group before an operation there."
    ],
    "evidenceGuidance": "Your brief and the operation leader's confirmation.",
    "lore": "Master the ground, and the ground serves you.",
@@ -2768,7 +2751,7 @@
    "activity": "Logistics",
    "objectives": [
     "Check the gear of five members before a raid or event.",
-    "Find each one an upgrade from a dungeon, a quest or a craft from materials they provide.",
+    "Find each one an upgrade from a dungeon or a quest.",
     "Help each one get it."
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.",
@@ -2904,7 +2887,7 @@
    "activity": "PvE",
    "objectives": [
     "Lead three dungeon runs as group leader.",
-    "Brief the group before each boss.",
+    "Explain each boss to the group before the fight.",
     "Keep the group calm and together through any wipes."
    ],
    "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
@@ -2926,6 +2909,23 @@
    ],
    "evidenceGuidance": "The member's confirmation.",
    "lore": "The guild provides for its own.",
+   "status": "Proposed",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0103",
+   "name": "The Scouting Duty",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "Write your Mentor a weekly scouting note for one month.",
+    "Cover enemy activity and rivals.",
+    "End each note with one thing the guild should do."
+   ],
+   "evidenceGuidance": "Your four notes and your Mentor's confirmation.",
+   "lore": "Knowledge flows upward to those who lead.",
    "status": "Proposed",
    "note": ""
   }

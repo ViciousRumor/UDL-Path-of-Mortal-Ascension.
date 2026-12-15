@@ -19,6 +19,7 @@ The original handbook is never touched. tests/oath-pool.test.cjs fails if any of
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -30,6 +31,9 @@ CATALOG = ROOT / 'editions/data.json'
 ARCHIVE = ROOT / 'preview/definitive/data/quests-elective.json'
 MPOOL = ROOT / 'handbook/proposals/mandatory-pool.json'
 MPAGE = ROOT / 'handbook/proposals/Mandatory_Pool.md'
+REWRITES = ROOT / 'handbook/proposals/oath-rewrites.json'
+# The handbook's working text: the Sovereign Archive's sections and its content files. handbook/original is never touched.
+HANDBOOK_TEXT = [ROOT / 'leadership/index.html', *sorted((ROOT / 'preview/definitive/content').rglob('*.md'))]
 KINDS = ['Legacy', 'Roleplay', 'PvP', 'PvE', 'Reconnaissance', 'Guild service', 'Logistics']
 BRANCH = {'Legacy': 'The Branch of Dread', 'Roleplay': 'The Branch of Dread', 'PvP': 'The Branch of War',
           'PvE': 'The Branch of War', 'Reconnaissance': 'The Branch of War',
@@ -113,6 +117,40 @@ def mandatory_page(pool):
     return '\n'.join(out).rstrip() + '\n'
 
 
+def rewrite_body(r):
+    return '> \u201c' + r['lore'] + '\u201d\n\nObjectives:\n\n' + '\n'.join('- ' + x for x in r['objectives'])
+
+
+def rewritten_catalog(rewrites, data):
+    """The handbook's Sworn Oaths in their plain wording. Name, rank, kind and Favor are untouched."""
+    quests = []
+    for q in data['quests']:
+        r = rewrites.get(q['id'])
+        if r:
+            q = {**q, 'body': rewrite_body(r), 'objectives': list(r['objectives']),
+                 'verification': 'Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: ' + r['evidenceGuidance'],
+                 'completionSteps': ['Check with Inner Council before you start.', *r['objectives'],
+                                     'Send the evidence listed for this quest through the Black Ledger.',
+                                     'Wait for Inner Council to review your submission. Make any corrections they request.'],
+                 'evidenceGuidance': r['evidenceGuidance']}
+            q.pop('instructionStatus', None)
+        quests.append(q)
+    return {**data, 'quests': quests}
+
+
+def rewritten_archive(rewrites, archive):
+    return [{**q, 'body': rewrite_body(rewrites[q['id']]), 'verification': rewrites[q['id']]['evidenceGuidance']} if q['id'] in rewrites else q
+            for q in archive]
+
+
+def rewritten_handbook_text(rewrites, names, text):
+    """Each Oath's row in the handbook's tables, '- Name | what to do | Favor', gets its short plain line."""
+    for qid, r in rewrites.items():
+        name = re.escape(names[qid])
+        text = re.sub(r'(- ' + name + r' \| )[^|\n\\"]*?( \| \d+)', lambda m: m.group(1) + r['summary'] + m.group(2), text)
+    return text
+
+
 def merged_catalog(pool, data):
     pool_ids = {o['id'] for o in pool['oaths']}
     quests = [q for q in data['quests'] if q['id'] not in pool_ids]
@@ -134,13 +172,16 @@ def merged_archive(pool, archive):
 
 def main(check=False):
     pool = json.loads(POOL.read_text(encoding='utf-8'))
-    data = json.loads(CATALOG.read_text(encoding='utf-8'))
+    rewrites = json.loads(REWRITES.read_text(encoding='utf-8'))['rewrites']
+    data = rewritten_catalog(rewrites, json.loads(CATALOG.read_text(encoding='utf-8')))
+    names = {q['id']: q['name'] for q in data['quests']}
     catalog = json.dumps(merged_catalog(pool, data), indent=2, ensure_ascii=False) + '\n'
-    archive = json.dumps(merged_archive(pool, json.loads(ARCHIVE.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False)
+    archive = json.dumps(merged_archive(pool, rewritten_archive(rewrites, json.loads(ARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
+    texts = {p: rewritten_handbook_text(rewrites, names, p.read_text(encoding='utf-8')) for p in HANDBOOK_TEXT}
     if check:
         # --check: say what is out of date, change nothing.
         mpage = mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8')))
-        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MPAGE, mpage))
+        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MPAGE, mpage), *texts.items())
                  if not p.exists() or p.read_text(encoding='utf-8') != text]
         if stale:
             raise SystemExit('Out of date, run python3 tools/build-oath-pool.py: ' + ', '.join(stale))
@@ -150,7 +191,14 @@ def main(check=False):
     MPAGE.write_text(mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8'))), encoding='utf-8')
     CATALOG.write_text(catalog, encoding='utf-8')
     ARCHIVE.write_text(archive, encoding='utf-8')
+    for p, text in texts.items():
+        if p.read_text(encoding='utf-8') != text:
+            p.write_text(text, encoding='utf-8')
     spec = importlib.util.spec_from_file_location('build_addon_catalog', ROOT / 'tools/build-addon-catalog.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.main()
+    spec = importlib.util.spec_from_file_location('build_addon_handbook', ROOT / 'tools/build-addon-handbook.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.main()

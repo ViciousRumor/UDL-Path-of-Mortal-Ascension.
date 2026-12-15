@@ -875,21 +875,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "PvP",
-      "body": "Organized retaliation against enemies of UDL",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Blood spilled is blood owed.”\n\nObjectives:\n\n- Join a UDL group answering an attack on guildmates.\n- Strike the enemies the leader names.\n- Stay until the leader calls the group off.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills, with the guildmates present. The leader's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organized retaliation against enemies of UDL"
+        "Join a UDL group answering an attack on guildmates.",
+        "Strike the enemies the leader names.",
+        "Stay until the leader calls the group off."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organized retaliation against enemies of UDL",
+        "Join a UDL group answering an attack on guildmates.",
+        "Strike the enemies the leader names.",
+        "Stay until the leader calls the group off.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation."
     },
     {
       "id": "UDL-IE-0002",
@@ -898,21 +901,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Logistics",
-      "body": "Gather approved supplies",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “The gravedigger works where others will not.”\n\nObjectives:\n\n- Join a guild gathering run for approved supplies.\n- Gather alongside the group for the whole run.\n- Show the group one spot it did not know.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance taken by a Knight or Inner Council member.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Gather approved supplies"
+        "Join a guild gathering run for approved supplies.",
+        "Gather alongside the group for the whole run.",
+        "Show the group one spot it did not know."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Gather approved supplies",
+        "Join a guild gathering run for approved supplies.",
+        "Gather alongside the group for the whole run.",
+        "Show the group one spot it did not know.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member."
     },
     {
       "id": "UDL-IE-0003",
@@ -921,21 +927,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Guild service",
-      "body": "Assist a lower-level member",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Lead the lost sheep home.”\n\nObjectives:\n\n- Find a guildmate lower in level who needs help.\n- Help them with quests or a dungeon for a session.\n- Check they reached what they were going for.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: quests turned in or dungeon runs, with the guildmates present. Their confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Assist a lower-level member"
+        "Find a guildmate lower in level who needs help.",
+        "Help them with quests or a dungeon for a session.",
+        "Check they reached what they were going for."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Assist a lower-level member",
+        "Find a guildmate lower in level who needs help.",
+        "Help them with quests or a dungeon for a session.",
+        "Check they reached what they were going for.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Game log: quests turned in or dungeon runs, with the guildmates present. Their confirmation."
     },
     {
       "id": "UDL-IE-0004",
@@ -944,21 +953,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "PvP",
-      "body": "Five battlegrounds with UDL",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “Five fields. One offering.”\n\nObjectives:\n\n- Queue for five battleground matches with UDL members.\n- Stay in each match until it ends.\n- Follow your group's calls.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Five battlegrounds with UDL"
+        "Queue for five battleground matches with UDL members.",
+        "Stay in each match until it ends.",
+        "Follow your group's calls."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Five battlegrounds with UDL",
+        "Queue for five battleground matches with UDL members.",
+        "Stay in each match until it ends.",
+        "Follow your group's calls.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present."
     },
     {
       "id": "UDL-IE-0005",
@@ -967,21 +979,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Logistics",
-      "body": "Craft useful equipment or consumables",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+      "body": "> “Bones become tools in skilled hands.”\n\nObjectives:\n\n- Ask a guildmate what equipment or consumables they need from your craft.\n- Craft it from materials they provide.\n- Hand it to them.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. The guildmate's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Craft useful equipment or consumables"
+        "Ask a guildmate what equipment or consumables they need from your craft.",
+        "Craft it from materials they provide.",
+        "Hand it to them."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Craft useful equipment or consumables",
+        "Ask a guildmate what equipment or consumables they need from your craft.",
+        "Craft it from materials they provide.",
+        "Hand it to them.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance."
+      "evidenceGuidance": "Game log: profession skill gains. The guildmate's confirmation."
     },
     {
       "id": "UDL-IE-0006",
@@ -990,21 +1005,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Roleplay",
-      "body": "In-character battle account",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Battles fade. Their stories do not.”\n\nObjectives:\n\n- Take part in a battle with UDL members.\n- Write an in-character account of it, 150 words or more.\n- Share it with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your written account and a guildmate who fought beside you.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "In-character battle account"
+        "Take part in a battle with UDL members.",
+        "Write an in-character account of it, 150 words or more.",
+        "Share it with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "In-character battle account",
+        "Take part in a battle with UDL members.",
+        "Write an in-character account of it, 150 words or more.",
+        "Share it with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Your written account and a guildmate who fought beside you."
     },
     {
       "id": "UDL-IE-0007",
@@ -1013,21 +1031,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "PvP",
-      "body": "Organized enemy territory incursion",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “Walk where we are not welcome.”\n\nObjectives:\n\n- Join a UDL raid into an enemy-held zone.\n- Follow the leader's route and targets.\n- Stay with the raid until it leaves the zone.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills, with the guildmates present. The leader's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organized enemy territory incursion"
+        "Join a UDL raid into an enemy-held zone.",
+        "Follow the leader's route and targets.",
+        "Stay with the raid until it leaves the zone."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organized enemy territory incursion",
+        "Join a UDL raid into an enemy-held zone.",
+        "Follow the leader's route and targets.",
+        "Stay with the raid until it leaves the zone.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation."
     },
     {
       "id": "UDL-IE-0008",
@@ -1036,21 +1057,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "PvE",
-      "body": "Help a member acquire a dungeon item",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+      "body": "> “The relic is theirs. The hunt is ours.”\n\nObjectives:\n\n- Ask a guildmate which dungeon item they need.\n- Run the dungeon with them until it drops for them.\n- Stay with the group for every run.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Help a member acquire a dungeon item"
+        "Ask a guildmate which dungeon item they need.",
+        "Run the dungeon with them until it drops for them.",
+        "Stay with the group for every run."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help a member acquire a dungeon item",
+        "Ask a guildmate which dungeon item they need.",
+        "Run the dungeon with them until it drops for them.",
+        "Stay with the group for every run.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance."
+      "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation."
     },
     {
       "id": "UDL-IE-0009",
@@ -1059,21 +1083,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "PvE",
-      "body": "Improve equipment and class preparation",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+      "body": "> “Sharpen the blade before the battle.”\n\nObjectives:\n\n- Ask a Knight or Squire of your class what to improve.\n- Get two gear upgrades from dungeons or quests.\n- Try their advice in one dungeon run.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of your gear before and after, and the Knight's or Squire's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Improve equipment and class preparation"
+        "Ask a Knight or Squire of your class what to improve.",
+        "Get two gear upgrades from dungeons or quests.",
+        "Try their advice in one dungeon run."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Improve equipment and class preparation",
+        "Ask a Knight or Squire of your class what to improve.",
+        "Get two gear upgrades from dungeons or quests.",
+        "Try their advice in one dungeon run.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance."
+      "evidenceGuidance": "Screenshots of your gear before and after, and the Knight's or Squire's confirmation."
     },
     {
       "id": "UDL-IE-0010",
@@ -1082,21 +1109,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "PvP",
-      "body": "Scouting or defensive patrol",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “The vigil is silent. The blade is not.”\n\nObjectives:\n\n- Join a UDL patrol of a contested place.\n- Watch your assigned side for the whole patrol.\n- Report what you saw in guild chat.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The patrol leader's confirmation and screenshots of your report.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Scouting or defensive patrol"
+        "Join a UDL patrol of a contested place.",
+        "Watch your assigned side for the whole patrol.",
+        "Report what you saw in guild chat."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Scouting or defensive patrol",
+        "Join a UDL patrol of a contested place.",
+        "Watch your assigned side for the whole patrol.",
+        "Report what you saw in guild chat.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "The patrol leader's confirmation and screenshots of your report."
     },
     {
       "id": "UDL-IE-0011",
@@ -1105,21 +1135,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Roleplay",
-      "body": "Recruitment campaign assistance",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted work or event record and Knight or participant confirmation.",
+      "body": "> “The crypt calls with many voices.”\n\nObjectives:\n\n- Ask the campaign's organizer for a task.\n- Post or speak the campaign's recruitment messages in character.\n- Bring any interested player to a Knight.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of your messages and the organizer's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Recruitment campaign assistance"
+        "Ask the campaign's organizer for a task.",
+        "Post or speak the campaign's recruitment messages in character.",
+        "Bring any interested player to a Knight."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Recruitment campaign assistance",
+        "Ask the campaign's organizer for a task.",
+        "Post or speak the campaign's recruitment messages in character.",
+        "Bring any interested player to a Knight.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted work or event record and Knight or participant confirmation."
+      "evidenceGuidance": "Screenshots of your messages and the organizer's confirmation."
     },
     {
       "id": "UDL-IE-0012",
@@ -1128,21 +1161,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Roleplay",
-      "body": "Organize a roleplay journey",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted work or event record and Knight or participant confirmation.",
+      "body": "> “The pilgrimage is the prayer.”\n\nObjectives:\n\n- Plan an in-character journey to a place of death or ruin.\n- Bring at least three guildmates.\n- Keep the journey in character from start to end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance taken by a Knight or Inner Council member and screenshots along the way.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organize a roleplay journey"
+        "Plan an in-character journey to a place of death or ruin.",
+        "Bring at least three guildmates.",
+        "Keep the journey in character from start to end."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize a roleplay journey",
+        "Plan an in-character journey to a place of death or ruin.",
+        "Bring at least three guildmates.",
+        "Keep the journey in character from start to end.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted work or event record and Knight or participant confirmation."
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and screenshots along the way."
     },
     {
       "id": "UDL-IE-0013",
@@ -1151,21 +1187,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Legacy",
-      "body": "Level 25 for new Legacy credit",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “A new body. The same loyal soul.”\n\nObjectives:\n\n- Choose a class you have not leveled before.\n- Reach level 25 on it.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Level 25 for new Legacy credit"
+        "Choose a class you have not leveled before.",
+        "Reach level 25 on it.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Level 25 for new Legacy credit",
+        "Choose a class you have not leveled before.",
+        "Reach level 25 on it.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0014",
@@ -1174,21 +1213,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Legacy",
-      "body": "Level 45 for new Legacy credit",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The flesh hardens with every trial.”\n\nObjectives:\n\n- Choose a class you have not taken to 45 before.\n- Reach level 45 on it.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Level 45 for new Legacy credit"
+        "Choose a class you have not taken to 45 before.",
+        "Reach level 45 on it.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Level 45 for new Legacy credit",
+        "Choose a class you have not taken to 45 before.",
+        "Reach level 45 on it.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0015",
@@ -1197,21 +1239,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Legacy",
-      "body": "Level 60 for new Legacy credit",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Perfected in body, devoted in soul.”\n\nObjectives:\n\n- Choose a class you have not taken to 60 before.\n- Reach level 60 on it, at your own pace.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Level 60 for new Legacy credit"
+        "Choose a class you have not taken to 60 before.",
+        "Reach level 60 on it, at your own pace.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Level 60 for new Legacy credit",
+        "Choose a class you have not taken to 60 before.",
+        "Reach level 60 on it, at your own pace.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0016",
@@ -1220,21 +1265,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Logistics",
-      "body": "Eligible crafting skill 150",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “The apprentice's hands learn slowly, then forever.”\n\nObjectives:\n\n- Choose a profession that helps the guild.\n- Raise it to 150 profession skill.\n- Tell a guild crafter what you can now make.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Eligible crafting skill 150"
+        "Choose a profession that helps the guild.",
+        "Raise it to 150 profession skill.",
+        "Tell a guild crafter what you can now make."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Eligible crafting skill 150",
+        "Choose a profession that helps the guild.",
+        "Raise it to 150 profession skill.",
+        "Tell a guild crafter what you can now make.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Game log: profession skill gains."
     },
     {
       "id": "UDL-IE-0017",
@@ -1243,21 +1291,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Logistics",
-      "body": "Eligible crafting skill 225",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “The artisan of death works in fine detail.”\n\nObjectives:\n\n- Raise a main profession to 225 profession skill.\n- Learn one recipe the guild finds useful on the way.\n- Tell the guild what you can now make.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Eligible crafting skill 225"
+        "Raise a main profession to 225 profession skill.",
+        "Learn one recipe the guild finds useful on the way.",
+        "Tell the guild what you can now make."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Eligible crafting skill 225",
+        "Raise a main profession to 225 profession skill.",
+        "Learn one recipe the guild finds useful on the way.",
+        "Tell the guild what you can now make.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Game log: profession skill gains."
     },
     {
       "id": "UDL-IE-0018",
@@ -1266,21 +1317,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Logistics",
-      "body": "Eligible crafting skill 300",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “The forge answers only the master.”\n\nObjectives:\n\n- Raise a main profession to 300 profession skill.\n- Learn one recipe at that level the guild needs.\n- Tell the guild you will craft for anyone who brings the materials.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Eligible crafting skill 300"
+        "Raise a main profession to 300 profession skill.",
+        "Learn one recipe at that level the guild needs.",
+        "Tell the guild you will craft for anyone who brings the materials."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Eligible crafting skill 300",
+        "Raise a main profession to 300 profession skill.",
+        "Learn one recipe at that level the guild needs.",
+        "Tell the guild you will craft for anyone who brings the materials.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Game log: profession skill gains."
     },
     {
       "id": "UDL-IE-0019",
@@ -1289,21 +1343,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Reconnaissance",
-      "body": "Explore five zones",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Dated in-game observations, route or report. Field confirmation where applicable.",
+      "body": "> “Forgotten roads remember every step.”\n\nObjectives:\n\n- Explore five zones you have not fully seen.\n- Uncover every area of each.\n- Note one danger in each for the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones. Your notes.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Explore five zones"
+        "Explore five zones you have not fully seen.",
+        "Uncover every area of each.",
+        "Note one danger in each for the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Explore five zones",
+        "Explore five zones you have not fully seen.",
+        "Uncover every area of each.",
+        "Note one danger in each for the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Dated in-game observations, route or report. Field confirmation where applicable."
+      "evidenceGuidance": "Game log: new zones. Your notes."
     },
     {
       "id": "UDL-IE-0020",
@@ -1312,21 +1369,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Legacy",
-      "body": "World exploration challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Death has been everywhere. So shall you.”\n\nObjectives:\n\n- Open your Legacy Challenges window and pick an Adventure challenge for exploring.\n- Explore the zones it lists until the window shows it complete.\n- Share one place worth knowing with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "World exploration challenge"
+        "Open your Legacy Challenges window and pick an Adventure challenge for exploring.",
+        "Explore the zones it lists until the window shows it complete.",
+        "Share one place worth knowing with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "World exploration challenge",
+        "Open your Legacy Challenges window and pick an Adventure challenge for exploring.",
+        "Explore the zones it lists until the window shows it complete.",
+        "Share one place worth knowing with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0021",
@@ -1335,21 +1395,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Legacy",
-      "body": "First dungeon challenge bracket",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The descent begins with the first door.”\n\nObjectives:\n\n- Open your Legacy Challenges window and pick the lowest-level Dungeons challenge you have not finished.\n- Clear every dungeon it lists, with UDL members.\n- Check the window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "First dungeon challenge bracket"
+        "Open your Legacy Challenges window and pick the lowest-level Dungeons challenge you have not finished.",
+        "Clear every dungeon it lists, with UDL members.",
+        "Check the window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "First dungeon challenge bracket",
+        "Open your Legacy Challenges window and pick the lowest-level Dungeons challenge you have not finished.",
+        "Clear every dungeon it lists, with UDL members.",
+        "Check the window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0022",
@@ -1358,21 +1421,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Legacy",
-      "body": "PvP rank 3 challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The first rank is carved in the first blood.”\n\nObjectives:\n\n- Earn Honor in battlegrounds and world PvP with UDL members.\n- Reach PvP rank 3.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "PvP rank 3 challenge"
+        "Earn Honor in battlegrounds and world PvP with UDL members.",
+        "Reach PvP rank 3.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "PvP rank 3 challenge",
+        "Earn Honor in battlegrounds and world PvP with UDL members.",
+        "Reach PvP rank 3.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0023",
@@ -1381,21 +1447,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Legacy",
-      "body": "PvP rank 7 challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The reaper rises one rank at a time.”\n\nObjectives:\n\n- Earn Honor across several weeks with UDL members.\n- Reach PvP rank 7.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "PvP rank 7 challenge"
+        "Earn Honor across several weeks with UDL members.",
+        "Reach PvP rank 7.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "PvP rank 7 challenge",
+        "Earn Honor across several weeks with UDL members.",
+        "Reach PvP rank 7.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-IE-0024",
@@ -1404,21 +1473,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Legacy",
-      "body": "Help a member complete a Legacy Challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Walk beside another, and both arrive.”\n\nObjectives:\n\n- Ask a guildmate which Legacy Challenge they are working on.\n- Group with them until they finish it.\n- Note which challenge it was.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of their Legacy Challenges window before and after, and their confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Help a member complete a Legacy Challenge"
+        "Ask a guildmate which Legacy Challenge they are working on.",
+        "Group with them until they finish it.",
+        "Note which challenge it was."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help a member complete a Legacy Challenge",
+        "Ask a guildmate which Legacy Challenge they are working on.",
+        "Group with them until they finish it.",
+        "Note which challenge it was.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Screenshots of their Legacy Challenges window before and after, and their confirmation."
     },
     {
       "id": "UDL-IE-0025",
@@ -1427,21 +1499,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Legacy",
-      "body": "Create approved Legacy guide",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Mark the path for those who follow.”\n\nObjectives:\n\n- Write a short guide to one Legacy Challenge.\n- Cover where to go and what to do.\n- Have a Knight approve it before it is shared.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The guide and the Knight's approval.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Create approved Legacy guide"
+        "Write a short guide to one Legacy Challenge.",
+        "Cover where to go and what to do.",
+        "Have a Knight approve it before it is shared."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Create approved Legacy guide",
+        "Write a short guide to one Legacy Challenge.",
+        "Cover where to go and what to do.",
+        "Have a Knight approve it before it is shared.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "The guide and the Knight's approval."
     },
     {
       "id": "UDL-IE-0026",
@@ -1450,21 +1525,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Legacy",
-      "body": "Join Legacy leveling expedition",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Mortals climb together, or fall alone.”\n\nObjectives:\n\n- Join a guild leveling group on any character.\n- Level with the group for at least one session.\n- Gain at least one level alongside them.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached, with the guildmates present.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Join Legacy leveling expedition"
+        "Join a guild leveling group on any character.",
+        "Level with the group for at least one session.",
+        "Gain at least one level alongside them."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Join Legacy leveling expedition",
+        "Join a guild leveling group on any character.",
+        "Level with the group for at least one session.",
+        "Gain at least one level alongside them.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached, with the guildmates present."
     },
     {
       "id": "UDL-IE-0027",
@@ -1473,21 +1551,24 @@
       "type": "Elective",
       "favor": 5,
       "activity": "Logistics",
-      "body": "Help with profession milestone",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “Crafters raise crafters.”\n\nObjectives:\n\n- Ask a guildmate which profession skill they are trying to reach.\n- Help them gather or learn for it.\n- Stay with them until they reach it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains, with the guildmates present. The guildmate's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Help with profession milestone"
+        "Ask a guildmate which profession skill they are trying to reach.",
+        "Help them gather or learn for it.",
+        "Stay with them until they reach it."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help with profession milestone",
+        "Ask a guildmate which profession skill they are trying to reach.",
+        "Help them gather or learn for it.",
+        "Stay with them until they reach it.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The guildmate's confirmation."
     },
     {
       "id": "UDL-SE-0001",
@@ -1496,21 +1577,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "PvP",
-      "body": "Guild-wide world PvP campaign",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “The crusade marches under black banners.”\n\nObjectives:\n\n- Plan a world PvP campaign with Inner Council.\n- Lead at least three operations in it.\n- Report the campaign's results to the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills, with the guildmates present. Inner Council's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Guild-wide world PvP campaign"
+        "Plan a world PvP campaign with Inner Council.",
+        "Lead at least three operations in it.",
+        "Report the campaign's results to the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Guild-wide world PvP campaign",
+        "Plan a world PvP campaign with Inner Council.",
+        "Lead at least three operations in it.",
+        "Report the campaign's results to the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Inner Council's confirmation."
     },
     {
       "id": "UDL-SE-0002",
@@ -1519,21 +1603,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "Lead rival guild operation",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “The reckoning comes for every rival.”\n\nObjectives:\n\n- Plan an operation against a rival guild with Inner Council.\n- Lead at least five UDL members in it.\n- Report the result.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills, with the guildmates present. Your report to Inner Council.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Lead rival guild operation"
+        "Plan an operation against a rival guild with Inner Council.",
+        "Lead at least five UDL members in it.",
+        "Report the result."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead rival guild operation",
+        "Plan an operation against a rival guild with Inner Council.",
+        "Lead at least five UDL members in it.",
+        "Report the result.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your report to Inner Council."
     },
     {
       "id": "UDL-SE-0003",
@@ -1542,21 +1629,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Reconnaissance",
-      "body": "Lead contested territory expedition",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Dated in-game observations, route or report. Field confirmation where applicable.",
+      "body": "> “The march of the dead crosses every border.”\n\nObjectives:\n\n- Plan a route through a contested zone.\n- Lead at least four members along it.\n- Report enemy activity you met.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots along the route and your report.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Lead contested territory expedition"
+        "Plan a route through a contested zone.",
+        "Lead at least four members along it.",
+        "Report enemy activity you met."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead contested territory expedition",
+        "Plan a route through a contested zone.",
+        "Lead at least four members along it.",
+        "Report enemy activity you met.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Dated in-game observations, route or report. Field confirmation where applicable."
+      "evidenceGuidance": "Screenshots along the route and your report."
     },
     {
       "id": "UDL-SE-0004",
@@ -1565,21 +1655,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvE",
-      "body": "Organize dungeon equipment runs",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance.",
+      "body": "> “Relics belong to the faithful.”\n\nObjectives:\n\n- Ask members which dungeon items they need.\n- Organize and lead three runs for those items.\n- Keep a list of who got what.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organize dungeon equipment runs"
+        "Ask members which dungeon items they need.",
+        "Organize and lead three runs for those items.",
+        "Keep a list of who got what."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize dungeon equipment runs",
+        "Ask members which dungeon items they need.",
+        "Organize and lead three runs for those items.",
+        "Keep a list of who got what.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Encounter or completion record and group confirmation. Recipient acknowledgment for gear assistance."
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list."
     },
     {
       "id": "UDL-SE-0005",
@@ -1588,21 +1681,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Logistics",
-      "body": "Develop crafting or resource initiative",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “The forge of mortals never cools.”\n\nObjectives:\n\n- Ask Inner Council what the guild is short of.\n- Organize gathering or crafting sessions to fill it. What each member gives is their choice.\n- Tell Inner Council what the project achieved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your report and Inner Council's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Develop crafting or resource initiative"
+        "Ask Inner Council what the guild is short of.",
+        "Organize gathering or crafting sessions to fill it. What each member gives is their choice.",
+        "Tell Inner Council what the project achieved."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Develop crafting or resource initiative",
+        "Ask Inner Council what the guild is short of.",
+        "Organize gathering or crafting sessions to fill it. What each member gives is their choice.",
+        "Tell Inner Council what the project achieved.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Your report and Inner Council's confirmation."
     },
     {
       "id": "UDL-SE-0006",
@@ -1611,21 +1707,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "Lead defensive PvP",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “The line does not break.”\n\nObjectives:\n\n- Answer an attack on a place UDL holds.\n- Lead the defense with at least four members.\n- Hold until the attackers are gone.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills, with the guildmates present. Confirmation from two defenders.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Lead defensive PvP"
+        "Answer an attack on a place UDL holds.",
+        "Lead the defense with at least four members.",
+        "Hold until the attackers are gone."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead defensive PvP",
+        "Answer an attack on a place UDL holds.",
+        "Lead the defense with at least four members.",
+        "Hold until the attackers are gone.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Confirmation from two defenders."
     },
     {
       "id": "UDL-SE-0007",
@@ -1634,21 +1733,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "PvP",
-      "body": "Lead battleground group",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “The standard goes where the Squire leads.”\n\nObjectives:\n\n- Lead a UDL battleground group for three matches.\n- Give every member a role before each match.\n- Win at least one of them.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Lead battleground group"
+        "Lead a UDL battleground group for three matches.",
+        "Give every member a role before each match.",
+        "Win at least one of them."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead battleground group",
+        "Lead a UDL battleground group for three matches.",
+        "Give every member a role before each match.",
+        "Win at least one of them.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present."
     },
     {
       "id": "UDL-SE-0008",
@@ -1657,21 +1759,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Guild service",
-      "body": "Create guild guide or resource",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “The cryptkeeper keeps what the guild needs.”\n\nObjectives:\n\n- Ask a Knight what guide or resource the guild lacks.\n- Create it.\n- Share it once the Knight approves it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The guide or resource and the Knight's approval.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Create guild guide or resource"
+        "Ask a Knight what guide or resource the guild lacks.",
+        "Create it.",
+        "Share it once the Knight approves it."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Create guild guide or resource",
+        "Ask a Knight what guide or resource the guild lacks.",
+        "Create it.",
+        "Share it once the Knight approves it.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "The guide or resource and the Knight's approval."
     },
     {
       "id": "UDL-SE-0009",
@@ -1680,21 +1785,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Roleplay",
-      "body": "Organize recruitment campaign",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted work or event record and Knight or participant confirmation.",
+      "body": "> “The herald's voice fills the empty graves.”\n\nObjectives:\n\n- Plan a week of in-character recruitment with Inner Council.\n- Write the messages and organize members to post them.\n- Bring interested players to Knights.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the campaign's messages and Inner Council's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organize recruitment campaign"
+        "Plan a week of in-character recruitment with Inner Council.",
+        "Write the messages and organize members to post them.",
+        "Bring interested players to Knights."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize recruitment campaign",
+        "Plan a week of in-character recruitment with Inner Council.",
+        "Write the messages and organize members to post them.",
+        "Bring interested players to Knights.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted work or event record and Knight or participant confirmation."
+      "evidenceGuidance": "Screenshots of the campaign's messages and Inner Council's confirmation."
     },
     {
       "id": "UDL-SE-0010",
@@ -1703,21 +1811,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Guild service",
-      "body": "Document guild accomplishments",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Every name kept, every deed remembered.”\n\nObjectives:\n\n- Gather the guild's accomplishments for one month.\n- Write them up for the guild's records.\n- Present them at a guild gathering.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your written record and attendance at the gathering.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Document guild accomplishments"
+        "Gather the guild's accomplishments for one month.",
+        "Write them up for the guild's records.",
+        "Present them at a guild gathering."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Document guild accomplishments",
+        "Gather the guild's accomplishments for one month.",
+        "Write them up for the guild's records.",
+        "Present them at a guild gathering.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Your written record and attendance at the gathering."
     },
     {
       "id": "UDL-SE-0011",
@@ -1726,21 +1837,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "PvP",
-      "body": "Organize PvP and roleplay event",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation.",
+      "body": "> “Feast on souls, in word and in deed.”\n\nObjectives:\n\n- Plan an event that mixes an in-character story with a PvP fight.\n- Bring at least eight members.\n- Keep the story going through the fight.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance taken by a Knight or Inner Council member and screenshots of the event.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organize PvP and roleplay event"
+        "Plan an event that mixes an in-character story with a PvP fight.",
+        "Bring at least eight members.",
+        "Keep the story going through the fight."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize PvP and roleplay event",
+        "Plan an event that mixes an in-character story with a PvP fight.",
+        "Bring at least eight members.",
+        "Keep the story going through the fight.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Event roster and relevant scoreboard, statistics or operation report. Independent participant confirmation."
+      "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and screenshots of the event."
     },
     {
       "id": "UDL-SE-0012",
@@ -1749,21 +1863,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Guild service",
-      "body": "Help Initiate complete trials",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “The guiding hand shapes the next Squire.”\n\nObjectives:\n\n- Choose an Initiate who needs guidance.\n- Help them finish at least two of their quests.\n- Check on them weekly until they finish.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Initiate's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Help Initiate complete trials"
+        "Choose an Initiate who needs guidance.",
+        "Help them finish at least two of their quests.",
+        "Check on them weekly until they finish."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help Initiate complete trials",
+        "Choose an Initiate who needs guidance.",
+        "Help them finish at least two of their quests.",
+        "Check on them weekly until they finish.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "The Initiate's confirmation."
     },
     {
       "id": "UDL-SE-0013",
@@ -1772,21 +1889,24 @@
       "type": "Elective",
       "favor": 10,
       "activity": "Guild service",
-      "body": "Organize tactical planning",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Shadows plan before they strike.”\n\nObjectives:\n\n- Call a planning meeting before a guild operation.\n- Bring the leaders together and agree a plan.\n- Share the plan with the members taking part.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The plan and a Knight's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Organize tactical planning"
+        "Call a planning meeting before a guild operation.",
+        "Bring the leaders together and agree a plan.",
+        "Share the plan with the members taking part."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize tactical planning",
+        "Call a planning meeting before a guild operation.",
+        "Bring the leaders together and agree a plan.",
+        "Share the plan with the members taking part.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "The plan and a Knight's confirmation."
     },
     {
       "id": "UDL-SE-0014",
@@ -1795,21 +1915,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Guild service",
-      "body": "Execute multi-stage operation",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Conquest is built stage by stage.”\n\nObjectives:\n\n- Plan an operation with Inner Council that has three parts, such as scout, strike and hold.\n- Lead each part.\n- Report how each part went.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your stage reports and Inner Council's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Execute multi-stage operation"
+        "Plan an operation with Inner Council that has three parts, such as scout, strike and hold.",
+        "Lead each part.",
+        "Report how each part went."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Execute multi-stage operation",
+        "Plan an operation with Inner Council that has three parts, such as scout, strike and hold.",
+        "Lead each part.",
+        "Report how each part went.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Your stage reports and Inner Council's confirmation."
     },
     {
       "id": "UDL-SE-0015",
@@ -1818,21 +1941,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Legacy",
-      "body": "Class proficiency challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Champions are made one trial at a time.”\n\nObjectives:\n\n- Open your Legacy Challenges window and pick a Classes challenge you have not finished.\n- Finish it.\n- Show your Mentor the window with it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. Your Mentor's confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Class proficiency challenge"
+        "Open your Legacy Challenges window and pick a Classes challenge you have not finished.",
+        "Finish it.",
+        "Show your Mentor the window with it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Class proficiency challenge",
+        "Open your Legacy Challenges window and pick a Classes challenge you have not finished.",
+        "Finish it.",
+        "Show your Mentor the window with it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. Your Mentor's confirmation."
     },
     {
       "id": "UDL-SE-0016",
@@ -1841,21 +1967,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Legacy",
-      "body": "Level 25 on three classes",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Three bodies rise for one master.”\n\nObjectives:\n\n- Choose three classes.\n- Reach level 25 on each, at your own pace.\n- Check your Legacy Challenges window shows all three complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Level 25 on three classes"
+        "Choose three classes.",
+        "Reach level 25 on each, at your own pace.",
+        "Check your Legacy Challenges window shows all three complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Level 25 on three classes",
+        "Choose three classes.",
+        "Reach level 25 on each, at your own pace.",
+        "Check your Legacy Challenges window shows all three complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0017",
@@ -1864,21 +1993,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Level 45 on three classes",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The legion grows stronger.”\n\nObjectives:\n\n- Take three classes to level 45.\n- Level at least part of the way with guildmates.\n- Check your Legacy Challenges window shows all three complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Level 45 on three classes"
+        "Take three classes to level 45.",
+        "Level at least part of the way with guildmates.",
+        "Check your Legacy Challenges window shows all three complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Level 45 on three classes",
+        "Take three classes to level 45.",
+        "Level at least part of the way with guildmates.",
+        "Check your Legacy Challenges window shows all three complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0018",
@@ -1887,21 +2019,24 @@
       "type": "Elective",
       "favor": 25,
       "activity": "Legacy",
-      "body": "Level 60 on three classes",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The eternal legion stands complete.”\n\nObjectives:\n\n- Take three classes to level 60, at your own pace.\n- Level at least part of the way with guildmates.\n- Check your Legacy Challenges window shows all three complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Level 60 on three classes"
+        "Take three classes to level 60, at your own pace.",
+        "Level at least part of the way with guildmates.",
+        "Check your Legacy Challenges window shows all three complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Level 60 on three classes",
+        "Take three classes to level 60, at your own pace.",
+        "Level at least part of the way with guildmates.",
+        "Check your Legacy Challenges window shows all three complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0019",
@@ -1910,21 +2045,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Logistics",
-      "body": "Two eligible crafting professions at 300",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “Two crafts, one consortium of death.”\n\nObjectives:\n\n- Raise two crafting professions to 300 profession skill, at your own pace.\n- Learn one recipe in each that the guild needs.\n- Tell the guild you will craft in both for anyone who brings the materials.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Two eligible crafting professions at 300"
+        "Raise two crafting professions to 300 profession skill, at your own pace.",
+        "Learn one recipe in each that the guild needs.",
+        "Tell the guild you will craft in both for anyone who brings the materials."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Two eligible crafting professions at 300",
+        "Raise two crafting professions to 300 profession skill, at your own pace.",
+        "Learn one recipe in each that the guild needs.",
+        "Tell the guild you will craft in both for anyone who brings the materials.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Game log: profession skill gains."
     },
     {
       "id": "UDL-SE-0020",
@@ -1933,21 +2071,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Logistics",
-      "body": "Profession progression campaign",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Approved requisition or milestone record. Delivery receipt where applicable.",
+      "body": "> “The industry of death never rests.”\n\nObjectives:\n\n- Organize members who want to raise their professions.\n- Run at least three sessions, gathering and crafting together.\n- Report each member's skill gains.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains, with the guildmates present. Your report.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Profession progression campaign"
+        "Organize members who want to raise their professions.",
+        "Run at least three sessions, gathering and crafting together.",
+        "Report each member's skill gains."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Profession progression campaign",
+        "Organize members who want to raise their professions.",
+        "Run at least three sessions, gathering and crafting together.",
+        "Report each member's skill gains.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Approved requisition or milestone record. Delivery receipt where applicable."
+      "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. Your report."
     },
     {
       "id": "UDL-SE-0021",
@@ -1956,21 +2097,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Legacy",
-      "body": "PvP rank 10 challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The reaper ascends on bones.”\n\nObjectives:\n\n- Earn Honor over the weeks with UDL members.\n- Reach PvP rank 10.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "PvP rank 10 challenge"
+        "Earn Honor over the weeks with UDL members.",
+        "Reach PvP rank 10.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "PvP rank 10 challenge",
+        "Earn Honor over the weeks with UDL members.",
+        "Reach PvP rank 10.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0022",
@@ -1979,21 +2123,24 @@
       "type": "Elective",
       "favor": 25,
       "activity": "Legacy",
-      "body": "PvP rank 13 challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Dread follows the high ranks.”\n\nObjectives:\n\n- Earn Honor with UDL members over as many weeks as it takes.\n- Reach PvP rank 13.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "PvP rank 13 challenge"
+        "Earn Honor with UDL members over as many weeks as it takes.",
+        "Reach PvP rank 13.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "PvP rank 13 challenge",
+        "Earn Honor with UDL members over as many weeks as it takes.",
+        "Reach PvP rank 13.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0023",
@@ -2002,21 +2149,24 @@
       "type": "Elective",
       "favor": 30,
       "activity": "Legacy",
-      "body": "PvP rank 14 challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The supreme harvester stands alone.”\n\nObjectives:\n\n- Earn Honor with UDL members over as many weeks as it takes.\n- Reach PvP rank 14.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "PvP rank 14 challenge"
+        "Earn Honor with UDL members over as many weeks as it takes.",
+        "Reach PvP rank 14.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "PvP rank 14 challenge",
+        "Earn Honor with UDL members over as many weeks as it takes.",
+        "Reach PvP rank 14.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0024",
@@ -2025,21 +2175,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Exalted battleground faction",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The battlefield never forgets its champions.”\n\nObjectives:\n\n- Choose a battleground faction.\n- Earn its reputation with UDL members.\n- Reach Exalted with it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the guildmates present. A screenshot of the reputation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Exalted battleground faction"
+        "Choose a battleground faction.",
+        "Earn its reputation with UDL members.",
+        "Reach Exalted with it."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Exalted battleground faction",
+        "Choose a battleground faction.",
+        "Earn its reputation with UDL members.",
+        "Reach Exalted with it.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the reputation."
     },
     {
       "id": "UDL-SE-0025",
@@ -2048,21 +2201,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Legacy",
-      "body": "Seasonal PvP challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Each season has its harvest.”\n\nObjectives:\n\n- Open your Legacy Challenges window and pick a PvP challenge you have not finished.\n- Fight for it with UDL members.\n- Finish it before the current PvP season ends.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Seasonal PvP challenge"
+        "Open your Legacy Challenges window and pick a PvP challenge you have not finished.",
+        "Fight for it with UDL members.",
+        "Finish it before the current PvP season ends."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Seasonal PvP challenge",
+        "Open your Legacy Challenges window and pick a PvP challenge you have not finished.",
+        "Fight for it with UDL members.",
+        "Finish it before the current PvP season ends.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0026",
@@ -2071,21 +2227,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Highest dungeon challenge bracket",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Master the depths, and the depths obey.”\n\nObjectives:\n\n- Open your Legacy Challenges window and pick the Dungeons challenge for the highest-level dungeons.\n- Clear every dungeon it lists, with UDL members.\n- Check the window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Highest dungeon challenge bracket"
+        "Open your Legacy Challenges window and pick the Dungeons challenge for the highest-level dungeons.",
+        "Clear every dungeon it lists, with UDL members.",
+        "Check the window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Highest dungeon challenge bracket",
+        "Open your Legacy Challenges window and pick the Dungeons challenge for the highest-level dungeons.",
+        "Clear every dungeon it lists, with UDL members.",
+        "Check the window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0027",
@@ -2094,21 +2253,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Onyxia challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The black dragon falls to the Lord of Bones.”\n\nObjectives:\n\n- Join or lead a guild raid against Onyxia.\n- Defeat her.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Onyxia challenge"
+        "Join or lead a guild raid against Onyxia.",
+        "Defeat her.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Onyxia challenge",
+        "Join or lead a guild raid against Onyxia.",
+        "Defeat her.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0028",
@@ -2117,21 +2279,24 @@
       "type": "Elective",
       "favor": 25,
       "activity": "Legacy",
-      "body": "Hyjal Summit challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Even the World Tree's roots know the grave.”\n\nObjectives:\n\n- Join or lead a guild raid on Hyjal Summit.\n- Defeat the bosses its Legacy Challenge lists.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Hyjal Summit challenge"
+        "Join or lead a guild raid on Hyjal Summit.",
+        "Defeat the bosses its Legacy Challenge lists.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Hyjal Summit challenge",
+        "Join or lead a guild raid on Hyjal Summit.",
+        "Defeat the bosses its Legacy Challenge lists.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0029",
@@ -2140,21 +2305,24 @@
       "type": "Elective",
       "favor": 25,
       "activity": "Legacy",
-      "body": "Barrow Deeps challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The deep barrows belong to the dead.”\n\nObjectives:\n\n- Join or lead a guild run of the Barrow Deeps.\n- Defeat the bosses its Legacy Challenge lists.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Barrow Deeps challenge"
+        "Join or lead a guild run of the Barrow Deeps.",
+        "Defeat the bosses its Legacy Challenge lists.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Barrow Deeps challenge",
+        "Join or lead a guild run of the Barrow Deeps.",
+        "Defeat the bosses its Legacy Challenge lists.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0030",
@@ -2163,21 +2331,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Lord Valthalak questline challenge",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Old secrets wake for patient hands.”\n\nObjectives:\n\n- Gather a guild group for the Lord Valthalak quest chain.\n- Do every quest in the chain with them.\n- Check your Legacy Challenges window shows it complete.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: quests turned in and the dungeon runs, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Lord Valthalak questline challenge"
+        "Gather a guild group for the Lord Valthalak quest chain.",
+        "Do every quest in the chain with them.",
+        "Check your Legacy Challenges window shows it complete."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lord Valthalak questline challenge",
+        "Gather a guild group for the Lord Valthalak quest chain.",
+        "Do every quest in the chain with them.",
+        "Check your Legacy Challenges window shows it complete.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Game log: quests turned in and the dungeon runs, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish."
     },
     {
       "id": "UDL-SE-0031",
@@ -2186,21 +2357,24 @@
       "type": "Elective",
       "favor": 15,
       "activity": "Reconnaissance",
-      "body": "Lead exploration campaign",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Dated in-game observations, route or report. Field confirmation where applicable.",
+      "body": "> “His shadow covers the whole world.”\n\nObjectives:\n\n- Plan an exploration of a region the guild knows little of.\n- Lead at least three members through it.\n- Share a map and notes with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones, with the guildmates present. Your map and notes.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Lead exploration campaign"
+        "Plan an exploration of a region the guild knows little of.",
+        "Lead at least three members through it.",
+        "Share a map and notes with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead exploration campaign",
+        "Plan an exploration of a region the guild knows little of.",
+        "Lead at least three members through it.",
+        "Share a map and notes with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Dated in-game observations, route or report. Field confirmation where applicable."
+      "evidenceGuidance": "Game log: new zones, with the guildmates present. Your map and notes."
     },
     {
       "id": "UDL-SE-0032",
@@ -2209,21 +2383,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Help five members complete challenges",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “Five legacies, one covenant.”\n\nObjectives:\n\n- Find five guildmates working on Legacy Challenges.\n- Help each one until they finish a challenge.\n- Keep a list of who finished what.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Your list, and screenshots of their Legacy Challenges windows with their confirmation.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Help five members complete challenges"
+        "Find five guildmates working on Legacy Challenges.",
+        "Help each one until they finish a challenge.",
+        "Keep a list of who finished what."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help five members complete challenges",
+        "Find five guildmates working on Legacy Challenges.",
+        "Help each one until they finish a challenge.",
+        "Keep a list of who finished what.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "Your list, and screenshots of their Legacy Challenges windows with their confirmation."
     },
     {
       "id": "UDL-SE-0033",
@@ -2232,21 +2409,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Guild service",
-      "body": "Recurring alt leveling group",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “The army of the damned grows each night.”\n\nObjectives:\n\n- Start a leveling group for members' alts.\n- Run at least four sessions, at times members can make.\n- Help each member gain levels.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached, with the guildmates present. Attendance for the sessions.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Recurring alt leveling group"
+        "Start a leveling group for members' alts.",
+        "Run at least four sessions, at times members can make.",
+        "Help each member gain levels."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Recurring alt leveling group",
+        "Start a leveling group for members' alts.",
+        "Run at least four sessions, at times members can make.",
+        "Help each member gain levels.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Game log: levels reached, with the guildmates present. Attendance for the sessions."
     },
     {
       "id": "UDL-SE-0034",
@@ -2255,21 +2435,24 @@
       "type": "Elective",
       "favor": 20,
       "activity": "Legacy",
-      "body": "Comprehensive Legacy guide",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting.",
+      "body": "> “The library of the dead grows by one book.”\n\nObjectives:\n\n- Write a guide covering all six Legacy categories.\n- Have your Mentor review it.\n- Share it with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The guide and your Mentor's review.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Comprehensive Legacy guide"
+        "Write a guide covering all six Legacy categories.",
+        "Have your Mentor review it.",
+        "Share it with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Comprehensive Legacy guide",
+        "Write a guide covering all six Legacy categories.",
+        "Have your Mentor review it.",
+        "Share it with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Challenge or milestone interface, baseline and final result. Recipient confirmation if assisting."
+      "evidenceGuidance": "The guide and your Mentor's review."
     },
     {
       "id": "UDL-SE-0035",
@@ -2278,21 +2461,24 @@
       "type": "Elective",
       "favor": 25,
       "activity": "Legacy",
-      "body": "Campaign spanning three categories",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate.",
+      "body": "> “Architects build what outlasts them.”\n\nObjectives:\n\n- Pick three Legacy Challenge categories, such as Dungeons, PvP and Classes.\n- Run one guild event for each, aimed at those challenges.\n- List which members finished a challenge at each event.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Attendance for each event and your report.",
       "status": "Standard Path quest. Verification procedure proposed",
       "objectives": [
-        "Campaign spanning three categories"
+        "Pick three Legacy Challenge categories, such as Dungeons, PvP and Classes.",
+        "Run one guild event for each, aimed at those challenges.",
+        "List which members finished a challenge at each event."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Campaign spanning three categories",
+        "Pick three Legacy Challenge categories, such as Dungeons, PvP and Classes.",
+        "Run one guild event for each, aimed at those challenges.",
+        "List which members finished a challenge at each event.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
-      "evidenceGuidance": "Submitted deliverable or event record, independent recipient testimony or Knight assessment as appropriate."
+      "evidenceGuidance": "Attendance for each event and your report."
     },
     {
       "id": "UDL-E-0001",

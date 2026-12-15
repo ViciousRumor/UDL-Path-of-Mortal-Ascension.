@@ -1182,7 +1182,7 @@ Evidence: Game log: honorable kills, with the guildmates present. Your Mentor's 
 > The line holds because the Squire holds it.
 
 - Defend a contested place with a group you lead for two hours.
-- Keep a rota so the place is never empty.
+- Set a schedule so the place is never empty.
 - Log every attack.
 
 Evidence: Your attack log and confirmation from two defenders.
@@ -1294,7 +1294,7 @@ Evidence: Game log: the bosses defeated, with the guildmates present. Your writt
 > A leader who loses no one is a leader followed.
 
 - Lead three dungeon runs as group leader.
-- Brief the group before each boss.
+- Explain each boss to the group before the fight.
 - Keep the group calm and together through any wipes.
 
 Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.
@@ -1461,16 +1461,6 @@ Evidence: Your three reports and confirmation from two scouts.
 
 Evidence: Your counts with dated screenshots and your recommendation.
 
-**The Intelligence Duty** - 20 Favor - Proposed - `UDL-S-0071`
-
-> Knowledge flows upward to those who lead.
-
-- Produce a weekly intelligence note for your Mentor for one month.
-- Cover enemy activity and rivals.
-- End each note with one thing the guild should do.
-
-Evidence: Your four notes and your Mentor's confirmation.
-
 **The Most Wanted Keeper** - 20 Favor - Proposed - `UDL-S-0072`
 
 > The wanted cannot hide from the keeper.
@@ -1511,6 +1501,16 @@ Evidence: Your report and Inner Council's confirmation.
 
 Evidence: Their reports and their confirmation.
 
+**The Scouting Duty** - 20 Favor - Proposed - `UDL-S-0103`
+
+> Knowledge flows upward to those who lead.
+
+- Write your Mentor a weekly scouting note for one month.
+- Cover enemy activity and rivals.
+- End each note with one thing the guild should do.
+
+Evidence: Your four notes and your Mentor's confirmation.
+
 **The Sightings Chain** - 20 Favor - Proposed - `UDL-S-0076`
 
 > One chain of eyes across the world.
@@ -1537,7 +1537,7 @@ Evidence: Your findings and Inner Council's confirmation.
 
 - Learn one contested zone completely.
 - Know its roads, camps, resources and danger times.
-- Brief a group before an operation there.
+- Explain the zone to a group before an operation there.
 
 Evidence: Your brief and the operation leader's confirmation.
 
@@ -1680,7 +1680,7 @@ Evidence: Attendance taken by a Knight or Inner Council member and the crafters'
 > No member goes to war in rags.
 
 - Check the gear of five members before a raid or event.
-- Find each one an upgrade from a dungeon, a quest or a craft from materials they provide.
+- Find each one an upgrade from a dungeon or a quest.
 - Help each one get it.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.

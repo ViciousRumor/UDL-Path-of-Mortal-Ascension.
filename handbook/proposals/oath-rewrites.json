@@ -1,0 +1,627 @@
+{
+ "schema": "udl.oath-rewrites",
+ "version": 1,
+ "about": "The handbook's Sworn Oaths in plain, step by step wording (owner decision, December 14, 2026). Name, rank, kind of deed and Favor are unchanged. The original handbook text is preserved in handbook/original.",
+ "rewrites": {
+  "UDL-IE-0001": {
+   "summary": "Help pay back enemies who attacked guildmates",
+   "objectives": [
+    "Join a UDL group answering an attack on guildmates.",
+    "Strike the enemies the leader names.",
+    "Stay until the leader calls the group off."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation.",
+   "lore": "Blood spilled is blood owed."
+  },
+  "UDL-IE-0002": {
+   "summary": "Join a guild gathering run",
+   "objectives": [
+    "Join a guild gathering run for approved supplies.",
+    "Gather alongside the group for the whole run.",
+    "Show the group one spot it did not know."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member.",
+   "lore": "The gravedigger works where others will not."
+  },
+  "UDL-IE-0003": {
+   "summary": "Help a lower-level member",
+   "objectives": [
+    "Find a guildmate lower in level who needs help.",
+    "Help them with quests or a dungeon for a session.",
+    "Check they reached what they were going for."
+   ],
+   "evidenceGuidance": "Game log: quests turned in or dungeon runs, with the guildmates present. Their confirmation.",
+   "lore": "Lead the lost sheep home."
+  },
+  "UDL-IE-0004": {
+   "summary": "Fight five battlegrounds with UDL",
+   "objectives": [
+    "Queue for five battleground matches with UDL members.",
+    "Stay in each match until it ends.",
+    "Follow your group's calls."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present.",
+   "lore": "Five fields. One offering."
+  },
+  "UDL-IE-0005": {
+   "summary": "Craft equipment or consumables for a guildmate",
+   "objectives": [
+    "Ask a guildmate what equipment or consumables they need from your craft.",
+    "Craft it from materials they provide.",
+    "Hand it to them."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains. The guildmate's confirmation.",
+   "lore": "Bones become tools in skilled hands."
+  },
+  "UDL-IE-0006": {
+   "summary": "Write an in-character account of a battle",
+   "objectives": [
+    "Take part in a battle with UDL members.",
+    "Write an in-character account of it, 150 words or more.",
+    "Share it with the guild."
+   ],
+   "evidenceGuidance": "Your written account and a guildmate who fought beside you.",
+   "lore": "Battles fade. Their stories do not."
+  },
+  "UDL-IE-0007": {
+   "summary": "Join a guild raid into enemy land",
+   "objectives": [
+    "Join a UDL raid into an enemy-held zone.",
+    "Follow the leader's route and targets.",
+    "Stay with the raid until it leaves the zone."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation.",
+   "lore": "Walk where we are not welcome."
+  },
+  "UDL-IE-0008": {
+   "summary": "Help a member get a dungeon item",
+   "objectives": [
+    "Ask a guildmate which dungeon item they need.",
+    "Run the dungeon with them until it drops for them.",
+    "Stay with the group for every run."
+   ],
+   "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation.",
+   "lore": "The relic is theirs. The hunt is ours."
+  },
+  "UDL-IE-0009": {
+   "summary": "Improve your gear and how you play your class",
+   "objectives": [
+    "Ask a Knight or Squire of your class what to improve.",
+    "Get two gear upgrades from dungeons or quests.",
+    "Try their advice in one dungeon run."
+   ],
+   "evidenceGuidance": "Screenshots of your gear before and after, and the Knight's or Squire's confirmation.",
+   "lore": "Sharpen the blade before the battle."
+  },
+  "UDL-IE-0010": {
+   "summary": "Join a scouting or defensive patrol",
+   "objectives": [
+    "Join a UDL patrol of a contested place.",
+    "Watch your assigned side for the whole patrol.",
+    "Report what you saw in guild chat."
+   ],
+   "evidenceGuidance": "The patrol leader's confirmation and screenshots of your report.",
+   "lore": "The vigil is silent. The blade is not."
+  },
+  "UDL-IE-0011": {
+   "summary": "Help with a recruitment campaign",
+   "objectives": [
+    "Ask the campaign's organizer for a task.",
+    "Post or speak the campaign's recruitment messages in character.",
+    "Bring any interested player to a Knight."
+   ],
+   "evidenceGuidance": "Screenshots of your messages and the organizer's confirmation.",
+   "lore": "The crypt calls with many voices."
+  },
+  "UDL-IE-0012": {
+   "summary": "Organize a roleplay journey",
+   "objectives": [
+    "Plan an in-character journey to a place of death or ruin.",
+    "Bring at least three guildmates.",
+    "Keep the journey in character from start to end."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and screenshots along the way.",
+   "lore": "The pilgrimage is the prayer."
+  },
+  "UDL-IE-0013": {
+   "summary": "Reach level 25 on a class new to you",
+   "objectives": [
+    "Choose a class you have not leveled before.",
+    "Reach level 25 on it.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "A new body. The same loyal soul."
+  },
+  "UDL-IE-0014": {
+   "summary": "Reach level 45 on a class new to you",
+   "objectives": [
+    "Choose a class you have not taken to 45 before.",
+    "Reach level 45 on it.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The flesh hardens with every trial."
+  },
+  "UDL-IE-0015": {
+   "summary": "Reach level 60 on a class new to you",
+   "objectives": [
+    "Choose a class you have not taken to 60 before.",
+    "Reach level 60 on it, at your own pace.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Perfected in body, devoted in soul."
+  },
+  "UDL-IE-0016": {
+   "summary": "Reach a profession skill of 150",
+   "objectives": [
+    "Choose a profession that helps the guild.",
+    "Raise it to 150 profession skill.",
+    "Tell a guild crafter what you can now make."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains.",
+   "lore": "The apprentice's hands learn slowly, then forever."
+  },
+  "UDL-IE-0017": {
+   "summary": "Reach a profession skill of 225",
+   "objectives": [
+    "Raise a main profession to 225 profession skill.",
+    "Learn one recipe the guild finds useful on the way.",
+    "Tell the guild what you can now make."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains.",
+   "lore": "The artisan of death works in fine detail."
+  },
+  "UDL-IE-0018": {
+   "summary": "Reach a profession skill of 300",
+   "objectives": [
+    "Raise a main profession to 300 profession skill.",
+    "Learn one recipe at that level the guild needs.",
+    "Tell the guild you will craft for anyone who brings the materials."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains.",
+   "lore": "The forge answers only the master."
+  },
+  "UDL-IE-0019": {
+   "summary": "Explore five zones",
+   "objectives": [
+    "Explore five zones you have not fully seen.",
+    "Uncover every area of each.",
+    "Note one danger in each for the guild."
+   ],
+   "evidenceGuidance": "Game log: new zones. Your notes.",
+   "lore": "Forgotten roads remember every step."
+  },
+  "UDL-IE-0020": {
+   "summary": "Finish an exploring Legacy Challenge",
+   "objectives": [
+    "Open your Legacy Challenges window and pick an Adventure challenge for exploring.",
+    "Explore the zones it lists until the window shows it complete.",
+    "Share one place worth knowing with the guild."
+   ],
+   "evidenceGuidance": "Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Death has been everywhere. So shall you."
+  },
+  "UDL-IE-0021": {
+   "summary": "Finish your first Dungeons Legacy Challenge",
+   "objectives": [
+    "Open your Legacy Challenges window and pick the lowest-level Dungeons challenge you have not finished.",
+    "Clear every dungeon it lists, with UDL members.",
+    "Check the window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The descent begins with the first door."
+  },
+  "UDL-IE-0022": {
+   "summary": "Reach PvP rank 3",
+   "objectives": [
+    "Earn Honor in battlegrounds and world PvP with UDL members.",
+    "Reach PvP rank 3.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The first rank is carved in the first blood."
+  },
+  "UDL-IE-0023": {
+   "summary": "Reach PvP rank 7",
+   "objectives": [
+    "Earn Honor across several weeks with UDL members.",
+    "Reach PvP rank 7.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The reaper rises one rank at a time."
+  },
+  "UDL-IE-0024": {
+   "summary": "Help a member finish a Legacy Challenge",
+   "objectives": [
+    "Ask a guildmate which Legacy Challenge they are working on.",
+    "Group with them until they finish it.",
+    "Note which challenge it was."
+   ],
+   "evidenceGuidance": "Screenshots of their Legacy Challenges window before and after, and their confirmation.",
+   "lore": "Walk beside another, and both arrive."
+  },
+  "UDL-IE-0025": {
+   "summary": "Write a Legacy guide a Knight approves",
+   "objectives": [
+    "Write a short guide to one Legacy Challenge.",
+    "Cover where to go and what to do.",
+    "Have a Knight approve it before it is shared."
+   ],
+   "evidenceGuidance": "The guide and the Knight's approval.",
+   "lore": "Mark the path for those who follow."
+  },
+  "UDL-IE-0026": {
+   "summary": "Join a guild leveling expedition",
+   "objectives": [
+    "Join a guild leveling group on any character.",
+    "Level with the group for at least one session.",
+    "Gain at least one level alongside them."
+   ],
+   "evidenceGuidance": "Game log: levels reached, with the guildmates present.",
+   "lore": "Mortals climb together, or fall alone."
+  },
+  "UDL-IE-0027": {
+   "summary": "Help a member reach a profession skill goal",
+   "objectives": [
+    "Ask a guildmate which profession skill they are trying to reach.",
+    "Help them gather or learn for it.",
+    "Stay with them until they reach it."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The guildmate's confirmation.",
+   "lore": "Crafters raise crafters."
+  },
+  "UDL-SE-0001": {
+   "summary": "Lead a world PvP campaign for the whole guild",
+   "objectives": [
+    "Plan a world PvP campaign with Inner Council.",
+    "Lead at least three operations in it.",
+    "Report the campaign's results to the guild."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Inner Council's confirmation.",
+   "lore": "The crusade marches under black banners."
+  },
+  "UDL-SE-0002": {
+   "summary": "Lead an operation against a rival guild",
+   "objectives": [
+    "Plan an operation against a rival guild with Inner Council.",
+    "Lead at least five UDL members in it.",
+    "Report the result."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your report to Inner Council.",
+   "lore": "The reckoning comes for every rival."
+  },
+  "UDL-SE-0003": {
+   "summary": "Lead an expedition into contested territory",
+   "objectives": [
+    "Plan a route through a contested zone.",
+    "Lead at least four members along it.",
+    "Report enemy activity you met."
+   ],
+   "evidenceGuidance": "Screenshots along the route and your report.",
+   "lore": "The march of the dead crosses every border."
+  },
+  "UDL-SE-0004": {
+   "summary": "Organize dungeon runs for guild gear",
+   "objectives": [
+    "Ask members which dungeon items they need.",
+    "Organize and lead three runs for those items.",
+    "Keep a list of who got what."
+   ],
+   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list.",
+   "lore": "Relics belong to the faithful."
+  },
+  "UDL-SE-0005": {
+   "summary": "Start a crafting or gathering project",
+   "objectives": [
+    "Ask Inner Council what the guild is short of.",
+    "Organize gathering or crafting sessions to fill it. What each member gives is their choice.",
+    "Tell Inner Council what the project achieved."
+   ],
+   "evidenceGuidance": "Your report and Inner Council's confirmation.",
+   "lore": "The forge of mortals never cools."
+  },
+  "UDL-SE-0006": {
+   "summary": "Lead a defense of guild territory",
+   "objectives": [
+    "Answer an attack on a place UDL holds.",
+    "Lead the defense with at least four members.",
+    "Hold until the attackers are gone."
+   ],
+   "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Confirmation from two defenders.",
+   "lore": "The line does not break."
+  },
+  "UDL-SE-0007": {
+   "summary": "Lead a battleground group",
+   "objectives": [
+    "Lead a UDL battleground group for three matches.",
+    "Give every member a role before each match.",
+    "Win at least one of them."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present.",
+   "lore": "The standard goes where the Squire leads."
+  },
+  "UDL-SE-0008": {
+   "summary": "Create a guild guide or resource",
+   "objectives": [
+    "Ask a Knight what guide or resource the guild lacks.",
+    "Create it.",
+    "Share it once the Knight approves it."
+   ],
+   "evidenceGuidance": "The guide or resource and the Knight's approval.",
+   "lore": "The cryptkeeper keeps what the guild needs."
+  },
+  "UDL-SE-0009": {
+   "summary": "Organize a recruitment campaign",
+   "objectives": [
+    "Plan a week of in-character recruitment with Inner Council.",
+    "Write the messages and organize members to post them.",
+    "Bring interested players to Knights."
+   ],
+   "evidenceGuidance": "Screenshots of the campaign's messages and Inner Council's confirmation.",
+   "lore": "The herald's voice fills the empty graves."
+  },
+  "UDL-SE-0010": {
+   "summary": "Record the guild's accomplishments",
+   "objectives": [
+    "Gather the guild's accomplishments for one month.",
+    "Write them up for the guild's records.",
+    "Present them at a guild gathering."
+   ],
+   "evidenceGuidance": "Your written record and attendance at the gathering.",
+   "lore": "Every name kept, every deed remembered."
+  },
+  "UDL-SE-0011": {
+   "summary": "Organize a PvP and roleplay event",
+   "objectives": [
+    "Plan an event that mixes an in-character story with a PvP fight.",
+    "Bring at least eight members.",
+    "Keep the story going through the fight."
+   ],
+   "evidenceGuidance": "Attendance taken by a Knight or Inner Council member and screenshots of the event.",
+   "lore": "Feast on souls, in word and in deed."
+  },
+  "UDL-SE-0012": {
+   "summary": "Help an Initiate through their trials",
+   "objectives": [
+    "Choose an Initiate who needs guidance.",
+    "Help them finish at least two of their quests.",
+    "Check on them weekly until they finish."
+   ],
+   "evidenceGuidance": "The Initiate's confirmation.",
+   "lore": "The guiding hand shapes the next Squire."
+  },
+  "UDL-SE-0013": {
+   "summary": "Plan a guild operation with its leaders",
+   "objectives": [
+    "Call a planning meeting before a guild operation.",
+    "Bring the leaders together and agree a plan.",
+    "Share the plan with the members taking part."
+   ],
+   "evidenceGuidance": "The plan and a Knight's confirmation.",
+   "lore": "Shadows plan before they strike."
+  },
+  "UDL-SE-0014": {
+   "summary": "Run an operation in three parts",
+   "objectives": [
+    "Plan an operation with Inner Council that has three parts, such as scout, strike and hold.",
+    "Lead each part.",
+    "Report how each part went."
+   ],
+   "evidenceGuidance": "Your stage reports and Inner Council's confirmation.",
+   "lore": "Conquest is built stage by stage."
+  },
+  "UDL-SE-0015": {
+   "summary": "Finish a new Classes Legacy Challenge",
+   "objectives": [
+    "Open your Legacy Challenges window and pick a Classes challenge you have not finished.",
+    "Finish it.",
+    "Show your Mentor the window with it complete."
+   ],
+   "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. Your Mentor's confirmation.",
+   "lore": "Champions are made one trial at a time."
+  },
+  "UDL-SE-0016": {
+   "summary": "Reach level 25 on three classes",
+   "objectives": [
+    "Choose three classes.",
+    "Reach level 25 on each, at your own pace.",
+    "Check your Legacy Challenges window shows all three complete."
+   ],
+   "evidenceGuidance": "Game log: levels reached. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Three bodies rise for one master."
+  },
+  "UDL-SE-0017": {
+   "summary": "Reach level 45 on three classes",
+   "objectives": [
+    "Take three classes to level 45.",
+    "Level at least part of the way with guildmates.",
+    "Check your Legacy Challenges window shows all three complete."
+   ],
+   "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The legion grows stronger."
+  },
+  "UDL-SE-0018": {
+   "summary": "Reach level 60 on three classes",
+   "objectives": [
+    "Take three classes to level 60, at your own pace.",
+    "Level at least part of the way with guildmates.",
+    "Check your Legacy Challenges window shows all three complete."
+   ],
+   "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The eternal legion stands complete."
+  },
+  "UDL-SE-0019": {
+   "summary": "Reach 300 in two crafting professions",
+   "objectives": [
+    "Raise two crafting professions to 300 profession skill, at your own pace.",
+    "Learn one recipe in each that the guild needs.",
+    "Tell the guild you will craft in both for anyone who brings the materials."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains.",
+   "lore": "Two crafts, one consortium of death."
+  },
+  "UDL-SE-0020": {
+   "summary": "Lead a profession progression campaign",
+   "objectives": [
+    "Organize members who want to raise their professions.",
+    "Run at least three sessions, gathering and crafting together.",
+    "Report each member's skill gains."
+   ],
+   "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. Your report.",
+   "lore": "The industry of death never rests."
+  },
+  "UDL-SE-0021": {
+   "summary": "Reach PvP rank 10",
+   "objectives": [
+    "Earn Honor over the weeks with UDL members.",
+    "Reach PvP rank 10.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The reaper ascends on bones."
+  },
+  "UDL-SE-0022": {
+   "summary": "Reach PvP rank 13",
+   "objectives": [
+    "Earn Honor with UDL members over as many weeks as it takes.",
+    "Reach PvP rank 13.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Dread follows the high ranks."
+  },
+  "UDL-SE-0023": {
+   "summary": "Reach PvP rank 14",
+   "objectives": [
+    "Earn Honor with UDL members over as many weeks as it takes.",
+    "Reach PvP rank 14.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The supreme harvester stands alone."
+  },
+  "UDL-SE-0024": {
+   "summary": "Reach Exalted with a battleground faction",
+   "objectives": [
+    "Choose a battleground faction.",
+    "Earn its reputation with UDL members.",
+    "Reach Exalted with it."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the reputation.",
+   "lore": "The battlefield never forgets its champions."
+  },
+  "UDL-SE-0025": {
+   "summary": "Finish a PvP Legacy Challenge this season",
+   "objectives": [
+    "Open your Legacy Challenges window and pick a PvP challenge you have not finished.",
+    "Fight for it with UDL members.",
+    "Finish it before the current PvP season ends."
+   ],
+   "evidenceGuidance": "Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Each season has its harvest."
+  },
+  "UDL-SE-0026": {
+   "summary": "Finish the highest-level Dungeons Legacy Challenge",
+   "objectives": [
+    "Open your Legacy Challenges window and pick the Dungeons challenge for the highest-level dungeons.",
+    "Clear every dungeon it lists, with UDL members.",
+    "Check the window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Master the depths, and the depths obey."
+  },
+  "UDL-SE-0027": {
+   "summary": "Complete the Onyxia challenge",
+   "objectives": [
+    "Join or lead a guild raid against Onyxia.",
+    "Defeat her.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The black dragon falls to the Lord of Bones."
+  },
+  "UDL-SE-0028": {
+   "summary": "Complete the Hyjal Summit challenge",
+   "objectives": [
+    "Join or lead a guild raid on Hyjal Summit.",
+    "Defeat the bosses its Legacy Challenge lists.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Even the World Tree's roots know the grave."
+  },
+  "UDL-SE-0029": {
+   "summary": "Complete the Barrow Deeps challenge",
+   "objectives": [
+    "Join or lead a guild run of the Barrow Deeps.",
+    "Defeat the bosses its Legacy Challenge lists.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "The deep barrows belong to the dead."
+  },
+  "UDL-SE-0030": {
+   "summary": "Finish the Lord Valthalak quest chain",
+   "objectives": [
+    "Gather a guild group for the Lord Valthalak quest chain.",
+    "Do every quest in the chain with them.",
+    "Check your Legacy Challenges window shows it complete."
+   ],
+   "evidenceGuidance": "Game log: quests turned in and the dungeon runs, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+   "lore": "Old secrets wake for patient hands."
+  },
+  "UDL-SE-0031": {
+   "summary": "Lead an exploration campaign",
+   "objectives": [
+    "Plan an exploration of a region the guild knows little of.",
+    "Lead at least three members through it.",
+    "Share a map and notes with the guild."
+   ],
+   "evidenceGuidance": "Game log: new zones, with the guildmates present. Your map and notes.",
+   "lore": "His shadow covers the whole world."
+  },
+  "UDL-SE-0032": {
+   "summary": "Help five members finish Legacy Challenges",
+   "objectives": [
+    "Find five guildmates working on Legacy Challenges.",
+    "Help each one until they finish a challenge.",
+    "Keep a list of who finished what."
+   ],
+   "evidenceGuidance": "Your list, and screenshots of their Legacy Challenges windows with their confirmation.",
+   "lore": "Five legacies, one covenant."
+  },
+  "UDL-SE-0033": {
+   "summary": "Run a regular alt leveling group",
+   "objectives": [
+    "Start a leveling group for members' alts.",
+    "Run at least four sessions, at times members can make.",
+    "Help each member gain levels."
+   ],
+   "evidenceGuidance": "Game log: levels reached, with the guildmates present. Attendance for the sessions.",
+   "lore": "The army of the damned grows each night."
+  },
+  "UDL-SE-0034": {
+   "summary": "Write a full Legacy guide",
+   "objectives": [
+    "Write a guide covering all six Legacy categories.",
+    "Have your Mentor review it.",
+    "Share it with the guild."
+   ],
+   "evidenceGuidance": "The guide and your Mentor's review.",
+   "lore": "The library of the dead grows by one book."
+  },
+  "UDL-SE-0035": {
+   "summary": "Run guild events for three kinds of Legacy Challenge",
+   "objectives": [
+    "Pick three Legacy Challenge categories, such as Dungeons, PvP and Classes.",
+    "Run one guild event for each, aimed at those challenges.",
+    "List which members finished a challenge at each event."
+   ],
+   "evidenceGuidance": "Attendance for each event and your report.",
+   "lore": "Architects build what outlasts them."
+  }
+ }
+}
