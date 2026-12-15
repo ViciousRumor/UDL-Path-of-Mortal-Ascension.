@@ -9,14 +9,15 @@ const bone=require('../editions/bone-tree.js');
 
 const pool=JSON.parse(fs.readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8'));
 const data=JSON.parse(fs.readFileSync('editions/data.json','utf8'));
-const poolIds=new Set(pool.oaths.map(o=>o.id));
+const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
+const poolIds=new Set([...pool.oaths,...mpool.quests].map(o=>o.id));
 const handbook=data.quests.filter(q=>!poolIds.has(q.id));
 const KINDS=['Legacy','Roleplay','PvP','PvE','Reconnaissance','Guild service','Logistics'];
 const FAVOR={Initiate:[5,10,15],Squire:[10,15,20,25,30]};
 
 test('The pool is well formed',()=>{
  assert.equal(pool.schema,'udl.oath-pool');
- assert.equal(poolIds.size,pool.oaths.length,'pool ids are unique');
+ assert.equal(poolIds.size,pool.oaths.length+mpool.quests.length,'pool ids are unique');
  for(const o of pool.oaths){
   assert.match(o.id,o.rank==='Initiate'?/^UDL-IE-\d{4}$/:/^UDL-SE-\d{4}$/);
   assert.ok(!handbook.some(q=>q.id===o.id),o.id+' is not a handbook quest id');
@@ -33,11 +34,12 @@ test('The pool is well formed',()=>{
 });
 
 test('Every Oath name and objective is its own',()=>{
- const names=[...handbook.map(q=>q.name),...pool.oaths.map(o=>o.name)];
- const pooled=new Set(pool.oaths.map(o=>o.name));
+ const proposed=[...pool.oaths,...mpool.quests];
+ const names=[...handbook.map(q=>q.name),...proposed.map(o=>o.name)];
+ const pooled=new Set(proposed.map(o=>o.name));
  for(const n of pooled)assert.equal(names.filter(x=>x===n).length,1,'"'+n+'" is used once');
- const objectives=[...handbook.flatMap(q=>q.objectives||[]),...pool.oaths.flatMap(o=>o.objectives)].map(x=>x.toLowerCase());
- for(const x of pool.oaths.flatMap(o=>o.objectives))assert.equal(objectives.filter(y=>y===x.toLowerCase()).length,1,'"'+x+'" is used once');
+ const objectives=[...handbook.flatMap(q=>q.objectives||[]),...proposed.flatMap(o=>o.objectives)].map(x=>x.toLowerCase());
+ for(const x of proposed.flatMap(o=>o.objectives))assert.equal(objectives.filter(y=>y===x.toLowerCase()).length,1,'"'+x+'" is used once');
 });
 
 test('Evidence asks only for what the Black Ledger can show',()=>{
@@ -45,14 +47,14 @@ test('Evidence asks only for what the Black Ledger can show',()=>{
  const lua=fs.readFileSync('addon/UDLBlackLedger/Observer.lua','utf8');
  const kinds=[...lua.slice(lua.indexOf('local KINDS'),lua.indexOf('function ns.logKindsFor')).matchAll(/\{"([^"]+)", "([^"]+)"\}/g)].map(m=>m[1]);
  assert.ok(kinds.length>10);
- for(const o of pool.oaths){
+ for(const o of [...pool.oaths,...mpool.quests]){
   const e=o.evidenceGuidance;
   if(e.startsWith('Game log:')){
    const text=(o.objectives.join(' ')+' '+e).toLowerCase();
    assert.ok(kinds.some(k=>text.includes(k)),o.id+' promises a game log the addon can attach');
   }
   assert.doesNotMatch(e,/chat log|event record|other guild's representative/i,o.id+' names only Black Ledger evidence');
-  if(/dungeon|raid|boss|Defeat /i.test(o.objectives.join(' '))&&o.activity==='PvE')assert.match(e,/^Game log:/,o.id+' uses the game log for its dungeon or raid');
+  if(/dungeon|raid|boss|Defeat [A-Z]/.test(o.objectives.join(' '))&&o.activity==='PvE')assert.match(e,/^Game log:/,o.id+' uses the game log for its dungeon or raid');
  }
 });
 
@@ -73,5 +75,23 @@ test('With every Oath approved, the catalog still holds and the tree has room in
    const every=all.filter(q=>q.rank===rank&&q.type==='Elective'&&bone.branchOf(q.activity)===branch).map(q=>q.id);
    for(const favor of rows)assert.ok(bone.rowOpen(all,rank,branch,favor,every),rank+' '+bone.BRANCHES[branch].name+' '+favor+' Favor row can be reached');
   }
+ }
+});
+
+test('The Mandatory pool holds 100 per rank and room for every pick rule',()=>{
+ assert.equal(mpool.schema,'udl.mandatory-pool');
+ for(const q of mpool.quests){
+  assert.equal(q.type,'Mandatory');
+  assert.equal(q.favor,q.rank==='Initiate'?10:20,q.id+' Favor');
+  assert.match(q.id,q.rank==='Initiate'?/^UDL-I-\d{4}$/:/^UDL-S-\d{4}$/);
+  assert.equal(q.status,'Proposed',q.id+' stays a proposal until the Mandatory pool ships');
+  assert.ok(q.objectives.length>=3&&q.objectives.length<=5,q.id+' objectives');
+  for(const t of [q.name,q.lore,q.evidenceGuidance,...q.objectives])assert.doesNotMatch(t,/[;\u2014\u2013\u00b7\u2192\u2026]/,q.id+' punctuation');
+ }
+ for(const [rank,legacyPicks] of [['Initiate',3],['Squire',5]]){
+  const all=[...handbook.filter(q=>q.rank===rank&&q.type==='Mandatory'),...mpool.quests.filter(q=>q.rank===rank)];
+  assert.equal(all.length,100,rank+' has 100 Mandatory quests');
+  for(const b of [0,1,2])assert.ok(all.filter(q=>bone.branchOf(q.activity)===b).length>=4,rank+' can pick 4 from '+bone.BRANCHES[b].name);
+  assert.ok(all.filter(q=>q.activity==='Legacy').length>=legacyPicks,rank+' can make its Legacy picks');
  }
 });

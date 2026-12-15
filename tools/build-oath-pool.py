@@ -28,6 +28,8 @@ POOL = ROOT / 'handbook/proposals/sworn-oaths-pool.json'
 PAGE = ROOT / 'handbook/proposals/Sworn_Oaths_Pool.md'
 CATALOG = ROOT / 'editions/data.json'
 ARCHIVE = ROOT / 'preview/definitive/data/quests-elective.json'
+MPOOL = ROOT / 'handbook/proposals/mandatory-pool.json'
+MPAGE = ROOT / 'handbook/proposals/Mandatory_Pool.md'
 KINDS = ['Legacy', 'Roleplay', 'PvP', 'PvE', 'Reconnaissance', 'Guild service', 'Logistics']
 BRANCH = {'Legacy': 'The Branch of Dread', 'Roleplay': 'The Branch of Dread', 'PvP': 'The Branch of War',
           'PvE': 'The Branch of War', 'Reconnaissance': 'The Branch of War',
@@ -85,6 +87,32 @@ def page(pool):
     return '\n'.join(out).rstrip() + '\n'
 
 
+def mandatory_page(pool):
+    """The Mandatory pool is proposals only until the planner, review and Favor rules for picking 15 ship."""
+    quests = pool['quests']
+    out = ['# Mandatory Pool', '',
+           'Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.', '',
+           '- Each rank has 100 Mandatory quests: the handbook\'s own plus these proposals.',
+           '- Every Initiate and Squire picks 15 when planning the Path.',
+           '- Initiate Mandatory quests are 10 Favor each (150 for 15). Squire ones are 20 each (300 for 15).',
+           '- At least 4 picks from each branch of The Bone Tree, so every branch has a Marrow.',
+           '- At least 3 Legacy picks for Initiates and 5 for Squires.',
+           '- Evidence works as on the Sworn Oath Pool page.', '',
+           f'Proposed: {sum(1 for q in quests if q["status"] == "Proposed")}', '']
+    for rank in ['Initiate', 'Squire']:
+        out += [f'## {rank}', '']
+        for kind in KINDS:
+            rows = sorted((q for q in quests if q['rank'] == rank and q['activity'] == kind), key=lambda q: q['name'])
+            if not rows:
+                continue
+            out += [f'### {kind} ({BRANCH[kind]})', '']
+            for q in rows:
+                out += [f'**{q["name"]}** - {q["favor"]} Favor - {q["status"]} - `{q["id"]}`', '', f'> {q["lore"]}', '']
+                out += ['- ' + x for x in q['objectives']]
+                out += ['', f'Evidence: {q["evidenceGuidance"]}', '']
+    return '\n'.join(out).rstrip() + '\n'
+
+
 def merged_catalog(pool, data):
     pool_ids = {o['id'] for o in pool['oaths']}
     quests = [q for q in data['quests'] if q['id'] not in pool_ids]
@@ -111,13 +139,15 @@ def main(check=False):
     archive = json.dumps(merged_archive(pool, json.loads(ARCHIVE.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False)
     if check:
         # --check: say what is out of date, change nothing.
-        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive))
+        mpage = mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8')))
+        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MPAGE, mpage))
                  if not p.exists() or p.read_text(encoding='utf-8') != text]
         if stale:
             raise SystemExit('Out of date, run python3 tools/build-oath-pool.py: ' + ', '.join(stale))
         print('Oath pool is built.')
         return
     PAGE.write_text(page(pool), encoding='utf-8')
+    MPAGE.write_text(mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8'))), encoding='utf-8')
     CATALOG.write_text(catalog, encoding='utf-8')
     ARCHIVE.write_text(archive, encoding='utf-8')
     spec = importlib.util.spec_from_file_location('build_addon_catalog', ROOT / 'tools/build-addon-catalog.py')
