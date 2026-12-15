@@ -110,7 +110,8 @@ test('The Mandatory pool holds 25 per rank and room for every pick rule',()=>{
   assert.equal(q.type,'Mandatory');
   assert.equal(q.favor,q.rank==='Initiate'?10:20,q.id+' Favor');
   assert.match(q.id,q.rank==='Initiate'?/^UDL-I-\d{4}$/:/^UDL-S-\d{4}$/);
-  assert.equal(q.status,'Proposed',q.id+' stays a proposal until the Mandatory pool ships');
+  assert.ok(['Proposed','Approved'].includes(q.status),q.id+' status');
+  assert.ok(!data.quests.some(x=>x.id===q.id),q.id+' stays out of the catalog until the Mandatory pool ships');
   assert.ok(q.objectives.length>=3&&q.objectives.length<=5,q.id+' objectives');
   for(const t of [q.name,q.lore,q.evidenceGuidance,...q.objectives])assert.doesNotMatch(t,/[;\u2014\u2013\u00b7\u2192\u2026]/,q.id+' punctuation');
  }

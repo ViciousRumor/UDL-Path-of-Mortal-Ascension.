@@ -17,7 +17,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 35 - Approved: 16
+Proposed: 6 - Approved: 46
 
 ## Handbook quests the owner rejected
 
@@ -34,13 +34,14 @@ Proposed: 35 - Approved: 16
 - `UDL-SE-0011`
 - `UDL-SE-0013`
 - `UDL-SE-0014`
+- `UDL-SE-0020`
 - `UDL-SE-0031`
 - `UDL-SE-0034`
 
 ## Left out
 
-- Rejected by the owner: 124
-- Left out when the pool was cut: 168
+- Rejected by the owner: 129
+- Left out when the pool was cut: 162
 - The review sheet keeps every one of them.
 
 ## Initiate
@@ -199,17 +200,17 @@ Evidence: Attendance taken by a Knight or Inner Council member and confirmation 
 
 ### Roleplay (The Branch of Dread)
 
-**The Tavern Tale** - 5 Favor - Proposed - `UDL-IE-0030`
+**The Bestiary of the Grave** - 10 Favor - Proposed - `UDL-IE-0138`
 
-> A tale well told is a recruit half won.
+> Know the dead, and you know yourself.
 
-- Tell an in-character story at a public inn.
-- Draw at least two players from outside UDL to answer in character.
-- Keep the tale within The Undead Lords' lore.
+- Write in-character notes on three undead or deathly creatures you have fought.
+- Describe where they dwell and how they fall.
+- Give the notes to the guild's lore collection through a Knight.
 
-Evidence: Screenshots of the chat or screenshots of the tale and the replies.
+Evidence: The written notes and the Knight's confirmation.
 
-**The Dirge for the Fallen** - 10 Favor - Proposed - `UDL-IE-0031`
+**The Dirge for the Fallen** - 10 Favor - Approved - `UDL-IE-0031`
 
 > Sing for the fallen, and the Lord of Bones will listen.
 
@@ -219,9 +220,19 @@ Evidence: Screenshots of the chat or screenshots of the tale and the replies.
 
 Evidence: The written piece and a participant's confirmation of the performance.
 
+**The Portrait of the Damned** - 10 Favor - Proposed - `UDL-IE-0142`
+
+> The living fade. The portrait remains.
+
+- Arrange an in-character group portrait of at least five guildmates.
+- Choose a deathly place and a pose for the scene.
+- Share the screenshot with the guild.
+
+Evidence: The portrait screenshot.
+
 ### PvP (The Branch of War)
 
-**The Banner Won** - 15 Favor - Proposed - `UDL-IE-0039`
+**The Banner Won** - 15 Favor - Approved - `UDL-IE-0039`
 
 > A banner is only cloth until blood is spilled beneath it.
 
@@ -233,7 +244,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### PvE (The Branch of War)
 
-**The Fledgling Band** - 5 Favor - Proposed - `UDL-IE-0094`
+**The Fledgling Band** - 5 Favor - Approved - `UDL-IE-0094`
 
 > The young learn fastest in the dark.
 
@@ -243,7 +254,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.
 
-**The Scarlet Graveyard** - 5 Favor - Proposed - `UDL-IE-0099`
+**The Scarlet Graveyard** - 5 Favor - Approved - `UDL-IE-0099`
 
 > The Crusade buries its dead badly.
 
@@ -253,7 +264,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Thalnos's defeat and the guildmate's confirmation.
 
-**The Rite of Five Doors** - 10 Favor - Proposed - `UDL-IE-0045`
+**The Rite of Five Doors** - 10 Favor - Approved - `UDL-IE-0045`
 
 > Five doors, five graves, one servant walking out.
 
@@ -263,7 +274,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.
 
-**The Emperor's Fall** - 15 Favor - Proposed - `UDL-IE-0047`
+**The Emperor's Fall** - 15 Favor - Approved - `UDL-IE-0047`
 
 > Even emperors kneel before the Lord of Bones.
 
@@ -285,7 +296,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts.
 
-**The Carrier's Shadow** - 10 Favor - Proposed - `UDL-IE-0202`
+**The Carrier's Shadow** - 10 Favor - Approved - `UDL-IE-0202`
 
 > Every runner leaves a trail in the grass.
 
@@ -295,7 +306,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
-**The Basin Lookout** - 15 Favor - Proposed - `UDL-IE-0203`
+**The Basin Lookout** - 15 Favor - Approved - `UDL-IE-0203`
 
 > See the blow before it falls.
 
@@ -307,7 +318,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### Guild service (The Branch of Skulls)
 
-**The Hand at the Event** - 5 Favor - Proposed - `UDL-IE-0060`
+**The Hand at the Event** - 5 Favor - Approved - `UDL-IE-0060`
 
 > Many hands raise a tomb.
 
@@ -317,7 +328,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: The organizer's confirmation of your task.
 
-**The Call Answered** - 10 Favor - Proposed - `UDL-IE-0174`
+**The Call Answered** - 10 Favor - Approved - `UDL-IE-0174`
 
 > When the horn sounds, the dead march.
 
@@ -327,7 +338,7 @@ Evidence: The organizer's confirmation of your task.
 
 Evidence: The Calls to Arms in the Black Ledger and each caller's confirmation.
 
-**The Weekly Gathering** - 15 Favor - Proposed - `UDL-IE-0182`
+**The Weekly Gathering** - 15 Favor - Approved - `UDL-IE-0182`
 
 > Habit is the backbone of a guild.
 
@@ -341,7 +352,7 @@ Evidence: The four Calendar events and attendance taken by a Knight or Inner Cou
 
 ### Roleplay (The Branch of Dread)
 
-**The Bones of History** - 15 Favor - Proposed - `UDL-SE-0131`
+**The Bones of History** - 15 Favor - Approved - `UDL-SE-0131`
 
 > Thirty years of bones, and every one remembered.
 
@@ -351,17 +362,7 @@ Evidence: The four Calendar events and attendance taken by a Knight or Inner Cou
 
 Evidence: The written retelling and attendance taken by a Knight or Inner Council member.
 
-**The Court of Bones** - 15 Favor - Proposed - `UDL-SE-0132`
-
-> Justice is cold, like the grave.
-
-- Hold an in-character court where members bring grievances before you.
-- Hear at least three cases.
-- Give a ruling on each in character.
-
-Evidence: Attendance taken by a Knight or Inner Council member and screenshots of the rulings.
-
-**The Keeper of Rites** - 15 Favor - Proposed - `UDL-SE-0036`
+**The Keeper of Rites** - 15 Favor - Approved - `UDL-SE-0036`
 
 > A rite remembered is a covenant renewed.
 
@@ -371,7 +372,7 @@ Evidence: Attendance taken by a Knight or Inner Council member and screenshots o
 
 Evidence: The written rite and confirmation from a participant.
 
-**The Mask Maker** - 15 Favor - Proposed - `UDL-SE-0133`
+**The Mask Maker** - 15 Favor - Approved - `UDL-SE-0133`
 
 > Death wears many faces. All of them ours.
 
@@ -383,7 +384,7 @@ Evidence: Screenshots of the three looks and the members' confirmation.
 
 ### PvP (The Branch of War)
 
-**The Basin Captain** - 10 Favor - Proposed - `UDL-SE-0079`
+**The Basin Captain** - 10 Favor - Approved - `UDL-SE-0079`
 
 > Command the field, and the field obeys.
 
@@ -393,7 +394,7 @@ Evidence: Screenshots of the three looks and the members' confirmation.
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and a party member's confirmation.
 
-**The Gulch Strategist** - 15 Favor - Proposed - `UDL-SE-0085`
+**The Gulch Strategist** - 15 Favor - Approved - `UDL-SE-0085`
 
 > Plans bend. Victory does not.
 
@@ -403,7 +404,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.
 
-**The Conqueror of the Valley** - 20 Favor - Proposed - `UDL-SE-0047`
+**The Conqueror of the Valley** - 20 Favor - Approved - `UDL-SE-0047`
 
 > The valley is cold. The dead do not mind.
 
@@ -413,7 +414,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.
 
-**The Valley Marshal** - 20 Favor - Proposed - `UDL-SE-0093`
+**The Valley Marshal** - 20 Favor - Approved - `UDL-SE-0093`
 
 > The valley will remember our banners.
 
@@ -425,7 +426,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### PvE (The Branch of War)
 
-**The Dungeon Warden** - 10 Favor - Proposed - `UDL-SE-0050`
+**The Dungeon Warden** - 10 Favor - Approved - `UDL-SE-0050`
 
 > A warden carries the keys and the weight of every life inside.
 
@@ -435,7 +436,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate on each run.
 
-**The Baron's Due** - 15 Favor - Proposed - `UDL-SE-0052`
+**The Baron's Due** - 15 Favor - Approved - `UDL-SE-0052`
 
 > A false lord of death owes Myrkul a debt.
 
@@ -445,7 +446,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.
 
-**The Darkmaster's End** - 15 Favor - Proposed - `UDL-SE-0103`
+**The Darkmaster's End** - 15 Favor - Approved - `UDL-SE-0103`
 
 > A school of death. We were born graduates.
 
@@ -455,7 +456,17 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.
 
-**The Baron's Hour** - 20 Favor - Proposed - `UDL-SE-0108`
+**The Living Side** - 15 Favor - Proposed - `UDL-SE-0106`
+
+> Demons wear crusader skins. We wear our own.
+
+- Lead a UDL group through the Scarlet side of Stratholme.
+- Defeat Balnazzar.
+- Clear every boss on the way.
+
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.
+
+**The Baron's Hour** - 20 Favor - Approved - `UDL-SE-0108`
 
 > Time is a mortal's master. Not ours.
 
@@ -465,19 +476,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ysida saved with the group shown.
 
-**The First Raid Rite** - 20 Favor - Proposed - `UDL-SE-0112`
+**The Keybearer** - 20 Favor - Proposed - `UDL-SE-0055`
 
-> The first raid is a rite. Guide them through it.
+> The door opens for those the dead have guided.
 
-- Bring three first-time raiders through their first guild raid.
-- Explain every boss to them before the fight.
-- Check on each after the raid.
+- Help five members finish a dungeon key or raid attunement questline.
+- Plan the group steps with each of them.
+- Stay with them until each one finishes.
 
-Evidence: Game log: the raid and the bosses defeated, with the guildmates present. The raid roster and confirmation from all three raiders.
+Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.
 
 ### Reconnaissance (The Branch of War)
 
-**The Marked Healers** - 10 Favor - Proposed - `UDL-SE-0204`
+**The Marked Healers** - 10 Favor - Approved - `UDL-SE-0204`
 
 > Cut the thread, and the cloth unravels.
 
@@ -487,7 +498,7 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the marked healers.
 
-**The Valley Lookout** - 15 Favor - Proposed - `UDL-SE-0205`
+**The Valley Lookout** - 15 Favor - Approved - `UDL-SE-0205`
 
 > The valley whispers to those who listen.
 
@@ -497,7 +508,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your reports and the raid leader's confirmation.
 
-**The Scout Corps** - 20 Favor - Proposed - `UDL-SE-0206`
+**The Scout Corps** - 20 Favor - Approved - `UDL-SE-0206`
 
 > Many eyes, one blade.
 
@@ -509,7 +520,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### Guild service (The Branch of Skulls)
 
-**The Goal Setter** - 10 Favor - Proposed - `UDL-SE-0165`
+**The Goal Setter** - 10 Favor - Approved - `UDL-SE-0165`
 
 > Aim the guild, and it will fly.
 
@@ -519,7 +530,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Inner Council's confirmation and a screenshot of the Leaderboard at week's end.
 
-**The Notice Bearer** - 10 Favor - Proposed - `UDL-SE-0167`
+**The Notice Bearer** - 10 Favor - Approved - `UDL-SE-0167`
 
 > The guild hears through its heralds.
 
@@ -529,7 +540,7 @@ Evidence: Inner Council's confirmation and a screenshot of the Leaderboard at we
 
 Evidence: The three Guild Notices in the Black Ledger.
 
-**The Pillar of the Guild** - 25 Favor - Proposed - `UDL-SE-0070`
+**The Pillar of the Guild** - 25 Favor - Approved - `UDL-SE-0070`
 
 > A pillar is unseen until it is gone.
 
@@ -539,7 +550,7 @@ Evidence: The three Guild Notices in the Black Ledger.
 
 Evidence: Both monthly reports and Inner Council's confirmation.
 
-**The Second Mentor** - 25 Favor - Proposed - `UDL-SE-0181`
+**The Second Mentor** - 25 Favor - Approved - `UDL-SE-0181`
 
 > Two hands guide better than one.
 
@@ -551,17 +562,7 @@ Evidence: Confirmation from the Knight and the Initiate.
 
 ### Logistics (The Branch of Skulls)
 
-**The Armorer of the Raid** - 10 Favor - Proposed - `UDL-SE-0071`
-
-> Fire and poison take the unprepared first.
-
-- Craft resistance gear for three raiders, from materials they provide.
-- Ask the raid leader which three raiders need it most.
-- Finish it before the raid that needs it.
-
-Evidence: Recipients' confirmation and screenshots of the gear.
-
-**The Master of Trade** - 15 Favor - Proposed - `UDL-SE-0189`
+**The Master of Trade** - 15 Favor - Approved - `UDL-SE-0189`
 
 > Mastery is service made visible.
 
@@ -571,12 +572,22 @@ Evidence: Recipients' confirmation and screenshots of the gear.
 
 Evidence: Game log: profession skill gains. Confirmation from the requesters and the Initiate.
 
-**The Resistance Forge** - 20 Favor - Proposed - `UDL-SE-0193`
+**The Transmuter** - 15 Favor - Proposed - `UDL-SE-0191`
 
-> Fire bows to the prepared.
+> Patience turns lead into gold.
 
-- Craft resistance gear for five raiders, from materials they provide.
-- Agree with the raid leader who needs it first.
-- Hand it over at least a day before that raid.
+- Do eight crafts you can only make once a day, such as transmutes, from materials the requester provides.
+- Do them over at least two weeks.
+- Hand each result to who asked for it.
 
-Evidence: Screenshots of the gear and confirmation from the five raiders.
+Evidence: Screenshots of the results and confirmation from the recipients.
+
+**The Artisan's Pinnacle** - 20 Favor - Proposed - `UDL-SE-0192`
+
+> At the top of the craft, the dead still labor.
+
+- Raise a main profession to 300 profession skill.
+- Craft one rare or epic item for a guildmate, from materials they provide.
+- Show the finished item to the guild.
+
+Evidence: Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.

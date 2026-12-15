@@ -682,6 +682,50 @@
     "status": "Existing Path baseline. Verification proposed"
   },
   {
+    "id": "UDL-IE-0031",
+    "name": "The Dirge for the Fallen",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Roleplay",
+    "body": "> “Sing for the fallen, and the Lord of Bones will listen.”\n\nObjectives:\n\n- Write an in-character prayer, eulogy or chant to Myrkul.\n- Perform it at a guild gathering.\n- Give the written words to a Knight to keep.",
+    "verification": "The written piece and a participant's confirmation of the performance.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0039",
+    "name": "The Banner Won",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvP",
+    "body": "> “A banner is only cloth until blood is spilled beneath it.”\n\nObjectives:\n\n- Win ten battlegrounds in a UDL group.\n- Win in at least two different battlegrounds.\n- Capture or return a flag, or take a base, in at least three of the wins.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0045",
+    "name": "The Rite of Five Doors",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Five doors, five graves, one servant walking out.”\n\nObjectives:\n\n- Complete five different dungeons with UDL groups.\n- Kill the final boss in each.\n- Run at least two of them with Initiates you had not grouped with before.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0047",
+    "name": "The Emperor's Fall",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Even emperors kneel before the Lord of Bones.”\n\nObjectives:\n\n- Complete Blackrock Depths with a UDL group.\n- Defeat Emperor Dagran Thaurissan.\n- Take part in at least four other boss kills in the same run.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of the Emperor's defeat with group members shown.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
     "id": "UDL-IE-0049",
     "name": "The Eyes of Myrkul",
     "rank": "Initiate",
@@ -690,6 +734,39 @@
     "activity": "Reconnaissance",
     "body": "> “Myrkul sees all who walk toward death.”\n\nObjectives:\n\n- At the start of a battleground, count the enemy team by class.\n- Post the count in battleground chat before the gates open.\n- Do it in three battlegrounds.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0060",
+    "name": "The Hand at the Event",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "Guild service",
+    "body": "> “Many hands raise a tomb.”\n\nObjectives:\n\n- Help an organizer run one guild event.\n- Take one task: invites, roll call or keeping time.\n- Stay until the event ends.",
+    "verification": "The organizer's confirmation of your task.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0094",
+    "name": "The Fledgling Band",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “The young learn fastest in the dark.”\n\nObjectives:\n\n- Run a dungeon where every member is an Initiate or a Recruit.\n- Kill every boss.\n- Pick the group's leader among yourselves before you start.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0099",
+    "name": "The Scarlet Graveyard",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “The Crusade buries its dead badly.”\n\nObjectives:\n\n- Clear the Scarlet Monastery Graveyard with UDL members.\n- Defeat Bloodmage Thalnos.\n- Help a guildmate finish a quest there.",
+    "verification": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Thalnos's defeat and the guildmate's confirmation.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -855,6 +932,259 @@
     "activity": "Legacy",
     "body": "> “Many hands make many legacies.”\n\nObjectives:\n\n- Organize a guild night where at least five members work on Legacy Challenges.\n- Group members who need the same challenge.\n- See at least three of them finish one.",
     "verification": "Attendance taken by a Knight or Inner Council member and confirmation from the three who finished.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0174",
+    "name": "The Call Answered",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “When the horn sounds, the dead march.”\n\nObjectives:\n\n- Answer three Calls to Arms.\n- Arrive at each before it ends.\n- Stay until the leader releases you.",
+    "verification": "The Calls to Arms in the Black Ledger and each caller's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0182",
+    "name": "The Weekly Gathering",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Guild service",
+    "body": "> “Habit is the backbone of a guild.”\n\nObjectives:\n\n- Host a weekly guild activity for four weeks.\n- Create each one in the Calendar.\n- Bring at least four members to each.",
+    "verification": "The four Calendar events and attendance taken by a Knight or Inner Council member.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0202",
+    "name": "The Carrier's Shadow",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Reconnaissance",
+    "body": "> “Every runner leaves a trail in the grass.”\n\nObjectives:\n\n- In Warsong Gulch, watch the enemy flag carrier for a whole match.\n- Call the carrier's route in battleground chat as they move.\n- Do it in two matches.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0203",
+    "name": "The Basin Lookout",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Reconnaissance",
+    "body": "> “See the blow before it falls.”\n\nObjectives:\n\n- In Arathi Basin, watch which bases the enemy team heads for.\n- Call each attack in battleground chat before it arrives.\n- Do it in three matches.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0036",
+    "name": "The Keeper of Rites",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Roleplay",
+    "body": "> “A rite remembered is a covenant renewed.”\n\nObjectives:\n\n- Write an in-character rite for welcoming new members.\n- Lead the rite for at least two new members.\n- Teach the rite to one other Squire so it can be led again.",
+    "verification": "The written rite and confirmation from a participant.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0047",
+    "name": "The Conqueror of the Valley",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “The valley is cold. The dead do not mind.”\n\nObjectives:\n\n- Lead a UDL group in Alterac Valley as its raid leader.\n- Win three matches under your command.\n- Explain the plan to the group before each match.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0050",
+    "name": "The Dungeon Warden",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “A warden carries the keys and the weight of every life inside.”\n\nObjectives:\n\n- Lead three guild dungeon runs as group leader.\n- Bring at least two Initiates on each run.\n- Explain each boss to the group before the pull.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate on each run.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0052",
+    "name": "The Baron's Due",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “A false lord of death owes Myrkul a debt.”\n\nObjectives:\n\n- Lead a UDL group through the Undead side of Stratholme.\n- Defeat Baron Rivendare.\n- Run it with at least two members who had not beaten him before.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0070",
+    "name": "The Pillar of the Guild",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "Guild service",
+    "body": "> “A pillar is unseen until it is gone.”\n\nObjectives:\n\n- Lead one guild program for one month, such as recruitment, events or training.\n- Set goals for it with Inner Council.\n- Report the results at the end.",
+    "verification": "Both monthly reports and Inner Council's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0079",
+    "name": "The Basin Captain",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “Command the field, and the field obeys.”\n\nObjectives:\n\n- Lead three Arathi Basin matches as party leader.\n- Assign each member a base before the gates open.\n- Win at least one of them.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and a party member's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0085",
+    "name": "The Gulch Strategist",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvP",
+    "body": "> “Plans bend. Victory does not.”\n\nObjectives:\n\n- Lead a Warsong Gulch group of UDL members for five matches.\n- Change your plan when a match goes badly.\n- Win at least three of the five.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0093",
+    "name": "The Valley Marshal",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “The valley will remember our banners.”\n\nObjectives:\n\n- Lead a group of at least fifteen UDL members into Alterac Valley twice.\n- Explain the plan to them before each match.\n- Win at least one of the two.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0103",
+    "name": "The Darkmaster's End",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “A school of death. We were born graduates.”\n\nObjectives:\n\n- Lead a UDL group through Scholomance.\n- Defeat Darkmaster Gandling.\n- Bring at least one member who had not killed him before.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0108",
+    "name": "The Baron's Hour",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “Time is a mortal's master. Not ours.”\n\nObjectives:\n\n- Lead a timed Baron run in Stratholme.\n- Reach Baron Rivendare before the timer ends.\n- Save Ysida Harmon.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ysida saved with the group shown.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0131",
+    "name": "The Bones of History",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Roleplay",
+    "body": "> “Thirty years of bones, and every one remembered.”\n\nObjectives:\n\n- Research one era of the guild's history since 1994.\n- Retell it in character at a guild gathering.\n- Add the retelling to the guild's lore collection.",
+    "verification": "The written retelling and attendance taken by a Knight or Inner Council member.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0133",
+    "name": "The Mask Maker",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Roleplay",
+    "body": "> “Death wears many faces. All of them ours.”\n\nObjectives:\n\n- Help three members shape their characters' look to fit the guild.\n- Suggest gear, colors and bearing for each.\n- Show the finished looks at a gathering.",
+    "verification": "Screenshots of the three looks and the members' confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0165",
+    "name": "The Goal Setter",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “Aim the guild, and it will fly.”\n\nObjectives:\n\n- Propose a weekly guild goal to Inner Council.\n- Promote it in guild chat once set.\n- Report how close the guild came.",
+    "verification": "Inner Council's confirmation and a screenshot of the Leaderboard at week's end.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0167",
+    "name": "The Notice Bearer",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “The guild hears through its heralds.”\n\nObjectives:\n\n- Post three Guild Notices that members need.\n- Keep each one current until it no longer applies.\n- Take each down when it is done.",
+    "verification": "The three Guild Notices in the Black Ledger.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0181",
+    "name": "The Second Mentor",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "Guild service",
+    "body": "> “Two hands guide better than one.”\n\nObjectives:\n\n- Support a Knight Mentor with an Initiate for a month.\n- Meet the Initiate each week.\n- Report their progress to the Mentor.",
+    "verification": "Confirmation from the Knight and the Initiate.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0189",
+    "name": "The Master of Trade",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Logistics",
+    "body": "> “Mastery is service made visible.”\n\nObjectives:\n\n- Raise a main profession past 250 profession skill.\n- Fill three guild crafting requests on the way.\n- Teach one Initiate how you leveled it.",
+    "verification": "Game log: profession skill gains. Confirmation from the requesters and the Initiate.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0204",
+    "name": "The Marked Healers",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "Reconnaissance",
+    "body": "> “Cut the thread, and the cloth unravels.”\n\nObjectives:\n\n- At the start of a battleground, find the enemy team's healers.\n- Mark them with raid icons for your group.\n- Do it in three battlegrounds.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the marked healers.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0205",
+    "name": "The Valley Lookout",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "Reconnaissance",
+    "body": "> “The valley whispers to those who listen.”\n\nObjectives:\n\n- In Alterac Valley, watch which towers and graveyards the enemy is pushing.\n- Report it to your raid leader every few minutes.\n- Do it in two matches.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your reports and the raid leader's confirmation.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0206",
+    "name": "The Scout Corps",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "Reconnaissance",
+    "body": "> “Many eyes, one blade.”\n\nObjectives:\n\n- In a UDL battleground group, give one scout each base or flag room to watch.\n- Gather their calls during the match and act on them.\n- Run three matches this way.",
+    "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the scouts' calls and confirmation from two of them.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   }
 ]

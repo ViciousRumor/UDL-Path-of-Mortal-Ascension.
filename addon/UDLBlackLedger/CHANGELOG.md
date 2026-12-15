@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.64.3
+- **Your review applied** (owner decisions, December 14, 2026).
+- 46 new Sworn Oaths you approved are now in your Quest journal.
+- Quests you rejected are out of the pools. Rejected handbook quests stay until the pools go live, so no approved Path breaks.
+
 ## 0.64.2
 - **Smaller quest pools** (owner decision, December 14, 2026): 100 Sworn Oaths and 50 Mandatory quests in all, the handbook's own included.
 - Every quest rejected in the review is out. The 16 new Oaths approved in the review are now in your Quest journal.

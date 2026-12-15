@@ -10,7 +10,7 @@ Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.
 - At least 3 Legacy picks for Initiates and 5 for Squires.
 - Evidence works as on the Sworn Oath Pool page.
 
-Proposed: 29
+Proposed: 5
 
 ## Handbook quests the owner rejected
 
@@ -18,23 +18,25 @@ Proposed: 29
 
 - `UDL-I-0005`
 - `UDL-I-0007`
+- `UDL-I-0009`
 - `UDL-I-0010`
 - `UDL-S-0003`
 - `UDL-S-0006`
 - `UDL-S-0007`
+- `UDL-S-0009`
 - `UDL-S-0010`
 
 ## Left out
 
-- Rejected by the owner: 74
-- Left out when the pool was cut: 73
+- Rejected by the owner: 77
+- Left out when the pool was cut: 68
 - The review sheet keeps every one of them.
 
 ## Initiate
 
 ### Legacy (The Branch of Dread)
 
-**The Dungeon Path** - 10 Favor - Proposed - `UDL-I-0016`
+**The Dungeon Path** - 10 Favor - Approved - `UDL-I-0016`
 
 > The deep places give up their legacy.
 
@@ -44,7 +46,7 @@ Proposed: 29
 
 Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before and after.
 
-**The First Challenge** - 10 Favor - Proposed - `UDL-I-0017`
+**The First Challenge** - 10 Favor - Approved - `UDL-I-0017`
 
 > The first step on the Legacy road.
 
@@ -54,7 +56,7 @@ Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmate
 
 Evidence: Screenshots of the Legacy Challenges window before and after.
 
-**The PvP Path** - 10 Favor - Proposed - `UDL-I-0022`
+**The PvP Path** - 10 Favor - Approved - `UDL-I-0022`
 
 > War writes its own legacy.
 
@@ -64,9 +66,21 @@ Evidence: Screenshots of the Legacy Challenges window before and after.
 
 Evidence: Game log: honorable kills and battlegrounds finished, with the guildmates present. Screenshots of the Legacy Challenges window before and after.
 
+### Roleplay (The Branch of Dread)
+
+**The Whisper of the Guild** - 10 Favor - Proposed - `UDL-I-0035`
+
+> Our words are our walls.
+
+- Learn the guild's in-character words and titles.
+- Use them correctly in three in-character conversations.
+- Teach one of them to a Recruit.
+
+Evidence: Screenshots of the conversations and the Recruit's confirmation.
+
 ### PvP (The Branch of War)
 
-**The Battleground Roles** - 10 Favor - Proposed - `UDL-I-0036`
+**The Battleground Roles** - 10 Favor - Approved - `UDL-I-0036`
 
 > Every bone has its place in the body of war.
 
@@ -76,7 +90,7 @@ Evidence: Game log: honorable kills and battlegrounds finished, with the guildma
 
 Evidence: Game log: battlegrounds finished, with the guildmates present. The Knight's confirmation.
 
-**The Oath of the Blade** - 10 Favor - Proposed - `UDL-I-0046`
+**The Oath of the Blade** - 10 Favor - Approved - `UDL-I-0046`
 
 > The blade is sworn before it is drawn.
 
@@ -87,7 +101,7 @@ Evidence: Game log: battlegrounds finished, with the guildmates present. The Kni
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.
 
-**The Valley Rite** - 10 Favor - Proposed - `UDL-I-0048`
+**The Valley Rite** - 10 Favor - Approved - `UDL-I-0048`
 
 > The valley is where the dead learn war.
 
@@ -99,7 +113,7 @@ Evidence: Game log: battlegrounds finished, with the guildmates present. A scree
 
 ### PvE (The Branch of War)
 
-**The Careful Run** - 10 Favor - Proposed - `UDL-I-0101`
+**The Careful Run** - 10 Favor - Approved - `UDL-I-0101`
 
 > The dead do not die twice.
 
@@ -109,7 +123,7 @@ Evidence: Game log: battlegrounds finished, with the guildmates present. A scree
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present.
 
-**The Ward of the Group** - 10 Favor - Proposed - `UDL-I-0062`
+**The Ward of the Group** - 10 Favor - Approved - `UDL-I-0062`
 
 > A group is a body. Be its bone, not its burden.
 
@@ -122,7 +136,7 @@ Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmate
 
 ### Reconnaissance (The Branch of War)
 
-**The Graveyard Watch** - 10 Favor - Proposed - `UDL-I-0104`
+**The Graveyard Watch** - 10 Favor - Approved - `UDL-I-0104`
 
 > Watch the grave. It always gives back.
 
@@ -132,7 +146,7 @@ Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
-**The Incoming Call** - 10 Favor - Proposed - `UDL-I-0105`
+**The Incoming Call** - 10 Favor - Approved - `UDL-I-0105`
 
 > A warning in time is a life saved.
 
@@ -144,7 +158,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### Guild service (The Branch of Skulls)
 
-**The Calendar Oath** - 10 Favor - Proposed - `UDL-I-0076`
+**The Calendar Oath** - 10 Favor - Approved - `UDL-I-0076`
 
 > A promise of time is a promise of blood.
 
@@ -154,7 +168,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Attendance taken by a Knight or Inner Council member at the four events.
 
-**The Guild Run** - 10 Favor - Proposed - `UDL-I-0079`
+**The Guild Run** - 10 Favor - Approved - `UDL-I-0079`
 
 > Show up, and the guild shows up for you.
 
@@ -164,7 +178,7 @@ Evidence: Attendance taken by a Knight or Inner Council member at the four event
 
 Evidence: Game log: the runs or battlegrounds, with the guildmates present.
 
-**The Knight's Errand** - 10 Favor - Proposed - `UDL-I-0083`
+**The Knight's Errand** - 10 Favor - Approved - `UDL-I-0083`
 
 > Serve the Knight, and learn to be one.
 
@@ -176,7 +190,7 @@ Evidence: The Knight's confirmation.
 
 ### Logistics (The Branch of Skulls)
 
-**The Crafted Gift** - 10 Favor - Proposed - `UDL-I-0089`
+**The Crafted Gift** - 10 Favor - Approved - `UDL-I-0089`
 
 > A gift of craft binds the dead.
 
@@ -186,7 +200,7 @@ Evidence: The Knight's confirmation.
 
 Evidence: The guildmate's confirmation.
 
-**The Secondary Arts** - 10 Favor - Proposed - `UDL-I-0098`
+**The Secondary Arts** - 10 Favor - Approved - `UDL-I-0098`
 
 > The small arts keep the army alive.
 
@@ -200,29 +214,29 @@ Evidence: Game log: profession skill gains. The Knight's confirmation.
 
 ### Legacy (The Branch of Dread)
 
-**The Legacy Teacher** - 20 Favor - Proposed - `UDL-S-0022`
+**The Squire's Inheritance** - 20 Favor - Proposed - `UDL-S-0024`
 
-> Pass the inheritance to the young.
+> The Squire's inheritance grows with service.
 
-- Teach two Initiates how the Legacy System works.
-- Help each plan their challenges.
-- Help each finish one.
+- Complete Legacy Challenges in three categories during your Squire service.
+- Finish at least one of them in a guild group.
+- Show your Mentor the before and after.
 
-Evidence: Screenshots of their Legacy Challenges windows and their confirmation.
+Evidence: Screenshots of the Legacy Challenges window before and after, and your Mentor's confirmation.
 
 ### Roleplay (The Branch of Dread)
 
-**The Guild Event Host** - 20 Favor - Proposed - `UDL-S-0028`
+**The Conduct Keeper** - 20 Favor - Proposed - `UDL-S-0026`
 
-> Gather the guild, and the guild grows.
+> The keeper of conduct keeps the guild whole.
 
-- Host an in-character event open to the whole guild.
-- Bring at least eight members.
-- Give every attendee a part to play.
+- Learn the guild's rules of conduct in character and out.
+- Correct a breach kindly when you see one.
+- Report serious ones to a Knight.
 
-Evidence: Attendance taken by a Knight or Inner Council member.
+Evidence: The Knight's confirmation.
 
-**The Remembrance** - 20 Favor - Proposed - `UDL-S-0034`
+**The Remembrance** - 20 Favor - Approved - `UDL-S-0034`
 
 > We forget no one.
 
@@ -234,7 +248,7 @@ Evidence: Attendance and the list of names.
 
 ### PvP (The Branch of War)
 
-**The Battleground Captaincy** - 20 Favor - Proposed - `UDL-S-0039`
+**The Battleground Captaincy** - 20 Favor - Approved - `UDL-S-0039`
 
 > Captains are made in the field.
 
@@ -244,7 +258,7 @@ Evidence: Attendance and the list of names.
 
 Evidence: Game log: battlegrounds finished, with each result and the guildmates present.
 
-**The Shield of the Guild** - 20 Favor - Proposed - `UDL-S-0046`
+**The Shield of the Guild** - 20 Favor - Approved - `UDL-S-0046`
 
 > The guild's shield is held by its Squires.
 
@@ -254,7 +268,7 @@ Evidence: Game log: battlegrounds finished, with each result and the guildmates 
 
 Evidence: The Calls to Arms in the Black Ledger and your reports.
 
-**The Three Battlegrounds** - 20 Favor - Proposed - `UDL-S-0050`
+**The Three Battlegrounds** - 20 Favor - Approved - `UDL-S-0050`
 
 > Three fields, three victories, one Squire.
 
@@ -266,7 +280,17 @@ Evidence: Game log: battlegrounds finished, with each result and the guildmates 
 
 ### PvE (The Branch of War)
 
-**The Dungeon Command** - 20 Favor - Proposed - `UDL-S-0055`
+**The Calm Leader** - 20 Favor - Proposed - `UDL-S-0101`
+
+> A leader who loses no one is a leader followed.
+
+- Lead three dungeon runs as group leader.
+- Explain each boss to the group before the fight.
+- Keep the group calm and together through any wipes.
+
+Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.
+
+**The Dungeon Command** - 20 Favor - Approved - `UDL-S-0055`
 
 > The dark obeys those who lead into it.
 
@@ -276,19 +300,19 @@ Evidence: Game log: battlegrounds finished, with each result and the guildmates 
 
 Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.
 
-**The Raid Role** - 20 Favor - Proposed - `UDL-S-0064`
+**The Rescue Run** - 20 Favor - Proposed - `UDL-S-0065`
 
-> Every raider is a bone in the great body.
+> The Squire comes when called.
 
-- Learn your class's role in the guild's current raid.
-- Perform it in two raids.
-- Ask the raid leader what to improve.
+- Answer a guildmate's call for help in a dungeon.
+- Join or fill their group within fifteen minutes.
+- Finish the run with them, twice during your service.
 
-Evidence: Game log: the raid and the bosses defeated, with the guildmates present. The raid leader's confirmation.
+Evidence: Game log: the dungeon runs, with the guildmates present. Both callers' confirmation.
 
 ### Reconnaissance (The Branch of War)
 
-**The Enemy Count** - 20 Favor - Proposed - `UDL-S-0103`
+**The Enemy Count** - 20 Favor - Approved - `UDL-S-0103`
 
 > Know their number before you take it.
 
@@ -298,7 +322,7 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your counts and calls.
 
-**The Scout Teacher** - 20 Favor - Proposed - `UDL-S-0104`
+**The Scout Teacher** - 20 Favor - Approved - `UDL-S-0104`
 
 > Teach the young eyes where to look.
 
@@ -310,7 +334,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### Guild service (The Branch of Skulls)
 
-**The Event Organizer** - 20 Favor - Proposed - `UDL-S-0079`
+**The Event Organizer** - 20 Favor - Approved - `UDL-S-0079`
 
 > The guild lives in its gatherings.
 
@@ -320,7 +344,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: The six Calendar events and attendance taken by a Knight or Inner Council member.
 
-**The Report to the Council** - 20 Favor - Proposed - `UDL-S-0085`
+**The Report to the Council** - 20 Favor - Approved - `UDL-S-0085`
 
 > The Council sees through the Squire's report.
 
@@ -332,7 +356,7 @@ Evidence: Your monthly reports and Inner Council's confirmation.
 
 ### Logistics (The Branch of Skulls)
 
-**The Gear Check** - 20 Favor - Proposed - `UDL-S-0092`
+**The Gear Check** - 20 Favor - Approved - `UDL-S-0092`
 
 > No member goes to war in rags.
 
@@ -342,7 +366,7 @@ Evidence: Your monthly reports and Inner Council's confirmation.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Confirmation from the five members.
 
-**The Master Crafter's Duty** - 20 Favor - Proposed - `UDL-S-0093`
+**The Master Crafter's Duty** - 20 Favor - Approved - `UDL-S-0093`
 
 > The craft of the Squire arms the guild.
 
