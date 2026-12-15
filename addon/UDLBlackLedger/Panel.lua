@@ -3981,6 +3981,20 @@ action(views.quests, 168, 142, "Prepare evidence", function()
     showView("evidence")
     evidenceInput:SetFocus()
 end)
+-- Once a Path is approved, it can float on screen as the My Path tracker, with every tracker option.
+G.trackPathButton = action(views.quests, 440, 130, "Track my Path", function()
+    assert(db.path, "Import your approved Path first")
+    local ui = G.trackerUi()
+    local on = not (ui and ui.trackers.path and ui.trackers.path.shown)
+    G.setTracker("path", on)
+    G.trackPathButton:SetText(on and "Stop tracking" or "Track my Path")
+    return on and "My Path is on screen. Select o on it to change its look." or "My Path tracker hidden."
+end)
+G.trackPathButton:SetScript("OnShow", function(self)
+    local ui = G.trackerUi()
+    self:SetText(ui and ui.trackers.path and ui.trackers.path.shown and "Stop tracking" or "Track my Path")
+    self:SetEnabled(db.path ~= nil)
+end)
 
 action(views.evidence, 156, 150, "Attach game log", function()
     assert(current(), "Import your approved Path first")
@@ -9022,7 +9036,7 @@ function G.whereText()
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"waiting", "Waiting for you"}}
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)

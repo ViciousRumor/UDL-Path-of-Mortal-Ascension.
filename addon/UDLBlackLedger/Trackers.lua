@@ -76,6 +76,41 @@ G.TRACKERS = {
         local last = r.list[1]
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
     end},
+    -- Your approved Path as a to-do list: what to fix first, what you can work on, what waits.
+    {key = "path", title = "My Path", view = "quests", lines = function(db)
+        local summary = db.path and ns.favorSummary(db)
+        if not summary then return {{"Your Path is not approved yet."}} end
+        local rank = {fix = 1, open = 2, sent = 3, locked = 4, verified = 5, done = 6}
+        local tags = {fix = "|cffe06060[fix]|r ", open = "|cffe0b85a[open]|r ", sent = "[sent] ",
+            locked = "|cff8a7f70[locked]|r ", verified = "|cff7fd17f[sealed]|r ", done = "|cff7fd17f[done]|r "}
+        local items, verified = {}, 0
+        for _, id in ipairs(db.path.quests or {}) do
+            local q = ns.catalog[id]
+            if q then
+                local j, credit = db.judgments and db.judgments[id], db.credits and db.credits[id]
+                local st
+                if credit then st = "done"
+                elseif j and j.status == "Verified" then st = "verified"
+                elseif j and (j.status == "Revision required" or j.status == "Rejected") then st = "fix"
+                elseif db.sentPetitions and db.sentPetitions[id] then st = "sent"
+                elseif G.gateFor and not G.gateFor(id) then st = "locked"
+                else st = "open" end
+                if st == "done" or st == "verified" then verified = verified + 1 end
+                items[#items+1] = {st = st, name = q.name, marrow = q.category == "Mandatory"}
+            end
+        end
+        table.sort(items, function(a, b)
+            if rank[a.st] ~= rank[b.st] then return rank[a.st] < rank[b.st] end
+            if a.marrow ~= b.marrow then return a.marrow end
+            return a.name < b.name
+        end)
+        local out = {{("Favor %d / %d - %d of %d verified"):format(summary.oathFavor, summary.target.oathFavor, verified, #items), "gold"}}
+        for i, it in ipairs(items) do
+            if i > LINES - 1 then break end
+            out[#out+1] = {tags[it.st] .. it.name .. (it.marrow and " (Marrow)" or "")}
+        end
+        return out
+    end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
         local counts = G.counts or {}
