@@ -44,7 +44,8 @@ test('An empty Path names what is missing',()=>{
  const squire=tree.summarize('Squire',quests,[],null,[]);
  // The Epic Quest is chosen with the Mentor: proposing one while planning is optional (owner decision, December 15, 2026).
  assert.deepEqual(squire.gaps,['Choose 80 more Elective Favor from any branch.']);
- assert.equal(squire.epics.length,9);
+ // The handbook's nine Epic Quests and three from the Epic pool (owner decision, December 15, 2026): four per branch.
+ assert.equal(squire.epics.length,12);
 });
 
 test('A complete Path is ready and extra electives never fill other categories',()=>{

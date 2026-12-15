@@ -31,7 +31,9 @@ CATALOG = ROOT / 'editions/data.json'
 ARCHIVE = ROOT / 'preview/definitive/data/quests-elective.json'
 MARCHIVE = ROOT / 'preview/definitive/data/quests-mandatory.json'
 # Campaign and Epic quests whose steps were rewritten (battleground scouting, December 15, 2026).
-OTHER_ARCHIVES = [ROOT / 'preview/definitive/data/quests-campaign.json', ROOT / 'preview/definitive/data/quests-epic.json']
+OTHER_ARCHIVES = [ROOT / 'preview/definitive/data/quests-campaign.json']
+EARCHIVE = ROOT / 'preview/definitive/data/quests-epic.json'
+EPOOL = ROOT / 'handbook/proposals/epic-pool.json'
 CAMPAIGN_TEXT = ROOT / 'handbook/Grand_Campaigns_of_Myrkul.md'
 MPOOL = ROOT / 'handbook/proposals/mandatory-pool.json'
 MPAGE = ROOT / 'handbook/proposals/Mandatory_Pool.md'
@@ -223,6 +225,26 @@ def mandatory_record(q):
     return r
 
 
+def epic_record(e):
+    """An approved Epic Quest from the Epic pool, in the catalog's shape."""
+    r = catalog_record(e)
+    r.update({'type': 'Epic', 'favor': e['favor'],
+              'status': 'Epic Quest from the Epic pool, approved by the owner. Verification procedure proposed'})
+    return r
+
+
+def merged_epic_archive(epool, archive):
+    """The Sovereign Archive's Epic Quests, with the approved pool ones."""
+    ids = {e['id'] for e in epool['epics']}
+    out = [q for q in archive if q['id'] not in ids]
+    for e in epool['epics']:
+        if e['status'] == 'Approved':
+            r = epic_record(e)
+            out.append({k: r[k] for k in ('id', 'name', 'rank', 'type', 'favor', 'activity', 'body')} | {
+                'verification': e['evidenceGuidance'], 'status': r['status'], 'pool': True})
+    return out
+
+
 def retire(q, rejected):
     """A handbook quest the owner rejected stays for Paths already approved, but is no longer offered."""
     if q['id'] in rejected:
@@ -230,9 +252,10 @@ def retire(q, rejected):
     return {k: v for k, v in q.items() if k != 'retired'}
 
 
-def merged_catalog(pool, data, mpool=None):
+def merged_catalog(pool, data, mpool=None, epool=None):
     mpool = mpool or {'quests': []}
-    pool_ids = {o['id'] for o in pool['oaths']} | {q['id'] for q in mpool['quests']}
+    epool = epool or {'epics': []}
+    pool_ids = {o['id'] for o in pool['oaths']} | {q['id'] for q in mpool['quests']} | {e['id'] for e in epool['epics']}
     if mpool.get('finalStep'):
         pool_ids.add(mpool['finalStep']['id'])
     rejected = set(pool.get('handbookRejected', [])) | set(mpool.get('handbookRejected', []))
@@ -241,6 +264,7 @@ def merged_catalog(pool, data, mpool=None):
     quests += [mandatory_record(q) for q in mpool['quests'] if q['status'] == 'Approved']
     if mpool.get('finalStep', {}).get('status') == 'Approved':
         quests.append(mandatory_record(mpool['finalStep']))
+    quests += [epic_record(e) for e in epool['epics'] if e['status'] == 'Approved']
     return {**data, 'quests': quests}
 
 
@@ -276,7 +300,9 @@ def main(check=False):
     data = rewritten_catalog(rewrites, json.loads(CATALOG.read_text(encoding='utf-8')))
     names = {q['id']: q['name'] for q in data['quests']}
     mpool = json.loads(MPOOL.read_text(encoding='utf-8'))
-    catalog = json.dumps(merged_catalog(pool, data, mpool), indent=2, ensure_ascii=False) + '\n'
+    epool = json.loads(EPOOL.read_text(encoding='utf-8'))
+    catalog = json.dumps(merged_catalog(pool, data, mpool, epool), indent=2, ensure_ascii=False) + '\n'
+    earchive = json.dumps(merged_epic_archive(epool, rewritten_archive(rewrites, json.loads(EARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
     archive = json.dumps(merged_archive(pool, rewritten_archive(rewrites, json.loads(ARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
     marchive = json.dumps(merged_mandatory_archive(mpool, rewritten_archive(rewrites, json.loads(MARCHIVE.read_text(encoding='utf-8')))), indent=2, ensure_ascii=False)
     others = {p: json.dumps(rewritten_archive(rewrites, json.loads(p.read_text(encoding='utf-8'))), indent=2, ensure_ascii=False) for p in OTHER_ARCHIVES}
@@ -284,7 +310,7 @@ def main(check=False):
     if check:
         # --check: say what is out of date, change nothing.
         mpage = mandatory_page(json.loads(MPOOL.read_text(encoding='utf-8')))
-        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MARCHIVE, marchive), (MPAGE, mpage), *texts.items())
+        stale = [str(p.relative_to(ROOT)) for p, text in ((PAGE, page(pool)), (CATALOG, catalog), (ARCHIVE, archive), (MARCHIVE, marchive), (EARCHIVE, earchive), (MPAGE, mpage), *texts.items())
                  if not p.exists() or p.read_text(encoding='utf-8') != text]
         if stale:
             raise SystemExit('Out of date, run python3 tools/build-oath-pool.py: ' + ', '.join(stale))
@@ -295,6 +321,7 @@ def main(check=False):
     CATALOG.write_text(catalog, encoding='utf-8')
     ARCHIVE.write_text(archive, encoding='utf-8')
     MARCHIVE.write_text(marchive, encoding='utf-8')
+    EARCHIVE.write_text(earchive, encoding='utf-8')
     for p, text in others.items():
         p.write_text(text, encoding='utf-8')
     for p, text in texts.items():

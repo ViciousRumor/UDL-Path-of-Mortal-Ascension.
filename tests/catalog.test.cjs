@@ -10,7 +10,9 @@ const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json',
 const approvedMandatory=mpool.quests.filter(q=>q.status==='Approved').length+(mpool.finalStep&&mpool.finalStep.status==='Approved'?1:0);
 // Pool quests removed after they went live stay as retired, so Paths already approved keep them.
 const retiredPool=fresh().quests.filter(q=>q.pool&&q.retired).length;
-test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths+approvedMandatory+retiredPool));
+// The approved Epic Quests from the Epic pool.
+const approvedEpics=JSON.parse(fs.readFileSync('handbook/proposals/epic-pool.json','utf8')).epics.filter(e=>e.status==='Approved').length;
+test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths+approvedMandatory+retiredPool+approvedEpics));
 test('Squire Order titles follow completed quest counts rather than Favor',()=>{
  const standings=vm.runInContext('UDLCatalog.squireOrderStandings',ctx);
  const orderFor=vm.runInContext('UDLCatalog.sacredOrder',ctx);

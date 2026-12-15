@@ -50,7 +50,8 @@
     ],
     "epics": [
       "UDL-E-0002",
-      "UDL-E-0009"
+      "UDL-E-0009",
+      "UDL-E-0010"
     ],
     "evidence": "Recipient testimony, response roster and defensive plan.",
     "status": "Proposed operational expansion. Existing specialization scope preserved"
@@ -135,7 +136,8 @@
     ],
     "epics": [
       "UDL-E-0005",
-      "UDL-E-0009"
+      "UDL-E-0009",
+      "UDL-E-0012"
     ],
     "evidence": "Requisition receipts, quantities, recipient confirmation and inventory handoff.",
     "status": "Proposed operational expansion. Existing specialization scope preserved"
@@ -164,7 +166,8 @@
     "epics": [
       "UDL-E-0006",
       "UDL-E-0008",
-      "UDL-E-0009"
+      "UDL-E-0009",
+      "UDL-E-0011"
     ],
     "evidence": "Event roster, participant confirmation and reviewed historical or orientation resource.",
     "status": "Proposed operational expansion. Existing specialization scope preserved"
