@@ -15,11 +15,203 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 173 - Approved: 0 - Rejected: 0
+Proposed: 338 - Approved: 0 - Rejected: 0
 
 ## Initiate
 
+### Legacy (The Branch of Dread)
+
+**The Cartographer's Apprentice** - 5 Favor - Proposed - `UDL-IE-0115`
+
+> The map is drawn in the footsteps of the dead.
+
+- Explore two zones completely with a guildmate.
+- Find one hidden or easily missed place in each.
+- Share the places in guild chat.
+
+Evidence: Game log: new zones, with the guildmates present. Screenshots of the hidden places.
+
+**The Gatherer's Legacy** - 5 Favor - Proposed - `UDL-IE-0116`
+
+> The earth gives its bones to those who ask.
+
+- Choose a Tradeskills Legacy Challenge for a gathering profession.
+- Gather until you complete it.
+- Give some of what you gathered to a guild crafter.
+
+Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Legacy Ledger** - 5 Favor - Proposed - `UDL-IE-0117`
+
+> Know what you inherit before you claim it.
+
+- Take a screenshot of your Legacy Challenges at the start of your Initiate service.
+- Mark three challenges you mean to finish as an Initiate.
+- Show your three choices to a Knight.
+
+Evidence: The screenshot and your list, with the Knight's confirmation.
+
+**The Shared Inheritance** - 5 Favor - Proposed - `UDL-IE-0118`
+
+> Inheritance shared is inheritance doubled.
+
+- Work on the same Legacy Challenge as a guildmate on the same night.
+- Group up for it.
+- Both finish a step of it before you log out.
+
+Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.
+
+**The Tradeskill Rite** - 5 Favor - Proposed - `UDL-IE-0119`
+
+> The craft of the dead outlives the crafter.
+
+- Choose one Legacy Challenge in the Tradeskills category you have not finished.
+- Finish that Tradeskills challenge before your promotion.
+- Tell a guildmate who shares that profession how you did it.
+
+Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Wanderer's Mark** - 5 Favor - Proposed - `UDL-IE-0120`
+
+> Every road walked is a road remembered.
+
+- Choose one Legacy Challenge in the Adventure category you have not finished.
+- Finish that Adventure challenge before your promotion.
+- Bring a guildmate along for part of the journey.
+
+Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.
+
+**The Battle Pilgrim** - 10 Favor - Proposed - `UDL-IE-0121`
+
+> The field of war keeps its own ledger.
+
+- Complete a PvP Legacy Challenge that is not a rank challenge.
+- Earn it playing with UDL members.
+- Tell a Knight which part was hardest.
+
+Evidence: Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Class Rite** - 10 Favor - Proposed - `UDL-IE-0122`
+
+> Every body is a lesson for the soul.
+
+- Complete a Classes Legacy Challenge on a class you had not leveled before.
+- Level at least part of the way with guildmates.
+- Tell a Knight what the new class taught you.
+
+Evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Deep Pilgrimage** - 10 Favor - Proposed - `UDL-IE-0123`
+
+> The deep places remember who walked them.
+
+- Complete two Dungeons Legacy Challenges.
+- Run every dungeon for them with UDL members.
+- Help one guildmate toward the same challenges.
+
+Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Explorer's Due** - 10 Favor - Proposed - `UDL-IE-0124`
+
+> Wander far. The grave waits everywhere.
+
+- Complete two Adventure Legacy Challenges.
+- Note the most dangerous place you crossed for each.
+- Share the notes with the guild.
+
+Evidence: Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Guiding Inheritance** - 10 Favor - Proposed - `UDL-IE-0125`
+
+> Lift another, and the guild rises.
+
+- Help two guildmates each complete a Legacy Challenge.
+- Group with them until they finish.
+- Note which challenge each completed.
+
+Evidence: Screenshots of their Legacy Challenges window after, and their confirmation.
+
+**The Twin Crafts** - 10 Favor - Proposed - `UDL-IE-0126`
+
+> Two crafts, one servant.
+
+- Complete Tradeskills Legacy Challenges in two different professions.
+- Make an item for a guildmate in each profession.
+- Hand both items over.
+
+Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.
+
+**The Far Wanderer** - 15 Favor - Proposed - `UDL-IE-0127`
+
+> The farther you walk, the closer the grave.
+
+- Complete three Adventure Legacy Challenges.
+- Travel at least part of the way with guildmates.
+- Mark the best resting places you found for the guild.
+
+Evidence: Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Four Corners** - 15 Favor - Proposed - `UDL-IE-0128`
+
+> Four corners of the world. One servant at the center.
+
+- Complete Legacy Challenges in four different categories during your Initiate service.
+- Do at least two of them with guildmates.
+- Show a Knight your before and after.
+
+Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.
+
+**The Legacy Night** - 15 Favor - Proposed - `UDL-IE-0129`
+
+> Many hands make many legacies.
+
+- Organize a guild night where at least five members work on Legacy Challenges.
+- Group members who need the same challenge.
+- See at least three of them finish one.
+
+Evidence: Attendance taken by a Knight or Inner Council member and confirmation from the three who finished.
+
+**The Raid Pilgrim** - 15 Favor - Proposed - `UDL-IE-0130`
+
+> The greatest graves are dug by many hands.
+
+- Complete a Raids Legacy Challenge.
+- Earn it in a raid with UDL members.
+- Thank the raid leader in guild chat.
+
+Evidence: Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
 ### Roleplay (The Branch of Dread)
+
+**The Bone Token** - 5 Favor - Proposed - `UDL-IE-0131`
+
+> Every servant carries a piece of the grave.
+
+- Choose an item your character carries as a token of Myrkul.
+- Describe its meaning in character to a Knight.
+- Carry it in your bags for the rest of your Initiate service.
+
+Evidence: A screenshot of the item and the Knight's confirmation.
+
+**The Grave Greeting** - 5 Favor - Proposed - `UDL-IE-0132`
+
+> Greet the dead as kin. Bid the living farewell.
+
+- Learn the guild's in-character greeting and farewell.
+- Use them in character with five different guildmates.
+- Keep each exchange in character from start to end.
+
+Evidence: Screenshots of the five exchanges.
+
+**The Herald's Cry** - 5 Favor - Proposed - `UDL-IE-0133`
+
+> Let the living hear the dead call.
+
+- Write an in-character announcement for a guild event.
+- Post it in a public city channel in character.
+- Answer anyone who asks about it in character.
+
+Evidence: Screenshots of the announcement and any replies.
 
 **The Mourner's Rite** - 5 Favor - Proposed - `UDL-IE-0028`
 
@@ -41,6 +233,26 @@ Evidence: Attendance taken by a Knight or Inner Council member and the organizer
 
 Evidence: Your written history and the Knight's confirmation.
 
+**The Oath in Ink** - 5 Favor - Proposed - `UDL-IE-0134`
+
+> Ink binds what breath only promises.
+
+- Write your character's oath of service to Myrkul in no more than 100 words.
+- Read it aloud in character to a Knight.
+- Give the written oath to the Knight.
+
+Evidence: The written oath and the Knight's confirmation.
+
+**The Silent Mourner** - 5 Favor - Proposed - `UDL-IE-0135`
+
+> Silence is the first prayer of the dead.
+
+- Hold an in-character vigil for a fallen guildmate's character, or a fallen hero of the guild's lore.
+- Stand watch for ten minutes at a place tied to them.
+- Speak a few words of mourning in /say.
+
+Evidence: Screenshots of the vigil and your words.
+
 **The Tavern Tale** - 5 Favor - Proposed - `UDL-IE-0030`
 
 > A tale well told is a recruit half won.
@@ -50,6 +262,36 @@ Evidence: Your written history and the Knight's confirmation.
 - Keep the tale within The Undead Lords' lore.
 
 Evidence: Screenshots of the chat or screenshots of the tale and the replies.
+
+**The Tavern Watch** - 5 Favor - Proposed - `UDL-IE-0136`
+
+> In every tavern, a seed of the grave.
+
+- Spend an evening in character at a public inn.
+- Speak with at least three players from outside UDL.
+- Leave them with the name of Myrkul.
+
+Evidence: Screenshots of the conversations.
+
+**The Whisper Network** - 5 Favor - Proposed - `UDL-IE-0137`
+
+> Words travel faster than the living.
+
+- Pass an in-character message from a Knight to three guildmates.
+- Deliver it word for word.
+- Bring their answers back in character.
+
+Evidence: Screenshots of the deliveries and the Knight's confirmation.
+
+**The Bestiary of the Grave** - 10 Favor - Proposed - `UDL-IE-0138`
+
+> Know the dead, and you know yourself.
+
+- Write in-character notes on three undead or deathly creatures you have fought.
+- Describe where they dwell and how they fall.
+- Give the notes to the guild's lore collection through a Knight.
+
+Evidence: The written notes and the Knight's confirmation.
 
 **The Dirge for the Fallen** - 10 Favor - Proposed - `UDL-IE-0031`
 
@@ -61,6 +303,16 @@ Evidence: Screenshots of the chat or screenshots of the tale and the replies.
 
 Evidence: The written piece and a participant's confirmation of the performance.
 
+**The Interrogation** - 10 Favor - Proposed - `UDL-IE-0139`
+
+> Every secret has a price in bone.
+
+- Play the questioner or the prisoner in an in-character interrogation run by a Knight.
+- Keep your character's motives consistent.
+- Reach an ending the Knight agrees fits the story.
+
+Evidence: The Knight's confirmation and screenshots of the scene.
+
 **The Mask of Another** - 10 Favor - Proposed - `UDL-IE-0032`
 
 > Wear the mask long enough and it learns your face.
@@ -70,6 +322,56 @@ Evidence: The written piece and a participant's confirmation of the performance.
 - Stay in role from the start of the event to its end.
 
 Evidence: The organizer's confirmation and attendance taken by a Knight or Inner Council member.
+
+**The Ossuary Tour** - 10 Favor - Proposed - `UDL-IE-0140`
+
+> Show them the bones. Let them choose.
+
+- Guide a Recruit in character to three places tied to death in Azeroth.
+- Tell the story of each place.
+- Answer the Recruit's questions in character.
+
+Evidence: Screenshots at each place and the Recruit's confirmation.
+
+**The Pilgrim's Road** - 10 Favor - Proposed - `UDL-IE-0141`
+
+> Every road leads to the Lord of Bones.
+
+- Travel in character with two guildmates to a place of death or ruin.
+- Keep the journey in character from start to end.
+- Write a short in-character account of the journey.
+
+Evidence: Screenshots along the road and your written account.
+
+**The Portrait of the Damned** - 10 Favor - Proposed - `UDL-IE-0142`
+
+> The living fade. The portrait remains.
+
+- Arrange an in-character group portrait of at least five guildmates.
+- Choose a deathly place and a pose for the scene.
+- Share the screenshot with the guild.
+
+Evidence: The portrait screenshot.
+
+**The Rite of Ashes** - 10 Favor - Proposed - `UDL-IE-0143`
+
+> From ash, the faithful rise.
+
+- Take part in a guild funeral or remembrance rite.
+- Speak a part given to you by the rite's leader.
+- Stay in character for the whole rite.
+
+Evidence: Attendance taken by a Knight or Inner Council member and the rite leader's confirmation.
+
+**The Rival's Insult** - 10 Favor - Proposed - `UDL-IE-0144`
+
+> Answer with wit. Settle with steel.
+
+- Answer a public insult to UDL in character.
+- Keep it within the guild's conduct rules.
+- Report the exchange to a Knight.
+
+Evidence: Screenshots of the exchange and the Knight's confirmation.
 
 **The Chronicle of Ash** - 15 Favor - Proposed - `UDL-IE-0033`
 
@@ -81,6 +383,16 @@ Evidence: The organizer's confirmation and attendance taken by a Knight or Inner
 
 Evidence: The journal and the Knight's confirmation.
 
+**The Envoy's Errand** - 15 Favor - Proposed - `UDL-IE-0145`
+
+> Even envoys of death are owed courtesy.
+
+- Carry an in-character message from UDL to another guild's roleplayers.
+- Bring back their answer.
+- Report the meeting to a Knight.
+
+Evidence: Screenshots of the meeting and the Knight's confirmation.
+
 **The Rival Court** - 15 Favor - Proposed - `UDL-IE-0034`
 
 > Speak softly to rivals. The grave will speak loudly later.
@@ -90,6 +402,36 @@ Evidence: The journal and the Knight's confirmation.
 - Report the outcome to a Knight.
 
 Evidence: Meeting record or screenshots and the Knight's confirmation.
+
+**The Shrine Keeper** - 15 Favor - Proposed - `UDL-IE-0146`
+
+> Where the faithful gather, the grave grows.
+
+- Choose a place in the world as a shrine to Myrkul.
+- Hold three in-character gatherings there over a month.
+- Keep a short record of each gathering.
+
+Evidence: Attendance taken by a Knight or Inner Council member for each gathering and your record.
+
+**The Tale in Three Nights** - 15 Favor - Proposed - `UDL-IE-0147`
+
+> Three nights. One tale. No survivors.
+
+- Run a short in-character story for guildmates over three evenings.
+- Bring at least three players to each evening.
+- Close the story with an ending.
+
+Evidence: Attendance taken by a Knight or Inner Council member for each evening.
+
+**The Voice of the Lord** - 15 Favor - Proposed - `UDL-IE-0148`
+
+> Speak, and the Lord of Bones speaks through you.
+
+- Write a sermon on Myrkul of 300 to 500 words.
+- Deliver it in character at a guild gathering.
+- Answer questions from the audience in character.
+
+Evidence: The written sermon and attendance taken by a Knight or Inner Council member.
 
 ### PvP (The Branch of War)
 
@@ -179,7 +521,7 @@ Evidence: Game log: honorable kills, with the guildmates present. Dated Honor ta
 
 - Note three enemy players who attack UDL members more than once.
 - Record their class, level and where they hunt.
-- Give the list to a Knight.
+- Hand your notes on all three to a Knight.
 
 Evidence: Your list with dated screenshots and the Knight's confirmation.
 
@@ -677,6 +1019,26 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 ### Reconnaissance (The Branch of War)
 
+**The Battlemaster's Count** - 5 Favor - Proposed - `UDL-IE-0149`
+
+> Know when the enemy gathers to die.
+
+- Ask in battleground chat or watch the queue to judge how busy each battleground is.
+- Do it at two different times of day.
+- Report the busiest times to a Knight.
+
+Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots and your report with the Knight's confirmation.
+
+**The Dungeon Door** - 5 Favor - Proposed - `UDL-IE-0150`
+
+> The door tells who passed through.
+
+- Watch a dungeon entrance in a contested zone for twenty minutes.
+- Note enemy groups going in or out.
+- Warn any guild group heading there.
+
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots from the watch and of your warning.
+
 **The Eyes of Myrkul** - 5 Favor - Proposed - `UDL-IE-0049`
 
 > Myrkul sees all who walk toward death.
@@ -686,6 +1048,26 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 - Post your report in guild chat.
 
 Evidence: Dated screenshots from your watch and your posted report.
+
+**The Flight Path Watch** - 5 Favor - Proposed - `UDL-IE-0151`
+
+> Every wing that lands, the dead count.
+
+- Watch an enemy flight path for twenty minutes.
+- Count who lands and leaves.
+- Post the count in guild chat.
+
+Evidence: Screenshots from the watch and of your post.
+
+**The Herb and Ore Map** - 5 Favor - Proposed - `UDL-IE-0152`
+
+> Every node is a gift waiting to be taken.
+
+- Map the herb or ore nodes along one route in one zone.
+- Check the route twice.
+- Give the map to a guild gatherer.
+
+Evidence: Your map and the gatherer's confirmation.
 
 **The Hidden Hollows** - 5 Favor - Proposed - `UDL-IE-0050`
 
@@ -707,6 +1089,46 @@ Evidence: Screenshots of the three places with map coordinates.
 
 Evidence: Your map and dated screenshots from both days.
 
+**The Most Wanted Watch** - 5 Favor - Proposed - `UDL-IE-0153`
+
+> Their faces are known. Their hiding places soon will be.
+
+- Watch for this week's five Most Wanted for one evening.
+- Report each one you see in guild chat with the place.
+- Let your Black Ledger record the sightings.
+
+Evidence: The sightings on the Most Wanted list and screenshots of your reports.
+
+**The Rare Spawn Scout** - 5 Favor - Proposed - `UDL-IE-0154`
+
+> Patience finds what haste misses.
+
+- Find a rare enemy a guildmate is hunting.
+- Tell them where it is.
+- Guard the spot until they arrive.
+
+Evidence: Screenshots of the rare and the guildmate's confirmation.
+
+**The Road Warning** - 5 Favor - Proposed - `UDL-IE-0155`
+
+> Walk ahead, and the road is safer.
+
+- Travel a dangerous road ahead of a guildmate.
+- Warn them of every enemy you see.
+- Wait at the end until they arrive safely.
+
+Evidence: The guildmate's confirmation.
+
+**The Border Count** - 10 Favor - Proposed - `UDL-IE-0156`
+
+> The border breathes. Count each breath.
+
+- Count enemy players passing a border between two zones for half an hour.
+- Do it on two different days.
+- Compare the two counts in a report.
+
+Evidence: Your two counts with dated screenshots.
+
 **The Count of the Living** - 10 Favor - Proposed - `UDL-IE-0052`
 
 > Count the living. Soon they will be counted among the dead.
@@ -717,6 +1139,16 @@ Evidence: Your map and dated screenshots from both days.
 
 Evidence: Dated screenshots for each count and your written report.
 
+**The Enemy Roster** - 10 Favor - Proposed - `UDL-IE-0157`
+
+> A name known is a name doomed.
+
+- Note the names, classes and levels of ten enemy players in one zone.
+- Mark which ones travel together.
+- Give the roster to a Knight.
+
+Evidence: Your roster with dated screenshots and the Knight's confirmation.
+
 **The Lost Graves** - 10 Favor - Proposed - `UDL-IE-0053`
 
 > Every servant should know the way back from death.
@@ -726,6 +1158,26 @@ Evidence: Dated screenshots for each count and your written report.
 - Post the timed list for members heading to those places.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of each entrance and graveyard, plus your timed list.
+
+**The Raid Watch** - 10 Favor - Proposed - `UDL-IE-0158`
+
+> Watch the storm gather. Warn the crypt.
+
+- Watch an enemy raid group gathering in the world.
+- Report its size and direction every five minutes.
+- Keep reporting until it leaves the zone.
+
+Evidence: Screenshots of your reports.
+
+**The Safe Camps** - 10 Favor - Proposed - `UDL-IE-0159`
+
+> Even the dead must rest somewhere.
+
+- Find three places where a guild group can rest safely in a contested zone.
+- Test each by waiting there for ten minutes.
+- Share them with the guild.
+
+Evidence: Screenshots of the three places with map coordinates.
 
 **The Shadow on the Border** - 10 Favor - Proposed - `UDL-IE-0054`
 
@@ -747,6 +1199,26 @@ Evidence: Group leader's confirmation and your chat reports.
 
 Evidence: Your three reports and screenshots from each zone.
 
+**The Wanted Trail** - 10 Favor - Proposed - `UDL-IE-0160`
+
+> Every hunter leaves a trail.
+
+- Follow a Most Wanted enemy's movements across one evening.
+- Record each place you saw them.
+- Report the trail to the guild.
+
+Evidence: The sightings on the Most Wanted list and your written trail.
+
+**The Ambush Finder** - 15 Favor - Proposed - `UDL-IE-0161`
+
+> Every road has a place for teeth.
+
+- Find a place where UDL could ambush enemy travelers.
+- Watch it on two days to see who passes.
+- Propose the ambush to a Knight with your findings.
+
+Evidence: Your findings with dated screenshots and the Knight's confirmation.
+
 **The Long Watch** - 15 Favor - Proposed - `UDL-IE-0056`
 
 > Patience is the virtue of the grave.
@@ -756,6 +1228,16 @@ Evidence: Your three reports and screenshots from each zone.
 - Alert the guild when it appears.
 
 Evidence: Your dated check log and a screenshot of the guild chat alert.
+
+**The Shadow Escort** - 15 Favor - Proposed - `UDL-IE-0162`
+
+> The shadow goes first so the body follows safely.
+
+- Scout ahead of a guild group traveling through enemy land.
+- Report every threat on the way.
+- Bring the group through without losses to ambush.
+
+Evidence: The group leader's confirmation and screenshots of your reports.
 
 **The Spymaster's Apprentice** - 15 Favor - Proposed - `UDL-IE-0057`
 
@@ -767,7 +1249,37 @@ Evidence: Your dated check log and a screenshot of the guild chat alert.
 
 Evidence: The scouting log and the Knight's confirmation.
 
+**The Week of Eyes** - 15 Favor - Proposed - `UDL-IE-0163`
+
+> Five days of watching. One week of knowing.
+
+- Scout for the guild on five days in one week.
+- Post a short report each day.
+- Summarize the week for a Knight.
+
+Evidence: Your five reports and the Knight's confirmation.
+
+**The Zone Report** - 15 Favor - Proposed - `UDL-IE-0164`
+
+> A zone known is a zone owned.
+
+- Write a full report on one contested zone.
+- Cover enemy activity, safe routes, resources and danger times.
+- Present it to a Knight.
+
+Evidence: The report and the Knight's confirmation.
+
 ### Guild service (The Branch of Skulls)
+
+**The Answer in the Dark** - 5 Favor - Proposed - `UDL-IE-0165`
+
+> Every question answered is a soul held close.
+
+- Answer three Guild questions in the Black Ledger.
+- Give an answer that solves each one.
+- Check back the next day in case they need more.
+
+Evidence: The three Guild questions in the Black Ledger with your answers.
 
 **The Gathering Stone** - 5 Favor - Proposed - `UDL-IE-0058`
 
@@ -799,6 +1311,66 @@ Evidence: Chat screenshots of the welcomes and check-ins, plus one new member's 
 
 Evidence: The organizer's confirmation of your task.
 
+**The Lantern for the Lost** - 5 Favor - Proposed - `UDL-IE-0166`
+
+> A lantern in the dark, held by the dead.
+
+- Help three Recruits or Initiates find a quest, a place or a trainer.
+- Lead each of them there or point them the right way.
+- Make sure each one got where they were going.
+
+Evidence: Confirmation from all three members.
+
+**The Ready Blade** - 5 Favor - Proposed - `UDL-IE-0167`
+
+> When the dead call, be ready.
+
+- Mark yourself ready in Looking for group on three different days.
+- Join the group that forms each time.
+- Stay until its run or match is done.
+
+Evidence: Game log: dungeon runs, bosses defeated or battlegrounds finished, with the guildmates present.
+
+**The Roll Caller** - 5 Favor - Proposed - `UDL-IE-0168`
+
+> Every bone is counted.
+
+- Help a Knight take attendance at a guild event.
+- Count everyone who came.
+- Report who was missing from the sign-ups.
+
+Evidence: The Knight's confirmation.
+
+**The Signup Keeper** - 5 Favor - Proposed - `UDL-IE-0169`
+
+> A name on the list is a promise.
+
+- Sign up for three guild events in the Calendar.
+- Attend all three.
+- Thank the organizer of each with Thank.
+
+Evidence: Attendance taken by a Knight or Inner Council member at the three events.
+
+**The Streak of Service** - 5 Favor - Proposed - `UDL-IE-0170`
+
+> Day after day, the dead endure.
+
+- Finish all three Daily tasks on seven days in a row.
+- Keep your streak unbroken.
+- Group with a different guildmate at least three of those days.
+
+Evidence: A screenshot of Daily tasks showing the streak.
+
+**The Thankful Dead** - 5 Favor - Proposed - `UDL-IE-0171`
+
+> Gratitude binds the dead together.
+
+- Use Thank on five different guildmates after good runs.
+- Tell each one in guild chat what they did well.
+- Do it within one week.
+
+Evidence: Screenshots of the thanks in Daily tasks and the guild chat messages.
+
 **The Voice That Answers** - 5 Favor - Proposed - `UDL-IE-0061`
 
 > A question answered is a servant kept.
@@ -809,6 +1381,36 @@ Evidence: The organizer's confirmation of your task.
 
 Evidence: Chat screenshots of the five questions and your answers.
 
+**The Bounty Hunter** - 10 Favor - Proposed - `UDL-IE-0172`
+
+> A price on a head is a prayer to the reaper.
+
+- Claim a bounty from the Bounty Hunter board.
+- Report the kill with proof.
+- Collect the pledged reward by hand from the one who placed it.
+
+Evidence: The claimed bounty in the Black Ledger and the placer's confirmation.
+
+**The Calendar Keeper** - 10 Favor - Proposed - `UDL-IE-0173`
+
+> Time is a gift. Give it to the guild.
+
+- Create two guild events in the Calendar.
+- Give each a time, a place and what to bring.
+- Run both events.
+
+Evidence: The two Calendar events and attendance taken by a Knight or Inner Council member.
+
+**The Call Answered** - 10 Favor - Proposed - `UDL-IE-0174`
+
+> When the horn sounds, the dead march.
+
+- Answer three Calls to Arms.
+- Arrive at each before it ends.
+- Stay until the leader releases you.
+
+Evidence: The Calls to Arms in the Black Ledger and each caller's confirmation.
+
 **The Crier of the Crypt** - 10 Favor - Proposed - `UDL-IE-0062`
 
 > The crypt has many halls. Someone must carry the word.
@@ -818,6 +1420,46 @@ Evidence: Chat screenshots of the five questions and your answers.
 - Post it where every member can read it.
 
 Evidence: Both news posts and a Knight's confirmation.
+
+**The Friend to Alts** - 10 Favor - Proposed - `UDL-IE-0175`
+
+> Every new body serves the same soul.
+
+- Help a guildmate level an alt for two sessions.
+- Group with them through quests or a dungeon.
+- Help them reach their next level each session.
+
+Evidence: Game log: levels and quests turned in, with the guildmates present. The guildmate's confirmation.
+
+**The Greeter's Week** - 10 Favor - Proposed - `UDL-IE-0176`
+
+> The gate is never unguarded.
+
+- Welcome every new member who joins during one week.
+- Use Say welcome on each one's Guild News item.
+- Whisper each one where to start.
+
+Evidence: Screenshots of the welcomes and a Knight's confirmation.
+
+**The Poll Taker** - 10 Favor - Proposed - `UDL-IE-0177`
+
+> Many voices, one guild.
+
+- Ask Inner Council for a question the guild should vote on.
+- Run the poll in the Black Ledger.
+- Share the result in guild chat.
+
+Evidence: The poll in the Black Ledger and a screenshot of the result shared.
+
+**The Report Writer** - 10 Favor - Proposed - `UDL-IE-0178`
+
+> Write it down, and the dead remember.
+
+- Publish your weekly Progress Report for four weeks in a row.
+- Name what you did and what comes next each week.
+- Answer any comment from a Knight.
+
+Evidence: Your four Progress Reports in the Black Ledger.
 
 **The Revel of the Dead** - 10 Favor - Proposed - `UDL-IE-0063`
 
@@ -839,6 +1481,36 @@ Evidence: Attendance taken by a Knight or Inner Council member and a participant
 
 Evidence: The learner's confirmation.
 
+**The Goal Bearer** - 15 Favor - Proposed - `UDL-IE-0179`
+
+> Carry the guild, and the guild carries you.
+
+- Contribute the most to the guild goal for one week among Initiates.
+- Group with guildmates for most of it.
+- Encourage others toward the goal in guild chat.
+
+Evidence: A screenshot of the Leaderboard at week's end.
+
+**The Guide of First Steps** - 15 Favor - Proposed - `UDL-IE-0180`
+
+> The first step into the grave is the hardest.
+
+- Guide a Recruit through their First Steps in the Black Ledger.
+- Help them finish every step.
+- Introduce them to a Knight when they are done.
+
+Evidence: The Recruit's finished First Steps and the Knight's confirmation.
+
+**The Mentor's Shadow** - 15 Favor - Proposed - `UDL-IE-0181`
+
+> Walk behind the Knight, and learn the path.
+
+- Shadow a Knight for one week of guild duties.
+- Help with at least three tasks they give you.
+- Write what you learned in your Progress Report.
+
+Evidence: The Knight's confirmation and your Progress Report.
+
 **The Night of Helping Hands** - 15 Favor - Proposed - `UDL-IE-0065`
 
 > The strong carry the weak, and the weak become strong.
@@ -859,7 +1531,87 @@ Evidence: List of the quests finished and confirmation from those helped.
 
 Evidence: Your four weekly reports and the Knight's confirmation.
 
+**The Weekly Gathering** - 15 Favor - Proposed - `UDL-IE-0182`
+
+> Habit is the backbone of a guild.
+
+- Host a weekly guild activity for four weeks.
+- Create each one in the Calendar.
+- Bring at least four members to each.
+
+Evidence: The four Calendar events and attendance taken by a Knight or Inner Council member.
+
 ### Logistics (The Branch of Skulls)
+
+**The Angler of the Dead** - 5 Favor - Proposed - `UDL-IE-0183`
+
+> Even the drowned feed the dead.
+
+- Raise Fishing by at least 50 profession skill points.
+- Catch forty fish of one kind.
+- Cook them or give them to a guild cook.
+
+Evidence: Game log: profession skill gains. A screenshot of the catch.
+
+**The Bag Bearer** - 5 Favor - Proposed - `UDL-IE-0184`
+
+> Room to carry is room to conquer.
+
+- Make or buy two bags for guildmates who need space.
+- Ask who needs them in guild chat first.
+- Hand them over in person.
+
+Evidence: The recipients' confirmation.
+
+**The Cloth Collector** - 5 Favor - Proposed - `UDL-IE-0185`
+
+> The fallen leave their garments for the living.
+
+- Collect sixty pieces of cloth from your adventures.
+- Ask a guild tailor or First Aid user what they need.
+- Hand at least thirty pieces to them.
+
+Evidence: The recipient's confirmation.
+
+**The First Aid Kit** - 5 Favor - Proposed - `UDL-IE-0186`
+
+> Bind the wound. The grave can wait.
+
+- Raise First Aid by at least 50 profession skill points.
+- Make twenty bandages of your best kind.
+- Give ten of them to guildmates before a run.
+
+Evidence: Game log: profession skill gains. The recipients' confirmation.
+
+**The Herb Gatherer** - 5 Favor - Proposed - `UDL-IE-0187`
+
+> Roots and leaves become poison and cure.
+
+- Gather sixty herbs over two sessions.
+- Ask a guild alchemist which herbs they need first.
+- Deliver at least half to that alchemist.
+
+Evidence: The alchemist's confirmation.
+
+**The Ore Bringer** - 5 Favor - Proposed - `UDL-IE-0188`
+
+> The earth gives its bones to the dead.
+
+- Mine sixty ore or stone over two sessions.
+- Ask a guild smith or engineer which ore they need first.
+- Bring at least thirty to that crafter.
+
+Evidence: The crafter's confirmation.
+
+**The Skinner's Due** - 5 Favor - Proposed - `UDL-IE-0189`
+
+> Every beast leaves something behind.
+
+- Gather sixty leather or hides.
+- Ask a guild leatherworker which kind they need.
+- Give at least thirty to the leatherworker.
+
+Evidence: The leatherworker's confirmation.
 
 **The Stocker of the Vault** - 5 Favor - Proposed - `UDL-IE-0067`
 
@@ -871,6 +1623,36 @@ Evidence: Your four weekly reports and the Knight's confirmation.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Organizer's confirmation of what you delivered.
 
+**The Apprentice's Leap** - 10 Favor - Proposed - `UDL-IE-0190`
+
+> Each skill learned is a weapon sharpened.
+
+- Raise one main profession by 75 profession skill points.
+- Make at least one item a guildmate asks for along the way.
+- Share which recipe you learned last.
+
+Evidence: Game log: profession skill gains. The guildmate's confirmation.
+
+**The Enchanter's Errand** - 10 Favor - Proposed - `UDL-IE-0191`
+
+> Magic sleeps in dust until the dead wake it.
+
+- Gather or buy the materials for two enchantments a guildmate wants.
+- Bring them to a guild enchanter.
+- Make sure the guildmate receives the enchantments.
+
+Evidence: Confirmation from the guildmate and the enchanter.
+
+**The Feast Cook** - 10 Favor - Proposed - `UDL-IE-0192`
+
+> Feed the army, and it marches farther.
+
+- Raise Cooking by at least 50 profession skill points.
+- Cook a dish that gives a buff for a guild event.
+- Serve it to at least five members.
+
+Evidence: Game log: profession skill gains. The organizer's confirmation.
+
 **The Field Kitchen** - 10 Favor - Proposed - `UDL-IE-0068`
 
 > An army of the dead still marches on its stomach.
@@ -880,6 +1662,36 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 - Deliver it before the event starts.
 
 Evidence: Organizer's confirmation and a screenshot of the food delivered.
+
+**The Gear Mender** - 10 Favor - Proposed - `UDL-IE-0193`
+
+> Old armor is a coffin. Replace it.
+
+- Find three guildmates with gear below their level.
+- Craft, gather for or find each one an upgrade.
+- Hand each upgrade over.
+
+Evidence: Confirmation from all three guildmates.
+
+**The Lockbox Breaker** - 10 Favor - Proposed - `UDL-IE-0194`
+
+> Every lock yields to the patient dead.
+
+- Open or help open ten lockboxes for guildmates.
+- Use lockpicking or find a guild rogue.
+- Return every box's contents to its owner.
+
+Evidence: Confirmation from the owners.
+
+**The Potion Stock** - 10 Favor - Proposed - `UDL-IE-0195`
+
+> A potion in the bag is a life in the bank.
+
+- Make or gather the herbs for twenty healing or mana potions.
+- Give them to a raid or dungeon leader.
+- Do it before a scheduled guild run.
+
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. The leader's confirmation.
 
 **The Reagent Keeper** - 10 Favor - Proposed - `UDL-IE-0069`
 
@@ -891,6 +1703,46 @@ Evidence: Organizer's confirmation and a screenshot of the food delivered.
 
 Evidence: Your list, a bag screenshot and confirmation from one member who used it.
 
+**The Reputation Courier** - 10 Favor - Proposed - `UDL-IE-0196`
+
+> Every faction can be bought with bones.
+
+- Turn in materials for a faction that a guildmate needs reputation with.
+- Make at least ten turn-ins.
+- Agree with the guildmate which faction first.
+
+Evidence: Screenshots of the turn-ins and the guildmate's confirmation.
+
+**The Gatherer's Season** - 15 Favor - Proposed - `UDL-IE-0197`
+
+> Season after season, the stores fill.
+
+- Gather materials for the guild once a week for a month.
+- Deliver each week's haul to a crafter who asked.
+- Keep a list of every delivery.
+
+Evidence: Your delivery list and confirmation from two crafters.
+
+**The Journeyman's Mark** - 15 Favor - Proposed - `UDL-IE-0198`
+
+> The hands of the dead are skilled hands.
+
+- Raise a main profession past 150 profession skill.
+- Take on one crafting request from the guild at that level.
+- Deliver it.
+
+Evidence: Game log: profession skill gains. The requester's confirmation.
+
+**The Mount Fund** - 15 Favor - Proposed - `UDL-IE-0199`
+
+> Even the dead ride to war.
+
+- Help a guildmate gather what they need for their first mount.
+- Bring materials they can sell or use.
+- Be there when they buy it.
+
+Evidence: The guildmate's confirmation and a screenshot of their new mount.
+
 **The Order Book** - 15 Favor - Proposed - `UDL-IE-0070`
 
 > A craftsman's word is a contract sealed in bone.
@@ -901,9 +1753,131 @@ Evidence: Your list, a bag screenshot and confirmation from one member who used 
 
 Evidence: Your order list and confirmation from each recipient.
 
+**The Supply Run** - 15 Favor - Proposed - `UDL-IE-0200`
+
+> One run, one full crate, one grateful guild.
+
+- Fill an open guild requisition by yourself.
+- Gather every item it asks for.
+- Hand in the full requisition at once.
+
+Evidence: The requisition and the delivery receipt in the Black Ledger.
+
 ## Squire
 
+### Legacy (The Branch of Dread)
+
+**The Bracket Leader** - 15 Favor - Proposed - `UDL-SE-0122`
+
+> Lead the way into the deep.
+
+- Lead a group through a Dungeons Legacy Challenge for three members.
+- Plan the dungeons in the best order.
+- See all three finish the challenge.
+
+Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Confirmation from all three.
+
+**The Crafted Legacy** - 15 Favor - Proposed - `UDL-SE-0123`
+
+> The master's hands are the dead's hands.
+
+- Complete the highest Tradeskills Legacy Challenge for one profession.
+- Fill two guild crafting requests along the way.
+- Show the finished challenge to the guild.
+
+Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Legacy Mentor** - 15 Favor - Proposed - `UDL-SE-0124`
+
+> Teach the young to claim what is theirs.
+
+- Help two Initiates complete their first Legacy Challenge.
+- Plan which challenge suits each of them.
+- Group with each until they finish.
+
+Evidence: Screenshots of their Legacy Challenges window before and after, and their confirmation.
+
+**The Class Legion** - 20 Favor - Proposed - `UDL-SE-0125`
+
+> Many bodies. One loyal soul.
+
+- Complete Classes Legacy Challenges on two classes new to you during your Squire service.
+- Level part of the way with guildmates.
+- Explain to an Initiate what each class taught you.
+
+Evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Raid Inheritance** - 20 Favor - Proposed - `UDL-SE-0126`
+
+> Great beasts leave great legacies.
+
+- Complete two Raids Legacy Challenges.
+- Earn them in raids with UDL members.
+- Help one other member toward the same challenges.
+
+Evidence: Game log: the raid and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The World Walker** - 20 Favor - Proposed - `UDL-SE-0127`
+
+> The whole world is a graveyard. Walk it all.
+
+- Complete four Adventure Legacy Challenges.
+- Guide at least one guildmate through a zone they had not explored.
+- Share a map of the safest routes.
+
+Evidence: Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
+
+**The Legacy Campaign** - 25 Favor - Proposed - `UDL-SE-0128`
+
+> A guild's legacy is the sum of its servants.
+
+- Lead a month-long guild push on Legacy Challenges.
+- Run at least four Legacy nights.
+- See members finish at least ten challenges in all.
+
+Evidence: Attendance taken by a Knight or Inner Council member for the four nights and a list of the challenges members finished.
+
+**The Raid Legacy Leader** - 25 Favor - Proposed - `UDL-SE-0129`
+
+> Lead five to glory, and the guild remembers you.
+
+- Lead a guild raid that completes a Raids Legacy Challenge for at least five members.
+- Plan the raid around those members.
+- Record each member who finished.
+
+Evidence: Game log: the raid and the bosses defeated, with the guildmates present. Confirmation from the five members.
+
+**The Six Categories** - 25 Favor - Proposed - `UDL-SE-0130`
+
+> Six paths. One master of them all.
+
+- Complete Legacy Challenges in all six categories during your Squire service.
+- Do at least three of them with guildmates.
+- Show your before and after to your Mentor.
+
+Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The Mentor's confirmation.
+
 ### Roleplay (The Branch of Dread)
+
+**The Bones of History** - 15 Favor - Proposed - `UDL-SE-0131`
+
+> Thirty years of bones, and every one remembered.
+
+- Research one era of the guild's history since 1994.
+- Retell it in character at a guild gathering.
+- Add the retelling to the guild's lore collection.
+
+Evidence: The written retelling and attendance taken by a Knight or Inner Council member.
+
+**The Court of Bones** - 15 Favor - Proposed - `UDL-SE-0132`
+
+> Justice is cold, like the grave.
+
+- Hold an in-character court where members bring grievances before you.
+- Hear at least three cases.
+- Give a ruling on each in character.
+
+Evidence: Attendance taken by a Knight or Inner Council member and screenshots of the rulings.
 
 **The Keeper of Rites** - 15 Favor - Proposed - `UDL-SE-0036`
 
@@ -915,6 +1889,16 @@ Evidence: Your order list and confirmation from each recipient.
 
 Evidence: The written rite and confirmation from a participant.
 
+**The Mask Maker** - 15 Favor - Proposed - `UDL-SE-0133`
+
+> Death wears many faces. All of them ours.
+
+- Help three members shape their characters' look to fit the guild.
+- Suggest gear, colors and bearing for each.
+- Show the finished looks at a gathering.
+
+Evidence: Screenshots of the three looks and the members' confirmation.
+
 **The Mentor in Character** - 15 Favor - Proposed - `UDL-SE-0037`
 
 > Teach them to speak as the dead speak.
@@ -925,6 +1909,16 @@ Evidence: The written rite and confirmation from a participant.
 
 Evidence: Confirmation from both members.
 
+**The Mystery of the Crypt** - 15 Favor - Proposed - `UDL-SE-0134`
+
+> The dead keep secrets. The clever find them.
+
+- Write an in-character mystery for guildmates to solve.
+- Hide clues in at least three places in the world.
+- Run it until someone solves it.
+
+Evidence: The written mystery, screenshots of the clues and the solver's confirmation.
+
 **The Open Wake** - 15 Favor - Proposed - `UDL-SE-0038`
 
 > Let them come to the wake. Some will stay.
@@ -934,6 +1928,16 @@ Evidence: Confirmation from both members.
 - Tell the guests of Myrkul in character.
 
 Evidence: Screenshots of the gathering and a participant's confirmation.
+
+**The Recruiter in Shadow** - 15 Favor - Proposed - `UDL-SE-0135`
+
+> Every soul is welcome in death.
+
+- Approach players outside the guild in character over a week.
+- Bring at least two of them to a guild gathering.
+- Hand any who wish to join to a Knight.
+
+Evidence: Screenshots of the approaches and attendance at the gathering.
 
 **The Storyteller of the Crypt** - 15 Favor - Proposed - `UDL-SE-0039`
 
@@ -955,6 +1959,26 @@ Evidence: Attendance taken by a Knight or Inner Council member for both sessions
 
 Evidence: The finished piece and the Knight's review.
 
+**The Chronicle Keeper** - 20 Favor - Proposed - `UDL-SE-0136`
+
+> What is not written dies twice.
+
+- Keep the guild's in-character chronicle for one month.
+- Record every major event with at least one entry each week.
+- Present the month's chronicle at a gathering.
+
+Evidence: The chronicle and attendance taken by a Knight or Inner Council member.
+
+**The Diplomat of Ash** - 20 Favor - Proposed - `UDL-SE-0137`
+
+> Three banners. One table. One grave for the liar.
+
+- Arrange an in-character meeting between UDL and two other guilds.
+- Agree the place and rules with their leaders out of character.
+- Keep the meeting in character from start to end.
+
+Evidence: Screenshots of the meeting and a Knight's confirmation.
+
 **The Envoy of the Dead** - 20 Favor - Proposed - `UDL-SE-0041`
 
 > Even the dead make treaties, and keep them better.
@@ -964,6 +1988,26 @@ Evidence: The finished piece and the Knight's review.
 - Record the pact in the guild's lore collection.
 
 Evidence: The recorded pact and screenshots of both sides agreeing to it in chat.
+
+**The Long Vigil** - 20 Favor - Proposed - `UDL-SE-0138`
+
+> Through the long night, the dead keep watch.
+
+- Hold a night-long in-character vigil with at least five members.
+- Keep watch in shifts.
+- Close it with a rite at dawn.
+
+Evidence: Attendance taken by a Knight or Inner Council member and screenshots of the dawn rite.
+
+**The Lord's Feast** - 20 Favor - Proposed - `UDL-SE-0139`
+
+> Feast now. The worms feast later.
+
+- Host an in-character feast for the guild.
+- Have at least ten members attend.
+- Give a toast to Myrkul and to the fallen.
+
+Evidence: Attendance taken by a Knight or Inner Council member and screenshots of the toast.
 
 **The Masquerade of Bones** - 20 Favor - Proposed - `UDL-SE-0042`
 
@@ -975,6 +2019,46 @@ Evidence: The recorded pact and screenshots of both sides agreeing to it in chat
 
 Evidence: Event screenshots and a participant's confirmation.
 
+**The Rite of Passage** - 20 Favor - Proposed - `UDL-SE-0140`
+
+> Each step up the Path deserves a rite.
+
+- Write an in-character rite for members who are promoted.
+- Lead it for at least one promotion.
+- Teach it to a Knight so it can be led again.
+
+Evidence: The written rite, attendance and the Knight's confirmation.
+
+**The War Council** - 20 Favor - Proposed - `UDL-SE-0141`
+
+> Plot in whispers. Strike in fire.
+
+- Hold an in-character war council before a real guild operation.
+- Give every attendee a voice in the plan.
+- Carry out the plan in the operation.
+
+Evidence: Attendance at the council and the operation leader's confirmation.
+
+**The Apprentice of Lore** - 25 Favor - Proposed - `UDL-SE-0142`
+
+> Pass the voice of the dead to new lips.
+
+- Train an Initiate to lead an in-character gathering.
+- Plan it with them.
+- Watch them lead it and give feedback afterward.
+
+Evidence: Attendance at the gathering and the Initiate's confirmation.
+
+**The Hunt for the Heretic** - 25 Favor - Proposed - `UDL-SE-0143`
+
+> No heretic hides from the Lord of Bones.
+
+- Write a hunt for a heretic who betrayed Myrkul.
+- Run it over at least two sessions with five members.
+- End it with a judgment before the guild.
+
+Evidence: Attendance taken by a Knight or Inner Council member for both sessions and screenshots of the judgment.
+
 **The Judgment of Myrkul** - 25 Favor - Proposed - `UDL-SE-0043`
 
 > All are judged. Few are found worthy.
@@ -985,6 +2069,36 @@ Evidence: Event screenshots and a participant's confirmation.
 
 Evidence: Attendance taken by a Knight or Inner Council member, the roles you assigned and a participant's confirmation.
 
+**The Order's Banner** - 25 Favor - Proposed - `UDL-SE-0144`
+
+> An Order without a story is only a list.
+
+- Write the in-character history of your Sacred Order.
+- Present it to the Order's members.
+- Keep a copy with the Order's Knight.
+
+Evidence: The written history and confirmation from a Knight of the Order.
+
+**The Pageant of the Dead** - 25 Favor - Proposed - `UDL-SE-0145`
+
+> Let the living watch, and learn to fear.
+
+- Stage a public in-character pageant in a major city.
+- Cast at least eight members in parts.
+- Perform it before players from outside the guild.
+
+Evidence: Attendance taken by a Knight or Inner Council member and screenshots of the performance.
+
+**The Rival's Downfall** - 25 Favor - Proposed - `UDL-SE-0146`
+
+> A feud well played is a legend well earned.
+
+- Write a month-long in-character feud with another guild's roleplayers.
+- Agree the arc with their leaders out of character.
+- Play at least three scenes of it.
+
+Evidence: Screenshots of the three scenes and a Knight's confirmation.
+
 **The Saga in Three Acts** - 25 Favor - Proposed - `UDL-SE-0044`
 
 > Every saga ends in the same place. Make the journey worth it.
@@ -994,6 +2108,26 @@ Evidence: Attendance taken by a Knight or Inner Council member, the roles you as
 - Keep at least five members with you through all three.
 
 Evidence: Records of all three sessions and confirmation from two participants.
+
+**The Age of Myrkul** - 30 Favor - Proposed - `UDL-SE-0147`
+
+> Ages end. The Lord of Bones does not.
+
+- Plan an in-character story arc for the whole guild lasting two months.
+- Run at least six sessions of it.
+- Bring it to an ending the guild will remember.
+
+Evidence: Attendance taken by a Knight or Inner Council member for each session and Inner Council's confirmation.
+
+**The Grand Requiem** - 30 Favor - Proposed - `UDL-SE-0148`
+
+> Every name read is a soul kept.
+
+- Organize a guild-wide requiem for every fallen member since 1994.
+- Gather the names from the guild's history.
+- Read them aloud at a gathering of at least fifteen members.
+
+Evidence: The list of names, attendance and Inner Council's confirmation.
 
 ### PvP (The Branch of War)
 
@@ -1581,6 +2715,26 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 
 ### Reconnaissance (The Branch of War)
 
+**The Gathering Report** - 10 Favor - Proposed - `UDL-SE-0149`
+
+> Where they gather, we harvest.
+
+- Report where enemy guilds farm and gather for two weeks.
+- Note the times and group sizes.
+- Suggest one place to contest.
+
+Evidence: Your report with dated screenshots.
+
+**The Kill on Sight Advisor** - 10 Favor - Proposed - `UDL-SE-0150`
+
+> Mark the guilty for the reaper.
+
+- Propose three names for the kill on sight list with evidence.
+- Show what each has done to UDL.
+- Present them to a Knight.
+
+Evidence: The sightings on the Most Wanted list and the Knight's confirmation.
+
 **The Map of Enemies** - 10 Favor - Proposed - `UDL-SE-0059`
 
 > Know where they gather, and you know where they will fall.
@@ -1591,6 +2745,16 @@ Evidence: Game log: the raid and the bosses defeated, with the guildmates presen
 
 Evidence: Your dated notes and the finished map.
 
+**The Rival Schedule** - 10 Favor - Proposed - `UDL-SE-0151`
+
+> Know when they wake, and strike while they sleep.
+
+- Record when one rival guild is most active for two weeks.
+- Note the zones they favor at each time.
+- Give the schedule to Inner Council.
+
+Evidence: The schedule with dated screenshots and Inner Council's confirmation.
+
 **The Scout Captain** - 10 Favor - Proposed - `UDL-SE-0060`
 
 > One pair of eyes is a scout. Three is a network.
@@ -1600,6 +2764,46 @@ Evidence: Your dated notes and the finished map.
 - Lead one scouting run with them.
 
 Evidence: The run's reports and confirmation from both Initiates.
+
+**The Watch Board** - 10 Favor - Proposed - `UDL-SE-0152`
+
+> Many eyes, one board.
+
+- Set up a watch board of who scouts which zone this week.
+- Fill it with at least four members.
+- Collect what each one reports.
+
+Evidence: The board and the collected reports.
+
+**The Battleground Intelligence** - 15 Favor - Proposed - `UDL-SE-0153`
+
+> Learn their dance before they learn yours.
+
+- Study one enemy premade team over several battlegrounds.
+- Note their makeup and their plan.
+- Brief a UDL group before facing them.
+
+Evidence: Game log: battlegrounds finished, with the guildmates present. Your brief and the group's confirmation.
+
+**The Counter-Scout** - 15 Favor - Proposed - `UDL-SE-0154`
+
+> Watch the watchers.
+
+- Find and report enemy scouts watching UDL for one week.
+- Note where they hide.
+- Lead a group to drive them off once.
+
+Evidence: Screenshots of the scouts and the group's confirmation.
+
+**The Eyes of the Order** - 15 Favor - Proposed - `UDL-SE-0155`
+
+> One voice, many eyes.
+
+- Train three members to report sightings the same way.
+- Give them a short report form.
+- Collect at least five reports from them.
+
+Evidence: The form and the collected reports.
 
 **The Network of Eyes** - 15 Favor - Proposed - `UDL-SE-0061`
 
@@ -1621,6 +2825,56 @@ Evidence: The rota, the watchers' reports and your summary.
 
 Evidence: The report and Inner Council's confirmation.
 
+**The Route Atlas** - 15 Favor - Proposed - `UDL-SE-0156`
+
+> Every road leads home if you know it.
+
+- Map safe routes between three guild meeting places.
+- Test each route once.
+- Share the atlas with the guild.
+
+Evidence: The atlas and screenshots from each test.
+
+**The Ambush Network** - 20 Favor - Proposed - `UDL-SE-0157`
+
+> Three traps. One springs.
+
+- Find three ambush points on enemy roads.
+- Watch each twice.
+- Lead one ambush at the best of them.
+
+Evidence: Your findings and confirmation from two ambush members.
+
+**The Enemy Census** - 20 Favor - Proposed - `UDL-SE-0158`
+
+> Count the living, and plan their graves.
+
+- Count the active players of the enemy faction in two zones over a week.
+- Record classes and levels.
+- Report what the guild should prepare for.
+
+Evidence: Your census and Inner Council's confirmation.
+
+**The Intelligence Brief** - 20 Favor - Proposed - `UDL-SE-0159`
+
+> Knowledge is a blade sharpened in shadow.
+
+- Write a weekly intelligence brief for Inner Council for three weeks.
+- Cover rivals, Most Wanted and contested zones.
+- Recommend one action each week.
+
+Evidence: Your three briefs and Inner Council's confirmation.
+
+**The Operation Map** - 20 Favor - Proposed - `UDL-SE-0160`
+
+> Victory is drawn before it is fought.
+
+- Prepare the map for a planned guild PvP operation.
+- Mark approaches, retreats and enemy strengths.
+- Brief the operation's leader with it.
+
+Evidence: The map and the operation leader's confirmation.
+
 **The Pathfinder** - 20 Favor - Proposed - `UDL-SE-0063`
 
 > Every road leads to the grave. Choose the one that gets there last.
@@ -1631,6 +2885,16 @@ Evidence: The report and Inner Council's confirmation.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Your route, scouting screenshots and the group leader's confirmation.
 
+**The Shadow Courier Network** - 20 Favor - Proposed - `UDL-SE-0161`
+
+> Word passes from shadow to shadow.
+
+- Set up a chain of members to relay sightings across three zones.
+- Run it for one evening.
+- Report how fast word traveled.
+
+Evidence: Screenshots of the relayed sightings and your report.
+
 **The Vanguard's Eyes** - 20 Favor - Proposed - `UDL-SE-0064`
 
 > The blade strikes where the eye has already been.
@@ -1640,6 +2904,26 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 - Report changes in real time during the operation.
 
 Evidence: Your briefing, chat reports and the leader's confirmation.
+
+**The Campaign Eyes** - 25 Favor - Proposed - `UDL-SE-0162`
+
+> The campaign sees through your eyes.
+
+- Scout for a guild campaign from start to end.
+- Report before each operation.
+- Judge afterward what the scouting got right and wrong.
+
+Evidence: Your reports and the campaign leader's confirmation.
+
+**The Master of Whispers** - 25 Favor - Proposed - `UDL-SE-0163`
+
+> Every whisper reaches the master.
+
+- Run the guild's scouts for one month.
+- Hold a weekly briefing with them.
+- Report the month's intelligence to Inner Council.
+
+Evidence: Your four briefings and Inner Council's confirmation.
 
 **The Shadow War** - 25 Favor - Proposed - `UDL-SE-0065`
 
@@ -1661,7 +2945,57 @@ Evidence: All six reports and the campaign leader's confirmation.
 
 Evidence: Your four weekly reports and confirmation from Inner Council.
 
+**The War Map** - 25 Favor - Proposed - `UDL-SE-0164`
+
+> The whole world on one page, and all of it ours.
+
+- Keep a map of enemy activity across the world for one month.
+- Update it each week.
+- Present it to Inner Council at the month's end.
+
+Evidence: The map's four weekly versions and Inner Council's confirmation.
+
 ### Guild service (The Branch of Skulls)
+
+**The Goal Setter** - 10 Favor - Proposed - `UDL-SE-0165`
+
+> Aim the guild, and it will fly.
+
+- Propose a weekly guild goal to Inner Council.
+- Promote it in guild chat once set.
+- Report how close the guild came.
+
+Evidence: Inner Council's confirmation and a screenshot of the Leaderboard at week's end.
+
+**The Mains and Alts Register** - 10 Favor - Proposed - `UDL-SE-0166`
+
+> Many bodies, one soul, one name.
+
+- Help ten members link their alts to their mains in the Black Ledger.
+- Check each link is right.
+- Report any that cannot be confirmed to a Knight.
+
+Evidence: Confirmation from three of the members and the Knight.
+
+**The Notice Bearer** - 10 Favor - Proposed - `UDL-SE-0167`
+
+> The guild hears through its heralds.
+
+- Post three Guild Notices that members need.
+- Keep each one current until it no longer applies.
+- Take each down when it is done.
+
+Evidence: The three Guild Notices in the Black Ledger.
+
+**The Alt Army** - 15 Favor - Proposed - `UDL-SE-0168`
+
+> Raise new soldiers from old souls.
+
+- Run a weekly alt night for a month.
+- Group members' alts by level for quests or dungeons.
+- Help at least six alts gain levels.
+
+Evidence: Game log: levels and dungeon runs, with the guildmates present. Attendance taken by a Knight or Inner Council member for each night.
 
 **The Event Steward** - 15 Favor - Proposed - `UDL-SE-0067`
 
@@ -1673,6 +3007,46 @@ Evidence: Your four weekly reports and confirmation from Inner Council.
 
 Evidence: The calendar for the month and a Knight's confirmation.
 
+**The Keeper of Questions** - 15 Favor - Proposed - `UDL-SE-0169`
+
+> A guild that answers is a guild that grows.
+
+- Make sure every Guild question gets an answer for two weeks.
+- Answer them yourself or find who can.
+- Collect the most useful answers for the guides.
+
+Evidence: The Guild questions in the Black Ledger and your collected answers.
+
+**The Peace Keeper** - 15 Favor - Proposed - `UDL-SE-0170`
+
+> Even the dead must live together.
+
+- Help settle a disagreement between members with a Knight present.
+- Hear both sides.
+- Agree a fair outcome with the Knight.
+
+Evidence: The Knight's confirmation.
+
+**The Readiness Scribe** - 15 Favor - Proposed - `UDL-SE-0171`
+
+> Know what remains, and finish it.
+
+- Help three Initiates check their readiness for promotion.
+- Go through every requirement with each.
+- Tell each what is left to do.
+
+Evidence: Confirmation from all three Initiates.
+
+**The Steward of Calls** - 15 Favor - Proposed - `UDL-SE-0172`
+
+> No call goes unanswered.
+
+- Run every Call to Arms for one weekend.
+- Answer each call yourself or find someone who will.
+- Report the weekend's calls to Inner Council.
+
+Evidence: The Calls to Arms in the Black Ledger and your report.
+
 **The Warden of Newcomers** - 15 Favor - Proposed - `UDL-SE-0068`
 
 > The gate has a warden. No soul enters unseen.
@@ -1682,6 +3056,46 @@ Evidence: The calendar for the month and a Knight's confirmation.
 - Check on each one after their first two weeks.
 
 Evidence: List of members welcomed and confirmation from two of them.
+
+**The Attendance Ledger** - 20 Favor - Proposed - `UDL-SE-0173`
+
+> Those who come are remembered. So are those who do not.
+
+- Keep attendance at every guild event for one month.
+- Report who comes and who signs up but does not.
+- Share the month's summary with Inner Council.
+
+Evidence: The month's attendance in the Black Ledger and your summary.
+
+**The Daily Champion** - 20 Favor - Proposed - `UDL-SE-0174`
+
+> Small deeds, every day, build empires.
+
+- Lead the guild's Daily tasks effort for two weeks.
+- Group members toward their tasks each day.
+- Raise the number of members with a streak.
+
+Evidence: Screenshots of the Leaderboard at the start and end.
+
+**The Guide Writer** - 20 Favor - Proposed - `UDL-SE-0175`
+
+> A clear guide saves a hundred questions.
+
+- Write a guide to one part of the Black Ledger for new members.
+- Test it with two Initiates.
+- Fix what confused them, then publish it.
+
+Evidence: The guide and confirmation from both Initiates.
+
+**The Recruitment Week** - 20 Favor - Proposed - `UDL-SE-0176`
+
+> The grave is never full.
+
+- Run a week of recruitment for the guild.
+- Post recruitment messages in at least three channels each day.
+- Bring at least two new Recruits to a Knight.
+
+Evidence: Screenshots of the messages and the Knight's confirmation.
 
 **The Voice of the Members** - 20 Favor - Proposed - `UDL-SE-0069`
 
@@ -1693,6 +3107,26 @@ Evidence: List of members welcomed and confirmation from two of them.
 
 Evidence: The collected answers, your proposals and Inner Council's confirmation.
 
+**The Watch Officer** - 20 Favor - Proposed - `UDL-SE-0177`
+
+> Those who hunt us are hunted.
+
+- Watch over the guild's Most Wanted for two weeks.
+- Organize revenge for members killed by the top three.
+- Tell Inner Council how each revenge went.
+
+Evidence: The Most Wanted list in the Black Ledger and your report.
+
+**The Guild Census** - 25 Favor - Proposed - `UDL-SE-0178`
+
+> Know your dead by name and hour.
+
+- Survey every active member's main, role and playtimes.
+- Turn it into a summary for raid and event leaders.
+- Keep it current for one month.
+
+Evidence: The summary and Inner Council's confirmation.
+
 **The Pillar of the Guild** - 25 Favor - Proposed - `UDL-SE-0070`
 
 > A pillar is unseen until it is gone.
@@ -1702,6 +3136,46 @@ Evidence: The collected answers, your proposals and Inner Council's confirmation
 - Report the results each month.
 
 Evidence: Both monthly reports and Inner Council's confirmation.
+
+**The Returning Soul** - 25 Favor - Proposed - `UDL-SE-0179`
+
+> No soul is lost to Myrkul forever.
+
+- Reach out to members who have not played for a month.
+- Bring at least three back to a guild event.
+- Help each catch up on what changed.
+
+Evidence: Attendance at the event and confirmation from the three members.
+
+**The Seasons of the Guild** - 25 Favor - Proposed - `UDL-SE-0180`
+
+> A month planned is a month won.
+
+- Plan a month of guild events across PvP, PvE and roleplay.
+- Put every event in the Calendar.
+- Make sure each has an organizer.
+
+Evidence: The month's Calendar and Inner Council's confirmation.
+
+**The Second Mentor** - 25 Favor - Proposed - `UDL-SE-0181`
+
+> Two hands guide better than one.
+
+- Support a Knight Mentor with an Initiate for a month.
+- Meet the Initiate each week.
+- Report their progress to the Mentor.
+
+Evidence: Confirmation from the Knight and the Initiate.
+
+**The Pillar of Bone** - 30 Favor - Proposed - `UDL-SE-0182`
+
+> Pillars hold up the crypt long after they are forgotten.
+
+- Take charge of one guild-wide program for three months.
+- Set its goals with Inner Council.
+- Report each month and hand it on with notes at the end.
+
+Evidence: Three monthly reports, the handover notes and Inner Council's confirmation.
 
 ### Logistics (The Branch of Skulls)
 
@@ -1714,6 +3188,36 @@ Evidence: Both monthly reports and Inner Council's confirmation.
 - Deliver it before the raid that needs it.
 
 Evidence: Recipients' confirmation and screenshots of the gear.
+
+**The Consumables Chart** - 10 Favor - Proposed - `UDL-SE-0183`
+
+> Know what to bring before you need it.
+
+- Write the consumables each role needs for one raid.
+- Share it with every raider.
+- Check three raiders brought what it lists.
+
+Evidence: The chart and confirmation from the three raiders.
+
+**The Cooking Circle** - 10 Favor - Proposed - `UDL-SE-0184`
+
+> Fire, meat and company.
+
+- Gather three members to raise Cooking together.
+- Supply the ingredients for the session.
+- Raise each one's profession skill.
+
+Evidence: Game log: profession skill gains, with the guildmates present. Confirmation from all three.
+
+**The Key Keeper** - 10 Favor - Proposed - `UDL-SE-0185`
+
+> Doors open for those who bring keys.
+
+- Help three members gather what they need for a dungeon key.
+- Run or gather with each of them.
+- Stay until each holds the key.
+
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshots of the keys and the members' confirmation.
 
 **The Materials Broker** - 10 Favor - Proposed - `UDL-SE-0072`
 
@@ -1735,6 +3239,46 @@ Evidence: Your list of the five orders and confirmation from each recipient.
 
 Evidence: List of what was delivered and the raid leader's confirmation.
 
+**The Recipe Hunter** - 10 Favor - Proposed - `UDL-SE-0186`
+
+> Every recipe has a keeper.
+
+- Find who in the guild can craft five items that members keep asking for.
+- Post the list in Guild questions.
+- Point each asker to the right crafter.
+
+Evidence: The Guild questions post and confirmation from two askers.
+
+**The Bank of Bones** - 15 Favor - Proposed - `UDL-SE-0187`
+
+> Order in the vault, victory in the field.
+
+- Sort the guild's shared materials for Inner Council.
+- List what is plenty and what is short.
+- Post the list for crafters.
+
+Evidence: The list and Inner Council's confirmation.
+
+**The Flask Bearer** - 15 Favor - Proposed - `UDL-SE-0188`
+
+> Courage comes in a bottle too.
+
+- Gather or make the materials for flasks or elixirs for a raid.
+- Supply at least five raiders.
+- Do it before the raid starts.
+
+Evidence: Confirmation from the raid leader and the five raiders.
+
+**The Master of Trade** - 15 Favor - Proposed - `UDL-SE-0189`
+
+> Mastery is service made visible.
+
+- Raise a main profession past 250 profession skill.
+- Fill three guild crafting requests on the way.
+- Teach one Initiate how you leveled it.
+
+Evidence: Game log: profession skill gains. Confirmation from the requesters and the Initiate.
+
 **The Rare Recipe** - 15 Favor - Proposed - `UDL-SE-0074`
 
 > Some knowledge must be dug from the grave.
@@ -1745,15 +3289,45 @@ Evidence: List of what was delivered and the raid leader's confirmation.
 
 Evidence: Screenshot of the learned recipe and confirmation from all three members.
 
+**The Reputation Drive** - 15 Favor - Proposed - `UDL-SE-0190`
+
+> Every faction learns our name.
+
+- Run a week-long guild drive for one faction's reputation.
+- Gather members' materials for turn-ins.
+- Report how far the guild moved.
+
+Evidence: Screenshots of the turn-ins and your report to Inner Council.
+
 **The Supply Chain** - 15 Favor - Proposed - `UDL-SE-0075`
 
 > A chain of bones, link by link, reaches anywhere.
 
 - Run a supply drive for a guild raid over one month.
 - Set targets, track who gives what and deliver the total.
-- Report the results to Inner Council.
+- Send Inner Council the drive's final tally.
 
 Evidence: Your supply ledger, the delivery and Inner Council's confirmation.
+
+**The Transmuter** - 15 Favor - Proposed - `UDL-SE-0191`
+
+> Patience turns lead into gold.
+
+- Do eight crafts for the guild that need a cooldown, such as transmutes or special cloth.
+- Do them over at least two weeks.
+- Hand each result to who needed it.
+
+Evidence: Screenshots of the results and confirmation from the recipients.
+
+**The Artisan's Pinnacle** - 20 Favor - Proposed - `UDL-SE-0192`
+
+> At the top of the craft, the dead still labor.
+
+- Raise a main profession to 300 profession skill.
+- Craft one rare or epic item for a guildmate.
+- Show the finished item to the guild.
+
+Evidence: Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.
 
 **The Night of Forges** - 20 Favor - Proposed - `UDL-SE-0076`
 
@@ -1765,6 +3339,26 @@ Evidence: Your supply ledger, the delivery and Inner Council's confirmation.
 
 Evidence: The order list and confirmation from three recipients.
 
+**The Resistance Forge** - 20 Favor - Proposed - `UDL-SE-0193`
+
+> Fire bows to the prepared.
+
+- Gather or craft resistance gear for five raiders.
+- Agree with the raid leader who needs it first.
+- Hand it over at least a day before that raid.
+
+Evidence: Screenshots of the gear and confirmation from the five raiders.
+
+**The Supply Lines** - 20 Favor - Proposed - `UDL-SE-0194`
+
+> Lines of supply are lines of life.
+
+- Set up a weekly supply chain for one month.
+- Match gatherers to crafters each week.
+- Report what moved each week.
+
+Evidence: Your four weekly reports and Inner Council's confirmation.
+
 **The Treasury of Bones** - 20 Favor - Proposed - `UDL-SE-0077`
 
 > Count every bone in the ossuary, and none go missing.
@@ -1774,3 +3368,63 @@ Evidence: The order list and confirmation from three recipients.
 - Report what is low and what is needed to Inner Council.
 
 Evidence: Your eight weekly counts and Inner Council's confirmation.
+
+**The War Chest** - 20 Favor - Proposed - `UDL-SE-0195`
+
+> The war chest decides the war.
+
+- Prepare a full set of raid supplies for one guild raid.
+- Cover potions, food, bandages and reagents for every raider.
+- Hand it out before the raid.
+
+Evidence: The supply list and the raid leader's confirmation.
+
+**The Crafters' Guild** - 25 Favor - Proposed - `UDL-SE-0196`
+
+> Every hand in its place.
+
+- Organize the guild's crafters into one list by profession and skill.
+- Keep it current for a month.
+- Route every crafting request through it.
+
+Evidence: The list and confirmation from three crafters.
+
+**The Epic Forge** - 25 Favor - Proposed - `UDL-SE-0197`
+
+> Legends are forged, not found.
+
+- Gather everything needed for one epic crafted item for a guildmate.
+- Organize the members who help.
+- See it crafted and handed over.
+
+Evidence: A screenshot of the item and the guildmate's confirmation.
+
+**The Grand Requisition** - 25 Favor - Proposed - `UDL-SE-0198`
+
+> Great works are built from many small gifts.
+
+- Plan a large requisition for a guild goal with Inner Council.
+- Organize members to fill it.
+- See every line of it filled and delivered.
+
+Evidence: The requisition and delivery receipts in the Black Ledger.
+
+**The Mount of the Order** - 25 Favor - Proposed - `UDL-SE-0199`
+
+> The Order rides together.
+
+- Help a fellow Squire or Initiate gather for an epic mount.
+- Organize guildmates to help gather.
+- Be there when it is bought.
+
+Evidence: A screenshot of the mount and the member's confirmation.
+
+**The Quartermaster General** - 25 Favor - Proposed - `UDL-SE-0200`
+
+> An army of the dead never starves.
+
+- Run the guild's supplies for one month.
+- Fill every raid's and event's needs.
+- Report shortages to Inner Council each week.
+
+Evidence: Your weekly reports and Inner Council's confirmation.
