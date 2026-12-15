@@ -43,8 +43,8 @@
     "favor": 10,
     "activity": "Reconnaissance",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Complete three approved reconnaissance patrols.",
-    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+    "body": "Scout the enemy team in three battlegrounds and report it in battleground chat.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -295,8 +295,8 @@
     "favor": 10,
     "activity": "Reconnaissance",
     "campaign": "The Long Shadow",
-    "body": "Submit three verified scouting reports.",
-    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+    "body": "Call enemy attacks in battleground chat in three matches.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -319,8 +319,8 @@
     "favor": 10,
     "activity": "Reconnaissance",
     "campaign": "The Long Shadow",
-    "body": "Take part in three reconnaissance patrols.",
-    "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+    "body": "Watch a base or flag room in three battlegrounds and call what comes.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -343,8 +343,8 @@
     "favor": 20,
     "activity": "Reconnaissance",
     "campaign": "The Long Shadow",
-    "body": "Lead three reconnaissance expeditions.",
-    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+    "body": "Lead the scouting of a UDL battleground group in three matches.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {
@@ -511,8 +511,8 @@
     "favor": 10,
     "activity": "Reconnaissance",
     "campaign": "The Great Inheritance",
-    "body": "Participate in two organized exploration or leveling events.",
-    "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+    "body": "Learn the routes of two battlegrounds and show them to a guildmate in a match.",
+    "verification": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
   {

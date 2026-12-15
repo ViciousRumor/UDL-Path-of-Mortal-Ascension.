@@ -79,7 +79,7 @@ Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highl
 | The Reaper’s Tribute | Initiate | 10 | Earn 50 legitimate honorable kill credits during approved campaign activity. |
 | The Crimson Banner | Initiate | 10 | Participate in five organized battleground matches. |
 | The Debt of the Covenant | Initiate | 10 | Take part in two defensive operations. |
-| The Shadow of Death | Initiate | 10 | Complete three approved reconnaissance patrols. |
+| The Shadow of Death | Initiate | 10 | Scout the enemy team in three battlegrounds and report it in battleground chat. |
 | The Commander of Reapers | Squire | 20 | Plan and lead three PvP operations. |
 | The Unbroken Covenant | Squire | 15 | Organize three defensive responses. |
 | The Harvest Ascendant | Squire | 20 | Lead operations contributing 100 verified collective honorable kill credits. |
@@ -354,11 +354,11 @@ Consolidate practical intelligence
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Lesser Shadow | Initiate | 10 | Submit three verified scouting reports. |
+| The Lesser Shadow | Initiate | 10 | Call enemy attacks in battleground chat in three matches. |
 | The Forgotten Road | Initiate | 10 | Document five useful travel routes. |
-| The Silent Vigil | Initiate | 10 | Take part in three reconnaissance patrols. |
+| The Silent Vigil | Initiate | 10 | Watch a base or flag room in three battlegrounds and call what comes. |
 | The Eye of Death | Initiate | 10 | Identify three useful rally points. |
-| The Master of Shadows | Squire | 20 | Lead three reconnaissance expeditions. |
+| The Master of Shadows | Squire | 20 | Lead the scouting of a UDL battleground group in three matches. |
 | The Architect of Dominion | Squire | 25 | Plan and execute two intelligence-led operations. |
 | The Keeper of the Atlas | Squire | 20 | Develop approved strategic resource. |
 | The Unseen Commander | Squire | 20 | Coordinate multi-stage expedition. |
@@ -546,7 +546,7 @@ Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Bl
 |---|---|---:|---|
 | The Awakening Mortal | Initiate | 10 | Acquire two new account-wide Legacy Points. |
 | The Apprentice Reliquarian | Initiate | 10 | Help two members make Legacy progress. |
-| The Forgotten Paths | Initiate | 10 | Participate in two organized exploration or leveling events. |
+| The Forgotten Paths | Initiate | 10 | Learn the routes of two battlegrounds and show them to a guildmate in a match. |
 | The Lesser Inheritance | Initiate | 15 | Complete new challenges in two categories. |
 | The Master of Inheritance | Squire | 20 | Acquire three new Legacy Points. |
 | The Architect of Knowledge | Squire | 25 | Organize four Legacy acquisition events. |
