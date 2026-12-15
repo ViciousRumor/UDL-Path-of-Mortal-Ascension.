@@ -26,6 +26,7 @@
 | Initiate minimum 30 days | Established | Cannot be waived by Favor alone. A minimum, not a promotion date: promotion comes only when every requirement is met and Inner Council decides, which may take longer (owner clarification, December 11, 2026). |
 | Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. A minimum, not a promotion date: promotion may take longer depending on progress. |
 | Squire mandatory personalized Epic Quest | Established | Knighting ceremony follows approval. |
+| The Mentor chooses the Epic Quest with the Squire | Established by owner decision, December 15, 2026 | A Squire may propose an Epic Quest when planning, or none. Once the Path is approved, the assigned Mentor chooses the Epic Quest with the Squire, starting from any proposal, and customizes its six chapters. Inner Council approval and the 100 Favor are unchanged. |
 | Knighthood as full guild membership | Established | Inner Council makes the determination. |
 | UDL founding 1994. Neutral Evil. Myrkul. Protect guildmates. Honor agreements | Established doctrine | In-character rivalry is distinct from treatment of real people. |
 | Initiate 180 Favor. Squire 500 Favor. Epic 100 Favor | Existing Path baseline. Preserve unless authorized | Separate from DKP and Legacy. |

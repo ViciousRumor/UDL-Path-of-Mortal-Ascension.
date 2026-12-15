@@ -24,9 +24,7 @@ local function approvedSquirePath(decisionJson)
     assert(path.schema == "udl.ascension-council-review" and path.status == "Approved"
         and path.review and path.review.outcome == "Approved" and path.draft and path.draft.rank == "Squire",
         "An approved Squire Path is needed")
-    local quest = ns.catalog[path.draft.proposedEpicQuestId]
-    assert(quest and quest.category == "Epic", "The approved Path names no Epic Quest")
-    return path, quest
+    return path
 end
 
 local function review(role, reviewer, reference, notes, now)
@@ -42,8 +40,12 @@ end
 
 -- 1. The assigned Mentor's six chapters.
 function ns.buildEpicCustomization(decisionJson, input)
-    local path, quest = approvedSquirePath(decisionJson)
+    local path = approvedSquirePath(decisionJson)
     local draft = path.draft
+    -- The Mentor chooses the Epic Quest with the Squire. The Squire's proposal, if any, is the starting point.
+    local questId = input.questId or draft.proposedEpicQuestId
+    local quest = ns.catalog[questId]
+    assert(quest and quest.category == "Epic" and quest.rank == "Squire", "Choose the Epic Quest")
     assert(ns.sameName(input.mentor, draft.mentor), "Only the Squire's assigned Mentor customizes the Epic Quest")
     local chapters = {}
     for i, name in ipairs(ns.EPIC_CHAPTERS) do
@@ -53,7 +55,7 @@ function ns.buildEpicCustomization(decisionJson, input)
     return "{" .. table.concat({
         '"schema":"udl.epic-customization"', '"version":1',
         '"draftId":' .. ns.quote(draft.draftId), '"character":' .. ns.quote(draft.character),
-        '"mentor":' .. ns.quote(draft.mentor), '"questId":' .. ns.quote(quest and draft.proposedEpicQuestId),
+        '"mentor":' .. ns.quote(draft.mentor), '"questId":' .. ns.quote(questId),
         '"frameworkObjectives":' .. list(quest.objectives),
         '"chapters":[' .. table.concat(chapters, ",") .. "]",
         '"benefit":' .. ns.quote(text(input.benefit, 1000, "Describe the lasting guild benefit")),

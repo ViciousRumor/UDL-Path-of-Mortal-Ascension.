@@ -42,7 +42,8 @@ test('An empty Path names what is missing',()=>{
  assert.equal(initiate.ready,false);
  assert.deepEqual(initiate.gaps,['Choose 30 more Elective Favor from any branch.']);
  const squire=tree.summarize('Squire',quests,[],null,[]);
- assert.deepEqual(squire.gaps,['Choose 80 more Elective Favor from any branch.','Choose your Epic Quest, the capstone of the Squire Path.']);
+ // The Epic Quest is chosen with the Mentor: proposing one while planning is optional (owner decision, December 15, 2026).
+ assert.deepEqual(squire.gaps,['Choose 80 more Elective Favor from any branch.']);
  assert.equal(squire.epics.length,9);
 });
 
@@ -52,7 +53,8 @@ test('A complete Path is ready and extra electives never fill other categories',
  assert.ok(initiate.surplus>=30);
  assert.equal(initiate.total.planned,180);
  const noEpic=tree.summarize('Squire',quests,pick('Squire',200),null,[]);
- assert.equal(noEpic.ready,false,'surplus Elective Favor cannot replace the Epic Quest');
+ assert.equal(noEpic.ready,true,'a Path may be sent before the Epic Quest is chosen');
+ assert.equal(noEpic.categories.epic.planned,0,'surplus Elective Favor never fills the Epic Quest');
  assert.equal(noEpic.total.planned,400);
  const squire=tree.summarize('Squire',quests,pick('Squire',80),'UDL-E-0004',[]);
  assert.equal(squire.ready,true);

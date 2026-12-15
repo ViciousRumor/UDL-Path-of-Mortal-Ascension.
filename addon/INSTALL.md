@@ -1,4 +1,4 @@
-# The Black Ledger 0.65.0
+# The Black Ledger 0.65.1
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -162,7 +162,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 2. Click a Sworn Oath to add it to your Path (it gets a crimson edge). Click it again to remove it.
    - Add Oaths worth at least 30 Favor (Initiate) or 80 (Squire). The line above the tree counts them. Build each branch from the bottom row up.
    - Once Inner Council approves the Path, every Oath you added is required, like the mandatory quests.
-   - Squires also enter their assigned Knight Mentor and choose an Epic Quest with **< Epic** and **Epic >**.
+   - Squires also enter their assigned Knight Mentor. Proposing an Epic Quest with **< Epic** and **Epic >** is optional: you choose it with your Mentor once the Path is approved.
 3. Select **Send to Inner Council** (point at it for what happens next).
    - The addon delivers the Path to each Inner Council member, and to a Squire's Mentor, while they are online, and keeps trying until each one's addon confirms.
    - **Plan my Path** shows who has received it.
@@ -186,7 +186,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
    - The judgment arrives in your **Judgments**. If revision is required, update the evidence and send it again.
 3. For a verified deed, Inner Council selects **Authorize Favor**. Favor can be authorized only once per quest, and your addon accepts it only for a deed it has verified.
 4. **Favor ledger** shows your authorized **Oath Favor**: all Favor from your Path's quests, mandatory quests and Sworn Oaths alike, out of 180 for an Initiate or 380 for a Squire (400 on a Path approved before the Mandatory pool).
-   - A Squire's Epic Quest adds 100, for 500.
+   - A Squire's Epic Quest adds 100, for 480 (500 on a Path approved before the Mandatory pool).
    - It also shows how many mandatory quests and Sworn Oaths are verified.
    - Every Inner Council member's addon keeps the same judgments and credits.
 5. No quest asks you to spend gold, buy anything or give away your own items, and none asks for a hardship such as streaks or very long sessions.
@@ -230,6 +230,7 @@ A Path drafted on the Mortal's Path website can be sent the same way: save it as
 ## The Epic Quest (Squires)
 
 1. **The Mentor** opens **Epic Quest**, which lists each Squire they mentor whose Path is approved.
+   - Choose the Epic Quest with the Squire using **< Epic** and **Epic >**. It starts at the Squire's proposal, if any.
    - Write one line per chapter (Revelation, Preparation, Ordeal, Offering, Judgment, Ascension), then Benefit and Evidence, enter a customization reference and select **Send chapters to Inner Council**.
 2. **Inner Council** opens **Epic Trials** and sends **Approved**, **Revision required** or **Rejected** with a reference and notes. The Squire and the Mentor receive it.
 3. **The Squire** opens **Epic Quest**, selects **Mark next chapter done** as each chapter is completed, describes the evidence and selects **Send offering** once all six are done.

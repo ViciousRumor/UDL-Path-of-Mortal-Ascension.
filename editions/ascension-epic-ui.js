@@ -25,6 +25,26 @@
   }).then(({quests}) => {
     const historyKey = 'udl-path-decisions-v1';
     let saved = [];
+    // The Mentor chooses the Epic Quest with the Squire (owner decision, December 15, 2026).
+    // The Squire's proposal, if the Path has one, is where it starts.
+    const frameworks = quests.filter(q => q.type === 'Epic' && q.rank === 'Squire');
+    const pick = document.createElement('select');
+    pick.id = 'epic-quest';
+    pick.setAttribute('aria-label', 'Epic Quest framework');
+    pick.add(new Option('Choose the Epic Quest with your Squire', ''));
+    for (const q of frameworks) pick.add(new Option(q.name, q.id));
+    pick.disabled = true;
+    const pickLabel = document.createElement('label');
+    pickLabel.htmlFor = pick.id;
+    pickLabel.textContent = 'Epic Quest';
+    field('framework').before(pickLabel, pick);
+    let loaded = null;
+    function showFramework() {
+      const quest = frameworks.find(q => q.id === pick.value);
+      field('framework').textContent = loaded.draft.character + ': ' + (quest ? quest.name : 'no Epic Quest chosen yet') +
+        '\nAssigned Mentor: ' + loaded.draft.mentor + (quest ? '\n' + quest.body : '');
+    }
+    pick.onchange = () => { if (loaded) showFramework(); };
 
     function approvedPath(record) {
       if (record?.schema !== 'udl.ascension-council-review' || record.status !== 'Approved' ||
@@ -64,12 +84,13 @@
 
     function inspectPath() {
       const record = approvedPath(JSON.parse(pathInput.value));
-      const quest = quests.find(q => q.id === record.draft.proposedEpicQuestId && q.type === 'Epic' && q.rank === 'Squire');
-      if (!quest) throw Error('No approved framework');
+      loaded = record;
+      pick.disabled = false;
+      pick.value = frameworks.some(q => q.id === record.draft.proposedEpicQuestId) ? record.draft.proposedEpicQuestId : '';
       if (!field('mentor').value.trim()) field('mentor').value = record.draft.mentor;
-      field('framework').textContent = record.draft.character + ': ' + quest.name +
-        '\nAssigned Mentor: ' + record.draft.mentor + '\n' + quest.body;
-      status.textContent = 'Framework loaded. Customize all six chapters.';
+      showFramework();
+      status.textContent = pick.value ? 'Path loaded. Confirm the Epic Quest, then customize all six chapters.'
+        : 'Path loaded. Choose the Epic Quest with your Squire, then customize all six chapters.';
     }
 
     function run(action) {
@@ -101,6 +122,7 @@
     field('inspect').onclick = () => run(inspectPath);
     field('generate').onclick = () => run(() => {
       const record = UDLEpic.customize(approvedPath(JSON.parse(pathInput.value)), quests, {
+        questId: pick.value || undefined,
         mentor: field('mentor').value,
         confirmed: field('confirm').checked,
         reference: field('reference').value,
@@ -113,6 +135,7 @@
     });
     root.addEventListener('input', event => {
       if (event.target === field('output') || event.target === savedChoice) return;
+      if (event.target === pathInput) { loaded = null; pick.value = ''; pick.disabled = true; }
       field('output').value = '';
       if (event.target === pathInput) {
         field('framework').textContent = 'Inspect the new Path.';

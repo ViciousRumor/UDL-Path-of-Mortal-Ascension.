@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.65.1
+- **The Mentor chooses the Epic Quest with the Squire** (owner decision, December 15, 2026).
+- Proposing an Epic Quest when planning is now optional. The planner shows "none yet" until you pick one.
+- The Mentor's Epic Quest screen has **< Epic** and **Epic >** to choose it, starting from the Squire's proposal.
+
 ## 0.65.0
 - **Pick your 15 Mandatory quests** (owner decisions, December 14 and 15, 2026). The Mandatory pool is live.
 - In the planner, each branch's Marrow lists the Mandatory quests to pick from. Click one to pick it.

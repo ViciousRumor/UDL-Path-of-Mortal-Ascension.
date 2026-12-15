@@ -589,7 +589,7 @@ local judgmentInput = editor(views.judgments, "UDLBlackLedgerJudgmentInput", -18
 -- Plan my Path ----------------------------------------------------------------------------------
 local roster, courier = {}, nil
 local me = UnitName("player")
-local planRank, epicIndex, councilIndex, mentorIndex = nil, 1, 1, 1
+local planRank, epicIndex, councilIndex, mentorIndex = nil, 0, 1, 1
 local outcomes = {"Approved", "Revision required", "Rejected"}
 local outcomeIndex = 1
 
@@ -750,7 +750,8 @@ local function epicRows()
     return rows
 end
 
-local function describeEpic(row)
+-- framework: the Epic Quest the Mentor has chosen so far (refreshEpic passes it).
+local function describeEpic(row, framework)
     local epic = db.epics and db.epics[row.draftId] or {}
     local lines = {}
     local okC, c = pcall(ns.decode, epic.customization or "")
@@ -764,8 +765,13 @@ local function describeEpic(row)
         lines[#lines+1] = "Benefit: " .. safeText(c.benefit)
         lines[#lines+1] = "Evidence Inner Council needs: " .. safeText(c.evidence)
     else
-        lines[#lines+1] = row.own and "Your Mentor customizes your Epic Quest. Inner Council then approves it."
-            or "Write each chapter's objective below, one line per chapter, then send it to Inner Council."
+        lines[#lines+1] = row.own and "You and your Mentor choose your Epic Quest. Your Mentor customizes it. Inner Council then approves it."
+            or "Choose the Epic Quest with your Squire (< Epic / Epic >), then write each chapter's objective below, one line per chapter."
+        if not row.own then
+            local q = ns.catalog[framework or ""]
+            lines[#lines+1] = "Epic Quest: " .. (q and safeText(q.name) or "none chosen yet")
+            if q then lines[#lines+1] = safeText(q.body) end
+        end
     end
     if epic.judgment then
         local okJ, j = pcall(ns.decode, epic.judgment)
@@ -2830,7 +2836,8 @@ local function refreshPlan()
             G.pickCount(planRank), rule.picks, rule.perBranch, rule.legacy, last and ("\nLast step: " .. ns.catalog[last].name .. ", no Favor") or "")
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
-        summary = summary .. "\nEpic Quest: |cffb57bea" .. safeText(epic and epic.name or "none") .. "|r"
+        summary = summary .. "\nEpic Quest: |cffb57bea" .. safeText(epic and epic.name or "none yet") .. "|r"
+            .. (epic and " (a proposal)" or " (you choose it with your Mentor)")
     end
     if latest then summary = summary .. "\nLast sent: " .. deliveryText(latest.delivery) end
     planSummary:SetText(summary)
@@ -2942,6 +2949,22 @@ local function refreshRanks()
     end
 end
 
+-- The Mentor chooses the Epic Quest with the Squire (owner decision, December 15, 2026). The Squire's proposal is the start.
+G.epicChoices = {}
+function G.epicFramework(row)
+    if G.epicChoices[row.draftId] ~= nil then return G.epicChoices[row.draftId] or nil end
+    local entry = db.received and db.received[row.draftId]
+    local ok, d = pcall(ns.decode, entry and entry.decision or "")
+    return ok and d.draft and d.draft.proposedEpicQuestId or nil
+end
+function G.stepEpicFramework(row, step)
+    local ids, current = epicIds(), G.epicFramework(row)
+    local at = 0
+    for i, id in ipairs(ids) do if id == current then at = i end end
+    at = (at + step) % (#ids + 1)
+    G.epicChoices[row.draftId] = ids[at] or false
+end
+
 local function refreshEpic()
     local rows = epicRows()
     epicIndexSel = math.max(1, math.min(epicIndexSel, #rows))
@@ -2952,6 +2975,10 @@ local function refreshEpic()
     epicRefLabel:SetShown(mentorMode or false)
     epicReference:SetShown(mentorMode or false)
     views.epic.send:SetShown(mentorMode or false)
+    if views.epic.framePrev then
+        views.epic.framePrev:SetShown(mentorMode and not epic.customization or false)
+        views.epic.frameNext:SetShown(mentorMode and not epic.customization or false)
+    end
     views.epic.mark:SetShown(squireMode or false)
     views.epic.offer:SetShown(squireMode or false)
     epicPrompt:SetText(mentorMode and "Chapters (one line each: \"Revelation: ...\"), then Benefit and Evidence"
@@ -2965,7 +2992,7 @@ local function refreshEpic()
     end
     epicHeading:SetText((row.own and "Your Epic Quest" or (safeText(row.character) .. "'s Epic Quest (as Mentor)"))
         .. (#rows > 1 and (" (%d of %d)"):format(epicIndexSel, #rows) or ""))
-    epicDetails(describeEpic(row))
+    epicDetails(describeEpic(row, not row.own and G.epicFramework(row) or nil))
 end
 
 local function refreshTrials()
@@ -6288,7 +6315,7 @@ if G.planSend and G.planSend.HookScript then
     G.planSend:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
 views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
-    epicIndex = epicIndex > 1 and epicIndex - 1 or #epicIds()
+    epicIndex = epicIndex > 0 and epicIndex - 1 or #epicIds()
     refresh()
 end)
 views.plan.treeMode = action(views.plan, 346, 140, "Show my Path", function()
@@ -6302,7 +6329,7 @@ end)
 views.plan.guide:SetScript("OnEnter", function(self) pcall(G.showPathGuide, self) end)
 views.plan.guide:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 views.plan.epicNext = action(views.plan, 272, 70, "Epic >", function()
-    epicIndex = epicIndex < #epicIds() and epicIndex + 1 or 1
+    epicIndex = epicIndex < #epicIds() and epicIndex + 1 or 0
     refresh()
 end)
 
@@ -6453,7 +6480,7 @@ views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council",
     local entry = db.received[row.draftId]
     local chapters, benefit, evidence = parseEpicText(epicEditor:GetText())
     local json = ns.buildEpicCustomization(entry.decision, {mentor = me, chapters = chapters, benefit = benefit,
-        evidence = evidence, reference = epicReference:GetText()})
+        evidence = evidence, reference = epicReference:GetText(), questId = G.epicFramework(row)})
     local record = ns.decode(json)
     local epic = ns.epicEntry(db, row.draftId, record)
     epic.customization, epic.status = json, "Customized"
@@ -6461,6 +6488,16 @@ views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council",
     epicReference:SetText("")
     refresh()
     return "Epic Quest sent to Inner Council for approval."
+end)
+views.epic.framePrev = action(views.epic, 378, 64, "< Epic", function()
+    local row = epicRows()[epicIndexSel]
+    if row and not row.own then G.stepEpicFramework(row, -1) end
+    refresh()
+end)
+views.epic.frameNext = action(views.epic, 446, 64, "Epic >", function()
+    local row = epicRows()[epicIndexSel]
+    if row and not row.own then G.stepEpicFramework(row, 1) end
+    refresh()
 end)
 views.epic.mark = action(views.epic, 124, 250, "Mark next chapter done", function()
     db.epicDone = db.epicDone or {}

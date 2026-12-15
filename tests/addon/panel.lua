@@ -618,9 +618,18 @@ lines[#lines+1] = "Benefit: Scouts for the guild"
 lines[#lines+1] = "Evidence: Reports with Knight witnesses"
 morth.env.UDLBlackLedgerEpicEditor:SetText(table.concat(lines, "\n"))
 fields(morth)[6]:SetText("BL-VIGIL-EPIC-PLAN")
+-- The Mentor chooses the Epic Quest with the Squire: here one step on from the Squire's proposal.
+local epics = morth.ns.questsFor("Squire", "Epic")
+function seesText(c, needle) -- a global: the test is at its local limit
+    for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and (w.text or ""):find(needle, 1, true) then return true end end
+end
+check(seesText(morth, "Epic Quest: " .. morth.ns.catalog[epics[1]].name), "the Mentor starts from the Squire's proposal")
+morth.click("Epic >")
+check(seesText(morth, "Epic Quest: " .. morth.ns.catalog[epics[2]].name), "the Mentor can choose another Epic Quest")
 morth.click("Send chapters to Inner Council")
 network()
 check(council.epics and council.epics[draftId] and council.epics[draftId].status == "Customized", "Inner Council receives the Epic Quest")
+check(morth.ns.decode(council.epics[draftId].customization).questId == epics[2], "the customization carries the Mentor's choice")
 
 -- Inner Council approves the trial in Epic Trials.
 rumor.click("Epic Trials")
