@@ -107,23 +107,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0048",
-   "name": "The Valley Rite",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Fight in an Alterac Valley match with UDL members.",
-    "Help capture a graveyard, tower or mine.",
-    "Stay until the match ends."
-   ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
-   "lore": "The valley is where the dead learn war.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0062",
    "name": "The Ward of the Group",
    "rank": "Initiate",
@@ -295,6 +278,40 @@
    "note": ""
   },
   {
+   "id": "UDL-I-0110",
+   "name": "The Event Helper",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Help a Knight set up a guild event.",
+    "Invite members and form the groups.",
+    "Stay until the event ends."
+   ],
+   "evidenceGuidance": "The Knight's confirmation and the Calendar event.",
+   "lore": "Many hands raise the banner.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-I-0111",
+   "name": "The Group Filler",
+   "rank": "Initiate",
+   "type": "Mandatory",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Answer three Looking for group calls from guildmates in the Black Ledger.",
+    "Join each group.",
+    "Stay until the run or match ends."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run or battleground, with the guildmates present.",
+   "lore": "No call of the guild goes unanswered.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
    "id": "UDL-S-0024",
    "name": "The Squire's Inheritance",
    "rank": "Squire",
@@ -325,23 +342,6 @@
    ],
    "evidenceGuidance": "Screenshots of the meeting and the recorded outcome.",
    "lore": "Treaties are rites of the living. We honor them.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0032",
-   "name": "The Public Herald",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Roleplay",
-   "objectives": [
-    "Represent the guild in character at three public events.",
-    "Speak of Myrkul to strangers.",
-    "Report each event to your Mentor."
-   ],
-   "evidenceGuidance": "Screenshots of the three events and your Mentor's confirmation.",
-   "lore": "The herald carries the name of the grave.",
    "status": "Approved",
    "note": ""
   },
@@ -533,23 +533,6 @@
    "note": ""
   },
   {
-   "id": "UDL-S-0101",
-   "name": "The Calm Leader",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "PvE",
-   "objectives": [
-    "Lead three dungeon runs as group leader.",
-    "Explain each boss to the group before the fight.",
-    "Keep the group calm and together through any wipes."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
-   "lore": "A leader who loses no one is a leader followed.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
    "id": "UDL-S-0103",
    "name": "The Enemy Count",
    "rank": "Squire",
@@ -631,6 +614,40 @@
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
    "lore": "Lead once, and you will lead again.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0110",
+   "name": "The Absent Friend",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Reach out to three guildmates who have not played in two weeks.",
+    "Invite each one to a guild activity.",
+    "Play with at least one who comes back."
+   ],
+   "evidenceGuidance": "Screenshots of the messages. Game log of the activity, with the guildmates present.",
+   "lore": "The dead remember their own.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-S-0111",
+   "name": "The Path Helper",
+   "rank": "Squire",
+   "type": "Mandatory",
+   "favor": 20,
+   "activity": "Guild service",
+   "objectives": [
+    "Help three Initiates plan their Path in Plan my Path.",
+    "Explain the Marrow picks and the Oath rows.",
+    "See each one send it to Inner Council."
+   ],
+   "evidenceGuidance": "The three Paths received by Inner Council and each Initiate's confirmation.",
+   "lore": "Show the young the way you walked.",
    "status": "Approved",
    "note": ""
   }
@@ -803,6 +820,12 @@
    "name": "The Rule of the Pack",
    "rank": "Initiate",
    "why": "Left out when the pool was cut"
+  },
+  {
+   "id": "UDL-I-0048",
+   "name": "The Valley Rite",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
   },
   {
    "id": "UDL-I-0049",
@@ -1171,6 +1194,12 @@
    "why": "Rejected by the owner"
   },
   {
+   "id": "UDL-S-0032",
+   "name": "The Public Herald",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
    "id": "UDL-S-0035",
    "name": "The Rite Leader",
    "rank": "Squire",
@@ -1501,6 +1530,12 @@
    "why": "Rejected by the owner"
   },
   {
+   "id": "UDL-S-0101",
+   "name": "The Calm Leader",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
    "id": "UDL-S-0102",
    "name": "The Profession Guide",
    "rank": "Squire",
@@ -1541,10 +1576,13 @@
   "UDL-I-0007",
   "UDL-I-0009",
   "UDL-I-0010",
+  "UDL-I-0048",
   "UDL-S-0003",
   "UDL-S-0006",
   "UDL-S-0007",
   "UDL-S-0009",
-  "UDL-S-0010"
+  "UDL-S-0010",
+  "UDL-S-0032",
+  "UDL-S-0101"
  ]
 }

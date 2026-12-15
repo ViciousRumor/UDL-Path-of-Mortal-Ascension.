@@ -317,6 +317,45 @@
     "status": "Existing Path baseline. Verification proposed"
   },
   {
+    "id": "UDL-I-0048",
+    "name": "The Valley Rite",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “The valley is where the dead learn war.”\n\nObjectives:\n\n- Fight in an Alterac Valley match with UDL members.\n- Help capture a graveyard, tower or mine.\n- Stay until the match ends.",
+    "verification": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true,
+    "retired": true
+  },
+  {
+    "id": "UDL-S-0032",
+    "name": "The Public Herald",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Roleplay",
+    "body": "> “The herald carries the name of the grave.”\n\nObjectives:\n\n- Represent the guild in character at three public events.\n- Speak of Myrkul to strangers.\n- Report each event to your Mentor.",
+    "verification": "Screenshots of the three events and your Mentor's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true,
+    "retired": true
+  },
+  {
+    "id": "UDL-S-0101",
+    "name": "The Calm Leader",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “A leader who loses no one is a leader followed.”\n\nObjectives:\n\n- Lead three dungeon runs as group leader.\n- Explain each boss to the group before the fight.\n- Keep the group calm and together through any wipes.",
+    "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true,
+    "retired": true
+  },
+  {
     "id": "UDL-I-0016",
     "name": "The Dungeon Path",
     "rank": "Initiate",
@@ -385,18 +424,6 @@
     "activity": "PvP",
     "body": "> “The blade is sworn before it is drawn.”\n\nObjectives:\n\n- Fight in five battlegrounds with UDL members.\n- Finish every match you enter.\n- Learn the guild's call for focus targets.\n- Answer the call in at least one match.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.",
-    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
-    "pool": true
-  },
-  {
-    "id": "UDL-I-0048",
-    "name": "The Valley Rite",
-    "rank": "Initiate",
-    "type": "Mandatory",
-    "favor": 10,
-    "activity": "PvP",
-    "body": "> “The valley is where the dead learn war.”\n\nObjectives:\n\n- Fight in an Alterac Valley match with UDL members.\n- Help capture a graveyard, tower or mine.\n- Stay until the match ends.",
-    "verification": "Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.",
     "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
     "pool": true
   },
@@ -521,6 +548,30 @@
     "pool": true
   },
   {
+    "id": "UDL-I-0110",
+    "name": "The Event Helper",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “Many hands raise the banner.”\n\nObjectives:\n\n- Help a Knight set up a guild event.\n- Invite members and form the groups.\n- Stay until the event ends.",
+    "verification": "The Knight's confirmation and the Calendar event.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-I-0111",
+    "name": "The Group Filler",
+    "rank": "Initiate",
+    "type": "Mandatory",
+    "favor": 10,
+    "activity": "Guild service",
+    "body": "> “No call of the guild goes unanswered.”\n\nObjectives:\n\n- Answer three Looking for group calls from guildmates in the Black Ledger.\n- Join each group.\n- Stay until the run or match ends.",
+    "verification": "Game log: the dungeon run or battleground, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
     "id": "UDL-S-0024",
     "name": "The Squire's Inheritance",
     "rank": "Squire",
@@ -541,18 +592,6 @@
     "activity": "Roleplay",
     "body": "> “Treaties are rites of the living. We honor them.”\n\nObjectives:\n\n- Hold an in-character meeting with another guild.\n- Agree the rules with their leaders first.\n- Record the outcome in the guild's lore collection.",
     "verification": "Screenshots of the meeting and the recorded outcome.",
-    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
-    "pool": true
-  },
-  {
-    "id": "UDL-S-0032",
-    "name": "The Public Herald",
-    "rank": "Squire",
-    "type": "Mandatory",
-    "favor": 20,
-    "activity": "Roleplay",
-    "body": "> “The herald carries the name of the grave.”\n\nObjectives:\n\n- Represent the guild in character at three public events.\n- Speak of Myrkul to strangers.\n- Report each event to your Mentor.",
-    "verification": "Screenshots of the three events and your Mentor's confirmation.",
     "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
     "pool": true
   },
@@ -689,18 +728,6 @@
     "pool": true
   },
   {
-    "id": "UDL-S-0101",
-    "name": "The Calm Leader",
-    "rank": "Squire",
-    "type": "Mandatory",
-    "favor": 20,
-    "activity": "PvE",
-    "body": "> “A leader who loses no one is a leader followed.”\n\nObjectives:\n\n- Lead three dungeon runs as group leader.\n- Explain each boss to the group before the fight.\n- Keep the group calm and together through any wipes.",
-    "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present.",
-    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
-    "pool": true
-  },
-  {
     "id": "UDL-S-0103",
     "name": "The Enemy Count",
     "rank": "Squire",
@@ -757,6 +784,30 @@
     "activity": "Guild service",
     "body": "> “Lead once, and you will lead again.”\n\nObjectives:\n\n- Lead one guild night: a dungeon, a battleground or a world PvP outing.\n- Tell the group the plan first.\n- Tell your Mentor how it went.",
     "verification": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0110",
+    "name": "The Absent Friend",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Guild service",
+    "body": "> “The dead remember their own.”\n\nObjectives:\n\n- Reach out to three guildmates who have not played in two weeks.\n- Invite each one to a guild activity.\n- Play with at least one who comes back.",
+    "verification": "Screenshots of the messages. Game log of the activity, with the guildmates present.",
+    "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
+    "pool": true
+  },
+  {
+    "id": "UDL-S-0111",
+    "name": "The Path Helper",
+    "rank": "Squire",
+    "type": "Mandatory",
+    "favor": 20,
+    "activity": "Guild service",
+    "body": "> “Show the young the way you walked.”\n\nObjectives:\n\n- Help three Initiates plan their Path in Plan my Path.\n- Explain the Marrow picks and the Oath rows.\n- See each one send it to Inner Council.",
+    "verification": "The three Paths received by Inner Council and each Initiate's confirmation.",
     "status": "Mandatory quest from the Mandatory pool, approved by the owner. Verification procedure proposed",
     "pool": true
   },

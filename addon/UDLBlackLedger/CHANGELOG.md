@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.65.2
+- **Every branch offers the same number of Mandatory quests** (owner decision, December 15, 2026).
+- Initiates pick from 9 in each branch. Squires pick from 10 in each branch.
+- New in The Branch of Skulls: The Event Helper and The Group Filler (Initiate), The Path Helper and The Absent Friend (Squire).
+- No longer offered: The Valley Rite, The Public Herald and The Calm Leader. A Path already approved keeps them.
+
 ## 0.65.1
 - **The Mentor chooses the Epic Quest with the Squire** (owner decision, December 15, 2026).
 - Proposing an Epic Quest when planning is now optional. The planner shows "none yet" until you pick one.

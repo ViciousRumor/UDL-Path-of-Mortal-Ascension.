@@ -8,7 +8,9 @@ const approvedOaths=JSON.parse(fs.readFileSync('handbook/proposals/sworn-oaths-p
 // The approved Mandatory pool quests and the last Initiate step joined the catalog with the pick-15 planner.
 const mpool=JSON.parse(fs.readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
 const approvedMandatory=mpool.quests.filter(q=>q.status==='Approved').length+(mpool.finalStep&&mpool.finalStep.status==='Approved'?1:0);
-test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths+approvedMandatory));
+// Pool quests removed after they went live stay as retired, so Paths already approved keep them.
+const retiredPool=fresh().quests.filter(q=>q.pool&&q.retired).length;
+test('published catalog validates',()=>assert.equal(validate(fresh()).quests.length,148+approvedOaths+approvedMandatory+retiredPool));
 test('Squire Order titles follow completed quest counts rather than Favor',()=>{
  const standings=vm.runInContext('UDLCatalog.squireOrderStandings',ctx);
  const orderFor=vm.runInContext('UDLCatalog.sacredOrder',ctx);

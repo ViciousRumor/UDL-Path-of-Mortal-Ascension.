@@ -35,15 +35,18 @@ Evidence: The Knight's word and attendance at the rite. Inner Council gives the 
 - `UDL-I-0007`
 - `UDL-I-0009`
 - `UDL-I-0010`
+- `UDL-I-0048`
 - `UDL-S-0003`
 - `UDL-S-0006`
 - `UDL-S-0007`
 - `UDL-S-0009`
 - `UDL-S-0010`
+- `UDL-S-0032`
+- `UDL-S-0101`
 
 ## Left out
 
-- Rejected by the owner: 83
+- Rejected by the owner: 86
 - Left out when the pool was cut: 64
 - The review sheet keeps every one of them.
 
@@ -116,16 +119,6 @@ Evidence: Game log: battlegrounds finished, with the guildmates present. The Kni
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.
 
-**The Valley Rite** - 10 Favor - Approved - `UDL-I-0048`
-
-> The valley is where the dead learn war.
-
-- Fight in an Alterac Valley match with UDL members.
-- Help capture a graveyard, tower or mine.
-- Stay until the match ends.
-
-Evidence: Game log: battlegrounds finished, with the guildmates present. A screenshot of the scoreboard.
-
 ### PvE (The Branch of War)
 
 **The Careful Run** - 10 Favor - Approved - `UDL-I-0101`
@@ -182,6 +175,26 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 - Tell the organizer in advance if you cannot come.
 
 Evidence: Attendance taken by a Knight or Inner Council member at the four events.
+
+**The Event Helper** - 10 Favor - Approved - `UDL-I-0110`
+
+> Many hands raise the banner.
+
+- Help a Knight set up a guild event.
+- Invite members and form the groups.
+- Stay until the event ends.
+
+Evidence: The Knight's confirmation and the Calendar event.
+
+**The Group Filler** - 10 Favor - Approved - `UDL-I-0111`
+
+> No call of the guild goes unanswered.
+
+- Answer three Looking for group calls from guildmates in the Black Ledger.
+- Join each group.
+- Stay until the run or match ends.
+
+Evidence: Game log: the dungeon run or battleground, with the guildmates present.
 
 **The Guild Run** - 10 Favor - Approved - `UDL-I-0079`
 
@@ -261,16 +274,6 @@ Evidence: Screenshots of the Legacy Challenges window before and after, and your
 
 Evidence: Screenshots of the meeting and the recorded outcome.
 
-**The Public Herald** - 20 Favor - Approved - `UDL-S-0032`
-
-> The herald carries the name of the grave.
-
-- Represent the guild in character at three public events.
-- Speak of Myrkul to strangers.
-- Report each event to your Mentor.
-
-Evidence: Screenshots of the three events and your Mentor's confirmation.
-
 **The Recruiting Voice** - 20 Favor - Approved - `UDL-S-0033`
 
 > Every new soul comes through a voice.
@@ -335,16 +338,6 @@ Evidence: Game log: battlegrounds finished, with each result and the guildmates 
 
 ### PvE (The Branch of War)
 
-**The Calm Leader** - 20 Favor - Approved - `UDL-S-0101`
-
-> A leader who loses no one is a leader followed.
-
-- Lead three dungeon runs as group leader.
-- Explain each boss to the group before the fight.
-- Keep the group calm and together through any wipes.
-
-Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present.
-
 **The Dungeon Command** - 20 Favor - Approved - `UDL-S-0055`
 
 > The dark obeys those who lead into it.
@@ -389,6 +382,16 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### Guild service (The Branch of Skulls)
 
+**The Absent Friend** - 20 Favor - Approved - `UDL-S-0110`
+
+> The dead remember their own.
+
+- Reach out to three guildmates who have not played in two weeks.
+- Invite each one to a guild activity.
+- Play with at least one who comes back.
+
+Evidence: Screenshots of the messages. Game log of the activity, with the guildmates present.
+
 **The Event Organizer** - 20 Favor - Approved - `UDL-S-0079`
 
 > The guild lives in its gatherings.
@@ -418,6 +421,16 @@ Evidence: The Initiate's confirmation.
 - Tell your Mentor how it went.
 
 Evidence: Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.
+
+**The Path Helper** - 20 Favor - Approved - `UDL-S-0111`
+
+> Show the young the way you walked.
+
+- Help three Initiates plan their Path in Plan my Path.
+- Explain the Marrow picks and the Oath rows.
+- See each one send it to Inner Council.
+
+Evidence: The three Paths received by Inner Council and each Initiate's confirmation.
 
 **The Report to the Council** - 20 Favor - Approved - `UDL-S-0085`
 

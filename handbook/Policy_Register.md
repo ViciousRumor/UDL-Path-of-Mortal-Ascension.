@@ -27,6 +27,7 @@
 | Squire minimum 3 months and Knight Mentor | Established | Starts upon Squire promotion. A minimum, not a promotion date: promotion may take longer depending on progress. |
 | Squire mandatory personalized Epic Quest | Established | Knighting ceremony follows approval. |
 | The Mentor chooses the Epic Quest with the Squire | Established by owner decision, December 15, 2026 | A Squire may propose an Epic Quest when planning, or none. Once the Path is approved, the assigned Mentor chooses the Epic Quest with the Squire, starting from any proposal, and customizes its six chapters. Inner Council approval and the 100 Favor are unchanged. |
+| Every branch offers the same number of Mandatory quests | Established by owner decision, December 15, 2026 | The Mandatory pool offers Initiates 9 quests in each branch and Squires 10. New Skulls quests: The Event Helper, The Group Filler, The Path Helper and The Absent Friend. The Valley Rite, The Public Herald and The Calm Leader leave the pool. Paths already approved keep them. |
 | Knighthood as full guild membership | Established | Inner Council makes the determination. |
 | UDL founding 1994. Neutral Evil. Myrkul. Protect guildmates. Honor agreements | Established doctrine | In-character rivalry is distinct from treatment of real people. |
 | Initiate 180 Favor. Squire 500 Favor. Epic 100 Favor | Existing Path baseline. Preserve unless authorized | Separate from DKP and Legacy. |
