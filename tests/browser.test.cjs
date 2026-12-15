@@ -741,8 +741,9 @@ async function verifyImportedInitiatePromotion(context) {
  const mpool=JSON.parse(require('node:fs').readFileSync('handbook/proposals/mandatory-pool.json','utf8'));
  const approvedMandatory=rank=>mpool.quests.filter(q=>q.status==='Approved'&&q.rank===rank).length+(mpool.finalStep&&mpool.finalStep.rank===rank&&mpool.finalStep.status==='Approved'?1:0);
  // Pool Mandatory quests removed after they went live stay listed as retired.
+ const retiredOaths=rank=>JSON.parse(require('node:fs').readFileSync('editions/data.json','utf8')).quests.filter(q=>q.pool&&q.retired&&q.type==='Elective'&&q.rank===rank).length;
  const retiredMandatory=rank=>JSON.parse(require('node:fs').readFileSync('editions/data.json','utf8')).quests.filter(q=>q.pool&&q.retired&&q.type==='Mandatory'&&q.rank===rank).length;
- const questSections={'path-05':13+approvedMandatory('Initiate')+retiredMandatory('Initiate'),'path-06':27+approvedOaths('Initiate'),'path-07':15+approvedMandatory('Squire')+retiredMandatory('Squire'),'path-08':35+approvedOaths('Squire'),'path-10':9,'path-12':49};
+ const questSections={'path-05':13+approvedMandatory('Initiate')+retiredMandatory('Initiate'),'path-06':27+approvedOaths('Initiate')+retiredOaths('Initiate'),'path-07':15+approvedMandatory('Squire')+retiredMandatory('Squire'),'path-08':35+approvedOaths('Squire')+retiredOaths('Squire'),'path-10':9,'path-12':49};
  for(const [id,count] of Object.entries(questSections)){
   assert.equal(await page.locator('#'+id+' .handbook-quest').count(),count,id);
  }
@@ -835,8 +836,9 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(await questResults.count(),70);
  await rankFilter.selectOption('Squire');
  await typeFilter.selectOption('Elective');
- // The handbook's 35 Squire Oaths plus the Squire pool Oaths the owner approved.
- assert.equal(await questResults.count(),35+JSON.parse(require('node:fs').readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved'&&o.rank==='Squire').length);
+ // The handbook's 35 Squire Oaths, the Squire pool Oaths the owner approved and the retired ones, up to the 70 results shown.
+ const squireRetired=JSON.parse(require('node:fs').readFileSync('editions/data.json','utf8')).quests.filter(q=>q.pool&&q.retired&&q.type==='Elective'&&q.rank==='Squire').length;
+ assert.equal(await questResults.count(),Math.min(70,35+squireRetired+JSON.parse(require('node:fs').readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved'&&o.rank==='Squire').length));
  assert.ok((await questResults.allTextContents()).every(text=>text.includes('Squire - Sworn Oath')));
  assert.equal(await references.count(),referenceCount);
  await typeFilter.focus();

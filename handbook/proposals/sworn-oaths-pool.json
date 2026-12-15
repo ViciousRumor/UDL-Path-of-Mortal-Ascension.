@@ -174,57 +174,6 @@
    "note": ""
   },
   {
-   "id": "UDL-IE-0116",
-   "name": "The Gatherer's Legacy",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 5,
-   "activity": "Legacy",
-   "objectives": [
-    "Choose a Tradeskills Legacy Challenge for a gathering profession.",
-    "Gather until you complete it.",
-    "Tell a guild crafter where the best nodes were."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
-   "lore": "The earth gives its bones to those who ask.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0117",
-   "name": "The Legacy Ledger",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 5,
-   "activity": "Legacy",
-   "objectives": [
-    "Take a screenshot of your Legacy Challenges at the start of your Initiate service.",
-    "Mark three challenges you mean to finish as an Initiate.",
-    "Show your three choices to a Knight."
-   ],
-   "evidenceGuidance": "The screenshot and your list, with the Knight's confirmation.",
-   "lore": "Know what you inherit before you claim it.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0118",
-   "name": "The Shared Inheritance",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 5,
-   "activity": "Legacy",
-   "objectives": [
-    "Work on the same Legacy Challenge as a guildmate on the same night.",
-    "Group up for it.",
-    "Both finish a step of it before you log out."
-   ],
-   "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
-   "lore": "Inheritance shared is inheritance doubled.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
    "id": "UDL-IE-0119",
    "name": "The Tradeskill Rite",
    "rank": "Initiate",
@@ -238,159 +187,6 @@
    ],
    "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
    "lore": "The craft of the dead outlives the crafter.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0120",
-   "name": "The Wanderer's Mark",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 5,
-   "activity": "Legacy",
-   "objectives": [
-    "Choose one Legacy Challenge in the Adventure category you have not finished.",
-    "Finish that Adventure challenge before your promotion.",
-    "Bring a guildmate along for part of the journey."
-   ],
-   "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
-   "lore": "Every road walked is a road remembered.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0121",
-   "name": "The Battle Pilgrim",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a PvP Legacy Challenge that is not a rank challenge.",
-    "Earn it playing with UDL members.",
-    "Tell a Knight which part was hardest."
-   ],
-   "evidenceGuidance": "Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-   "lore": "The field of war keeps its own ledger.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0122",
-   "name": "The Class Rite",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete a Classes Legacy Challenge on a class you had not leveled before.",
-    "Level at least part of the way with guildmates.",
-    "Tell a Knight what the new class taught you."
-   ],
-   "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-   "lore": "Every body is a lesson for the soul.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0123",
-   "name": "The Deep Pilgrimage",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete two Dungeons Legacy Challenges.",
-    "Run every dungeon for them with UDL members.",
-    "Help one guildmate toward the same challenges."
-   ],
-   "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-   "lore": "The deep places remember who walked them.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0124",
-   "name": "The Explorer's Due",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete two Adventure Legacy Challenges.",
-    "Note the most dangerous place you crossed for each.",
-    "Share the notes with the guild."
-   ],
-   "evidenceGuidance": "Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
-   "lore": "Wander far. The grave waits everywhere.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0125",
-   "name": "The Guiding Inheritance",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Help two guildmates each complete a Legacy Challenge.",
-    "Group with them until they finish.",
-    "Note which challenge each completed."
-   ],
-   "evidenceGuidance": "Screenshots of their Legacy Challenges window after, and their confirmation.",
-   "lore": "Lift another, and the guild rises.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0126",
-   "name": "The Twin Crafts",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete Tradeskills Legacy Challenges in two different professions.",
-    "Make an item for a guildmate in each profession, from materials they provide.",
-    "Show both items to a Knight."
-   ],
-   "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.",
-   "lore": "Two crafts, one servant.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0127",
-   "name": "The Far Wanderer",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete three Adventure Legacy Challenges.",
-    "Travel at least part of the way with guildmates.",
-    "Mark the best resting places you found for the guild."
-   ],
-   "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-   "lore": "The farther you walk, the closer the grave.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0128",
-   "name": "The Four Corners",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "Legacy",
-   "objectives": [
-    "Complete Legacy Challenges in four different categories during your Initiate service.",
-    "Do at least two of them with guildmates.",
-    "Show a Knight your before and after."
-   ],
-   "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.",
-   "lore": "Four corners of the world. One servant at the center.",
    "status": "Approved",
    "note": ""
   },
@@ -476,23 +272,6 @@
    ],
    "evidenceGuidance": "Screenshots along the road and your written account.",
    "lore": "Every road leads to the Lord of Bones.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-IE-0142",
-   "name": "The Portrait of the Damned",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Arrange an in-character group portrait of at least five guildmates.",
-    "Choose a deathly place and a pose for the scene.",
-    "Share the screenshot with the guild."
-   ],
-   "evidenceGuidance": "The portrait screenshot.",
-   "lore": "The living fade. The portrait remains.",
    "status": "Approved",
    "note": ""
   },
@@ -595,6 +374,278 @@
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
    "lore": "The deep keeps its dead in the dark.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0207",
+   "name": "The Base Taker",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "In Arathi Basin, help a UDL group take a base.",
+    "Do it in three matches.",
+    "Stay until each match ends."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+   "lore": "Take what the living hold.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0208",
+   "name": "The Flag Runner",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "In Warsong Gulch, carry or return the flag in a UDL group.",
+    "Do it in three matches.",
+    "Finish every match you enter."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+   "lore": "Carry the banner of the dead.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0209",
+   "name": "The Kraul Run",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Razorfen Kraul with UDL members.",
+    "Defeat Charlga Razorflank.",
+    "Run it with at least one other Initiate."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+   "lore": "The thorns hide the dead.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0210",
+   "name": "The Uldaman Delve",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Clear Uldaman with UDL members.",
+    "Defeat Archaedas.",
+    "Help a guildmate finish a quest there."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. ",
+   "lore": "Old stone remembers old death.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0211",
+   "name": "The Tower Watch",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Reconnaissance",
+   "objectives": [
+    "In Alterac Valley, watch one tower for your raid.",
+    "Call every enemy push on it in battleground chat.",
+    "Do it in two matches."
+   ],
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+   "lore": "The tower sees for the dead.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0212",
+   "name": "The Event Scout",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Suggest a guild event to a Knight, with a day and a time.",
+    "Help put it in the Calendar.",
+    "Attend it."
+   ],
+   "evidenceGuidance": "The Calendar event and attendance taken by a Knight.",
+   "lore": "Call the guild together.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0213",
+   "name": "The Guild Poll",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Vote in two Guild Polls in the Black Ledger.",
+    "Suggest one poll question to a Knight.",
+    "Tell the guild the result of one poll."
+   ],
+   "evidenceGuidance": "The votes in the Black Ledger and the Knight's confirmation.",
+   "lore": "The dead speak with one voice.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0214",
+   "name": "The Questing Partner",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Quest with a guildmate near your level for one session.",
+    "Finish at least three quests together.",
+    "Group again on another day."
+   ],
+   "evidenceGuidance": "Game log: quests turned in, with the guildmates present.",
+   "lore": "No one walks the road alone.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0215",
+   "name": "The Thankful Word",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Thank three guildmates with Thank in the Black Ledger after they helped you.",
+    "Say what each one did.",
+    "Spread it over a week."
+   ],
+   "evidenceGuidance": "The three Thanks in the Black Ledger.",
+   "lore": "Name the hands that helped you.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0216",
+   "name": "The Group Starter",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Start a group for a dungeon or battleground from guild chat.",
+    "Fill it with guildmates.",
+    "Finish the run or match."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run or battleground, with the guildmates present.",
+   "lore": "Gather the dead and go.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0217",
+   "name": "The Newcomer's Run",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Bring a Recruit on a dungeon run.",
+    "Explain each boss before the pull.",
+    "Stay with them until the end."
+   ],
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+   "lore": "Lead the new into the dark.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0218",
+   "name": "The Daily Hand",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Finish the Black Ledger's three Daily tasks.",
+    "Do it on five different days.",
+    "Spread them over two weeks."
+   ],
+   "evidenceGuidance": "The Daily tasks record in the Black Ledger.",
+   "lore": "Small deeds, every day.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0219",
+   "name": "The Guild Goal",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Look at this week's guild goal on the Leaderboard.",
+    "Do one thing that counts toward it.",
+    "Tell the guild what you did."
+   ],
+   "evidenceGuidance": "The Leaderboard and a screenshot of your message.",
+   "lore": "One goal, one guild.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0220",
+   "name": "The Recruit's Friend",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "Guild service",
+   "objectives": [
+    "Group with a Recruit for one session.",
+    "Help them finish two quests.",
+    "Tell a Knight how they did."
+   ],
+   "evidenceGuidance": "Game log: quests turned in, with the guildmates present.",
+   "lore": "Walk beside the newly dead.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0221",
+   "name": "The Raid Helper",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Sign up for a guild raid in the Calendar.",
+    "Arrive ready and on time.",
+    "Stay until the raid ends."
+   ],
+   "evidenceGuidance": "The Calendar sign-up and attendance taken by a Knight.",
+   "lore": "Answer the call to war.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-IE-0222",
+   "name": "The Three Days",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Join guild activities on three different days in one week.",
+    "Group with at least two different guildmates each day.",
+    "Stay until each activity ends."
+   ],
+   "evidenceGuidance": "Game log of each activity, with the guildmates present.",
+   "lore": "The dead gather often.",
    "status": "Approved",
    "note": ""
   },
@@ -735,23 +786,6 @@
    "note": ""
   },
   {
-   "id": "UDL-SE-0093",
-   "name": "The Valley Marshal",
-   "rank": "Squire",
-   "type": "Elective",
-   "favor": 20,
-   "activity": "PvP",
-   "objectives": [
-    "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
-    "Explain the plan to them before each match.",
-    "Win at least one of the two."
-   ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
-   "lore": "The valley will remember our banners.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
    "id": "UDL-SE-0103",
    "name": "The Darkmaster's End",
    "rank": "Squire",
@@ -816,23 +850,6 @@
    ],
    "evidenceGuidance": "The written retelling and attendance taken by a Knight or Inner Council member.",
    "lore": "Thirty years of bones, and every one remembered.",
-   "status": "Approved",
-   "note": ""
-  },
-  {
-   "id": "UDL-SE-0133",
-   "name": "The Mask Maker",
-   "rank": "Squire",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "Roleplay",
-   "objectives": [
-    "Help three members shape their characters' look to fit the guild.",
-    "Suggest gear, colors and bearing for each.",
-    "Show the finished looks at a gathering."
-   ],
-   "evidenceGuidance": "Screenshots of the three looks and the members' confirmation.",
-   "lore": "Death wears many faces. All of them ours.",
    "status": "Approved",
    "note": ""
   },
@@ -1139,6 +1156,108 @@
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. The Calendar event and attendance taken by a Knight or Inner Council member.",
    "lore": "A night well planned is a night well spent.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0218",
+   "name": "The Poll Keeper",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "Guild service",
+   "objectives": [
+    "Propose two Guild Poll questions to Inner Council.",
+    "Promote each poll in guild chat once posted.",
+    "Share the results in guild chat."
+   ],
+   "evidenceGuidance": "The polls in the Black Ledger and screenshots of your messages.",
+   "lore": "Every voice of the dead is heard.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0219",
+   "name": "The Event Teacher",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Teach two Initiates how to post a guild event in the Calendar.",
+    "Help each one run their first event.",
+    "Attend both events."
+   ],
+   "evidenceGuidance": "The two Calendar events and each Initiate's confirmation.",
+   "lore": "Teach the young to gather the guild.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0220",
+   "name": "The Raid Roster",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Help a raid leader fill a raid from the guild.",
+    "Sign up members by role.",
+    "See the raid start on time."
+   ],
+   "evidenceGuidance": "The raid leader's confirmation and the Calendar event.",
+   "lore": "Every place filled, every blade ready.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0221",
+   "name": "The Crafter's Roll",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Logistics",
+   "objectives": [
+    "List the guild's crafters and what each can make.",
+    "Check the list with each crafter.",
+    "Share it with the guild."
+   ],
+   "evidenceGuidance": "The list and two crafters' confirmation.",
+   "lore": "Know every hand that makes.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0222",
+   "name": "The Recipe Seeker",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Logistics",
+   "objectives": [
+    "Find out which recipes the guild's crafters still lack.",
+    "Note where each one drops or is taught.",
+    "Share the list with the guild."
+   ],
+   "evidenceGuidance": "The list and a guild crafter's confirmation.",
+   "lore": "Seek what the guild still lacks.",
+   "status": "Approved",
+   "note": ""
+  },
+  {
+   "id": "UDL-SE-0223",
+   "name": "The Initiate Captain",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "Guild service",
+   "objectives": [
+    "Run a weekly activity for Initiates for three weeks.",
+    "Put each one in the Calendar.",
+    "Bring at least three Initiates each time."
+   ],
+   "evidenceGuidance": "The three Calendar events and attendance taken by a Knight.",
+   "lore": "Gather the young under one banner.",
    "status": "Approved",
    "note": ""
   }
@@ -1613,6 +1732,78 @@
    "why": "Left out when the pool was cut"
   },
   {
+   "id": "UDL-IE-0116",
+   "name": "The Gatherer's Legacy",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0117",
+   "name": "The Legacy Ledger",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0118",
+   "name": "The Shared Inheritance",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0120",
+   "name": "The Wanderer's Mark",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0121",
+   "name": "The Battle Pilgrim",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0122",
+   "name": "The Class Rite",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0123",
+   "name": "The Deep Pilgrimage",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0124",
+   "name": "The Explorer's Due",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0125",
+   "name": "The Guiding Inheritance",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0126",
+   "name": "The Twin Crafts",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0127",
+   "name": "The Far Wanderer",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0128",
+   "name": "The Four Corners",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
    "id": "UDL-IE-0130",
    "name": "The Raid Pilgrim",
    "rank": "Initiate",
@@ -1657,6 +1848,12 @@
   {
    "id": "UDL-IE-0139",
    "name": "The Interrogation",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0142",
+   "name": "The Portrait of the Damned",
    "rank": "Initiate",
    "why": "Rejected by the owner"
   },
@@ -2297,6 +2494,12 @@
    "why": "Left out when the pool was cut"
   },
   {
+   "id": "UDL-SE-0093",
+   "name": "The Valley Marshal",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
    "id": "UDL-SE-0094",
    "name": "The Champion's Cup",
    "rank": "Squire",
@@ -2491,6 +2694,12 @@
   {
    "id": "UDL-SE-0132",
    "name": "The Court of Bones",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-SE-0133",
+   "name": "The Mask Maker",
    "rank": "Squire",
    "why": "Rejected by the owner"
   },
@@ -2887,8 +3096,22 @@
  ],
  "handbookRejected": [
   "UDL-IE-0002",
+  "UDL-IE-0006",
   "UDL-IE-0009",
   "UDL-IE-0011",
+  "UDL-IE-0116",
+  "UDL-IE-0117",
+  "UDL-IE-0118",
+  "UDL-IE-0120",
+  "UDL-IE-0121",
+  "UDL-IE-0122",
+  "UDL-IE-0123",
+  "UDL-IE-0124",
+  "UDL-IE-0125",
+  "UDL-IE-0126",
+  "UDL-IE-0127",
+  "UDL-IE-0128",
+  "UDL-IE-0142",
   "UDL-SE-0001",
   "UDL-SE-0005",
   "UDL-SE-0006",
@@ -2899,6 +3122,8 @@
   "UDL-SE-0014",
   "UDL-SE-0020",
   "UDL-SE-0031",
-  "UDL-SE-0034"
+  "UDL-SE-0034",
+  "UDL-SE-0093",
+  "UDL-SE-0133"
  ]
 }

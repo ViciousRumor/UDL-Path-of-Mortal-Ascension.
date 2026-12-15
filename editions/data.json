@@ -1022,7 +1022,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Your written account and a guildmate who fought beside you."
+      "evidenceGuidance": "Your written account and a guildmate who fought beside you.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0007",
@@ -4041,6 +4042,426 @@
       "retired": true
     },
     {
+      "id": "UDL-IE-0116",
+      "name": "The Gatherer's Legacy",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Legacy",
+      "body": "> “The earth gives its bones to those who ask.”\n\nObjectives:\n\n- Choose a Tradeskills Legacy Challenge for a gathering profession.\n- Gather until you complete it.\n- Tell a guild crafter where the best nodes were.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Choose a Tradeskills Legacy Challenge for a gathering profession.",
+        "Gather until you complete it.",
+        "Tell a guild crafter where the best nodes were."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Choose a Tradeskills Legacy Challenge for a gathering profession.",
+        "Gather until you complete it.",
+        "Tell a guild crafter where the best nodes were.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0117",
+      "name": "The Legacy Ledger",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Legacy",
+      "body": "> “Know what you inherit before you claim it.”\n\nObjectives:\n\n- Take a screenshot of your Legacy Challenges at the start of your Initiate service.\n- Mark three challenges you mean to finish as an Initiate.\n- Show your three choices to a Knight.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The screenshot and your list, with the Knight's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Take a screenshot of your Legacy Challenges at the start of your Initiate service.",
+        "Mark three challenges you mean to finish as an Initiate.",
+        "Show your three choices to a Knight."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Take a screenshot of your Legacy Challenges at the start of your Initiate service.",
+        "Mark three challenges you mean to finish as an Initiate.",
+        "Show your three choices to a Knight.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The screenshot and your list, with the Knight's confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0118",
+      "name": "The Shared Inheritance",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Legacy",
+      "body": "> “Inheritance shared is inheritance doubled.”\n\nObjectives:\n\n- Work on the same Legacy Challenge as a guildmate on the same night.\n- Group up for it.\n- Both finish a step of it before you log out.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Work on the same Legacy Challenge as a guildmate on the same night.",
+        "Group up for it.",
+        "Both finish a step of it before you log out."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Work on the same Legacy Challenge as a guildmate on the same night.",
+        "Group up for it.",
+        "Both finish a step of it before you log out.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0120",
+      "name": "The Wanderer's Mark",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Legacy",
+      "body": "> “Every road walked is a road remembered.”\n\nObjectives:\n\n- Choose one Legacy Challenge in the Adventure category you have not finished.\n- Finish that Adventure challenge before your promotion.\n- Bring a guildmate along for part of the journey.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Choose one Legacy Challenge in the Adventure category you have not finished.",
+        "Finish that Adventure challenge before your promotion.",
+        "Bring a guildmate along for part of the journey."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Choose one Legacy Challenge in the Adventure category you have not finished.",
+        "Finish that Adventure challenge before your promotion.",
+        "Bring a guildmate along for part of the journey.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0121",
+      "name": "The Battle Pilgrim",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “The field of war keeps its own ledger.”\n\nObjectives:\n\n- Complete a PvP Legacy Challenge that is not a rank challenge.\n- Earn it playing with UDL members.\n- Tell a Knight which part was hardest.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete a PvP Legacy Challenge that is not a rank challenge.",
+        "Earn it playing with UDL members.",
+        "Tell a Knight which part was hardest."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete a PvP Legacy Challenge that is not a rank challenge.",
+        "Earn it playing with UDL members.",
+        "Tell a Knight which part was hardest.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0122",
+      "name": "The Class Rite",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “Every body is a lesson for the soul.”\n\nObjectives:\n\n- Complete a Classes Legacy Challenge on a class you had not leveled before.\n- Level at least part of the way with guildmates.\n- Tell a Knight what the new class taught you.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete a Classes Legacy Challenge on a class you had not leveled before.",
+        "Level at least part of the way with guildmates.",
+        "Tell a Knight what the new class taught you."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete a Classes Legacy Challenge on a class you had not leveled before.",
+        "Level at least part of the way with guildmates.",
+        "Tell a Knight what the new class taught you.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0123",
+      "name": "The Deep Pilgrimage",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “The deep places remember who walked them.”\n\nObjectives:\n\n- Complete two Dungeons Legacy Challenges.\n- Run every dungeon for them with UDL members.\n- Help one guildmate toward the same challenges.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete two Dungeons Legacy Challenges.",
+        "Run every dungeon for them with UDL members.",
+        "Help one guildmate toward the same challenges."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete two Dungeons Legacy Challenges.",
+        "Run every dungeon for them with UDL members.",
+        "Help one guildmate toward the same challenges.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0124",
+      "name": "The Explorer's Due",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “Wander far. The grave waits everywhere.”\n\nObjectives:\n\n- Complete two Adventure Legacy Challenges.\n- Note the most dangerous place you crossed for each.\n- Share the notes with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete two Adventure Legacy Challenges.",
+        "Note the most dangerous place you crossed for each.",
+        "Share the notes with the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete two Adventure Legacy Challenges.",
+        "Note the most dangerous place you crossed for each.",
+        "Share the notes with the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0125",
+      "name": "The Guiding Inheritance",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “Lift another, and the guild rises.”\n\nObjectives:\n\n- Help two guildmates each complete a Legacy Challenge.\n- Group with them until they finish.\n- Note which challenge each completed.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of their Legacy Challenges window after, and their confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Help two guildmates each complete a Legacy Challenge.",
+        "Group with them until they finish.",
+        "Note which challenge each completed."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Help two guildmates each complete a Legacy Challenge.",
+        "Group with them until they finish.",
+        "Note which challenge each completed.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of their Legacy Challenges window after, and their confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0126",
+      "name": "The Twin Crafts",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Legacy",
+      "body": "> “Two crafts, one servant.”\n\nObjectives:\n\n- Complete Tradeskills Legacy Challenges in two different professions.\n- Make an item for a guildmate in each profession, from materials they provide.\n- Show both items to a Knight.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete Tradeskills Legacy Challenges in two different professions.",
+        "Make an item for a guildmate in each profession, from materials they provide.",
+        "Show both items to a Knight."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete Tradeskills Legacy Challenges in two different professions.",
+        "Make an item for a guildmate in each profession, from materials they provide.",
+        "Show both items to a Knight.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0127",
+      "name": "The Far Wanderer",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Legacy",
+      "body": "> “The farther you walk, the closer the grave.”\n\nObjectives:\n\n- Complete three Adventure Legacy Challenges.\n- Travel at least part of the way with guildmates.\n- Mark the best resting places you found for the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete three Adventure Legacy Challenges.",
+        "Travel at least part of the way with guildmates.",
+        "Mark the best resting places you found for the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete three Adventure Legacy Challenges.",
+        "Travel at least part of the way with guildmates.",
+        "Mark the best resting places you found for the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0128",
+      "name": "The Four Corners",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Legacy",
+      "body": "> “Four corners of the world. One servant at the center.”\n\nObjectives:\n\n- Complete Legacy Challenges in four different categories during your Initiate service.\n- Do at least two of them with guildmates.\n- Show a Knight your before and after.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Complete Legacy Challenges in four different categories during your Initiate service.",
+        "Do at least two of them with guildmates.",
+        "Show a Knight your before and after."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Complete Legacy Challenges in four different categories during your Initiate service.",
+        "Do at least two of them with guildmates.",
+        "Show a Knight your before and after.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-IE-0142",
+      "name": "The Portrait of the Damned",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Roleplay",
+      "body": "> “The living fade. The portrait remains.”\n\nObjectives:\n\n- Arrange an in-character group portrait of at least five guildmates.\n- Choose a deathly place and a pose for the scene.\n- Share the screenshot with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The portrait screenshot.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Arrange an in-character group portrait of at least five guildmates.",
+        "Choose a deathly place and a pose for the scene.",
+        "Share the screenshot with the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Arrange an in-character group portrait of at least five guildmates.",
+        "Choose a deathly place and a pose for the scene.",
+        "Share the screenshot with the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The portrait screenshot.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-SE-0093",
+      "name": "The Valley Marshal",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The valley will remember our banners.”\n\nObjectives:\n\n- Lead a group of at least fifteen UDL members into Alterac Valley twice.\n- Explain the plan to them before each match.\n- Win at least one of the two.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
+        "Explain the plan to them before each match.",
+        "Win at least one of the two."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
+        "Explain the plan to them before each match.",
+        "Win at least one of the two.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
+      "pool": true,
+      "retired": true
+    },
+    {
+      "id": "UDL-SE-0133",
+      "name": "The Mask Maker",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Roleplay",
+      "body": "> “Death wears many faces. All of them ours.”\n\nObjectives:\n\n- Help three members shape their characters' look to fit the guild.\n- Suggest gear, colors and bearing for each.\n- Show the finished looks at a gathering.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the three looks and the members' confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Help three members shape their characters' look to fit the guild.",
+        "Suggest gear, colors and bearing for each.",
+        "Show the finished looks at a gathering."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Help three members shape their characters' look to fit the guild.",
+        "Suggest gear, colors and bearing for each.",
+        "Show the finished looks at a gathering.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Screenshots of the three looks and the members' confirmation.",
+      "pool": true,
+      "retired": true
+    },
+    {
       "id": "UDL-IE-0028",
       "name": "The Mourner's Rite",
       "rank": "Initiate",
@@ -4311,87 +4732,6 @@
       "pool": true
     },
     {
-      "id": "UDL-IE-0116",
-      "name": "The Gatherer's Legacy",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
-      "activity": "Legacy",
-      "body": "> “The earth gives its bones to those who ask.”\n\nObjectives:\n\n- Choose a Tradeskills Legacy Challenge for a gathering profession.\n- Gather until you complete it.\n- Tell a guild crafter where the best nodes were.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Choose a Tradeskills Legacy Challenge for a gathering profession.",
-        "Gather until you complete it.",
-        "Tell a guild crafter where the best nodes were."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Choose a Tradeskills Legacy Challenge for a gathering profession.",
-        "Gather until you complete it.",
-        "Tell a guild crafter where the best nodes were.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0117",
-      "name": "The Legacy Ledger",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
-      "activity": "Legacy",
-      "body": "> “Know what you inherit before you claim it.”\n\nObjectives:\n\n- Take a screenshot of your Legacy Challenges at the start of your Initiate service.\n- Mark three challenges you mean to finish as an Initiate.\n- Show your three choices to a Knight.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The screenshot and your list, with the Knight's confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Take a screenshot of your Legacy Challenges at the start of your Initiate service.",
-        "Mark three challenges you mean to finish as an Initiate.",
-        "Show your three choices to a Knight."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Take a screenshot of your Legacy Challenges at the start of your Initiate service.",
-        "Mark three challenges you mean to finish as an Initiate.",
-        "Show your three choices to a Knight.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "The screenshot and your list, with the Knight's confirmation.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0118",
-      "name": "The Shared Inheritance",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
-      "activity": "Legacy",
-      "body": "> “Inheritance shared is inheritance doubled.”\n\nObjectives:\n\n- Work on the same Legacy Challenge as a guildmate on the same night.\n- Group up for it.\n- Both finish a step of it before you log out.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Work on the same Legacy Challenge as a guildmate on the same night.",
-        "Group up for it.",
-        "Both finish a step of it before you log out."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Work on the same Legacy Challenge as a guildmate on the same night.",
-        "Group up for it.",
-        "Both finish a step of it before you log out.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
-      "pool": true
-    },
-    {
       "id": "UDL-IE-0119",
       "name": "The Tradeskill Rite",
       "rank": "Initiate",
@@ -4416,249 +4756,6 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0120",
-      "name": "The Wanderer's Mark",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 5,
-      "activity": "Legacy",
-      "body": "> “Every road walked is a road remembered.”\n\nObjectives:\n\n- Choose one Legacy Challenge in the Adventure category you have not finished.\n- Finish that Adventure challenge before your promotion.\n- Bring a guildmate along for part of the journey.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Choose one Legacy Challenge in the Adventure category you have not finished.",
-        "Finish that Adventure challenge before your promotion.",
-        "Bring a guildmate along for part of the journey."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Choose one Legacy Challenge in the Adventure category you have not finished.",
-        "Finish that Adventure challenge before your promotion.",
-        "Bring a guildmate along for part of the journey.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0121",
-      "name": "The Battle Pilgrim",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Legacy",
-      "body": "> “The field of war keeps its own ledger.”\n\nObjectives:\n\n- Complete a PvP Legacy Challenge that is not a rank challenge.\n- Earn it playing with UDL members.\n- Tell a Knight which part was hardest.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete a PvP Legacy Challenge that is not a rank challenge.",
-        "Earn it playing with UDL members.",
-        "Tell a Knight which part was hardest."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete a PvP Legacy Challenge that is not a rank challenge.",
-        "Earn it playing with UDL members.",
-        "Tell a Knight which part was hardest.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0122",
-      "name": "The Class Rite",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Legacy",
-      "body": "> “Every body is a lesson for the soul.”\n\nObjectives:\n\n- Complete a Classes Legacy Challenge on a class you had not leveled before.\n- Level at least part of the way with guildmates.\n- Tell a Knight what the new class taught you.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete a Classes Legacy Challenge on a class you had not leveled before.",
-        "Level at least part of the way with guildmates.",
-        "Tell a Knight what the new class taught you."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete a Classes Legacy Challenge on a class you had not leveled before.",
-        "Level at least part of the way with guildmates.",
-        "Tell a Knight what the new class taught you.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0123",
-      "name": "The Deep Pilgrimage",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Legacy",
-      "body": "> “The deep places remember who walked them.”\n\nObjectives:\n\n- Complete two Dungeons Legacy Challenges.\n- Run every dungeon for them with UDL members.\n- Help one guildmate toward the same challenges.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete two Dungeons Legacy Challenges.",
-        "Run every dungeon for them with UDL members.",
-        "Help one guildmate toward the same challenges."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete two Dungeons Legacy Challenges.",
-        "Run every dungeon for them with UDL members.",
-        "Help one guildmate toward the same challenges.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0124",
-      "name": "The Explorer's Due",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Legacy",
-      "body": "> “Wander far. The grave waits everywhere.”\n\nObjectives:\n\n- Complete two Adventure Legacy Challenges.\n- Note the most dangerous place you crossed for each.\n- Share the notes with the guild.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete two Adventure Legacy Challenges.",
-        "Note the most dangerous place you crossed for each.",
-        "Share the notes with the guild."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete two Adventure Legacy Challenges.",
-        "Note the most dangerous place you crossed for each.",
-        "Share the notes with the guild.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0125",
-      "name": "The Guiding Inheritance",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Legacy",
-      "body": "> “Lift another, and the guild rises.”\n\nObjectives:\n\n- Help two guildmates each complete a Legacy Challenge.\n- Group with them until they finish.\n- Note which challenge each completed.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of their Legacy Challenges window after, and their confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Help two guildmates each complete a Legacy Challenge.",
-        "Group with them until they finish.",
-        "Note which challenge each completed."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Help two guildmates each complete a Legacy Challenge.",
-        "Group with them until they finish.",
-        "Note which challenge each completed.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Screenshots of their Legacy Challenges window after, and their confirmation.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0126",
-      "name": "The Twin Crafts",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Legacy",
-      "body": "> “Two crafts, one servant.”\n\nObjectives:\n\n- Complete Tradeskills Legacy Challenges in two different professions.\n- Make an item for a guildmate in each profession, from materials they provide.\n- Show both items to a Knight.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete Tradeskills Legacy Challenges in two different professions.",
-        "Make an item for a guildmate in each profession, from materials they provide.",
-        "Show both items to a Knight."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete Tradeskills Legacy Challenges in two different professions.",
-        "Make an item for a guildmate in each profession, from materials they provide.",
-        "Show both items to a Knight.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0127",
-      "name": "The Far Wanderer",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 15,
-      "activity": "Legacy",
-      "body": "> “The farther you walk, the closer the grave.”\n\nObjectives:\n\n- Complete three Adventure Legacy Challenges.\n- Travel at least part of the way with guildmates.\n- Mark the best resting places you found for the guild.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete three Adventure Legacy Challenges.",
-        "Travel at least part of the way with guildmates.",
-        "Mark the best resting places you found for the guild."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete three Adventure Legacy Challenges.",
-        "Travel at least part of the way with guildmates.",
-        "Mark the best resting places you found for the guild.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0128",
-      "name": "The Four Corners",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 15,
-      "activity": "Legacy",
-      "body": "> “Four corners of the world. One servant at the center.”\n\nObjectives:\n\n- Complete Legacy Challenges in four different categories during your Initiate service.\n- Do at least two of them with guildmates.\n- Show a Knight your before and after.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Complete Legacy Challenges in four different categories during your Initiate service.",
-        "Do at least two of them with guildmates.",
-        "Show a Knight your before and after."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Complete Legacy Challenges in four different categories during your Initiate service.",
-        "Do at least two of them with guildmates.",
-        "Show a Knight your before and after.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.",
       "pool": true
     },
     {
@@ -4794,33 +4891,6 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Screenshots along the road and your written account.",
-      "pool": true
-    },
-    {
-      "id": "UDL-IE-0142",
-      "name": "The Portrait of the Damned",
-      "rank": "Initiate",
-      "type": "Elective",
-      "favor": 10,
-      "activity": "Roleplay",
-      "body": "> “The living fade. The portrait remains.”\n\nObjectives:\n\n- Arrange an in-character group portrait of at least five guildmates.\n- Choose a deathly place and a pose for the scene.\n- Share the screenshot with the guild.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The portrait screenshot.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Arrange an in-character group portrait of at least five guildmates.",
-        "Choose a deathly place and a pose for the scene.",
-        "Share the screenshot with the guild."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Arrange an in-character group portrait of at least five guildmates.",
-        "Choose a deathly place and a pose for the scene.",
-        "Share the screenshot with the guild.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "The portrait screenshot.",
       "pool": true
     },
     {
@@ -4983,6 +5053,438 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0207",
+      "name": "The Base Taker",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Take what the living hold.”\n\nObjectives:\n\n- In Arathi Basin, help a UDL group take a base.\n- Do it in three matches.\n- Stay until each match ends.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "In Arathi Basin, help a UDL group take a base.",
+        "Do it in three matches.",
+        "Stay until each match ends."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "In Arathi Basin, help a UDL group take a base.",
+        "Do it in three matches.",
+        "Stay until each match ends.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0208",
+      "name": "The Flag Runner",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Carry the banner of the dead.”\n\nObjectives:\n\n- In Warsong Gulch, carry or return the flag in a UDL group.\n- Do it in three matches.\n- Finish every match you enter.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "In Warsong Gulch, carry or return the flag in a UDL group.",
+        "Do it in three matches.",
+        "Finish every match you enter."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "In Warsong Gulch, carry or return the flag in a UDL group.",
+        "Do it in three matches.",
+        "Finish every match you enter.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0209",
+      "name": "The Kraul Run",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “The thorns hide the dead.”\n\nObjectives:\n\n- Clear Razorfen Kraul with UDL members.\n- Defeat Charlga Razorflank.\n- Run it with at least one other Initiate.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Clear Razorfen Kraul with UDL members.",
+        "Defeat Charlga Razorflank.",
+        "Run it with at least one other Initiate."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Clear Razorfen Kraul with UDL members.",
+        "Defeat Charlga Razorflank.",
+        "Run it with at least one other Initiate.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0210",
+      "name": "The Uldaman Delve",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Old stone remembers old death.”\n\nObjectives:\n\n- Clear Uldaman with UDL members.\n- Defeat Archaedas.\n- Help a guildmate finish a quest there.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Clear Uldaman with UDL members.",
+        "Defeat Archaedas.",
+        "Help a guildmate finish a quest there."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Clear Uldaman with UDL members.",
+        "Defeat Archaedas.",
+        "Help a guildmate finish a quest there.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0211",
+      "name": "The Tower Watch",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Reconnaissance",
+      "body": "> “The tower sees for the dead.”\n\nObjectives:\n\n- In Alterac Valley, watch one tower for your raid.\n- Call every enemy push on it in battleground chat.\n- Do it in two matches.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "In Alterac Valley, watch one tower for your raid.",
+        "Call every enemy push on it in battleground chat.",
+        "Do it in two matches."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "In Alterac Valley, watch one tower for your raid.",
+        "Call every enemy push on it in battleground chat.",
+        "Do it in two matches.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0212",
+      "name": "The Event Scout",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “Call the guild together.”\n\nObjectives:\n\n- Suggest a guild event to a Knight, with a day and a time.\n- Help put it in the Calendar.\n- Attend it.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Calendar event and attendance taken by a Knight.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Suggest a guild event to a Knight, with a day and a time.",
+        "Help put it in the Calendar.",
+        "Attend it."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Suggest a guild event to a Knight, with a day and a time.",
+        "Help put it in the Calendar.",
+        "Attend it.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Calendar event and attendance taken by a Knight.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0213",
+      "name": "The Guild Poll",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “The dead speak with one voice.”\n\nObjectives:\n\n- Vote in two Guild Polls in the Black Ledger.\n- Suggest one poll question to a Knight.\n- Tell the guild the result of one poll.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The votes in the Black Ledger and the Knight's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Vote in two Guild Polls in the Black Ledger.",
+        "Suggest one poll question to a Knight.",
+        "Tell the guild the result of one poll."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Vote in two Guild Polls in the Black Ledger.",
+        "Suggest one poll question to a Knight.",
+        "Tell the guild the result of one poll.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The votes in the Black Ledger and the Knight's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0214",
+      "name": "The Questing Partner",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “No one walks the road alone.”\n\nObjectives:\n\n- Quest with a guildmate near your level for one session.\n- Finish at least three quests together.\n- Group again on another day.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: quests turned in, with the guildmates present.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Quest with a guildmate near your level for one session.",
+        "Finish at least three quests together.",
+        "Group again on another day."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Quest with a guildmate near your level for one session.",
+        "Finish at least three quests together.",
+        "Group again on another day.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: quests turned in, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0215",
+      "name": "The Thankful Word",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “Name the hands that helped you.”\n\nObjectives:\n\n- Thank three guildmates with Thank in the Black Ledger after they helped you.\n- Say what each one did.\n- Spread it over a week.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The three Thanks in the Black Ledger.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Thank three guildmates with Thank in the Black Ledger after they helped you.",
+        "Say what each one did.",
+        "Spread it over a week."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Thank three guildmates with Thank in the Black Ledger after they helped you.",
+        "Say what each one did.",
+        "Spread it over a week.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The three Thanks in the Black Ledger.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0216",
+      "name": "The Group Starter",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Gather the dead and go.”\n\nObjectives:\n\n- Start a group for a dungeon or battleground from guild chat.\n- Fill it with guildmates.\n- Finish the run or match.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run or battleground, with the guildmates present.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Start a group for a dungeon or battleground from guild chat.",
+        "Fill it with guildmates.",
+        "Finish the run or match."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Start a group for a dungeon or battleground from guild chat.",
+        "Fill it with guildmates.",
+        "Finish the run or match.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run or battleground, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0217",
+      "name": "The Newcomer's Run",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Lead the new into the dark.”\n\nObjectives:\n\n- Bring a Recruit on a dungeon run.\n- Explain each boss before the pull.\n- Stay with them until the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Bring a Recruit on a dungeon run.",
+        "Explain each boss before the pull.",
+        "Stay with them until the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Bring a Recruit on a dungeon run.",
+        "Explain each boss before the pull.",
+        "Stay with them until the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0218",
+      "name": "The Daily Hand",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “Small deeds, every day.”\n\nObjectives:\n\n- Finish the Black Ledger's three Daily tasks.\n- Do it on five different days.\n- Spread them over two weeks.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Daily tasks record in the Black Ledger.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Finish the Black Ledger's three Daily tasks.",
+        "Do it on five different days.",
+        "Spread them over two weeks."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Finish the Black Ledger's three Daily tasks.",
+        "Do it on five different days.",
+        "Spread them over two weeks.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Daily tasks record in the Black Ledger.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0219",
+      "name": "The Guild Goal",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “One goal, one guild.”\n\nObjectives:\n\n- Look at this week's guild goal on the Leaderboard.\n- Do one thing that counts toward it.\n- Tell the guild what you did.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Leaderboard and a screenshot of your message.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Look at this week's guild goal on the Leaderboard.",
+        "Do one thing that counts toward it.",
+        "Tell the guild what you did."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Look at this week's guild goal on the Leaderboard.",
+        "Do one thing that counts toward it.",
+        "Tell the guild what you did.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Leaderboard and a screenshot of your message.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0220",
+      "name": "The Recruit's Friend",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "Guild service",
+      "body": "> “Walk beside the newly dead.”\n\nObjectives:\n\n- Group with a Recruit for one session.\n- Help them finish two quests.\n- Tell a Knight how they did.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: quests turned in, with the guildmates present.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Group with a Recruit for one session.",
+        "Help them finish two quests.",
+        "Tell a Knight how they did."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Group with a Recruit for one session.",
+        "Help them finish two quests.",
+        "Tell a Knight how they did.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: quests turned in, with the guildmates present.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0221",
+      "name": "The Raid Helper",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Answer the call to war.”\n\nObjectives:\n\n- Sign up for a guild raid in the Calendar.\n- Arrive ready and on time.\n- Stay until the raid ends.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The Calendar sign-up and attendance taken by a Knight.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Sign up for a guild raid in the Calendar.",
+        "Arrive ready and on time.",
+        "Stay until the raid ends."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Sign up for a guild raid in the Calendar.",
+        "Arrive ready and on time.",
+        "Stay until the raid ends.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The Calendar sign-up and attendance taken by a Knight.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0222",
+      "name": "The Three Days",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “The dead gather often.”\n\nObjectives:\n\n- Join guild activities on three different days in one week.\n- Group with at least two different guildmates each day.\n- Stay until each activity ends.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log of each activity, with the guildmates present.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Join guild activities on three different days in one week.",
+        "Group with at least two different guildmates each day.",
+        "Stay until each activity ends."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Join guild activities on three different days in one week.",
+        "Group with at least two different guildmates each day.",
+        "Stay until each activity ends.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log of each activity, with the guildmates present.",
       "pool": true
     },
     {
@@ -5202,33 +5704,6 @@
       "pool": true
     },
     {
-      "id": "UDL-SE-0093",
-      "name": "The Valley Marshal",
-      "rank": "Squire",
-      "type": "Elective",
-      "favor": 20,
-      "activity": "PvP",
-      "body": "> “The valley will remember our banners.”\n\nObjectives:\n\n- Lead a group of at least fifteen UDL members into Alterac Valley twice.\n- Explain the plan to them before each match.\n- Win at least one of the two.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
-        "Explain the plan to them before each match.",
-        "Win at least one of the two."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Lead a group of at least fifteen UDL members into Alterac Valley twice.",
-        "Explain the plan to them before each match.",
-        "Win at least one of the two.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.",
-      "pool": true
-    },
-    {
       "id": "UDL-SE-0103",
       "name": "The Darkmaster's End",
       "rank": "Squire",
@@ -5334,33 +5809,6 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "The written retelling and attendance taken by a Knight or Inner Council member.",
-      "pool": true
-    },
-    {
-      "id": "UDL-SE-0133",
-      "name": "The Mask Maker",
-      "rank": "Squire",
-      "type": "Elective",
-      "favor": 15,
-      "activity": "Roleplay",
-      "body": "> “Death wears many faces. All of them ours.”\n\nObjectives:\n\n- Help three members shape their characters' look to fit the guild.\n- Suggest gear, colors and bearing for each.\n- Show the finished looks at a gathering.",
-      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Screenshots of the three looks and the members' confirmation.",
-      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
-      "objectives": [
-        "Help three members shape their characters' look to fit the guild.",
-        "Suggest gear, colors and bearing for each.",
-        "Show the finished looks at a gathering."
-      ],
-      "verificationAuthority": "Inner Council",
-      "completionSteps": [
-        "Check with Inner Council before you start.",
-        "Help three members shape their characters' look to fit the guild.",
-        "Suggest gear, colors and bearing for each.",
-        "Show the finished looks at a gathering.",
-        "Send the evidence listed for this quest through the Black Ledger.",
-        "Wait for Inner Council to review your submission. Make any corrections they request."
-      ],
-      "evidenceGuidance": "Screenshots of the three looks and the members' confirmation.",
       "pool": true
     },
     {
@@ -5847,6 +6295,168 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. The Calendar event and attendance taken by a Knight or Inner Council member.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0218",
+      "name": "The Poll Keeper",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "Guild service",
+      "body": "> “Every voice of the dead is heard.”\n\nObjectives:\n\n- Propose two Guild Poll questions to Inner Council.\n- Promote each poll in guild chat once posted.\n- Share the results in guild chat.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The polls in the Black Ledger and screenshots of your messages.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Propose two Guild Poll questions to Inner Council.",
+        "Promote each poll in guild chat once posted.",
+        "Share the results in guild chat."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Propose two Guild Poll questions to Inner Council.",
+        "Promote each poll in guild chat once posted.",
+        "Share the results in guild chat.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The polls in the Black Ledger and screenshots of your messages.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0219",
+      "name": "The Event Teacher",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Guild service",
+      "body": "> “Teach the young to gather the guild.”\n\nObjectives:\n\n- Teach two Initiates how to post a guild event in the Calendar.\n- Help each one run their first event.\n- Attend both events.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The two Calendar events and each Initiate's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Teach two Initiates how to post a guild event in the Calendar.",
+        "Help each one run their first event.",
+        "Attend both events."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Teach two Initiates how to post a guild event in the Calendar.",
+        "Help each one run their first event.",
+        "Attend both events.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The two Calendar events and each Initiate's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0220",
+      "name": "The Raid Roster",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Guild service",
+      "body": "> “Every place filled, every blade ready.”\n\nObjectives:\n\n- Help a raid leader fill a raid from the guild.\n- Sign up members by role.\n- See the raid start on time.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The raid leader's confirmation and the Calendar event.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Help a raid leader fill a raid from the guild.",
+        "Sign up members by role.",
+        "See the raid start on time."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Help a raid leader fill a raid from the guild.",
+        "Sign up members by role.",
+        "See the raid start on time.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The raid leader's confirmation and the Calendar event.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0221",
+      "name": "The Crafter's Roll",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Logistics",
+      "body": "> “Know every hand that makes.”\n\nObjectives:\n\n- List the guild's crafters and what each can make.\n- Check the list with each crafter.\n- Share it with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The list and two crafters' confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "List the guild's crafters and what each can make.",
+        "Check the list with each crafter.",
+        "Share it with the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "List the guild's crafters and what each can make.",
+        "Check the list with each crafter.",
+        "Share it with the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The list and two crafters' confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0222",
+      "name": "The Recipe Seeker",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Logistics",
+      "body": "> “Seek what the guild still lacks.”\n\nObjectives:\n\n- Find out which recipes the guild's crafters still lack.\n- Note where each one drops or is taught.\n- Share the list with the guild.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The list and a guild crafter's confirmation.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Find out which recipes the guild's crafters still lack.",
+        "Note where each one drops or is taught.",
+        "Share the list with the guild."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Find out which recipes the guild's crafters still lack.",
+        "Note where each one drops or is taught.",
+        "Share the list with the guild.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The list and a guild crafter's confirmation.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0223",
+      "name": "The Initiate Captain",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Guild service",
+      "body": "> “Gather the young under one banner.”\n\nObjectives:\n\n- Run a weekly activity for Initiates for three weeks.\n- Put each one in the Calendar.\n- Bring at least three Initiates each time.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: The three Calendar events and attendance taken by a Knight.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Run a weekly activity for Initiates for three weeks.",
+        "Put each one in the Calendar.",
+        "Bring at least three Initiates each time."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Run a weekly activity for Initiates for three weeks.",
+        "Put each one in the Calendar.",
+        "Bring at least three Initiates each time.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "The three Calendar events and attendance taken by a Knight.",
       "pool": true
     },
     {
