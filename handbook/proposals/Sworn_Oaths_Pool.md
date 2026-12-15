@@ -17,15 +17,29 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 0 - Approved: 67
+Proposed: 0 - Approved: 74
 
 ## Handbook quests the owner rejected
 
 - These leave the quest catalog when the pool goes live. Until then they stay, so no approved Path breaks.
 
 - `UDL-IE-0002`
+- `UDL-IE-0006`
 - `UDL-IE-0009`
 - `UDL-IE-0011`
+- `UDL-IE-0116`
+- `UDL-IE-0117`
+- `UDL-IE-0118`
+- `UDL-IE-0120`
+- `UDL-IE-0121`
+- `UDL-IE-0122`
+- `UDL-IE-0123`
+- `UDL-IE-0124`
+- `UDL-IE-0125`
+- `UDL-IE-0126`
+- `UDL-IE-0127`
+- `UDL-IE-0128`
+- `UDL-IE-0142`
 - `UDL-SE-0001`
 - `UDL-SE-0005`
 - `UDL-SE-0006`
@@ -37,10 +51,12 @@ Proposed: 0 - Approved: 67
 - `UDL-SE-0020`
 - `UDL-SE-0031`
 - `UDL-SE-0034`
+- `UDL-SE-0093`
+- `UDL-SE-0133`
 
 ## Left out
 
-- Rejected by the owner: 134
+- Rejected by the owner: 149
 - Left out when the pool was cut: 156
 - The review sheet keeps every one of them.
 
@@ -58,36 +74,6 @@ Proposed: 0 - Approved: 67
 
 Evidence: Game log: new zones, with the guildmates present. Screenshots of the hidden places.
 
-**The Gatherer's Legacy** - 5 Favor - Approved - `UDL-IE-0116`
-
-> The earth gives its bones to those who ask.
-
-- Choose a Tradeskills Legacy Challenge for a gathering profession.
-- Gather until you complete it.
-- Tell a guild crafter where the best nodes were.
-
-Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Legacy Ledger** - 5 Favor - Approved - `UDL-IE-0117`
-
-> Know what you inherit before you claim it.
-
-- Take a screenshot of your Legacy Challenges at the start of your Initiate service.
-- Mark three challenges you mean to finish as an Initiate.
-- Show your three choices to a Knight.
-
-Evidence: The screenshot and your list, with the Knight's confirmation.
-
-**The Shared Inheritance** - 5 Favor - Approved - `UDL-IE-0118`
-
-> Inheritance shared is inheritance doubled.
-
-- Work on the same Legacy Challenge as a guildmate on the same night.
-- Group up for it.
-- Both finish a step of it before you log out.
-
-Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.
-
 **The Tradeskill Rite** - 5 Favor - Approved - `UDL-IE-0119`
 
 > The craft of the dead outlives the crafter.
@@ -97,96 +83,6 @@ Evidence: Screenshots of the Legacy Challenges window before you start and after
 - Tell a guildmate who shares that profession how you did it.
 
 Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Wanderer's Mark** - 5 Favor - Approved - `UDL-IE-0120`
-
-> Every road walked is a road remembered.
-
-- Choose one Legacy Challenge in the Adventure category you have not finished.
-- Finish that Adventure challenge before your promotion.
-- Bring a guildmate along for part of the journey.
-
-Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The guildmate's confirmation.
-
-**The Battle Pilgrim** - 10 Favor - Approved - `UDL-IE-0121`
-
-> The field of war keeps its own ledger.
-
-- Complete a PvP Legacy Challenge that is not a rank challenge.
-- Earn it playing with UDL members.
-- Tell a Knight which part was hardest.
-
-Evidence: Game log: battlegrounds finished and honorable kills, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Class Rite** - 10 Favor - Approved - `UDL-IE-0122`
-
-> Every body is a lesson for the soul.
-
-- Complete a Classes Legacy Challenge on a class you had not leveled before.
-- Level at least part of the way with guildmates.
-- Tell a Knight what the new class taught you.
-
-Evidence: Game log: levels reached, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Deep Pilgrimage** - 10 Favor - Approved - `UDL-IE-0123`
-
-> The deep places remember who walked them.
-
-- Complete two Dungeons Legacy Challenges.
-- Run every dungeon for them with UDL members.
-- Help one guildmate toward the same challenges.
-
-Evidence: Game log: the dungeon runs and the bosses defeated, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Explorer's Due** - 10 Favor - Approved - `UDL-IE-0124`
-
-> Wander far. The grave waits everywhere.
-
-- Complete two Adventure Legacy Challenges.
-- Note the most dangerous place you crossed for each.
-- Share the notes with the guild.
-
-Evidence: Game log: new zones. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Guiding Inheritance** - 10 Favor - Approved - `UDL-IE-0125`
-
-> Lift another, and the guild rises.
-
-- Help two guildmates each complete a Legacy Challenge.
-- Group with them until they finish.
-- Note which challenge each completed.
-
-Evidence: Screenshots of their Legacy Challenges window after, and their confirmation.
-
-**The Twin Crafts** - 10 Favor - Approved - `UDL-IE-0126`
-
-> Two crafts, one servant.
-
-- Complete Tradeskills Legacy Challenges in two different professions.
-- Make an item for a guildmate in each profession, from materials they provide.
-- Show both items to a Knight.
-
-Evidence: Game log: profession skill gains. Screenshots of the Legacy Challenges window before you start and after you finish. The guildmates' confirmation.
-
-**The Far Wanderer** - 15 Favor - Approved - `UDL-IE-0127`
-
-> The farther you walk, the closer the grave.
-
-- Complete three Adventure Legacy Challenges.
-- Travel at least part of the way with guildmates.
-- Mark the best resting places you found for the guild.
-
-Evidence: Game log: new zones, with the guildmates present. Screenshots of the Legacy Challenges window before you start and after you finish.
-
-**The Four Corners** - 15 Favor - Approved - `UDL-IE-0128`
-
-> Four corners of the world. One servant at the center.
-
-- Complete Legacy Challenges in four different categories during your Initiate service.
-- Do at least two of them with guildmates.
-- Show a Knight your before and after.
-
-Evidence: Screenshots of the Legacy Challenges window before you start and after you finish. The Knight's confirmation.
 
 **The Legacy Night** - 15 Favor - Approved - `UDL-IE-0129`
 
@@ -260,16 +156,6 @@ Evidence: Screenshots at each place and the Recruit's confirmation.
 
 Evidence: Screenshots along the road and your written account.
 
-**The Portrait of the Damned** - 10 Favor - Approved - `UDL-IE-0142`
-
-> The living fade. The portrait remains.
-
-- Arrange an in-character group portrait of at least five guildmates.
-- Choose a deathly place and a pose for the scene.
-- Share the screenshot with the guild.
-
-Evidence: The portrait screenshot.
-
 **The Shrine Keeper** - 15 Favor - Approved - `UDL-IE-0146`
 
 > Where the faithful gather, the grave grows.
@@ -281,6 +167,26 @@ Evidence: The portrait screenshot.
 Evidence: Attendance taken by a Knight or Inner Council member for each gathering and your record.
 
 ### PvP (The Branch of War)
+
+**The Base Taker** - 10 Favor - Approved - `UDL-IE-0207`
+
+> Take what the living hold.
+
+- In Arathi Basin, help a UDL group take a base.
+- Do it in three matches.
+- Stay until each match ends.
+
+Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
+
+**The Flag Runner** - 10 Favor - Approved - `UDL-IE-0208`
+
+> Carry the banner of the dead.
+
+- In Warsong Gulch, carry or return the flag in a UDL group.
+- Do it in three matches.
+- Finish every match you enter.
+
+Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
 **The Banner Won** - 15 Favor - Approved - `UDL-IE-0039`
 
@@ -314,6 +220,16 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.
 
+**The Kraul Run** - 5 Favor - Approved - `UDL-IE-0209`
+
+> The thorns hide the dead.
+
+- Clear Razorfen Kraul with UDL members.
+- Defeat Charlga Razorflank.
+- Run it with at least one other Initiate.
+
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. 
+
 **The Scarlet Graveyard** - 5 Favor - Approved - `UDL-IE-0099`
 
 > The Crusade buries its dead badly.
@@ -333,6 +249,16 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 - Run at least two of them with Initiates you had not grouped with before.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.
+
+**The Uldaman Delve** - 10 Favor - Approved - `UDL-IE-0210`
+
+> Old stone remembers old death.
+
+- Clear Uldaman with UDL members.
+- Defeat Archaedas.
+- Help a guildmate finish a quest there.
+
+Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. 
 
 **The Emperor's Fall** - 15 Favor - Approved - `UDL-IE-0047`
 
@@ -366,6 +292,16 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
+**The Tower Watch** - 10 Favor - Approved - `UDL-IE-0211`
+
+> The tower sees for the dead.
+
+- In Alterac Valley, watch one tower for your raid.
+- Call every enemy push on it in battleground chat.
+- Do it in two matches.
+
+Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
+
 **The Basin Lookout** - 15 Favor - Approved - `UDL-IE-0203`
 
 > See the blow before it falls.
@@ -378,6 +314,46 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### Guild service (The Branch of Skulls)
 
+**The Daily Hand** - 5 Favor - Approved - `UDL-IE-0218`
+
+> Small deeds, every day.
+
+- Finish the Black Ledger's three Daily tasks.
+- Do it on five different days.
+- Spread them over two weeks.
+
+Evidence: The Daily tasks record in the Black Ledger.
+
+**The Event Scout** - 5 Favor - Approved - `UDL-IE-0212`
+
+> Call the guild together.
+
+- Suggest a guild event to a Knight, with a day and a time.
+- Help put it in the Calendar.
+- Attend it.
+
+Evidence: The Calendar event and attendance taken by a Knight.
+
+**The Guild Goal** - 5 Favor - Approved - `UDL-IE-0219`
+
+> One goal, one guild.
+
+- Look at this week's guild goal on the Leaderboard.
+- Do one thing that counts toward it.
+- Tell the guild what you did.
+
+Evidence: The Leaderboard and a screenshot of your message.
+
+**The Guild Poll** - 5 Favor - Approved - `UDL-IE-0213`
+
+> The dead speak with one voice.
+
+- Vote in two Guild Polls in the Black Ledger.
+- Suggest one poll question to a Knight.
+- Tell the guild the result of one poll.
+
+Evidence: The votes in the Black Ledger and the Knight's confirmation.
+
 **The Hand at the Event** - 5 Favor - Approved - `UDL-IE-0060`
 
 > Many hands raise a tomb.
@@ -388,6 +364,36 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: The organizer's confirmation of your task.
 
+**The Questing Partner** - 5 Favor - Approved - `UDL-IE-0214`
+
+> No one walks the road alone.
+
+- Quest with a guildmate near your level for one session.
+- Finish at least three quests together.
+- Group again on another day.
+
+Evidence: Game log: quests turned in, with the guildmates present.
+
+**The Recruit's Friend** - 5 Favor - Approved - `UDL-IE-0220`
+
+> Walk beside the newly dead.
+
+- Group with a Recruit for one session.
+- Help them finish two quests.
+- Tell a Knight how they did.
+
+Evidence: Game log: quests turned in, with the guildmates present.
+
+**The Thankful Word** - 5 Favor - Approved - `UDL-IE-0215`
+
+> Name the hands that helped you.
+
+- Thank three guildmates with Thank in the Black Ledger after they helped you.
+- Say what each one did.
+- Spread it over a week.
+
+Evidence: The three Thanks in the Black Ledger.
+
 **The Call Answered** - 10 Favor - Approved - `UDL-IE-0174`
 
 > When the horn sounds, the dead march.
@@ -397,6 +403,46 @@ Evidence: The organizer's confirmation of your task.
 - Stay until the leader releases you.
 
 Evidence: The Calls to Arms in the Black Ledger and each caller's confirmation.
+
+**The Group Starter** - 10 Favor - Approved - `UDL-IE-0216`
+
+> Gather the dead and go.
+
+- Start a group for a dungeon or battleground from guild chat.
+- Fill it with guildmates.
+- Finish the run or match.
+
+Evidence: Game log: the dungeon run or battleground, with the guildmates present.
+
+**The Newcomer's Run** - 10 Favor - Approved - `UDL-IE-0217`
+
+> Lead the new into the dark.
+
+- Bring a Recruit on a dungeon run.
+- Explain each boss before the pull.
+- Stay with them until the end.
+
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. 
+
+**The Raid Helper** - 10 Favor - Approved - `UDL-IE-0221`
+
+> Answer the call to war.
+
+- Sign up for a guild raid in the Calendar.
+- Arrive ready and on time.
+- Stay until the raid ends.
+
+Evidence: The Calendar sign-up and attendance taken by a Knight.
+
+**The Three Days** - 10 Favor - Approved - `UDL-IE-0222`
+
+> The dead gather often.
+
+- Join guild activities on three different days in one week.
+- Group with at least two different guildmates each day.
+- Stay until each activity ends.
+
+Evidence: Game log of each activity, with the guildmates present.
 
 **The Weekly Gathering** - 15 Favor - Approved - `UDL-IE-0182`
 
@@ -444,16 +490,6 @@ Evidence: The written retelling and attendance taken by a Knight or Inner Counci
 
 Evidence: The written rite and confirmation from a participant.
 
-**The Mask Maker** - 15 Favor - Approved - `UDL-SE-0133`
-
-> Death wears many faces. All of them ours.
-
-- Help three members shape their characters' look to fit the guild.
-- Suggest gear, colors and bearing for each.
-- Show the finished looks at a gathering.
-
-Evidence: Screenshots of the three looks and the members' confirmation.
-
 ### PvP (The Branch of War)
 
 **The Basin Captain** - 10 Favor - Approved - `UDL-SE-0079`
@@ -495,16 +531,6 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 - Explain the plan to the group before each match.
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.
-
-**The Valley Marshal** - 20 Favor - Approved - `UDL-SE-0093`
-
-> The valley will remember our banners.
-
-- Lead a group of at least fifteen UDL members into Alterac Valley twice.
-- Explain the plan to them before each match.
-- Win at least one of the two.
-
-Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.
 
 **The Valley Night** - 20 Favor - Approved - `UDL-SE-0209`
 
@@ -672,6 +698,16 @@ Evidence: Screenshots of the groups and confirmation from a member of each.
 
 Evidence: The three Guild Notices in the Black Ledger.
 
+**The Poll Keeper** - 10 Favor - Approved - `UDL-SE-0218`
+
+> Every voice of the dead is heard.
+
+- Propose two Guild Poll questions to Inner Council.
+- Promote each poll in guild chat once posted.
+- Share the results in guild chat.
+
+Evidence: The polls in the Black Ledger and screenshots of your messages.
+
 **The Welcome Guide** - 10 Favor - Approved - `UDL-SE-0214`
 
 > Every new soul needs a guide.
@@ -681,6 +717,36 @@ Evidence: The three Guild Notices in the Black Ledger.
 - Invite each one to a guild activity.
 
 Evidence: Screenshots of the greetings and the new members' confirmation.
+
+**The Event Teacher** - 15 Favor - Approved - `UDL-SE-0219`
+
+> Teach the young to gather the guild.
+
+- Teach two Initiates how to post a guild event in the Calendar.
+- Help each one run their first event.
+- Attend both events.
+
+Evidence: The two Calendar events and each Initiate's confirmation.
+
+**The Initiate Captain** - 15 Favor - Approved - `UDL-SE-0223`
+
+> Gather the young under one banner.
+
+- Run a weekly activity for Initiates for three weeks.
+- Put each one in the Calendar.
+- Bring at least three Initiates each time.
+
+Evidence: The three Calendar events and attendance taken by a Knight.
+
+**The Raid Roster** - 15 Favor - Approved - `UDL-SE-0220`
+
+> Every place filled, every blade ready.
+
+- Help a raid leader fill a raid from the guild.
+- Sign up members by role.
+- See the raid start on time.
+
+Evidence: The raid leader's confirmation and the Calendar event.
 
 **The Night Planner** - 20 Favor - Approved - `UDL-SE-0215`
 
@@ -714,6 +780,16 @@ Evidence: Confirmation from the Knight and the Initiate.
 
 ### Logistics (The Branch of Skulls)
 
+**The Crafter's Roll** - 15 Favor - Approved - `UDL-SE-0221`
+
+> Know every hand that makes.
+
+- List the guild's crafters and what each can make.
+- Check the list with each crafter.
+- Share it with the guild.
+
+Evidence: The list and two crafters' confirmation.
+
 **The Master of Trade** - 15 Favor - Approved - `UDL-SE-0189`
 
 > Mastery is service made visible.
@@ -723,6 +799,16 @@ Evidence: Confirmation from the Knight and the Initiate.
 - Teach one Initiate how you leveled it.
 
 Evidence: Game log: profession skill gains. Confirmation from the requesters and the Initiate.
+
+**The Recipe Seeker** - 15 Favor - Approved - `UDL-SE-0222`
+
+> Seek what the guild still lacks.
+
+- Find out which recipes the guild's crafters still lack.
+- Note where each one drops or is taught.
+- Share the list with the guild.
+
+Evidence: The list and a guild crafter's confirmation.
 
 **The Transmuter** - 15 Favor - Approved - `UDL-SE-0191`
 

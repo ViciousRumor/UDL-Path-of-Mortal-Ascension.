@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.66.1
+- **Every branch offers about the same number of Sworn Oaths** (owner decision, December 15, 2026).
+- Initiates: 21 in Dread, 20 in War, 20 in Skulls. Squires: 20 in each branch.
+- 16 Oaths leave the pool, most of them near-duplicates. Paths already approved keep them.
+- 22 new Oaths, most of them in The Branch of Skulls.
+
 ## 0.66.0
 - **Practice Ledger** (owner request, December 15, 2026): Inner Council tests everything alone, as every rank.
 - Start it in Settings, Practice, or with `/blackledger practice <rank>`.
