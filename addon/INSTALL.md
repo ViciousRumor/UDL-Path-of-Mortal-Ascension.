@@ -1,4 +1,4 @@
-# The Black Ledger 0.65.2
+# The Black Ledger 0.66.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -67,6 +67,17 @@
 
 - **Slash commands**: `/blackledger help` lists them all.
 - Among them: `/blackledger pvp`, `pve`, `daily`, `lfg`, `wanted`, `board` and `settings` open those screens; `/blackledger trackers` hides or shows all trackers; `/blackledger tracker daily` (or goal, pvp, wanted, lfg, run, waiting) toggles one; `/blackledger lock`, `/blackledger mini`, `/blackledger scale 1.2` and `/blackledger reset`.
+
+
+**Practice Ledger** (Inner Council only): test everything alone, as every rank.
+- Start it in **Settings, Practice**, or type `/blackledger practice`.
+- `/blackledger practice squire` plays the Squire. Also: recruit, initiate, knight (the Mentor), officer, second officer, arch lich.
+- The practice guild: Bonewick (Recruit), Ashgrave (Initiate), Mournel (Squire), Duskhelm (Knight and Mentor), Graveth and Sorrowin (Officers), Lichvane (Arch Lich).
+- Each practice character has its own records. Plan a Path, send evidence, examine, decide and seal, then switch to see it arrive.
+- A red strip above the window shows who you are. **Play as** switches to the next character. **End practice** stops.
+- Nothing reaches the guild. Real records wait while you practice and arrive when you stop.
+- Practice Favor is not real Favor. Real records are never changed.
+- `/blackledger practice reset` (or **Clear practice** in Settings) wipes the practice records.
 
 The Black Ledger also has an entry in the game's own options (Esc, Options, AddOns) that opens its Settings.
 

@@ -4,10 +4,10 @@
 ## Author: Vicious Rumor
 ## X-License: All Rights Reserved
 ## X-Website: https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension.
-## Version: 0.65.2
+## Version: 0.66.0
 ## IconTexture: Interface\AddOns\UDLBlackLedger\Media\Emblem64
 ## SavedVariables: UDLBlackLedgerAccountDB
-## SavedVariablesPerCharacter: UDLBlackLedgerCharDB
+## SavedVariablesPerCharacter: UDLBlackLedgerCharDB, UDLBlackLedgerPracticeDB
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\HereBeDragons\HereBeDragons-2.0.lua
@@ -25,6 +25,7 @@ Chronicle.lua
 Campaign.lua
 Knight.lua
 Seal.lua
+Practice.lua
 Guild.lua
 Calendar.lua
 Bounty.lua
