@@ -830,7 +830,8 @@ async function verifyImportedInitiatePromotion(context) {
  assert.equal(await questResults.count(),70);
  await rankFilter.selectOption('Squire');
  await typeFilter.selectOption('Elective');
- assert.equal(await questResults.count(),35);
+ // The handbook's 35 Squire Oaths plus the Squire pool Oaths the owner approved.
+ assert.equal(await questResults.count(),35+JSON.parse(require('node:fs').readFileSync('handbook/proposals/sworn-oaths-pool.json','utf8')).oaths.filter(o=>o.status==='Approved'&&o.rank==='Squire').length);
  assert.ok((await questResults.allTextContents()).every(text=>text.includes('Squire - Sworn Oath')));
  assert.equal(await references.count(),referenceCount);
  await typeFilter.focus();
