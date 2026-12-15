@@ -3207,6 +3207,11 @@ end
     end
     local realReceived = 0
     for _ in pairs(env.UDLBlackLedgerCharDB.received or {}) do realReceived = realReceived + 1 end
+    -- An Officer may practice, as the Arch Lich may.
+    local rok, rwhy = rumor.env.SlashCmdList.UDLBLACKLEDGER("practice squire")
+    check(rok and rumor.ns.panel.practice and tostring(rwhy):find("Mournel", 1, true), "an Officer can start practice")
+    check(rumor.env.SlashCmdList.UDLBLACKLEDGER("practice end") and rumor.ns.panel.practice == nil, "an Officer can end practice")
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     -- Only Inner Council may practice.
     local vok, vwhy = vigil.env.SlashCmdList.UDLBLACKLEDGER("practice")
     check(vok == false and tostring(vwhy):find("Inner Council", 1, true) and vigil.ns.panel.practice == nil, "practice is for Inner Council")
