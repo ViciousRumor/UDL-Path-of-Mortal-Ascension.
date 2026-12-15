@@ -278,40 +278,6 @@
    "note": ""
   },
   {
-   "id": "UDL-I-0106",
-   "name": "The Character Card",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Choose your character's look and one goal in the guild.",
-    "Tell it to a Knight in character, in a few lines.",
-    "Keep it to 100 words or fewer."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "A name, a face, a purpose.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-I-0107",
-   "name": "The Ranks of the Dead",
-   "rank": "Initiate",
-   "type": "Mandatory",
-   "favor": 10,
-   "activity": "Roleplay",
-   "objectives": [
-    "Learn the guild's ranks from Recruit to Arch Lich.",
-    "Name them in order to a Knight, in character.",
-    "Say which rank you are working toward and why."
-   ],
-   "evidenceGuidance": "The Knight's confirmation.",
-   "lore": "Know the ladder before you climb it.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
    "id": "UDL-I-0108",
    "name": "The Useful Craft",
    "rank": "Initiate",
@@ -325,7 +291,7 @@
    ],
    "evidenceGuidance": "Game log: profession skill gains, with the guildmates present. The Knight's confirmation.",
    "lore": "A useful hand is a welcome hand.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -631,7 +597,7 @@
    ],
    "evidenceGuidance": "Your Mentor's confirmation.",
    "lore": "A vow spoken is a vow kept.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -648,24 +614,7 @@
    ],
    "evidenceGuidance": "The Initiate's confirmation.",
    "lore": "The young need a hand in the dark.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0107",
-   "name": "The Mentor's Questions",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Guild service",
-   "objectives": [
-    "Meet your Mentor for three talks about real guild situations.",
-    "Say what you would do in each.",
-    "Hear your Mentor's view."
-   ],
-   "evidenceGuidance": "Your Mentor's confirmation.",
-   "lore": "Judgment is learned, not given.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   },
   {
@@ -682,24 +631,7 @@
    ],
    "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, battlegrounds finished, with each result, with the guildmates present. Attendance taken by a Knight or Inner Council member and your Mentor's confirmation.",
    "lore": "Lead once, and you will lead again.",
-   "status": "Proposed",
-   "note": ""
-  },
-  {
-   "id": "UDL-S-0109",
-   "name": "The Ready Raid",
-   "rank": "Squire",
-   "type": "Mandatory",
-   "favor": 20,
-   "activity": "Logistics",
-   "objectives": [
-    "Before a raid or event, check five guildmates are ready with what they already have.",
-    "Point each one to a guild crafter or a quest for anything missing.",
-    "Tell the leader who is ready."
-   ],
-   "evidenceGuidance": "Confirmation from the leader and the five guildmates.",
-   "lore": "Readiness is the first victory.",
-   "status": "Proposed",
+   "status": "Approved",
    "note": ""
   }
  ],
@@ -1143,6 +1075,18 @@
    "why": "Rejected by the owner"
   },
   {
+   "id": "UDL-I-0106",
+   "name": "The Character Card",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-I-0107",
+   "name": "The Ranks of the Dead",
+   "rank": "Initiate",
+   "why": "Rejected by the owner"
+  },
+  {
    "id": "UDL-S-0016",
    "name": "The Adventure Inheritance",
    "rank": "Squire",
@@ -1561,8 +1505,37 @@
    "name": "The Profession Guide",
    "rank": "Squire",
    "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0107",
+   "name": "The Mentor's Questions",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-S-0109",
+   "name": "The Ready Raid",
+   "rank": "Squire",
+   "why": "Rejected by the owner"
   }
  ],
+ "finalStep": {
+  "id": "UDL-I-0109",
+  "name": "The Last Rite",
+  "rank": "Initiate",
+  "type": "Mandatory",
+  "favor": 0,
+  "activity": "Guild service",
+  "replaces": "UDL-I-0010",
+  "objectives": [
+   "A Knight who played with you speaks for you to Inner Council.",
+   "Attend a short in-character rite where Inner Council accepts you.",
+   "Meet your Knight Mentor."
+  ],
+  "evidenceGuidance": "The Knight's word and attendance at the rite. Inner Council gives the final word.",
+  "lore": "The mortal dies at the rite. The Squire rises from it.",
+  "status": "Approved"
+ },
  "handbookRejected": [
   "UDL-I-0005",
   "UDL-I-0007",

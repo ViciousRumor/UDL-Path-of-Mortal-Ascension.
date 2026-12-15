@@ -17,7 +17,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 14 - Approved: 57
+Proposed: 0 - Approved: 67
 
 ## Handbook quests the owner rejected
 
@@ -40,7 +40,7 @@ Proposed: 14 - Approved: 57
 
 ## Left out
 
-- Rejected by the owner: 130
+- Rejected by the owner: 134
 - Left out when the pool was cut: 156
 - The review sheet keeps every one of them.
 
@@ -230,16 +230,6 @@ Evidence: Attendance taken by a Knight or Inner Council member and the organizer
 
 Evidence: Screenshots of the vigil and your words.
 
-**The Toast to the Dead** - 5 Favor - Proposed - `UDL-IE-0204`
-
-> Drink to the dead. They drink with us.
-
-- At a guild gathering, raise an in-character toast to the guild's fallen.
-- Keep it to a few lines.
-- Name one guildmate who helped you.
-
-Evidence: Attendance taken by a Knight or Inner Council member.
-
 **The Dirge for the Fallen** - 10 Favor - Approved - `UDL-IE-0031`
 
 > Sing for the fallen, and the Lord of Bones will listen.
@@ -304,7 +294,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 ### PvE (The Branch of War)
 
-**The Blackfathom Deep** - 5 Favor - Proposed - `UDL-IE-0205`
+**The Blackfathom Deep** - 5 Favor - Approved - `UDL-IE-0205`
 
 > The deep keeps its dead in the dark.
 
@@ -418,23 +408,11 @@ Evidence: The Calls to Arms in the Black Ledger and each caller's confirmation.
 
 Evidence: The four Calendar events and attendance taken by a Knight or Inner Council member.
 
-### Logistics (The Branch of Skulls)
-
-**The Gathering Pair** - 5 Favor - Proposed - `UDL-IE-0206`
-
-> Two hands dig a grave twice as fast.
-
-- Gather herbs, ore or skins alongside a guildmate for one session.
-- Each of you gathers at least 20.
-- Tell the guild which spot was best.
-
-Evidence: Game log: profession skill gains, with the guildmates present. The guildmate's confirmation.
-
 ## Squire
 
 ### Legacy (The Branch of Dread)
 
-**The Two Paths** - 20 Favor - Proposed - `UDL-SE-0207`
+**The Two Paths** - 20 Favor - Approved - `UDL-SE-0207`
 
 > Two roads, one inheritance.
 
@@ -498,7 +476,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.
 
-**The Held Base** - 15 Favor - Proposed - `UDL-SE-0208`
+**The Held Base** - 15 Favor - Approved - `UDL-SE-0208`
 
 > What we hold, we keep.
 
@@ -528,7 +506,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Both scoreboards, the plan and confirmation from two participants.
 
-**The Valley Night** - 20 Favor - Proposed - `UDL-SE-0209`
+**The Valley Night** - 20 Favor - Approved - `UDL-SE-0209`
 
 > The whole guild marches as one.
 
@@ -538,7 +516,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
-**The Warsong Season** - 20 Favor - Proposed - `UDL-SE-0210`
+**The Warsong Season** - 20 Favor - Approved - `UDL-SE-0210`
 
 > Every season ends in a harvest.
 
@@ -622,13 +600,13 @@ Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bo
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the marked healers.
 
-**The Gate Watch** - 15 Favor - Proposed - `UDL-SE-0211`
+**The Gate Watch** - 15 Favor - Approved - `UDL-SE-0211`
 
 > None pass the gate unseen.
 
 - In Warsong Gulch, watch your own flag room for a whole match.
 - Call every enemy who enters in battleground chat.
-- Do it in three matches.
+- Do it in ten matches.
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
@@ -664,7 +642,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Inner Council's confirmation and a screenshot of the Leaderboard at week's end.
 
-**The Grateful Hand** - 10 Favor - Proposed - `UDL-SE-0212`
+**The Grateful Hand** - 10 Favor - Approved - `UDL-SE-0212`
 
 > Gratitude binds the dead together.
 
@@ -674,7 +652,7 @@ Evidence: Inner Council's confirmation and a screenshot of the Leaderboard at we
 
 Evidence: The five Thanks in the Black Ledger.
 
-**The Group Gatherer** - 10 Favor - Proposed - `UDL-SE-0213`
+**The Group Gatherer** - 10 Favor - Approved - `UDL-SE-0213`
 
 > No servant waits alone.
 
@@ -694,7 +672,7 @@ Evidence: Screenshots of the groups and confirmation from a member of each.
 
 Evidence: The three Guild Notices in the Black Ledger.
 
-**The Welcome Guide** - 10 Favor - Proposed - `UDL-SE-0214`
+**The Welcome Guide** - 10 Favor - Approved - `UDL-SE-0214`
 
 > Every new soul needs a guide.
 
@@ -704,7 +682,7 @@ Evidence: The three Guild Notices in the Black Ledger.
 
 Evidence: Screenshots of the greetings and the new members' confirmation.
 
-**The Night Planner** - 20 Favor - Proposed - `UDL-SE-0215`
+**The Night Planner** - 20 Favor - Approved - `UDL-SE-0215`
 
 > A night well planned is a night well spent.
 
@@ -736,16 +714,6 @@ Evidence: Confirmation from the Knight and the Initiate.
 
 ### Logistics (The Branch of Skulls)
 
-**The Crafter's Table** - 15 Favor - Proposed - `UDL-SE-0216`
-
-> The table is set for those who ask.
-
-- Take three crafting requests from guildmates, from materials they provide.
-- Finish each within a week.
-- Mark each request done in the Black Ledger.
-
-Evidence: The three requests in the Black Ledger and the guildmates' confirmation.
-
 **The Master of Trade** - 15 Favor - Approved - `UDL-SE-0189`
 
 > Mastery is service made visible.
@@ -775,13 +743,3 @@ Evidence: Screenshots of the results and confirmation from the recipients.
 - Show the finished item to the guild.
 
 Evidence: Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.
-
-**The Profession Partner** - 20 Favor - Proposed - `UDL-SE-0217`
-
-> Teach the craft, and the craft outlives you.
-
-- Help two guildmates raise a profession by 50 profession skill each.
-- Gather or craft alongside them.
-- Tell the guild what each one can now make.
-
-Evidence: Game log: profession skill gains, with the guildmates present. The guildmates' confirmation.

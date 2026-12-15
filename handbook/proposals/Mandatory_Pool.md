@@ -10,7 +10,22 @@ Proposed Mandatory quests (owner decision, December 14, 2026). Not live yet.
 - At least 3 Legacy picks for Initiates and 5 for Squires.
 - Evidence works as on the Sworn Oath Pool page.
 
-Proposed: 8
+Proposed: 0
+
+## The last Initiate step
+
+- Required for every Initiate and done last. Not one of the 15 picks. No Favor.
+- It takes the place of The Judgment of the Mortal.
+
+**The Last Rite** - Approved - `UDL-I-0109`
+
+> The mortal dies at the rite. The Squire rises from it.
+
+- A Knight who played with you speaks for you to Inner Council.
+- Attend a short in-character rite where Inner Council accepts you.
+- Meet your Knight Mentor.
+
+Evidence: The Knight's word and attendance at the rite. Inner Council gives the final word.
 
 ## Handbook quests the owner rejected
 
@@ -28,7 +43,7 @@ Proposed: 8
 
 ## Left out
 
-- Rejected by the owner: 79
+- Rejected by the owner: 83
 - Left out when the pool was cut: 64
 - The review sheet keeps every one of them.
 
@@ -68,16 +83,6 @@ Evidence: Game log: honorable kills and battlegrounds finished, with the guildma
 
 ### Roleplay (The Branch of Dread)
 
-**The Character Card** - 10 Favor - Proposed - `UDL-I-0106`
-
-> A name, a face, a purpose.
-
-- Choose your character's look and one goal in the guild.
-- Tell it to a Knight in character, in a few lines.
-- Keep it to 100 words or fewer.
-
-Evidence: The Knight's confirmation.
-
 **The Lord of Bones** - 10 Favor - Approved - `UDL-I-0029`
 
 > Know your lord, and your service has meaning.
@@ -85,16 +90,6 @@ Evidence: The Knight's confirmation.
 - Learn who Myrkul is and why the guild serves him.
 - Tell it in character to a Knight.
 - Answer the Knight's questions about him.
-
-Evidence: The Knight's confirmation.
-
-**The Ranks of the Dead** - 10 Favor - Proposed - `UDL-I-0107`
-
-> Know the ladder before you climb it.
-
-- Learn the guild's ranks from Recruit to Arch Lich.
-- Name them in order to a Knight, in character.
-- Say which rank you are working toward and why.
 
 Evidence: The Knight's confirmation.
 
@@ -230,7 +225,7 @@ Evidence: The guildmate's confirmation.
 
 Evidence: Game log: profession skill gains. The Knight's confirmation.
 
-**The Useful Craft** - 10 Favor - Proposed - `UDL-I-0108`
+**The Useful Craft** - 10 Favor - Approved - `UDL-I-0108`
 
 > A useful hand is a welcome hand.
 
@@ -296,7 +291,7 @@ Evidence: Screenshots of your recruiting and the Knight's confirmation.
 
 Evidence: Attendance and the list of names.
 
-**The Squire's Vow** - 20 Favor - Proposed - `UDL-S-0105`
+**The Squire's Vow** - 20 Favor - Approved - `UDL-S-0105`
 
 > A vow spoken is a vow kept.
 
@@ -404,7 +399,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: The six Calendar events and attendance taken by a Knight or Inner Council member.
 
-**The Initiate's Friend** - 20 Favor - Proposed - `UDL-S-0106`
+**The Initiate's Friend** - 20 Favor - Approved - `UDL-S-0106`
 
 > The young need a hand in the dark.
 
@@ -414,17 +409,7 @@ Evidence: The six Calendar events and attendance taken by a Knight or Inner Coun
 
 Evidence: The Initiate's confirmation.
 
-**The Mentor's Questions** - 20 Favor - Proposed - `UDL-S-0107`
-
-> Judgment is learned, not given.
-
-- Meet your Mentor for three talks about real guild situations.
-- Say what you would do in each.
-- Hear your Mentor's view.
-
-Evidence: Your Mentor's confirmation.
-
-**The Operation Lead** - 20 Favor - Proposed - `UDL-S-0108`
+**The Operation Lead** - 20 Favor - Approved - `UDL-S-0108`
 
 > Lead once, and you will lead again.
 
@@ -465,13 +450,3 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 - Teach an Initiate the basics of your craft.
 
 Evidence: Game log: profession skill gains. Confirmation from the requesters and the Initiate.
-
-**The Ready Raid** - 20 Favor - Proposed - `UDL-S-0109`
-
-> Readiness is the first victory.
-
-- Before a raid or event, check five guildmates are ready with what they already have.
-- Point each one to a guild crafter or a quest for anything missing.
-- Tell the leader who is ready.
-
-Evidence: Confirmation from the leader and the five guildmates.
