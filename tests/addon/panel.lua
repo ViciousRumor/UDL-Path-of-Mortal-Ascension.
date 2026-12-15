@@ -3277,6 +3277,82 @@ end
     end
     check(sq.path and sq.path.id == draftId, "the practice Squire's records load the approved Path")
     check(sq.decisions[draftId].status == "Approved", "the practice Squire sees the decision")
+    local function as(who)
+        env.SlashCmdList.UDLBLACKLEDGER("practice " .. who)
+        if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    end
+    local function seal()
+        for _, who in ipairs({"arch lich", "second officer"}) do
+            as(who)
+            g.click("Seals")
+            for _ = 1, 10 do
+                if not g.button("Seal").shown then break end
+                g.click("Seal")
+                ptick()
+            end
+        end
+    end
+    local function fields()
+        local list = {}
+        for _, w in ipairs(env.frames) do
+            if w.kind == "EditBox" and w.scripts.OnEnterPressed then list[#list+1] = w end
+        end
+        return list
+    end
+    -- Deed evidence from the practice Squire, examined by the practice Knight.
+    as("squire")
+    g.click("Prepare evidence")
+    env.UDLBlackLedgerEvidenceInput:SetText("Practice evidence: screenshot of the deed.")
+    g.click("Send evidence")
+    ptick()
+    local questId = sq.path.quests[1]
+    local key = g.ns.petitionKey({character = "Mournel", rank = "Squire", draftId = draftId, questId = questId})
+    local off = store.Graveth
+    check(off.petitions and off.petitions[key] and off.petitions[key].pathApproved, "the practice Officer receives the deed evidence")
+    as("knight")
+    g.click("Examinations")
+    env.UDLBlackLedgerExamReference:SetText("BL-PRACTICE-EX")
+    env.UDLBlackLedgerExamNotes:SetText("Practice examination.")
+    g.click("[ ] Path confirmed"); g.click("[ ] Objectives met"); g.click("[ ] No duplicate")
+    g.click("Send examination")
+    ptick()
+    check(off.petitions[key].examinations and off.petitions[key].examinations.duskhelm, "the practice Officer holds the Knight's examination")
+    -- The practice Officer verifies, the other seats seal, then the Favor is authorized and sealed.
+    as("officer")
+    fields()[3]:SetText("BL-PRACTICE-DEED")
+    env.UDLBlackLedgerDeedNotes:SetText("Verified in practice.")
+    g.click("Send judgment")
+    ptick()
+    seal()
+    check(sq.judgments[questId] and sq.judgments[questId].status == "Verified", "the practice Squire's deed is verified")
+    as("officer")
+    g.click("Deeds")
+    g.click("Authorize Favor")
+    ptick()
+    seal()
+    check(sq.credits and sq.credits[questId], "the practice Squire's ledger holds the practice Favor")
+    -- The practice Officer admits the practice Recruit.
+    as("officer")
+    g.click("Ranks")
+    -- The Ranks screen's own Next: the last Next made before Admit as Initiate.
+    local rankNext
+    for _, w in ipairs(env.frames) do
+        if w.kind == "Button" and w.text == "Next" then rankNext = w end
+        if w.kind == "Button" and w.text == "Admit as Initiate" then break end
+    end
+    for _ = 1, 8 do
+        local heading
+        for _, w in ipairs(env.frames) do
+            if w.kind == "FontString" and w.text:sub(1, 18) == "Bonewick - Recruit" then heading = true end
+        end
+        if heading then break end
+        rankNext.scripts.OnClick(rankNext)
+    end
+    fields()[4]:SetText("BL-PRACTICE-ADM")
+    g.click("Admit as Initiate")
+    ptick()
+    seal()
+    check(store.Bonewick.udlRank == "Initiate", "the practice Recruit is admitted")
     -- Practice ends: the real records are untouched and real messages flow again.
     ok = env.SlashCmdList.UDLBLACKLEDGER("practice end")
     check(ok and G.practice == nil and not G.practiceBar.shown, "practice ends")
