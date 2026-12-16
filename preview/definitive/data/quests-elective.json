@@ -376,8 +376,8 @@
     "type": "Elective",
     "favor": 15,
     "activity": "PvP",
-    "body": "> “The standard goes where the Squire leads.”\n\nObjectives:\n\n- Lead a UDL battleground group for three matches.\n- Give every member a role before each match.\n- Win at least one of them.",
-    "verification": "Game log: battlegrounds finished, with each result and the guildmates present.",
+    "body": "> “The standard goes where the Squire leads.”\n\nObjectives:\n\n- Lead a UDL battleground group for three matches.\n- Give every member a role before each match.\n- After each match, tell the group one thing to do better.",
+    "verification": "Game log: battlegrounds finished, with the guildmates present.",
     "status": "Existing Path baseline. Verification proposed"
   },
   {
@@ -982,8 +982,8 @@
     "type": "Elective",
     "favor": 5,
     "activity": "Legacy",
-    "body": "> “The map is drawn in the footsteps of the dead.”\n\nObjectives:\n\n- Explore two zones completely with a guildmate.\n- Find one hidden or easily missed place in each.\n- Share the places in guild chat.",
-    "verification": "Game log: new zones, with the guildmates present. Screenshots of the hidden places.",
+    "body": "> “The map is drawn in the footsteps of the dead.”\n\nObjectives:\n\n- Work toward an Adventure Legacy Challenge with a guildmate.\n- Explore two of the zones it lists together.\n- Share one hidden place from each in guild chat.",
+    "verification": "Game log: new zones, with the guildmates present. Screenshots of your Legacy Challenges window and of the hidden places.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -1323,8 +1323,8 @@
     "type": "Elective",
     "favor": 10,
     "activity": "PvE",
-    "body": "> “A warden carries the keys and the weight of every life inside.”\n\nObjectives:\n\n- Lead three guild dungeon runs as group leader.\n- Bring at least two Initiates on each run.\n- Explain each boss to the group before the pull.",
-    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate on each run.",
+    "body": "> “A warden carries the keys and the weight of every life inside.”\n\nObjectives:\n\n- Lead three guild dungeon runs as group leader.\n- Bring at least one Initiate or Recruit on each run.\n- Explain each boss to the group before the pull.",
+    "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate or Recruit on each run.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {

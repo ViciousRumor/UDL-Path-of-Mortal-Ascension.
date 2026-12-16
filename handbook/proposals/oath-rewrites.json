@@ -415,9 +415,9 @@
    "objectives": [
     "Lead a UDL battleground group for three matches.",
     "Give every member a role before each match.",
-    "Win at least one of them."
+    "After each match, tell the group one thing to do better."
    ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present.",
    "lore": "The standard goes where the Squire leads."
   },
   "UDL-SE-0008": {

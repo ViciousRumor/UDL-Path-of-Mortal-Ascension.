@@ -164,11 +164,11 @@
    "favor": 5,
    "activity": "Legacy",
    "objectives": [
-    "Explore two zones completely with a guildmate.",
-    "Find one hidden or easily missed place in each.",
-    "Share the places in guild chat."
+    "Work toward an Adventure Legacy Challenge with a guildmate.",
+    "Explore two of the zones it lists together.",
+    "Share one hidden place from each in guild chat."
    ],
-   "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of the hidden places.",
+   "evidenceGuidance": "Game log: new zones, with the guildmates present. Screenshots of your Legacy Challenges window and of the hidden places.",
    "lore": "The map is drawn in the footsteps of the dead.",
    "status": "Approved",
    "note": ""
@@ -692,10 +692,10 @@
    "activity": "PvE",
    "objectives": [
     "Lead three guild dungeon runs as group leader.",
-    "Bring at least two Initiates on each run.",
+    "Bring at least one Initiate or Recruit on each run.",
     "Explain each boss to the group before the pull."
    ],
-   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate on each run.",
+   "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate or Recruit on each run.",
    "lore": "A warden carries the keys and the weight of every life inside.",
    "status": "Approved",
    "note": ""
