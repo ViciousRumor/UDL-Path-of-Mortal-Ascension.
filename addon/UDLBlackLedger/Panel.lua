@@ -614,6 +614,10 @@ local electiveArea = scrollArea(views.plan, "UDLBlackLedgerElectiveScroll", -100
 local electiveContent = CreateFrame("Frame", nil, electiveArea)
 electiveContent:SetSize(1, 1)
 electiveArea:SetScrollChild(electiveContent)
+electiveArea:SetScript("OnSizeChanged", function(self)
+    local w = math.floor(tonumber(self:GetWidth()) or 0)
+    if w > 0 and w ~= G.planTreeWidth and views.plan:IsShown() then G.planTreeWidth = w; pcall(G.drawPlanTree) end
+end)
 
 local function planChoices()
     db.planChoices = db.planChoices or {}
@@ -2549,6 +2553,7 @@ function G.drawKindLegend()
     local head = views.plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     head:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -82)
     head:SetText("Kinds of deed:")
+    G.kindLegendHead = head
     local prev = head
     for _, kind in ipairs(G.KIND_ORDER) do
         local b = CreateFrame("Button", nil, views.plan)
@@ -2846,6 +2851,19 @@ local function refreshPlan()
     views.plan.epicPrev:SetShown(planRank == "Squire")
     views.plan.epicNext:SetShown(planRank == "Squire")
     pcall(G.drawKindLegend)
+    -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
+    -- the key lines ran into the Mentor field).
+    local y = 26 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0) + 6
+    if planRank == "Squire" then
+        mentorLabel:ClearAllPoints(); mentorLabel:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 4))
+        mentorInput:ClearAllPoints(); mentorInput:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 160, -y)
+        y = y + 26
+    end
+    if G.kindLegendHead then G.kindLegendHead:ClearAllPoints(); G.kindLegendHead:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 2)) end
+    electiveArea:ClearAllPoints()
+    electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -(y + 20))
+    electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
+    G.planTreeWidth = nil
     G.drawPlanTree()
 end
 
@@ -10103,7 +10121,7 @@ function G.showPractice()
         bg:SetAllPoints()
         bg:SetColorTexture(.35, .05, .05, .9)
         bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        bar.text:SetPoint("LEFT", bar, "LEFT", 8, 0)
+        bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)   -- clear of the emblem at the window's corner
         bar.stop = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
         bar.stop:SetSize(90, 20)
         bar.stop:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
@@ -10122,7 +10140,11 @@ function G.showPractice()
     G.practiceBar:SetShown(P ~= nil)
     if P then
         G.practiceBar.text:SetText("PRACTICE: you are " .. ns.practiceLabel(P.as) .. ". Nothing reaches the guild.")
-        G.practiceBar.next:SetText("Play as " .. ns.practiceLabel(ns.practiceNext(P.as.name)))
+        local nextUp = ns.practiceNext(P.as.name)
+        G.practiceBar.next:SetText("Play as " .. nextUp.name)
+        local fs = G.practiceBar.next.GetFontString and G.practiceBar.next:GetFontString()
+        local w = fs and tonumber(fs:GetStringWidth()) or 0
+        G.practiceBar.next:SetWidth(math.max(120, math.ceil(w) + 24))
     end
     pcall(G.refreshSettings)
 end
