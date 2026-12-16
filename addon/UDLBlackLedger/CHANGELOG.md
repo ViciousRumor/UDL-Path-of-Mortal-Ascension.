@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.66.3
+- **Three Sworn Oaths reworded** (owner decision, December 15, 2026).
+- The Cartographer's Apprentice now works toward an Adventure Legacy Challenge, done with a guildmate.
+- The Dungeon Warden needs one Initiate or Recruit on each run, not two Initiates.
+- The Crimson Standard is about teaching: after each match, tell the group one thing to do better. No win needed.
+
 ## 0.66.2
 - **Three new Epic Quests in The Branch of Skulls** (owner decision, December 15, 2026). Every branch now offers four.
 - The Covenant of the Living Guild (The Black Sentinels), The Shepherd of the Damned Host (The Heralds of the Grave) and The Ledger of Bones (The Boneforged).

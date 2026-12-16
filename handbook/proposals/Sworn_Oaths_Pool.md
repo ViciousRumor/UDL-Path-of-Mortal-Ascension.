@@ -68,11 +68,11 @@ Proposed: 0 - Approved: 74
 
 > The map is drawn in the footsteps of the dead.
 
-- Explore two zones completely with a guildmate.
-- Find one hidden or easily missed place in each.
-- Share the places in guild chat.
+- Work toward an Adventure Legacy Challenge with a guildmate.
+- Explore two of the zones it lists together.
+- Share one hidden place from each in guild chat.
 
-Evidence: Game log: new zones, with the guildmates present. Screenshots of the hidden places.
+Evidence: Game log: new zones, with the guildmates present. Screenshots of your Legacy Challenges window and of the hidden places.
 
 **The Tradeskill Rite** - 5 Favor - Approved - `UDL-IE-0119`
 
@@ -559,10 +559,10 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 > A warden carries the keys and the weight of every life inside.
 
 - Lead three guild dungeon runs as group leader.
-- Bring at least two Initiates on each run.
+- Bring at least one Initiate or Recruit on each run.
 - Explain each boss to the group before the pull.
 
-Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate on each run.
+Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate or Recruit on each run.
 
 **The Baron's Due** - 15 Favor - Approved - `UDL-SE-0052`
 
