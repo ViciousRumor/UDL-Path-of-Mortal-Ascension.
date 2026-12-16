@@ -1493,6 +1493,17 @@ do
     rumor.ns.panel.openTab("guild")
     rumor.click("Recruitment")
     local RRC = rumor.ns.panel.recruitCards
+    -- The channel buttons never sit under Propose: it follows Raid, or takes a second row when the window is narrow.
+    local RP = rumor.ns.panel
+    local card = RRC[2]
+    check(card.propose.point[2] ~= card.post.Yell and card.propose.point[2] ~= card.post.Party, "Propose never covers the channel buttons")
+    RP.recruitArea.width = 1000
+    RP.refreshRecruit("Inner Council")
+    check(not card.wrapped and card.propose.point[2] == card.post.Raid, "on a wide window Propose follows Raid")
+    RP.recruitArea.width = 500
+    RP.refreshRecruit("Inner Council")
+    check(card.wrapped and card.propose.point[2] == card.post.General and card.height == 132, "on a narrow window Propose takes a second row")
+    RP.recruitArea.width = 400
     RRC[1].box:SetText("<Undead Lords> rises again! Raids, battlegrounds and dark roleplay since 1994. Whisper me.")
     RRC[1].box.scripts.OnTextChanged(RRC[1].box, true)
     rumor.env.UDLBlackLedgerRecruitReference:SetText("BL-RECRUIT-1")
