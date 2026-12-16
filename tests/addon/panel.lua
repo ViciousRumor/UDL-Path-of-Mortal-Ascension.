@@ -353,6 +353,17 @@ sealAll()
 check(not db.mentorNotes, "Inner Council's approval alone shares nothing")
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
 morth.click("Mentor")
+do
+    -- Every writing box is sized when its screen shows, before any typing (owner report, December 16, 2026:
+    -- the Mentor note stayed 1 pixel wide and took no text).
+    local note = morth.env.UDLBlackLedgerMentorNote
+    note.width = 1
+    morth.env.UDLBlackLedgerMentorNoteScroll.scripts.OnShow(morth.env.UDLBlackLedgerMentorNoteScroll)
+    check(note.width > 1, "the Mentor note box is sized when its screen shows")
+    note.width = 1
+    note.scripts.OnMouseDown(note)
+    check(note.width > 1 and note.scripts.OnEditFocusGained, "clicking the Mentor note box sizes it and gives it focus")
+end
 morth.click("Let Squire read note")
 network()
 local notes = db.mentorNotes
@@ -2069,10 +2080,17 @@ do
         "with the Marrow verified, the first row's evidence opens and higher rows wait for verified Favor below")
     for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
     VP.drawPlanTree()
-    check(anyText(vigil, "Gold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
-    check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
-    check(anyText(vigil, "Beside a branch name: the Oath Favor you chose in that branch."), "the planner says what a branch's green number means")
-    check(anyText(vigil, " and Sworn Oaths "), "the planner shows Mandatory and Sworn Oath Favor apart, each against its own target")
+    -- The Path at a glance: one cell per part, green once met, and the colour key under "What do these mean?".
+    local cellText = {}
+    for _, c in ipairs(VP.planCells) do if c.label.shown then cellText[c.label.text] = c.value.text .. "|" .. c.sub.text end end
+    check(cellText.Mandatory and cellText["Sworn Oaths"] and cellText["Epic Quest"] and cellText["Oath Favor"]
+        and cellText["Sworn Oaths"]:find(" / 155|", 1, true) and cellText["Oath Favor"]:find(" / 380|480 with the Epic Quest", 1, true),
+        "the planner shows each part of the Path in its own cell against its own target")
+    check(not anyText(vigil, "Gold edge: picked Mandatory. Crimson edge"), "the colour key is no longer a paragraph above the tree")
+    local key = {}
+    for _, l in ipairs(VP.pathGuide("Squire")) do key[l[1]] = table.concat(l[2], "|") end
+    check(key.Colours and key.Colours:find("Gold edge: a picked Mandatory quest", 1, true) and key.Colours:find("Beside a branch name: its Oath Favor", 1, true),
+        "What do these mean? holds the colour key")
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end

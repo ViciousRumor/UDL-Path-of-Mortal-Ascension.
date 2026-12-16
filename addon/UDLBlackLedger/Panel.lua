@@ -138,9 +138,15 @@ local function editor(parent, name, top, bottom, bottomPoint, onChange)
         box:SetHeight(math.max(area:GetHeight(), measure:GetStringHeight() + 12, 1))
         area:UpdateScrollChildRect()
     end
+    -- Sized on every chance, not only on OnSizeChanged: a box left 1 pixel wide takes no clicks and stacks
+    -- each letter on its own line (owner report, December 16, 2026, the Mentor note).
     area:SetScript("OnSizeChanged", resize)
+    area:SetScript("OnShow", resize)
     area:EnableMouse(true)
-    area:SetScript("OnMouseDown", function() box:SetFocus() end)
+    area:SetScript("OnMouseDown", function() resize(); box:SetFocus() end)
+    box:EnableMouse(true)
+    box:SetScript("OnEditFocusGained", resize)
+    box:SetScript("OnMouseDown", function(self) resize(); self:SetFocus() end)
     box:SetScript("OnTextChanged", function(self)
         resize()
         if onChange then onChange(self:GetText()) end
@@ -2493,6 +2499,8 @@ function G.pathGuide(rank)
     end
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (480 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
     lines[#lines+1] = {"The Bone Tree", {"Marrow: your picks, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}
+    lines[#lines+1] = {"Colours", {"Gold edge: a picked Mandatory quest", "Crimson edge: a Sworn Oath you added", "Grey: not added",
+        "Green number: Favor that counts", "Beside a branch name: its Oath Favor", "Point at any quest for its objectives"}, {.73, .64, .57}}
     return lines
 end
 function G.showPathGuide(owner, only)
@@ -2825,6 +2833,43 @@ function G.drawPlanTree()
     electiveArea:UpdateScrollChildRect()
 end
 
+-- The planner's score cells: a small label, the number, and one short line under it.
+G.planCells = {}
+G.CELL_GREEN, G.CELL_GOLD, G.CELL_EPIC = {.56, .88, .60}, {.94, .78, .35}, {.71, .48, .92}
+function G.drawPlanCells(cells)
+    local width = tonumber(views.plan:GetWidth()) or 0
+    if width < 300 then width = 600 end
+    local colW, tallest = math.floor(width / #cells), 0
+    for i, spec in ipairs(cells) do
+        local c = G.planCells[i]
+        if not c then
+            c = {}
+            c.label = views.plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            c.value = views.plan:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+            c.sub = views.plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            for _, f in ipairs({c.label, c.value, c.sub}) do f:SetJustifyH("LEFT") end
+            c.label:SetTextColor(.73, .64, .57)
+            c.sub:SetTextColor(.78, .76, .72)
+            G.planCells[i] = c
+        end
+        local x = (i - 1) * colW
+        c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", views.plan, "TOPLEFT", x, -26); c.label:SetWidth(colW - 10)
+        c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -1); c.value:SetWidth(colW - 10)
+        c.sub:ClearAllPoints(); c.sub:SetPoint("TOPLEFT", c.value, "BOTTOMLEFT", 0, -1); c.sub:SetWidth(colW - 10)
+        c.label:SetText(spec[1]); c.value:SetText(spec[2]); c.sub:SetText(spec[3])
+        local color = spec[4] == "epic" and G.CELL_EPIC or spec[4] and G.CELL_GREEN or G.CELL_GOLD
+        c.value:SetTextColor(color[1], color[2], color[3])
+        for _, f in ipairs({c.label, c.value, c.sub}) do f:Show() end
+        local h = 0
+        for _, f in ipairs({c.label, c.value, c.sub}) do h = h + math.ceil(tonumber(f:GetStringHeight()) or 0) + 1 end
+        tallest = math.max(tallest, h)
+    end
+    for i = #cells + 1, #G.planCells do
+        for _, f in ipairs({G.planCells[i].label, G.planCells[i].value, G.planCells[i].sub}) do f:Hide() end
+    end
+    return math.max(tallest, 40)
+end
+
 local function refreshPlan()
     -- A recorded admission or promotion counts even before an officer changes the guild rank.
     local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
@@ -2834,20 +2879,36 @@ local function refreshPlan()
     planHeading:SetText("Plan your Path - " .. planRank)
     local latest = db.myPlan
     local rule = ns.PICK_RULES[planRank]
-    local last = ns.finalStep(planRank)
-    -- Oath Favor is Mandatory plus Sworn Oaths, so the second line shows each part against its own target.
-    local target, pickedFavor, oathsFavor = ns.pathTarget(planRank, true), G.pickCount(planRank) * rule.favor, electiveFavor(planRank)
-    local summary = ("Oath Favor: %d / %d\nMandatory %d / %d and Sworn Oaths %d / %d\nMandatory picked: %d / %d (at least %d per branch, %d Legacy quests)%s"
-        .. "\nGold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nGreen number: that Favor counts toward Oath Favor. Beside a branch name: the Oath Favor you chose in that branch.\nPoint at any quest for its objectives and evidence.")
-        :format(pickedFavor + oathsFavor, target.oathFavor, pickedFavor, target.mandatory, oathsFavor, target.oath,
-            G.pickCount(planRank), rule.picks, rule.perBranch, rule.legacy, last and ("\nLast step: " .. ns.catalog[last].name .. ", no Favor") or "")
+    -- The Path at a glance (owner report, December 16, 2026: seven lines of text were too slow to read).
+    -- One small cell per part, green once its target is met. The colour key lives under "What do these mean?".
+    local target, picked, pickedFavor, oathsFavor = ns.pathTarget(planRank, true), G.pickCount(planRank), G.pickCount(planRank) * rule.favor, electiveFavor(planRank)
+    local oaths = 0
+    for _, id in ipairs(ns.questsFor(planRank, "Elective")) do if planChoices()[id] then oaths = oaths + 1 end end
+    local cells = {
+        {"Mandatory", ("%d / %d"):format(pickedFavor, target.mandatory), ("%d of %d picked"):format(picked, rule.picks), pickedFavor >= target.mandatory},
+        {"Sworn Oaths", ("%d / %d"):format(oathsFavor, target.oath), ("%d Oath%s chosen"):format(oaths, oaths == 1 and "" or "s"), oathsFavor >= target.oath},
+    }
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
-        summary = summary .. "\nEpic Quest: |cffb57bea" .. safeText(epic and epic.name or "none yet") .. "|r"
-            .. (epic and " (a proposal)" or " (you choose it with your Mentor)")
+        cells[#cells+1] = {"Epic Quest", epic and "Proposed" or "Not chosen", epic and safeText(epic.name) or "Choose with your Mentor", epic and "epic" or false}
     end
-    if latest then summary = summary .. "\nLast sent: " .. deliveryText(latest.delivery) end
-    planSummary:SetText(summary)
+    cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(pickedFavor + oathsFavor, target.oathFavor),
+        planRank == "Squire" and ("%d with the Epic Quest"):format(target.total) or "Mandatory and Oaths", pickedFavor + oathsFavor >= target.oathFavor}
+    local cellH = G.drawPlanCells(cells)
+    -- Below the cells, only what still needs doing.
+    local extra = {}
+    if picked > 0 then
+        local set = {}
+        for _, id in ipairs(ns.pickable(planRank)) do if G.planPicks()[id] then set[id] = true end end
+        local ok, why = ns.picksValid(planRank, set)
+        if not ok then extra[#extra+1] = "|cffe8c27aStill needed:|r " .. why end
+    end
+    if latest then extra[#extra+1] = "Last sent: " .. deliveryText(latest.delivery) end
+    planSummary:ClearAllPoints()
+    planSummary:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(26 + cellH + 2))
+    planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(26 + cellH + 2))
+    planSummary:SetText(table.concat(extra, "\n"))
+    planSummary:SetShown(#extra > 0)
     mentorLabel:SetShown(planRank == "Squire")
     mentorInput:SetShown(planRank == "Squire")
     views.plan.epicPrev:SetShown(planRank == "Squire")
@@ -2855,7 +2916,7 @@ local function refreshPlan()
     pcall(G.drawKindLegend)
     -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
     -- the key lines ran into the Mentor field).
-    local y = 26 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0) + 6
+    local y = 26 + cellH + (planSummary:IsShown() and (2 + math.ceil(tonumber(planSummary:GetStringHeight()) or 0)) or 0) + 6
     if planRank == "Squire" then
         mentorLabel:ClearAllPoints(); mentorLabel:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 4))
         mentorInput:ClearAllPoints(); mentorInput:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 160, -y)
