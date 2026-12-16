@@ -921,8 +921,12 @@ morth.ns.panel.openTab("guild")
 morth.click("Recruitment")
 local RC = morth.ns.panel.recruitCards
 check(#morth.ns.RECRUITMENT == 10 and RC[10].shown and RC[10].post.LFG, "ten messages, each with General, Trade, LFG and Yell")
-check(RC[1].box.text == "" and RC[1].tag.text:find("^blank"), "the messages start blank")
-RC[2].post.Yell.scripts.OnClick(RC[2].post.Yell)
+-- The owner approved seven starting messages (December 15, 2026). The last three start blank.
+check(RC[1].box.text:find("^<Undead Lords> is recruiting") and RC[1].tag.text == "guild wording" and RC[1].title.text == "The Call of Myrkul",
+    "the first messages start with the approved wording")
+check(RC[8].box.text == "" and RC[8].tag.text:find("^blank"), "the last three start blank")
+for i = 1, 7 do check(#morth.ns.RECRUITMENT[i].text <= 255 and morth.ns.checkLines({morth.ns.RECRUITMENT[i]}), "message " .. i .. " fits one chat message") end
+RC[8].post.Yell.scripts.OnClick(RC[8].post.Yell)
 check(#morth.env.chat == 0 and anyText(morth, "Write the message first"), "a blank message is not posted")
 for i = 1, 6 do
     RC[i].box:SetText("<Undead Lords> recruits! Message " .. i .. ". Whisper me for an invitation.")
@@ -959,11 +963,11 @@ morth.ns.panel.lastPost.General = nil
 RC[4].post.General.scripts.OnClick(RC[4].post.General)
 check(morth.env.chat[3] and morth.env.chat[3].text:find("Roleplayers wanted", 1, true), "and posts their own wording")
 RC[4].reset.scripts.OnClick(RC[4].reset)
-check(not morth.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].box.text == "", "Guild wording restores the guild's text (blank until sealed)")
+check(not morth.env.UDLBlackLedgerCharDB.myRecruit[4] and RC[4].box.text == morth.ns.RECRUITMENT[4].text, "Guild wording restores the guild's text")
 RC[7].title:SetText("Raid night")
 check(morth.env.UDLBlackLedgerCharDB.myRecruitTitle[7] == "Raid night" and RC[7].title.text == "Raid night", "each message's title can be edited")
 morth.ns.panel.refreshRecruit(nil)
-check(RC[7].title.text == "Raid night" and RC[1].title.text == "Message 1", "the title is kept")
+check(RC[7].title.text == "Raid night" and RC[1].title.text == "The Call of Myrkul", "the title is kept")
 
 -- The calendar: Blizzard's events from the game's calendar; Vigil posts a raid; members sign up; Inner Council cancels.
 if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
