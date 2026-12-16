@@ -3358,6 +3358,28 @@ end
     ptick()
     seal()
     check(store.Bonewick.udlRank == "Initiate", "the practice Recruit is admitted")
+    -- The practice Mentor chooses an Epic Quest with the Squire and sends the chapters. Inner Council approves.
+    as("knight")
+    g.click("Epic Quest")
+    local plan = {}
+    for _, name in ipairs(g.ns.EPIC_CHAPTERS) do plan[#plan+1] = name .. ": " .. name .. " objective" end
+    plan[#plan+1] = "Benefit: Practice for the guild"
+    plan[#plan+1] = "Evidence: Practice reports"
+    env.UDLBlackLedgerEpicEditor:SetText(table.concat(plan, "\n"))
+    fields()[6]:SetText("BL-PRACTICE-EPIC")
+    local nextEpic = G.views.epic.frameNext   -- the Epic Quest screen's own Epic >, not the planner's
+    nextEpic.scripts.OnClick(nextEpic)
+    g.click("Send chapters to Inner Council")
+    ptick()
+    check(off.epics and off.epics[draftId] and off.epics[draftId].status == "Customized", "the practice Officer receives the Epic Quest")
+    as("officer")
+    g.click("Epic Trials")
+    fields()[7]:SetText("BL-PRACTICE-EPIC-OK")
+    env.UDLBlackLedgerTrialNotes:SetText("Approved in practice.")
+    g.click("Send to Squire")
+    ptick()
+    seal()
+    check(sq.epics and sq.epics[draftId] and sq.epics[draftId].status == "Approved", "the practice Squire has the approved Epic Quest")
     -- Practice ends: the real records are untouched and real messages flow again.
     ok = env.SlashCmdList.UDLBLACKLEDGER("practice end")
     check(ok and G.practice == nil and not G.practiceBar.shown, "practice ends")
