@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.66.5
+- **The handbook's Epic Quests in plain steps** (owner decision, December 15, 2026).
+- Each step is a full sentence. No more fragments joined by semicolons.
+- Names, Favor and meaning are unchanged. Legacy steps ask for Legacy Challenges.
+
 ## 0.66.4
 - **All 49 Grand Campaign quests in plain wording** (owner decision, December 15, 2026).
 - Each now has three clear steps in place of one handbook line.
