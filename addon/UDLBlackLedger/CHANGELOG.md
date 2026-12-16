@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.66.9
+- **More Favor from Sworn Oaths on a pick Path** (owner decision, December 16, 2026).
+- Squire Mandatory picks are worth 15 Favor each: 15 picks give 225.
+- Squire Oaths now need 155 Favor. 225 + 155 = 380, and 480 with the Epic Quest.
+- Initiate picks stay at 10 Favor: 15 picks give 150.
+- Initiate Oaths now need 60 Favor. 150 + 60 = 210.
+- More Oath Favor lets members reach the lower tiers of all three branches.
+- Paths planned from the fixed list keep their old targets.
+
 ## 0.66.8
 - **Plan my Path fixes from the owner's first in-game test** (December 16, 2026).
 - The Mentor field and Kinds of deed now sit below the summary, however many lines it has. They no longer overlap the key lines.

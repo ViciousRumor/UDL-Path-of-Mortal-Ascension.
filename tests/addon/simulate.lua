@@ -163,7 +163,7 @@ do
 end
 local chosen, favor = {}, 0
 for _, id in ipairs(electives) do
-    if favor >= 80 then break end
+    if favor >= ns.PICK_TARGETS.Squire.oath then break end
     chosen[#chosen+1] = id; favor = favor + ns.catalog[id].favor
 end
 local plan = ns.buildPlan({rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
@@ -316,7 +316,7 @@ check(shared and shared.text:find(noteWords, 1, true) and shared.mentor == "Mort
 local initiateElectives, initiateFavor, picks = ns.questsFor("Initiate", "Elective"), 0, {}
 table.sort(initiateElectives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.catalog[b].favor; if fa ~= fb then return fa < fb end return a < b end)
 for _, id in ipairs(initiateElectives) do
-    if initiateFavor >= 30 then break end
+    if initiateFavor >= ns.PICK_TARGETS.Initiate.oath then break end
     picks[#picks+1] = id; initiateFavor = initiateFavor + ns.catalog[id].favor
 end
 local initiatePlan = ns.buildPlan({rank = "Initiate", picks = picksFor("Initiate"), character = "Ashen", electives = picks, now = now()})
@@ -594,7 +594,7 @@ end
 settle()
 local mine = ashen.ns.myReadiness(ashen.db, "Initiate")
 check(mine.ready, "Ashen's own readiness: every recorded requirement is met")
-check(ashen.ns.favorSummary(ashen.db).oathFavor >= 180, "Ashen has at least 180 Oath Favor")
+check(ashen.ns.favorSummary(ashen.db).oathFavor >= 210, "Ashen has at least 210 Oath Favor")
 local theirs = rumor.ns.councilReadiness(rumor.db, "Ashen", "Initiate")
 check(theirs.ready, "Inner Council's view of Ashen agrees")
 check(#theirs.confirm == 1, "Inner Council still confirms conduct; Legacy Points are no longer asked for")

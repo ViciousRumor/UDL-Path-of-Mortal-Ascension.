@@ -10,7 +10,7 @@ const {quests}=require('../editions/data.json');
 const draft=(rank,mandatoryQuestIds,extra={})=>{
  const e=quests.filter(q=>q.rank===rank&&q.type==='Elective'&&!q.retired).sort((a,b)=>a.favor-b.favor);
  const T=require('../editions/bone-tree.js');const out=[];let n=0;
- for(const q of e){if(n>=(rank==='Initiate'?30:80))break;if(T.canAdd(quests,q,out)){out.push(q.id);n+=q.favor;}}
+ for(const q of e){if(n>=P.RULES[rank].oath)break;if(T.canAdd(quests,q,out)){out.push(q.id);n+=q.favor;}}
  return {schema:'udl.ascension-plan',version:1,draftId:'pick-'+rank,createdAt:new Date().toISOString(),character:'Picker',rank,
   mentor:rank==='Squire'?'Morth':null,status:'Draft',mandatoryQuestIds,electiveQuestIds:out,plannedElectiveFavor:n,requiredApprovals:['Inner Council'],...extra};
 };
@@ -33,7 +33,7 @@ test('A picked Path holds its picks and the last step, and each pick is worth th
  assert.throws(()=>R.validatePath({...d,mandatoryQuestIds:picks},quests),/The Last Rite must be on every Initiate Path/);
  assert.throws(()=>R.validatePath({...d,mandatoryQuestIds:P.pathIds(quests,'Initiate',picks.slice(1))},quests),/Pick 15 Mandatory quests/);
  const sq=picksFor(quests,'Squire');
- assert.equal(P.favor(quests,draft('Squire',sq,{mandatoryPicks:true})).total,300);
+ assert.equal(P.favor(quests,draft('Squire',sq,{mandatoryPicks:true})).total,225);
 });
 
 test('Picks keep 4 per branch and the Legacy minimum',()=>{

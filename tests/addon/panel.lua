@@ -266,12 +266,12 @@ check(refused, "sending an incomplete Path explains what is missing")
 -- Tick electives until there is enough Favor, name the Mentor, and send.
 local favor = 0
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 80 then
+    if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 155 then
         w.scripts.OnClick(w)
         favor = favor + vigil.ns.catalog[w.questId].favor
     end
 end
-check(favor >= 80, "the talent tree lists enough Squire Sworn Oaths to swear")
+check(favor >= 155, "the talent tree lists enough Squire Sworn Oaths to swear")
 -- The Mandatory pool: pick 15 in the Marrow, 5 Legacy and at least 4 in every branch.
 local picks, perBranch, legacy = 0, {0, 0, 0}, 0
 local function pickWhere(want)
@@ -2074,13 +2074,13 @@ do
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
-    check(guide.Mandatory:find("Pick 15, 300 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 80 Favor", 1, true)
+    check(guide.Mandatory:find("Pick 15, 225 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 155 Favor", 1, true)
         and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("380 total (480 with Epic)", 1, true)
         and not guide.Approval and table.concat(VP.SEND_FACTS, "|"):find("3 seals: Arch Lich and 2 Officers", 1, true),
         "the guide explains each part of the planner; sending is explained on the Send button")
     local ig = {}
     for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = table.concat(l[2], "|") end
-    check(ig.Mandatory:find("Pick 15, 150 Favor", 1, true) and ig.Mandatory:find("Then The Last Rite", 1, true) and ig["Sworn Oaths"]:find("at least 30 Favor", 1, true) and not ig["Epic Quest"],
+    check(ig.Mandatory:find("Pick 15, 150 Favor", 1, true) and ig.Mandatory:find("Then The Last Rite", 1, true) and ig["Sworn Oaths"]:find("at least 60 Favor", 1, true) and not ig["Epic Quest"],
         "and for Initiates")
     check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
     -- The kinds of deed, each explained with the quests of that kind on this Path.
@@ -3243,7 +3243,7 @@ end
     sq.planPicks = sq.planPicks or {}
     local favor, picks, perBranch, legacy = 0, 0, {0, 0, 0}, 0
     for _, w in ipairs(env.frames) do
-        if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 80 then
+        if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 155 then
             w.scripts.OnClick(w)
             favor = favor + g.ns.catalog[w.questId].favor
         end
@@ -3262,7 +3262,7 @@ end
     pickWhere(function(q) return q.activity == "Legacy" and legacy < 5 end)
     pickWhere(function(q) return perBranch[g.ns.branchOf(q.activity)] < 4 end)
     pickWhere(function() return true end)
-    check(favor >= 80 and picks == 15, "the practice Squire plans a full Path")
+    check(favor >= 155 and picks == 15, "the practice Squire plans a full Path")
     for _, w in ipairs(env.frames) do
         if w.kind == "EditBox" and w.scripts.OnEnterPressed then w:SetText("Duskhelm"); break end
     end

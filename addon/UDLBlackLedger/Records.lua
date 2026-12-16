@@ -238,9 +238,11 @@ local JUDGMENTS = {Verified=true, ["Revision required"]=true, Rejected=true}
 ns.PATH_TARGETS = {Initiate = {mandatory = 150, oath = 30, oathFavor = 180, epic = 0, total = 180},
     Squire = {mandatory = 320, oath = 80, oathFavor = 400, epic = 100, total = 500}}
 
--- With the Mandatory pool, 15 picks at 10 (Initiate) or 20 (Squire) Favor each: a Squire Path totals 480.
-ns.PICK_TARGETS = {Initiate = {mandatory = 150, oath = 30, oathFavor = 180, epic = 0, total = 180},
-    Squire = {mandatory = 300, oath = 80, oathFavor = 380, epic = 100, total = 480}}
+-- With the Mandatory pool, 15 picks at 10 (Initiate) or 15 (Squire) Favor each: a Squire Path totals 480.
+-- Owner decision, December 16, 2026: more Favor from Sworn Oaths so members reach deeper rows of the tree.
+-- Initiate: 150 from picks + 60 from Oaths = 210. Squire: 225 from picks + 155 from Oaths = 380, 480 with the Epic Quest.
+ns.PICK_TARGETS = {Initiate = {mandatory = 150, oath = 60, oathFavor = 210, epic = 0, total = 210},
+    Squire = {mandatory = 225, oath = 155, oathFavor = 380, epic = 100, total = 480}}
 -- The targets of a Path planned with picks, or of an older Path with the fixed Mandatory quests.
 function ns.pathTarget(rank, picks)
     return (picks and ns.PICK_TARGETS or ns.PATH_TARGETS)[rank]
