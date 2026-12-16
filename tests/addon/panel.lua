@@ -48,7 +48,7 @@ local function newClient(player)
         function methods:SetSize(wd, ht) self.width, self.height = wd, ht end
         function methods:GetStringHeight() return 14 end
         function methods:CreateFontString() local f = widget("FontString"); f.parent = self; return f end
-        function methods:CreateTexture() return widget("Texture") end
+        function methods:CreateTexture() local t = widget("Texture"); rawset(t, "parentFrame", self); return t end
         function methods:SetPoint(...) rawset(self, "point", {...}) end
         function methods:SetTexture(path) rawset(self, "texturePath", path) end
         function methods:SetFont(path, size) rawset(self, "fontPath", path); rawset(self, "fontSize", size) end
@@ -60,6 +60,8 @@ local function newClient(player)
         setmetatable(w, {__index = function(_, key)
             if methods[key] then return methods[key] end
             if key == "TitleText" then local t = widget("FontString"); rawset(w, key, t); return t end
+            -- The game's methods start with a capital letter. Any other field a frame lacks is nil, as in the game.
+            if type(key) == "string" and key:match("^%l") then return nil end
             return function() end
         end})
         env.frames[#env.frames+1] = w
@@ -76,7 +78,7 @@ local function newClient(player)
     env.date, env.time = os.date, function() return clock end
     env.print = function(text) env.printed[#env.printed+1] = text end
     env.UnitName = function() return player end
-    env.CreateFrame = function(kind, name) return widget(kind, name) end
+    env.CreateFrame = function(kind, name, parent) local w = widget(kind, name); rawset(w, "parentFrame", parent); return w end
     env.GetNumGuildMembers = function() return #guild end
     env.GetGuildRosterInfo = function(i)
         local m = guild[i]
@@ -3401,6 +3403,80 @@ end
     env.SlashCmdList.UDLBLACKLEDGER("practice reset")
     check(next(env.UDLBlackLedgerPracticeDB.personas or {}) == nil and after == realReceived, "clearing practice leaves real records")
     network()
+end)()
+
+-- Buttons never overlap (owner report, December 15, 2026: the recruitment buttons sat on each other).
+-- Every screen is opened for each rank and the visible buttons' positions are worked out from their anchors.
+;(function()
+    local found = {}
+    local function scan(c)
+        local env, G = c.env, c.ns.panel
+        local function anchorXY(r, p)
+            p = p or "TOPLEFT"
+            local x = p:find("LEFT") and r.l or (p:find("RIGHT") and r.l + r.w) or r.l + r.w / 2
+            local y = p:find("TOP") and r.t or (p:find("BOTTOM") and r.t + r.h) or r.t + r.h / 2
+            return x, y
+        end
+        local function rect(w, depth)
+            depth = (depth or 0) + 1
+            if w == nil or depth > 40 then return {l = 0, t = 0, w = 1920, h = 1080} end
+            local W, H = tonumber(w.width) or 0, tonumber(w.height) or 0
+            local parent = rawget(w, "parentFrame") or rawget(w, "parent")
+            local pt = rawget(w, "point")
+            if not pt then local pr = rect(parent, depth); return {l = pr.l, t = pr.t, w = W, h = H} end
+            local p, rel, rp, x, y = pt[1], parent, pt[1], 0, 0
+            if type(pt[2]) == "number" then x, y = pt[2], pt[3] or 0
+            elseif type(pt[2]) == "table" or type(pt[2]) == "string" then
+                rel = type(pt[2]) == "table" and pt[2] or env[pt[2]]
+                if type(pt[3]) == "string" then rp, x, y = pt[3], pt[4] or 0, pt[5] or 0 else x, y = pt[3] or 0, pt[4] or 0 end
+            end
+            local rr = rect(rel, depth)
+            local tx, ty = anchorXY(rr, rp)
+            tx, ty = tx + x, ty - y
+            local ox = p:find("LEFT") and 0 or (p:find("RIGHT") and W) or W / 2
+            local oy = p:find("TOP") and 0 or (p:find("BOTTOM") and H) or H / 2
+            return {l = tx - ox, t = ty - oy, w = W, h = H}
+        end
+        local function under(w, view)
+            local n = 0
+            while w and n < 40 do
+                if w.shown == false then return false end
+                if w == view then return true end
+                w, n = rawget(w, "parentFrame") or rawget(w, "parent"), n + 1
+            end
+            return false
+        end
+        if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+        for key, view in pairs(G.views) do
+          if type(key) == "string" and type(view) == "table" then
+            -- A screen's size in the smallest window the Black Ledger allows (810 by 590, less the menu and header).
+            view.width, view.height = 600, 520
+            pcall(G.showView, key)
+            local buttons = {}
+            for _, w in ipairs(env.frames) do
+                if w.kind == "Button" and type(w.text) == "string" and w.text ~= "" and w.shown ~= false and (tonumber(w.width) or 0) > 0 and under(w, view) then
+                    buttons[#buttons+1] = {w = w, r = rect(w)}
+                end
+            end
+            for i = 1, #buttons do
+                for j = i + 1, #buttons do
+                    local a, b = buttons[i].r, buttons[j].r
+                    local ox = math.min(a.l + a.w, b.l + b.w) - math.max(a.l, b.l)
+                    local oy = math.min(a.t + a.h, b.t + b.h) - math.max(a.t, b.t)
+                    if false then
+                        local function d(t) local pt = rawget(t.w, "point") or {} return ("%s l=%d t=%d w=%d h=%d pt=%s,%s,%s,%s"):format(t.w.text, t.r.l, t.r.t, t.r.w, t.r.h, tostring(pt[1]), type(pt[2]) == "table" and (pt[2] == G.decreeContent and "content" or (rawget(pt[2], "kind") or "?")) or tostring(pt[2]), tostring(pt[3]), tostring(pt[4])) end
+                    end
+                    if ox > 2 and oy > 2 then
+                        found[#found+1] = ("%s, %s: %q overlaps %q"):format(c.name, key, buttons[i].w.text, buttons[j].w.text)
+                    end
+                end
+            end
+          end
+        end
+    end
+    for _, c in ipairs({rumor, morth, vigil, bone}) do scan(c) end
+    table.sort(found)
+    check(#found == 0, "no buttons overlap on any screen: " .. table.concat(found, "\n"))
 end)()
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
