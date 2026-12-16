@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.66.8
+- **Plan my Path fixes from the owner's first in-game test** (December 16, 2026).
+- The Mentor field and Kinds of deed now sit below the summary, however many lines it has. They no longer overlap the key lines.
+- The three branches redraw when the planner changes size, so The Branch of Skulls is no longer cut off.
+- The practice strip: its words clear the window's corner emblem, and Play as names only the next character, so it fits its button.
+
 ## 0.66.7
 - **Seven recruitment messages ready to post** (owner approval, December 15, 2026).
 - The Call of Myrkul, Since 1994, Roleplay, The Path, Dungeons and raids, New players and Bounty hunters.
