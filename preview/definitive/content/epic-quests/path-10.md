@@ -6,32 +6,31 @@ The Mentor designs an individual quest reflecting the Squire's strengths, weakne
 
 **Reapers:**
 
-- Design a multi-day campaign;
-- organize three PvP operations;
-- coordinate members;
-- collectively contribute to 100 legitimate honorable kills;
-- demonstrate adaptation;
-- conclude with an offering to Myrkul.
+- Plan a PvP campaign over several days.
+- Lead three guild PvP outings in it, giving each member a role.
+- Help the guild reach 100 honorable kills together.
+- Change your plan when an outing goes badly.
+- End with an in-character offering to Myrkul.
 
 ## 2. The Citadel of Bones
 
 **Black Sentinels:**
 
-- Identify contested location;
-- organize patrols and defense;
-- establish communications and reinforcement;
-- coordinate three successful operations;
-- develop reusable defensive plan.
+- Choose a contested place the guild will hold.
+- Organize patrols and its defense.
+- Set up how members call for help and who answers.
+- Lead three defenses of it that succeed.
+- Write a defense plan the guild can use again.
 
 ## 3. The Relics of the Damned
 
 **Cryptwalkers:**
 
-- Identify needs of five members;
-- develop dungeon and raid campaign;
-- organize five expeditions;
-- achieve meaningful equipment or Legacy improvements;
-- create reusable guide.
+- Ask five members what gear or Legacy Challenges they need.
+- Plan dungeon and raid runs for them.
+- Lead five of those runs.
+- Help each member get a real upgrade or finish a Legacy Challenge.
+- Write a guide the guild can use again.
 
 ## 4. The Unseen Hand
 
@@ -46,55 +45,49 @@ The Mentor designs an individual quest reflecting the Squire's strengths, weakne
 
 **Boneforged:**
 
-- Identify shortages;
-- organize gathering and crafting;
-- establish approved stockpile;
-- supply two major operations;
-- develop sustainable requisition and distribution system.
+- Find what supplies the guild is short of.
+- Organize members to gather and craft them.
+- Build a stockpile Inner Council approves.
+- Supply two big guild events from it.
+- Set up a way for members to ask for and receive supplies.
 
 ## 6. The Legacy of the Undead Lords
 
 **Heralds:**
 
-- Create recruitment and roleplay campaign;
-- organize three events involving Recruits and Initiates;
-- document guild history;
-- create permanent resource;
-- conduct concluding ceremony.
+- Plan a recruitment and roleplay campaign.
+- Hold three events with Recruits and Initiates.
+- Write down part of the guild's history.
+- Make a lasting guide or resource from it.
+- Lead a closing in-character ceremony.
 
 ## 7. The Inheritance of the Damned
 
 **Reliquarians:**
 
-- Survey eight willing members;
-- identify incomplete challenges and priorities;
-- schedule campaign;
-- coordinate dungeon, PvP, profession, exploration and leveling groups;
-- organize six events across four categories;
-- assist eight members;
-- facilitate fifteen new collective points and two personal points unless exempted;
-- create guide, document strategies and results;
-- present offering to Knights.
+- Ask eight willing members which Legacy Challenges they still need.
+- Plan a campaign around their priorities.
+- Organize groups for dungeons, PvP, professions, exploration and leveling.
+- Hold six events across at least four categories.
+- Help members finish fifteen new Legacy Challenges together, and finish two yourself unless your Mentor excuses you.
+- Write a guide with the strategies and results, and present it to the Knights.
 
 ## 8. The Legion of a Thousand Faces
 
 **Reliquarians and Heralds:**
 
-- Recruit five willing members;
-- identify role shortages;
-- organize six leveling or dungeon events;
-- facilitate ten new class challenges;
-- encourage tanks and healers;
-- establish reusable alt support program and document results.
+- Find five willing members to level new classes.
+- Find which roles the guild is short of, such as tanks and healers.
+- Organize six leveling or dungeon events.
+- Help members finish ten new class Legacy Challenges.
+- Set up a lasting alt-leveling program and write down the results.
 
 ## 9. The Six Seals of Myrkul
 
 **Universal:**
 
-- Complete or facilitate a challenge in each of six categories (Mortality, Creation, Blood, Discovery, Conquest, Dominion);
-- organize one collective activity per seal;
-- involve six members;
-- complete two new personal challenges;
-- facilitate ten collective points;
-- maintain chronicle;
-- conduct ceremony. Mentor may approve equivalents for unavailable or already completed challenges.
+- Complete or help with a Legacy Challenge in each of six categories: Mortality, Creation, Blood, Discovery, Conquest and Dominion.
+- Organize one guild activity for each seal, with six members involved.
+- Finish two new Legacy Challenges yourself, and help members finish ten together.
+- Keep a written record of the campaign and lead a closing ceremony.
+- Your Mentor may approve another challenge when one is unavailable or already done.
