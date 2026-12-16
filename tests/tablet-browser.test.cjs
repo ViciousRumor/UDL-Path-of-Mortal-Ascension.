@@ -8,8 +8,8 @@ const tabletViewports = [{width: 800, height: 1024}, {width: 1024, height: 800}]
 async function verifyTabletRecordRefresh(browser, base) {
  const rank = 'Initiate';
  const mandatory = quests.filter(quest => quest.rank === rank && quest.type === 'Mandatory' && !quest.pool && !quest.finalStep);
- // A Path that follows The Bone Tree: open rows only, lowest first, until 30 Oath Favor.
- const electives = ((r,need)=>{const T=require('../editions/bone-tree.js');const pool=quests.filter(q=>q.rank===r&&q.type==='Elective').sort((a,b)=>a.favor-b.favor);const out=[];let n=0;while(n<need){const q=pool.find(x=>!out.includes(x)&&T.canAdd(quests,x,out.map(y=>y.id)));if(!q)break;out.push(q);n+=q.favor;}return out.sort((a,b)=>quests.indexOf(a)-quests.indexOf(b));})(rank, 30);
+ // A Path that follows The Bone Tree: open rows only, lowest first, until the Initiate Oath Favor target.
+ const electives = ((r,need)=>{const T=require('../editions/bone-tree.js');const pool=quests.filter(q=>q.rank===r&&q.type==='Elective').sort((a,b)=>a.favor-b.favor);const out=[];let n=0;while(n<need){const q=pool.find(x=>!out.includes(x)&&T.canAdd(quests,x,out.map(y=>y.id)));if(!q)break;out.push(q);n+=q.favor;}return out.sort((a,b)=>quests.indexOf(a)-quests.indexOf(b));})(rank, require('../editions/mandatory-picks.js').RULES[rank].oath);
  const draft = {
   schema: 'udl.ascension-plan',
   version: 1,

@@ -1,4 +1,4 @@
-# The Black Ledger 0.66.8
+# The Black Ledger 0.66.9
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -159,7 +159,8 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
    - Under the branch's name, a short line counts the Mandatory quests you picked (gold) and the Sworn Oaths you have added (crimson).
    - **THE MARROW - PICK MANDATORY QUESTS:** the branch's Mandatory quests to pick from. Click one to pick it; it turns gold.
    - Pick 15 in all: at least 4 from each branch, and at least 3 Legacy quests (Initiates) or 5 (Squires).
-   - Each pick is worth 10 Favor for an Initiate and 20 for a Squire.
+   - Each pick is worth 10 Favor for an Initiate and 15 for a Squire.
+   - Sworn Oaths add 60 Favor for an Initiate (210 in all) and 155 for a Squire (380, or 480 with the Epic Quest).
    - Initiates finish with The Last Rite, the last step. It is on every Initiate Path and gives no Favor.
    - Above the Marrow, the Sworn Oaths sit in rows by Favor, grey until you add them.
    - **A row opens** once the Oaths you added below it in that branch add up to that row's own Favor. The first row is open from the start.

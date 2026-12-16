@@ -252,12 +252,13 @@ const catalog=require('../editions/data.json').quests;
   await page.locator('#pr-check').click();
   const result=page.locator('#pr-result');
   await result.getByText('Mandatory quests verified: 1 / 15',{exact:false}).waitFor();
-  // A Path planned with picks: every Squire Mandatory pick is worth 20 Favor.
+  // A Path planned with picks: every Squire Mandatory pick is worth the same (15 Favor since December 16, 2026).
+  const squireRule=require('../editions/mandatory-picks.js').RULES.Squire;
   const deedFavor=require('../editions/mandatory-picks.js').favorOf(catalog.find(q=>q.id===questId),{mandatoryPicks:true});
-  // Its 5 Legacy picks fill the Legacy Favor (100), the other 10 the Traditional (200).
+  // Its 5 Legacy picks fill the Legacy Favor, the other 10 the Traditional.
   const legacyDeed=catalog.find(q=>q.id===questId).activity==='Legacy';
   const traditional=await result.locator('li').filter({hasText:(legacyDeed?'Legacy':'Traditional')+' Favor authorized'}).locator('strong').textContent();
-  assert.match(traditional,new RegExp('authorized: '+deedFavor+' / '+(legacyDeed?100:200)));
+  assert.match(traditional,new RegExp('authorized: '+deedFavor+' / '+(legacyDeed?squireRule.legacy:squireRule.picks-squireRule.legacy)*squireRule.favor));
   const text=await result.innerText();
   assert.match(text,/Epic Quest verified by Inner Council/);
   assert.match(text,/Epic Quest Favor authorized: 100 \/ 100/);

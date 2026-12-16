@@ -21,7 +21,7 @@ picks.checkDraft(quests,d);
 if(e.some(id=>!elective.some(q=>q.id===id)))throw Error('Invalid Sworn Oath');
 if(picks.picked(d)&&e.some(id=>elective.find(q=>q.id===id).retired))throw Error('A Sworn Oath on this Path is no longer offered');
 const favor=elective.filter(q=>e.includes(q.id)).reduce((n,q)=>n+q.favor,0);
-if(favor!==d.plannedElectiveFavor||favor<(d.rank==='Initiate'?30:80))throw Error('Oath Favor does not match or is too low');
+if(favor!==d.plannedElectiveFavor||favor<(picks.picked(d)&&picks.RULES[d.rank]&&picks.RULES[d.rank].oath!==undefined?picks.RULES[d.rank].oath:(d.rank==='Initiate'?30:80)))throw Error('Oath Favor does not match or is too low');
 // The Bone Tree of Myrkul (owner decision, December 14, 2026): a Path drafted from then on may not skip a row.
 const boneTree=typeof module==='object'&&module.exports?require('./bone-tree.js'):root.UDLBoneTree;
 if(!boneTree)throw Error('The Bone Tree rules did not load. Reload the page.');

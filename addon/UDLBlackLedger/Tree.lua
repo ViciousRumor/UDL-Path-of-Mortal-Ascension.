@@ -123,10 +123,11 @@ end
 -- The Mandatory pool (owner decisions, December 14 and 15, 2026). The same rules as the sites' mandatory-picks.js.
 -- A Path drafted with picks holds 15 Mandatory quests the member chose, and the Initiate's last step, The Last Rite.
 -- At least 4 picks from each branch, and at least 3 Legacy picks for Initiates, 5 for Squires.
--- Each pick is worth 10 Favor for Initiates and 20 for Squires. The Last Rite gives none.
+-- Each pick is worth 10 Favor for Initiates and 15 for Squires. The Last Rite gives none.
 -- Paths drafted before the pool keep the handbook's fixed Mandatory quests.
+-- Owner decision, December 16, 2026: Squire picks are worth 15, leaving more Favor for Sworn Oaths deeper in the tree.
 ns.PICK_RULES = {Initiate = {picks = 15, favor = 10, perBranch = 4, legacy = 3},
-    Squire = {picks = 15, favor = 20, perBranch = 4, legacy = 5}}
+    Squire = {picks = 15, favor = 15, perBranch = 4, legacy = 5}}
 
 -- The quests a member may pick from. Quests the owner retired are no longer offered.
 function ns.pickable(rank)

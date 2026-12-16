@@ -10,7 +10,7 @@ const {quests}=JSON.parse(fs.readFileSync(path.join(__dirname,'..','editions','d
 function plan(rank){
  const mandatory=quests.filter(q=>q.rank===rank&&q.type==='Mandatory'&&!q.pool&&!q.finalStep);
  const pool=quests.filter(q=>q.rank===rank&&q.type==='Elective').sort((a,b)=>b.favor-a.favor);
- const need=rank==='Initiate'?30:80,electives=[];let n=0;for(const q of pool){if(n>=need)break;electives.push(q);n+=q.favor;}
+ const need=require('../editions/mandatory-picks.js').RULES[rank].oath,electives=[];let n=0;for(const q of pool){if(n>=need)break;electives.push(q);n+=q.favor;}
  const draft={schema:'udl.ascension-plan',version:1,draftId:'synthetic-'+rank,createdAt:'2026-10-01T00:00:00.000Z',previousDraftId:null,proposedOrder:null,
   proposedEpicQuestId:rank==='Squire'?'UDL-E-0004':null,character:'Synthetic '+rank,rank,mentor:rank==='Squire'?'Synthetic Mentor':null,
   mandatoryQuestIds:mandatory.map(q=>q.id),electiveQuestIds:electives.map(q=>q.id),plannedElectiveFavor:n,status:'Draft',

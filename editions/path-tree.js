@@ -38,6 +38,8 @@ function summarize(rank,quests,selectedIds,epicId,verifiedIds,picks,onlyPicked){
  const mfavor=q=>pickMode?P.favorOf(q,{mandatoryPicks:true}):q.favor;
  const planned=electives.filter(q=>chosen.has(q.id));
  const electiveFavor=sum(planned);
+ // A Path planned with picks needs its own Oath Favor (editions/mandatory-picks.js). Older Paths keep the handbook's.
+ const oathNeed=pickMode&&P.RULES[rank]&&P.RULES[rank].oath!==undefined?P.RULES[rank].oath:req.elective;
  const epic=epics.find(q=>q.id===epicId)||null;
  const branches=BRANCHES.map((b,index)=>{
   const qs=electives.filter(q=>T.branchOf(q.activity)===index).sort(byFavorThenName);
@@ -51,7 +53,7 @@ function summarize(rank,quests,selectedIds,epicId,verifiedIds,picks,onlyPicked){
  const categories=pickMode?{
   mandatory:{planned:msum(mandatory),required:rule.picks*rule.favor},
   legacy:{planned:msum(legacy),required:rule.legacy*rule.favor},
-  elective:{planned:electiveFavor,required:req.elective},
+  elective:{planned:electiveFavor,required:oathNeed},
   epic:{planned:epic?epic.favor:0,required:req.epic}
  }:{
   traditional:{planned:sum(traditional),required:req.traditional},
@@ -63,7 +65,7 @@ function summarize(rank,quests,selectedIds,epicId,verifiedIds,picks,onlyPicked){
  if(pickMode){const fit=P.valid(rows0,rank,[...picked]);if(!fit.ok)gaps.push(fit.message);}
  else if(mandatory.length!==req.mandatory||categories.traditional.planned!==req.traditional||categories.legacy.planned!==req.legacy||unbranched.length)gaps.push('The quest catalog does not match the handbook. Ask a Knight before submitting this Path.');
  if(!tree.ok)gaps.push(tree.message);
- if(electiveFavor<req.elective)gaps.push('Choose '+(req.elective-electiveFavor)+' more Elective Favor from any branch.');
+ if(electiveFavor<oathNeed)gaps.push('Choose '+(oathNeed-electiveFavor)+' more Elective Favor from any branch.');
  // The Epic Quest is chosen with the Mentor (owner decision, December 15, 2026): proposing one now is optional.
  const sealedFavor=msum(mandatory.filter(q=>sealed.has(q.id)))+sum(planned.filter(q=>sealed.has(q.id)))+(epic&&sealed.has(epic.id)?epic.favor:0);
  return {
@@ -71,10 +73,10 @@ function summarize(rank,quests,selectedIds,epicId,verifiedIds,picks,onlyPicked){
   spine:{traditional,legacy},
   branches,epics,epic,
   categories,
-  total:pickMode?{planned:Math.min(categories.mandatory.planned,categories.mandatory.required)+Math.min(electiveFavor,req.elective)+categories.epic.planned,required:categories.mandatory.required+req.elective+req.epic}
+  total:pickMode?{planned:Math.min(categories.mandatory.planned,categories.mandatory.required)+Math.min(electiveFavor,oathNeed)+categories.epic.planned,required:categories.mandatory.required+oathNeed+req.epic}
    :{planned:categories.traditional.planned+categories.legacy.planned+Math.min(electiveFavor,req.elective)+categories.epic.planned,required:req.total},
   pickMode,lastStep,
-  surplus:Math.max(0,electiveFavor-req.elective),
+  surplus:Math.max(0,electiveFavor-oathNeed),
   sealedFavor,
   sealed,chosen,tree,
   mandatory,onlyPicked:Boolean(onlyPicked),gaps,ready:gaps.length===0
