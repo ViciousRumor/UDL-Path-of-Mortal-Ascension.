@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.66.4
+- **All 49 Grand Campaign quests in plain wording** (owner decision, December 15, 2026).
+- Each now has three clear steps in place of one handbook line.
+- The Tribute of Earth: gather the materials yourself and never buy them.
+- Legacy quests ask for Legacy Challenges, never Legacy Points.
+
 ## 0.66.3
 - **Three Sworn Oaths reworded** (owner decision, December 15, 2026).
 - The Cartographer's Apprentice now works toward an Adventure Legacy Challenge, done with a guildmate.

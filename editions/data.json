@@ -2794,20 +2794,23 @@
       "favor": 10,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Earn 50 legitimate honorable kill credits during approved campaign activity.",
+      "body": "- Fight in guild battlegrounds or world PvP during the campaign.\n- Help earn 50 honorable kills.\n- Fight alongside UDL members each time.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Earn 50 legitimate honorable kill credits during approved campaign activity."
+        "Fight in guild battlegrounds or world PvP during the campaign.",
+        "Help earn 50 honorable kills.",
+        "Fight alongside UDL members each time."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Earn 50 legitimate honorable kill credits during approved campaign activity.",
+        "Fight in guild battlegrounds or world PvP during the campaign.",
+        "Help earn 50 honorable kills.",
+        "Fight alongside UDL members each time.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2818,20 +2821,23 @@
       "favor": 10,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Participate in five organized battleground matches.",
+      "body": "- Join five guild battleground matches during the campaign.\n- Stay in each until it ends.\n- Follow your group's calls.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Participate in five organized battleground matches."
+        "Join five guild battleground matches during the campaign.",
+        "Stay in each until it ends.",
+        "Follow your group's calls."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Participate in five organized battleground matches.",
+        "Join five guild battleground matches during the campaign.",
+        "Stay in each until it ends.",
+        "Follow your group's calls.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2842,20 +2848,23 @@
       "favor": 10,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Take part in two defensive operations.",
+      "body": "- Answer two guild calls to defend guildmates.\n- Arrive before the fight ends.\n- Stay until the leader calls the group off.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Take part in two defensive operations."
+        "Answer two guild calls to defend guildmates.",
+        "Arrive before the fight ends.",
+        "Stay until the leader calls the group off."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Take part in two defensive operations.",
+        "Answer two guild calls to defend guildmates.",
+        "Arrive before the fight ends.",
+        "Stay until the leader calls the group off.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2870,12 +2879,16 @@
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Scout the enemy team in three battlegrounds and report it in battleground chat."
+        "At the start of a battleground, count the enemy team.",
+        "Report it in battleground chat.",
+        "Do it in three battlegrounds."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Scout the enemy team in three battlegrounds and report it in battleground chat.",
+        "At the start of a battleground, count the enemy team.",
+        "Report it in battleground chat.",
+        "Do it in three battlegrounds.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
@@ -2889,20 +2902,23 @@
       "favor": 20,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Plan and lead three PvP operations.",
+      "body": "- Plan three guild PvP outings.\n- Lead each one.\n- Report each result to your Mentor.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Plan and lead three PvP operations."
+        "Plan three guild PvP outings.",
+        "Lead each one.",
+        "Report each result to your Mentor."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Plan and lead three PvP operations.",
+        "Plan three guild PvP outings.",
+        "Lead each one.",
+        "Report each result to your Mentor.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2913,20 +2929,23 @@
       "favor": 15,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Organize three defensive responses.",
+      "body": "- Lead the guild's answer to three calls for defense.\n- Gather defenders and lead them.\n- Report each defense to your Mentor.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize three defensive responses."
+        "Lead the guild's answer to three calls for defense.",
+        "Gather defenders and lead them.",
+        "Report each defense to your Mentor."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize three defensive responses.",
+        "Lead the guild's answer to three calls for defense.",
+        "Gather defenders and lead them.",
+        "Report each defense to your Mentor.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2937,20 +2956,23 @@
       "favor": 20,
       "activity": "PvP",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Lead operations contributing 100 verified collective honorable kill credits.",
+      "body": "- Lead guild PvP outings during the campaign.\n- Help the guild reach 100 honorable kills across them.\n- Keep a count of each outing's kills.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Lead operations contributing 100 verified collective honorable kill credits."
+        "Lead guild PvP outings during the campaign.",
+        "Help the guild reach 100 honorable kills across them.",
+        "Keep a count of each outing's kills."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead operations contributing 100 verified collective honorable kill credits.",
+        "Lead guild PvP outings during the campaign.",
+        "Help the guild reach 100 honorable kills across them.",
+        "Keep a count of each outing's kills.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2961,20 +2983,23 @@
       "favor": 20,
       "activity": "Legacy",
       "campaign": "The Month of the Crimson Harvest",
-      "body": "Help three members complete new PvP Legacy Challenges.",
+      "body": "- Help three guildmates each finish a new PvP Legacy Challenge.\n- Fight alongside them.\n- Note which challenge each finished.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Help three members complete new PvP Legacy Challenges."
+        "Help three guildmates each finish a new PvP Legacy Challenge.",
+        "Fight alongside them.",
+        "Note which challenge each finished."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help three members complete new PvP Legacy Challenges.",
+        "Help three guildmates each finish a new PvP Legacy Challenge.",
+        "Fight alongside them.",
+        "Note which challenge each finished.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -2985,20 +3010,23 @@
       "favor": 10,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Fulfill two approved gathering requisitions.",
+      "body": "- Ask a guild crafter which materials the campaign needs.\n- Gather them yourself on two separate trips.\n- Hand them to the crafter. Never buy them.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Fulfill two approved gathering requisitions."
+        "Ask a guild crafter which materials the campaign needs.",
+        "Gather them yourself on two separate trips.",
+        "Hand them to the crafter. Never buy them."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Fulfill two approved gathering requisitions.",
+        "Ask a guild crafter which materials the campaign needs.",
+        "Gather them yourself on two separate trips.",
+        "Hand them to the crafter. Never buy them.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3009,20 +3037,23 @@
       "favor": 10,
       "activity": "Legacy",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Complete a new crafting Legacy milestone.",
+      "body": "- Pick a Tradeskills Legacy Challenge step you have not finished.\n- Finish it.\n- Check your Legacy Challenges window shows it.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Complete a new crafting Legacy milestone."
+        "Pick a Tradeskills Legacy Challenge step you have not finished.",
+        "Finish it.",
+        "Check your Legacy Challenges window shows it."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Complete a new crafting Legacy milestone.",
+        "Pick a Tradeskills Legacy Challenge step you have not finished.",
+        "Finish it.",
+        "Check your Legacy Challenges window shows it.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3033,20 +3064,23 @@
       "favor": 10,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Produce a requested supply order.",
+      "body": "- Take one crafting request from a guildmate.\n- Craft it from materials they provide.\n- Hand it over in person.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Produce a requested supply order."
+        "Take one crafting request from a guildmate.",
+        "Craft it from materials they provide.",
+        "Hand it over in person."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Produce a requested supply order.",
+        "Take one crafting request from a guildmate.",
+        "Craft it from materials they provide.",
+        "Hand it over in person.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3057,20 +3091,23 @@
       "favor": 10,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Join two gathering expeditions.",
+      "body": "- Join two guild gathering trips.\n- Gather for the whole of each trip.\n- Keep what you gather.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Join two gathering expeditions."
+        "Join two guild gathering trips.",
+        "Gather for the whole of each trip.",
+        "Keep what you gather."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Join two gathering expeditions.",
+        "Join two guild gathering trips.",
+        "Gather for the whole of each trip.",
+        "Keep what you gather.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3081,20 +3118,23 @@
       "favor": 20,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Organize three gathering or crafting expeditions.",
+      "body": "- Organize three guild gathering or crafting trips.\n- Put each in the Calendar.\n- Bring at least three members to each.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize three gathering or crafting expeditions."
+        "Organize three guild gathering or crafting trips.",
+        "Put each in the Calendar.",
+        "Bring at least three members to each."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize three gathering or crafting expeditions.",
+        "Organize three guild gathering or crafting trips.",
+        "Put each in the Calendar.",
+        "Bring at least three members to each.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3105,20 +3145,23 @@
       "favor": 15,
       "activity": "Guild service",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Establish and maintain an independently checked stockpile inventory.",
+      "body": "- Keep a list of what the guild bank holds for the campaign.\n- Have a Knight check the list each week.\n- Keep it current for the whole campaign.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Establish and maintain an independently checked stockpile inventory."
+        "Keep a list of what the guild bank holds for the campaign.",
+        "Have a Knight check the list each week.",
+        "Keep it current for the whole campaign."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Establish and maintain an independently checked stockpile inventory.",
+        "Keep a list of what the guild bank holds for the campaign.",
+        "Have a Knight check the list each week.",
+        "Keep it current for the whole campaign.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3129,20 +3172,23 @@
       "favor": 20,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Supply two major guild operations.",
+      "body": "- Ask the leaders of two big guild events what supplies they need.\n- Organize crafters to make them from materials members provide.\n- See the supplies reach each event.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Supply two major guild operations."
+        "Ask the leaders of two big guild events what supplies they need.",
+        "Organize crafters to make them from materials members provide.",
+        "See the supplies reach each event."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Supply two major guild operations.",
+        "Ask the leaders of two big guild events what supplies they need.",
+        "Organize crafters to make them from materials members provide.",
+        "See the supplies reach each event.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3153,20 +3199,23 @@
       "favor": 20,
       "activity": "Logistics",
       "campaign": "The Forging of the Black Arsenal",
-      "body": "Help five members with profession milestones.",
+      "body": "- Help five guildmates reach a profession milestone, such as 150 or 225 skill.\n- Gather or craft alongside them.\n- Note what each one reached.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Help five members with profession milestones."
+        "Help five guildmates raise a profession to its next step, such as 150 or 225 skill.",
+        "Gather or craft alongside them.",
+        "Note what each one reached."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help five members with profession milestones.",
+        "Help five guildmates raise a profession to its next step, such as 150 or 225 skill.",
+        "Gather or craft alongside them.",
+        "Note what each one reached.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3177,20 +3226,23 @@
       "favor": 10,
       "activity": "PvE",
       "campaign": "The Desecration of the Deep",
-      "body": "Complete five organized dungeon runs.",
+      "body": "- Join five guild dungeon runs during the campaign.\n- Stay until the last boss of each.\n- Play the role the leader gives you.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Complete five organized dungeon runs."
+        "Join five guild dungeon runs during the campaign.",
+        "Stay until the last boss of each.",
+        "Play the role the leader gives you."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Complete five organized dungeon runs.",
+        "Join five guild dungeon runs during the campaign.",
+        "Stay until the last boss of each.",
+        "Play the role the leader gives you.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3201,20 +3253,23 @@
       "favor": 10,
       "activity": "PvE",
       "campaign": "The Desecration of the Deep",
-      "body": "Help two members obtain desired equipment.",
+      "body": "- Ask two guildmates which dungeon item they need.\n- Run the dungeon with each until it drops for them.\n- Stay for every run.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Help two members obtain desired equipment."
+        "Ask two guildmates which dungeon item they need.",
+        "Run the dungeon with each until it drops for them.",
+        "Stay for every run."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help two members obtain desired equipment.",
+        "Ask two guildmates which dungeon item they need.",
+        "Run the dungeon with each until it drops for them.",
+        "Stay for every run.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3225,20 +3280,23 @@
       "favor": 10,
       "activity": "Legacy",
       "campaign": "The Desecration of the Deep",
-      "body": "Complete three outstanding dungeon Legacy objectives.",
+      "body": "- Pick three Dungeons Legacy Challenge steps you have not finished.\n- Clear them with UDL members.\n- Check your Legacy Challenges window shows each one.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Complete three outstanding dungeon Legacy objectives."
+        "Pick three Dungeons Legacy Challenge steps you have not finished.",
+        "Clear them with UDL members.",
+        "Check your Legacy Challenges window shows each one."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Complete three outstanding dungeon Legacy objectives.",
+        "Pick three Dungeons Legacy Challenge steps you have not finished.",
+        "Clear them with UDL members.",
+        "Check your Legacy Challenges window shows each one.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3249,20 +3307,23 @@
       "favor": 10,
       "activity": "Guild service",
       "campaign": "The Desecration of the Deep",
-      "body": "Demonstrate class proficiency and approved PvE preparation.",
+      "body": "- Ask a Knight to review your spec, gear and consumables for dungeons.\n- Fix what the Knight points out.\n- Run one dungeon with the Knight watching.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Demonstrate class proficiency and approved PvE preparation."
+        "Ask a Knight to review your spec, gear and consumables for dungeons.",
+        "Fix what the Knight points out.",
+        "Run one dungeon with the Knight watching."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Demonstrate class proficiency and approved PvE preparation.",
+        "Ask a Knight to review your spec, gear and consumables for dungeons.",
+        "Fix what the Knight points out.",
+        "Run one dungeon with the Knight watching.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3273,20 +3334,23 @@
       "favor": 20,
       "activity": "PvE",
       "campaign": "The Desecration of the Deep",
-      "body": "Organize five dungeon expeditions.",
+      "body": "- Organize five guild dungeon runs during the campaign.\n- Put each in the Calendar.\n- Lead each to the last boss.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize five dungeon expeditions."
+        "Organize five guild dungeon runs during the campaign.",
+        "Put each in the Calendar.",
+        "Lead each to the last boss."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize five dungeon expeditions.",
+        "Organize five guild dungeon runs during the campaign.",
+        "Put each in the Calendar.",
+        "Lead each to the last boss.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3297,20 +3361,23 @@
       "favor": 25,
       "activity": "PvE",
       "campaign": "The Desecration of the Deep",
-      "body": "Lead two approved raid or PvE progression activities.",
+      "body": "- Lead two guild raids or high-level dungeon nights.\n- Get Inner Council's approval for each first.\n- Tell your Mentor how each went.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Lead two approved raid or PvE progression activities."
+        "Lead two guild raids or high-level dungeon nights.",
+        "Get Inner Council's approval for each first.",
+        "Tell your Mentor how each went."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead two approved raid or PvE progression activities.",
+        "Lead two guild raids or high-level dungeon nights.",
+        "Get Inner Council's approval for each first.",
+        "Tell your Mentor how each went.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3321,20 +3388,23 @@
       "favor": 20,
       "activity": "Guild service",
       "campaign": "The Desecration of the Deep",
-      "body": "Prepare three members for higher-level PvE.",
+      "body": "- Choose three members getting ready for harder dungeons or raids.\n- Help each with gear, spec and tactics.\n- Run one high-level dungeon with each.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Prepare three members for higher-level PvE."
+        "Choose three members getting ready for harder dungeons or raids.",
+        "Help each with gear, spec and tactics.",
+        "Run one high-level dungeon with each."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Prepare three members for higher-level PvE.",
+        "Choose three members getting ready for harder dungeons or raids.",
+        "Help each with gear, spec and tactics.",
+        "Run one high-level dungeon with each.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3345,20 +3415,23 @@
       "favor": 20,
       "activity": "Guild service",
       "campaign": "The Desecration of the Deep",
-      "body": "Organize gear acquisition for five guild members.",
+      "body": "- Ask five guildmates which piece of gear they need most.\n- Plan and lead runs for those pieces.\n- Keep a list of who got what.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize gear acquisition for five guild members."
+        "Ask five guildmates which piece of gear they need most.",
+        "Plan and lead runs for those pieces.",
+        "Keep a list of who got what."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize gear acquisition for five guild members.",
+        "Ask five guildmates which piece of gear they need most.",
+        "Plan and lead runs for those pieces.",
+        "Keep a list of who got what.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3373,12 +3446,16 @@
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Call enemy attacks in battleground chat in three matches."
+        "Call enemy attacks in battleground chat.",
+        "Name the place in each call.",
+        "Do it in three matches."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Call enemy attacks in battleground chat in three matches.",
+        "Call enemy attacks in battleground chat.",
+        "Name the place in each call.",
+        "Do it in three matches.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
@@ -3392,20 +3469,23 @@
       "favor": 10,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
-      "body": "Document five useful travel routes.",
+      "body": "- Find five safe or fast travel routes guildmates use.\n- Write each one down in a few lines.\n- Share them with the guild.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Document five useful travel routes."
+        "Find five safe or fast travel routes guildmates use.",
+        "Write each one down in a few lines.",
+        "Share them with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Document five useful travel routes.",
+        "Find five safe or fast travel routes guildmates use.",
+        "Write each one down in a few lines.",
+        "Share them with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3420,12 +3500,16 @@
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Watch a base or flag room in three battlegrounds and call what comes."
+        "Watch a base or flag room in a battleground.",
+        "Call every enemy who comes in battleground chat.",
+        "Do it in three matches."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Watch a base or flag room in three battlegrounds and call what comes.",
+        "Watch a base or flag room in a battleground.",
+        "Call every enemy who comes in battleground chat.",
+        "Do it in three matches.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
@@ -3439,20 +3523,23 @@
       "favor": 10,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
-      "body": "Identify three useful rally points.",
+      "body": "- Find three good places for the guild to gather before an outing.\n- Check each one in person.\n- Share them with the guild.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Identify three useful rally points."
+        "Find three good places for the guild to gather before an outing.",
+        "Check each one in person.",
+        "Share them with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Identify three useful rally points.",
+        "Find three good places for the guild to gather before an outing.",
+        "Check each one in person.",
+        "Share them with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3467,12 +3554,16 @@
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Lead the scouting of a UDL battleground group in three matches."
+        "Choose scouts for a UDL battleground group.",
+        "Gather their calls and act on them.",
+        "Do it in three matches."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead the scouting of a UDL battleground group in three matches.",
+        "Choose scouts for a UDL battleground group.",
+        "Gather their calls and act on them.",
+        "Do it in three matches.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
@@ -3486,20 +3577,23 @@
       "favor": 25,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
-      "body": "Plan and execute two intelligence-led operations.",
+      "body": "- Plan two guild PvP outings around what scouts report.\n- Lead each one.\n- Tell Inner Council what the scouting changed.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Plan and execute two intelligence-led operations."
+        "Plan two guild PvP outings around what scouts report.",
+        "Lead each one.",
+        "Tell Inner Council what the scouting changed."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Plan and execute two intelligence-led operations.",
+        "Plan two guild PvP outings around what scouts report.",
+        "Lead each one.",
+        "Tell Inner Council what the scouting changed.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3510,20 +3604,23 @@
       "favor": 20,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
-      "body": "Develop approved strategic resource.",
+      "body": "- Make a guide the guild can use, such as battleground plans or rally points.\n- Have Inner Council approve it.\n- Share it with the guild.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Develop approved strategic resource."
+        "Make a guide the guild can use, such as battleground plans or rally points.",
+        "Have Inner Council approve it.",
+        "Share it with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Develop approved strategic resource.",
+        "Make a guide the guild can use, such as battleground plans or rally points.",
+        "Have Inner Council approve it.",
+        "Share it with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3534,20 +3631,23 @@
       "favor": 20,
       "activity": "Guild service",
       "campaign": "The Long Shadow",
-      "body": "Coordinate multi-stage expedition.",
+      "body": "- Plan a guild outing with at least three stages, such as gather, travel and fight.\n- Lead the group through every stage.\n- Report how it went to your Mentor.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Coordinate multi-stage expedition."
+        "Plan a guild outing with at least three stages, such as gather, travel and fight.",
+        "Lead the group through every stage.",
+        "Report how it went to your Mentor."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Coordinate multi-stage expedition.",
+        "Plan a guild outing with at least three stages, such as gather, travel and fight.",
+        "Lead the group through every stage.",
+        "Report how it went to your Mentor.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3558,20 +3658,23 @@
       "favor": 5,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Create an approved character biography.",
+      "body": "- Write your character's story in a few short lines.\n- Have a Knight approve it.\n- Share it with the guild.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Create an approved character biography."
+        "Write your character's story in a few short lines.",
+        "Have a Knight approve it.",
+        "Share it with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Create an approved character biography.",
+        "Write your character's story in a few short lines.",
+        "Have a Knight approve it.",
+        "Share it with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3582,20 +3685,23 @@
       "favor": 10,
       "activity": "Roleplay",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Assist two recruitment activities.",
+      "body": "- Help with two guild recruitment activities.\n- Post the guild's messages or greet players who answer.\n- Bring anyone interested to a Knight.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Assist two recruitment activities."
+        "Help with two guild recruitment activities.",
+        "Post the guild's messages or greet players who answer.",
+        "Bring anyone interested to a Knight."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Assist two recruitment activities.",
+        "Help with two guild recruitment activities.",
+        "Post the guild's messages or greet players who answer.",
+        "Bring anyone interested to a Knight.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3606,20 +3712,23 @@
       "favor": 10,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Complete three independently confirmed assistance requests.",
+      "body": "- Answer three guildmates' calls for help.\n- Get each one's confirmation.\n- Do it during the campaign.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Complete three independently confirmed assistance requests."
+        "Answer three guildmates' calls for help.",
+        "Get each one's confirmation.",
+        "Do it during the campaign."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Complete three independently confirmed assistance requests.",
+        "Answer three guildmates' calls for help.",
+        "Get each one's confirmation.",
+        "Do it during the campaign.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3630,20 +3739,23 @@
       "favor": 10,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Write approved prayer or historical account.",
+      "body": "- Write a short prayer to Myrkul or an account of guild history.\n- Have a Knight approve it.\n- Share it at a guild gathering.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Write approved prayer or historical account."
+        "Write a short prayer to Myrkul or an account of guild history.",
+        "Have a Knight approve it.",
+        "Share it at a guild gathering."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Write approved prayer or historical account.",
+        "Write a short prayer to Myrkul or an account of guild history.",
+        "Have a Knight approve it.",
+        "Share it at a guild gathering.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3654,20 +3766,23 @@
       "favor": 20,
       "activity": "Roleplay",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Organize three recruitment or introductory events.",
+      "body": "- Organize three guild events for new or would-be members.\n- Put each in the Calendar.\n- Bring at least one newcomer to each.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize three recruitment or introductory events."
+        "Organize three guild events for new or would-be members.",
+        "Put each in the Calendar.",
+        "Bring at least one newcomer to each."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize three recruitment or introductory events.",
+        "Organize three guild events for new or would-be members.",
+        "Put each in the Calendar.",
+        "Bring at least one newcomer to each.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3678,20 +3793,23 @@
       "favor": 20,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Develop approved historical resource.",
+      "body": "- Gather the guild's history since 1994 into one guide.\n- Have Inner Council approve it.\n- Add it to the guild's lore collection.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Develop approved historical resource."
+        "Gather the guild's history since 1994 into one guide.",
+        "Have Inner Council approve it.",
+        "Add it to the guild's lore collection."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Develop approved historical resource.",
+        "Gather the guild's history since 1994 into one guide.",
+        "Have Inner Council approve it.",
+        "Add it to the guild's lore collection.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3702,20 +3820,23 @@
       "favor": 20,
       "activity": "Guild service",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Assist three Initiates.",
+      "body": "- Choose three Initiates who need help.\n- Help each finish at least one quest.\n- Check on each weekly during the campaign.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Assist three Initiates."
+        "Choose three Initiates who need help.",
+        "Help each finish at least one quest.",
+        "Check on each weekly during the campaign."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Assist three Initiates.",
+        "Choose three Initiates who need help.",
+        "Help each finish at least one quest.",
+        "Check on each weekly during the campaign.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3726,20 +3847,23 @@
       "favor": 20,
       "activity": "Roleplay",
       "campaign": "The Vigil of the Bone Lord",
-      "body": "Organize and conduct approved ceremony.",
+      "body": "- Plan an in-character guild ceremony.\n- Get Inner Council's approval.\n- Lead the ceremony with at least five members.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize and conduct approved ceremony."
+        "Plan an in-character guild ceremony.",
+        "Get Inner Council's approval.",
+        "Lead the ceremony with at least five members."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize and conduct approved ceremony.",
+        "Plan an in-character guild ceremony.",
+        "Get Inner Council's approval.",
+        "Lead the ceremony with at least five members.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3750,20 +3874,23 @@
       "favor": 10,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Acquire two new account-wide Legacy Points.",
+      "body": "- Earn two new Legacy Points during the campaign.\n- Earn at least one of them with guildmates.\n- Show a Knight your Legacy Challenges window.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Acquire two new account-wide Legacy Points."
+        "Complete two new Legacy Challenges during the campaign.",
+        "Do at least one of them with guildmates.",
+        "Show a Knight your Legacy Challenges window."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Acquire two new account-wide Legacy Points.",
+        "Complete two new Legacy Challenges during the campaign.",
+        "Do at least one of them with guildmates.",
+        "Show a Knight your Legacy Challenges window.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3774,20 +3901,23 @@
       "favor": 10,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Help two members make Legacy progress.",
+      "body": "- Help two guildmates each finish a Legacy Challenge step.\n- Group with them until they do.\n- Note which step each finished.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Help two members make Legacy progress."
+        "Help two guildmates each finish a Legacy Challenge step.",
+        "Group with them until they do.",
+        "Note which step each finished."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Help two members make Legacy progress.",
+        "Help two guildmates each finish a Legacy Challenge step.",
+        "Group with them until they do.",
+        "Note which step each finished.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3802,12 +3932,16 @@
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Learn the routes of two battlegrounds and show them to a guildmate in a match."
+        "Learn the routes of two battlegrounds.",
+        "Show them to a guildmate in a match.",
+        "Use one route in a later match."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Learn the routes of two battlegrounds and show them to a guildmate in a match.",
+        "Learn the routes of two battlegrounds.",
+        "Show them to a guildmate in a match.",
+        "Use one route in a later match.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
@@ -3821,20 +3955,23 @@
       "favor": 15,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Complete new challenges in two categories.",
+      "body": "- Complete new Legacy Challenges in two categories during the campaign.\n- Do at least one with guildmates.\n- Show a Knight your before and after.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Complete new challenges in two categories."
+        "Complete new Legacy Challenges in two categories during the campaign.",
+        "Do at least one with guildmates.",
+        "Show a Knight your before and after."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Complete new challenges in two categories.",
+        "Complete new Legacy Challenges in two categories during the campaign.",
+        "Do at least one with guildmates.",
+        "Show a Knight your before and after.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3845,20 +3982,23 @@
       "favor": 20,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Acquire three new Legacy Points.",
+      "body": "- Earn three new Legacy Points during the campaign.\n- Earn at least one of them with guildmates.\n- Show your Mentor your Legacy Challenges window.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Acquire three new Legacy Points."
+        "Complete three new Legacy Challenges during the campaign.",
+        "Do at least one of them with guildmates.",
+        "Show your Mentor your Legacy Challenges window."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Acquire three new Legacy Points.",
+        "Complete three new Legacy Challenges during the campaign.",
+        "Do at least one of them with guildmates.",
+        "Show your Mentor your Legacy Challenges window.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3869,20 +4009,23 @@
       "favor": 25,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Organize four Legacy acquisition events.",
+      "body": "- Organize four guild Legacy nights during the campaign.\n- Group members who need the same challenge.\n- List who finished a challenge at each.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Organize four Legacy acquisition events."
+        "Organize four guild Legacy nights during the campaign.",
+        "Group members who need the same challenge.",
+        "List who finished a challenge at each."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Organize four Legacy acquisition events.",
+        "Organize four guild Legacy nights during the campaign.",
+        "Group members who need the same challenge.",
+        "List who finished a challenge at each.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3893,20 +4036,23 @@
       "favor": 25,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Assist five members with new Legacy Challenges.",
+      "body": "- Help five guildmates each start and finish a new Legacy Challenge.\n- Group with each until they finish.\n- Keep a list of who finished what.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Assist five members with new Legacy Challenges."
+        "Help five guildmates each start and finish a new Legacy Challenge.",
+        "Group with each until they finish.",
+        "Keep a list of who finished what."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Assist five members with new Legacy Challenges.",
+        "Help five guildmates each start and finish a new Legacy Challenge.",
+        "Group with each until they finish.",
+        "Keep a list of who finished what.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3917,20 +4063,23 @@
       "favor": 20,
       "activity": "Legacy",
       "campaign": "The Great Inheritance",
-      "body": "Develop an enduring Legacy guide.",
+      "body": "- Write a guide to the Legacy Challenges the guild does most.\n- Have a Knight check it.\n- Share it with the guild.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Develop an enduring Legacy guide."
+        "Write a guide to the Legacy Challenges the guild does most.",
+        "Have a Knight check it.",
+        "Share it with the guild."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Develop an enduring Legacy guide.",
+        "Write a guide to the Legacy Challenges the guild does most.",
+        "Have a Knight check it.",
+        "Share it with the guild.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies."
     },
     {
@@ -3941,20 +4090,23 @@
       "favor": 25,
       "activity": "Guild service",
       "campaign": "The Great Inheritance",
-      "body": "Lead coordinated progression activities covering six categories.",
+      "body": "- Lead guild activities that cover six different Legacy Challenge categories.\n- Put each in the Calendar.\n- List who made progress at each.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
       "status": "Proposed campaign assignment and verification",
       "objectives": [
-        "Lead coordinated progression activities covering six categories."
+        "Lead guild activities that cover six different Legacy Challenge categories.",
+        "Put each in the Calendar.",
+        "List who made progress at each."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
-        "Lead coordinated progression activities covering six categories.",
+        "Lead guild activities that cover six different Legacy Challenge categories.",
+        "Put each in the Calendar.",
+        "List who made progress at each.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "instructionStatus": "Ask Inner Council to confirm the scope",
       "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies."
     },
     {
