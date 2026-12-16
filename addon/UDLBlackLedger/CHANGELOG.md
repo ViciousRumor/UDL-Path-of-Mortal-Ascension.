@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.67.1
+- **Plan my Path at a glance** (owner's in-game test, December 16, 2026).
+- Four small cells replace the paragraph: Mandatory, Sworn Oaths, Epic Quest and Oath Favor.
+- Each shows Favor against its own target, green once met and gold while short.
+- Only what still needs doing shows below them.
+- The colour key moved to What do these mean?
+- **Writing boxes take text again.** Each box sizes itself when its screen shows and when clicked. The Mentor note box stayed 1 pixel wide.
+
 ## 0.67.0
 - **Clearer Favor lines in Plan my Path** (owner's in-game test, December 16, 2026).
 - A new line shows Mandatory and Sworn Oath Favor apart, each against its own target.
