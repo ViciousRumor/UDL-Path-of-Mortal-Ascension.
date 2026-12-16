@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.66.6
+- **Recruitment buttons no longer overlap** (owner report, December 15, 2026).
+- Propose for the guild sat on top of Party and Raid. It now follows Raid, the last channel button.
+- On a narrow window, Guild wording and Propose take a second row under the channel buttons.
+- The Sacred Orders' descriptions are in plain wording on the Definitive Edition.
+
 ## 0.66.5
 - **The handbook's Epic Quests in plain steps** (owner decision, December 15, 2026).
 - Each step is a full sentence. No more fragments joined by semicolons.

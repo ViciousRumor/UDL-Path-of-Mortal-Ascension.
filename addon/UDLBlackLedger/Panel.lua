@@ -7255,7 +7255,7 @@ function G.buildRecruit()
             c.title:SetText((G.lines()[i] or {}).topic or ("Message " .. i))
             return "Back to the guild's wording."
         end)
-        c.reset:SetPoint("LEFT", c.post.Raid, "RIGHT", 12, 0)
+        c.reset:SetPoint("LEFT", c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key], "RIGHT", 12, 0)
         c.propose = G.recruitButton(c, "Propose for the guild", 160, function() return G.proposeRecruit(i) end)
         c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0)
         G.recruitCards[i] = c
@@ -7278,7 +7278,6 @@ function G.refreshRecruit(rank)
         if line then
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -y)
-            c:SetSize(width, 106)
             G.paint(c, false)
             local title = G.recruitTitle(i)
             if not c.title:HasFocus() and c.title:GetText() ~= title then c.title:SetText(title) end
@@ -7290,9 +7289,27 @@ function G.refreshRecruit(rank)
             local ownTitle = db.myRecruitTitle and db.myRecruitTitle[i] ~= nil
             c.reset:SetShown(own or ownTitle)
             c.propose:SetShown(council)
-            if not (own or ownTitle) then c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.post.Yell, "RIGHT", 12, 0)
-            else c.propose:ClearAllPoints(); c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0) end
-            y = y + 112
+            -- Guild wording and Propose follow the last channel button. When the row would run past the
+            -- card (or into the character count), they take a second row under the channel buttons.
+            local extras = {}
+            if c.reset:IsShown() then extras[#extras+1] = c.reset end
+            if c.propose:IsShown() then extras[#extras+1] = c.propose end
+            local rowWidth = #ns.RECRUIT_CHANNELS * 76 + 70
+            for _, b in ipairs(extras) do rowWidth = rowWidth + (tonumber(b:GetWidth()) or 0) + 8 end
+            local wrap = #extras > 0 and rowWidth > width - 16
+            local last = c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key]
+            local prev
+            for k, b in ipairs(extras) do
+                b:ClearAllPoints()
+                if k > 1 then b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+                elseif wrap then b:SetPoint("TOPLEFT", c.post[ns.RECRUIT_CHANNELS[1].key], "BOTTOMLEFT", 0, -4)
+                else b:SetPoint("LEFT", last, "RIGHT", 12, 0) end
+                prev = b
+            end
+            c.wrapped = wrap
+            local h = wrap and 132 or 106
+            c:SetSize(width, h)
+            y = y + h + 6
         end
     end
     G.recruitContent:SetHeight(math.max(1, y))
