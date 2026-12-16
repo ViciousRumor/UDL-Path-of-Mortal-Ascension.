@@ -2484,7 +2484,7 @@ function G.pathGuide(rank)
     local r = ns.PICK_RULES[rank] or ns.PICK_RULES.Initiate
     -- Each entry matches something visible in the planner, in the same colour.
     local lines = {
-        {"Mandatory", {("Pick %d, %d Favor"):format(r.picks, t.mandatory), ("At least %d per branch, %d Legacy"):format(r.perBranch, r.legacy),
+        {"Mandatory", {("Pick %d, %d Favor"):format(r.picks, t.mandatory), ("At least %d per branch, %d Legacy quests"):format(r.perBranch, r.legacy),
             rank == "Initiate" and "Then The Last Rite, the last step" or "Picked ones are your Marrow"}, {.88, .72, .35}},
         {"Sworn Oaths", {"You choose them", ("Add at least %d Favor"):format(t.oath), "Required once approved"}, {.79, .54, .48}},
     }
@@ -2835,9 +2835,11 @@ local function refreshPlan()
     local latest = db.myPlan
     local rule = ns.PICK_RULES[planRank]
     local last = ns.finalStep(planRank)
-    local summary = ("Oath Favor: %d / %d\nMandatory picked: %d / %d (at least %d per branch, %d Legacy)%s"
-        .. "\nGold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nGreen number: that Favor counts toward Oath Favor. Point at any quest for its objectives and evidence.")
-        :format(electiveFavor(planRank) + G.pickCount(planRank) * rule.favor, ns.pathTarget(planRank, true).oathFavor,
+    -- Oath Favor is Mandatory plus Sworn Oaths, so the second line shows each part against its own target.
+    local target, pickedFavor, oathsFavor = ns.pathTarget(planRank, true), G.pickCount(planRank) * rule.favor, electiveFavor(planRank)
+    local summary = ("Oath Favor: %d / %d\nMandatory %d / %d and Sworn Oaths %d / %d\nMandatory picked: %d / %d (at least %d per branch, %d Legacy quests)%s"
+        .. "\nGold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added.\nGreen number: that Favor counts toward Oath Favor. Beside a branch name: the Oath Favor you chose in that branch.\nPoint at any quest for its objectives and evidence.")
+        :format(pickedFavor + oathsFavor, target.oathFavor, pickedFavor, target.mandatory, oathsFavor, target.oath,
             G.pickCount(planRank), rule.picks, rule.perBranch, rule.legacy, last and ("\nLast step: " .. ns.catalog[last].name .. ", no Favor") or "")
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
