@@ -7,7 +7,7 @@
     "favor": 10,
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Earn 50 legitimate honorable kill credits during approved campaign activity.",
+    "body": "- Fight in guild battlegrounds or world PvP during the campaign.\n- Help earn 50 honorable kills.\n- Fight alongside UDL members each time.",
     "verification": "Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -19,7 +19,7 @@
     "favor": 10,
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Participate in five organized battleground matches.",
+    "body": "- Join five guild battleground matches during the campaign.\n- Stay in each until it ends.\n- Follow your group's calls.",
     "verification": "Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -31,7 +31,7 @@
     "favor": 10,
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Take part in two defensive operations.",
+    "body": "- Answer two guild calls to defend guildmates.\n- Arrive before the fight ends.\n- Stay until the leader calls the group off.",
     "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -55,7 +55,7 @@
     "favor": 20,
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Plan and lead three PvP operations.",
+    "body": "- Plan three guild PvP outings.\n- Lead each one.\n- Report each result to your Mentor.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -67,7 +67,7 @@
     "favor": 15,
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Organize three defensive responses.",
+    "body": "- Lead the guild's answer to three calls for defense.\n- Gather defenders and lead them.\n- Report each defense to your Mentor.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -79,7 +79,7 @@
     "favor": 20,
     "activity": "PvP",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Lead operations contributing 100 verified collective honorable kill credits.",
+    "body": "- Lead guild PvP outings during the campaign.\n- Help the guild reach 100 honorable kills across them.\n- Keep a count of each outing's kills.",
     "verification": "Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -91,7 +91,7 @@
     "favor": 20,
     "activity": "Legacy",
     "campaign": "The Month of the Crimson Harvest",
-    "body": "Help three members complete new PvP Legacy Challenges.",
+    "body": "- Help three guildmates each finish a new PvP Legacy Challenge.\n- Fight alongside them.\n- Note which challenge each finished.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -103,7 +103,7 @@
     "favor": 10,
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Fulfill two approved gathering requisitions.",
+    "body": "- Ask a guild crafter which materials the campaign needs.\n- Gather them yourself on two separate trips.\n- Hand them to the crafter. Never buy them.",
     "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -115,7 +115,7 @@
     "favor": 10,
     "activity": "Legacy",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Complete a new crafting Legacy milestone.",
+    "body": "- Pick a Tradeskills Legacy Challenge step you have not finished.\n- Finish it.\n- Check your Legacy Challenges window shows it.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -127,7 +127,7 @@
     "favor": 10,
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Produce a requested supply order.",
+    "body": "- Take one crafting request from a guildmate.\n- Craft it from materials they provide.\n- Hand it over in person.",
     "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -139,7 +139,7 @@
     "favor": 10,
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Join two gathering expeditions.",
+    "body": "- Join two guild gathering trips.\n- Gather for the whole of each trip.\n- Keep what you gather.",
     "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -151,7 +151,7 @@
     "favor": 20,
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Organize three gathering or crafting expeditions.",
+    "body": "- Organize three guild gathering or crafting trips.\n- Put each in the Calendar.\n- Bring at least three members to each.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -163,7 +163,7 @@
     "favor": 15,
     "activity": "Guild service",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Establish and maintain an independently checked stockpile inventory.",
+    "body": "- Keep a list of what the guild bank holds for the campaign.\n- Have a Knight check the list each week.\n- Keep it current for the whole campaign.",
     "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -175,7 +175,7 @@
     "favor": 20,
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Supply two major guild operations.",
+    "body": "- Ask the leaders of two big guild events what supplies they need.\n- Organize crafters to make them from materials members provide.\n- See the supplies reach each event.",
     "verification": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -187,7 +187,7 @@
     "favor": 20,
     "activity": "Logistics",
     "campaign": "The Forging of the Black Arsenal",
-    "body": "Help five members with profession milestones.",
+    "body": "- Help five guildmates reach a profession milestone, such as 150 or 225 skill.\n- Gather or craft alongside them.\n- Note what each one reached.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -199,7 +199,7 @@
     "favor": 10,
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
-    "body": "Complete five organized dungeon runs.",
+    "body": "- Join five guild dungeon runs during the campaign.\n- Stay until the last boss of each.\n- Play the role the leader gives you.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -211,7 +211,7 @@
     "favor": 10,
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
-    "body": "Help two members obtain desired equipment.",
+    "body": "- Ask two guildmates which dungeon item they need.\n- Run the dungeon with each until it drops for them.\n- Stay for every run.",
     "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -223,7 +223,7 @@
     "favor": 10,
     "activity": "Legacy",
     "campaign": "The Desecration of the Deep",
-    "body": "Complete three outstanding dungeon Legacy objectives.",
+    "body": "- Pick three Dungeons Legacy Challenge steps you have not finished.\n- Clear them with UDL members.\n- Check your Legacy Challenges window shows each one.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -235,7 +235,7 @@
     "favor": 10,
     "activity": "Guild service",
     "campaign": "The Desecration of the Deep",
-    "body": "Demonstrate class proficiency and approved PvE preparation.",
+    "body": "- Ask a Knight to review your spec, gear and consumables for dungeons.\n- Fix what the Knight points out.\n- Run one dungeon with the Knight watching.",
     "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -247,7 +247,7 @@
     "favor": 20,
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
-    "body": "Organize five dungeon expeditions.",
+    "body": "- Organize five guild dungeon runs during the campaign.\n- Put each in the Calendar.\n- Lead each to the last boss.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -259,7 +259,7 @@
     "favor": 25,
     "activity": "PvE",
     "campaign": "The Desecration of the Deep",
-    "body": "Lead two approved raid or PvE progression activities.",
+    "body": "- Lead two guild raids or high-level dungeon nights.\n- Get Inner Council's approval for each first.\n- Tell your Mentor how each went.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -271,7 +271,7 @@
     "favor": 20,
     "activity": "Guild service",
     "campaign": "The Desecration of the Deep",
-    "body": "Prepare three members for higher-level PvE.",
+    "body": "- Choose three members getting ready for harder dungeons or raids.\n- Help each with gear, spec and tactics.\n- Run one high-level dungeon with each.",
     "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -283,7 +283,7 @@
     "favor": 20,
     "activity": "Guild service",
     "campaign": "The Desecration of the Deep",
-    "body": "Organize gear acquisition for five guild members.",
+    "body": "- Ask five guildmates which piece of gear they need most.\n- Plan and lead runs for those pieces.\n- Keep a list of who got what.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -307,7 +307,7 @@
     "favor": 10,
     "activity": "Guild service",
     "campaign": "The Long Shadow",
-    "body": "Document five useful travel routes.",
+    "body": "- Find five safe or fast travel routes guildmates use.\n- Write each one down in a few lines.\n- Share them with the guild.",
     "verification": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -331,7 +331,7 @@
     "favor": 10,
     "activity": "Guild service",
     "campaign": "The Long Shadow",
-    "body": "Identify three useful rally points.",
+    "body": "- Find three good places for the guild to gather before an outing.\n- Check each one in person.\n- Share them with the guild.",
     "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -355,7 +355,7 @@
     "favor": 25,
     "activity": "Guild service",
     "campaign": "The Long Shadow",
-    "body": "Plan and execute two intelligence-led operations.",
+    "body": "- Plan two guild PvP outings around what scouts report.\n- Lead each one.\n- Tell Inner Council what the scouting changed.",
     "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -367,7 +367,7 @@
     "favor": 20,
     "activity": "Guild service",
     "campaign": "The Long Shadow",
-    "body": "Develop approved strategic resource.",
+    "body": "- Make a guide the guild can use, such as battleground plans or rally points.\n- Have Inner Council approve it.\n- Share it with the guild.",
     "verification": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -379,7 +379,7 @@
     "favor": 20,
     "activity": "Guild service",
     "campaign": "The Long Shadow",
-    "body": "Coordinate multi-stage expedition.",
+    "body": "- Plan a guild outing with at least three stages, such as gather, travel and fight.\n- Lead the group through every stage.\n- Report how it went to your Mentor.",
     "verification": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -391,7 +391,7 @@
     "favor": 5,
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Create an approved character biography.",
+    "body": "- Write your character's story in a few short lines.\n- Have a Knight approve it.\n- Share it with the guild.",
     "verification": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -403,7 +403,7 @@
     "favor": 10,
     "activity": "Roleplay",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Assist two recruitment activities.",
+    "body": "- Help with two guild recruitment activities.\n- Post the guild's messages or greet players who answer.\n- Bring anyone interested to a Knight.",
     "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -415,7 +415,7 @@
     "favor": 10,
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Complete three independently confirmed assistance requests.",
+    "body": "- Answer three guildmates' calls for help.\n- Get each one's confirmation.\n- Do it during the campaign.",
     "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -427,7 +427,7 @@
     "favor": 10,
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Write approved prayer or historical account.",
+    "body": "- Write a short prayer to Myrkul or an account of guild history.\n- Have a Knight approve it.\n- Share it at a guild gathering.",
     "verification": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -439,7 +439,7 @@
     "favor": 20,
     "activity": "Roleplay",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Organize three recruitment or introductory events.",
+    "body": "- Organize three guild events for new or would-be members.\n- Put each in the Calendar.\n- Bring at least one newcomer to each.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -451,7 +451,7 @@
     "favor": 20,
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Develop approved historical resource.",
+    "body": "- Gather the guild's history since 1994 into one guide.\n- Have Inner Council approve it.\n- Add it to the guild's lore collection.",
     "verification": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -463,7 +463,7 @@
     "favor": 20,
     "activity": "Guild service",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Assist three Initiates.",
+    "body": "- Choose three Initiates who need help.\n- Help each finish at least one quest.\n- Check on each weekly during the campaign.",
     "verification": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -475,7 +475,7 @@
     "favor": 20,
     "activity": "Roleplay",
     "campaign": "The Vigil of the Bone Lord",
-    "body": "Organize and conduct approved ceremony.",
+    "body": "- Plan an in-character guild ceremony.\n- Get Inner Council's approval.\n- Lead the ceremony with at least five members.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -487,7 +487,7 @@
     "favor": 10,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Acquire two new account-wide Legacy Points.",
+    "body": "- Earn two new Legacy Points during the campaign.\n- Earn at least one of them with guildmates.\n- Show a Knight your Legacy Challenges window.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -499,7 +499,7 @@
     "favor": 10,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Help two members make Legacy progress.",
+    "body": "- Help two guildmates each finish a Legacy Challenge step.\n- Group with them until they do.\n- Note which step each finished.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -523,7 +523,7 @@
     "favor": 15,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Complete new challenges in two categories.",
+    "body": "- Complete new Legacy Challenges in two categories during the campaign.\n- Do at least one with guildmates.\n- Show a Knight your before and after.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -535,7 +535,7 @@
     "favor": 20,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Acquire three new Legacy Points.",
+    "body": "- Earn three new Legacy Points during the campaign.\n- Earn at least one of them with guildmates.\n- Show your Mentor your Legacy Challenges window.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -547,7 +547,7 @@
     "favor": 25,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Organize four Legacy acquisition events.",
+    "body": "- Organize four guild Legacy nights during the campaign.\n- Group members who need the same challenge.\n- List who finished a challenge at each.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -559,7 +559,7 @@
     "favor": 25,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Assist five members with new Legacy Challenges.",
+    "body": "- Help five guildmates each start and finish a new Legacy Challenge.\n- Group with each until they finish.\n- Keep a list of who finished what.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -571,7 +571,7 @@
     "favor": 20,
     "activity": "Legacy",
     "campaign": "The Great Inheritance",
-    "body": "Develop an enduring Legacy guide.",
+    "body": "- Write a guide to the Legacy Challenges the guild does most.\n- Have a Knight check it.\n- Share it with the guild.",
     "verification": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   },
@@ -583,7 +583,7 @@
     "favor": 25,
     "activity": "Guild service",
     "campaign": "The Great Inheritance",
-    "body": "Lead coordinated progression activities covering six categories.",
+    "body": "- Lead guild activities that cover six different Legacy Challenge categories.\n- Put each in the Calendar.\n- List who made progress at each.",
     "verification": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
     "status": "Proposed campaign assignment and verification"
   }

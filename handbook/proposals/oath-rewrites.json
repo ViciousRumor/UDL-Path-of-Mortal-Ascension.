@@ -3,50 +3,544 @@
  "version": 1,
  "about": "The handbook's Sworn Oaths in plain, step by step wording (owner decision, December 14, 2026). Name, rank, kind of deed and Favor are unchanged. The original handbook text is preserved in handbook/original.",
  "rewrites": {
+  "UDL-C-0001": {
+   "summary": "Help earn 50 honorable kills with the guild",
+   "objectives": [
+    "Fight in guild battlegrounds or world PvP during the campaign.",
+    "Help earn 50 honorable kills.",
+    "Fight alongside UDL members each time."
+   ],
+   "evidenceGuidance": "Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Earn 50 legitimate honorable kill credits during approved campaign activity."
+  },
+  "UDL-C-0002": {
+   "summary": "Join five guild battleground matches",
+   "objectives": [
+    "Join five guild battleground matches during the campaign.",
+    "Stay in each until it ends.",
+    "Follow your group's calls."
+   ],
+   "evidenceGuidance": "Submit each match scoreboard and roster. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Participate in five organized battleground matches."
+  },
+  "UDL-C-0003": {
+   "summary": "Answer two calls to defend guildmates",
+   "objectives": [
+    "Answer two guild calls to defend guildmates.",
+    "Arrive before the fight ends.",
+    "Stay until the leader calls the group off."
+   ],
+   "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Take part in two defensive operations."
+  },
   "UDL-C-0004": {
    "summary": "Scout the enemy team in three battlegrounds",
    "objectives": [
-    "Scout the enemy team in three battlegrounds and report it in battleground chat."
+    "At the start of a battleground, count the enemy team.",
+    "Report it in battleground chat.",
+    "Do it in three battlegrounds."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
    "lore": "",
    "replaces": "Complete three approved reconnaissance patrols."
   },
+  "UDL-C-0005": {
+   "summary": "Plan and lead three PvP outings",
+   "objectives": [
+    "Plan three guild PvP outings.",
+    "Lead each one.",
+    "Report each result to your Mentor."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Plan and lead three PvP operations."
+  },
+  "UDL-C-0006": {
+   "summary": "Lead the answer to three calls for defense",
+   "objectives": [
+    "Lead the guild's answer to three calls for defense.",
+    "Gather defenders and lead them.",
+    "Report each defense to your Mentor."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize three defensive responses."
+  },
+  "UDL-C-0007": {
+   "summary": "Lead outings to 100 guild honorable kills",
+   "objectives": [
+    "Lead guild PvP outings during the campaign.",
+    "Help the guild reach 100 honorable kills across them.",
+    "Keep a count of each outing's kills."
+   ],
+   "evidenceGuidance": "Record starting and ending HK credits, event IDs and independent participant confirmation. Exclude arranged kills. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Lead operations contributing 100 verified collective honorable kill credits."
+  },
+  "UDL-C-0008": {
+   "summary": "Help three guildmates with PvP Legacy Challenges",
+   "objectives": [
+    "Help three guildmates each finish a new PvP Legacy Challenge.",
+    "Fight alongside them.",
+    "Note which challenge each finished."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Help three members complete new PvP Legacy Challenges."
+  },
+  "UDL-C-0009": {
+   "summary": "Gather campaign materials on two trips",
+   "objectives": [
+    "Ask a guild crafter which materials the campaign needs.",
+    "Gather them yourself on two separate trips.",
+    "Hand them to the crafter. Never buy them."
+   ],
+   "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Fulfill two approved gathering requisitions."
+  },
+  "UDL-C-0010": {
+   "summary": "Finish a Tradeskills Legacy step",
+   "objectives": [
+    "Pick a Tradeskills Legacy Challenge step you have not finished.",
+    "Finish it.",
+    "Check your Legacy Challenges window shows it."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Complete a new crafting Legacy milestone."
+  },
+  "UDL-C-0011": {
+   "summary": "Fill one crafting request",
+   "objectives": [
+    "Take one crafting request from a guildmate.",
+    "Craft it from materials they provide.",
+    "Hand it over in person."
+   ],
+   "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Produce a requested supply order."
+  },
+  "UDL-C-0012": {
+   "summary": "Join two guild gathering trips",
+   "objectives": [
+    "Join two guild gathering trips.",
+    "Gather for the whole of each trip.",
+    "Keep what you gather."
+   ],
+   "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Join two gathering expeditions."
+  },
+  "UDL-C-0013": {
+   "summary": "Organize three gathering or crafting trips",
+   "objectives": [
+    "Organize three guild gathering or crafting trips.",
+    "Put each in the Calendar.",
+    "Bring at least three members to each."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize three gathering or crafting expeditions."
+  },
+  "UDL-C-0014": {
+   "summary": "Keep the guild bank list for the campaign",
+   "objectives": [
+    "Keep a list of what the guild bank holds for the campaign.",
+    "Have a Knight check the list each week.",
+    "Keep it current for the whole campaign."
+   ],
+   "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Establish and maintain an independently checked stockpile inventory."
+  },
+  "UDL-C-0015": {
+   "summary": "Supply two big guild events",
+   "objectives": [
+    "Ask the leaders of two big guild events what supplies they need.",
+    "Organize crafters to make them from materials members provide.",
+    "See the supplies reach each event."
+   ],
+   "evidenceGuidance": "Submit approved requisition IDs, quantities, delivery or inventory audit and recipient confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Supply two major guild operations."
+  },
+  "UDL-C-0016": {
+   "summary": "Help five guildmates raise a profession",
+   "objectives": [
+    "Help five guildmates raise a profession to its next step, such as 150 or 225 skill.",
+    "Gather or craft alongside them.",
+    "Note what each one reached."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Help five members with profession milestones."
+  },
+  "UDL-C-0017": {
+   "summary": "Join five guild dungeon runs",
+   "objectives": [
+    "Join five guild dungeon runs during the campaign.",
+    "Stay until the last boss of each.",
+    "Play the role the leader gives you."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Complete five organized dungeon runs."
+  },
+  "UDL-C-0018": {
+   "summary": "Help two guildmates get a dungeon item",
+   "objectives": [
+    "Ask two guildmates which dungeon item they need.",
+    "Run the dungeon with each until it drops for them.",
+    "Stay for every run."
+   ],
+   "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Help two members obtain desired equipment."
+  },
+  "UDL-C-0019": {
+   "summary": "Finish three Dungeons Legacy steps",
+   "objectives": [
+    "Pick three Dungeons Legacy Challenge steps you have not finished.",
+    "Clear them with UDL members.",
+    "Check your Legacy Challenges window shows each one."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Complete three outstanding dungeon Legacy objectives."
+  },
+  "UDL-C-0020": {
+   "summary": "Have a Knight check your dungeon readiness",
+   "objectives": [
+    "Ask a Knight to review your spec, gear and consumables for dungeons.",
+    "Fix what the Knight points out.",
+    "Run one dungeon with the Knight watching."
+   ],
+   "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Demonstrate class proficiency and approved PvE preparation."
+  },
+  "UDL-C-0021": {
+   "summary": "Organize five guild dungeon runs",
+   "objectives": [
+    "Organize five guild dungeon runs during the campaign.",
+    "Put each in the Calendar.",
+    "Lead each to the last boss."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize five dungeon expeditions."
+  },
+  "UDL-C-0022": {
+   "summary": "Lead two guild raids or high-level dungeon nights",
+   "objectives": [
+    "Lead two guild raids or high-level dungeon nights.",
+    "Get Inner Council's approval for each first.",
+    "Tell your Mentor how each went."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Lead two approved raid or PvE progression activities."
+  },
+  "UDL-C-0023": {
+   "summary": "Prepare three members for harder PvE",
+   "objectives": [
+    "Choose three members getting ready for harder dungeons or raids.",
+    "Help each with gear, spec and tactics.",
+    "Run one high-level dungeon with each."
+   ],
+   "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Prepare three members for higher-level PvE."
+  },
+  "UDL-C-0024": {
+   "summary": "Lead runs for five guildmates' gear",
+   "objectives": [
+    "Ask five guildmates which piece of gear they need most.",
+    "Plan and lead runs for those pieces.",
+    "Keep a list of who got what."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize gear acquisition for five guild members."
+  },
   "UDL-C-0025": {
    "summary": "Call enemy attacks in three battlegrounds",
    "objectives": [
-    "Call enemy attacks in battleground chat in three matches."
+    "Call enemy attacks in battleground chat.",
+    "Name the place in each call.",
+    "Do it in three matches."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
    "lore": "",
    "replaces": "Submit three verified scouting reports."
   },
+  "UDL-C-0026": {
+   "summary": "Share five travel routes",
+   "objectives": [
+    "Find five safe or fast travel routes guildmates use.",
+    "Write each one down in a few lines.",
+    "Share them with the guild."
+   ],
+   "evidenceGuidance": "Submit dated in-game observations and report or route, with independent corroboration. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Document five useful travel routes."
+  },
   "UDL-C-0027": {
    "summary": "Watch a base or flag room in three battlegrounds",
    "objectives": [
-    "Watch a base or flag room in three battlegrounds and call what comes."
+    "Watch a base or flag room in a battleground.",
+    "Call every enemy who comes in battleground chat.",
+    "Do it in three matches."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
    "lore": "",
    "replaces": "Take part in three reconnaissance patrols."
   },
+  "UDL-C-0028": {
+   "summary": "Find three guild rally points",
+   "objectives": [
+    "Find three good places for the guild to gather before an outing.",
+    "Check each one in person.",
+    "Share them with the guild."
+   ],
+   "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Identify three useful rally points."
+  },
   "UDL-C-0029": {
    "summary": "Lead the scouting of a battleground group in three matches",
    "objectives": [
-    "Lead the scouting of a UDL battleground group in three matches."
+    "Choose scouts for a UDL battleground group.",
+    "Gather their calls and act on them.",
+    "Do it in three matches."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
    "lore": "",
    "replaces": "Lead three reconnaissance expeditions."
   },
+  "UDL-C-0030": {
+   "summary": "Lead two PvP outings planned from scouting",
+   "objectives": [
+    "Plan two guild PvP outings around what scouts report.",
+    "Lead each one.",
+    "Tell Inner Council what the scouting changed."
+   ],
+   "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Plan and execute two intelligence-led operations."
+  },
+  "UDL-C-0031": {
+   "summary": "Make an approved guild guide",
+   "objectives": [
+    "Make a guide the guild can use, such as battleground plans or rally points.",
+    "Have Inner Council approve it.",
+    "Share it with the guild."
+   ],
+   "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Develop approved strategic resource."
+  },
+  "UDL-C-0032": {
+   "summary": "Lead a three-stage guild outing",
+   "objectives": [
+    "Plan a guild outing with at least three stages, such as gather, travel and fight.",
+    "Lead the group through every stage.",
+    "Report how it went to your Mentor."
+   ],
+   "evidenceGuidance": "Submit dated event or completion record and independent witness confirmation. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Coordinate multi-stage expedition."
+  },
+  "UDL-C-0033": {
+   "summary": "Write your character's story",
+   "objectives": [
+    "Write your character's story in a few short lines.",
+    "Have a Knight approve it.",
+    "Share it with the guild."
+   ],
+   "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Create an approved character biography."
+  },
+  "UDL-C-0034": {
+   "summary": "Help with two recruitment activities",
+   "objectives": [
+    "Help with two guild recruitment activities.",
+    "Post the guild's messages or greet players who answer.",
+    "Bring anyone interested to a Knight."
+   ],
+   "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Assist two recruitment activities."
+  },
+  "UDL-C-0035": {
+   "summary": "Answer three calls for help",
+   "objectives": [
+    "Answer three guildmates' calls for help.",
+    "Get each one's confirmation.",
+    "Do it during the campaign."
+   ],
+   "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Complete three independently confirmed assistance requests."
+  },
+  "UDL-C-0036": {
+   "summary": "Write a prayer or guild history",
+   "objectives": [
+    "Write a short prayer to Myrkul or an account of guild history.",
+    "Have a Knight approve it.",
+    "Share it at a guild gathering."
+   ],
+   "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Write approved prayer or historical account."
+  },
+  "UDL-C-0037": {
+   "summary": "Organize three events for newcomers",
+   "objectives": [
+    "Organize three guild events for new or would-be members.",
+    "Put each in the Calendar.",
+    "Bring at least one newcomer to each."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize three recruitment or introductory events."
+  },
+  "UDL-C-0038": {
+   "summary": "Gather the guild's history into a guide",
+   "objectives": [
+    "Gather the guild's history since 1994 into one guide.",
+    "Have Inner Council approve it.",
+    "Add it to the guild's lore collection."
+   ],
+   "evidenceGuidance": "Submit the actual deliverable and Knight review. Identify sources where applicable. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Develop approved historical resource."
+  },
+  "UDL-C-0039": {
+   "summary": "Help three Initiates",
+   "objectives": [
+    "Choose three Initiates who need help.",
+    "Help each finish at least one quest.",
+    "Check on each weekly during the campaign."
+   ],
+   "evidenceGuidance": "Submit recipient confirmation and dated activity record. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Assist three Initiates."
+  },
+  "UDL-C-0040": {
+   "summary": "Lead an approved guild ceremony",
+   "objectives": [
+    "Plan an in-character guild ceremony.",
+    "Get Inner Council's approval.",
+    "Lead the ceremony with at least five members."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize and conduct approved ceremony."
+  },
+  "UDL-C-0041": {
+   "summary": "Complete two new Legacy Challenges",
+   "objectives": [
+    "Complete two new Legacy Challenges during the campaign.",
+    "Do at least one of them with guildmates.",
+    "Show a Knight your Legacy Challenges window."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Acquire two new account-wide Legacy Points."
+  },
+  "UDL-C-0042": {
+   "summary": "Help two guildmates with a Legacy step",
+   "objectives": [
+    "Help two guildmates each finish a Legacy Challenge step.",
+    "Group with them until they do.",
+    "Note which step each finished."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Help two members make Legacy progress."
+  },
   "UDL-C-0043": {
    "summary": "Learn the routes of two battlegrounds",
    "objectives": [
-    "Learn the routes of two battlegrounds and show them to a guildmate in a match."
+    "Learn the routes of two battlegrounds.",
+    "Show them to a guildmate in a match.",
+    "Use one route in a later match."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present. Screenshots of your calls. Campaign-wide evidence guidance also applies.",
    "lore": "",
    "replaces": "Participate in two organized exploration or leveling events."
+  },
+  "UDL-C-0044": {
+   "summary": "Complete Legacy Challenges in two categories",
+   "objectives": [
+    "Complete new Legacy Challenges in two categories during the campaign.",
+    "Do at least one with guildmates.",
+    "Show a Knight your before and after."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Complete new challenges in two categories."
+  },
+  "UDL-C-0045": {
+   "summary": "Complete three new Legacy Challenges",
+   "objectives": [
+    "Complete three new Legacy Challenges during the campaign.",
+    "Do at least one of them with guildmates.",
+    "Show your Mentor your Legacy Challenges window."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Acquire three new Legacy Points."
+  },
+  "UDL-C-0046": {
+   "summary": "Organize four guild Legacy nights",
+   "objectives": [
+    "Organize four guild Legacy nights during the campaign.",
+    "Group members who need the same challenge.",
+    "List who finished a challenge at each."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Organize four Legacy acquisition events."
+  },
+  "UDL-C-0047": {
+   "summary": "Help five guildmates finish a Legacy Challenge",
+   "objectives": [
+    "Help five guildmates each start and finish a new Legacy Challenge.",
+    "Group with each until they finish.",
+    "Keep a list of who finished what."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Assist five members with new Legacy Challenges."
+  },
+  "UDL-C-0048": {
+   "summary": "Write a guild Legacy guide",
+   "objectives": [
+    "Write a guide to the Legacy Challenges the guild does most.",
+    "Have a Knight check it.",
+    "Share it with the guild."
+   ],
+   "evidenceGuidance": "Submit relevant challenge baseline and completion, plus participant or recipient confirmation for assistance. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Develop an enduring Legacy guide."
+  },
+  "UDL-C-0049": {
+   "summary": "Lead activities across six Legacy categories",
+   "objectives": [
+    "Lead guild activities that cover six different Legacy Challenge categories.",
+    "Put each in the Calendar.",
+    "List who made progress at each."
+   ],
+   "evidenceGuidance": "Submit plans, dated event rosters, independent participant confirmation and after-action report. Campaign-wide evidence guidance also applies.",
+   "lore": "",
+   "replaces": "Lead coordinated progression activities covering six categories."
   },
   "UDL-E-0004": {
    "summary": "Lead UDL's battleground scouting",

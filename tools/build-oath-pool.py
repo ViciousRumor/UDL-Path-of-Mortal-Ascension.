@@ -190,9 +190,11 @@ def rewritten_archive(rewrites, archive):
 
 def rewritten_handbook_text(rewrites, names, text):
     """Each Oath's row in the handbook's tables, '- Name | what to do | Favor', gets its short plain line."""
-    for r in rewrites.values():
+    for qid, r in rewrites.items():
         if r.get('replaces'):
-            text = text.replace(r['replaces'], new_steps(r)).replace(r['replaces'].replace('\n', '\\n'), new_steps(r).replace('\n', '\\n'))
+            # A Grand Campaign quest's row in the handbook's tables takes its short line. An Epic quest takes its steps.
+            steps = r['summary'] if qid.startswith('UDL-C-') else new_steps(r)
+            text = text.replace(r['replaces'], steps).replace(r['replaces'].replace('\n', '\\n'), steps.replace('\n', '\\n'))
             if '\n' in r['replaces']:
                 # The Archive page also runs an Epic quest's steps together as sentences.
                 said = lambda lines: ' '.join(x[0].upper() + x[1:].rstrip(';.') + '.' for x in lines)

@@ -76,14 +76,14 @@ Possible contested regions: Hillsbrad Foothills, Alterac Mountains, Arathi Highl
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Reaper’s Tribute | Initiate | 10 | Earn 50 legitimate honorable kill credits during approved campaign activity. |
-| The Crimson Banner | Initiate | 10 | Participate in five organized battleground matches. |
-| The Debt of the Covenant | Initiate | 10 | Take part in two defensive operations. |
-| The Shadow of Death | Initiate | 10 | Scout the enemy team in three battlegrounds and report it in battleground chat. |
-| The Commander of Reapers | Squire | 20 | Plan and lead three PvP operations. |
-| The Unbroken Covenant | Squire | 15 | Organize three defensive responses. |
-| The Harvest Ascendant | Squire | 20 | Lead operations contributing 100 verified collective honorable kill credits. |
-| The Bloodline of Myrkul | Squire | 20 | Help three members complete new PvP Legacy Challenges. |
+| The Reaper’s Tribute | Initiate | 10 | Help earn 50 honorable kills with the guild |
+| The Crimson Banner | Initiate | 10 | Join five guild battleground matches |
+| The Debt of the Covenant | Initiate | 10 | Answer two calls to defend guildmates |
+| The Shadow of Death | Initiate | 10 | Scout the enemy team in three battlegrounds |
+| The Commander of Reapers | Squire | 20 | Plan and lead three PvP outings |
+| The Unbroken Covenant | Squire | 15 | Lead the answer to three calls for defense |
+| The Harvest Ascendant | Squire | 20 | Lead outings to 100 guild honorable kills |
+| The Bloodline of Myrkul | Squire | 20 | Help three guildmates with PvP Legacy Challenges |
 
 ## Evidence and Verification
 Record Honor baselines, final statistics, battleground scoreboards, event attendance, combat logs, witness testimony and Inner Council approval. The collective total is kill credits, not a count of distinct enemy deaths. No arranged kills or exploitation.
@@ -170,14 +170,14 @@ Distribute and maintain the stockpile
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Tribute of Earth | Initiate | 10 | Fulfill two approved gathering requisitions. |
-| The Apprentice of Death | Initiate | 10 | Complete a new crafting Legacy milestone. |
-| The Mortal’s Labor | Initiate | 10 | Produce a requested supply order. |
-| The Caravan of Bones | Initiate | 10 | Join two gathering expeditions. |
-| The Master of the Arsenal | Squire | 20 | Organize three gathering or crafting expeditions. |
-| The Keeper of the Vault | Squire | 15 | Establish and maintain an independently checked stockpile inventory. |
-| The Forge Eternal | Squire | 20 | Supply two major guild operations. |
-| The Artisan’s Inheritance | Squire | 20 | Help five members with profession milestones. |
+| The Tribute of Earth | Initiate | 10 | Gather campaign materials on two trips |
+| The Apprentice of Death | Initiate | 10 | Finish a Tradeskills Legacy step |
+| The Mortal’s Labor | Initiate | 10 | Fill one crafting request |
+| The Caravan of Bones | Initiate | 10 | Join two guild gathering trips |
+| The Master of the Arsenal | Squire | 20 | Organize three gathering or crafting trips |
+| The Keeper of the Vault | Squire | 15 | Keep the guild bank list for the campaign |
+| The Forge Eternal | Squire | 20 | Supply two big guild events |
+| The Artisan’s Inheritance | Squire | 20 | Help five guildmates raise a profession |
 
 ## Evidence and Verification
 Use requisition IDs, requested quantities, donor and recipient confirmations, inventory changes, profession milestones and event attendance. A screenshot of inventory alone does not prove delivery. Usefulness and difficulty matter more than item count.
@@ -263,14 +263,14 @@ Candidate dungeon progression: Ragefire Chasm, Wailing Caverns, Shadowfang Keep,
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Lesser Cryptwalker | Initiate | 10 | Complete five organized dungeon runs. |
-| The Relic of Another | Initiate | 10 | Help two members obtain desired equipment. |
-| The Forgotten Passage | Initiate | 10 | Complete three outstanding dungeon Legacy objectives. |
-| The Prepared Mortal | Initiate | 10 | Demonstrate class proficiency and approved PvE preparation. |
-| The Master of the Crypts | Squire | 20 | Organize five dungeon expeditions. |
-| The Commander of Conquest | Squire | 25 | Lead two approved raid or PvE progression activities. |
-| The Shepherd of Conquerors | Squire | 20 | Prepare three members for higher-level PvE. |
-| The Relics of the Covenant | Squire | 20 | Organize gear acquisition for five guild members. |
+| The Lesser Cryptwalker | Initiate | 10 | Join five guild dungeon runs |
+| The Relic of Another | Initiate | 10 | Help two guildmates get a dungeon item |
+| The Forgotten Passage | Initiate | 10 | Finish three Dungeons Legacy steps |
+| The Prepared Mortal | Initiate | 10 | Have a Knight check your dungeon readiness |
+| The Master of the Crypts | Squire | 20 | Organize five guild dungeon runs |
+| The Commander of Conquest | Squire | 25 | Lead two guild raids or high-level dungeon nights |
+| The Shepherd of Conquerors | Squire | 20 | Prepare three members for harder PvE |
+| The Relics of the Covenant | Squire | 20 | Lead runs for five guildmates' gear |
 
 ## Evidence and Verification
 Dungeon completion evidence, encounter logs, attendance, recipient-confirmed gear improvements, Legacy Challenge screenshots and independent group leadership testimony. Existing DKP/Soft Reserve rules remain separate and in force. Substitute accessible dungeon objectives for raids when raiding is unavailable.
@@ -354,14 +354,14 @@ Consolidate practical intelligence
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Lesser Shadow | Initiate | 10 | Call enemy attacks in battleground chat in three matches. |
-| The Forgotten Road | Initiate | 10 | Document five useful travel routes. |
-| The Silent Vigil | Initiate | 10 | Watch a base or flag room in three battlegrounds and call what comes. |
-| The Eye of Death | Initiate | 10 | Identify three useful rally points. |
-| The Master of Shadows | Squire | 20 | Lead the scouting of a UDL battleground group in three matches. |
-| The Architect of Dominion | Squire | 25 | Plan and execute two intelligence-led operations. |
-| The Keeper of the Atlas | Squire | 20 | Develop approved strategic resource. |
-| The Unseen Commander | Squire | 20 | Coordinate multi-stage expedition. |
+| The Lesser Shadow | Initiate | 10 | Call enemy attacks in three battlegrounds |
+| The Forgotten Road | Initiate | 10 | Share five travel routes |
+| The Silent Vigil | Initiate | 10 | Watch a base or flag room in three battlegrounds |
+| The Eye of Death | Initiate | 10 | Find three guild rally points |
+| The Master of Shadows | Squire | 20 | Lead the scouting of a battleground group in three matches |
+| The Architect of Dominion | Squire | 25 | Lead two PvP outings planned from scouting |
+| The Keeper of the Atlas | Squire | 20 | Make an approved guild guide |
+| The Unseen Commander | Squire | 20 | Lead a three-stage guild outing |
 
 ## Evidence and Verification
 Dated in-game screenshots, zone information, useful reports, operational plans, participant testimony and after-action records. Repeated non-substantive reports receive no repeat Favor. Territorial presence is not a game-ownership mechanic.
@@ -445,14 +445,14 @@ Celebrate and preserve traditions
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Mortal’s Testament | Initiate | 5 | Create an approved character biography. |
-| The Voice of the Grave | Initiate | 10 | Assist two recruitment activities. |
-| The Covenant’s Servant | Initiate | 10 | Complete three independently confirmed assistance requests. |
-| The Keeper of Words | Initiate | 10 | Write approved prayer or historical account. |
-| The Herald Ascendant | Squire | 20 | Organize three recruitment or introductory events. |
-| The Keeper of Generations | Squire | 20 | Develop approved historical resource. |
-| The Shepherd of the Faithful | Squire | 20 | Assist three Initiates. |
-| The Master of Ceremonies | Squire | 20 | Organize and conduct approved ceremony. |
+| The Mortal’s Testament | Initiate | 5 | Write your character's story |
+| The Voice of the Grave | Initiate | 10 | Help with two recruitment activities |
+| The Covenant’s Servant | Initiate | 10 | Answer three calls for help |
+| The Keeper of Words | Initiate | 10 | Write a prayer or guild history |
+| The Herald Ascendant | Squire | 20 | Organize three events for newcomers |
+| The Keeper of Generations | Squire | 20 | Gather the guild's history into a guide |
+| The Shepherd of the Faithful | Squire | 20 | Help three Initiates |
+| The Master of Ceremonies | Squire | 20 | Lead an approved guild ceremony |
 
 ## Evidence and Verification
 Attendance, member confirmations, recruitment activity reports, historical source notes, written works and Knight review. Recruit quality and conduct matter more than numeric conversion. Histories must distinguish primary records, recollections and legend.
@@ -544,15 +544,15 @@ Original launch reference: Classes/Mortality 27, Professions/Creation 18, PvP/Bl
 ## Campaign-Specific Quest Assignments (Proposed)
 | Quest | Eligible rank | Favor | Requirement |
 |---|---|---:|---|
-| The Awakening Mortal | Initiate | 10 | Acquire two new account-wide Legacy Points. |
-| The Apprentice Reliquarian | Initiate | 10 | Help two members make Legacy progress. |
-| The Forgotten Paths | Initiate | 10 | Learn the routes of two battlegrounds and show them to a guildmate in a match. |
-| The Lesser Inheritance | Initiate | 15 | Complete new challenges in two categories. |
-| The Master of Inheritance | Squire | 20 | Acquire three new Legacy Points. |
-| The Architect of Knowledge | Squire | 25 | Organize four Legacy acquisition events. |
-| The Shepherd of Inheritance | Squire | 25 | Assist five members with new Legacy Challenges. |
-| The Keeper of the Codex | Squire | 20 | Develop an enduring Legacy guide. |
-| The Sixfold Inheritance | Squire | 25 | Lead coordinated progression activities covering six categories. |
+| The Awakening Mortal | Initiate | 10 | Complete two new Legacy Challenges |
+| The Apprentice Reliquarian | Initiate | 10 | Help two guildmates with a Legacy step |
+| The Forgotten Paths | Initiate | 10 | Learn the routes of two battlegrounds |
+| The Lesser Inheritance | Initiate | 15 | Complete Legacy Challenges in two categories |
+| The Master of Inheritance | Squire | 20 | Complete three new Legacy Challenges |
+| The Architect of Knowledge | Squire | 25 | Organize four guild Legacy nights |
+| The Shepherd of Inheritance | Squire | 25 | Help five guildmates finish a Legacy Challenge |
+| The Keeper of the Codex | Squire | 20 | Write a guild Legacy guide |
+| The Sixfold Inheritance | Squire | 25 | Lead activities across six Legacy categories |
 
 ## Evidence and Verification
 Record baseline Legacy statistics on rank entry, compare verified before-and-after screenshots, check official in-game Challenge status and participant testimony. Count account points once, never once per alt. Previously earned points count toward account totals but do not retroactively earn new Favor. Permit reasonable equivalents when completed or inaccessible.
