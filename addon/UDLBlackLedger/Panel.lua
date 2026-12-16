@@ -2153,8 +2153,25 @@ end
 -- Mentor -----------------------------------------------------------------------------------------
 local mentorHeading = label(views.mentor, 0, "GameFontNormalLarge")
 local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26, -200, "TOPRIGHT")
-label(views.mentor, -212):SetText("Note for Inner Council (advice only, it approves nothing)")
+local mentorNoteLabel = label(views.mentor, -212)
+mentorNoteLabel:SetText("Note for Inner Council (advice only, it approves nothing)")
 local mentorNote = editor(views.mentor, "UDLBlackLedgerMentorNote", -232, 48)
+-- A short note box just above the buttons, and the Squire's Path takes the rest (owner request,
+-- December 16, 2026: the note box filled the screen).
+G.MENTOR_NOTE_HEIGHT = 64
+do
+    local noteArea, pathArea = _G.UDLBlackLedgerMentorNoteScroll, _G.UDLBlackLedgerMentorScroll
+    noteArea:ClearAllPoints()
+    noteArea:SetPoint("BOTTOMLEFT", views.mentor, "BOTTOMLEFT", 3, 40)
+    noteArea:SetPoint("BOTTOMRIGHT", views.mentor, "BOTTOMRIGHT", -26, 40)
+    noteArea:SetHeight(G.MENTOR_NOTE_HEIGHT)
+    mentorNoteLabel:ClearAllPoints()
+    mentorNoteLabel:SetPoint("BOTTOMLEFT", noteArea, "TOPLEFT", -3, 4)
+    mentorNoteLabel:SetPoint("BOTTOMRIGHT", noteArea, "TOPRIGHT", 0, 4)
+    pathArea:ClearAllPoints()
+    pathArea:SetPoint("TOPLEFT", views.mentor, "TOPLEFT", 3, -26)
+    pathArea:SetPoint("BOTTOMRIGHT", mentorNoteLabel, "TOPRIGHT", 0, 6)
+end
 
 local function entries(flag)
     local rows = {}
