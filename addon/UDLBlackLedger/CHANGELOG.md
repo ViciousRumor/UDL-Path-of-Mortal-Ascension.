@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.67.2
+- **A short Mentor note box** (owner request, December 16, 2026).
+- The note box is about four lines tall and sits just above the buttons.
+- The Squire's Path above it takes the rest of the screen.
+
 ## 0.67.1
 - **Plan my Path at a glance** (owner's in-game test, December 16, 2026).
 - Four small cells replace the paragraph: Mandatory, Sworn Oaths, Epic Quest and Oath Favor.

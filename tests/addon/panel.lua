@@ -363,6 +363,9 @@ do
     note.width = 1
     note.scripts.OnMouseDown(note)
     check(note.width > 1 and note.scripts.OnEditFocusGained, "clicking the Mentor note box sizes it and gives it focus")
+    local noteArea = morth.env.UDLBlackLedgerMentorNoteScroll
+    check(noteArea.height == morth.ns.panel.MENTOR_NOTE_HEIGHT and morth.ns.panel.MENTOR_NOTE_HEIGHT <= 80 and noteArea.point[1] == "BOTTOMRIGHT",
+        "the Mentor note box is short and sits just above the buttons")
 end
 morth.click("Let Squire read note")
 network()
