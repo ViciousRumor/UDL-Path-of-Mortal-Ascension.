@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.67.0
+- **Clearer Favor lines in Plan my Path** (owner's in-game test, December 16, 2026).
+- A new line shows Mandatory and Sworn Oath Favor apart, each against its own target.
+- The key says the green number beside a branch name is the Oath Favor chosen in that branch.
+- Legacy picks now read Legacy quests.
+
 ## 0.66.9
 - **More Favor from Sworn Oaths on a pick Path** (owner decision, December 16, 2026).
 - Squire Mandatory picks are worth 15 Favor each: 15 picks give 225.

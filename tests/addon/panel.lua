@@ -2071,6 +2071,8 @@ do
     VP.drawPlanTree()
     check(anyText(vigil, "Gold edge: picked Mandatory. Crimson edge: a Sworn Oath you added. Grey: not added."), "the planner says what the frames mean")
     check(anyText(vigil, "Green number: that Favor counts toward Oath Favor."), "the planner says what the green numbers mean")
+    check(anyText(vigil, "Beside a branch name: the Oath Favor you chose in that branch."), "the planner says what a branch's green number means")
+    check(anyText(vigil, " and Sworn Oaths "), "the planner shows Mandatory and Sworn Oath Favor apart, each against its own target")
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
