@@ -608,6 +608,11 @@ async function prepareSquireDraft(page, template, activate) {
  await mentor.fill(template.mentor);
  const epic = planner.getByLabel('Proposed Epic Quest framework',{exact:true});
  await epic.selectOption(template.proposedEpicQuestId);
+ // The Path at a glance: the same four cells as the Black Ledger planner.
+ const cells = planner.locator('.path-cells .path-cell');
+ assert.deepEqual(await cells.locator('small').allTextContents(),['Mandatory','Sworn Oaths','Epic Quest','Oath Favor']);
+ assert.equal(await cells.nth(2).locator('strong').textContent(),'Proposed');
+ assert.match(await cells.nth(3).locator('span').textContent(),/^\d+ with the Epic Quest$/);
  await activate(planner.locator('.sacred-grid').getByRole('button',{name:/The Reapers/}));
  await activate(planner.getByRole('button',{name:'Propose this Order',exact:true}));
  const generate = planner.getByRole('button',{name:'Generate Path submission draft'});

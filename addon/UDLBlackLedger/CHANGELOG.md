@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.67.3
+- **Short note boxes on every review screen** (owner request, December 16, 2026).
+- Inner Council, Deeds, Trials, Chronicles, Campaign, Witness, Examine, Progress Report and Order review notes match the Mentor note.
+- Each sits just above the buttons, and the details above take the rest of the screen.
+- **A short planner tree ends where its rows end.** The buttons sit right under it, with no empty space.
+- **Favor ledger at a glance.** The same cells as Plan my Path, with authorized Favor against each target.
+- Shorter help on the Roster and Chronicles screens.
+- The website planner on The Mortal's Path shows the same four cells.
+
 ## 0.67.2
 - **A short Mentor note box** (owner request, December 16, 2026).
 - The note box is about four lines tall and sits just above the buttons.

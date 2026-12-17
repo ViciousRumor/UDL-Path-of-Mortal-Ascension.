@@ -363,6 +363,18 @@ do
     note.width = 1
     note.scripts.OnMouseDown(note)
     check(note.width > 1 and note.scripts.OnEditFocusGained, "clicking the Mentor note box sizes it and gives it focus")
+    -- Every short note box on a review screen is docked above the buttons at the same small height.
+    local docked = morth.ns.panel.dockedNotes
+    local names = {}
+    for _, area in ipairs(docked) do
+        check(area.height == morth.ns.panel.NOTE_HEIGHT and area.point[1] == "BOTTOMRIGHT", "a docked note box is short and above the buttons: " .. tostring(area.name))
+        names[area.name] = true
+    end
+    for _, name in ipairs({"UDLBlackLedgerDecisionNotesScroll", "UDLBlackLedgerDeedNotesScroll", "UDLBlackLedgerTrialNotesScroll", "UDLBlackLedgerCommentEditorScroll",
+        "UDLBlackLedgerCDeedNotesScroll", "UDLBlackLedgerWitnessNotesScroll", "UDLBlackLedgerExamNotesScroll", "UDLBlackLedgerCampaignEvidenceScroll",
+        "UDLBlackLedgerActivityReportScroll", "UDLBlackLedgerOrderExamNoteScroll", "UDLBlackLedgerOrderMentorNoteScroll", "UDLBlackLedgerMentorNoteScroll"}) do
+        check(names[name], "this note box is docked short: " .. name)
+    end
     local noteArea = morth.env.UDLBlackLedgerMentorNoteScroll
     check(noteArea.height == morth.ns.panel.MENTOR_NOTE_HEIGHT and morth.ns.panel.MENTOR_NOTE_HEIGHT <= 80 and noteArea.point[1] == "BOTTOMRIGHT",
         "the Mentor note box is short and sits just above the buttons")
@@ -503,10 +515,10 @@ check(vigil.ns.favorSummary(db).mandatory == favor, "a second authorization is r
 -- The Squire's Favor ledger shows the Favor against the Path.
 vigil.click("Favor ledger")
 local shown = false
-for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Oath Favor: " .. favor .. " / 380") then shown = true end
+for _, c in ipairs(vigil.ns.panel.favorCells) do
+    if c.label.shown and c.label.text == "Oath Favor" and c.value.text == favor .. " / 380" then shown = true end
 end
-check(shown, "the Favor ledger shows authorized Favor against the Path")
+check(shown, "the Favor ledger shows authorized Favor against the Path in its own cell")
 
 -- The game log: Vigil and Morth clear The Deadmines together; both addons log it.
 for _, pair in ipairs({{vigil, "Morth"}, {morth, "Vigil"}}) do
@@ -683,10 +695,10 @@ sealAll()
 check(db.epicCredit and db.epicCredit.favor == 100, "the Squire's addon holds the 100 Favor")
 vigil.click("Favor ledger")
 local epicShown = false
-for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and w.text:find("Epic Quest Favor: 100 / 100", 1, true) then epicShown = true end
+for _, c in ipairs(vigil.ns.panel.favorCells) do
+    if c.label.shown and c.label.text == "Epic Quest" and c.value.text == "100 / 100" then epicShown = true end
 end
-check(epicShown, "the Favor ledger shows the Epic Quest's Favor")
+check(epicShown, "the Favor ledger shows the Epic Quest's Favor in its own cell")
 
 -- The weekly Chronicle: Bone publishes; Morth and Inner Council read it.
 if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
@@ -2092,6 +2104,20 @@ do
     check(not anyText(vigil, "Gold edge: picked Mandatory. Crimson edge"), "the colour key is no longer a paragraph above the tree")
     local key = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do key[l[1]] = table.concat(l[2], "|") end
+    -- A short tree ends where its rows end, with the buttons right under it.
+    do
+        local planView = VP.views.plan
+        local oldH = planView.height
+        planView.height = 5000
+        VP.fitPlanTree()
+        check(VP.planTreeFitted and VP.planSend.point[2] == vigil.env.UDLBlackLedgerElectiveScroll and VP.planSend.point[1] == "TOPLEFT",
+            "a short tree lifts the planner buttons right under it")
+        planView.height = 10
+        VP.fitPlanTree()
+        check(not VP.planTreeFitted and VP.planSend.point[1] == "BOTTOMLEFT", "a tall tree scrolls and keeps the buttons at the bottom")
+        planView.height = oldH
+        VP.fitPlanTree()
+    end
     check(key.Colours and key.Colours:find("Gold edge: a picked Mandatory quest", 1, true) and key.Colours:find("Beside a branch name: its Oath Favor", 1, true),
         "What do these mean? holds the colour key")
     -- "What do these mean?" and the row labels explain each group.
