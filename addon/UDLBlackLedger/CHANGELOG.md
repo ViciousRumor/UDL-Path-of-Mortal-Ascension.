@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.70.0
+- **Inner Council marks a boss Not needed** (owner decision, December 17, 2026). On the Dungeons and raids screen an Officer picks a dungeon and a boss, then clicks Mark not needed. Mark needed counts it again.
+- A rare spawn left on a list no longer blocks a dungeon quest.
+- The final boss is never offered for marking.
+- The guild is told, and the latest mark wins.
+- The Dungeon bosses tracker shows "Not needed: ...", and the sacrifice evidence names the boss.
+
 ## 0.69.2
 - **Sacrifices go with the evidence.** Attach game log on a dungeon quest ("Into ..." or "The Harvest of ...") now adds each sacrifice to Myrkul made there since the Path was approved, with the bosses and the UDL members.
 

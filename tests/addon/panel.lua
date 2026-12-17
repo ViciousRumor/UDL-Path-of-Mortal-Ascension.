@@ -3132,6 +3132,77 @@ do
     vigil.env.game.party = {}
 end
 do
+    -- Inner Council's safeguard (December 17, 2026): an Officer marks a listed boss Not needed, for a rare spawn
+    -- the list missed, and every member's tracker and evidence follow. Only Inner Council may, never for the final boss.
+    local vdb, rdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local SFK = "Shadowfang Keep"
+    for _, c in ipairs({vigil, rumor}) do
+        if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        c.ns.panel.openTab("pve"); c.click("Dungeons and raids")
+    end
+    check(not vigil.ns.panel.bossMarkButton.shown, "a member who is not Inner Council sees no marking buttons")
+    check(rumor.ns.panel.bossMarkButton.shown and rumor.ns.panel.bossPlaceButton.text == "Dungeon: Shadowfang Keep" and rumor.ns.panel.bossNameButton.text == "Boss: Rethilgore",
+        "Inner Council picks a dungeon and a boss on the Runs screen")
+    for _ = 1, 7 do
+        check(rumor.ns.panel.bossNameButton.text ~= "Boss: Archmage Arugal", "the final boss is never offered for marking")
+        rumor.click(rumor.ns.panel.bossNameButton.text)
+    end
+    check(rumor.ns.panel.bossNameButton.text == "Boss: Rethilgore", "the boss picker goes round the list")
+    rumor.click("Boss: Rethilgore")
+    check(rumor.ns.panel.bossNameButton.text == "Boss: Razorclaw the Butcher", "the next boss is picked")
+    clock = clock + 60
+    rumor.click("Mark not needed")
+    network()
+    check(not vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher") and not rumor.ns.bossNeeded(rdb, SFK, "Razorclaw the Butcher"),
+        "the mark reaches the guild")
+    local told = false
+    for _, line in ipairs(vigil.env.printed) do if line:find("Inner Council marked Razorclaw the Butcher in Shadowfang Keep not needed", 1, true) then told = true end end
+    check(told, "members are told")
+    check(rumor.ns.panel.bossMarkButton.text == "Mark needed", "the button now offers to count the boss again")
+    vigil.click("Dungeons and raids")
+    check(anyText(vigil, "Not needed, marked by Inner Council") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
+        "the Runs screen lists the boss marked not needed")
+    -- A run without Razorclaw is a full clear now.
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", SFK
+    vigil.env.game.party = {"Morth", "Rumor"}
+    vigil.event("PLAYER_ENTERING_WORLD")
+    for _, boss in ipairs({"Rethilgore", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher",
+        "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal"}) do
+        vigil.event("ENCOUNTER_END", 1, boss, 1, 5, 1)
+    end
+    local p = vigil.ns.dungeonProgress(vdb)
+    check(p.total == 7 and p.done == 7 and p.allDown and p.waived[1] == "Razorclaw the Butcher", "the dungeon counts 7 of 7 bosses")
+    vigil.ns.panel.drawTracker("dungeon")
+    local shown = false
+    for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.text == "Not needed: Razorclaw the Butcher" then shown = true end end
+    check(shown, "the tracker shows the boss as not needed")
+    vigil.env.UDLBlackLedger_Sacrifice()
+    check(vdb.sacrifices[1].total == 7 and vigil.ns.sacrificeText(vdb.sacrifices[1]):find("7 of 7 bosses", 1, true)
+        and vigil.ns.sacrificeText(vdb.sacrifices[1]):find("not needed by Inner Council: Razorclaw the Butcher", 1, true),
+        "the evidence names the boss Inner Council marked")
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    clock = clock + 40 * 60
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    vigil.env.game.party = {}
+    -- Only Inner Council, only its own marks, never the final boss.
+    local forged = vigil.ns.buildBossRule(SFK, "Rethilgore", false, "Vigil", clock + 600)
+    check(rumor.ns.receive(rdb, forged, "Vigil", "Rumor", {Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council"}}) == nil,
+        "a mark from a member who is not Inner Council is refused")
+    local posing = vigil.ns.buildBossRule(SFK, "Rethilgore", false, "Rumor", clock + 600)
+    check(vigil.ns.receive(vdb, posing, "Vigil", "Vigil", {Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council"}}) == nil,
+        "a mark sent in another's name is refused")
+    check(not pcall(vigil.ns.buildBossRule, SFK, "Archmage Arugal", false, "Rumor", clock), "the final boss cannot be marked")
+    local stale = rumor.ns.buildBossRule(SFK, "Razorclaw the Butcher", true, "Rumor", 1)
+    check(vigil.ns.receive(vdb, stale, "Rumor", "Vigil", {Rumor = {rank = "Inner Council"}}) == "boss-rule-old"
+        and not vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher"), "an older mark does not undo a newer one")
+    -- The Officer can undo it.
+    clock = clock + 60
+    rumor.click("Dungeons and raids")
+    rumor.click("Mark needed")
+    network()
+    check(vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher"), "Inner Council can count the boss again")
+end
+do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.
     local VG = vigil.ns.panel
     local vui = vigil.env.UDLBlackLedgerCharDB.ui

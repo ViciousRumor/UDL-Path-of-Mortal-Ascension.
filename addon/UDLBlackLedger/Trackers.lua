@@ -94,6 +94,7 @@ G.TRACKERS = {
             out[#out+1] = {"[    ] " .. name}
         end
         if #p.extra > 0 and #out < LINES then out[#out+1] = {"Also down: " .. table.concat(p.extra, ", ")} end
+        if #p.waived > 0 and #out < LINES then out[#out+1] = {"Not needed: " .. table.concat(p.waived, ", ")} end
         return out
     end},
     -- Your approved Path as a to-do list: what to fix first, what you can work on, what waits.
