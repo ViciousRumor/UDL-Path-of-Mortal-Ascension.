@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.68.0
+- **The sacrifice to Myrkul** (owner decision, December 17, 2026), first for Shadowfang Keep.
+- A new **Dungeon bosses** tracker shows in a listed dungeon: bosses down, the UDL members in the group, and the bosses still standing.
+- Rare bosses are not on the list. A boss the list does not hold shows as "Also down".
+- Once the final boss falls, a **Sacrifice to Myrkul** button shows on the tracker. A key binding and `/blackledger sacrifice` do the same.
+- The character sends one of the eight approved emotes, picked at random and never the same twice in a row.
+- The sacrifice is kept with the bosses, the time and the UDL members, and listed on Dungeons and raids.
+- Bosses come from the game's boss kill events, since WoW: Forever hides the combat log.
+
 ## 0.67.4
 - **A received Path at a glance** (owner request, December 16, 2026).
 - Inner Council and Mentor screens show the same four cells as Plan my Path: Mandatory, Sworn Oaths, Epic Quest and Oath Favor.
