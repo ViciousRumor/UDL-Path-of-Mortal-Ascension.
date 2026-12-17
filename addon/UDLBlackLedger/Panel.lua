@@ -158,7 +158,7 @@ end
 -- A short note box docked just above a screen's buttons. The rows that sat between the details and the
 -- note move down with it, and the details above take all the rest (owner request, December 16, 2026:
 -- note boxes filled the screen). middle rows are {object, x, y, wide} in the screen's original layout.
-ns.docks = {height = 64, notes = {}, labels = {}}
+ns.docks = {height = 64, notes = {}, labels = {}, byView = {}}
 function ns.docks.note(view, detailsArea, detailsBottom, noteArea, noteTop, middle)
     noteArea:ClearAllPoints()
     noteArea:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, 40)
@@ -174,6 +174,14 @@ function ns.docks.note(view, detailsArea, detailsBottom, noteArea, noteTop, midd
     detailsArea:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
     detailsArea:SetPoint("BOTTOMRIGHT", noteArea, "TOPRIGHT", 0, detailsBottom - noteTop)
     ns.docks.notes[#ns.docks.notes + 1] = noteArea
+    ns.docks.byView[view] = {details = detailsArea, note = noteArea, offset = detailsBottom - noteTop}
+end
+-- Moves a docked screen's details down, to make room for score cells above them.
+function ns.docks.setTop(view, top)
+    local d = ns.docks.byView[view]
+    d.details:ClearAllPoints()
+    d.details:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -top)
+    d.details:SetPoint("BOTTOMRIGHT", d.note, "TOPRIGHT", 0, d.offset)
 end
 
 -- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
@@ -2223,18 +2231,21 @@ local function entries(flag)
     return rows
 end
 
-local function describePlan(entry)
+local function describePlan(entry, withCells)
     local ok, draft = pcall(ns.decode, entry.plan)
     if not ok then return "This Path could not be read." end
-    local rows = {("%d mandatory quests%s"):format(#draft.mandatoryQuestIds, draft.mandatoryPicks == true and " (picked)" or ""), "Sworn Oaths:"}
+    -- withCells: the score cells above already show the totals and the Epic Quest.
+    local rows = withCells and {"Sworn Oaths:"} or {("%d mandatory quests%s"):format(#draft.mandatoryQuestIds, draft.mandatoryPicks == true and " (picked)" or ""), "Sworn Oaths:"}
     for _, id in ipairs(draft.electiveQuestIds) do
         local quest = ns.catalog[id]
         rows[#rows+1] = "  • " .. safeText(quest and quest.name or id) .. (quest and (" - " .. quest.favor .. " Favor") or "")
     end
     local target = ns.pathTarget(draft.rank, draft.mandatoryPicks == true)
-    rows[#rows+1] = ("Planned Oath Favor: %d / %d"):format(ns.plannedOathFavor(draft.rank, tonumber(draft.plannedElectiveFavor) or 0, draft.mandatoryPicks == true),
-        target and target.oathFavor or 0)
-    if type(draft.proposedEpicQuestId) == "string" then
+    if not withCells then
+        rows[#rows+1] = ("Planned Oath Favor: %d / %d"):format(ns.plannedOathFavor(draft.rank, tonumber(draft.plannedElectiveFavor) or 0, draft.mandatoryPicks == true),
+            target and target.oathFavor or 0)
+    end
+    if type(draft.proposedEpicQuestId) == "string" and not withCells then
         local epic = ns.catalog[draft.proposedEpicQuestId]
         rows[#rows+1] = "Epic Quest: " .. safeText(epic and epic.name or draft.proposedEpicQuestId)
     end
@@ -2926,6 +2937,41 @@ end
 G.planCells, G.favorCells = {}, {}
 G.CELL_GREEN, G.CELL_GOLD, G.CELL_EPIC = {.56, .88, .60}, {.94, .78, .35}, {.71, .48, .92}
 function G.drawPlanCells(cells) return G.drawCells(G.planCells, views.plan, cells) end
+
+-- A received Path at a glance on the Inner Council and Mentor screens: the same cells as Plan my Path.
+G.councilCells, G.mentorCells = {}, {}
+function G.reviewCellSpecs(draft)
+    local picks = draft.mandatoryPicks == true
+    local target = ns.pathTarget(draft.rank, picks)
+    if not target then return nil end
+    local oaths = tonumber(draft.plannedElectiveFavor) or 0
+    local mandatory = ns.plannedOathFavor(draft.rank, oaths, picks) - oaths
+    local count = 0
+    for _, id in ipairs(draft.mandatoryQuestIds or {}) do if not (ns.catalog[id] and ns.catalog[id].finalStep) then count = count + 1 end end
+    local cells = {
+        {"Mandatory", ("%d / %d"):format(mandatory, target.mandatory), ("%d %s"):format(count, picks and "picked" or "assigned"), mandatory >= target.mandatory},
+        {"Sworn Oaths", ("%d / %d"):format(oaths, target.oath), ("%d Oath%s"):format(#(draft.electiveQuestIds or {}), #(draft.electiveQuestIds or {}) == 1 and "" or "s"), oaths >= target.oath},
+    }
+    if draft.rank == "Squire" then
+        local epic = type(draft.proposedEpicQuestId) == "string" and ns.catalog[draft.proposedEpicQuestId]
+        cells[#cells+1] = {"Epic Quest", epic and "Proposed" or "Not chosen", epic and safeText(epic.name) or "Not proposed yet", epic and "epic" or false}
+    end
+    cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(mandatory + oaths, target.oathFavor),
+        draft.rank == "Squire" and ("%d with the Epic Quest"):format(target.total) or "Mandatory and Oaths", mandatory + oaths >= target.oathFavor}
+    return cells
+end
+function G.showReviewCells(store, view, entry)
+    local ok, draft = false, nil
+    if entry then ok, draft = pcall(ns.decode, entry.plan) end
+    local cells = ok and type(draft) == "table" and G.reviewCellSpecs(draft)
+    G.reviewCellsShown = cells and true or false
+    if cells then
+        ns.docks.setTop(view, 26 + G.drawCells(store, view, cells) + 6)
+    else
+        for _, c in ipairs(store) do c.label:Hide(); c.value:Hide(); c.sub:Hide() end
+        ns.docks.setTop(view, 26)
+    end
+end
 function G.drawCells(store, parent, cells)
     local width = tonumber(parent:GetWidth()) or 0
     if width < 300 then width = 600 end
@@ -3029,7 +3075,8 @@ local function refreshCouncil()
         .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
     local recruitNote = row and ns.unadmittedRecruit(db, row.entry.character, roster)
         and ("\n\n" .. safeText(row.entry.character) .. " is still a Recruit, not yet admitted.\n• You may approve the Path now. It carries over at admission\n• Deed evidence waits until then") or ""
-    councilDetails(row and (describePlan(row.entry) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
+    G.showReviewCells(G.councilCells, views.council, row and row.entry)
+    councilDetails(row and (describePlan(row.entry, G.reviewCellsShown) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
     views.council.outcome:SetText("Decision: " .. outcomes[outcomeIndex])
 end
 
@@ -3039,7 +3086,8 @@ local function refreshMentor()
     local row = rows[mentorIndex]
     mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
     local rv = row and ns.orderReview(db, "mentor", row.key, me)
-    mentorDetails(row and (describePlan(row.entry) .. (rv and ("\n\n" .. safeText(ns.orderReviewText(rv))) or ""))
+    G.showReviewCells(G.mentorCells, views.mentor, row and row.entry)
+    mentorDetails(row and (describePlan(row.entry, G.reviewCellsShown) .. (rv and ("\n\n" .. safeText(ns.orderReviewText(rv))) or ""))
         or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
 end
 

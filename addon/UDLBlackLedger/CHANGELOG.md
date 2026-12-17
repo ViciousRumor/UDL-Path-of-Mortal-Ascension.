@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.67.4
+- **A received Path at a glance** (owner request, December 16, 2026).
+- Inner Council and Mentor screens show the same four cells as Plan my Path: Mandatory, Sworn Oaths, Epic Quest and Oath Favor.
+- The Path text below lists the Oaths without repeating the totals.
+
 ## 0.67.3
 - **Short note boxes on every review screen** (owner request, December 16, 2026).
 - Inner Council, Deeds, Trials, Chronicles, Campaign, Witness, Examine, Progress Report and Order review notes match the Mentor note.

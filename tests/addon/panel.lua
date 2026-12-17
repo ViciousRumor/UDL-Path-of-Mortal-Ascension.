@@ -341,11 +341,23 @@ check(db.path and db.path.id == draftId, "the Squire's addon loads the approved 
 check(db.decisions[draftId].status == "Approved", "the Squire sees the decision")
 check(morth.env.UDLBlackLedgerCharDB.received[draftId].status == "Approved", "the Mentor sees the outcome")
 
+function seesTextR(c, needle) -- a global: the test is at its local limit
+    for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and (w.text or ""):find(needle, 1, true) then return true end end
+end
 -- Sharing the Mentor note: Inner Council approves with three seals, the Mentor allows it, and only then
 -- does the Squire's Mentor Notes screen show it.
 check(not vigil.button("Mentor Notes").shown, "the Squire has no Mentor Notes before any is shared")
 if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
 rumor.click("Inner Council")
+do
+    -- A received Path at a glance: the same cells as Plan my Path, and the totals left out of the text below.
+    local labels = {}
+    for _, c in ipairs(rumor.ns.panel.councilCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
+    check(table.concat(labels, ",") == "Mandatory,Sworn Oaths,Epic Quest,Oath Favor", "Inner Council sees a Squire's Path in four cells: " .. table.concat(labels, ","))
+    check(rumor.ns.panel.councilCells[4].value.text:find(" / 380$") and rumor.ns.panel.councilCells[4].sub.text == "480 with the Epic Quest",
+        "the Oath Favor cell shows the Path against its target")
+    check(not seesTextR(rumor, "Planned Oath Favor:"), "the Path text no longer repeats the totals")
+end
 reference:SetText("BL-VIGIL-NOTE-SHARE")
 rumor.click("Share Mentor note")
 network()
@@ -353,6 +365,11 @@ sealAll()
 check(not db.mentorNotes, "Inner Council's approval alone shares nothing")
 if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
 morth.click("Mentor")
+do
+    local labels = {}
+    for _, c in ipairs(morth.ns.panel.mentorCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
+    check(table.concat(labels, ",") == "Mandatory,Sworn Oaths,Epic Quest,Oath Favor", "the Mentor sees the Squire's Path in four cells")
+end
 do
     -- Every writing box is sized when its screen shows, before any typing (owner report, December 16, 2026:
     -- the Mentor note stayed 1 pixel wide and took no text).
