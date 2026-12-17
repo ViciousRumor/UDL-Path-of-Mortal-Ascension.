@@ -8284,20 +8284,47 @@
       "type": "Elective",
       "favor": 10,
       "activity": "PvP",
-      "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 3 Warsong Gulch matches as a guild group.\n- Capture or return a flag in at least one of them.",
+      "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 10 Warsong Gulch matches as a guild group.\n- Capture or return a flag in at least one of them.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Queue as a group with at least 2 other UDL members.",
-        "Win 3 Warsong Gulch matches as a guild group.",
+        "Win 10 Warsong Gulch matches as a guild group.",
         "Capture or return a flag in at least one of them."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Queue as a group with at least 2 other UDL members.",
-        "Win 3 Warsong Gulch matches as a guild group.",
+        "Win 10 Warsong Gulch matches as a guild group.",
         "Capture or return a flag in at least one of them.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0251",
+      "name": "The Banner over Arathi Basin",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 10 Arathi Basin matches as a guild group.\n- Take or defend a base together in at least one of them.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue as a group with at least 2 other UDL members.",
+        "Win 10 Arathi Basin matches as a guild group.",
+        "Take or defend a base together in at least one of them."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue as a group with at least 2 other UDL members.",
+        "Win 10 Arathi Basin matches as a guild group.",
+        "Take or defend a base together in at least one of them.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
@@ -8311,19 +8338,19 @@
       "type": "Elective",
       "favor": 20,
       "activity": "PvP",
-      "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Darkspear Islands matches as a guild group.\n- Play each match to the end.",
+      "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 10 Darkspear Islands matches as a guild group.\n- Play each match to the end.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Queue as a group with at least 2 other UDL members.",
-        "Win 5 Darkspear Islands matches as a guild group.",
+        "Win 10 Darkspear Islands matches as a guild group.",
         "Play each match to the end."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Queue as a group with at least 2 other UDL members.",
-        "Win 5 Darkspear Islands matches as a guild group.",
+        "Win 10 Darkspear Islands matches as a guild group.",
         "Play each match to the end.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
@@ -8338,19 +8365,19 @@
       "type": "Elective",
       "favor": 20,
       "activity": "PvP",
-      "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Alterac Valley matches as a guild group.\n- Help take a tower or graveyard in at least one of them.",
+      "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 10 Alterac Valley matches as a guild group.\n- Help take a tower or graveyard in at least one of them.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Queue as a group with at least 2 other UDL members.",
-        "Win 5 Alterac Valley matches as a guild group.",
+        "Win 10 Alterac Valley matches as a guild group.",
         "Help take a tower or graveyard in at least one of them."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Queue as a group with at least 2 other UDL members.",
-        "Win 5 Alterac Valley matches as a guild group.",
+        "Win 10 Alterac Valley matches as a guild group.",
         "Help take a tower or graveyard in at least one of them.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
@@ -8365,19 +8392,19 @@
       "type": "Elective",
       "favor": 20,
       "activity": "PvP",
-      "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
+      "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 10 Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
       "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
       "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
       "objectives": [
         "Queue as a group with at least 2 other UDL members.",
-        "Win 5 Battle for Gilneas matches as a guild group.",
+        "Win 10 Battle for Gilneas matches as a guild group.",
         "Play each match to the end."
       ],
       "verificationAuthority": "Inner Council",
       "completionSteps": [
         "Check with Inner Council before you start.",
         "Queue as a group with at least 2 other UDL members.",
-        "Win 5 Battle for Gilneas matches as a guild group.",
+        "Win 10 Battle for Gilneas matches as a guild group.",
         "Play each match to the end.",
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
