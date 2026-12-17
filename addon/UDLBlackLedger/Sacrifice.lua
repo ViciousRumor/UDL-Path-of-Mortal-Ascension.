@@ -92,3 +92,24 @@ function ns.sacrificeText(s)
     if not s.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
     return table.concat(parts, ", ")
 end
+
+-- The dungeon a Path quest names: "Into Shadowfang Keep" and "The Harvest of Shadowfang Keep" are Shadowfang Keep.
+-- A leading "The" is ignored, so "Into Drowned City" matches The Drowned City.
+local function bare(name) return (tostring(name or ""):gsub("^The ", "")) end
+function ns.questDungeon(q)
+    if type(q) ~= "table" or q.activity ~= "PvE" then return nil end
+    return q.name:match("^Into (.+)$") or q.name:match("^The Harvest of (.+)$")
+end
+
+-- Sacrifices for a dungeon quest since a time, as evidence lines Inner Council can read.
+function ns.sacrificeLogLines(db, questId, since)
+    local place = ns.questDungeon(ns.catalog and ns.catalog[questId])
+    local lines = {}
+    if not place then return lines end
+    for _, sc in ipairs(db.sacrifices or {}) do
+        if bare(sc.place) == bare(place) and (sc.at or 0) >= (since or 0) then
+            lines[#lines+1] = ("[BL-SACRIFICE] %s - %s"):format(date("!%Y-%m-%d %H:%M", sc.at), ns.sacrificeText(sc))
+        end
+    end
+    return lines
+end

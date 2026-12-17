@@ -153,6 +153,10 @@ function ns.logLines(db, questId, since)
         table.insert(lines, 1, ("[BL-KILLS] Honorable kills since this Path was approved: %d (lifetime %d)")
             :format(db.logState.kills - path.killsBaseline, db.logState.kills))
     end
+    -- A dungeon quest also carries its sacrifices to Myrkul (Sacrifice.lua).
+    if ns.sacrificeLogLines then
+        for i, l in ipairs(ns.sacrificeLogLines(db, questId, since)) do table.insert(lines, i, l) end
+    end
     if #lines > 60 then
         local trimmed = {}
         for i = #lines - 59, #lines do trimmed[#trimmed+1] = lines[i] end
