@@ -70,8 +70,8 @@ function assess({path,judgments,credits,entryDate,asOf},quests){
  }
  const total=Object.values(favor).reduce((n,f)=>n+Math.min(f.authorized,f.required),0);
  const confirm=rank==='Initiate'
-  ?['5 Legacy Points across 3 categories','Conduct in good standing']
-  :['Legacy spending cap across 4 categories','Sacred Order duties','Mentor evaluation completed','Conduct in good standing','Knighting ceremony arranged'];
+  ?['Conduct in good standing']
+  :['Sacred Order duties','Mentor evaluation completed','Conduct in good standing','Knighting ceremony arranged'];
  const ready=gates.every(g=>g.ok);
  return {rank,character:who,draftId:id,next:rank==='Initiate'?'Squire':'Knight',gates,favor,total:{authorized:total,required:picked?need.traditional+need.legacy+favor.elective.required+req.epic:req.total},confirm,ready,
   status:ready?'Every recorded requirement is met. Inner Council confirms the items below and renders the final judgment.':gates.filter(g=>!g.ok).length+' requirement'+(gates.filter(g=>!g.ok).length===1?'':'s')+' outstanding.'};
