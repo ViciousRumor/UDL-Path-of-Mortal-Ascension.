@@ -4,7 +4,9 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 
 - The original handbook is unchanged.
 - Approved Oaths join the quest catalog: the websites, the Black Ledger addon and the mockup.
-- Favor rules are unchanged: Initiates add at least 30 Favor of Oaths, Squires 80.
+- On a Path that picks 15 Mandatory quests, Initiates need 200 Favor of Oaths and Squires 275.
+- Every dungeon and battleground goal is done with at least 2 other UDL members.
+- A dungeon goal ends with the final boss sacrificed to Myrkul with the Black Ledger.
 - Each Oath sits in its branch of The Bone Tree of Myrkul, in the row of its Favor.
 - At least 100 Sworn Oaths in all, the handbook's own included. Proposed ones wait for review.
 - Reconnaissance Oaths are battleground scouting only.
@@ -17,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 0 - Approved: 74
+Proposed: 1 - Approved: 115 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -53,6 +55,14 @@ Proposed: 0 - Approved: 74
 - `UDL-SE-0034`
 - `UDL-SE-0093`
 - `UDL-SE-0133`
+- `UDL-IE-0001`
+- `UDL-IE-0004`
+- `UDL-IE-0007`
+- `UDL-IE-0008`
+- `UDL-IE-0010`
+- `UDL-SE-0002`
+- `UDL-SE-0004`
+- `UDL-SE-0007`
 
 ## Left out
 
@@ -168,7 +178,31 @@ Evidence: Attendance taken by a Knight or Inner Council member for each gatherin
 
 ### PvP (The Branch of War)
 
-**The Base Taker** - 10 Favor - Approved - `UDL-IE-0207`
+**The Call to Arathi Basin** - 5 Favor - Approved - `UDL-IE-0250`
+
+> The field of battle is a harvest, and we are its reapers.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Arathi Basin matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Call to Warsong Gulch** - 5 Favor - Approved - `UDL-IE-0249`
+
+> We queue as one, we fall as one, and we rise as one.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Warsong Gulch matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Base Taker** - 10 Favor - Retired - `UDL-IE-0207`
 
 > Take what the living hold.
 
@@ -178,7 +212,57 @@ Evidence: Attendance taken by a Knight or Inner Council member for each gatherin
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
-**The Flag Runner** - 10 Favor - Approved - `UDL-IE-0208`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Call to Alterac Valley** - 10 Favor - Approved - `UDL-IE-0252`
+
+> We queue as one, we fall as one, and we rise as one.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Alterac Valley matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Call to Battle for Gilneas** - 10 Favor - Approved - `UDL-IE-0253`
+
+> The field of battle is a harvest, and we are its reapers.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Battle for Gilneas matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Call to Darkspear Islands** - 10 Favor - Approved - `UDL-IE-0251`
+
+> The banner of the Undead Lords flies where we fight together.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Darkspear Islands matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Call to Hyjal Crater** - 10 Favor - Approved - `UDL-IE-0254`
+
+> The banner of the Undead Lords flies where we fight together.
+
+- Queue with UDL members as your whole team.
+- Play 5 arena matches.
+- Play each match to the end.
+
+Evidence: Game log: arena matches finished in the battleground record, with the UDL team. A screenshot of each scoreboard.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Flag Runner** - 10 Favor - Retired - `UDL-IE-0208`
 
 > Carry the banner of the dead.
 
@@ -188,7 +272,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
-**The Banner Won** - 15 Favor - Approved - `UDL-IE-0039`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Banner Won** - 15 Favor - Retired - `UDL-IE-0039`
 
 > A banner is only cloth until blood is spilled beneath it.
 
@@ -198,9 +284,115 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.
 
-### PvE (The Branch of War)
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Blackfathom Deep** - 5 Favor - Approved - `UDL-IE-0205`
+### PvE (The Branch of Skulls)
+
+**Into Blackfathom Deeps** - 5 Favor - Approved - `UDL-IE-0228`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Blackfathom Deeps. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Deadmines** - 5 Favor - Approved - `UDL-IE-0225`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Deadmines. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Gnomeregan** - 5 Favor - Approved - `UDL-IE-0230`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Gnomeregan. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Ragefire Chasm** - 5 Favor - Approved - `UDL-IE-0223`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Ragefire Chasm. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Razorfen Kraul** - 5 Favor - Approved - `UDL-IE-0229`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Razorfen Kraul. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Ruins of Lordaeron** - 5 Favor - Approved - `UDL-IE-0224`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Shadowfang Keep** - 5 Favor - Approved - `UDL-IE-0227`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Shadowfang Keep. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Wailing Caverns** - 5 Favor - Approved - `UDL-IE-0226`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Wailing Caverns. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Blackfathom Deep** - 5 Favor - Retired - `UDL-IE-0205`
 
 > The deep keeps its dead in the dark.
 
@@ -210,7 +402,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. 
 
-**The Fledgling Band** - 5 Favor - Approved - `UDL-IE-0094`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Fledgling Band** - 5 Favor - Retired - `UDL-IE-0094`
 
 > The young learn fastest in the dark.
 
@@ -220,7 +414,9 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.
 
-**The Kraul Run** - 5 Favor - Approved - `UDL-IE-0209`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Kraul Run** - 5 Favor - Retired - `UDL-IE-0209`
 
 > The thorns hide the dead.
 
@@ -230,7 +426,9 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. 
 
-**The Scarlet Graveyard** - 5 Favor - Approved - `UDL-IE-0099`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Scarlet Graveyard** - 5 Favor - Retired - `UDL-IE-0099`
 
 > The Crusade buries its dead badly.
 
@@ -240,7 +438,125 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Thalnos's defeat and the guildmate's confirmation.
 
-**The Rite of Five Doors** - 10 Favor - Approved - `UDL-IE-0045`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**Into City of Dalaran** - 10 Favor - Approved - `UDL-IE-0232`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in City of Dalaran. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Drowned City** - 10 Favor - Approved - `UDL-IE-0235`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in The Drowned City. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Excavation Site: Wetlands** - 10 Favor - Approved - `UDL-IE-0231`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Krol'dok Stronghold** - 10 Favor - Approved - `UDL-IE-0237`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Maraudon** - 10 Favor - Approved - `UDL-IE-0238`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Maraudon. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Razorfen Downs** - 10 Favor - Approved - `UDL-IE-0234`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Razorfen Downs. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Scarlet Monastery** - 10 Favor - Approved - `UDL-IE-0233`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.
+- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Uldaman** - 10 Favor - Approved - `UDL-IE-0236`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Uldaman. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Zul'Farrak** - 10 Favor - Approved - `UDL-IE-0239`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Zul'Farrak. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Rite of Five Doors** - 10 Favor - Retired - `UDL-IE-0045`
 
 > Five doors, five graves, one servant walking out.
 
@@ -250,7 +566,9 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.
 
-**The Uldaman Delve** - 10 Favor - Approved - `UDL-IE-0210`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Uldaman Delve** - 10 Favor - Retired - `UDL-IE-0210`
 
 > Old stone remembers old death.
 
@@ -260,7 +578,124 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. 
 
-**The Emperor's Fall** - 15 Favor - Approved - `UDL-IE-0047`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**Into Alcaz Prison** - 15 Favor - Approved - `UDL-IE-0241`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Alcaz Prison. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Blackmaw Hold** - 15 Favor - Approved - `UDL-IE-0245`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Blackmaw Hold. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Blackrock Depths** - 15 Favor - Approved - `UDL-IE-0242`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Blackrock Depths. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Dire Maul** - 15 Favor - Approved - `UDL-IE-0244`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.
+- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Lower Blackrock Spire** - 15 Favor - Approved - `UDL-IE-0243`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Scholomance** - 15 Favor - Approved - `UDL-IE-0247`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Scholomance. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Shaper's Terrace** - 15 Favor - Approved - `UDL-IE-0248`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in The Shaper's Terrace. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Stratholme** - 15 Favor - Approved - `UDL-IE-0246`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Kill every boss on both sides of Stratholme. Rare bosses are not needed.
+- Sacrifice the last boss of each side to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**Into Sunken Temple** - 15 Favor - Approved - `UDL-IE-0240`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Sunken Temple. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Emperor's Fall** - 15 Favor - Retired - `UDL-IE-0047`
 
 > Even emperors kneel before the Lord of Bones.
 
@@ -269,6 +704,8 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 - Take part in at least four other boss kills in the same run.
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of the Emperor's defeat with group members shown.
+
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 ### Reconnaissance (The Branch of War)
 
@@ -312,7 +749,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
-### Guild service (The Branch of Skulls)
+### Guild service (The Branch of Dread)
 
 **The Daily Hand** - 5 Favor - Approved - `UDL-IE-0218`
 
@@ -492,7 +929,31 @@ Evidence: The written rite and confirmation from a participant.
 
 ### PvP (The Branch of War)
 
-**The Basin Captain** - 10 Favor - Approved - `UDL-SE-0079`
+**The Banner over Arathi Basin** - 10 Favor - Proposed - `UDL-SE-0251`
+
+> The field of battle is a harvest, and we are its reapers.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 3 Arathi Basin matches as a guild group.
+- Take or defend a base together in at least one of them.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Reworded December 17, 2026 as the owner asked. 10 Favor (was 15) so the low row of a Squire's Branch of War can open. Waiting for approval.
+
+**The Banner over Warsong Gulch** - 10 Favor - Approved - `UDL-SE-0250`
+
+> We queue as one, we fall as one, and we rise as one.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 3 Warsong Gulch matches as a guild group.
+- Capture or return a flag in at least one of them.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026: win 3 matches, a flag in one, 10 Favor.
+
+**The Basin Captain** - 10 Favor - Retired - `UDL-SE-0079`
 
 > Command the field, and the field obeys.
 
@@ -502,7 +963,9 @@ Evidence: The written rite and confirmation from a participant.
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and a party member's confirmation.
 
-**The Gulch Strategist** - 15 Favor - Approved - `UDL-SE-0085`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Gulch Strategist** - 15 Favor - Retired - `UDL-SE-0085`
 
 > Plans bend. Victory does not.
 
@@ -512,7 +975,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.
 
-**The Held Base** - 15 Favor - Approved - `UDL-SE-0208`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Held Base** - 15 Favor - Retired - `UDL-SE-0208`
 
 > What we hold, we keep.
 
@@ -522,7 +987,45 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
-**The Conqueror of the Valley** - 20 Favor - Approved - `UDL-SE-0047`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Banner over Alterac Valley** - 20 Favor - Approved - `UDL-SE-0253`
+
+> We queue as one, we fall as one, and we rise as one.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Alterac Valley matches as a guild group.
+- Help take a tower or graveyard in at least one of them.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Banner over Battle for Gilneas** - 20 Favor - Approved - `UDL-SE-0254`
+
+> The field of battle is a harvest, and we are its reapers.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Battle for Gilneas matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Banner over Darkspear Islands** - 20 Favor - Approved - `UDL-SE-0252`
+
+> The banner of the Undead Lords flies where we fight together.
+
+- Queue as a group with at least 2 other UDL members.
+- Win 5 Darkspear Islands matches as a guild group.
+- Play each match to the end.
+
+Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+
+**The Conqueror of the Valley** - 20 Favor - Retired - `UDL-SE-0047`
 
 > The valley is cold. The dead do not mind.
 
@@ -532,7 +1035,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.
 
-**The Valley Night** - 20 Favor - Approved - `UDL-SE-0209`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Valley Night** - 20 Favor - Retired - `UDL-SE-0209`
 
 > The whole guild marches as one.
 
@@ -542,7 +1047,9 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
-**The Warsong Season** - 20 Favor - Approved - `UDL-SE-0210`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Warsong Season** - 20 Favor - Retired - `UDL-SE-0210`
 
 > Every season ends in a harvest.
 
@@ -552,9 +1059,23 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
-### PvE (The Branch of War)
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Dungeon Warden** - 10 Favor - Approved - `UDL-SE-0050`
+**The Banner over Hyjal Crater** - 25 Favor - Approved - `UDL-SE-0255`
+
+> The banner of the Undead Lords flies where we fight together.
+
+- Queue with UDL members as your whole team.
+- Win 10 arena matches.
+- Play each match to the end.
+
+Evidence: Game log: arena matches finished in the battleground record, with each result and the UDL team. A screenshot of each win's scoreboard.
+
+Note: Approved December 17, 2026, changed as the owner asked. Win 10 arena matches.
+
+### PvE (The Branch of Skulls)
+
+**The Dungeon Warden** - 10 Favor - Retired - `UDL-SE-0050`
 
 > A warden carries the keys and the weight of every life inside.
 
@@ -564,7 +1085,113 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate or Recruit on each run.
 
-**The Baron's Due** - 15 Favor - Approved - `UDL-SE-0052`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Harvest of Blackfathom Deeps** - 10 Favor - Approved - `UDL-SE-0229`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Blackfathom Deeps. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Deadmines** - 10 Favor - Approved - `UDL-SE-0226`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Deadmines. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Gnomeregan** - 10 Favor - Approved - `UDL-SE-0231`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Gnomeregan. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Ragefire Chasm** - 10 Favor - Approved - `UDL-SE-0224`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Ragefire Chasm. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Razorfen Kraul** - 10 Favor - Approved - `UDL-SE-0230`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Razorfen Kraul. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Ruins of Lordaeron** - 10 Favor - Approved - `UDL-SE-0225`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Shadowfang Keep** - 10 Favor - Approved - `UDL-SE-0228`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Shadowfang Keep. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Wailing Caverns** - 10 Favor - Approved - `UDL-SE-0227`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Wailing Caverns. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Baron's Due** - 15 Favor - Retired - `UDL-SE-0052`
 
 > A false lord of death owes Myrkul a debt.
 
@@ -574,7 +1201,9 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.
 
-**The Darkmaster's End** - 15 Favor - Approved - `UDL-SE-0103`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Darkmaster's End** - 15 Favor - Retired - `UDL-SE-0103`
 
 > A school of death. We were born graduates.
 
@@ -584,7 +1213,125 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.
 
-**The Living Side** - 15 Favor - Approved - `UDL-SE-0106`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Harvest of City of Dalaran** - 15 Favor - Approved - `UDL-SE-0233`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in City of Dalaran. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Drowned City** - 15 Favor - Approved - `UDL-SE-0236`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in The Drowned City. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Excavation Site: Wetlands** - 15 Favor - Approved - `UDL-SE-0232`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Krol'dok Stronghold** - 15 Favor - Approved - `UDL-SE-0238`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Maraudon** - 15 Favor - Approved - `UDL-SE-0239`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Maraudon. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Razorfen Downs** - 15 Favor - Approved - `UDL-SE-0235`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Razorfen Downs. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Scarlet Monastery** - 15 Favor - Approved - `UDL-SE-0234`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.
+- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Uldaman** - 15 Favor - Approved - `UDL-SE-0237`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Uldaman. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Zul'Farrak** - 15 Favor - Approved - `UDL-SE-0240`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Zul'Farrak. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Living Side** - 15 Favor - Retired - `UDL-SE-0106`
 
 > Demons wear crusader skins. We wear our own.
 
@@ -594,7 +1341,9 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.
 
-**The Baron's Hour** - 20 Favor - Approved - `UDL-SE-0108`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Baron's Hour** - 20 Favor - Retired - `UDL-SE-0108`
 
 > Time is a mortal's master. Not ours.
 
@@ -604,7 +1353,61 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ysida saved with the group shown.
 
-**The Keybearer** - 20 Favor - Approved - `UDL-SE-0055`
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Harvest of Alcaz Prison** - 20 Favor - Approved - `UDL-SE-0242`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Alcaz Prison. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Blackrock Depths** - 20 Favor - Approved - `UDL-SE-0243`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Blackrock Depths. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Lower Blackrock Spire** - 20 Favor - Approved - `UDL-SE-0244`
+
+> Stone and shadow cannot hide a soul from Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Sunken Temple** - 20 Favor - Approved - `UDL-SE-0241`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Run it for a guildmate who needs a quest or item from it.
+- Kill every boss in Sunken Temple. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Keybearer** - 20 Favor - Retired - `UDL-SE-0055`
 
 > The door opens for those the dead have guided.
 
@@ -613,6 +1416,71 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 - Stay with them until each one finishes.
 
 Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.
+
+Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Harvest of Blackmaw Hold** - 25 Favor - Approved - `UDL-SE-0246`
+
+> The deep places hold the dead. Bring them home to Myrkul.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in Blackmaw Hold. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Dire Maul** - 25 Favor - Approved - `UDL-SE-0245`
+
+> Clear the halls, and leave the last of them for the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.
+- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Scholomance** - 25 Favor - Approved - `UDL-SE-0248`
+
+> We go below together, and we come back with skulls.
+
+- Form a group with at least 2 other UDL members.
+- Bring a guildmate who has never cleared it.
+- Kill every boss in Scholomance. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Shaper's Terrace** - 25 Favor - Approved - `UDL-SE-0249`
+
+> The dungeon keeps its dead. We take them anyway.
+
+- Form a group with at least 2 other UDL members.
+- Fill all five places with UDL members.
+- Kill every boss in The Shaper's Terrace. Rare bosses are not needed.
+- Sacrifice the final boss to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
+
+**The Harvest of Stratholme** - 25 Favor - Approved - `UDL-SE-0247`
+
+> Every boss that falls is a soul owed to the Lord of Bones.
+
+- Form a group with at least 2 other UDL members.
+- Kill every boss on both sides of Stratholme. Rare bosses are not needed.
+- Sacrifice the last boss of each side to Myrkul with the Black Ledger button.
+
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+
+Note: Dungeon and battleground goals, approved December 17, 2026.
 
 ### Reconnaissance (The Branch of War)
 
@@ -656,7 +1524,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of the scouts' calls and confirmation from two of them.
 
-### Guild service (The Branch of Skulls)
+### Guild service (The Branch of Dread)
 
 **The Goal Setter** - 10 Favor - Approved - `UDL-SE-0165`
 

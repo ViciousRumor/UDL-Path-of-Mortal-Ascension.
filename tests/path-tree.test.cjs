@@ -103,11 +103,12 @@ test('Rows open by the Favor of the Oaths below them, as in the addon',()=>{
 
 test('Oath evidence waits for the Marrow, then for verified Favor below',()=>{
  const dread=electives('Squire').filter(q=>bone.branchOf(q.activity)===0);
- const first=dread.find(q=>q.favor===15),higher=dread.find(q=>q.favor===20);
+ // Guild service joined Dread (December 17, 2026): its lowest row is 10 Favor, the next 15.
+ const first=dread.find(q=>q.favor===10),higher=dread.find(q=>q.favor===15);
  const marrow=quests.filter(q=>q.rank==='Squire'&&q.type==='Mandatory'&&!q.pool&&!q.finalStep&&bone.branchOf(q.activity)===0).map(q=>q.id);
  assert.equal(bone.evidenceOpen(quests,first,[]).reason,'The Marrow of The Branch of Dread holds 0 of '+marrow.length+' verified. Finish its Mandatory quests first.');
  assert.equal(bone.evidenceOpen(quests,first,marrow).open,true);
- assert.equal(bone.evidenceOpen(quests,higher,marrow).reason,'This 20 Favor row of The Branch of Dread opens once 20 more Favor of its Oaths below are verified.');
+ assert.equal(bone.evidenceOpen(quests,higher,marrow).reason,'This 15 Favor row of The Branch of Dread opens once 15 more Favor of its Oaths below are verified.');
  assert.equal(bone.evidenceOpen(quests,quests.find(q=>q.id==='UDL-S-0001'),[]).open,true,'Mandatory quests always may');
 });
 

@@ -4,14 +4,15 @@
    - At least 4 picks from each branch of The Bone Tree, so every branch has a Marrow.
    - At least 3 Legacy picks for Initiates and 5 for Squires. Legacy picks fill the Legacy Favor.
    - Each pick is worth 10 Favor for Initiates and 15 for Squires. The Last Rite gives none.
-   - Sworn Oaths add 60 Favor for Initiates and 155 for Squires (owner decision, December 16, 2026).
+   - Sworn Oaths add 200 Favor for Initiates and 275 for Squires (owner decision, December 17, 2026):
+     350 in all for an Initiate, 500 for a Squire and 600 with the Epic Quest.
    Paths drafted before the pool, without "mandatoryPicks", keep the handbook's fixed Mandatory quests. */
 (function(root){
 const T=typeof module==='object'&&module.exports?require('./bone-tree.js'):root.UDLBoneTree;
 const RULES=Object.freeze({
  // Owner decision, December 16, 2026: oath is the Sworn Oath Favor a Path planned with picks needs.
- Initiate:Object.freeze({picks:15,favor:10,perBranch:4,legacy:3,oath:60}),
- Squire:Object.freeze({picks:15,favor:15,perBranch:4,legacy:5,oath:155})
+ Initiate:Object.freeze({picks:15,favor:10,perBranch:4,legacy:3,oath:200}),
+ Squire:Object.freeze({picks:15,favor:15,perBranch:4,legacy:5,oath:275})
 });
 
 // The handbook's fixed Mandatory quests: what a Path drafted before the pool holds.

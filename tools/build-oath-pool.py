@@ -7,6 +7,8 @@ handbook/proposals/sworn-oaths-pool.json holds proposed Sworn Oaths, each with a
 - Approved: the owner approved it. Added to editions/data.json, the one quest catalog,
   so it reaches the websites, the Black Ledger addon (Catalog.lua) and the mockup data.
 - Rejected or cut: listed by id under removed, so the id is never reused. Never added.
+- Retired: was Approved, now replaced. Stays in the catalog marked retired, so approved Paths keep it,
+  but it is no longer offered (the old PvE and PvP Oaths, December 17, 2026).
 
 This tool:
 1. Writes handbook/proposals/Sworn_Oaths_Pool.md, the readable page, from the JSON.
@@ -42,9 +44,13 @@ REWRITES = ROOT / 'handbook/proposals/oath-rewrites.json'
 HANDBOOK_TEXT = [ROOT / 'leadership/index.html', *sorted((ROOT / 'preview/definitive/content').rglob('*.md')),
                  ROOT / 'handbook/Grand_Campaigns_of_Myrkul.md']
 KINDS = ['Legacy', 'Roleplay', 'PvP', 'PvE', 'Reconnaissance', 'Guild service', 'Logistics']
-BRANCH = {'Legacy': 'The Branch of Dread', 'Roleplay': 'The Branch of Dread', 'PvP': 'The Branch of War',
-          'PvE': 'The Branch of War', 'Reconnaissance': 'The Branch of War',
-          'Guild service': 'The Branch of Skulls', 'Logistics': 'The Branch of Skulls'}
+# Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence (roleplay,
+# Legacy, guild service), War its blade (PvP, Reconnaissance), Skulls its hunt (dungeons and raids, Logistics).
+BRANCH = {'Legacy': 'The Branch of Dread', 'Roleplay': 'The Branch of Dread', 'Guild service': 'The Branch of Dread',
+          'PvP': 'The Branch of War', 'Reconnaissance': 'The Branch of War',
+          'PvE': 'The Branch of Skulls', 'Logistics': 'The Branch of Skulls'}
+# Kept in the catalog for Paths already approved, but no longer offered.
+LIVE = ('Approved', 'Retired')
 
 
 def catalog_record(o):
@@ -62,6 +68,7 @@ def catalog_record(o):
                             'Wait for Inner Council to review your submission. Make any corrections they request.'],
         'evidenceGuidance': o['evidenceGuidance'],
         'pool': True,
+        **({'retired': True} if o['status'] == 'Retired' else {}),
     }
 
 
@@ -72,7 +79,9 @@ def page(pool):
            'Proposed Sworn Oaths for The Path. Not guild policy until the owner approves each one.', '',
            '- The original handbook is unchanged.',
            '- Approved Oaths join the quest catalog: the websites, the Black Ledger addon and the mockup.',
-           '- Favor rules are unchanged: Initiates add at least 30 Favor of Oaths, Squires 80.',
+           '- On a Path that picks 15 Mandatory quests, Initiates need 200 Favor of Oaths and Squires 275.',
+           '- Every dungeon and battleground goal is done with at least 2 other UDL members.',
+           '- A dungeon goal ends with the final boss sacrificed to Myrkul with the Black Ledger.',
            '- Each Oath sits in its branch of The Bone Tree of Myrkul, in the row of its Favor.',
            '- At least 100 Sworn Oaths in all, the handbook\'s own included. Proposed ones wait for review.',
            '- Reconnaissance Oaths are battleground scouting only.', '',
@@ -82,7 +91,7 @@ def page(pool):
            '- Guildmates named in evidence: a Knight or Inner Council member confirms before verification.',
            '- Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.',
            '- Inner Council judges every deed. Nothing here awards Favor by itself.', '',
-           f'Proposed: {count("Proposed")} - Approved: {count("Approved")}', '']
+           f'Proposed: {count("Proposed")} - Approved: {count("Approved")} - Retired: {count("Retired")}', '']
     out += left_out(pool)
     for rank in ['Initiate', 'Squire']:
         out += [f'## {rank}', '']
@@ -262,7 +271,7 @@ def merged_catalog(pool, data, mpool=None, epool=None):
         pool_ids.add(mpool['finalStep']['id'])
     rejected = set(pool.get('handbookRejected', [])) | set(mpool.get('handbookRejected', []))
     quests = [retire(q, rejected) for q in data['quests'] if q['id'] not in pool_ids]
-    quests += [catalog_record(o) for o in pool['oaths'] if o['status'] == 'Approved']
+    quests += [catalog_record(o) for o in pool['oaths'] if o['status'] in LIVE]
     quests += [mandatory_record(q) for q in mpool['quests'] if q['status'] == 'Approved']
     if mpool.get('finalStep', {}).get('status') == 'Approved':
         quests.append(mandatory_record(mpool['finalStep']))
@@ -287,13 +296,13 @@ def archive_record(o):
     """The Sovereign Archive keeps a shorter record of each Sworn Oath."""
     r = catalog_record(o)
     return {k: r[k] for k in ('id', 'name', 'rank', 'type', 'favor', 'activity', 'body')} | {
-        'verification': o['evidenceGuidance'], 'status': r['status']}
+        'verification': o['evidenceGuidance'], 'status': r['status'], **({'retired': True} if r.get('retired') else {})}
 
 
 def merged_archive(pool, archive):
     pool_ids = {o['id'] for o in pool['oaths']}
     rejected = set(pool.get('handbookRejected', []))
-    return [retire(q, rejected) for q in archive if q['id'] not in pool_ids] + [archive_record(o) for o in pool['oaths'] if o['status'] == 'Approved']
+    return [retire(q, rejected) for q in archive if q['id'] not in pool_ids] + [archive_record(o) for o in pool['oaths'] if o['status'] in LIVE]
 
 
 def main(check=False):

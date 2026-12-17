@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.69.0
+- **The Path overhaul** (owner decisions, December 17, 2026).
+- **Branches with a purpose:** Dread is the guild's presence (Roleplay, Legacy & Guild service), War its blade (PvP & Reconnaissance), Skulls its hunt (Dungeons, raids & Logistics).
+- **New Favor targets:** Initiate 150 from picks + 200 from Sworn Oaths = 350. Squire 225 + 275 = 500, and 600 with the Epic Quest.
+- **52 dungeon Sworn Oaths:** every dungeon outside an Alliance capital, once for Initiates ("Into ...") and again for Squires ("The Harvest of ..."), in The Branch of Skulls.
+- **Battleground and arena goals** in The Branch of War: Initiates win 5 matches as a guild group ("The Call to ..."), Squires win 3 to 5 ("The Banner over ...") and 10 in the arena. The Squire Arathi Basin goal waits for the owner's change.
+- **Retired:** the old PvE and PvP Sworn Oaths. Paths that hold one keep it.
+- **Strongest branch:** Inner Council and the Mentor see which branch holds most of a Path's Oath Favor.
+
 ## 0.68.0
 - **The sacrifice to Myrkul** (owner decision, December 17, 2026), first for Shadowfang Keep.
 - A new **Dungeon bosses** tracker shows in a listed dungeon: bosses down, the UDL members in the group, and the bosses still standing.

@@ -13,9 +13,10 @@ local _, ns = ...
 ns.TREE_NAME = "The Bone Tree of Myrkul"
 ns.TREE_LORE = "Its roots drink from the grave. Each proven deed feeds it souls, and its branches reach for the Lord of Bones."
 ns.TREE_BRANCHES = {
-    {name = "The Branch of Dread", kinds = "Legacy & Roleplay", activities = {Legacy = 1, Roleplay = 2}},
-    {name = "The Branch of War", kinds = "PvP, PvE & Reconnaissance", activities = {PvP = 1, PvE = 2, Reconnaissance = 3}},
-    {name = "The Branch of Skulls", kinds = "Guild service & Logistics", activities = {["Guild service"] = 1, Logistics = 2}},
+    -- Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence, War its blade, Skulls its hunt.
+    {name = "The Branch of Dread", kinds = "Roleplay, Legacy & Guild service", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3}},
+    {name = "The Branch of War", kinds = "PvP & Reconnaissance", activities = {PvP = 1, Reconnaissance = 2}},
+    {name = "The Branch of Skulls", kinds = "Dungeons, raids & Logistics", activities = {PvE = 1, Logistics = 2}},
 }
 
 function ns.branchOf(activity)
