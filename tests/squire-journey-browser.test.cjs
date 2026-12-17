@@ -262,7 +262,7 @@ const catalog=require('../editions/data.json').quests;
   const text=await result.innerText();
   assert.match(text,/Epic Quest verified by Inner Council/);
   assert.match(text,/Epic Quest Favor authorized: 100 \/ 100/);
-  assert.match(text,new RegExp('Path Favor authorized: '+(deedFavor+100)+' \\/ 480'),'Deed and Epic Favor each counted once');
+  assert.match(text,new RegExp('Path Favor authorized: '+(deedFavor+100)+' \\/ 600'),'Deed and Epic Favor each counted once');
   assert.equal(await result.locator('.pr-ready').count(),0,'Readiness never declares a promotion early');
 
   assert.deepEqual(errors,[]);

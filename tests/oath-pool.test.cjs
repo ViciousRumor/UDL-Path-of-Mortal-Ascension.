@@ -29,7 +29,7 @@ test('The pool is well formed',()=>{
  for(const o of pool.oaths){
   assert.match(o.id,o.rank==='Initiate'?/^UDL-IE-\d{4}$/:/^UDL-SE-\d{4}$/);
   assert.ok(!handbook.some(q=>q.id===o.id),o.id+' is not a handbook quest id');
-  assert.ok(['Proposed','Approved','Rejected'].includes(o.status),o.id+' status');
+  assert.ok(['Proposed','Approved','Rejected','Retired'].includes(o.status),o.id+' status');
   assert.equal(o.type,'Elective');
   assert.ok(KINDS.includes(o.activity),o.id+' kind of deed');
   assert.ok(FAVOR[o.rank].includes(o.favor),o.id+' Favor fits its rank');
@@ -48,11 +48,13 @@ test('Every quest has its own name and its own defining step',()=>{
  const all=[...handbook.filter(q=>q.type==='Elective'||q.type==='Mandatory'),...proposed];
  const names=all.map(q=>q.name),pooled=new Set(proposed.map(o=>o.name));
  for(const n of pooled)assert.equal(names.filter(x=>x===n).length,1,'"'+n+'" is used once');
- const uses=new Map();
- for(const q of all)for(const o of new Set((q.objectives||[]).map(x=>x.toLowerCase())))uses.set(o,(uses.get(o)||0)+1);
- for(const q of all)assert.ok((q.objectives||[]).some(o=>uses.get(o.toLowerCase())===1),q.id+' has a step of its own');
- const sets=all.map(q=>(q.objectives||[]).join('|').toLowerCase());
- assert.equal(new Set(sets).size,sets.length,'no two quests are the same');
+ // Counted within each rank: a Squire runs every dungeon again with UDL, so a dungeon's Squire goal may read
+ // like its Initiate goal (owner decision, December 17, 2026).
+ const uses=new Map(),key=(q,o)=>q.rank+'|'+o.toLowerCase();
+ for(const q of all)for(const o of new Set((q.objectives||[]).map(x=>key(q,x))))uses.set(o,(uses.get(o)||0)+1);
+ for(const q of all)assert.ok((q.objectives||[]).some(o=>uses.get(key(q,o))===1),q.id+' has a step of its own');
+ const sets=all.map(q=>q.rank+'|'+(q.objectives||[]).join('|').toLowerCase());
+ assert.equal(new Set(sets).size,sets.length,'no two quests of one rank are the same');
 });
 
 test('Evidence asks only for what the Black Ledger can show',()=>{
@@ -72,7 +74,12 @@ test('Evidence asks only for what the Black Ledger can show',()=>{
 });
 
 test('Only approved Oaths are in the catalog, and the build is current',()=>{
- for(const o of pool.oaths)assert.equal(data.quests.some(q=>q.id===o.id),o.status==='Approved',o.id+' is in the catalog only if approved');
+ // A Retired Oath stays in the catalog, marked retired, so Paths that hold it keep working (December 17, 2026).
+ for(const o of pool.oaths){
+  const q=data.quests.find(x=>x.id===o.id);
+  assert.equal(!!q,o.status==='Approved'||o.status==='Retired',o.id+' is in the catalog only if approved or retired');
+  if(q)assert.equal(!!q.retired,o.status==='Retired',o.id+' is marked retired only when retired');
+ }
  execFileSync('python3',['tools/build-oath-pool.py','--check'],{stdio:'pipe'});
 });
 

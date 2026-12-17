@@ -2588,7 +2588,7 @@ function G.pathGuide(rank)
     if rank == "Squire" then
         lines[#lines+1] = {"Epic Quest", {"One final trial, 100 Favor", "Chosen with your Mentor (< Epic and Epic >)", "Turns purple when chosen"}, {.71, .48, .92}}
     end
-    lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and " (480 with Epic)" or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
+    lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and (" (" .. t.total .. " with Epic)") or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
     lines[#lines+1] = {"The Bone Tree", {"Marrow: your picks, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}
     lines[#lines+1] = {"Colours", {"Gold edge: a picked Mandatory quest", "Crimson edge: a Sworn Oath you added", "Grey: not added",
         "Green number: Favor that counts", "Beside a branch name: its Oath Favor", "Point at any quest for its objectives"}, {.73, .64, .57}}
@@ -2962,6 +2962,21 @@ function G.drawPlanCells(cells) return G.drawCells(G.planCells, views.plan, cell
 
 -- A received Path at a glance on the Inner Council and Mentor screens: the same cells as Plan my Path.
 G.councilCells, G.mentorCells = {}, {}
+-- Strongest branch (owner decision, December 17, 2026): the branch holding most of a Path's Oath Favor, as a short name.
+-- It shows Inner Council and the Mentor where a member wants to serve. It changes no rule.
+function G.strongestBranch(ids)
+    local sums = {0, 0, 0}
+    for _, id in ipairs(ids or {}) do
+        local q = ns.catalog[id]
+        local b = q and ns.branchOf(q.activity)
+        if b then sums[b] = sums[b] + q.favor end
+    end
+    local best = math.max(sums[1], sums[2], sums[3])
+    if best == 0 then return "none yet" end
+    local names = {}
+    for i, b in ipairs(ns.TREE_BRANCHES) do if sums[i] == best then names[#names+1] = (b.name:gsub("^The Branch of ", "")) end end
+    return table.concat(names, " and ")
+end
 function G.reviewCellSpecs(draft)
     local picks = draft.mandatoryPicks == true
     local target = ns.pathTarget(draft.rank, picks)
@@ -2972,7 +2987,8 @@ function G.reviewCellSpecs(draft)
     for _, id in ipairs(draft.mandatoryQuestIds or {}) do if not (ns.catalog[id] and ns.catalog[id].finalStep) then count = count + 1 end end
     local cells = {
         {"Mandatory", ("%d / %d"):format(mandatory, target.mandatory), ("%d %s"):format(count, picks and "picked" or "assigned"), mandatory >= target.mandatory},
-        {"Sworn Oaths", ("%d / %d"):format(oaths, target.oath), ("%d Oath%s"):format(#(draft.electiveQuestIds or {}), #(draft.electiveQuestIds or {}) == 1 and "" or "s"), oaths >= target.oath},
+        {"Sworn Oaths", ("%d / %d"):format(oaths, target.oath), ("%d Oath%s, strongest: %s"):format(#(draft.electiveQuestIds or {}),
+            #(draft.electiveQuestIds or {}) == 1 and "" or "s", G.strongestBranch(draft.electiveQuestIds)), oaths >= target.oath},
     }
     if draft.rank == "Squire" then
         local epic = type(draft.proposedEpicQuestId) == "string" and ns.catalog[draft.proposedEpicQuestId]

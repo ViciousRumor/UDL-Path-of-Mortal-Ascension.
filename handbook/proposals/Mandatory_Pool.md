@@ -119,7 +119,7 @@ Evidence: Game log: battlegrounds finished, with the guildmates present. The Kni
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of a guildmate confirming you answered the call.
 
-### PvE (The Branch of War)
+### PvE (The Branch of Skulls)
 
 **The Careful Run** - 10 Favor - Approved - `UDL-I-0101`
 
@@ -164,7 +164,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
-### Guild service (The Branch of Skulls)
+### Guild service (The Branch of Dread)
 
 **The Calendar Oath** - 10 Favor - Approved - `UDL-I-0076`
 
@@ -336,7 +336,7 @@ Evidence: The Calls to Arms in the Black Ledger and your reports.
 
 Evidence: Game log: battlegrounds finished, with each result and the guildmates present. Your plans.
 
-### PvE (The Branch of War)
+### PvE (The Branch of Skulls)
 
 **The Dungeon Command** - 20 Favor - Approved - `UDL-S-0055`
 
@@ -380,7 +380,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Confirmation from both Initiates.
 
-### Guild service (The Branch of Skulls)
+### Guild service (The Branch of Dread)
 
 **The Absent Friend** - 20 Favor - Approved - `UDL-S-0110`
 

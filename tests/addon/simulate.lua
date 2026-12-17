@@ -152,7 +152,7 @@ local electives = ns.questsFor("Squire", "Elective")
 table.sort(electives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.catalog[b].favor; if fa ~= fb then return fa < fb end return a < b end)
 local ok, err = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = {electives[1]}, now = now()})
-check(not ok and tostring(err):find("Your Path needs 380 Oath Favor"), "a Path with too little Favor is refused")
+check(not ok and tostring(err):find("Your Path needs 500 Oath Favor"), "a Path with too little Favor is refused")
 do
     local top
     for _, id in ipairs(electives) do if ns.treeCapstone("Squire", ns.branchOf(ns.catalog[id].activity), ns.catalog[id].favor) then top = id end end
@@ -161,10 +161,15 @@ do
     local refused, why = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004", electives = skip, now = now()})
     check(not refused and tostring(why):find("which is not open yet", 1, true), "a Path that skips a row of the Bone Tree is refused")
 end
-local chosen, favor = {}, 0
-for _, id in ipairs(electives) do
-    if favor >= ns.PICK_TARGETS.Squire.oath then break end
-    chosen[#chosen+1] = id; favor = favor + ns.catalog[id].favor
+-- Grow the tree from the bottom: an Oath joins only once its row is open.
+local chosen, favor, set = {}, 0, {}
+for _ = 1, 10 do
+    for _, id in ipairs(electives) do
+        local q = ns.catalog[id]
+        if favor < ns.PICK_TARGETS.Squire.oath and not set[id] and ns.treeRowOpen("Squire", ns.branchOf(q.activity), q.favor, set) then
+            chosen[#chosen+1], set[id] = id, true; favor = favor + q.favor
+        end
+    end
 end
 local plan = ns.buildPlan({rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = chosen, now = now()})
@@ -399,12 +404,12 @@ write("favor-credit.json", credit)
 sealed(rumor, credit, {Vigil = true, Grave = true})
 settle()
 local quest = ns.catalog[questId]
--- A Path planned with picks: every Mandatory quest is worth 20 Favor for a Squire, against 380 (480 with the Epic Quest).
+-- A Path planned with picks: every Mandatory quest is worth 20 Favor for a Squire, against 500 (600 with the Epic Quest).
 worth = ns.questFavor(questId, true)
 check(vigil.db.credits[questId] and vigil.db.credits[questId].favor == worth, "the member's ledger holds the Favor")
 local summary = vigil.ns.favorSummary(vigil.db)
-check(summary.oathFavor == worth and summary.target.oathFavor == 380 and summary.mandatoryVerified == 1
-    and summary.target.total == 480, "the ledger counts it as Oath Favor against 380, 480 with the Epic Quest")
+check(summary.oathFavor == worth and summary.target.oathFavor == 500 and summary.mandatoryVerified == 1
+    and summary.target.total == 600, "the ledger counts it as Oath Favor against 500, 600 with the Epic Quest")
 sealed(rumor, credit, {Vigil = true})
 settle()
 check(vigil.ns.favorSummary(vigil.db).mandatory == worth, "the same Favor never counts twice")
@@ -594,7 +599,7 @@ end
 settle()
 local mine = ashen.ns.myReadiness(ashen.db, "Initiate")
 check(mine.ready, "Ashen's own readiness: every recorded requirement is met")
-check(ashen.ns.favorSummary(ashen.db).oathFavor >= 210, "Ashen has at least 210 Oath Favor")
+check(ashen.ns.favorSummary(ashen.db).oathFavor >= 350, "Ashen has at least 350 Oath Favor")
 local theirs = rumor.ns.councilReadiness(rumor.db, "Ashen", "Initiate")
 check(theirs.ready, "Inner Council's view of Ashen agrees")
 check(#theirs.confirm == 1, "Inner Council still confirms conduct; Legacy Points are no longer asked for")

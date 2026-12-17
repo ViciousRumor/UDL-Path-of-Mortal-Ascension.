@@ -258,7 +258,7 @@ for _, w in ipairs(rumor.env.frames) do if w.kind == "Button" and w.text == "" t
 vigil.click("Send to Inner Council")
 local refused = false
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "FontString" and (w.text:find("Enter your assigned Knight Mentor") or w.text:find("Your Path needs 380 Oath Favor")
+    if w.kind == "FontString" and (w.text:find("Enter your assigned Knight Mentor") or w.text:find("Your Path needs 500 Oath Favor")
         or w.text:find("Pick 15 Mandatory quests %(now 0%)")) then refused = true end
 end
 check(refused, "sending an incomplete Path explains what is missing")
@@ -266,12 +266,12 @@ check(refused, "sending an incomplete Path explains what is missing")
 -- Tick electives until there is enough Favor, name the Mentor, and send.
 local favor = 0
 for _, w in ipairs(vigil.env.frames) do
-    if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 155 then
+    if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 275 then
         w.scripts.OnClick(w)
         favor = favor + vigil.ns.catalog[w.questId].favor
     end
 end
-check(favor >= 155, "the talent tree lists enough Squire Sworn Oaths to swear")
+check(favor >= 275, "the talent tree lists enough Squire Sworn Oaths to swear")
 -- The Mandatory pool: pick 15 in the Marrow, 5 Legacy and at least 4 in every branch.
 local picks, perBranch, legacy = 0, {0, 0, 0}, 0
 local function pickWhere(want)
@@ -354,9 +354,11 @@ do
     local labels = {}
     for _, c in ipairs(rumor.ns.panel.councilCells) do if c.label.shown then labels[#labels+1] = c.label.text end end
     check(table.concat(labels, ",") == "Mandatory,Sworn Oaths,Epic Quest,Oath Favor", "Inner Council sees a Squire's Path in four cells: " .. table.concat(labels, ","))
-    check(rumor.ns.panel.councilCells[4].value.text:find(" / 380$") and rumor.ns.panel.councilCells[4].sub.text == "480 with the Epic Quest",
+    check(rumor.ns.panel.councilCells[4].value.text:find(" / 500$") and rumor.ns.panel.councilCells[4].sub.text == "600 with the Epic Quest",
         "the Oath Favor cell shows the Path against its target")
     check(not seesTextR(rumor, "Planned Oath Favor:"), "the Path text no longer repeats the totals")
+    check(rumor.ns.panel.councilCells[2].sub.text:find(", strongest: [DWS]%a+"), "the Sworn Oaths cell names the Path's strongest branch: " .. rumor.ns.panel.councilCells[2].sub.text)
+    check(rumor.ns.panel.strongestBranch({}) == "none yet", "a Path with no Oaths has no strongest branch")
 end
 reference:SetText("BL-VIGIL-NOTE-SHARE")
 rumor.click("Share Mentor note")
@@ -533,7 +535,7 @@ check(vigil.ns.favorSummary(db).mandatory == favor, "a second authorization is r
 vigil.click("Favor ledger")
 local shown = false
 for _, c in ipairs(vigil.ns.panel.favorCells) do
-    if c.label.shown and c.label.text == "Oath Favor" and c.value.text == favor .. " / 380" then shown = true end
+    if c.label.shown and c.label.text == "Oath Favor" and c.value.text == favor .. " / 500" then shown = true end
 end
 check(shown, "the Favor ledger shows authorized Favor against the Path in its own cell")
 
@@ -2047,7 +2049,7 @@ do
     VP.openTab("mypath")
     vigil.click("Plan my Path")
     check(anyText(vigil, "The Branch of Dread") and anyText(vigil, "The Branch of War") and anyText(vigil, "The Branch of Skulls")
-        and anyText(vigil, "Legacy & Roleplay") and anyText(vigil, "PvP, PvE & Reconnaissance") and anyText(vigil, "Guild service & Logistics")
+        and anyText(vigil, "Roleplay, Legacy & Guild service") and anyText(vigil, "PvP & Reconnaissance") and anyText(vigil, "Dungeons, raids & Logistics")
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Bone Tree has three branches, each named with its kinds of deed")
     check(VP.treeLabels.treeName.text:find("THE BONE TREE OF MYRKUL", 1, true), "the tree is named, with its line of lore")
@@ -2065,12 +2067,14 @@ do
     for k, v in pairs(vdb.planChoices) do saveChoices[k] = v end
     local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
     local rows = ns2.treeRows("Squire", 1)
-    check(#rows == 4 and rows[1] == 15 and ns2.treeCapstone("Squire", 1, 30), "The Branch of Dread has rows of 15, 20 and 25 Favor and a 30 Favor capstone")
+    -- Guild service joined Dread (December 17, 2026): its rows now start at 10 Favor.
+    check(#rows == 5 and rows[1] == 10 and rows[5] == 30 and ns2.treeCapstone("Squire", 1, 30), "The Branch of Dread has rows of 10 to 25 Favor and a 30 Favor capstone")
+    local low, next = rows[1], rows[2]
     local first, second
     for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do
         local q = ns2.catalog[id]
-        if ns2.branchOf(q.activity) == 1 and q.favor == 15 and not first then first = id end
-        if ns2.branchOf(q.activity) == 1 and q.favor == 20 and not second then second = id end
+        if ns2.branchOf(q.activity) == 1 and q.favor == low and not first then first = id end
+        if ns2.branchOf(q.activity) == 1 and q.favor == next and not second then second = id end
     end
     for k in pairs(vdb.planChoices) do vdb.planChoices[k] = nil end
     local wasPlanning = VP.treePlanning
@@ -2078,12 +2082,12 @@ do
     VP.drawPlanTree()
     check(nodeFor(second).rowLocked and nodeFor(second).lock.shown, "a row not yet open is locked, under a key")
     VP.treeClick(nodeFor(second))
-    check(anyText(vigil, "This row opens once the Oaths below it in The Branch of Dread add up to 20 Favor."), "a locked row can't be added to, and says why")
+    check(anyText(vigil, "This row opens once the Oaths below it in The Branch of Dread add up to " .. next .. " Favor."), "a locked row can't be added to, and says why")
     VP.treeClick(nodeFor(first))
     local other
-    for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do local q = ns2.catalog[id]; if ns2.branchOf(q.activity) == 1 and q.favor == 15 and id ~= first then other = id break end end
+    for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do local q = ns2.catalog[id]; if ns2.branchOf(q.activity) == 1 and q.favor == low and id ~= first then other = id break end end
     VP.treeClick(nodeFor(other))
-    check(not nodeFor(second).rowLocked and VP.treeLabels["row1-20"].text:find("open", 1, true), "30 Favor of Oaths below opens the 20 Favor row")
+    check(not nodeFor(second).rowLocked and VP.treeLabels["row1-" .. next].text:find("open", 1, true), "Oaths below adding up to its Favor open the next row")
     VP.treeClick(nodeFor(second))
     check(vdb.planChoices[second], "an open row's Oath can be added")
     VP.treeClick(nodeFor(first))
@@ -2108,7 +2112,7 @@ do
     VP.drawPlanTree()
     local open2 = VP.gateFor(first)
     local open3, why3 = VP.gateFor(second)
-    check(open2 and gateText(1):find("Marrow verified.", 1, true) and not open3 and why3:find("20 Favor row of The Branch of Dread", 1, true),
+    check(open2 and gateText(1):find("Marrow verified.", 1, true) and not open3 and why3:find(next .. " Favor row of The Branch of Dread", 1, true),
         "with the Marrow verified, the first row's evidence opens and higher rows wait for verified Favor below")
     for id, j in pairs(saved) do vdb.judgments[id] = j or nil end
     VP.drawPlanTree()
@@ -2116,7 +2120,7 @@ do
     local cellText = {}
     for _, c in ipairs(VP.planCells) do if c.label.shown then cellText[c.label.text] = c.value.text .. "|" .. c.sub.text end end
     check(cellText.Mandatory and cellText["Sworn Oaths"] and cellText["Epic Quest"] and cellText["Oath Favor"]
-        and cellText["Sworn Oaths"]:find(" / 155|", 1, true) and cellText["Oath Favor"]:find(" / 380|480 with the Epic Quest", 1, true),
+        and cellText["Sworn Oaths"]:find(" / 275|", 1, true) and cellText["Oath Favor"]:find(" / 500|600 with the Epic Quest", 1, true),
         "the planner shows each part of the Path in its own cell against its own target")
     check(not anyText(vigil, "Gold edge: picked Mandatory. Crimson edge"), "the colour key is no longer a paragraph above the tree")
     local key = {}
@@ -2140,13 +2144,13 @@ do
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
     for _, l in ipairs(VP.pathGuide("Squire")) do guide[l[1]] = table.concat(l[2], "|") end
-    check(guide.Mandatory:find("Pick 15, 225 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 155 Favor", 1, true)
-        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("380 total (480 with Epic)", 1, true)
+    check(guide.Mandatory:find("Pick 15, 225 Favor", 1, true) and guide["Sworn Oaths"]:find("at least 275 Favor", 1, true)
+        and guide["Epic Quest"]:find("100 Favor", 1, true) and guide["Oath Favor"]:find("500 total (600 with Epic)", 1, true)
         and not guide.Approval and table.concat(VP.SEND_FACTS, "|"):find("3 seals: Arch Lich and 2 Officers", 1, true),
         "the guide explains each part of the planner; sending is explained on the Send button")
     local ig = {}
     for _, l in ipairs(VP.pathGuide("Initiate")) do ig[l[1]] = table.concat(l[2], "|") end
-    check(ig.Mandatory:find("Pick 15, 150 Favor", 1, true) and ig.Mandatory:find("Then The Last Rite", 1, true) and ig["Sworn Oaths"]:find("at least 60 Favor", 1, true) and not ig["Epic Quest"],
+    check(ig.Mandatory:find("Pick 15, 150 Favor", 1, true) and ig.Mandatory:find("Then The Last Rite", 1, true) and ig["Sworn Oaths"]:find("at least 200 Favor", 1, true) and not ig["Epic Quest"],
         "and for Initiates")
     check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
     -- The kinds of deed, each explained with the quests of that kind on this Path.
@@ -3369,7 +3373,7 @@ end
     sq.planPicks = sq.planPicks or {}
     local favor, picks, perBranch, legacy = 0, 0, {0, 0, 0}, 0
     for _, w in ipairs(env.frames) do
-        if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 155 then
+        if w.kind == "Button" and rawget(w, "treeOath") == true and w.shown and favor < 275 then
             w.scripts.OnClick(w)
             favor = favor + g.ns.catalog[w.questId].favor
         end
@@ -3388,7 +3392,7 @@ end
     pickWhere(function(q) return q.activity == "Legacy" and legacy < 5 end)
     pickWhere(function(q) return perBranch[g.ns.branchOf(q.activity)] < 4 end)
     pickWhere(function() return true end)
-    check(favor >= 155 and picks == 15, "the practice Squire plans a full Path")
+    check(favor >= 275 and picks == 15, "the practice Squire plans a full Path")
     for _, w in ipairs(env.frames) do
         if w.kind == "EditBox" and w.scripts.OnEnterPressed then w:SetText("Duskhelm"); break end
     end

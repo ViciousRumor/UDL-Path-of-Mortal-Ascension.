@@ -12,9 +12,10 @@
 const NAME='The Bone Tree of Myrkul';
 const LORE='Its roots drink from the grave. Each proven deed feeds it souls, and its branches reach for the Lord of Bones.';
 const BRANCHES=Object.freeze([
- {name:'The Branch of Dread',kinds:'Legacy & Roleplay',activities:['Legacy','Roleplay']},
- {name:'The Branch of War',kinds:'PvP, PvE & Reconnaissance',activities:['PvP','PvE','Reconnaissance']},
- {name:'The Branch of Skulls',kinds:'Guild service & Logistics',activities:['Guild service','Logistics']}
+// Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence, War its blade, Skulls its hunt.
+ {name:'The Branch of Dread',kinds:'Roleplay, Legacy & Guild service',activities:['Legacy','Roleplay','Guild service']},
+ {name:'The Branch of War',kinds:'PvP & Reconnaissance',activities:['PvP','Reconnaissance']},
+ {name:'The Branch of Skulls',kinds:'Dungeons, raids & Logistics',activities:['PvE','Logistics']}
 ].map(b=>Object.freeze({...b,activities:Object.freeze(b.activities)})));
 // Plans drafted from this moment on must hold together on the tree. Older drafts stay valid as they were approved.
 const SINCE='2026-12-14T00:00:00.000Z';

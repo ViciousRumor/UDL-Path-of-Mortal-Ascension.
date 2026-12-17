@@ -8,7 +8,8 @@
     "activity": "PvP",
     "body": "> “Blood spilled is blood owed.”\n\nObjectives:\n\n- Join a UDL group answering an attack on guildmates.\n- Strike the enemies the leader names.\n- Stay until the leader calls the group off.",
     "verification": "Game log: honorable kills, with the guildmates present. The leader's confirmation.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0002",
@@ -42,7 +43,8 @@
     "activity": "PvP",
     "body": "> “Five fields. One offering.”\n\nObjectives:\n\n- Queue for five battleground matches with UDL members.\n- Stay in each match until it ends.\n- Follow your group's calls.",
     "verification": "Game log: battlegrounds finished, with each result and the guildmates present.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0005",
@@ -76,7 +78,8 @@
     "activity": "PvP",
     "body": "> “Walk where we are not welcome.”\n\nObjectives:\n\n- Join a UDL raid into an enemy-held zone.\n- Follow the leader's route and targets.\n- Stay with the raid until it leaves the zone.",
     "verification": "Game log: honorable kills, with the guildmates present. The leader's confirmation.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0008",
@@ -87,7 +90,8 @@
     "activity": "PvE",
     "body": "> “The relic is theirs. The hunt is ours.”\n\nObjectives:\n\n- Ask a guildmate which dungeon item they need.\n- Run the dungeon with them until it drops for them.\n- Stay with the group for every run.",
     "verification": "Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0009",
@@ -110,7 +114,8 @@
     "activity": "PvP",
     "body": "> “The vigil is silent. The blade is not.”\n\nObjectives:\n\n- Join a UDL patrol of a contested place.\n- Watch your assigned side for the whole patrol.\n- Report what you saw in guild chat.",
     "verification": "The patrol leader's confirmation and screenshots of your report.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0011",
@@ -321,7 +326,8 @@
     "activity": "PvP",
     "body": "> “The reckoning comes for every rival.”\n\nObjectives:\n\n- Plan an operation against a rival guild with Inner Council.\n- Lead at least five UDL members in it.\n- Report the result.",
     "verification": "Game log: honorable kills, with the guildmates present. Your report to Inner Council.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0003",
@@ -343,7 +349,8 @@
     "activity": "PvE",
     "body": "> “Relics belong to the faithful.”\n\nObjectives:\n\n- Ask members which dungeon items they need.\n- Organize and lead three runs for those items.\n- Keep a list of who got what.",
     "verification": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0005",
@@ -378,7 +385,8 @@
     "activity": "PvP",
     "body": "> “The standard goes where the Squire leads.”\n\nObjectives:\n\n- Lead a UDL battleground group for three matches.\n- Give every member a role before each match.\n- After each match, tell the group one thing to do better.",
     "verification": "Game log: battlegrounds finished, with the guildmates present.",
-    "status": "Existing Path baseline. Verification proposed"
+    "status": "Existing Path baseline. Verification proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0008",
@@ -907,7 +915,8 @@
     "activity": "PvP",
     "body": "> “A banner is only cloth until blood is spilled beneath it.”\n\nObjectives:\n\n- Win ten battlegrounds in a UDL group.\n- Win in at least two different battlegrounds.\n- Capture or return a flag, or take a base, in at least three of the wins.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0045",
@@ -918,7 +927,8 @@
     "activity": "PvE",
     "body": "> “Five doors, five graves, one servant walking out.”\n\nObjectives:\n\n- Complete five different dungeons with UDL groups.\n- Kill the final boss in each.\n- Run at least two of them with Initiates you had not grouped with before.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0047",
@@ -929,7 +939,8 @@
     "activity": "PvE",
     "body": "> “Even emperors kneel before the Lord of Bones.”\n\nObjectives:\n\n- Complete Blackrock Depths with a UDL group.\n- Defeat Emperor Dagran Thaurissan.\n- Take part in at least four other boss kills in the same run.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of the Emperor's defeat with group members shown.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0049",
@@ -962,7 +973,8 @@
     "activity": "PvE",
     "body": "> “The young learn fastest in the dark.”\n\nObjectives:\n\n- Run a dungeon where every member is an Initiate or a Recruit.\n- Kill every boss.\n- Pick the group's leader among yourselves before you start.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0099",
@@ -973,7 +985,8 @@
     "activity": "PvE",
     "body": "> “The Crusade buries its dead badly.”\n\nObjectives:\n\n- Clear the Scarlet Monastery Graveyard with UDL members.\n- Defeat Bloodmage Thalnos.\n- Help a guildmate finish a quest there.",
     "verification": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Thalnos's defeat and the guildmate's confirmation.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0115",
@@ -1116,7 +1129,8 @@
     "activity": "PvE",
     "body": "> “The deep keeps its dead in the dark.”\n\nObjectives:\n\n- Clear Blackfathom Deeps with UDL members.\n- Defeat Aku'mai.\n- Run it with at least one other Initiate.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0207",
@@ -1127,7 +1141,8 @@
     "activity": "PvP",
     "body": "> “Take what the living hold.”\n\nObjectives:\n\n- In Arathi Basin, help a UDL group take a base.\n- Do it in three matches.\n- Stay until each match ends.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0208",
@@ -1138,7 +1153,8 @@
     "activity": "PvP",
     "body": "> “Carry the banner of the dead.”\n\nObjectives:\n\n- In Warsong Gulch, carry or return the flag in a UDL group.\n- Do it in three matches.\n- Finish every match you enter.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0209",
@@ -1149,7 +1165,8 @@
     "activity": "PvE",
     "body": "> “The thorns hide the dead.”\n\nObjectives:\n\n- Clear Razorfen Kraul with UDL members.\n- Defeat Charlga Razorflank.\n- Run it with at least one other Initiate.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0210",
@@ -1160,7 +1177,8 @@
     "activity": "PvE",
     "body": "> “Old stone remembers old death.”\n\nObjectives:\n\n- Clear Uldaman with UDL members.\n- Defeat Archaedas.\n- Help a guildmate finish a quest there.",
     "verification": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-IE-0211",
@@ -1314,7 +1332,8 @@
     "activity": "PvP",
     "body": "> “The valley is cold. The dead do not mind.”\n\nObjectives:\n\n- Lead a UDL group in Alterac Valley as its raid leader.\n- Win three matches under your command.\n- Explain the plan to the group before each match.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0050",
@@ -1325,7 +1344,8 @@
     "activity": "PvE",
     "body": "> “A warden carries the keys and the weight of every life inside.”\n\nObjectives:\n\n- Lead three guild dungeon runs as group leader.\n- Bring at least one Initiate or Recruit on each run.\n- Explain each boss to the group before the pull.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate or Recruit on each run.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0052",
@@ -1336,7 +1356,8 @@
     "activity": "PvE",
     "body": "> “A false lord of death owes Myrkul a debt.”\n\nObjectives:\n\n- Lead a UDL group through the Undead side of Stratholme.\n- Defeat Baron Rivendare.\n- Run it with at least two members who had not beaten him before.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0055",
@@ -1347,7 +1368,8 @@
     "activity": "PvE",
     "body": "> “The door opens for those the dead have guided.”\n\nObjectives:\n\n- Help five members finish a dungeon key or raid attunement questline.\n- Plan the group steps with each of them.\n- Stay with them until each one finishes.",
     "verification": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0070",
@@ -1369,7 +1391,8 @@
     "activity": "PvP",
     "body": "> “Command the field, and the field obeys.”\n\nObjectives:\n\n- Lead three Arathi Basin matches as party leader.\n- Assign each member a base before the gates open.\n- Win at least one of them.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and a party member's confirmation.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0085",
@@ -1380,7 +1403,8 @@
     "activity": "PvP",
     "body": "> “Plans bend. Victory does not.”\n\nObjectives:\n\n- Lead a Warsong Gulch group of UDL members for five matches.\n- Change your plan when a match goes badly.\n- Win at least three of the five.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0103",
@@ -1391,7 +1415,8 @@
     "activity": "PvE",
     "body": "> “A school of death. We were born graduates.”\n\nObjectives:\n\n- Lead a UDL group through Scholomance.\n- Defeat Darkmaster Gandling.\n- Bring at least one member who had not killed him before.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0106",
@@ -1402,7 +1427,8 @@
     "activity": "PvE",
     "body": "> “Demons wear crusader skins. We wear our own.”\n\nObjectives:\n\n- Lead a UDL group through the Scarlet side of Stratholme.\n- Defeat Balnazzar.\n- Clear every boss on the way.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0108",
@@ -1413,7 +1439,8 @@
     "activity": "PvE",
     "body": "> “Time is a mortal's master. Not ours.”\n\nObjectives:\n\n- Lead a timed Baron run in Stratholme.\n- Reach Baron Rivendare before the timer ends.\n- Save Ysida Harmon.",
     "verification": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ysida saved with the group shown.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0131",
@@ -1545,7 +1572,8 @@
     "activity": "PvP",
     "body": "> “What we hold, we keep.”\n\nObjectives:\n\n- In Arathi Basin, defend one base with UDL members for a whole match.\n- Call for help in battleground chat before it falls.\n- Do it in three matches.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0209",
@@ -1556,7 +1584,8 @@
     "activity": "PvP",
     "body": "> “The whole guild marches as one.”\n\nObjectives:\n\n- Gather at least ten UDL members for an Alterac Valley night.\n- Play three matches together.\n- Win at least one of them.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0210",
@@ -1567,7 +1596,8 @@
     "activity": "PvP",
     "body": "> “Every season ends in a harvest.”\n\nObjectives:\n\n- Lead UDL groups in ten Warsong Gulch matches, over as many weeks as you like.\n- Win at least five of them.\n- Tell the guild who carried the flag best.",
     "verification": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "retired": true
   },
   {
     "id": "UDL-SE-0211",
@@ -1688,6 +1718,633 @@
     "activity": "Guild service",
     "body": "> “Gather the young under one banner.”\n\nObjectives:\n\n- Run a weekly activity for Initiates for three weeks.\n- Put each one in the Calendar.\n- Bring at least three Initiates each time.",
     "verification": "The three Calendar events and attendance taken by a Knight.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0223",
+    "name": "Into Ragefire Chasm",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ragefire Chasm. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0224",
+    "name": "Into Ruins of Lordaeron",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0225",
+    "name": "Into Deadmines",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Deadmines. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0226",
+    "name": "Into Wailing Caverns",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Wailing Caverns. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0227",
+    "name": "Into Shadowfang Keep",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Shadowfang Keep. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0228",
+    "name": "Into Blackfathom Deeps",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Blackfathom Deeps. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0229",
+    "name": "Into Razorfen Kraul",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Razorfen Kraul. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0230",
+    "name": "Into Gnomeregan",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Gnomeregan. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0231",
+    "name": "Into Excavation Site: Wetlands",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0232",
+    "name": "Into City of Dalaran",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in City of Dalaran. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0233",
+    "name": "Into Scarlet Monastery",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0234",
+    "name": "Into Razorfen Downs",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Razorfen Downs. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0235",
+    "name": "Into Drowned City",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in The Drowned City. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0236",
+    "name": "Into Uldaman",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Uldaman. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0237",
+    "name": "Into Krol'dok Stronghold",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0238",
+    "name": "Into Maraudon",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Maraudon. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0239",
+    "name": "Into Zul'Farrak",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Zul'Farrak. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0240",
+    "name": "Into Sunken Temple",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Sunken Temple. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0241",
+    "name": "Into Alcaz Prison",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Alcaz Prison. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0242",
+    "name": "Into Blackrock Depths",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackrock Depths. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0243",
+    "name": "Into Lower Blackrock Spire",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0244",
+    "name": "Into Dire Maul",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0245",
+    "name": "Into Blackmaw Hold",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackmaw Hold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0246",
+    "name": "Into Stratholme",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss on both sides of Stratholme. Rare bosses are not needed.\n- Sacrifice the last boss of each side to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0247",
+    "name": "Into Scholomance",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Scholomance. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0248",
+    "name": "Into Shaper's Terrace",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in The Shaper's Terrace. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0224",
+    "name": "The Harvest of Ragefire Chasm",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ragefire Chasm. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0225",
+    "name": "The Harvest of Ruins of Lordaeron",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0226",
+    "name": "The Harvest of Deadmines",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Deadmines. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0227",
+    "name": "The Harvest of Wailing Caverns",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Wailing Caverns. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0228",
+    "name": "The Harvest of Shadowfang Keep",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Shadowfang Keep. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0229",
+    "name": "The Harvest of Blackfathom Deeps",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Blackfathom Deeps. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0230",
+    "name": "The Harvest of Razorfen Kraul",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Razorfen Kraul. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0231",
+    "name": "The Harvest of Gnomeregan",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Gnomeregan. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0232",
+    "name": "The Harvest of Excavation Site: Wetlands",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0233",
+    "name": "The Harvest of City of Dalaran",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in City of Dalaran. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0234",
+    "name": "The Harvest of Scarlet Monastery",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0235",
+    "name": "The Harvest of Razorfen Downs",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Razorfen Downs. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0236",
+    "name": "The Harvest of Drowned City",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in The Drowned City. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0237",
+    "name": "The Harvest of Uldaman",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Uldaman. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0238",
+    "name": "The Harvest of Krol'dok Stronghold",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0239",
+    "name": "The Harvest of Maraudon",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Maraudon. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0240",
+    "name": "The Harvest of Zul'Farrak",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 15,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Zul'Farrak. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0241",
+    "name": "The Harvest of Sunken Temple",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Sunken Temple. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0242",
+    "name": "The Harvest of Alcaz Prison",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Alcaz Prison. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0243",
+    "name": "The Harvest of Blackrock Depths",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackrock Depths. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0244",
+    "name": "The Harvest of Lower Blackrock Spire",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvE",
+    "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0245",
+    "name": "The Harvest of Dire Maul",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "PvE",
+    "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0246",
+    "name": "The Harvest of Blackmaw Hold",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "PvE",
+    "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackmaw Hold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0247",
+    "name": "The Harvest of Stratholme",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "PvE",
+    "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss on both sides of Stratholme. Rare bosses are not needed.\n- Sacrifice the last boss of each side to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0248",
+    "name": "The Harvest of Scholomance",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "PvE",
+    "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Scholomance. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0249",
+    "name": "The Harvest of Shaper's Terrace",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "PvE",
+    "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in The Shaper's Terrace. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+    "verification": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0249",
+    "name": "The Call to Warsong Gulch",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvP",
+    "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Warsong Gulch matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0250",
+    "name": "The Call to Arathi Basin",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 5,
+    "activity": "PvP",
+    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Arathi Basin matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0251",
+    "name": "The Call to Darkspear Islands",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Darkspear Islands matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0253",
+    "name": "The Call to Battle for Gilneas",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0254",
+    "name": "The Call to Hyjal Crater",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue with UDL members as your whole team.\n- Play 5 arena matches.\n- Play each match to the end.",
+    "verification": "Game log: arena matches finished in the battleground record, with the UDL team. A screenshot of each scoreboard.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   }
 ]

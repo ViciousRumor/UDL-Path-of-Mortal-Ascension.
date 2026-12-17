@@ -891,7 +891,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0002",
@@ -970,7 +971,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present."
+      "evidenceGuidance": "Game log: battlegrounds finished, with each result and the guildmates present.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0005",
@@ -1049,7 +1051,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. The leader's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0008",
@@ -1075,7 +1078,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation."
+      "evidenceGuidance": "Game log: the dungeon runs, with the guildmates present. The guildmate's confirmation.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0009",
@@ -1128,7 +1132,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "The patrol leader's confirmation and screenshots of your report."
+      "evidenceGuidance": "The patrol leader's confirmation and screenshots of your report.",
+      "retired": true
     },
     {
       "id": "UDL-IE-0011",
@@ -1624,7 +1629,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your report to Inner Council."
+      "evidenceGuidance": "Game log: honorable kills, with the guildmates present. Your report to Inner Council.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0003",
@@ -1676,7 +1682,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list."
+      "evidenceGuidance": "Game log: the dungeon runs and the bosses defeated, with the guildmates present. Your list.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0005",
@@ -1756,7 +1763,8 @@
         "Send the evidence listed for this quest through the Black Ledger.",
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
-      "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present."
+      "evidenceGuidance": "Game log: battlegrounds finished, with the guildmates present.",
+      "retired": true
     },
     {
       "id": "UDL-SE-0008",
@@ -4670,7 +4678,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0045",
@@ -4697,7 +4706,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0047",
@@ -4724,7 +4734,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of the Emperor's defeat with group members shown.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0049",
@@ -4805,7 +4816,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshot and confirmation from two group members.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0099",
@@ -4832,7 +4844,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. Screenshot of Thalnos's defeat and the guildmate's confirmation.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0115",
@@ -5183,7 +5196,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0207",
@@ -5210,7 +5224,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0208",
@@ -5237,7 +5252,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0209",
@@ -5264,7 +5280,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0210",
@@ -5291,7 +5308,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, quests turned in, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-IE-0211",
@@ -5669,7 +5687,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards and confirmation from two participants.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0050",
@@ -5696,7 +5715,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots and confirmation from an Initiate or Recruit on each run.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0052",
@@ -5723,7 +5743,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0055",
@@ -5750,7 +5771,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0070",
@@ -5804,7 +5826,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Scoreboards from all three matches and a party member's confirmation.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0085",
@@ -5831,7 +5854,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. All five scoreboards and confirmation from two group members.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0103",
@@ -5858,7 +5882,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Gandling's defeat and the first-timer's confirmation.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0106",
@@ -5885,7 +5910,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Balnazzar's defeat with the group shown.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0108",
@@ -5912,7 +5938,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Ysida saved with the group shown.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0131",
@@ -6236,7 +6263,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0209",
@@ -6263,7 +6291,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0210",
@@ -6290,7 +6319,8 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "Game log: battlegrounds finished, with each result, with the guildmates present. ",
-      "pool": true
+      "pool": true,
+      "retired": true
     },
     {
       "id": "UDL-SE-0211",
@@ -6587,6 +6617,1637 @@
         "Wait for Inner Council to review your submission. Make any corrections they request."
       ],
       "evidenceGuidance": "The three Calendar events and attendance taken by a Knight.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0223",
+      "name": "Into Ragefire Chasm",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ragefire Chasm. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ragefire Chasm. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ragefire Chasm. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0224",
+      "name": "Into Ruins of Lordaeron",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0225",
+      "name": "Into Deadmines",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Deadmines. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Deadmines. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Deadmines. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0226",
+      "name": "Into Wailing Caverns",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Wailing Caverns. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Wailing Caverns. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Wailing Caverns. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0227",
+      "name": "Into Shadowfang Keep",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Shadowfang Keep. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Shadowfang Keep. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Shadowfang Keep. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0228",
+      "name": "Into Blackfathom Deeps",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Blackfathom Deeps. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Blackfathom Deeps. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Blackfathom Deeps. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0229",
+      "name": "Into Razorfen Kraul",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Razorfen Kraul. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Razorfen Kraul. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Razorfen Kraul. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0230",
+      "name": "Into Gnomeregan",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Gnomeregan. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Gnomeregan. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Gnomeregan. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0231",
+      "name": "Into Excavation Site: Wetlands",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0232",
+      "name": "Into City of Dalaran",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in City of Dalaran. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in City of Dalaran. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in City of Dalaran. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0233",
+      "name": "Into Scarlet Monastery",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0234",
+      "name": "Into Razorfen Downs",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Razorfen Downs. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Razorfen Downs. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Razorfen Downs. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0235",
+      "name": "Into Drowned City",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in The Drowned City. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in The Drowned City. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in The Drowned City. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0236",
+      "name": "Into Uldaman",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Uldaman. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Uldaman. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Uldaman. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0237",
+      "name": "Into Krol'dok Stronghold",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0238",
+      "name": "Into Maraudon",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Maraudon. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Maraudon. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Maraudon. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0239",
+      "name": "Into Zul'Farrak",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Zul'Farrak. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Zul'Farrak. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Zul'Farrak. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0240",
+      "name": "Into Sunken Temple",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Sunken Temple. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Sunken Temple. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Sunken Temple. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0241",
+      "name": "Into Alcaz Prison",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Alcaz Prison. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Alcaz Prison. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Alcaz Prison. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0242",
+      "name": "Into Blackrock Depths",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackrock Depths. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackrock Depths. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackrock Depths. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0243",
+      "name": "Into Lower Blackrock Spire",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0244",
+      "name": "Into Dire Maul",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0245",
+      "name": "Into Blackmaw Hold",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackmaw Hold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackmaw Hold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackmaw Hold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0246",
+      "name": "Into Stratholme",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss on both sides of Stratholme. Rare bosses are not needed.\n- Sacrifice the last boss of each side to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss on both sides of Stratholme. Rare bosses are not needed.",
+        "Sacrifice the last boss of each side to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss on both sides of Stratholme. Rare bosses are not needed.",
+        "Sacrifice the last boss of each side to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0247",
+      "name": "Into Scholomance",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Scholomance. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Scholomance. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Scholomance. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0248",
+      "name": "Into Shaper's Terrace",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in The Shaper's Terrace. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in The Shaper's Terrace. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in The Shaper's Terrace. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0224",
+      "name": "The Harvest of Ragefire Chasm",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ragefire Chasm. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ragefire Chasm. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ragefire Chasm. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0225",
+      "name": "The Harvest of Ruins of Lordaeron",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0226",
+      "name": "The Harvest of Deadmines",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Deadmines. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Deadmines. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Deadmines. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0227",
+      "name": "The Harvest of Wailing Caverns",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Wailing Caverns. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Wailing Caverns. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Wailing Caverns. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0228",
+      "name": "The Harvest of Shadowfang Keep",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Shadowfang Keep. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Shadowfang Keep. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Shadowfang Keep. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0229",
+      "name": "The Harvest of Blackfathom Deeps",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Blackfathom Deeps. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Blackfathom Deeps. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Blackfathom Deeps. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0230",
+      "name": "The Harvest of Razorfen Kraul",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Razorfen Kraul. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Razorfen Kraul. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Razorfen Kraul. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0231",
+      "name": "The Harvest of Gnomeregan",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Gnomeregan. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Gnomeregan. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Gnomeregan. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0232",
+      "name": "The Harvest of Excavation Site: Wetlands",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0233",
+      "name": "The Harvest of City of Dalaran",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in City of Dalaran. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in City of Dalaran. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in City of Dalaran. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0234",
+      "name": "The Harvest of Scarlet Monastery",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0235",
+      "name": "The Harvest of Razorfen Downs",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Razorfen Downs. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Razorfen Downs. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Razorfen Downs. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0236",
+      "name": "The Harvest of Drowned City",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in The Drowned City. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in The Drowned City. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in The Drowned City. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0237",
+      "name": "The Harvest of Uldaman",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Uldaman. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Uldaman. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Uldaman. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0238",
+      "name": "The Harvest of Krol'dok Stronghold",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0239",
+      "name": "The Harvest of Maraudon",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Maraudon. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Maraudon. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Maraudon. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0240",
+      "name": "The Harvest of Zul'Farrak",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Zul'Farrak. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Zul'Farrak. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Zul'Farrak. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0241",
+      "name": "The Harvest of Sunken Temple",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Sunken Temple. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Sunken Temple. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Sunken Temple. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0242",
+      "name": "The Harvest of Alcaz Prison",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Alcaz Prison. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Alcaz Prison. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Alcaz Prison. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0243",
+      "name": "The Harvest of Blackrock Depths",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackrock Depths. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackrock Depths. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackrock Depths. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0244",
+      "name": "The Harvest of Lower Blackrock Spire",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvE",
+      "body": "> “Stone and shadow cannot hide a soul from Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Run it for a guildmate who needs a quest or item from it.\n- Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Run it for a guildmate who needs a quest or item from it.",
+        "Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0245",
+      "name": "The Harvest of Dire Maul",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvE",
+      "body": "> “Clear the halls, and leave the last of them for the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.\n- Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.",
+        "Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0246",
+      "name": "The Harvest of Blackmaw Hold",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvE",
+      "body": "> “The deep places hold the dead. Bring them home to Myrkul.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in Blackmaw Hold. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackmaw Hold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in Blackmaw Hold. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0247",
+      "name": "The Harvest of Stratholme",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvE",
+      "body": "> “Every boss that falls is a soul owed to the Lord of Bones.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Kill every boss on both sides of Stratholme. Rare bosses are not needed.\n- Sacrifice the last boss of each side to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss on both sides of Stratholme. Rare bosses are not needed.",
+        "Sacrifice the last boss of each side to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Kill every boss on both sides of Stratholme. Rare bosses are not needed.",
+        "Sacrifice the last boss of each side to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0248",
+      "name": "The Harvest of Scholomance",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvE",
+      "body": "> “We go below together, and we come back with skulls.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Bring a guildmate who has never cleared it.\n- Kill every boss in Scholomance. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Scholomance. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Bring a guildmate who has never cleared it.",
+        "Kill every boss in Scholomance. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0249",
+      "name": "The Harvest of Shaper's Terrace",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvE",
+      "body": "> “The dungeon keeps its dead. We take them anyway.”\n\nObjectives:\n\n- Form a group with at least 2 other UDL members.\n- Fill all five places with UDL members.\n- Kill every boss in The Shaper's Terrace. Rare bosses are not needed.\n- Sacrifice the final boss to Myrkul with the Black Ledger button.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in The Shaper's Terrace. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Form a group with at least 2 other UDL members.",
+        "Fill all five places with UDL members.",
+        "Kill every boss in The Shaper's Terrace. Rare bosses are not needed.",
+        "Sacrifice the final boss to Myrkul with the Black Ledger button.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0249",
+      "name": "The Call to Warsong Gulch",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Warsong Gulch matches as a guild group.\n- Play each match to the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Warsong Gulch matches as a guild group.",
+        "Play each match to the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Warsong Gulch matches as a guild group.",
+        "Play each match to the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0250",
+      "name": "The Call to Arathi Basin",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Arathi Basin matches as a guild group.\n- Play each match to the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Arathi Basin matches as a guild group.",
+        "Play each match to the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Arathi Basin matches as a guild group.",
+        "Play each match to the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0251",
+      "name": "The Call to Darkspear Islands",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Darkspear Islands matches as a guild group.\n- Play each match to the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Darkspear Islands matches as a guild group.",
+        "Play each match to the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Darkspear Islands matches as a guild group.",
+        "Play each match to the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0253",
+      "name": "The Call to Battle for Gilneas",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Battle for Gilneas matches as a guild group.",
+        "Play each match to the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue as a group with at least 2 other UDL members.",
+        "Play 3 full Battle for Gilneas matches as a guild group.",
+        "Play each match to the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0254",
+      "name": "The Call to Hyjal Crater",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue with UDL members as your whole team.\n- Play 5 arena matches.\n- Play each match to the end.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: arena matches finished in the battleground record, with the UDL team. A screenshot of each scoreboard.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue with UDL members as your whole team.",
+        "Play 5 arena matches.",
+        "Play each match to the end."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue with UDL members as your whole team.",
+        "Play 5 arena matches.",
+        "Play each match to the end.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: arena matches finished in the battleground record, with the UDL team. A screenshot of each scoreboard.",
       "pool": true
     },
     {
