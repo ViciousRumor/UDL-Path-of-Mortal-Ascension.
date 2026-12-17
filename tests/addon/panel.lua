@@ -3140,7 +3140,10 @@ do
         if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
         c.ns.panel.openTab("pve"); c.click("Dungeons and raids")
     end
-    check(not vigil.ns.panel.bossMarkButton.shown, "a member who is not Inner Council sees no marking buttons")
+    check(not vigil.ns.panel.bossMarkButton.shown, "a Squire sees no marking buttons")
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    morth.ns.panel.openTab("pve"); morth.click("Dungeons and raids")
+    check(morth.ns.panel.bossMarkButton.shown, "a Knight sees the marking buttons")
     check(rumor.ns.panel.bossMarkButton.shown and rumor.ns.panel.bossPlaceButton.text == "Dungeon: Shadowfang Keep" and rumor.ns.panel.bossNameButton.text == "Boss: Rethilgore",
         "Inner Council picks a dungeon and a boss on the Runs screen")
     for _ = 1, 7 do
@@ -3156,11 +3159,11 @@ do
     check(not vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher") and not rumor.ns.bossNeeded(rdb, SFK, "Razorclaw the Butcher"),
         "the mark reaches the guild")
     local told = false
-    for _, line in ipairs(vigil.env.printed) do if line:find("Inner Council marked Razorclaw the Butcher in Shadowfang Keep not needed", 1, true) then told = true end end
+    for _, line in ipairs(vigil.env.printed) do if line:find("Rumor marked Razorclaw the Butcher in Shadowfang Keep not needed", 1, true) then told = true end end
     check(told, "members are told")
     check(rumor.ns.panel.bossMarkButton.text == "Mark needed", "the button now offers to count the boss again")
     vigil.click("Dungeons and raids")
-    check(anyText(vigil, "Not needed, marked by Inner Council") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
+    check(anyText(vigil, "Marked not needed by Knights and Inner Council") and anyText(vigil, "Shadowfang Keep: Razorclaw the Butcher, by Rumor"),
         "the Runs screen lists the boss marked not needed")
     -- A run without Razorclaw is a full clear now.
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", SFK
@@ -3178,7 +3181,7 @@ do
     check(shown, "the tracker shows the boss as not needed")
     vigil.env.UDLBlackLedger_Sacrifice()
     check(vdb.sacrifices[1].total == 7 and vigil.ns.sacrificeText(vdb.sacrifices[1]):find("7 of 7 bosses", 1, true)
-        and vigil.ns.sacrificeText(vdb.sacrifices[1]):find("not needed by Inner Council: Razorclaw the Butcher", 1, true),
+        and vigil.ns.sacrificeText(vdb.sacrifices[1]):find("marked not needed: Razorclaw the Butcher", 1, true),
         "the evidence names the boss Inner Council marked")
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
     clock = clock + 40 * 60
@@ -3187,7 +3190,9 @@ do
     -- Only Inner Council, only its own marks, never the final boss.
     local forged = vigil.ns.buildBossRule(SFK, "Rethilgore", false, "Vigil", clock + 600)
     check(rumor.ns.receive(rdb, forged, "Vigil", "Rumor", {Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council"}}) == nil,
-        "a mark from a member who is not Inner Council is refused")
+        "a mark from a Squire is refused")
+    local byKnight = vigil.ns.buildBossRule(SFK, "Rethilgore", false, "Morth", clock + 600)
+    check(vigil.ns.receive({}, byKnight, "Morth", "Vigil", {Morth = {rank = "Knight"}}) == "boss-rule", "a Knight's mark is accepted")
     local posing = vigil.ns.buildBossRule(SFK, "Rethilgore", false, "Rumor", clock + 600)
     check(vigil.ns.receive(vdb, posing, "Vigil", "Vigil", {Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council"}}) == nil,
         "a mark sent in another's name is refused")

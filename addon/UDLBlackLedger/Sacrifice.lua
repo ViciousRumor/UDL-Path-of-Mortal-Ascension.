@@ -42,7 +42,7 @@ function ns.dungeonProgress(db)
     local listed = {}
     for _, name in ipairs(def.bosses) do
         listed[name] = true
-        -- A boss Inner Council marked Not needed is left out of the count, killed or not.
+        -- A boss marked Not needed is left out of the count, killed or not.
         if not ns.bossNeeded(db, a.place, name) then p.waived[#p.waived+1] = name
         else
             p.total = p.total + 1
@@ -95,7 +95,7 @@ function ns.sacrificeText(s)
     local parts = {("%s: %s offered to Myrkul, %d of %d bosses"):format(tostring(s.place), tostring(s.boss), s.done or 0, s.total or 0)}
     if s.with and #s.with > 0 then parts[#parts+1] = "with " .. table.concat(s.with, ", ") end
     if not s.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
-    if s.waived and #s.waived > 0 then parts[#parts+1] = "not needed by Inner Council: " .. table.concat(s.waived, ", ") end
+    if s.waived and #s.waived > 0 then parts[#parts+1] = "marked not needed: " .. table.concat(s.waived, ", ") end
     return table.concat(parts, ", ")
 end
 
@@ -120,9 +120,9 @@ function ns.sacrificeLogLines(db, questId, since)
     return lines
 end
 
--- Inner Council's safeguard (owner decision, December 17, 2026). The boss lists come from the game's own tables,
--- and a rare spawn left on a list would block every member the run it does not appear. An Officer or the Arch
--- Lich may mark a listed boss Not needed, or Needed again, and the guild's addons follow the latest mark.
+-- The boss safeguard (owner decisions, December 17, 2026). The boss lists come from the game's own tables,
+-- and a rare spawn left on a list would block every member the run it does not appear. A Knight, an Officer or
+-- the Arch Lich may mark a listed boss Not needed, or Needed again, and the guild's addons follow the latest mark.
 -- The final boss, and the last boss of a wing, always stays: it is the one offered to Myrkul.
 local function ruleKey(place, boss) return tostring(place) .. "|" .. tostring(boss) end
 ns.bossRuleKey = ruleKey
@@ -132,7 +132,10 @@ function ns.bossRules(db)
     return db.bossRules
 end
 
--- Whether a listed boss counts toward its dungeon. Every boss counts until Inner Council says otherwise.
+-- Who may mark a boss: Knights and Inner Council.
+ns.BOSS_MARKERS = {Knight = true, ["Inner Council"] = true}
+
+-- Whether a listed boss counts toward its dungeon. Every boss counts until a Knight or Inner Council says otherwise.
 function ns.bossNeeded(db, place, boss)
     local r = type(db.bossRules) == "table" and db.bossRules[ruleKey(place, boss)]
     return not (type(r) == "table" and r.needed == false)
@@ -146,7 +149,7 @@ function ns.canMarkBoss(place, boss)
     return false
 end
 
--- The bosses Inner Council marked Not needed, for the Runs screen.
+-- The bosses marked Not needed, for the Runs screen.
 function ns.markedBosses(db)
     local out = {}
     for _, r in pairs(type(db.bossRules) == "table" and db.bossRules or {}) do
@@ -164,7 +167,7 @@ function ns.buildBossRule(place, boss, needed, by, clock)
 end
 
 function ns.receiveBossRule(db, json, record, sender, roster)
-    if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council marks a boss not needed" end
+    if not (roster[sender] and ns.BOSS_MARKERS[roster[sender].rank]) then return nil, "only Knights and Inner Council mark a boss not needed" end
     if record.version ~= 1 or not ns.sameName(record.by, sender) or type(record.needed) ~= "boolean" or type(record.at) ~= "number" then
         return nil, "invalid boss mark"
     end
