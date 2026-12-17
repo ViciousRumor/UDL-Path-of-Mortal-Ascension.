@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 1 - Approved: 115 - Retired: 22
+Proposed: 0 - Approved: 116 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -929,29 +929,29 @@ Evidence: The written rite and confirmation from a participant.
 
 ### PvP (The Branch of War)
 
-**The Banner over Arathi Basin** - 10 Favor - Proposed - `UDL-SE-0251`
+**The Banner over Arathi Basin** - 10 Favor - Approved - `UDL-SE-0251`
 
 > The field of battle is a harvest, and we are its reapers.
 
 - Queue as a group with at least 2 other UDL members.
-- Win 3 Arathi Basin matches as a guild group.
+- Win 10 Arathi Basin matches as a guild group.
 - Take or defend a base together in at least one of them.
 
 Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
 
-Note: Reworded December 17, 2026 as the owner asked. 10 Favor (was 15) so the low row of a Squire's Branch of War can open. Waiting for approval.
+Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
 **The Banner over Warsong Gulch** - 10 Favor - Approved - `UDL-SE-0250`
 
 > We queue as one, we fall as one, and we rise as one.
 
 - Queue as a group with at least 2 other UDL members.
-- Win 3 Warsong Gulch matches as a guild group.
+- Win 10 Warsong Gulch matches as a guild group.
 - Capture or return a flag in at least one of them.
 
 Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
 
-Note: Approved December 17, 2026: win 3 matches, a flag in one, 10 Favor.
+Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
 **The Basin Captain** - 10 Favor - Retired - `UDL-SE-0079`
 
@@ -994,36 +994,36 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 > We queue as one, we fall as one, and we rise as one.
 
 - Queue as a group with at least 2 other UDL members.
-- Win 5 Alterac Valley matches as a guild group.
+- Win 10 Alterac Valley matches as a guild group.
 - Help take a tower or graveyard in at least one of them.
 
 Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
 
-Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
 **The Banner over Battle for Gilneas** - 20 Favor - Approved - `UDL-SE-0254`
 
 > The field of battle is a harvest, and we are its reapers.
 
 - Queue as a group with at least 2 other UDL members.
-- Win 5 Battle for Gilneas matches as a guild group.
+- Win 10 Battle for Gilneas matches as a guild group.
 - Play each match to the end.
 
 Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
 
-Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
 **The Banner over Darkspear Islands** - 20 Favor - Approved - `UDL-SE-0252`
 
 > The banner of the Undead Lords flies where we fight together.
 
 - Queue as a group with at least 2 other UDL members.
-- Win 5 Darkspear Islands matches as a guild group.
+- Win 10 Darkspear Islands matches as a guild group.
 - Play each match to the end.
 
 Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
 
-Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
+Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
 **The Conqueror of the Valley** - 20 Favor - Retired - `UDL-SE-0047`
 

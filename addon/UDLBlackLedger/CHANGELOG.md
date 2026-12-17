@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.69.1
+- **Squire battleground goals** (owner decision, December 17, 2026): win 10 matches as a guild group in Warsong Gulch, Arathi Basin, Darkspear Islands, Alterac Valley and Battle for Gilneas.
+- The Squire Arathi Basin goal is now in the Path.
+
 ## 0.69.0
 - **The Path overhaul** (owner decisions, December 17, 2026).
 - **Branches with a purpose:** Dread is the guild's presence (Roleplay, Legacy & Guild service), War its blade (PvP & Reconnaissance), Skulls its hunt (Dungeons, raids & Logistics).
