@@ -2200,13 +2200,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Play 3 full Warsong Gulch matches as a guild group.",
+    "Win 5 Warsong Gulch matches as a guild group.",
     "Play each match to the end."
    ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "We queue as one, we fall as one, and we rise as one.",
    "status": "Approved",
-   "note": "Dungeon and battleground goals, approved December 17, 2026."
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-IE-0250",
@@ -2217,13 +2217,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Play 3 full Arathi Basin matches as a guild group.",
+    "Win 5 Arathi Basin matches as a guild group.",
     "Play each match to the end."
    ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "The field of battle is a harvest, and we are its reapers.",
    "status": "Approved",
-   "note": "Dungeon and battleground goals, approved December 17, 2026."
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-IE-0251",
@@ -2234,13 +2234,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Play 3 full Darkspear Islands matches as a guild group.",
+    "Win 5 Darkspear Islands matches as a guild group.",
     "Play each match to the end."
    ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "The banner of the Undead Lords flies where we fight together.",
    "status": "Approved",
-   "note": "Dungeon and battleground goals, approved December 17, 2026."
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-IE-0252",
@@ -2251,13 +2251,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Play 3 full Alterac Valley matches as a guild group.",
+    "Win 5 Alterac Valley matches as a guild group.",
     "Play each match to the end."
    ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "We queue as one, we fall as one, and we rise as one.",
-   "status": "Proposed",
-   "note": "Reworded December 17, 2026 as the owner asked. Waiting for approval."
+   "status": "Approved",
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-IE-0253",
@@ -2268,13 +2268,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Play 3 full Battle for Gilneas matches as a guild group.",
+    "Win 5 Battle for Gilneas matches as a guild group.",
     "Play each match to the end."
    ],
-   "evidenceGuidance": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+   "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "The field of battle is a harvest, and we are its reapers.",
    "status": "Approved",
-   "note": "Dungeon and battleground goals, approved December 17, 2026."
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-IE-0254",
@@ -2307,8 +2307,8 @@
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "We queue as one, we fall as one, and we rise as one.",
-   "status": "Proposed",
-   "note": "Reworded December 17, 2026 as the owner asked. 10 Favor (was 15) so the low row of a Squire's Branch of War can open. Waiting for approval."
+   "status": "Approved",
+   "note": "Approved December 17, 2026: win 3 matches, a flag in one, 10 Favor."
   },
   {
    "id": "UDL-SE-0251",
@@ -2336,13 +2336,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Win 3 Darkspear Islands matches as a guild group.",
+    "Win 5 Darkspear Islands matches as a guild group.",
     "Play each match to the end."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "The banner of the Undead Lords flies where we fight together.",
-   "status": "Proposed",
-   "note": "Reworded December 17, 2026 as the owner asked. Waiting for approval."
+   "status": "Approved",
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-SE-0253",
@@ -2353,13 +2353,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Win 3 Alterac Valley matches as a guild group.",
+    "Win 5 Alterac Valley matches as a guild group.",
     "Help take a tower or graveyard in at least one of them."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "We queue as one, we fall as one, and we rise as one.",
-   "status": "Proposed",
-   "note": "Reworded December 17, 2026 as the owner asked. Waiting for approval."
+   "status": "Approved",
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-SE-0254",
@@ -2370,13 +2370,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue as a group with at least 2 other UDL members.",
-    "Win 3 Battle for Gilneas matches as a guild group.",
+    "Win 5 Battle for Gilneas matches as a guild group.",
     "Play each match to the end."
    ],
    "evidenceGuidance": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
    "lore": "The field of battle is a harvest, and we are its reapers.",
-   "status": "Proposed",
-   "note": "Reworded December 17, 2026 as the owner asked. Waiting for approval."
+   "status": "Approved",
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 5 matches."
   },
   {
    "id": "UDL-SE-0255",
@@ -2387,13 +2387,13 @@
    "activity": "PvP",
    "objectives": [
     "Queue with UDL members as your whole team.",
-    "Win 5 arena matches.",
+    "Win 10 arena matches.",
     "Play each match to the end."
    ],
    "evidenceGuidance": "Game log: arena matches finished in the battleground record, with each result and the UDL team. A screenshot of each win's scoreboard.",
    "lore": "The banner of the Undead Lords flies where we fight together.",
-   "status": "Proposed",
-   "note": "Reworded December 17, 2026 as the owner asked. Waiting for approval."
+   "status": "Approved",
+   "note": "Approved December 17, 2026, changed as the owner asked. Win 10 arena matches."
   }
  ],
  "removed": [

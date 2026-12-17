@@ -2299,8 +2299,8 @@
     "type": "Elective",
     "favor": 5,
     "activity": "PvP",
-    "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Warsong Gulch matches as a guild group.\n- Play each match to the end.",
-    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Warsong Gulch matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -2310,8 +2310,8 @@
     "type": "Elective",
     "favor": 5,
     "activity": "PvP",
-    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Arathi Basin matches as a guild group.\n- Play each match to the end.",
-    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Arathi Basin matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -2321,8 +2321,19 @@
     "type": "Elective",
     "favor": 10,
     "activity": "PvP",
-    "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Darkspear Islands matches as a guild group.\n- Play each match to the end.",
-    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Darkspear Islands matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-IE-0252",
+    "name": "The Call to Alterac Valley",
+    "rank": "Initiate",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Alterac Valley matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -2332,8 +2343,8 @@
     "type": "Elective",
     "favor": 10,
     "activity": "PvP",
-    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Play 3 full Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
-    "verification": "Game log: battlegrounds finished, with the UDL members present. A screenshot of each scoreboard.",
+    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   },
   {
@@ -2345,6 +2356,61 @@
     "activity": "PvP",
     "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue with UDL members as your whole team.\n- Play 5 arena matches.\n- Play each match to the end.",
     "verification": "Game log: arena matches finished in the battleground record, with the UDL team. A screenshot of each scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0250",
+    "name": "The Banner over Warsong Gulch",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 10,
+    "activity": "PvP",
+    "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 3 Warsong Gulch matches as a guild group.\n- Capture or return a flag in at least one of them.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0252",
+    "name": "The Banner over Darkspear Islands",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Darkspear Islands matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0253",
+    "name": "The Banner over Alterac Valley",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “We queue as one, we fall as one, and we rise as one.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Alterac Valley matches as a guild group.\n- Help take a tower or graveyard in at least one of them.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0254",
+    "name": "The Banner over Battle for Gilneas",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 20,
+    "activity": "PvP",
+    "body": "> “The field of battle is a harvest, and we are its reapers.”\n\nObjectives:\n\n- Queue as a group with at least 2 other UDL members.\n- Win 5 Battle for Gilneas matches as a guild group.\n- Play each match to the end.",
+    "verification": "Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.",
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+  },
+  {
+    "id": "UDL-SE-0255",
+    "name": "The Banner over Hyjal Crater",
+    "rank": "Squire",
+    "type": "Elective",
+    "favor": 25,
+    "activity": "PvP",
+    "body": "> “The banner of the Undead Lords flies where we fight together.”\n\nObjectives:\n\n- Queue with UDL members as your whole team.\n- Win 10 arena matches.\n- Play each match to the end.",
+    "verification": "Game log: arena matches finished in the battleground record, with each result and the UDL team. A screenshot of each win's scoreboard.",
     "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
   }
 ]
