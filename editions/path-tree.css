@@ -360,3 +360,37 @@
     transition: border-color .15s, box-shadow .15s, opacity .15s;
   }
 }
+
+/* The Path at a glance: the same four cells as the Black Ledger planner. Green once met, gold while short. */
+.path-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.path-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border: 1px solid #654047;
+  border-radius: 4px;
+  background: #21191b;
+  min-width: 0;
+}
+.path-cell small {
+  font-family: var(--udl-heading, "Cinzel", Georgia, serif);
+  color: #C4B398;
+  font-size: .8rem;
+}
+.path-cell strong {
+  font-size: 1.25rem;
+  color: #E0B85A;
+}
+.path-cell span {
+  color: #D8C5A7;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.path-cell-met strong { color: #8fe09a; }
+.path-cell-epic strong { color: #c7a2f0; }

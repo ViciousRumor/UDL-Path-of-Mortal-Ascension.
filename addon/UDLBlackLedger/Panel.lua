@@ -155,6 +155,27 @@ local function editor(parent, name, top, bottom, bottomPoint, onChange)
     return box
 end
 
+-- A short note box docked just above a screen's buttons. The rows that sat between the details and the
+-- note move down with it, and the details above take all the rest (owner request, December 16, 2026:
+-- note boxes filled the screen). middle rows are {object, x, y, wide} in the screen's original layout.
+ns.docks = {height = 64, notes = {}, labels = {}}
+function ns.docks.note(view, detailsArea, detailsBottom, noteArea, noteTop, middle)
+    noteArea:ClearAllPoints()
+    noteArea:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 3, 40)
+    noteArea:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
+    noteArea:SetHeight(ns.docks.height)
+    for _, row in ipairs(middle or {}) do
+        local object, x, y, wide = row[1], row[2], row[3], row[4]
+        object:ClearAllPoints()
+        object:SetPoint("TOPLEFT", noteArea, "TOPLEFT", x - 3, y - noteTop)
+        if wide then object:SetPoint("TOPRIGHT", noteArea, "TOPRIGHT", 26, y - noteTop) end
+    end
+    detailsArea:ClearAllPoints()
+    detailsArea:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -26)
+    detailsArea:SetPoint("BOTTOMRIGHT", noteArea, "TOPRIGHT", 0, detailsBottom - noteTop)
+    ns.docks.notes[#ns.docks.notes + 1] = noteArea
+end
+
 -- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
 -- ending in ":") that fold when selected, checklists ([x] / [  ]), bullets (•), the chosen item (> ),
 -- and paragraphs. Every screen that writes text this way gets the same look.
@@ -651,8 +672,11 @@ local referenceLabel = views.council:CreateFontString(nil, "OVERLAY", "GameFontH
 referenceLabel:SetPoint("TOPLEFT", 0, -196)
 referenceLabel:SetText("Black Ledger reference")
 local referenceInput = field(views.council, 170, -192, 200, 200)
-label(views.council, -222):SetText("Decision notes for the member")
+ns.docks.labels.councilNoteLabel = label(views.council, -222)
+ns.docks.labels.councilNoteLabel:SetText("Decision notes for the member")
 local decisionNotes = editor(views.council, "UDLBlackLedgerDecisionNotes", -242, 48)
+ns.docks.note(views.council, _G.UDLBlackLedgerCouncilScroll, -180, _G.UDLBlackLedgerDecisionNotesScroll, -242,
+    {{referenceLabel, 0, -196}, {referenceInput, 170, -192}, {ns.docks.labels.councilNoteLabel, 0, -222, true}})
 
 -- Favor ledger ---------------------------------------------------------------------------------
 local favorHeading = label(views.favor, 0, "GameFontNormalLarge")
@@ -667,8 +691,11 @@ local deedRefLabel = views.deeds:CreateFontString(nil, "OVERLAY", "GameFontHighl
 deedRefLabel:SetPoint("TOPLEFT", 0, -196)
 deedRefLabel:SetText("Black Ledger reference")
 local deedReference = field(views.deeds, 170, -192, 200, 200)
-label(views.deeds, -222):SetText("Judgment notes for the member")
+ns.docks.labels.deedNoteLabel = label(views.deeds, -222)
+ns.docks.labels.deedNoteLabel:SetText("Judgment notes for the member")
 local deedNotes = editor(views.deeds, "UDLBlackLedgerDeedNotes", -242, 48)
+ns.docks.note(views.deeds, _G.UDLBlackLedgerDeedsScroll, -180, _G.UDLBlackLedgerDeedNotesScroll, -242,
+    {{deedRefLabel, 0, -196}, {deedReference, 170, -192}, {ns.docks.labels.deedNoteLabel, 0, -222, true}})
 
 -- Readiness (member) and Ranks (Inner Council) --------------------------------------------------
 local readinessHeading = label(views.readiness, 0, "GameFontNormalLarge")
@@ -726,8 +753,11 @@ local trialRefLabel = views.trials:CreateFontString(nil, "OVERLAY", "GameFontHig
 trialRefLabel:SetPoint("TOPLEFT", 0, -196)
 trialRefLabel:SetText("Black Ledger reference")
 local trialReference = field(views.trials, 170, -192, 200, 200)
-label(views.trials, -222):SetText("Notes for the Squire")
+ns.docks.labels.trialNoteLabel = label(views.trials, -222)
+ns.docks.labels.trialNoteLabel:SetText("Notes for the Squire")
 local trialNotes = editor(views.trials, "UDLBlackLedgerTrialNotes", -242, 48)
+ns.docks.note(views.trials, _G.UDLBlackLedgerTrialsScroll, -180, _G.UDLBlackLedgerTrialNotesScroll, -242,
+    {{trialRefLabel, 0, -196}, {trialReference, 170, -192}, {ns.docks.labels.trialNoteLabel, 0, -222, true}})
 
 -- The Mentor writes all six chapters in one box, one line each.
 local function epicTemplate()
@@ -819,6 +849,8 @@ local chroniclesDetails = scrollText(views.chronicles, "UDLBlackLedgerChronicles
 views.chronicles.commentLabel = label(views.chronicles, -212)
 views.chronicles.commentLabel:SetText("Your comment")
 local commentEditor = editor(views.chronicles, "UDLBlackLedgerCommentEditor", -232, 48)
+ns.docks.note(views.chronicles, _G.UDLBlackLedgerChroniclesScroll, -200, _G.UDLBlackLedgerCommentEditorScroll, -232,
+    {{views.chronicles.commentLabel, 0, -212, true}})
 
 local function chronicleRows()
     local rows = {}
@@ -892,22 +924,36 @@ editor(views.operations, "UDLBlackLedgerOpObjectives", -212, 48)
 -- Inner Council: campaign deeds.
 local cdeedsHeading = label(views.cdeeds, 0, "GameFontNormalLarge")
 local cdeedsDetails = scrollText(views.cdeeds, "UDLBlackLedgerCDeedsScroll", -26, -180, "TOPRIGHT")
-small(views.cdeeds, 0, -196, "Black Ledger reference")
-field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
-label(views.cdeeds, -222):SetText("Judgment notes")
-editor(views.cdeeds, "UDLBlackLedgerCDeedNotes", -242, 48)
+do
+    local refLabel = small(views.cdeeds, 0, -196, "Black Ledger reference")
+    local refField = field(views.cdeeds, 150, -192, 200, 200, "UDLBlackLedgerCDeedReference")
+    local noteLabel = label(views.cdeeds, -222)
+    noteLabel:SetText("Judgment notes")
+    editor(views.cdeeds, "UDLBlackLedgerCDeedNotes", -242, 48)
+    ns.docks.note(views.cdeeds, _G.UDLBlackLedgerCDeedsScroll, -180, _G.UDLBlackLedgerCDeedNotesScroll, -242,
+        {{refLabel, 0, -196}, {refField, 150, -192}, {noteLabel, 0, -222, true}})
+end
 -- Appointed Knight: testimony.
 local witnessHeading = label(views.witness, 0, "GameFontNormalLarge")
 local witnessDetails = scrollText(views.witness, "UDLBlackLedgerWitnessScroll", -26, -180, "TOPRIGHT")
-small(views.witness, 0, -196, "Testimony reference")
-field(views.witness, 150, -192, 200, 200, "UDLBlackLedgerWitnessReference")
-label(views.witness, -222):SetText("What you observed")
-editor(views.witness, "UDLBlackLedgerWitnessNotes", -242, 48)
+do
+    local refLabel = small(views.witness, 0, -196, "Testimony reference")
+    local refField = field(views.witness, 150, -192, 200, 200, "UDLBlackLedgerWitnessReference")
+    local noteLabel = label(views.witness, -222)
+    noteLabel:SetText("What you observed")
+    editor(views.witness, "UDLBlackLedgerWitnessNotes", -242, 48)
+    ns.docks.note(views.witness, _G.UDLBlackLedgerWitnessScroll, -180, _G.UDLBlackLedgerWitnessNotesScroll, -242,
+        {{refLabel, 0, -196}, {refField, 150, -192}, {noteLabel, 0, -222, true}})
+end
 -- Member: campaign quests.
 local myCampaignHeading = label(views.campaign, 0, "GameFontNormalLarge")
 local myCampaignDetails = scrollText(views.campaign, "UDLBlackLedgerMyCampaignScroll", -26, -180, "TOPRIGHT")
-label(views.campaign, -192):SetText("Evidence for this campaign quest")
-editor(views.campaign, "UDLBlackLedgerCampaignEvidence", -212, 48)
+do
+    local noteLabel = label(views.campaign, -192)
+    noteLabel:SetText("Evidence for this campaign quest")
+    editor(views.campaign, "UDLBlackLedgerCampaignEvidence", -212, 48)
+    ns.docks.note(views.campaign, _G.UDLBlackLedgerMyCampaignScroll, -180, _G.UDLBlackLedgerCampaignEvidenceScroll, -212, {{noteLabel, 0, -192, true}})
+end
 
 local function operationRows()
     local rows = {}
@@ -950,10 +996,15 @@ local examIndex, examRecommendation = 1, 1
 local examChecks = {original = false, objectives = false, duplicate = false}
 local examHeading = label(views.examine, 0, "GameFontNormalLarge")
 local examDetails = scrollText(views.examine, "UDLBlackLedgerExamScroll", -26, -180, "TOPRIGHT")
-small(views.examine, 0, -196, "Examination reference")
-field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
-label(views.examine, -222):SetText("What you examined and found")
-editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
+do
+    local refLabel = small(views.examine, 0, -196, "Examination reference")
+    local refField = field(views.examine, 150, -192, 200, 200, "UDLBlackLedgerExamReference")
+    local noteLabel = label(views.examine, -222)
+    noteLabel:SetText("What you examined and found")
+    editor(views.examine, "UDLBlackLedgerExamNotes", -242, 48)
+    ns.docks.note(views.examine, _G.UDLBlackLedgerExamScroll, -180, _G.UDLBlackLedgerExamNotesScroll, -242,
+        {{refLabel, 0, -196}, {refField, 150, -192}, {noteLabel, 0, -222, true}})
+end
 local serviceHeading = label(views.service, 0, "GameFontNormalLarge")
 local serviceArea = scrollArea(views.service, "UDLBlackLedgerServiceScroll", -160, 8, "BOTTOMRIGHT")
 
@@ -981,6 +1032,7 @@ end
 
 -- Guild tools: roster, Recruit activities, recruitment -------------------------------------------
 local G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
+G.NOTE_HEIGHT, G.MENTOR_NOTE_HEIGHT, G.dockedNotes = ns.docks.height, ns.docks.height, ns.docks.notes
 G.rosterHeading = label(views.roster, 0, "GameFontNormalLarge")
 -- The roster is a table: one row per member under a header per rank; a member's row opens to more.
 G.rosterArea = scrollArea(views.roster, "UDLBlackLedgerRosterScroll", -50, 40, "BOTTOMRIGHT")
@@ -1298,7 +1350,7 @@ function G.drawRoster(rows, viewerRank)
     foot.detail:ClearAllPoints()
     foot.detail:SetPoint("TOPLEFT", foot, "TOPLEFT", 2, -8)
     foot.detail:SetWidth(width - 4)
-    foot.detail:SetText("Select a rank to fold it. Select a member to see more. Point at a member to read anything cut off.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nGrouped by rank or One list: a header per rank, or everyone in one list.\n" .. (viewerRank == "Inner Council"
+    foot.detail:SetText("Select a rank to fold it. Select a member for more.\nSelect a heading to sort, again to reverse.\nDrag a column edge to resize. Right-click to reset.\n" .. (viewerRank == "Inner Council"
         and "Time in rank, Mentors and Path progress come from the records this addon holds."
         or "Inner Council's screen also shows time in rank and Path progress."))
     foot.detail:SetTextColor(.6, .56, .5)
@@ -1320,8 +1372,12 @@ label(views.activities, -186):SetText("Activity (pick a template, or write your 
 editor(views.activities, "UDLBlackLedgerActivityText", -206, 60)
 G.myHeading = label(views.myactivities, 0, "GameFontNormalLarge")
 G.myDetails = scrollText(views.myactivities, "UDLBlackLedgerMyActivityScroll", -26, -180, "TOPRIGHT")
-label(views.myactivities, -192):SetText("What you did (your report to the Knight)")
-editor(views.myactivities, "UDLBlackLedgerActivityReport", -212, 48)
+do
+    local noteLabel = label(views.myactivities, -192)
+    noteLabel:SetText("What you did (your report to the Knight)")
+    editor(views.myactivities, "UDLBlackLedgerActivityReport", -212, 48)
+    ns.docks.note(views.myactivities, _G.UDLBlackLedgerMyActivityScroll, -180, _G.UDLBlackLedgerActivityReportScroll, -212, {{noteLabel, 0, -192, true}})
+end
 G.recruitHeading = label(views.recruitment, 0, "GameFontNormalLarge")
 G.recruitArea = scrollArea(views.recruitment, "UDLBlackLedgerRecruitScroll", -26, 40, "BOTTOMRIGHT")
 G.recruitRefLabel = views.recruitment:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -2156,22 +2212,7 @@ local mentorDetails = scrollText(views.mentor, "UDLBlackLedgerMentorScroll", -26
 local mentorNoteLabel = label(views.mentor, -212)
 mentorNoteLabel:SetText("Note for Inner Council (advice only, it approves nothing)")
 local mentorNote = editor(views.mentor, "UDLBlackLedgerMentorNote", -232, 48)
--- A short note box just above the buttons, and the Squire's Path takes the rest (owner request,
--- December 16, 2026: the note box filled the screen).
-G.MENTOR_NOTE_HEIGHT = 64
-do
-    local noteArea, pathArea = _G.UDLBlackLedgerMentorNoteScroll, _G.UDLBlackLedgerMentorScroll
-    noteArea:ClearAllPoints()
-    noteArea:SetPoint("BOTTOMLEFT", views.mentor, "BOTTOMLEFT", 3, 40)
-    noteArea:SetPoint("BOTTOMRIGHT", views.mentor, "BOTTOMRIGHT", -26, 40)
-    noteArea:SetHeight(G.MENTOR_NOTE_HEIGHT)
-    mentorNoteLabel:ClearAllPoints()
-    mentorNoteLabel:SetPoint("BOTTOMLEFT", noteArea, "TOPLEFT", -3, 4)
-    mentorNoteLabel:SetPoint("BOTTOMRIGHT", noteArea, "TOPRIGHT", 0, 4)
-    pathArea:ClearAllPoints()
-    pathArea:SetPoint("TOPLEFT", views.mentor, "TOPLEFT", 3, -26)
-    pathArea:SetPoint("BOTTOMRIGHT", mentorNoteLabel, "TOPRIGHT", 0, 6)
-end
+ns.docks.note(views.mentor, _G.UDLBlackLedgerMentorScroll, -200, _G.UDLBlackLedgerMentorNoteScroll, -232, {{mentorNoteLabel, 0, -212, true}})
 
 local function entries(flag)
     local rows = {}
@@ -2847,30 +2888,62 @@ function G.drawPlanTree()
     end
     for i = used + 1, #G.treeNodes do G.treeNodes[i]:Hide() end
     electiveContent:SetHeight(math.max(1, tallest))
+    G.planTreeTallest = tallest
+    G.fitPlanTree()
     electiveArea:UpdateScrollChildRect()
 end
 
--- The planner's score cells: a small label, the number, and one short line under it.
-G.planCells = {}
+-- A short tree ends where its rows end and the buttons sit right under it, so no empty space opens up
+-- between them. A tree taller than the screen keeps scrolling with the buttons at the bottom.
+G.PLAN_BUTTONS = {{"planSend", 0}, {"epicPrev", 198}, {"epicNext", 272}, {"treeMode", 346}, {"guide", 490}}
+function G.fitPlanTree()
+    local top, tallest = G.planTreeTop, G.planTreeTallest
+    if not top or not tallest then return end
+    local room = (tonumber(views.plan:GetHeight()) or 0) - top - 48
+    G.planTreeFitted = room > 0 and tallest + 4 < room
+    electiveArea:ClearAllPoints()
+    electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -top)
+    if G.planTreeFitted then
+        electiveArea:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", -26, -top)
+        electiveArea:SetHeight(tallest + 4)
+    else
+        electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
+    end
+    for _, b in ipairs(G.PLAN_BUTTONS) do
+        local button = b[1] == "planSend" and G.planSend or views.plan[b[1]]
+        if button then
+            button:ClearAllPoints()
+            if G.planTreeFitted then
+                button:SetPoint("TOPLEFT", electiveArea, "BOTTOMLEFT", b[2] - 3, -6)
+            else
+                button:SetPoint("BOTTOMLEFT", views.plan, "BOTTOMLEFT", b[2], 5)
+            end
+        end
+    end
+end
+
+-- Score cells: a small label, the number, and one short line under it. Used by Plan my Path and Favor.
+G.planCells, G.favorCells = {}, {}
 G.CELL_GREEN, G.CELL_GOLD, G.CELL_EPIC = {.56, .88, .60}, {.94, .78, .35}, {.71, .48, .92}
-function G.drawPlanCells(cells)
-    local width = tonumber(views.plan:GetWidth()) or 0
+function G.drawPlanCells(cells) return G.drawCells(G.planCells, views.plan, cells) end
+function G.drawCells(store, parent, cells)
+    local width = tonumber(parent:GetWidth()) or 0
     if width < 300 then width = 600 end
     local colW, tallest = math.floor(width / #cells), 0
     for i, spec in ipairs(cells) do
-        local c = G.planCells[i]
+        local c = store[i]
         if not c then
             c = {}
-            c.label = views.plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            c.value = views.plan:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-            c.sub = views.plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            c.label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            c.value = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+            c.sub = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             for _, f in ipairs({c.label, c.value, c.sub}) do f:SetJustifyH("LEFT") end
             c.label:SetTextColor(.73, .64, .57)
             c.sub:SetTextColor(.78, .76, .72)
-            G.planCells[i] = c
+            store[i] = c
         end
         local x = (i - 1) * colW
-        c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", views.plan, "TOPLEFT", x, -26); c.label:SetWidth(colW - 10)
+        c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -26); c.label:SetWidth(colW - 10)
         c.value:ClearAllPoints(); c.value:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -1); c.value:SetWidth(colW - 10)
         c.sub:ClearAllPoints(); c.sub:SetPoint("TOPLEFT", c.value, "BOTTOMLEFT", 0, -1); c.sub:SetWidth(colW - 10)
         c.label:SetText(spec[1]); c.value:SetText(spec[2]); c.sub:SetText(spec[3])
@@ -2881,8 +2954,8 @@ function G.drawPlanCells(cells)
         for _, f in ipairs({c.label, c.value, c.sub}) do h = h + math.ceil(tonumber(f:GetStringHeight()) or 0) + 1 end
         tallest = math.max(tallest, h)
     end
-    for i = #cells + 1, #G.planCells do
-        for _, f in ipairs({G.planCells[i].label, G.planCells[i].value, G.planCells[i].sub}) do f:Hide() end
+    for i = #cells + 1, #store do
+        for _, f in ipairs({store[i].label, store[i].value, store[i].sub}) do f:Hide() end
     end
     return math.max(tallest, 40)
 end
@@ -2940,6 +3013,7 @@ local function refreshPlan()
         y = y + 26
     end
     if G.kindLegendHead then G.kindLegendHead:ClearAllPoints(); G.kindLegendHead:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 2)) end
+    G.planTreeTop = y + 20
     electiveArea:ClearAllPoints()
     electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -(y + 20))
     electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
@@ -2973,20 +3047,31 @@ local function refreshFavor()
     local summary = ns.favorSummary(db)
     if not summary then
         favorHeading:SetText("No approved Path")
+        for _, c in ipairs(G.favorCells) do c.label:Hide(); c.value:Hide(); c.sub:Hide() end
+        local area = _G.UDLBlackLedgerFavorScroll
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 3, -26)
+        area:SetPoint("BOTTOMRIGHT", views.favor, "BOTTOMRIGHT", -26, 48)
         favorDetails("Your Favor appears here once Inner Council approves your Path.")
         return
     end
     local t = summary.target
-    favorHeading:SetText(("Oath Favor: %d / %d"):format(summary.oathFavor, t.oathFavor))
-    local rows = {
-        ("Mandatory quests verified: %d of %d"):format(summary.mandatoryVerified, summary.mandatoryCount),
-        ("Sworn Oaths verified: %d of %d"):format(summary.oathVerified, summary.oathCount),
+    -- Authorized Favor at a glance, in the same cells as Plan my Path (owner request, December 16, 2026).
+    favorHeading:SetText("Your Favor - " .. safeText(summary.rank))
+    local cells = {
+        {"Mandatory", ("%d / %d"):format(summary.mandatory, t.mandatory), ("%d of %d verified"):format(summary.mandatoryVerified, summary.mandatoryCount), summary.mandatory >= t.mandatory},
+        {"Sworn Oaths", ("%d / %d"):format(summary.oath, t.oath), ("%d of %d verified"):format(summary.oathVerified, summary.oathCount), summary.oath >= t.oath},
     }
-    if t.epic > 0 then
-        local epic = db.epicCredit and 100 or 0
-        rows[#rows+1] = ("Epic Quest Favor: %d / 100 - Path total: %d / %d"):format(epic, summary.oathFavor + epic, t.total)
-    end
-    rows[#rows+1] = "\nOnly Favor that Inner Council authorized counts."
+    local epic = t.epic > 0 and (db.epicCredit and 100 or 0) or 0
+    if t.epic > 0 then cells[#cells+1] = {"Epic Quest", ("%d / %d"):format(epic, t.epic), epic > 0 and "Authorized" or "Not yet authorized", epic > 0 and "epic" or false} end
+    cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(summary.oathFavor, t.oathFavor),
+        t.epic > 0 and ("Path %d / %d"):format(summary.oathFavor + epic, t.total) or "Authorized Favor only", summary.oathFavor >= t.oathFavor}
+    local cellH = G.drawCells(G.favorCells, views.favor, cells)
+    local area = _G.UDLBlackLedgerFavorScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.favor, "TOPLEFT", 3, -(26 + cellH + 6))
+    area:SetPoint("BOTTOMRIGHT", views.favor, "BOTTOMRIGHT", -26, 48)
+    local rows = {"Only Favor that Inner Council authorized counts."}
     for _, id in ipairs(db.path.quests) do
         local quest = ns.catalog[id]
         local judgment, credit = db.judgments[id], db.credits and db.credits[id]
@@ -3312,7 +3397,7 @@ local function refreshChronicles()
     G.chronList:UpdateScrollChildRect()
     if not row then
         chroniclesHeading:SetText("Progress Reports")
-        chroniclesDetails("No Progress Reports have arrived yet.\n\n• Each week, Recruits, Initiates and Squires write one on their Progress Report screen\n• It goes to every Knight and Inner Council member\n• Reports appear on the left, newest week first\n• Select a report to read it, see their week's game log and comment\n• Comments go to Knights and Inner Council\n• Inner Council can share feedback with the member, sealed by the Arch Lich and two Officers\n• A mark beside a report means you haven't commented yet")
+        chroniclesDetails("No Progress Reports yet.\n• Recruits, Initiates and Squires send one each week\n• Newest week first, on the left\n• Select one to read it, see its game log and comment\n• Inner Council feedback needs the seals of the Arch Lich and two Officers\n• A mark means you have not commented yet")
         return
     end
     local c = row.entry
@@ -6425,6 +6510,7 @@ views.plan.guide = action(views.plan, 490, 170, "What do these mean?", function(
     return "Point at Mandatory, Sworn Oaths or any quest for more."
 end)
 views.plan.guide:SetScript("OnEnter", function(self) pcall(G.showPathGuide, self) end)
+views.plan:SetScript("OnSizeChanged", function() if views.plan:IsShown() then pcall(G.fitPlanTree) end end)
 views.plan.guide:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 views.plan.epicNext = action(views.plan, 272, 70, "Epic >", function()
     epicIndex = epicIndex < #epicIds() and epicIndex + 1 or 0
@@ -8026,8 +8112,11 @@ for _, view in ipairs({"orderexams", "ordermentor"}) do
     local v = views[view]
     v.heading = label(v, 0, "GameFontNormalLarge")
     v.details = scrollText(v, view == "orderexams" and "UDLBlackLedgerOrderExamScroll" or "UDLBlackLedgerOrderMentorScroll", -26, -200, "TOPRIGHT")
-    label(v, -212):SetText("Suggestion for the Knight (needed for a suggestion, optional with an approval)")
+    v.noteLabel = label(v, -212)
+    v.noteLabel:SetText("Suggestion for the Knight (needed for a suggestion, optional with an approval)")
     v.note = editor(v, view == "orderexams" and "UDLBlackLedgerOrderExamNote" or "UDLBlackLedgerOrderMentorNote", -232, 48)
+    ns.docks.note(v, _G[view == "orderexams" and "UDLBlackLedgerOrderExamScroll" or "UDLBlackLedgerOrderMentorScroll"], -200,
+        _G[(view == "orderexams" and "UDLBlackLedgerOrderExamNote" or "UDLBlackLedgerOrderMentorNote") .. "Scroll"], -232, {{v.noteLabel, 0, -212, true}})
     action(v, 0, 70, "Previous", function() G.orderState[view].index = G.orderState[view].index - 1; refresh() end)
     action(v, 74, 70, "Next", function() G.orderState[view].index = G.orderState[view].index + 1; refresh() end)
     v.verdict = action(v, 148, 180, "Verdict: Approve", function()
