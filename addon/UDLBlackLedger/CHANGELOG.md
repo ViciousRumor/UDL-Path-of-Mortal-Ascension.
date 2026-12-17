@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.70.1
+- **Knights may mark a boss Not needed too** (owner decision, December 17, 2026), alongside Inner Council.
+- The guild notice names who marked it.
+
 ## 0.70.0
 - **Inner Council marks a boss Not needed** (owner decision, December 17, 2026). On the Dungeons and raids screen an Officer picks a dungeon and a boss, then clicks Mark not needed. Mark needed counts it again.
 - A rare spawn left on a list no longer blocks a dungeon quest.

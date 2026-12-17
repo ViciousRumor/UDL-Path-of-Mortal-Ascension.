@@ -5592,15 +5592,15 @@ function G.refreshRuns()
     end
     local marked = ns.markedBosses(db)
     if #marked > 0 then
-        rows[#rows+1] = "Not needed, marked by Inner Council:"
+        rows[#rows+1] = "Marked not needed by Knights and Inner Council:"
         for _, m in ipairs(marked) do rows[#rows+1] = "  " .. safeText(m.place) .. ": " .. safeText(m.boss) .. ", by " .. safeText(m.by) end
         rows[#rows+1] = ""
     end
-    local council = myRank() == "Inner Council"
+    local council = ns.BOSS_MARKERS[myRank() or ""] == true
     local place, boss = G.bossTarget(r.active)
     for _, b in ipairs({G.bossPlaceButton, G.bossNameButton, G.bossMarkButton}) do b:SetShown(council and place ~= nil) end
     if council and place then
-        rows[#rows+1] = "Inner Council: a boss that never shows up on a full clear can be marked Not needed below."
+        rows[#rows+1] = "Knights and Inner Council: a boss that never shows up on a full clear can be marked Not needed below."
         rows[#rows+1] = ""
         G.bossPlaceButton:SetText("Dungeon: " .. place)
         G.bossNameButton:SetText("Boss: " .. (boss or "none"))
@@ -5645,7 +5645,7 @@ function G.refreshRuns()
     G.runsDetails(table.concat(rows, "\n"))
 end
 
--- Inner Council's safeguard: an Officer picks a dungeon and one of its bosses, then marks it Not needed (or
+-- The boss safeguard: a Knight or Inner Council picks a dungeon and one of its bosses, then marks it Not needed (or
 -- Needed again). The final boss is never offered. The guild's addons follow the latest mark.
 G.bossPick = {place = 1, boss = 1}
 function G.bossTarget(active)
@@ -5667,7 +5667,7 @@ function G.bossTarget(active)
 end
 function G.markBoss()
     assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council marks a boss not needed")
+    assert(ns.BOSS_MARKERS[myRank() or ""], "Only Knights and Inner Council mark a boss not needed")
     local place, boss = G.bossTarget(ns.runs(db).active)
     assert(place and boss, "No boss to mark")
     local needed = not ns.bossNeeded(db, place, boss)
@@ -10157,7 +10157,7 @@ afterReceive = function(kind, reason)
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
             if db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
             if db.bountyRule and db.bountyRule.json and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.bountyRule.json) end
-            if roster[me] and roster[me].rank == "Inner Council" then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
+            if roster[me] and ns.BOSS_MARKERS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -10228,7 +10228,7 @@ afterReceive = function(kind, reason)
     elseif kind == "boss-rule" and reason then
         local m = db.bossRules and db.bossRules[reason]
         if m and not ns.sameName(m.by, me) then
-            G.notice("records", "Black Ledger: Inner Council marked " .. tostring(m.boss) .. " in " .. tostring(m.place)
+            G.notice("records", "Black Ledger: " .. tostring(m.by) .. " marked " .. tostring(m.boss) .. " in " .. tostring(m.place)
                 .. (m.needed and " needed again." or " not needed. Your dungeon quest no longer waits on it."))
         end
     elseif kind == "bounty-rule" and reason then
