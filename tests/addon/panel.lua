@@ -3094,6 +3094,17 @@ do
     check(sc and sc.boss == "Archmage Arugal" and sc.done == 8 and sc.allDown and sc.with[1] == "Morth" and sc.enoughGuild,
         "the sacrifice is recorded with the bosses and the UDL members, for the evidence")
     check(not tf.actionButton.shown, "the button goes away once the boss is offered")
+    -- The sacrifice goes with the dungeon quest's evidence, for either rank.
+    for _, name in ipairs({"Into Shadowfang Keep", "The Harvest of Shadowfang Keep"}) do
+        local qid
+        for id, q in pairs(vigil.ns.catalog) do if q.name == name then qid = id end end
+        local lines = qid and vigil.ns.logLines(vdb, qid, 0) or {}
+        check(lines[1] and lines[1]:find("^%[BL%-SACRIFICE%] .- Shadowfang Keep: Archmage Arugal offered to Myrkul, 8 of 8 bosses, with Morth, Rumor"),
+            name .. " attaches the sacrifice to its evidence")
+    end
+    local other
+    for id, q in pairs(vigil.ns.catalog) do if q.name == "Into Wailing Caverns" then other = id end end
+    for _, l in ipairs(vigil.ns.logLines(vdb, other, 0)) do check(not l:find("BL-SACRIFICE", 1, true), "another dungeon's quest leaves it out") end
     local before = #vigil.env.chat
     UDLBlackLedger_Sacrifice = vigil.env.UDLBlackLedger_Sacrifice
     vigil.env.UDLBlackLedger_Sacrifice()

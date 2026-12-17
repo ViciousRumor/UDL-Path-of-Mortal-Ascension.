@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.69.2
+- **Sacrifices go with the evidence.** Attach game log on a dungeon quest ("Into ..." or "The Harvest of ...") now adds each sacrifice to Myrkul made there since the Path was approved, with the bosses and the UDL members.
+
 ## 0.69.1
 - **Squire battleground goals** (owner decision, December 17, 2026): win 10 matches as a guild group in Warsong Gulch, Arathi Basin, Darkspear Islands, Alterac Valley and Battle for Gilneas.
 - The Squire Arathi Basin goal is now in the Path.
