@@ -37,12 +37,17 @@ function ns.dungeonProgress(db)
     if not def then return nil end
     local down = {}
     for _, b in ipairs(a.bosses) do down[b.name] = true end
-    local p = {place = a.place, total = #def.bosses, done = 0, missing = {}, final = def.final,
-        finalDown = down[def.final] == true, sacrificed = a.sacrificed, guildmates = #a.with, extra = {}}
+    local p = {place = a.place, total = 0, done = 0, missing = {}, final = def.final,
+        finalDown = down[def.final] == true, sacrificed = a.sacrificed, guildmates = #a.with, extra = {}, waived = {}}
     local listed = {}
     for _, name in ipairs(def.bosses) do
         listed[name] = true
-        if down[name] then p.done = p.done + 1 else p.missing[#p.missing+1] = name end
+        -- A boss Inner Council marked Not needed is left out of the count, killed or not.
+        if not ns.bossNeeded(db, a.place, name) then p.waived[#p.waived+1] = name
+        else
+            p.total = p.total + 1
+            if down[name] then p.done = p.done + 1 else p.missing[#p.missing+1] = name end
+        end
     end
     -- A boss the game reported that the list does not hold: a rare, or a boss the list misses.
     for _, b in ipairs(a.bosses) do if not listed[b.name] then p.extra[#p.extra+1] = b.name end end
@@ -78,7 +83,7 @@ function ns.recordSacrifice(db, now, line)
     local with = {}
     for _, n in ipairs(a.with) do with[#with+1] = n end
     local entry = {place = p.place, boss = p.final, at = now, done = p.done, total = p.total, allDown = p.allDown,
-        missing = p.missing, with = with, enoughGuild = p.enoughGuild, line = line}
+        missing = p.missing, with = with, enoughGuild = p.enoughGuild, line = line, waived = p.waived}
     db.sacrifices = type(db.sacrifices) == "table" and db.sacrifices or {}
     table.insert(db.sacrifices, 1, entry)
     while #db.sacrifices > 50 do table.remove(db.sacrifices) end
@@ -90,6 +95,7 @@ function ns.sacrificeText(s)
     local parts = {("%s: %s offered to Myrkul, %d of %d bosses"):format(tostring(s.place), tostring(s.boss), s.done or 0, s.total or 0)}
     if s.with and #s.with > 0 then parts[#parts+1] = "with " .. table.concat(s.with, ", ") end
     if not s.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
+    if s.waived and #s.waived > 0 then parts[#parts+1] = "not needed by Inner Council: " .. table.concat(s.waived, ", ") end
     return table.concat(parts, ", ")
 end
 
@@ -112,4 +118,69 @@ function ns.sacrificeLogLines(db, questId, since)
         end
     end
     return lines
+end
+
+-- Inner Council's safeguard (owner decision, December 17, 2026). The boss lists come from the game's own tables,
+-- and a rare spawn left on a list would block every member the run it does not appear. An Officer or the Arch
+-- Lich may mark a listed boss Not needed, or Needed again, and the guild's addons follow the latest mark.
+-- The final boss, and the last boss of a wing, always stays: it is the one offered to Myrkul.
+local function ruleKey(place, boss) return tostring(place) .. "|" .. tostring(boss) end
+ns.bossRuleKey = ruleKey
+
+function ns.bossRules(db)
+    db.bossRules = type(db.bossRules) == "table" and db.bossRules or {}
+    return db.bossRules
+end
+
+-- Whether a listed boss counts toward its dungeon. Every boss counts until Inner Council says otherwise.
+function ns.bossNeeded(db, place, boss)
+    local r = type(db.bossRules) == "table" and db.bossRules[ruleKey(place, boss)]
+    return not (type(r) == "table" and r.needed == false)
+end
+
+-- Only a boss on a dungeon's list may be marked, and never the boss offered to Myrkul.
+function ns.canMarkBoss(place, boss)
+    local def = ns.DUNGEON_BOSSES[place]
+    if not def or boss == def.final then return false end
+    for _, name in ipairs(def.bosses) do if name == boss then return true end end
+    return false
+end
+
+-- The bosses Inner Council marked Not needed, for the Runs screen.
+function ns.markedBosses(db)
+    local out = {}
+    for _, r in pairs(type(db.bossRules) == "table" and db.bossRules or {}) do
+        if type(r) == "table" and r.needed == false and ns.canMarkBoss(r.place, r.boss) then out[#out+1] = r end
+    end
+    table.sort(out, function(a, b) return ruleKey(a.place, a.boss) < ruleKey(b.place, b.boss) end)
+    return out
+end
+
+function ns.buildBossRule(place, boss, needed, by, clock)
+    assert(ns.canMarkBoss(place, boss), "Pick a boss on the dungeon's list, not its final boss")
+    return "{" .. table.concat({'"schema":"udl.boss-rule"', '"version":1', '"place":' .. ns.quote(place),
+        '"boss":' .. ns.quote(boss), '"needed":' .. (needed and "true" or "false"), '"by":' .. ns.quote(by),
+        '"at":' .. math.floor(tonumber(clock) or time())}, ",") .. "}"
+end
+
+function ns.receiveBossRule(db, json, record, sender, roster)
+    if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council marks a boss not needed" end
+    if record.version ~= 1 or not ns.sameName(record.by, sender) or type(record.needed) ~= "boolean" or type(record.at) ~= "number" then
+        return nil, "invalid boss mark"
+    end
+    if not ns.canMarkBoss(record.place, record.boss) then return nil, "not a boss that can be marked" end
+    local rules, key = ns.bossRules(db), ruleKey(record.place, record.boss)
+    local old = rules[key]
+    if type(old) == "table" and (old.at or 0) >= record.at then return "boss-rule-old", key end
+    rules[key] = {place = record.place, boss = record.boss, needed = record.needed, by = record.by, at = record.at, json = ns.minify(json)}
+    return "boss-rule", key
+end
+
+-- The marks this character made, sent again when a guildmate comes online.
+function ns.myBossRules(db, me)
+    local out = {}
+    for _, r in pairs(type(db.bossRules) == "table" and db.bossRules or {}) do
+        if type(r) == "table" and r.json and ns.sameName(r.by, me) then out[#out+1] = r.json end
+    end
+    return out
 end
