@@ -34,6 +34,7 @@ function ns.runBoss(db, name, now)
     if not a or not name or name == "" then return end
     for _, b in ipairs(a.bosses) do if b.name == name then return end end
     a.bosses[#a.bosses+1] = {name = name, at = now}
+    return true
 end
 
 function ns.runDeath(db)

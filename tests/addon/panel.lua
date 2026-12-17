@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -3055,6 +3055,66 @@ do
     check(fast.minutes == 30 and fast.personalBest and fast.beat == 45, "a faster run of the same place is your best yet")
     check(vigil.env.printed[#vigil.env.printed]:find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
     check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 30, "the guild's record moves to the new time")
+end
+do
+    -- The sacrifice to Myrkul (December 17, 2026): a listed dungeon's bosses tick off as they fall, and the final
+    -- boss is offered to Myrkul with one click, one hotkey or /blackledger sacrifice.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local VP = vigil.ns.panel
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Shadowfang Keep"
+    vigil.env.game.party = {"Morth", "Rumor"}
+    vigil.event("PLAYER_ENTERING_WORLD")
+    local p = vigil.ns.dungeonProgress(vdb)
+    check(p and p.total == 8 and p.done == 0 and p.enoughGuild, "Shadowfang Keep lists its 8 bosses and sees 2 UDL members in the group")
+    check(not vigil.ns.canSacrifice(vdb), "no sacrifice before the final boss falls")
+    VP.drawTracker("dungeon")
+    local tf = VP.trackerFrames.dungeon
+    check(tf and tf.shown and not tf.actionButton.shown, "the Dungeon bosses tracker shows inside the dungeon, without the button yet")
+    vigil.env.chat = {}
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("sacrifice")
+    check(#vigil.env.chat == 0, "an early sacrifice sends nothing")
+    for _, boss in ipairs({"Rethilgore", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher",
+        "Fenrus the Devourer", "Wolf Master Nandos", "Deathsworn Captain", "Archmage Arugal"}) do
+        vigil.event("ENCOUNTER_END", 1, boss, 1, 5, 1)
+    end
+    vigil.event("BOSS_KILL", 1, "Archmage Arugal")
+    p = vigil.ns.dungeonProgress(vdb)
+    check(p.done == 8 and p.allDown and p.finalDown and p.extra[1] == "Deathsworn Captain", "every boss ticks off, and a rare shows apart from the list")
+    check(tf.shown and tf.actionButton.shown and tf.actionButton.text == "Sacrifice to Myrkul", "the tracker shows the Sacrifice to Myrkul button")
+    tf.actionButton.scripts.OnClick(tf.actionButton)
+    local said = vigil.env.chat[#vigil.env.chat]
+    local approved = false
+    for _, l in ipairs(vigil.ns.SACRIFICE_LINES) do if said and said.text == l:format("Archmage Arugal") then approved = true end end
+    check(said and said.kind == "EMOTE" and approved, "the click sends one approved emote naming the boss")
+    local sc = vdb.sacrifices and vdb.sacrifices[1]
+    check(sc and sc.boss == "Archmage Arugal" and sc.done == 8 and sc.allDown and sc.with[1] == "Morth" and sc.enoughGuild,
+        "the sacrifice is recorded with the bosses and the UDL members, for the evidence")
+    check(not tf.actionButton.shown, "the button goes away once the boss is offered")
+    local before = #vigil.env.chat
+    UDLBlackLedger_Sacrifice = vigil.env.UDLBlackLedger_Sacrifice
+    vigil.env.UDLBlackLedger_Sacrifice()
+    check(#vigil.env.chat == before, "the hotkey cannot offer the same boss twice")
+    -- The rotation never repeats the line just used.
+    local last, repeated = nil, false
+    for i = 1, 40 do
+        local _, pick = vigil.ns.sacrificeLine(vdb, "X", (i % 7) + 1)
+        if pick == last then repeated = true end
+        last = pick
+    end
+    check(not repeated, "the emote rotation never uses the same line twice in a row")
+    for _, l in ipairs(vigil.ns.SACRIFICE_LINES) do
+        check(not l:find("[%;]") and not l:find("\226\128"), "an emote line keeps plain punctuation: " .. l)
+    end
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    clock = clock + 40 * 60
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    VP.drawTracker("dungeon")
+    check(not tf.shown, "the Dungeon bosses tracker hides outside a listed dungeon")
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panel.openTab("pve")
+    vigil.click("Dungeons and raids")
+    check(anyText(vigil, "Shadowfang Keep: Archmage Arugal offered to Myrkul, 8 of 8 bosses, with Morth, Rumor"), "the Runs screen lists the sacrifice")
+    vigil.env.game.party = {}
 end
 do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.

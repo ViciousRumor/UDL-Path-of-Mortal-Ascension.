@@ -2023,14 +2023,36 @@ function G.finishRun()
 end
 function G.onRunEvent(event, a, b, c, d, e)
     if not db or not ns.runs(db).active then return end
-    if event == "ENCOUNTER_END" and (e == 1 or e == true) then ns.runBoss(db, tostring(b), time())
-    elseif event == "BOSS_KILL" then ns.runBoss(db, tostring(b), time())
+    if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
+        if ns.runBoss(db, tostring(b), time()) then pcall(G.onDungeonBoss, tostring(b)) end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
         if item then ns.runLoot(db, item, quality) end
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
         ns.runGroup(db, G.groupGuildmates())
     end
+end
+-- A dungeon on the list: tick the boss off, and once the final boss falls, call for the sacrifice.
+function G.onDungeonBoss(name)
+    local p = ns.dungeonProgress(db)
+    if not p then return end
+    if name == p.final and not p.sacrificed and db.ui.runAlerts ~= false then
+        pcall(G.bigAlert, "Sacrifice " .. p.final .. " to Myrkul")
+    end
+    if G.drawTracker then pcall(G.drawTracker, "dungeon") end
+end
+-- The sacrifice to Myrkul (Sacrifice.lua): one approved emote at random, recorded for the member's evidence.
+function G.sacrifice()
+    if not db then return end
+    local ok, why = ns.canSacrifice(db)
+    if not ok then G.notice("records", "Black Ledger: " .. why); return end
+    local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
+    if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
+    local entry = ns.recordSacrifice(db, time(), line)
+    if entry then
+        G.notice("records", "Black Ledger: " .. ns.sacrificeText(entry) .. ". Add your screenshot to the evidence.")
+    end
+    if G.drawTracker then pcall(G.drawTracker, "dungeon") end
 end
 G.runEvents = {ENCOUNTER_END = true, BOSS_KILL = true, CHAT_MSG_LOOT = true, GROUP_ROSTER_UPDATE = true, PARTY_MEMBERS_CHANGED = true, RAID_ROSTER_UPDATE = true}
 
@@ -5542,6 +5564,14 @@ function G.refreshRuns()
     if r.active then
         rows[#rows+1] = ("In a run now: %s, %d min so far, %d boss%s down."):format(safeText(r.active.place), math.floor((time() - r.active.start) / 60),
             #r.active.bosses, #r.active.bosses == 1 and "" or "es")
+        rows[#rows+1] = ""
+    end
+    if db.sacrifices and #db.sacrifices > 0 then
+        rows[#rows+1] = "Offered to Myrkul:"
+        for i, sc in ipairs(db.sacrifices) do
+            if i > 5 then break end
+            rows[#rows+1] = "  " .. date("%d %b", sc.at) .. "  " .. safeText(ns.sacrificeText(sc))
+        end
         rows[#rows+1] = ""
     end
     rows[#rows+1] = "Your recent runs:"

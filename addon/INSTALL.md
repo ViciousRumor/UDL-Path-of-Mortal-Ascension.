@@ -1,4 +1,4 @@
-# The Black Ledger 0.67.4
+# The Black Ledger 0.68.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -35,6 +35,9 @@
 - When it ends, you see a recap: time taken, bosses defeated, your deaths and the guild members in the group.
 - Rare, epic and legendary items you received are noted with it.
 
+- **The sacrifice to Myrkul**: in Shadowfang Keep (more dungeons to come) the **Dungeon bosses** tracker ticks off each boss as it falls and counts the UDL members in your group.
+  - Once the final boss is down, select **Sacrifice to Myrkul** on the tracker, or press its key (Key Bindings, AddOns, "Sacrifice the final boss to Myrkul"), or type `/blackledger sacrifice`.
+  - Your character sends one emote from the approved lines, and the sacrifice is kept with the bosses and the UDL members for your evidence.
 - **Dungeons and raids** shows your recent runs with their loot, your places (how many runs and your best time with the most bosses), the guild's records (the fastest clear of each place, with who led it and who came) and the guild's recent runs.
 - Each addon shares its own runs, and runs reported by several members of one group are counted once.
 

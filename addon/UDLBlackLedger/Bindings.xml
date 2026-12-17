@@ -11,4 +11,7 @@
     <Binding name="UDLBLACKLEDGER_PVP" category="ADDONS">
         UDLBlackLedger_OpenPvp()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_SACRIFICE" category="ADDONS">
+        UDLBlackLedger_Sacrifice()
+    </Binding>
 </Bindings>

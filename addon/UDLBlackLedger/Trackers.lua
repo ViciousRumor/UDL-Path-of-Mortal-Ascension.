@@ -76,6 +76,26 @@ G.TRACKERS = {
         local last = r.list[1]
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
     end},
+    -- In a dungeon on the list: its bosses as they fall, and the sacrifice to Myrkul once the final boss is down.
+    {key = "dungeon", title = "Dungeon bosses", view = "runs", default = true,
+        only = function(db) return ns.dungeonProgress(db) ~= nil end,
+        action = function(db) return ns.canSacrifice(db) and "Sacrifice to Myrkul" or nil end,
+        onAction = function() G.sacrifice() end,
+        lines = function(db)
+        local p = ns.dungeonProgress(db)
+        if not p then return {{"Not in a listed dungeon."}} end
+        local out = {{("%s: bosses %d / %d"):format(p.place, p.done, p.total), "gold"}}
+        out[#out+1] = {("UDL in group: %d of %d needed"):format(math.min(p.guildmates, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
+            not p.enoughGuild and "red" or nil}
+        if p.sacrificed then out[#out+1] = {"|cff7fd17f[done]|r " .. p.final .. " offered to Myrkul"}
+        elseif p.finalDown then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
+        for _, name in ipairs(p.missing) do
+            if #out >= LINES - 1 then break end
+            out[#out+1] = {"[    ] " .. name}
+        end
+        if #p.extra > 0 and #out < LINES then out[#out+1] = {"Also down: " .. table.concat(p.extra, ", ")} end
+        return out
+    end},
     -- Your approved Path as a to-do list: what to fix first, what you can work on, what waits.
     {key = "path", title = "My Path", view = "quests", lines = function(db)
         local summary = db.path and ns.favorSummary(db)
@@ -225,6 +245,13 @@ local function makeTracker(def)
         end)
         f.title:SetPoint("TOPRIGHT", -86, -4)
     end
+    -- A tracker with an action (the sacrifice to Myrkul) has one button under its lines.
+    if def.action then
+        f.actionButton = CreateFrame("Button", "UDLBlackLedgerTrackerAction_" .. def.key, f, "UIPanelButtonTemplate")
+        f.actionButton:SetHeight(22)
+        f.actionButton:SetScript("OnClick", function() pcall(def.onAction) end)
+        f.actionButton:Hide()
+    end
     f.lines = {}
     for i = 1, LINES do
         local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -258,11 +285,12 @@ function G.drawTracker(key)
     local def, s = G.TRACKER_BY[key], ui.trackers[key]
     local f = G.trackerFrames[key]
     local o = function(name) return G.trackerOpt(ui, s, name) end
+    local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon")
+        or (def.only and not def.only(db))
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
-    local db = G.state()
     local t = G.theme()
     f:SetScale(o("scale"))
     f.bg:SetVertexColor(t.background and t.background[1] or .06, t.background and t.background[2] or .05, t.background and t.background[3] or .05, o("alpha"))
@@ -308,7 +336,17 @@ function G.drawTracker(key)
     local buttons = key == "wanted" and 4 or 3
     f.title:SetShown(not s.minimized)
     f.minButton.tip = s.minimized and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
-    f:SetSize(s.minimized and (buttons * 20 + 4) or width, s.minimized and 22 or (28 + n * lineHeight))
+    local action = not s.minimized and def.action and def.action(db)
+    if f.actionButton then
+        f.actionButton:SetShown(action and true or false)
+        if action then
+            f.actionButton:SetText(action)
+            f.actionButton:ClearAllPoints()
+            f.actionButton:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26 - n * lineHeight)
+            f.actionButton:SetWidth(width - 16)
+        end
+    end
+    f:SetSize(s.minimized and (buttons * 20 + 4) or width, s.minimized and 22 or (28 + n * lineHeight + (action and 28 or 0)))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
@@ -543,6 +581,7 @@ G.slash = {
     end,
 }
 G.slash.practice = G.practiceSlash   -- Practice Ledger, in Panel.lua
+G.slash.sacrifice = function() G.sacrifice(); return "sacrifice" end
 for word, view in pairs({pvp = "worldpvp", pve = "runs", daily = "daily", lfg = "lfg", wanted = "worldpvp", board = "standings", settings = "settings"}) do
     G.slash[word] = function() G.openView(view); return word end
 end
@@ -550,6 +589,8 @@ end
 -- Key bindings (Esc, Options, Keybindings, AddOns).
 BINDING_NAME_UDLBLACKLEDGER_TRACKERS = "Show or hide the Black Ledger trackers"
 BINDING_NAME_UDLBLACKLEDGER_PVP = "Open World PvP"
+BINDING_NAME_UDLBLACKLEDGER_SACRIFICE = "Sacrifice the final boss to Myrkul"
+function UDLBlackLedger_Sacrifice() G.sacrifice() end
 function UDLBlackLedger_ToggleTrackers() G.slash.trackers() end
 function UDLBlackLedger_OpenPvp() G.openView("worldpvp") end
 
