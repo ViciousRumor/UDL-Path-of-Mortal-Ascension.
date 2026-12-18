@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -3444,6 +3444,8 @@ do
     local kind, step, need = vigil.ns.questGear(gq)
     check(kind == "raid" and step == 3 and need == 4, "the third Squire raid set step asks for 4 pieces")
     check(vigil.ns.questGear({name = "The Bones of the Field IV", rank = "Squire"}) == "field", "the PvP set steps are read too")
+    local dk, _, dn = vigil.ns.questGear({name = "The Splinters of the Dead II", rank = "Initiate"})
+    check(dk == "dead" and dn == 4, "the Tier 0.5 steps are read too")
     vigil.ns.catalog["UDL-SE-9997"] = gq
     local lines = vigil.ns.logLines(vdb, "UDL-SE-9997", 0)
     local found = false
@@ -3451,6 +3453,102 @@ do
     check(found, "the tier set Oath's evidence lists the pieces worn")
     vigil.ns.catalog["UDL-SE-9997"] = nil
     vigil.env.GetInventoryItemLink, vigil.env.GetItemInfo, vigil.env.GetItemSetInfo = nil, nil, nil
+end
+do
+    -- Proof Capture (December 17, 2026): the Black Ledger hides its windows, shows the proof stamp, takes the
+    -- screenshot and keeps a record by file name. The game's events say whether the shot saved.
+    local vdb, VP = vigil.env.UDLBlackLedgerCharDB, vigil.ns.panel
+    local timers, shots = {}, 0
+    local after = vigil.env.C_Timer.After
+    vigil.env.C_Timer.After = function(_, fn) timers[#timers+1] = fn end
+    vigil.env.Screenshot = function() shots = shots + 1 end
+    vigil.env.GetCVar = function(k) if k == "screenshotFormat" then return "jpeg" end end
+    local function runTimers() local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end
+    local function trackerHas(text)
+        for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text == text then return true end end
+    end
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("mypath"); vigil.click("Quest journal")
+    vigil.ns.panel.setTracker("path", true)
+    vigil.ns.panel.drawTracker("path")
+    check(VP.trackerFrames.path.shown, "the My Path tracker is on screen")
+    VP.captureButton.scripts.OnClick(VP.captureButton)
+    local qid = VP.proof.info.questId
+    local qname = vigil.ns.catalog[qid].name
+    check(not vigil.env.UDLBlackLedgerFrame.shown and not VP.trackerFrames.path.shown, "the Black Ledger hides its windows for the shot")
+    local pt = VP.trackerFrames.proof
+    check(pt and pt.shown and trackerHas(qname) and trackerHas("Vigil, " .. vdb.path.rank), "the proof stamp shows the quest, the character and the rank")
+    runTimers()
+    check(shots == 1, "the screenshot is taken once the stamp is up")
+    local rec = vdb.proofs[1]
+    check(rec and rec.state == "Pending" and rec.file:match("^WoWScrnShot_%d%d%d%d%d%d_%d%d%d%d%d%d%.jpg$"), "the record waits for the game, with the file name the game will use")
+    vigil.event("SCREENSHOT_SUCCEEDED")
+    runTimers()
+    check(rec.state == "Captured" and vigil.env.UDLBlackLedgerFrame.shown and VP.trackerFrames.path.shown, "once saved, the windows come back")
+    check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it to Voice of Myrkul."), "the notice names the file and Voice of Myrkul")
+    local told = false
+    for _, l in ipairs(vigil.env.printed) do if l:find(rec.file, 1, true) and l:find("Screenshots folder", 1, true) then told = true end end
+    check(told, "the chat says where the file is")
+    check(anyText(vigil, rec.file) and anyText(vigil, "Captured"), "the quest's Proofs list shows the capture")
+    local found = false
+    for _, l in ipairs(vigil.ns.logLines(vdb, qid, 0)) do if l:find("[BL-PROOF]", 1, true) and l:find(rec.file, 1, true) then found = true end end
+    check(found, "the evidence carries the file name for Inner Council to match")
+    -- Status follows the work, and only Inner Council's judgment makes it Verified.
+    local sentBefore, atBefore, jBefore = vdb.sentPetitions and vdb.sentPetitions[qid], vdb.sentAt and vdb.sentAt[qid], vdb.judgments[qid]
+    vdb.sentPetitions = vdb.sentPetitions or {}; vdb.sentAt = vdb.sentAt or {}
+    vdb.sentPetitions[qid], vdb.sentAt[qid] = "x", rec.at
+    check(vigil.ns.proofStatus(vdb, rec) == "Submitted", "evidence sent after the capture makes it Submitted")
+    vdb.judgments[qid] = {status = "Verified"}
+    check(vigil.ns.proofStatus(vdb, rec) == "Verified", "Inner Council's verification makes it Verified")
+    vdb.sentPetitions[qid], vdb.sentAt[qid], vdb.judgments[qid] = sentBefore, atBefore, jBefore
+    pt.actionButton.scripts.OnClick(pt.actionButton)
+    check(not pt.shown, "Done closes the notice")
+    -- A failed shot is said plainly, and no proof is kept.
+    VP.captureButton.scripts.OnClick(VP.captureButton)
+    runTimers()
+    vigil.event("SCREENSHOT_FAILED")
+    check(vdb.proofs[1].state == "Failed" and trackerHas("The screenshot did not save."), "a failed screenshot is said plainly")
+    for _, l in ipairs(vigil.ns.logLines(vdb, qid, 0)) do check(not l:find(vdb.proofs[1].file, 1, true) or vdb.proofs[1].file == rec.file, "a failed shot is not evidence") end
+    VP.dismissProof()
+    -- No answer from the game at all.
+    clock = clock + 5
+    VP.captureButton.scripts.OnClick(VP.captureButton)
+    runTimers()
+    runTimers()
+    check(vdb.proofs[1].state == "Failed" and vigil.env.UDLBlackLedgerFrame.shown, "with no answer from the game, the shot counts as failed and the windows return")
+    VP.dismissProof()
+    -- The My Path tracker has a Proof button on each quest line.
+    vigil.ns.panel.drawTracker("path")
+    local lb
+    for _, b in ipairs(VP.trackerFrames.path.lineButtons) do if b.shown and b.questId then lb = b; break end end
+    check(lb and lb.text == "Proof", "each My Path line has a Proof button")
+    clock = clock + 5
+    lb.scripts.OnClick(lb)
+    runTimers()
+    check(vdb.proofs[1].questId == lb.questId and vdb.proofs[1].source == "tracker", "the line's button takes proof for that quest")
+    vigil.event("SCREENSHOT_SUCCEEDED")
+    VP.dismissProof()
+    -- Matching uploads to records by file name, a second or two either way.
+    local m = vigil.ns.matchProofFiles(vdb, {rec.file, "notashot.png"})
+    check(m[1].record == rec and m[2].record == nil, "an upload matches its record by file name")
+    local mo, d, y, h, mi, s = rec.file:match("WoWScrnShot_(%d%d)(%d%d)(%d%d)_(%d%d)(%d%d)(%d%d)")
+    local near = ("WoWScrnShot_%s%s%s_%s%s%02d.jpg"):format(mo, d, y, h, mi, (tonumber(s) + 1) % 60)
+    if tonumber(s) < 59 then check(vigil.ns.matchProofFiles(vdb, {near})[1].record ~= nil, "a name a second off still matches") end
+    -- Auto capture follows the member's setting.
+    vdb.ui.autoProof = false
+    local before = #vdb.proofs
+    VP.lastAutoProof = nil
+    VP.autoProof(qid, "test")
+    runTimers()
+    check(#vdb.proofs == before, "auto capture off takes no screenshot")
+    vdb.ui.autoProof = nil
+    VP.autoProof(qid, "test")
+    runTimers()
+    check(#vdb.proofs == before + 1 and vdb.proofs[1].source == "test", "auto capture on takes one")
+    vigil.event("SCREENSHOT_SUCCEEDED")
+    VP.dismissProof()
+    vigil.env.C_Timer.After, vigil.env.Screenshot, vigil.env.GetCVar = after, nil, nil
+    vigil.ns.panel.setTracker("path", false)
 end
 do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.

@@ -153,6 +153,10 @@ function ns.logLines(db, questId, since)
         table.insert(lines, 1, ("[BL-KILLS] Honorable kills since this Path was approved: %d (lifetime %d)")
             :format(db.logState.kills - path.killsBaseline, db.logState.kills))
     end
+    -- Proof Capture: each saved screenshot for this quest, by file name (Proof.lua).
+    if ns.proofLogLines then
+        for i, l in ipairs(ns.proofLogLines(db, questId, since)) do table.insert(lines, i, l) end
+    end
     -- A dungeon quest also carries its sacrifices to Myrkul (Sacrifice.lua).
     if ns.sacrificeLogLines then
         for i, l in ipairs(ns.sacrificeLogLines(db, questId, since)) do table.insert(lines, i, l) end

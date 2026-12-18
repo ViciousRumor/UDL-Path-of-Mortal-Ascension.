@@ -184,7 +184,8 @@ G.TRACKERS = {
         return out
     end},
     -- Your approved Path as a to-do list: what to fix first, what you can work on, what waits.
-    {key = "path", title = "My Path", view = "quests", lines = function(db)
+    {key = "path", title = "My Path", view = "quests", lineAction = "Proof",
+        onLine = function(id) return G.captureProof(id, "tracker") end, lines = function(db)
         local summary = db.path and ns.favorSummary(db)
         if not summary then return {{"Your Path is not approved yet."}} end
         local rank = {fix = 1, open = 2, sent = 3, locked = 4, verified = 5, done = 6}
@@ -203,7 +204,7 @@ G.TRACKERS = {
                 elseif G.gateFor and not G.gateFor(id) then st = "locked"
                 else st = "open" end
                 if st == "done" or st == "verified" then verified = verified + 1 end
-                items[#items+1] = {st = st, name = q.name, marrow = q.category == "Mandatory"}
+                items[#items+1] = {st = st, name = q.name, marrow = q.category == "Mandatory", id = id}
             end
         end
         table.sort(items, function(a, b)
@@ -214,9 +215,27 @@ G.TRACKERS = {
         local out = {{("Favor %d / %d - %d of %d verified"):format(summary.oathFavor, summary.target.oathFavor, verified, #items), "gold"}}
         for i, it in ipairs(items) do
             if i > LINES - 1 then break end
-            out[#out+1] = {tags[it.st] .. it.name .. (it.marrow and " (Marrow)" or "")}
+            out[#out+1] = {tags[it.st] .. it.name .. (it.marrow and " (Marrow)" or ""), nil, it.id}
         end
         return out
+    end},
+    -- Proof Capture: the proof stamp while the screenshot is taken, then where the file went.
+    {key = "proof", title = "Proof", view = "quests", default = true,
+        only = function() return G.proof ~= nil and (G.proof.mode == "stamp" or time() <= (G.proof.until_ or 0)) end,
+        action = function() return G.proof and G.proof.mode ~= "stamp" and "Done" or nil end,
+        onAction = function() G.dismissProof() end,
+        lines = function()
+        local p = G.proof
+        if not p then return {} end
+        local i = p.info
+        if p.mode == "stamp" then
+            return {{"Proof for the Black Ledger", "gold"}, {i.questName}, {i.branch}, {i.character .. ", " .. i.rank},
+                {date("%Y-%m-%d %H:%M:%S", p.at)}, {"<Undead Lords>"}}
+        elseif p.mode == "saved" then
+            return {{"Proof saved", "gold"}, {p.rec.file}, {"Upload it from your Screenshots folder."}, {"Post it to Voice of Myrkul."},
+                {"Not verified until Inner Council says so."}}
+        end
+        return {{"The screenshot did not save.", "red"}, {"Nothing was recorded as proof."}, {"Try Capture Proof again."}}
     end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
@@ -339,6 +358,23 @@ local function makeTracker(def)
         f.actionButton:SetScript("OnClick", function() pcall(def.onAction) end)
         f.actionButton:Hide()
     end
+    -- A tracker whose lines name quests (My Path) has a small button on each line (Capture Proof).
+    if def.lineAction then
+        f.lineButtons = {}
+        for i = 1, LINES do
+            local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
+            b:SetSize(44, 14)
+            b:SetText(def.lineAction)
+            b.tip = "Capture Proof for this quest"
+            b:SetScript("OnClick", function(self) if self.questId then pcall(def.onLine, self.questId) end end)
+            b:SetScript("OnEnter", function(self)
+                if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip); GameTooltip:Show() end
+            end)
+            b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+            b:Hide()
+            f.lineButtons[i] = b
+        end
+    end
     f.lines = {}
     for i = 1, LINES do
         local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -374,8 +410,11 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof")
         or (def.only and not def.only(db))
+        or (G.proofHiding and key ~= "proof")
+    -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
+    if key == "proof" then hide = not def.only(db) end
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     local t = G.theme()
@@ -409,7 +448,17 @@ function G.drawTracker(key)
             end
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - (i - 1) * lineHeight)
-            fs:SetWidth(width - 16)
+            local lb = f.lineButtons and f.lineButtons[i]
+            fs:SetWidth(width - 16 - ((lb and row[3]) and 48 or 0))
+            if lb then
+                lb.questId = row[3]
+                lb:SetShown(row[3] ~= nil)
+                if row[3] then
+                    lb:ClearAllPoints()
+                    lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - (i - 1) * lineHeight)
+                    lb:SetHeight(math.max(12, lineHeight - 2))
+                end
+            end
             fs:SetText(row[1])
             if row[2] == "gold" then fs:SetTextColor(.94, .84, .56)
             elseif row[2] == "red" then fs:SetTextColor(1, .45, .40)
@@ -417,6 +466,7 @@ function G.drawTracker(key)
             fs:Show()
         else
             fs:Hide()
+            if f.lineButtons and f.lineButtons[i] then f.lineButtons[i]:Hide() end
         end
     end
     -- Minimized, the tracker is only its buttons; the title and bar fold away.

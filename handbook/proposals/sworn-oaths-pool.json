@@ -3609,6 +3609,116 @@
    "status": "Proposed",
    "note": "Tier set Oath, proposed December 17, 2026.",
    "after": "UDL-SE-0292"
+  },
+  {
+   "id": "UDL-IE-0284",
+   "name": "The Splinters of the Dead I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm."
+  },
+  {
+   "id": "UDL-IE-0285",
+   "name": "The Splinters of the Dead II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Splinters of the Dead I, which must be verified first.",
+    "Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-IE-0284"
+  },
+  {
+   "id": "UDL-SE-0294",
+   "name": "The Bones of the Dead I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm."
+  },
+  {
+   "id": "UDL-SE-0295",
+   "name": "The Bones of the Dead II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Dead I, which must be verified first.",
+    "Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-SE-0294"
+  },
+  {
+   "id": "UDL-SE-0296",
+   "name": "The Bones of the Dead III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Dead II, which must be verified first.",
+    "Wear 6 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-SE-0295"
+  },
+  {
+   "id": "UDL-SE-0297",
+   "name": "The Bones of the Dead IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Dead III, which must be verified first.",
+    "Wear 8 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-SE-0296"
   }
  ],
  "removed": [

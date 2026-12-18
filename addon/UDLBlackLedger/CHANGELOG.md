@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.74.0
+- **Proof Capture.** Capture Proof in the Quest journal, and a Proof button on each My Path tracker line.
+- The Black Ledger hides its windows, shows a proof stamp (quest, branch, character, rank, date and time) and takes the screenshot.
+- The game's answer decides: saved, or "The screenshot did not save" said plainly. No answer in 5 seconds counts as not saved.
+- The Proof window names the file to upload from your Screenshots folder and reminds you to post it to Voice of Myrkul.
+- Each quest lists its proofs: Captured, Submitted or Verified. Only Inner Council verifies.
+- Evidence carries each capture's file name. Inner Council matches uploads under Match screenshot proofs on the leadership page.
+- Auto proof (Settings, Alerts) takes one after a sacrifice to Myrkul, a battleground's end and a level reached, for the matching quest.
+- **Terror** joins The Branch of Dread: the Alliance leader Oaths move there, for both ranks.
+- **Tier set Oaths proposed**: Tier 1 raid set, PvP set and Tier 0.5, for both ranks. The Black Ledger lists the set pieces you wear.
+
 ## 0.73.1
 - **Chained kill numbers raised** at the owner's request: The Reaping I to III asks for 25, 50 and 100 kills, The Tithe I to IV for 50, 125, 250 and 500.
 - A running tally per race keeps the count, so the Black Ledger's saved records stay small.

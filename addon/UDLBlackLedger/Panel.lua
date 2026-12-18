@@ -2010,6 +2010,9 @@ function G.onScore()
     ns.addRecap(db, recap)
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
     if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills") end
+    -- Proof Capture: the scoreboard is on screen, for the Path's quest that names this battleground.
+    local zone = G.zoneName()
+    G.autoProof(G.pathQuest(function(q) return q.activity == "PvP" and zone ~= "" and q.name:find(zone, 1, true) ~= nil end), "battleground")
 end
 
 -- Dungeon and raid runs (Runs.lua): started and ended by entering and leaving, filled in as you go.
@@ -2070,6 +2073,7 @@ function G.sacrifice()
     local entry = ns.recordSacrifice(db, time(), line)
     if entry then
         G.notice("records", "Black Ledger: " .. ns.sacrificeText(entry) .. ". Add your screenshot to the evidence.")
+        G.autoProof(G.pathQuest(function(q) local d = ns.questDungeon(q); return d and d:gsub("^The ", "") == tostring(entry.place):gsub("^The ", "") end), "sacrifice")
     end
     if G.drawTracker then pcall(G.drawTracker, "dungeon") end
 end
@@ -2114,6 +2118,76 @@ function G.leaderCheck()
     end
     return k
 end
+-- Proof Capture (Proof.lua): hide the Black Ledger, show the proof stamp, take the screenshot, then put
+-- everything back. The game's SCREENSHOT_SUCCEEDED or SCREENSHOT_FAILED says whether the file saved.
+G.proof = nil   -- {mode = "stamp" | "saved" | "failed", rec, shown = {frame, trackers}}
+function G.proofQuestFor(questId)
+    local q = questId and ns.catalog[questId]
+    local b = q and ns.TREE_BRANCHES[ns.branchOf(q.activity)]
+    local rank = (db.path and db.path.rank) or G.huntRank() or "Member"
+    return {questId = questId, questName = q and q.name or "General proof", branch = b and b.name or (q and q.category) or "No branch",
+        character = me, rank = rank}
+end
+function G.captureProof(questId, source)
+    if not db then return end
+    assert(Screenshot, "The game does not offer screenshots here")
+    if G.proof and G.proof.mode == "stamp" then return "A proof is being taken. Wait a moment." end
+    local info = G.proofQuestFor(questId)
+    info.source = source
+    local format = GetCVar and select(2, pcall(GetCVar, "screenshotFormat")) or nil
+    local shown = {frame = frame:IsShown()}
+    G.proof = {mode = "stamp", info = info, at = time(), format = type(format) == "string" and format or nil, shown = shown}
+    frame:Hide()
+    if G.trackerMenu then G.trackerMenu:Hide() end
+    G.proofHiding = true
+    if G.drawTrackers then G.drawTrackers() end
+    C_Timer.After(0.3, function()
+        local p = G.proof
+        if not (p and p.mode == "stamp") then return end
+        p.at = time()
+        p.rec = ns.newProof(db, p.info, p.at, p.format)
+        local ok = pcall(Screenshot)
+        if not ok then G.proofDone(false) return end
+        -- No answer from the game in five seconds: say so plainly.
+        C_Timer.After(5, function() if G.proof and G.proof.rec == p.rec and G.proof.mode == "stamp" then G.proofDone(false) end end)
+    end)
+    return "Taking proof for " .. info.questName .. "."
+end
+function G.proofDone(ok)
+    local p = G.proof
+    if not (p and p.mode == "stamp") then return end
+    if p.rec then ns.finishProof(db, p.rec.id, ok) end
+    p.mode = ok and "saved" or "failed"
+    p.until_ = time() + 30
+    G.proofHiding = nil
+    if p.shown.frame then frame:Show() end
+    if G.drawTrackers then G.drawTrackers() end
+    if ok then
+        print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it to Voice of Myrkul.")
+    else
+        print("|cffbb9a6eBlack Ledger:|r the screenshot did not save. Nothing was recorded as proof. Try again.")
+    end
+    if frame:IsShown() then refresh() end
+end
+function G.dismissProof()
+    G.proof = nil
+    if G.drawTracker then G.drawTracker("proof") end
+end
+-- Auto capture when a deed the addon can see is done, for the matching quest on the Path. One shot every 20 seconds at most.
+function G.autoProof(questId, why)
+    if not (db and db.ui and db.ui.autoProof ~= false and db.path) then return end
+    if G.lastAutoProof and time() - G.lastAutoProof < 20 then return end
+    G.lastAutoProof = time()
+    pcall(G.captureProof, questId, why or "auto")
+end
+-- The Path quest a detected deed belongs to: match(q) picks it.
+function G.pathQuest(match)
+    for _, id in ipairs(db and db.path and db.path.quests or {}) do
+        local q = ns.catalog[id]
+        if q and match(q, id) then return id end
+    end
+end
+
 -- The set pieces worn (Sacrifice.lua, tier set Oaths): every equipped item that belongs to an item set.
 function G.snapshotGear()
     if not (db and GetInventoryItemLink and GetItemInfo) then return end
@@ -2138,6 +2212,10 @@ function G.huntSacrifice()
     if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordHuntSacrifice(db, time(), line)
     if entry then
+        G.autoProof(G.pathQuest(function(q)
+            if entry.leader then return ns.questLeader(q) == entry.leader end
+            return ns.questHuntRace(q) == entry.race
+        end), "sacrifice")
         G.notice("records", "Black Ledger: " .. ns.huntText(entry) .. "."
             .. (ns.huntCounts(entry) and "" or " It does not count: the group needs 2 other UDL members, a Knight or Inner Council among them."))
     end
@@ -4078,6 +4156,15 @@ function refresh()
     if quest then
         for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "• " .. safeText(objective) end
         rows[#rows+1] = "Evidence: " .. safeText(quest.evidence)
+        local proofs = ns.proofsFor(db, id)
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Proofs:"
+        if #proofs == 0 then rows[#rows+1] = "  None yet. Capture Proof takes a screenshot with a proof stamp." end
+        for i, r in ipairs(proofs) do
+            if i > 8 then break end
+            rows[#rows+1] = ("  %s  %s  %s"):format(date("%d %b %H:%M", r.at), r.file, ns.proofStatus(db, r))
+        end
+        rows[#rows+1] = "  A capture is not verification. Only Inner Council verifies and authorizes Favor."
     end
     questDetails(table.concat(rows, "\n"))
     judgmentDetails(judgment and safeText(judgment.status) .. " - " .. safeText(judgment.reference) ..
@@ -4407,27 +4494,31 @@ action(views.path, 0, 170, "Import approved Path", function()
     return "Path loaded. Confirm the approval in your guild records."
 end)
 
-action(views.quests, 0, 78, "Previous", function()
+action(views.quests, 0, 70, "Previous", function()
     selected = math.max(1, selected - 1)
     refresh()
 end)
-action(views.quests, 84, 78, "Next", function()
+action(views.quests, 74, 70, "Next", function()
     if db.path then selected = math.min(#db.path.quests, selected + 1) end
     refresh()
 end)
-action(views.quests, 314, 120, "Read the rule", function()
+action(views.quests, 282, 110, "Read the rule", function()
     local id = current()
     local q = id and ns.catalog[id]
     assert(q, "Choose a quest first")
     G.openHandbook(G.ruleSection(q))
 end)
-action(views.quests, 168, 142, "Prepare evidence", function()
+action(views.quests, 148, 130, "Prepare evidence", function()
     assert(current(), "Import your approved Path first")
     showView("evidence")
     evidenceInput:SetFocus()
 end)
 -- Once a Path is approved, it can float on screen as the My Path tracker, with every tracker option.
-G.trackPathButton = action(views.quests, 440, 130, "Track my Path", function()
+G.captureButton = action(views.quests, 516, 116, "Capture Proof", function()
+    assert(current(), "Import your approved Path first")
+    return G.captureProof(current(), "button")
+end)
+G.trackPathButton = action(views.quests, 396, 116, "Track my Path", function()
     assert(db.path, "Import your approved Path first")
     local ui = G.trackerUi()
     local on = not (ui and ui.trackers.path and ui.trackers.path.shown)
@@ -4466,6 +4557,8 @@ action(views.evidence, 0, 150, "Send evidence", function()
     assert(council, "No Inner Council members found in the guild roster")
     db.sentPetitions = db.sentPetitions or {}
     db.sentPetitions[current()] = courier.post(json, recipients, "Deed")
+    db.sentAt = db.sentAt or {}
+    db.sentAt[current()] = time()
     petitionOutput:SetText(json)
     refresh()
     return "Evidence sent to Inner Council and the Knights while online. Keep your proof ready."
@@ -9729,6 +9822,8 @@ function G.buildSettings()
     G.settingRow("Alerts", true)
     G.settingChoice("Kill announcements", "Kills: on", function() ui().killAnnounce = ui().killAnnounce == false end,
         function() return "On-screen killing blows and kill streaks", "Kills: " .. G.onOff(ui().killAnnounce ~= false) end)
+    G.settingChoice("Auto proof", "Auto proof: on", function() ui().autoProof = ui().autoProof == false end,
+        function() return "Screenshot with a proof stamp when the Black Ledger sees a deed done", "Auto proof: " .. G.onOff(ui().autoProof ~= false) end)
     G.settingChoice("Run recaps", "Runs: on", function() ui().runAlerts = ui().runAlerts == false end,
         function() return "On-screen recap when a dungeon or raid run ends", "Runs: " .. G.onOff(ui().runAlerts ~= false) end)
     G.settingChoice("Battleground recaps", "Matches: on", function() ui().bgAlerts = ui().bgAlerts == false end,
@@ -10664,6 +10759,14 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     end
     if event == "PLAYER_LOGOUT" then pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
+    if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
+    if event == "PLAYER_LEVEL_UP" then
+        local lvl = tonumber(loaded)
+        C_Timer.After(1, function()
+            local id = lvl and G.pathQuest(function(q) return table.concat(q.objectives or {}, " "):find("level " .. lvl, 1, true) ~= nil end)
+            if id then G.autoProof(id, "level " .. lvl) end
+        end)
+    end
     if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then pcall(G.snapshotGear) end
     if event == "PLAYER_EQUIPMENT_CHANGED" then return end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
@@ -10687,6 +10790,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
         pcall(self.RegisterEvent, self, "PLAYER_EQUIPMENT_CHANGED")
+        pcall(self.RegisterEvent, self, "SCREENSHOT_SUCCEEDED")
+        pcall(self.RegisterEvent, self, "SCREENSHOT_FAILED")
         pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")

@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 67 - Approved: 116 - Retired: 22
+Proposed: 73 - Approved: 116 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -720,6 +720,18 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Splinters of the Dead I** - 5 Favor - Proposed - `UDL-IE-0284`
+
+> The dead of the old dungeons arm the living servants of Myrkul.
+
+- Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
+- Only the pieces worn count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
+
 **The Splinters of the Raid I** - 5 Favor - Proposed - `UDL-IE-0280`
 
 > The bones of fallen giants, worn in Myrkul's name.
@@ -859,6 +871,19 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Splinters of the Dead II** - 10 Favor - Proposed - `UDL-IE-0285`
+
+> The dead of the old dungeons arm the living servants of Myrkul.
+
+- Follows The Splinters of the Dead I, which must be verified first.
+- Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
+- Only the pieces worn count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
 
 **The Splinters of the Raid II** - 10 Favor - Proposed - `UDL-IE-0281`
 
@@ -1813,6 +1838,18 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 ### PvE (The Branch of Skulls)
 
+**The Bones of the Dead I** - 10 Favor - Proposed - `UDL-SE-0294`
+
+> The dead of the old dungeons arm the living servants of Myrkul.
+
+- Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
+- Only the pieces worn count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
+
 **The Bones of the Raid I** - 10 Favor - Proposed - `UDL-SE-0286`
 
 > The bones of fallen giants, worn in Myrkul's name.
@@ -1952,6 +1989,19 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Bones of the Dead II** - 15 Favor - Proposed - `UDL-SE-0295`
+
+> The dead of the old dungeons arm the living servants of Myrkul.
+
+- Follows The Bones of the Dead I, which must be verified first.
+- Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
+- Only the pieces worn count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
 
 **The Bones of the Raid II** - 15 Favor - Proposed - `UDL-SE-0287`
 
@@ -2118,6 +2168,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Bones of the Dead III** - 20 Favor - Proposed - `UDL-SE-0296`
+
+> The dead of the old dungeons arm the living servants of Myrkul.
+
+- Follows The Bones of the Dead II, which must be verified first.
+- Wear 6 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
+- Only the pieces worn count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
+
 **The Bones of the Raid III** - 20 Favor - Proposed - `UDL-SE-0288`
 
 > The bones of fallen giants, worn in Myrkul's name.
@@ -2194,6 +2257,19 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Bones of the Dead IV** - 25 Favor - Proposed - `UDL-SE-0297`
+
+> The dead of the old dungeons arm the living servants of Myrkul.
+
+- Follows The Bones of the Dead III, which must be verified first.
+- Wear 8 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
+- Only the pieces worn count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
 
 **The Bones of the Raid IV** - 25 Favor - Proposed - `UDL-SE-0289`
 

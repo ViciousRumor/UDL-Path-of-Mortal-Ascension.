@@ -499,13 +499,14 @@ end
 ns.GEAR_TOLL = {
     raid = {Initiate = {2, 3}, Squire = {2, 3, 4, 5}},
     field = {Initiate = {2, 4}, Squire = {2, 4, 6, 8}},
+    dead = {Initiate = {2, 4}, Squire = {2, 4, 6, 8}},   -- Tier 0.5 (Dungeon Set 2), owner request December 17, 2026
 }
 local GEAR_ROMAN = {I = 1, II = 2, III = 3, IV = 4}
 function ns.questGear(q)
     if type(q) ~= "table" or type(q.name) ~= "string" then return nil end
     local which, roman = q.name:match("^The Bones of the (%a+) ([IV]+)$")
     if not which then which, roman = q.name:match("^The Splinters of the (%a+) ([IV]+)$") end
-    local kind = which == "Raid" and "raid" or which == "Field" and "field" or nil
+    local kind = which == "Raid" and "raid" or which == "Field" and "field" or which == "Dead" and "dead" or nil
     local step = roman and GEAR_ROMAN[roman]
     if not (kind and step) then return nil end
     local toll = ns.GEAR_TOLL[kind][q.rank]
