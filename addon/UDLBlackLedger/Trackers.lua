@@ -98,15 +98,49 @@ G.TRACKERS = {
         if #p.waived > 0 and #out < LINES then out[#out+1] = {"Not needed: " .. table.concat(p.waived, ", ")} end
         return out
     end},
+    -- In a battleground, for an Initiate or Squire while a hunt Oath is approved: the kill waiting for its sacrifice,
+    -- the group rule and each race's progress.
+    {key = "hunt", title = "Battleground hunt", view = "runs", default = true,
+        only = function(db)
+            if not (G.inBattleground() and ns.huntLive()) then return false end
+            local rank = G.huntRank()
+            return rank == "Initiate" or rank == "Squire" or ns.huntPending(db, time()) ~= nil
+        end,
+        action = function(db) return ns.huntPending(db, time()) and "Sacrifice to Myrkul" or nil end,
+        onAction = function() G.sacrifice() end,
+        lines = function(db)
+        local ranks, with, markers = G.groupRanks(), 0, {}
+        for name, rank in pairs(ranks) do
+            with = with + 1
+            if ns.MARKER_RANKS[rank] then markers[#markers+1] = name end
+        end
+        table.sort(markers)
+        local out = {{("UDL in group: %d of %d needed"):format(math.min(with, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
+            with < ns.SACRIFICE_GUILDMATES and "red" or nil}}
+        out[#out+1] = #markers > 0 and {"Knight present: " .. table.concat(markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}
+        local k = ns.huntPending(db, time())
+        if k then out[#out+1] = {("Sacrifice %s (%s %s)"):format(k.name, k.race, k.class), "gold"} end
+        local rank = G.huntRank()
+        for _, r in ipairs(ns.HUNT_RACES) do
+            if #out >= LINES then break end
+            local p = ns.huntProgress(db, r.race, rank)
+            out[#out+1] = {("%s %s %d / %d"):format(p.complete and "|cff7fd17f[done]|r" or "[    ]", r.race, p.done, p.total)}
+        end
+        return out
+    end},
     -- For a Knight or Inner Council member in a listed dungeon with an Initiate or Squire: the bosses they may
     -- need marked Not needed (a rare spawn the list missed), and a button to the marking picker.
     {key = "marking", title = "Marking duty", view = "runs", default = true,
         only = function(db) return G.markingDuty(db) ~= nil end,
-        action = function(db) return G.markingDuty(db) and "Mark a boss" or nil end,
+        action = function(db) local d = G.markingDuty(db); return d and (d.hunt and "Mark a class" or "Mark a boss") or nil end,
         onAction = function() G.openView("runs") end,
         lines = function(db)
         local duty = G.markingDuty(db)
         if not duty then return {{"No Initiate or Squire to mark for."}} end
+        if duty.hunt then
+            return {{"Battleground hunt: marking for " .. table.concat(duty.members, ", "), "gold"},
+                {"If no one plays a race and class, mark it Not needed."}}
+        end
         local p = duty.progress
         local out = {{p.place .. ": marking for " .. table.concat(duty.members, ", "), "gold"}}
         out[#out+1] = {("Bosses %d / %d"):format(p.done, p.total)}
@@ -309,7 +343,7 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking")
         or (def.only and not def.only(db))
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
@@ -611,7 +645,7 @@ end
 -- Key bindings (Esc, Options, Keybindings, AddOns).
 BINDING_NAME_UDLBLACKLEDGER_TRACKERS = "Show or hide the Black Ledger trackers"
 BINDING_NAME_UDLBLACKLEDGER_PVP = "Open World PvP"
-BINDING_NAME_UDLBLACKLEDGER_SACRIFICE = "Sacrifice the final boss to Myrkul"
+BINDING_NAME_UDLBLACKLEDGER_SACRIFICE = "Sacrifice the final boss or a battleground kill to Myrkul"
 function UDLBlackLedger_Sacrifice() G.sacrifice() end
 function UDLBlackLedger_ToggleTrackers() G.slash.trackers() end
 function UDLBlackLedger_OpenPvp() G.openView("worldpvp") end

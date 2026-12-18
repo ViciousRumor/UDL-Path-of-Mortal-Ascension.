@@ -126,8 +126,8 @@ end
 -- Sacrifices for a dungeon quest since a time, as evidence lines Inner Council can read.
 function ns.sacrificeLogLines(db, questId, since)
     local place = ns.questDungeon(ns.catalog and ns.catalog[questId])
+    if not place then return ns.huntLogLines(db, questId, since) end
     local lines = {}
-    if not place then return lines end
     for _, sc in ipairs(db.sacrifices or {}) do
         if bare(sc.place) == bare(place) and (sc.at or 0) >= (since or 0) then
             lines[#lines+1] = ("[BL-SACRIFICE] %s - %s"):format(date("!%Y-%m-%d %H:%M", sc.at), ns.sacrificeText(sc))
@@ -159,7 +159,7 @@ end
 
 -- Only a boss on a dungeon's list may be marked, and never the boss offered to Myrkul.
 function ns.canMarkBoss(place, boss)
-    local def = ns.DUNGEON_BOSSES[place]
+    local def = ns.markLists and ns.markLists()[place] or ns.DUNGEON_BOSSES[place]
     if not def or boss == def.final then return false end
     for _, name in ipairs(def.bosses) do if name == boss then return true end end
     return false
@@ -202,4 +202,164 @@ function ns.myBossRules(db, me)
         if type(r) == "table" and r.json and ns.sameName(r.by, me) then out[#out+1] = r.json end
     end
     return out
+end
+
+-- The battleground hunt (proposed December 17, 2026, for Inner Council review). In battlegrounds, not arenas,
+-- a member kills Alliance players of each race and class and offers each kill to Myrkul with the same button,
+-- hotkey and emote lines. A kill counts once it is sacrificed, with at least 2 other UDL members in the group,
+-- one of them a Knight or Inner Council member, who may mark a class Not needed.
+-- The Alliance races and their classes on WoW: Forever.
+ns.HUNT_RACES = {
+    {race = "Human", plural = "Humans", classes = {"Warrior", "Hunter", "Mage", "Rogue", "Priest", "Warlock", "Paladin"}},
+    {race = "Dwarf", plural = "Dwarves", classes = {"Warrior", "Hunter", "Rogue", "Priest", "Paladin", "Shaman"}},
+    {race = "Night Elf", plural = "Night Elves", classes = {"Warrior", "Hunter", "Rogue", "Priest", "Druid"}},
+    {race = "Gnome", plural = "Gnomes", classes = {"Warrior", "Mage", "Rogue", "Priest", "Warlock"}},
+    {race = "Skyborne", plural = "Skyborne", classes = {"Warrior", "Hunter", "Mage", "Rogue", "Druid"}},
+}
+ns.HUNT_NEED = {Initiate = 1, Squire = 2}   -- kills of each class
+ns.HUNT_WINDOW = 120                         -- seconds to offer a kill to Myrkul
+ns.HUNT_PREFIX = "Hunt: "                    -- a race's list, as Knights and Inner Council mark it
+
+-- The game's race and class tokens, as the hunt names them.
+local RACE_TOKENS = {Human = "Human", Dwarf = "Dwarf", NightElf = "Night Elf", ["Night Elf"] = "Night Elf", Gnome = "Gnome", Skyborne = "Skyborne"}
+local function huntRace(token, name)
+    local r = RACE_TOKENS[tostring(token or "")] or RACE_TOKENS[tostring(name or "")]
+    if not r and (tostring(token or "") .. tostring(name or "")):find("Skyborne", 1, true) then r = "Skyborne" end
+    return r
+end
+local function huntClass(token, name)
+    local t = tostring(token or name or "")
+    if t == "" then return nil end
+    return t:sub(1, 1):upper() .. t:sub(2):lower()
+end
+function ns.huntRace(race)
+    for _, r in ipairs(ns.HUNT_RACES) do if r.race == race then return r end end
+end
+function ns.huntCombo(race, class)
+    local r = ns.huntRace(race)
+    if not r then return false end
+    for _, c in ipairs(r.classes) do if c == class then return true end end
+    return false
+end
+
+-- The hunt's races as lists Knights and Inner Council can mark, beside the dungeons. Never a final target.
+function ns.markLists()
+    local out = {}
+    for place, def in pairs(ns.DUNGEON_BOSSES) do out[place] = def end
+    for _, r in ipairs(ns.HUNT_RACES) do out[ns.HUNT_PREFIX .. r.race] = {bosses = r.classes, hunt = r.race} end
+    return out
+end
+
+-- Whether any hunt Oath is in the catalog (approved by the owner). Until then the hunt records nothing.
+function ns.huntLive()
+    for _, q in pairs(ns.catalog or {}) do if ns.questHuntRace(q) then return true end end
+    return false
+end
+
+-- The race a hunt Oath names: "Blood of the Humans" and "The Culling of the Humans" are Human.
+function ns.questHuntRace(q)
+    if type(q) ~= "table" or q.activity ~= "PvP" or type(q.name) ~= "string" then return nil end
+    local plural = q.name:match("^Blood of the (.+)$") or q.name:match("^The Culling of the (.+)$")
+    for _, r in ipairs(ns.HUNT_RACES) do if r.plural == plural then return r.race end end
+end
+
+local function hunt(db)
+    db.hunt = type(db.hunt) == "table" and db.hunt or {}
+    db.hunt.kills = type(db.hunt.kills) == "table" and db.hunt.kills or {}
+    db.hunt.pending = type(db.hunt.pending) == "table" and db.hunt.pending or {}
+    return db.hunt
+end
+ns.hunt = hunt
+
+-- A kill the game credited in a battleground: kept for the sacrifice if it is an Alliance race and class on the list.
+-- kill: {name, raceToken, raceName, classToken, className, zone}; ranks: guildmates in the group by name.
+function ns.huntKill(db, kill, ranks, now)
+    if not ns.huntLive() then return nil, "no hunt Oath is approved" end
+    local race, class = huntRace(kill.raceToken, kill.raceName), huntClass(kill.classToken, kill.className)
+    if not ns.huntCombo(race, class) then return nil, "not an Alliance race and class on the list" end
+    local h = hunt(db)
+    local with, markers = {}, {}
+    for name, rank in pairs(ranks or {}) do
+        with[#with+1] = name
+        if ns.MARKER_RANKS[rank] then markers[#markers+1] = name end
+    end
+    table.sort(with); table.sort(markers)
+    local entry = {name = tostring(kill.name), race = race, class = class, zone = kill.zone, at = now, with = with, markers = markers,
+        hasMarker = #markers > 0, enoughGuild = #with >= ns.SACRIFICE_GUILDMATES}
+    table.insert(h.pending, 1, entry)
+    while #h.pending > 5 do table.remove(h.pending) end
+    return entry
+end
+
+-- The newest kill still waiting for its sacrifice.
+function ns.huntPending(db, now)
+    local h = hunt(db)
+    for i = #h.pending, 1, -1 do if (now - (h.pending[i].at or 0)) > ns.HUNT_WINDOW then table.remove(h.pending, i) end end
+    return h.pending[1]
+end
+
+function ns.canHuntSacrifice(db, now)
+    local k = ns.huntPending(db, now)
+    if not k then return false, "No battleground kill waits for its sacrifice." end
+    return true, k
+end
+
+function ns.recordHuntSacrifice(db, now, line)
+    local ok, k = ns.canHuntSacrifice(db, now)
+    if not ok then return nil, k end
+    local h = hunt(db)
+    table.remove(h.pending, 1)
+    k.sacrificed, k.line = now, line
+    table.insert(h.kills, 1, k)
+    while #h.kills > 300 do table.remove(h.kills) end
+    return k
+end
+
+-- Whether a sacrificed kill meets the group rule: 2 other UDL members, a Knight or Inner Council among them.
+function ns.huntCounts(k) return k.sacrificed ~= nil and k.enoughGuild and k.hasMarker end
+
+-- A race's progress for a rank: for each class, kills that count against kills needed, classes marked Not needed aside.
+function ns.huntProgress(db, race, rank)
+    local r = ns.huntRace(race)
+    if not r then return nil end
+    local need = ns.HUNT_NEED[rank] or 1
+    local p = {race = race, need = need, classes = {}, done = 0, total = 0, waived = {}}
+    local counts = {}
+    for _, k in ipairs(hunt(db).kills) do
+        if k.race == race and ns.huntCounts(k) then counts[k.class] = (counts[k.class] or 0) + 1 end
+    end
+    for _, c in ipairs(r.classes) do
+        if not ns.bossNeeded(db, ns.HUNT_PREFIX .. race, c) then p.waived[#p.waived+1] = c
+        else
+            local n = math.min(counts[c] or 0, need)
+            p.classes[#p.classes+1] = {class = c, have = n, need = need}
+            p.total = p.total + need
+            p.done = p.done + n
+        end
+    end
+    p.complete = p.done == p.total
+    return p
+end
+
+function ns.huntText(k)
+    local parts = {("%s (%s %s) offered to Myrkul"):format(tostring(k.name), tostring(k.race), tostring(k.class))}
+    if k.zone and k.zone ~= "" then parts[1] = parts[1] .. " in " .. k.zone end
+    if k.with and #k.with > 0 then parts[#parts+1] = "with " .. table.concat(k.with, ", ") end
+    if not k.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
+    if k.hasMarker then parts[#parts+1] = "marker " .. table.concat(k.markers, ", ")
+    else parts[#parts+1] = "no Knight or Inner Council member in the group" end
+    return table.concat(parts, ", ")
+end
+
+-- The hunt's sacrifices for a hunt Oath since a time, as evidence lines.
+function ns.huntLogLines(db, questId, since)
+    local race = ns.questHuntRace(ns.catalog and ns.catalog[questId])
+    local lines = {}
+    if not race then return lines end
+    for _, k in ipairs(hunt(db).kills) do
+        if k.race == race and (k.sacrificed or 0) >= (since or 0) then
+            lines[#lines+1] = ("[BL-SACRIFICE] %s - %s"):format(date("!%Y-%m-%d %H:%M", k.sacrificed), ns.huntText(k))
+        end
+    end
+    return lines
 end

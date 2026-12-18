@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 0 - Approved: 116 - Retired: 22
+Proposed: 10 - Approved: 116 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -202,6 +202,45 @@ Evidence: Game log: battlegrounds finished, with each result and the UDL members
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
+**Blood of the Gnomes** - 10 Favor - Proposed - `UDL-IE-0258`
+
+> Small souls weigh the same on Myrkul's scale.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill one Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**Blood of the Night Elves** - 10 Favor - Proposed - `UDL-IE-0257`
+
+> The undying die all the same.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill one Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**Blood of the Skyborne** - 10 Favor - Proposed - `UDL-IE-0259`
+
+> What flies above still falls to Myrkul.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill one Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
 **The Base Taker** - 10 Favor - Retired - `UDL-IE-0207`
 
 > Take what the living hold.
@@ -273,6 +312,32 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. 
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**Blood of the Dwarves** - 15 Favor - Proposed - `UDL-IE-0256`
+
+> Stone does not keep them from Myrkul.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill one Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**Blood of the Humans** - 15 Favor - Proposed - `UDL-IE-0255`
+
+> Their kings are dust. Their souls are owed.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill one Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
 **The Banner Won** - 15 Favor - Retired - `UDL-IE-0039`
 
@@ -1037,6 +1102,45 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Culling of the Gnomes** - 20 Favor - Proposed - `UDL-SE-0259`
+
+> Small souls weigh the same on Myrkul's scale.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill two Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Culling of the Night Elves** - 20 Favor - Proposed - `UDL-SE-0258`
+
+> The undying die all the same.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill two Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Culling of the Skyborne** - 20 Favor - Proposed - `UDL-SE-0260`
+
+> What flies above still falls to Myrkul.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill two Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
 **The Valley Night** - 20 Favor - Retired - `UDL-SE-0209`
 
 > The whole guild marches as one.
@@ -1072,6 +1176,32 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 Evidence: Game log: arena matches finished in the battleground record, with each result and the UDL team. A screenshot of each win's scoreboard.
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 10 arena matches.
+
+**The Culling of the Dwarves** - 25 Favor - Proposed - `UDL-SE-0257`
+
+> Stone does not keep them from Myrkul.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill two Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Culling of the Humans** - 25 Favor - Proposed - `UDL-SE-0256`
+
+> Their kings are dust. Their souls are owed.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Kill two Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+- A class marked Not needed by a Knight or Inner Council is skipped.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
 ### PvE (The Branch of Skulls)
 

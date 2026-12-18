@@ -2394,6 +2394,186 @@
    "lore": "The banner of the Undead Lords flies where we fight together.",
    "status": "Approved",
    "note": "Approved December 17, 2026, changed as the owner asked. Win 10 arena matches."
+  },
+  {
+   "id": "UDL-IE-0255",
+   "name": "Blood of the Humans",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill one Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "Their kings are dust. Their souls are owed.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-SE-0256",
+   "name": "The Culling of the Humans",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill two Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "Their kings are dust. Their souls are owed.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-IE-0256",
+   "name": "Blood of the Dwarves",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill one Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "Stone does not keep them from Myrkul.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-SE-0257",
+   "name": "The Culling of the Dwarves",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill two Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "Stone does not keep them from Myrkul.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-IE-0257",
+   "name": "Blood of the Night Elves",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill one Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "The undying die all the same.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-SE-0258",
+   "name": "The Culling of the Night Elves",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill two Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "The undying die all the same.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-IE-0258",
+   "name": "Blood of the Gnomes",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill one Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "Small souls weigh the same on Myrkul's scale.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-SE-0259",
+   "name": "The Culling of the Gnomes",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill two Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "Small souls weigh the same on Myrkul's scale.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-IE-0259",
+   "name": "Blood of the Skyborne",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill one Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "What flies above still falls to Myrkul.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
+  },
+  {
+   "id": "UDL-SE-0260",
+   "name": "The Culling of the Skyborne",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+    "Kill two Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.",
+    "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+    "A class marked Not needed by a Knight or Inner Council is skipped."
+   ],
+   "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+   "lore": "What flies above still falls to Myrkul.",
+   "status": "Proposed",
+   "note": "Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas."
   }
  ],
  "removed": [

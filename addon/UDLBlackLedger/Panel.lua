@@ -2061,6 +2061,7 @@ end
 -- The sacrifice to Myrkul (Sacrifice.lua): one approved emote at random, recorded for the member's evidence.
 function G.sacrifice()
     if not db then return end
+    if G.inBattleground() and ns.canHuntSacrifice(db, time()) then return G.huntSacrifice() end
     local ok, why = ns.canSacrifice(db)
     if not ok then G.notice("records", "Black Ledger: " .. why); return end
     local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
@@ -2070,6 +2071,46 @@ function G.sacrifice()
         G.notice("records", "Black Ledger: " .. ns.sacrificeText(entry) .. ". Add your screenshot to the evidence.")
     end
     if G.drawTracker then pcall(G.drawTracker, "dungeon") end
+end
+-- The battleground hunt (Sacrifice.lua): a kill the game credits, on an Alliance race and class on the list, waits
+-- two minutes for its sacrifice to Myrkul. The dead player is read from the target, or the mouseover.
+function G.inBattleground()
+    if not IsInInstance then return false end
+    local inside, kind = IsInInstance()
+    return inside and kind == "pvp" or false
+end
+function G.huntRank() return (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or (roster[me] and roster[me].rank) end
+function G.onHuntKill()
+    if not (db and G.inBattleground() and ns.huntLive()) then return end
+    for _, unit in ipairs({"target", "mouseover"}) do
+        if UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
+            and UnitFactionGroup and UnitFactionGroup(unit) == "Alliance" then
+            local name = UnitName(unit)
+            local raceName, raceToken = UnitRace(unit)
+            local className, classToken = UnitClass(unit)
+            if G.readable(name) and G.readable(raceToken) and G.readable(classToken) then
+                local k = ns.huntKill(db, {name = ns.shortName(name), raceToken = raceToken, raceName = raceName, classToken = classToken,
+                    className = className, zone = G.zoneName()}, G.groupRanks(), time())
+                if k then
+                    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("Sacrifice %s (%s %s) to Myrkul"):format(k.name, k.race, k.class)) end
+                    if G.drawTracker then pcall(G.drawTracker, "hunt") end
+                end
+                return k
+            end
+        end
+    end
+end
+function G.huntSacrifice()
+    local ok, k = ns.canHuntSacrifice(db, time())
+    if not ok then G.notice("records", "Black Ledger: " .. k); return end
+    local line = ns.sacrificeLine(db, k.name, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
+    if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
+    local entry = ns.recordHuntSacrifice(db, time(), line)
+    if entry then
+        G.notice("records", "Black Ledger: " .. ns.huntText(entry) .. "."
+            .. (ns.huntCounts(entry) and "" or " It does not count: the group needs 2 other UDL members, a Knight or Inner Council among them."))
+    end
+    if G.drawTracker then pcall(G.drawTracker, "hunt") end
 end
 G.runEvents = {ENCOUNTER_END = true, BOSS_KILL = true, CHAT_MSG_LOOT = true, GROUP_ROSTER_UPDATE = true, PARTY_MEMBERS_CHANGED = true, RAID_ROSTER_UPDATE = true}
 
@@ -2081,7 +2122,7 @@ function G.onBountyEvent(event, unitArg)
         local before = G.lastHK
         G.honorClaim()
         local now = G.honorKills()
-        if before and now and now > before then G.onHonorKillGained(now - before) end
+        if before and now and now > before then G.onHonorKillGained(now - before); pcall(G.onHuntKill) end
         return
     end
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then
@@ -5607,6 +5648,21 @@ function G.refreshRuns()
         end
         rows[#rows+1] = ""
     end
+    if ns.huntLive() then
+        local rank = G.huntRank()
+        rows[#rows+1] = "Battleground hunt" .. ((rank == "Initiate" or rank == "Squire") and (" (" .. rank .. ", " .. ns.HUNT_NEED[rank] .. " of each class):") or ":")
+        for _, r in ipairs(ns.HUNT_RACES) do
+            local p = ns.huntProgress(db, r.race, rank)
+            local left = {}
+            for _, c in ipairs(p.classes) do if c.have < c.need then left[#left+1] = c.class end end
+            rows[#rows+1] = ("  %s: %d / %d%s"):format(r.race, p.done, p.total, #left > 0 and (", still " .. table.concat(left, ", ")) or ", complete")
+        end
+        for i, k in ipairs(ns.hunt(db).kills) do
+            if i > 5 then break end
+            rows[#rows+1] = "  " .. date("%d %b", k.sacrificed) .. "  " .. safeText(ns.huntText(k)) .. (ns.huntCounts(k) and "" or " (does not count)")
+        end
+        rows[#rows+1] = ""
+    end
     local marked = ns.markedBosses(db)
     if #marked > 0 then
         rows[#rows+1] = "Marked not needed by Knights and Inner Council:"
@@ -5617,10 +5673,11 @@ function G.refreshRuns()
     local place, boss = G.bossTarget(r.active)
     for _, b in ipairs({G.bossPlaceButton, G.bossNameButton, G.bossMarkButton}) do b:SetShown(council and place ~= nil) end
     if council and place then
-        rows[#rows+1] = "Knights and Inner Council: a boss that never shows up on a full clear can be marked Not needed below."
+        rows[#rows+1] = "Knights and Inner Council: a boss that never shows up, or a race and class no one can find in battlegrounds, can be marked Not needed below."
         rows[#rows+1] = ""
-        G.bossPlaceButton:SetText("Dungeon: " .. place)
-        G.bossNameButton:SetText("Boss: " .. (boss or "none"))
+        local isHunt = place:find(ns.HUNT_PREFIX, 1, true) == 1
+        G.bossPlaceButton:SetText(isHunt and place or ("Dungeon: " .. place))
+        G.bossNameButton:SetText((isHunt and "Class: " or "Boss: ") .. (boss or "none"))
         G.bossMarkButton:SetText(boss and not ns.bossNeeded(db, place, boss) and "Mark needed" or "Mark not needed")
     end
     rows[#rows+1] = "Your recent runs:"
@@ -5666,10 +5723,15 @@ end
 -- Needed again). The final boss is never offered. The guild's addons follow the latest mark.
 G.bossPick = {place = 1, boss = 1}
 function G.bossTarget(active)
-    local places = {}
-    for name in pairs(ns.DUNGEON_BOSSES) do places[#places+1] = name end
+    local places, lists = {}, ns.markLists()
+    for name, def in pairs(lists) do if not def.hunt or ns.huntLive() then places[#places+1] = name end end
     table.sort(places)
     if #places == 0 then return nil end
+    -- In a battleground, the picker starts on the hunt.
+    if G.inBattleground() and not G.bossPick.inHunt then
+        G.bossPick.inHunt, G.bossPick.boss = true, 1
+        for i, name in ipairs(places) do if lists[name].hunt then G.bossPick.place = i; break end end
+    elseif not G.inBattleground() then G.bossPick.inHunt = nil end
     -- Inside a listed dungeon, the picker starts on it.
     if active and ns.DUNGEON_BOSSES[active.place] and G.bossPick.run ~= active.start then
         G.bossPick.run, G.bossPick.boss = active.start, 1
@@ -5677,7 +5739,7 @@ function G.bossTarget(active)
     end
     G.bossPick.place = (G.bossPick.place - 1) % #places + 1
     local place, list = places[G.bossPick.place], {}
-    for _, b in ipairs(ns.DUNGEON_BOSSES[place].bosses) do if ns.canMarkBoss(place, b) then list[#list+1] = b end end
+    for _, b in ipairs(lists[place].bosses) do if ns.canMarkBoss(place, b) then list[#list+1] = b end end
     if #list == 0 then return place, nil end
     G.bossPick.boss = (G.bossPick.boss - 1) % #list + 1
     return place, list[G.bossPick.boss]
@@ -5685,6 +5747,13 @@ end
 -- A Knight or Inner Council member in a listed dungeon, grouped with an Initiate or Squire: the marking duty.
 function G.markingDuty(d)
     if not (d and ns.MARKER_RANKS[myRank() or ""]) then return nil end
+    if G.inBattleground() then
+        if not ns.huntLive() then return nil end
+        local members = {}
+        for name, rank in pairs(G.groupRanks()) do if rank == "Initiate" or rank == "Squire" then members[#members+1] = name end end
+        table.sort(members)
+        return #members > 0 and {hunt = true, members = members} or nil
+    end
     local p = ns.dungeonProgress(d)
     if not p then return nil end
     local a, members = ns.runs(d).active, {}
@@ -5706,6 +5775,10 @@ function G.markBoss()
     local kind, why = ns.receiveBossRule(db, json, ns.decode(json), me, roster)
     assert(kind == "boss-rule", why or "Not saved")
     courier.broadcast(json)
+    -- Guild messages wait while inside an instance: guildmates in the group get the mark by whisper at once.
+    local group = {}
+    for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
+    if next(group) then courier.post(json, group, "Boss mark") end
     refresh()
     return boss .. (needed and " counts again in " or " is not needed in ") .. place .. ". The guild is told."
 end
@@ -10258,7 +10331,10 @@ afterReceive = function(kind, reason)
     elseif kind == "boss-rule" and reason then
         local m = db.bossRules and db.bossRules[reason]
         if m and not ns.sameName(m.by, me) then
-            G.notice("records", "Black Ledger: " .. tostring(m.by) .. " marked " .. tostring(m.boss) .. " in " .. tostring(m.place)
+            local what = tostring(m.place):find(ns.HUNT_PREFIX, 1, true) == 1
+                and (tostring(m.place):sub(#ns.HUNT_PREFIX + 1) .. " " .. tostring(m.boss) .. " in the battleground hunt")
+                or (tostring(m.boss) .. " in " .. tostring(m.place))
+            G.notice("records", "Black Ledger: " .. tostring(m.by) .. " marked " .. what
                 .. (m.needed and " needed again." or " not needed. Your dungeon quest no longer waits on it."))
         end
     elseif kind == "bounty-rule" and reason then
