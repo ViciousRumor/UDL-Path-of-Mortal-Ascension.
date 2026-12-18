@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.76.1
+- **Gear Oaths are live** (approved December 17, 2026): The Bones and The Splinters of Myrkul (Dungeon Set 1, Tier 0.5, Tier 1) and of the Field (the PvP set).
+- **Bounty kills need the sacrifice**: a bounty target slain waits two minutes, and the bounty is claimed once you offer the kill to Myrkul. A Bounty kill tracker shows the button and the time left.
+
 ## 0.76.0
 - **Enemy intelligence** (PvP tab, Enemy intelligence). Sees only what the game shows: nameplates, target, mouseover, focus and group targets. The combat log is never read.
 - **Nearby enemies** tracker: each enemy's class, level and threat (Low, Medium, High, Deadly) from level, class, company, Kill on Sight and past fights with the guild.

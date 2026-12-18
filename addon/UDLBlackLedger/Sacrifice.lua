@@ -499,6 +499,9 @@ function ns.huntProgress(db, race, rank)
 end
 
 function ns.huntText(k)
+    if k.bounty then
+        return ("%s offered to Myrkul, bounty placed by %s%s"):format(tostring(k.name), tostring(k.placer), k.zone and k.zone ~= "" and (" in " .. k.zone) or "")
+    end
     local parts = {k.leader and (tostring(k.leader) .. " offered to Myrkul")
         or ("%s (%s %s) offered to Myrkul"):format(tostring(k.name), tostring(k.race), tostring(k.class))}
     if k.zone and k.zone ~= "" then parts[1] = parts[1] .. " in " .. k.zone end
@@ -692,3 +695,16 @@ function ns.gearNext(db, kind)
     if best then return best.id, best.need, best.set end
 end
 
+
+-- Bounty kills (owner decision, December 17, 2026: every kill is offered to Myrkul before it counts). A bounty
+-- target slain waits two minutes for the sacrifice, and only then is the bounty claimed. No group rule here: the
+-- Bounty Hunter's own rules apply.
+function ns.bountyKill(db, bounty, name, witnesses, source, now, zone)
+    local h = ns.hunt(db)
+    for _, k in ipairs(h.pending) do if k.bounty == bounty.id then return nil end end
+    local entry = {name = tostring(name), bounty = bounty.id, placer = bounty.placer, gold = bounty.gold, source = source, zone = zone,
+        at = now, with = witnesses or {}, markers = {}, hasMarker = true, enoughGuild = true}
+    table.insert(h.pending, 1, entry)
+    while #h.pending > 5 do table.remove(h.pending) end
+    return entry
+end

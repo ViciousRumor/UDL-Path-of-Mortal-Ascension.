@@ -226,6 +226,17 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- A bounty target slain: the sacrifice that claims the bounty.
+    {key = "bountykill", title = "Bounty kill", view = "bounties", default = true,
+        only = function(db) local k = ns.huntPending(db, time()); return k ~= nil and k.bounty ~= nil end,
+        action = function(db) local k = ns.huntPending(db, time()); return k and k.bounty and "Sacrifice to Myrkul" or nil end,
+        onAction = function() G.sacrifice() end,
+        lines = function(db)
+        local k = ns.huntPending(db, time())
+        if not (k and k.bounty) then return {} end
+        return {{"Sacrifice " .. k.name .. " to claim the bounty", "gold"}, {("%d gold, placed by %s"):format(k.gold or 0, tostring(k.placer))},
+            {("%d seconds left"):format(math.max(0, ns.HUNT_WINDOW - (time() - k.at)))}}
+    end},
     -- Enemy intelligence: the enemy players the game shows near you, most dangerous first.
     {key = "nearby", title = "Nearby enemies", view = "intel", default = true,
         only = function(db) return db.ui.intelOff ~= true and G.intelList ~= nil and #G.intelList > 0 end,
@@ -436,7 +447,7 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill")
         or (def.only and not def.only(db))
         or (G.proofHiding and key ~= "proof")
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
