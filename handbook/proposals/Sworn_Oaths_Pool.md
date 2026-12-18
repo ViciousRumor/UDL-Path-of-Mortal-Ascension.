@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 73 - Approved: 116 - Retired: 22
+Proposed: 67 - Approved: 116 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -266,11 +266,12 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 > Armor bought with the blood of the Alliance.
 
-- Wear 2 pieces of the PvP armor set at once, rare or epic.
+- Obtain 2 pieces of the PvP armor set since your Path was approved, rare or epic.
 - Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
 Note: Tier set Oath, proposed December 17, 2026.
 
@@ -455,11 +456,12 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 > Armor bought with the blood of the Alliance.
 
 - Follows The Splinters of the Field I, which must be verified first.
-- Wear 4 pieces of the PvP armor set at once, rare or epic.
+- Obtain 4 pieces of the PvP armor set since your Path was approved, rare or epic.
 - Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
 Note: Tier set Oath, proposed December 17, 2026.
 
@@ -720,29 +722,18 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Splinters of the Dead I** - 5 Favor - Proposed - `UDL-IE-0284`
+**The Splinters of Myrkul I** - 5 Favor - Proposed - `UDL-IE-0280`
 
-> The dead of the old dungeons arm the living servants of Myrkul.
+> The first bones of the dead, worn in Myrkul's name.
 
-- Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
-- Only the pieces worn count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- Obtain 2 pieces of your class's Dungeon Set 1 (Tier 0) since your Path was approved.
+- Dungeon Set 1 drops in the level 60 dungeons.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
-
-**The Splinters of the Raid I** - 5 Favor - Proposed - `UDL-IE-0280`
-
-> The bones of fallen giants, worn in Myrkul's name.
-
-- Wear 2 pieces of your class's Tier 1 raid set at once.
-- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
-
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
-
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
 
 **Into City of Dalaran** - 10 Favor - Approved - `UDL-IE-0232`
 
@@ -872,31 +863,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Splinters of the Dead II** - 10 Favor - Proposed - `UDL-IE-0285`
+**The Splinters of Myrkul II** - 10 Favor - Proposed - `UDL-IE-0281`
 
-> The dead of the old dungeons arm the living servants of Myrkul.
+> The first bones of the dead, worn in Myrkul's name.
 
-- Follows The Splinters of the Dead I, which must be verified first.
-- Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
-- Only the pieces worn count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- Follows The Splinters of Myrkul I, which must be verified first.
+- Obtain 4 pieces of your class's Dungeon Set 1 (Tier 0) since your Path was approved.
+- Dungeon Set 1 drops in the level 60 dungeons.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
-
-**The Splinters of the Raid II** - 10 Favor - Proposed - `UDL-IE-0281`
-
-> The bones of fallen giants, worn in Myrkul's name.
-
-- Follows The Splinters of the Raid I, which must be verified first.
-- Wear 3 pieces of your class's Tier 1 raid set at once.
-- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
-
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
-
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
 
 **The Uldaman Delve** - 10 Favor - Retired - `UDL-IE-0210`
 
@@ -1361,11 +1340,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > Armor bought with the blood of the Alliance.
 
-- Wear 2 pieces of the PvP armor set at once, rare or epic.
+- Obtain 2 pieces of the PvP armor set since your Path was approved, rare or epic.
 - Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
 Note: Tier set Oath, proposed December 17, 2026.
 
@@ -1434,11 +1414,12 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 > Armor bought with the blood of the Alliance.
 
 - Follows The Bones of the Field I, which must be verified first.
-- Wear 4 pieces of the PvP armor set at once, rare or epic.
+- Obtain 4 pieces of the PvP armor set since your Path was approved, rare or epic.
 - Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
 Note: Tier set Oath, proposed December 17, 2026.
 
@@ -1572,11 +1553,12 @@ Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 > Armor bought with the blood of the Alliance.
 
 - Follows The Bones of the Field II, which must be verified first.
-- Wear 6 pieces of the PvP armor set at once, rare or epic.
+- Obtain 6 pieces of the PvP armor set since your Path was approved, rare or epic.
 - Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
 Note: Tier set Oath, proposed December 17, 2026.
 
@@ -1737,11 +1719,12 @@ Note: Approved December 17, 2026, changed as the owner asked. Win 10 arena match
 > Armor bought with the blood of the Alliance.
 
 - Follows The Bones of the Field III, which must be verified first.
-- Wear 8 pieces of the PvP armor set at once, rare or epic.
+- Obtain 8 pieces of the PvP armor set since your Path was approved, rare or epic.
 - Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
 Note: Tier set Oath, proposed December 17, 2026.
 
@@ -1838,29 +1821,18 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 ### PvE (The Branch of Skulls)
 
-**The Bones of the Dead I** - 10 Favor - Proposed - `UDL-SE-0294`
+**The Bones of Myrkul I** - 10 Favor - Proposed - `UDL-SE-0286`
 
-> The dead of the old dungeons arm the living servants of Myrkul.
+> From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
-- Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
-- Only the pieces worn count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- Obtain 4 pieces of your class's Dungeon Set 1 (Tier 0) since your Path was approved.
+- Dungeon Set 1 drops in the level 60 dungeons.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
-
-**The Bones of the Raid I** - 10 Favor - Proposed - `UDL-SE-0286`
-
-> The bones of fallen giants, worn in Myrkul's name.
-
-- Wear 2 pieces of your class's Tier 1 raid set at once.
-- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
-
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
-
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
 
 **The Dungeon Warden** - 10 Favor - Retired - `UDL-SE-0050`
 
@@ -1990,31 +1962,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of the Dead II** - 15 Favor - Proposed - `UDL-SE-0295`
+**The Bones of Myrkul II** - 15 Favor - Proposed - `UDL-SE-0287`
 
-> The dead of the old dungeons arm the living servants of Myrkul.
+> From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
-- Follows The Bones of the Dead I, which must be verified first.
-- Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
-- Only the pieces worn count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- Follows The Bones of Myrkul I, which must be verified first.
+- Obtain 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) since your Path was approved.
+- Tier 0.5 is Dungeon Set 1 upgraded through its quest chain.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
-
-**The Bones of the Raid II** - 15 Favor - Proposed - `UDL-SE-0287`
-
-> The bones of fallen giants, worn in Myrkul's name.
-
-- Follows The Bones of the Raid I, which must be verified first.
-- Wear 3 pieces of your class's Tier 1 raid set at once.
-- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
-
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
-
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
 
 **The Darkmaster's End** - 15 Favor - Retired - `UDL-SE-0103`
 
@@ -2168,31 +2128,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of the Dead III** - 20 Favor - Proposed - `UDL-SE-0296`
+**The Bones of Myrkul III** - 20 Favor - Proposed - `UDL-SE-0288`
 
-> The dead of the old dungeons arm the living servants of Myrkul.
+> From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
-- Follows The Bones of the Dead II, which must be verified first.
-- Wear 6 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
-- Only the pieces worn count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- Follows The Bones of Myrkul II, which must be verified first.
+- Obtain all 8 pieces of your class's Tier 0.5 set (Dungeon Set 2) since your Path was approved.
+- Tier 0.5 is Dungeon Set 1 upgraded through its quest chain.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
-
-**The Bones of the Raid III** - 20 Favor - Proposed - `UDL-SE-0288`
-
-> The bones of fallen giants, worn in Myrkul's name.
-
-- Follows The Bones of the Raid II, which must be verified first.
-- Wear 4 pieces of your class's Tier 1 raid set at once.
-- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
-
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
-
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
 
 **The Harvest of Alcaz Prison** - 20 Favor - Approved - `UDL-SE-0242`
 
@@ -2258,31 +2206,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bo
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of the Dead IV** - 25 Favor - Proposed - `UDL-SE-0297`
+**The Bones of Myrkul IV** - 25 Favor - Proposed - `UDL-SE-0289`
 
-> The dead of the old dungeons arm the living servants of Myrkul.
+> From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
-- Follows The Bones of the Dead III, which must be verified first.
-- Wear 8 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.
-- Only the pieces worn count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+- Follows The Bones of Myrkul III, which must be verified first.
+- Obtain 5 pieces of your class's Tier 1 raid set since your Path was approved.
+- Tier 1 comes from raid tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
 
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.
-
-**The Bones of the Raid IV** - 25 Favor - Proposed - `UDL-SE-0289`
-
-> The bones of fallen giants, worn in Myrkul's name.
-
-- Follows The Bones of the Raid III, which must be verified first.
-- Wear 5 pieces of your class's Tier 1 raid set at once.
-- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
-- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
-
-Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
-
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
 
 **The Harvest of Blackmaw Hold** - 25 Favor - Approved - `UDL-SE-0246`
 

@@ -127,7 +127,7 @@ end
 function ns.sacrificeLogLines(db, questId, since)
     local place = ns.questDungeon(ns.catalog and ns.catalog[questId])
     if not place then
-        if ns.questGear(ns.catalog and ns.catalog[questId]) then return ns.gearLogLines(db, questId) end
+        if ns.questGear(ns.catalog and ns.catalog[questId]) then return ns.gearLogLines(db, questId, since) end
         local lines = ns.huntLogLines(db, questId, since)
         return #lines > 0 and lines or ns.leaderLogLines(db, questId, since)
     end
@@ -492,58 +492,100 @@ function ns.leaderLogLines(db, questId, since)
     return lines
 end
 
--- Tier set Oaths (requested December 17, 2026, for owner review). Squires: "The Bones of the Raid" (the Tier 1 raid set,
--- from raid tokens) and "The Bones of the Field" (the PvP set, from Honor and Marks of Honor). Initiates: "The Splinters
--- of the Raid" and "The Splinters of the Field". Chained by pieces worn
--- at once. The Black Ledger lists the set pieces the character wears; Inner Council judges which set they belong to.
+-- Gear Oaths (requested December 17, 2026, for owner review). Two chains that read as a gear path on the planner.
+-- The Branch of Skulls, the gear ladder: "The Bones of Myrkul" I to IV for Squires (Dungeon Set 1, then Tier 0.5, then
+-- Tier 1) and "The Splinters of Myrkul" I and II for Initiates (Dungeon Set 1). The Branch of War, the PvP set: "The
+-- Bones of the Field" I to IV and "The Splinters of the Field" I and II. Each step counts pieces worn at once.
+-- The Black Ledger lists the set pieces the character wears; Inner Council judges which set they belong to.
 ns.GEAR_TOLL = {
-    raid = {Initiate = {2, 3}, Squire = {2, 3, 4, 5}},
+    ladder = {Initiate = {2, 4}, Squire = {4, 4, 8, 5}},
     field = {Initiate = {2, 4}, Squire = {2, 4, 6, 8}},
-    dead = {Initiate = {2, 4}, Squire = {2, 4, 6, 8}},   -- Tier 0.5 (Dungeon Set 2), owner request December 17, 2026
+}
+ns.GEAR_SET = {
+    ladder = {Initiate = {"Dungeon Set 1", "Dungeon Set 1"}, Squire = {"Dungeon Set 1", "Tier 0.5", "Tier 0.5", "Tier 1"}},
+    field = {Initiate = {"PvP set", "PvP set"}, Squire = {"PvP set", "PvP set", "PvP set", "PvP set"}},
 }
 local GEAR_ROMAN = {I = 1, II = 2, III = 3, IV = 4}
+-- kind, step, pieces needed and the set, or nil when the quest is no gear Oath.
 function ns.questGear(q)
     if type(q) ~= "table" or type(q.name) ~= "string" then return nil end
-    local which, roman = q.name:match("^The Bones of the (%a+) ([IV]+)$")
-    if not which then which, roman = q.name:match("^The Splinters of the (%a+) ([IV]+)$") end
-    local kind = which == "Raid" and "raid" or which == "Field" and "field" or which == "Dead" and "dead" or nil
+    local kind, roman
+    roman = q.name:match("^The Bones of Myrkul ([IV]+)$") or q.name:match("^The Splinters of Myrkul ([IV]+)$")
+    if roman then kind = "ladder"
+    else
+        roman = q.name:match("^The Bones of the Field ([IV]+)$") or q.name:match("^The Splinters of the Field ([IV]+)$")
+        if roman then kind = "field" end
+    end
     local step = roman and GEAR_ROMAN[roman]
     if not (kind and step) then return nil end
-    local toll = ns.GEAR_TOLL[kind][q.rank]
-    return kind, step, toll and toll[step]
+    local toll, set = ns.GEAR_TOLL[kind][q.rank], ns.GEAR_SET[kind][q.rank]
+    return kind, step, toll and toll[step], set and set[step]
 end
 
--- The equipped items that belong to an item set, grouped by set. items: {{name, setID, setName}} from the panel.
-function ns.storeGear(db, items, now)
+-- A set piece the character looted or received (a drop, a quest reward, a vendor or token exchange), recorded as it
+-- happens. item: {name, setID, setName, how ("looted" or "received"), zone}; with: UDL members in the group.
+function ns.gearAcquire(db, item, with, now)
+    local id = tonumber(item.setID)
+    if not (id and id > 0 and item.name) then return nil end
+    db.gearLoot = type(db.gearLoot) == "table" and db.gearLoot or {}
+    local entry = {name = tostring(item.name), setID = id, setName = item.setName, how = item.how or "received", zone = item.zone,
+        at = now, with = with or {}}
+    table.insert(db.gearLoot, 1, entry)
+    while #db.gearLoot > 300 do table.remove(db.gearLoot) end
+    return entry
+end
+
+-- The set pieces obtained since a time, grouped by set: each set's distinct pieces, most first.
+function ns.gearObtained(db, since)
     local sets, order = {}, {}
-    for _, it in ipairs(items or {}) do
-        local id = tonumber(it.setID)
-        if id and id > 0 then
-            if not sets[id] then sets[id] = {setID = id, setName = it.setName, names = {}}; order[#order+1] = id end
-            table.insert(sets[id].names, tostring(it.name))
+    for i = #(db.gearLoot or {}), 1, -1 do
+        local e = db.gearLoot[i]
+        if e.at >= (since or 0) then
+            local s = sets[e.setID]
+            if not s then s = {setID = e.setID, setName = e.setName, names = {}, seen = {}}; sets[e.setID] = s; order[#order+1] = s end
+            s.setName = s.setName or e.setName
+            if not s.seen[e.name] then s.seen[e.name] = true; s.names[#s.names+1] = e.name end
         end
     end
-    local list = {}
-    for _, id in ipairs(order) do list[#list+1] = sets[id] end
-    table.sort(list, function(a, b) return #a.names > #b.names end)
-    db.gear = {at = now, sets = list}
-    return db.gear
+    table.sort(order, function(a, b) return #a.names > #b.names end)
+    return order
 end
 
--- The most pieces worn of one set.
+-- The most pieces of one set obtained since the Path was approved.
 function ns.gearMost(db)
-    local s = db.gear and db.gear.sets and db.gear.sets[1]
+    local s = ns.gearObtained(db, db.path and db.path.storedAt or 0)[1]
     return s and #s.names or 0, s
 end
 
-function ns.gearLogLines(db, questId)
+function ns.gearLogLines(db, questId, since)
     local q = ns.catalog and ns.catalog[questId]
     if not ns.questGear(q) then return {} end
     local lines = {}
-    for _, s in ipairs(db.gear and db.gear.sets or {}) do
-        lines[#lines+1] = ("[BL-GEAR] %s - %s: %d pieces worn: %s"):format(date("!%Y-%m-%d %H:%M", db.gear.at or 0),
-            s.setName or ("set " .. s.setID), #s.names, table.concat(s.names, ", "))
+    for _, e in ipairs(db.gearLoot or {}) do
+        if e.at >= (since or 0) then
+            lines[#lines+1] = ("[BL-GEAR] %s - %s %s (%s)%s%s"):format(date("!%Y-%m-%d %H:%M", e.at), e.how == "looted" and "Looted" or "Received",
+                e.name, e.setName or ("set " .. e.setID), e.zone and e.zone ~= "" and (" in " .. e.zone) or "",
+                #e.with > 0 and (" with UDL: " .. table.concat(e.with, ", ")) or "")
+        end
     end
-    if #lines == 0 then lines[1] = "[BL-GEAR] No set pieces worn when the evidence was gathered." end
+    for _, s in ipairs(ns.gearObtained(db, since)) do
+        table.insert(lines, 1, ("[BL-GEAR] %s: %d pieces obtained since the Path was approved"):format(s.setName or ("set " .. s.setID), #s.names))
+    end
+    if #lines == 0 then lines[1] = "[BL-GEAR] No set pieces obtained since the Path was approved." end
     return lines
 end
+
+-- The next gear step on the Path for a chain kind ("ladder" or "field"): the lowest step not yet verified.
+-- Returns quest id, pieces needed and the set, or nil.
+function ns.gearNext(db, kind)
+    if not (db.path and db.path.quests) then return nil end
+    local best
+    for _, id in ipairs(db.path.quests) do
+        local k, step, need, set = ns.questGear(ns.catalog[id])
+        local j = db.judgments and db.judgments[id]
+        local verified = (db.credits and db.credits[id]) or (j and j.status == "Verified")
+        if k == kind and not verified and (not best or step < best.step) then best = {id = id, step = step, need = need, set = set} end
+    end
+    if best then return best.id, best.need, best.set end
+end
+

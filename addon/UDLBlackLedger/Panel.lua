@@ -2188,22 +2188,30 @@ function G.pathQuest(match)
     end
 end
 
--- The set pieces worn (Sacrifice.lua, tier set Oaths): every equipped item that belongs to an item set.
-function G.snapshotGear()
-    if not (db and GetInventoryItemLink and GetItemInfo) then return end
-    local items = {}
-    for slot = 1, 19 do
-        local link = GetInventoryItemLink("player", slot)
-        if link then
-            local info = {pcall(GetItemInfo, link)}
-            local name, setID = info[2], info[17]
-            if info[1] and G.readable(name) and tonumber(setID) and tonumber(setID) > 0 then
-                local setName = GetItemSetInfo and select(2, pcall(GetItemSetInfo, setID)) or nil
-                items[#items+1] = {name = name, setID = setID, setName = type(setName) == "string" and setName or nil}
-            end
-        end
+-- Gear Oaths (Sacrifice.lua): a set piece looted or received, from the game's own loot lines. The game may not
+-- know the item yet the moment it arrives, so the item is asked for again a moment later.
+function G.onGearLoot(text, tries)
+    if not db then return end
+    text = tostring(text or "")
+    if not (text:find("^You receive loot") or text:find("^You receive item")) then return end
+    local link = text:match("(|c%x+|Hitem:[^|]+|h%[.-%]|h|r)")
+    if not (link and GetItemInfo) then return end
+    local info = {pcall(GetItemInfo, link)}
+    local name, setID = info[2], info[17]
+    if info[1] and name == nil and (tries or 0) < 3 then
+        C_Timer.After(1, function() G.onGearLoot(text, (tries or 0) + 1) end)
+        return
     end
-    return ns.storeGear(db, items, time())
+    if not (G.readable(name) and tonumber(setID) and tonumber(setID) > 0) then return end
+    local setName = GetItemSetInfo and select(2, pcall(GetItemSetInfo, setID)) or nil
+    local e = ns.gearAcquire(db, {name = name, setID = setID, setName = type(setName) == "string" and setName or nil,
+        how = text:find("^You receive loot") and "looted" or "received", zone = G.zoneName()}, G.groupGuildmates(), time())
+    if e then
+        local n = select(1, ns.gearMost(db))
+        G.notice("records", ("Black Ledger: set piece recorded, %s (%s). %d of one set since your Path was approved."):format(e.name,
+            e.setName or "set " .. e.setID, n))
+    end
+    return e
 end
 function G.huntSacrifice()
     local ok, k = ns.canHuntSacrifice(db, time())
@@ -5794,8 +5802,15 @@ function G.refreshRuns()
         rows[#rows+1] = ""
     end
     local most, set = ns.gearMost(db)
-    if most > 0 then
-        rows[#rows+1] = ("Set pieces worn: %d of %s"):format(most, safeText(set.setName or ("set " .. set.setID)))
+    local gearRows = {}
+    for _, kind in ipairs({"ladder", "field"}) do
+        local gid, need, setName = ns.gearNext(db, kind)
+        if gid then gearRows[#gearRows+1] = ("  %s: obtain %d pieces of %s"):format(safeText(ns.catalog[gid].name), need or 0, setName or "the set") end
+    end
+    if most > 0 or #gearRows > 0 then
+        rows[#rows+1] = "Gear:"
+        for _, l in ipairs(gearRows) do rows[#rows+1] = l end
+        rows[#rows+1] = most > 0 and ("  Obtained so far: %d pieces of %s"):format(most, safeText(set.setName or ("set " .. set.setID))) or "  No set pieces obtained yet."
         rows[#rows+1] = ""
     end
     if ns.leaderLive() then
@@ -10767,8 +10782,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
             if id then G.autoProof(id, "level " .. lvl) end
         end)
     end
-    if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then pcall(G.snapshotGear) end
-    if event == "PLAYER_EQUIPMENT_CHANGED" then return end
+    if event == "CHAT_MSG_LOOT" then pcall(G.onGearLoot, loaded) end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)
@@ -10789,7 +10803,6 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
-        pcall(self.RegisterEvent, self, "PLAYER_EQUIPMENT_CHANGED")
         pcall(self.RegisterEvent, self, "SCREENSHOT_SUCCEEDED")
         pcall(self.RegisterEvent, self, "SCREENSHOT_FAILED")
         pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")

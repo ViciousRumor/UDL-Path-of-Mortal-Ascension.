@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.74.1
+- **Gear Oaths read as two paths on the planner** (proposed December 17, 2026).
+- Skulls: one ladder, Dungeon Set 1, then Tier 0.5, then Tier 1 (The Bones of Myrkul I to IV, The Splinters of Myrkul I and II).
+- War: the PvP set (The Bones and The Splinters of the Field).
+- **Pieces count as you loot or receive them**, from the game's loot lines: drops, quest rewards, vendors and token exchanges. Wearing them is not needed.
+- Each piece is recorded with the time, the place and the UDL members there, and you are told in chat.
+- The Dungeons and raids screen shows your next gear step and the pieces obtained so far.
+
 ## 0.74.0
 - **Proof Capture.** Capture Proof in the Quest journal, and a Proof button on each My Path tracker line.
 - The Black Ledger hides its windows, shows a proof stamp (quest, branch, character, rank, date and time) and takes the screenshot.
