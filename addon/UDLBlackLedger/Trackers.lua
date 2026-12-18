@@ -356,6 +356,28 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- War (0.83.0): each active war's score and goal, and kills to tag when the game showed no guild name.
+    {key = "war", title = "War", view = "wars", default = true, lineAction = "Tag",
+        lineTip = "Count this kill for the war. Only your own kills, within 10 minutes",
+        onLine = function(id)
+            local enemy, guild = tostring(id):match("^tag|(.-)|(.+)$")
+            if not enemy then G.openView("wars"); return end
+            local ok, msg = pcall(G.tagKill, enemy, guild)
+            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+        end,
+        only = function(db) return #(G.warSample and G.warSample.wars or ns.activeWars(db)) > 0 end,
+        lines = function(db)
+        local out = {}
+        for _, w in ipairs(G.warSample and G.warSample.wars or ns.activeWars(db)) do
+            out[#out+1] = {("<%s> we %d, they %d"):format(w.guild, w.us.total, w.them.total), "gold"}
+            if w.goal == "kills" then out[#out+1] = {ns.goalBar(w) .. " " .. ns.warGoalText(w)} end
+            for _, u in ipairs(G.untagged or {}) do
+                if #out >= LINES then break end
+                if time() - u.at < 600 then out[#out+1] = {("Tag %s for <%s>"):format(u.enemy, w.guild), "red", "tag|" .. u.enemy .. "|" .. w.guild} end
+            end
+        end
+        return out
+    end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
         local counts = G.counts or {}
@@ -786,6 +808,7 @@ G.slash = {
             "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
             "/blackledger check - what your game lets the addon see",
             "/bl warroom - open the War Room",
+            "/bl wars - open Wars and the Black List",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
@@ -862,7 +885,7 @@ function UDLBlackLedger_NextProfile() G.slash.profile("") end
 function UDLBlackLedger_DoNotDisturb() G.slash.dnd() end
 -- 0.82.0: the War Room.
 G.slash.warroom = function() G.openView("warroom"); return "warroom" end
-G.slash.war = G.slash.warroom
+G.slash.wars = function() G.openView("wars"); return "wars" end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
 function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
 

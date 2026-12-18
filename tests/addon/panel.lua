@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -3810,14 +3810,14 @@ do
     check(VP.nav.view == "worldpvp", "and the link opens it")
     -- Layout: hide, order and size.
     local l = ns.warLayout(vdb.ui)
-    check(l.order[1] == "pressure" and #l.order >= 5, "panels start in their own order")
-    ns.moveWarPanel(vdb.ui, "hunger", -1)
-    check(l.order[1] == "hunger", "a panel moves up")
+    check(l.order[1] == "wars" and l.order[2] == "pressure" and #l.order >= 6, "panels start in their own order, Wars first")
+    ns.moveWarPanel(vdb.ui, "pressure", -1)
+    check(l.order[1] == "pressure", "a panel moves up")
     l.hidden.pressure = true
     VP.openView("warroom")
     check(not ns.warRoomText(vdb.ui, VP.warCtx()):find("Zone pressure", 1, true) and anyText(vigil, "Myrkul's Hunger"), "a hidden panel leaves the War Room")
     l.hidden.pressure = nil
-    ns.moveWarPanel(vdb.ui, "hunger", 1)
+    ns.moveWarPanel(vdb.ui, "pressure", 1)
     vigil.click("Size: full")
     check(l.compact == true and vigil.button("Size: compact"), "compact size")
     vigil.click("Size: compact")
@@ -3847,6 +3847,83 @@ do
     check(VP.runTest("warroom") and VP.runTest("pressure") and VP.runTest("kd"), "/bl test warroom, pressure and kd run")
     vigil.ns.heat["Sample Member"] = nil
     vdb.pressure = nil
+end
+do
+    -- Wars and the Black List (0.83.0): declared with three seals, counted from the kill reports.
+    local RP, rdb, vdb, vns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, vigil.ns
+    local now = vigil.env.time()
+    check(vns.season(vns.SEASON_ONE).n == 1 and vns.season(vns.SEASON_ONE + 28 * 86400).n == 2 and vns.season(vns.SEASON_ONE - 1).n == 0, "War Seasons are four game weeks from December 15")
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    RP.openView("wars")
+    check(rumor.button("Declare war").shown and not vigil.ns.panel.views.wars.shown, "Inner Council sees the declaration form")
+    RP.warGuild:SetText("Stormwind Guard")
+    RP.warGrievance:SetText("They burned our banners at Tarren Mill.")
+    RP.warCount:SetText("10")
+    rumor.click("Declare war")
+    network()
+    check(not next(vdb.wars or {}), "a declaration waits for the seals")
+    sealAll()
+    network()
+    local war = vns.warOn(vdb, "Stormwind Guard")
+    check(war and war.goal == "kills" and war.count == 10 and war.status == "Active", "once sealed, every member's addon holds the war")
+    check(rumor.ns.warOn(rdb, "stormwind guard"), "the guild matches by name")
+    -- Counting: only that guild, each enemy once every 5 minutes, kills and deaths both.
+    local function ev(kind, enemy, guild, by, at) return vns.noteWarEvent(vdb, {kind = kind, enemy = enemy, guild = guild, zone = "Hillsbrad Foothills", at = tostring(at)}, by, at) end
+    ev("kill", "Warfoea", "Stormwind Guard", "Morth", now)
+    ev("kill", "Warfoea", "Stormwind Guard", "Rumor", now + 1)
+    ev("kill", "Warfoeb", "Other Guild", "Morth", now + 2)
+    ev("death", "Warfoec", "Stormwind Guard", "Bone", now + 3)
+    check(war.us.total == 1 and war.them.total == 1 and war.us.members.Morth == 1, "one kill counts once across witnesses, other guilds not at all")
+    ev("kill", "Warfoea", "Stormwind Guard", "Morth", now + 400)
+    check(war.us.total == 2, "the same enemy counts again after 5 minutes")
+    -- The Black List: sealed names, a kill alert and bonus Souls for the killer.
+    RP.blName:SetText("Blackfoe")
+    RP.blReason:SetText("Camps our Recruits at the Crossroads")
+    rumor.click("Black List: add")
+    network(); sealAll(); network()
+    check(vns.onBlacklist(vdb, "Blackfoe", now), "a sealed Black List name reaches every member")
+    local pot = vns.souls(vdb).pot
+    vigil.ns.panel.shareWar("kill", "Blackfoe", "ROGUE", "Hillsbrad Foothills", "Stormwind Guard")
+    check(vns.souls(vdb).pot == pot + vns.BLACKLIST_SOULS and vns.marks(vdb).executioner, "a Black List kill gives bonus Souls and the Executioner mark")
+    local e = vns.ALERT_BY.blacklistkill
+    check(e and e.sound == "executioner", "with its own alert and sound")
+    -- Rules: two wars at most, and a truce holds for a season.
+    local ok1 = vns.checkWarRecord(vdb, {version = 1, id = "x1", schema = "udl.war-declare", guild = "Stormwind Guard", goal = "open"}, now)
+    check(not ok1, "no second war on the same guild")
+    vdb.wars.extra = {id = "extra", guild = "Second Guild", status = "Active", declaredAt = now, us = {total = 0}, them = {total = 0}}
+    local ok2, why2 = vns.checkWarRecord(vdb, {version = 1, id = "x2", schema = "udl.war-declare", guild = "Third Guild", goal = "open"}, now)
+    check(not ok2 and why2:find("2 wars", 1, true), "at most two wars at once")
+    vdb.wars.extra = nil
+    -- The goal met: the war ends in Victory and stays in War history.
+    for i = 1, 8 do ev("kill", "Goalfoe" .. i, "Stormwind Guard", "Morth", now + 500 + i) end
+    vns.warTick(vdb, now + 600)
+    check(not vns.warOn(vdb, "Stormwind Guard") and vdb.warHistory[1].outcome == "Victory" and vdb.warHistory[1].us >= 10, "the goal met ends the war in Victory")
+    vdb.warHistory[1].outcome, vdb.warHistory[1].truceSeason = "Truce", vns.season(now).n
+    local ok3 = vns.checkWarRecord(vdb, {version = 1, id = "x3", schema = "udl.war-declare", guild = "Stormwind Guard", goal = "open"}, now)
+    local ok4 = vns.checkWarRecord(vdb, {version = 1, id = "x4", schema = "udl.war-declare", guild = "Stormwind Guard", goal = "open"}, now + 60 * 86400)
+    check(not ok3 and ok4, "after a truce, the same guild waits one season")
+    -- The fallback: a kill with no guild name can be tagged by its killer.
+    local tdb = rdb
+    rumor.ns.panel.openView("wars")
+    RP.warGuild:SetText("Tagged Foes")
+    RP.warGrievance:SetText("They hide their banner.")
+    RP.warCount:SetText("10")
+    rumor.click("Declare war"); network(); sealAll(); network()
+    local tw = vns.warOn(vdb, "Tagged Foes")
+    check(tw, "a second war is declared")
+    vigil.ns.panel.shareWar("kill", "Noguildfoe", "MAGE", "Arathi Highlands", "")
+    check(vigil.ns.panel.untagged and vigil.ns.panel.untagged[1] and vigil.ns.panel.untagged[1].enemy == "Noguildfoe", "a kill with no guild name is offered for tagging")
+    vigil.ns.panel.tagKill("Noguildfoe", "Tagged Foes")
+    network()
+    check(tw.us.total == 1 and rumor.ns.warOn(rdb, "Tagged Foes").us.total == 1, "the tagged kill counts for the war, on every addon")
+    check(vigil.ns.panel.runTest("wars") and vigil.ns.panel.runTest("blacklist"), "/bl test wars and blacklist run")
+    vigil.ns.panel.openView("warroom")
+    check(vigil.ns.panel.warSample == nil, "the sample goes when you leave Wars")
+    -- Clean up so later tests see no war.
+    for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        if d then d.wars, d.warHistory, d.blacklist = {}, {}, {} end
+    end
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

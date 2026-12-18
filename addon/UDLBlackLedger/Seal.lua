@@ -33,6 +33,8 @@ function ns.needsSeals(record)
     local s = record.schema
     if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval"
         or s == "udl.recruitment-lines" or s == "udl.council-seats" or s == "udl.conduct-warning" or s == "udl.order-review" then return true end
+    -- 0.83.0: wars and the Black List.
+    if s == "udl.war-declare" or s == "udl.war-truce" or s == "udl.blacklist" then return true end
     if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
     -- Showing Knights' feedback to a member is an approval; hiding it again needs one member.
     if s == "udl.chronicle-share" then return record.shared == true end
@@ -54,6 +56,9 @@ function ns.subjectOf(record)
     if record.schema == "udl.recruitment-lines" then return "the whole guild" end
     if record.schema == "udl.council-seats" then return "Inner Council's seats" end
     if record.schema == "udl.conduct-warning" then return tostring(record.member) end
+    if record.schema == "udl.war-declare" then return "<" .. tostring(record.guild) .. ">" end
+    if record.schema == "udl.war-truce" then return tostring(record.id) end
+    if record.schema == "udl.blacklist" then return tostring(record.name) end
     if record.schema == "udl.order-review" then return tostring(record.knight) .. " on " .. tostring(record.member) end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
@@ -193,6 +198,9 @@ local LABELS = {
     ["udl.chronicle-share"] = "Show Knights' Progress Report feedback to the member",
     ["udl.recruitment-lines"] = "Replace the guild's recruitment lines",
     ["udl.order-review"] = "Review a Knight's work",
+    ["udl.war-declare"] = "Declare war",
+    ["udl.war-truce"] = "End a war in truce",
+    ["udl.blacklist"] = "Change the Black List",
 }
 
 function ns.describeSeal(entry)
@@ -210,6 +218,12 @@ function ns.describeSeal(entry)
             .. (r.text ~= "" and (": " .. tostring(r.text)) or "")
     end
     if r.schema == "udl.chronicle-share" then lines[#lines+1] = "Progress Report week " .. tostring(r.week) end
+    if r.schema == "udl.war-declare" then
+        lines[#lines+1] = "Grievance: " .. tostring(r.grievance)
+        lines[#lines+1] = "Goal: " .. tostring(ns.WAR_GOALS and ns.WAR_GOALS[r.goal] or r.goal) .. (r.goal == "kills" and (" (" .. tostring(r.count) .. ")") or "")
+            .. ". Ends " .. date("%d %b %Y", tonumber(r.ends) or 0)
+    end
+    if r.schema == "udl.blacklist" then lines[#lines+1] = (r.op == "add" and "Add: " or "Remove: ") .. tostring(r.name) .. (r.reason ~= "" and (". " .. tostring(r.reason)) or "") end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
         for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
     end

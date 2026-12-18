@@ -54,3 +54,14 @@ save('cheated',c,.75)
 # Hunger: a great gong
 n=int(SR*2.2); gsig=tone(82.4,2.2,0.9,((1,1),(1.48,.6),(2.31,.5),(3.12,.35),(4.6,.2)),a=0.003)
 save('hunger',gsig,.85)
+# War horn (0.83.0): a low brass call that swells and falls
+n=int(SR*2.4); t=np.arange(n)/SR
+f=110*(1+0.03*np.minimum(1,t/0.4))-6*np.maximum(0,t-1.8)
+h=tone(f,2.4,3.0,((1,1),(2,.7),(3,.5),(4,.3),(5,.18),(6,.1)),a=0.25)
+h*=np.minimum(1,(2.4-t)/0.5)
+save('horn',h,.85)
+# Executioner (0.83.0): two heavy tolls for a Black List kill
+n=int(SR*1.6); x=np.zeros(n)
+place(x,tone(73.4,1.0,0.5,((1,1),(2.02,.5),(2.9,.35),(4.1,.2)),a=0.003),0)
+place(x,tone(65.4,1.0,0.6,((1,1),(2.02,.5),(2.9,.35),(4.1,.2)),a=0.003),0.55)
+save('executioner',x,.9)
