@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.73.1
+- **Chained kill numbers raised** at the owner's request: The Reaping I to III asks for 25, 50 and 100 kills, The Tithe I to IV for 50, 125, 250 and 500.
+- A running tally per race keeps the count, so the Black Ledger's saved records stay small.
+
 ## 0.73.0
 - **Chained Oaths.** An Oath can follow another: you plan it only with the one before it, and send its evidence once that one is verified. The planner says which comes first. The websites follow the same rule.
 - **Chained battleground kills** (proposed December 17, 2026): per Alliance race, The Reaping I to III for Initiates (5, 10, 20 kills), The Tithe I to IV for Squires (10, 20, 35, 50). The hunt tracker shows the kills toward your next step.
