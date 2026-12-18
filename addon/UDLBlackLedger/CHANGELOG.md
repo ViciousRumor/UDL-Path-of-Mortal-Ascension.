@@ -1,5 +1,21 @@
 # The Black Ledger: changes
 
+## 0.78.0
+- **Souls of the Slain**, a new PvP screen and three new floating windows. Built for WoW: Forever's layers, where most enemies are met once.
+- **Soul rarity**: every honorable kill rolls Common, Uncommon, Rare, Epic or Legendary from the enemy's PvP rank, the level gap, the odds, a first of its kind, Revenants, the Hunger and a little luck.
+- **Soul Codex**: every Alliance race and class pairing and every PvP rank you have slain. ??? marks what is still to take.
+- **Press your luck**: souls fill a pot, each kill in a run counting more. Bank it, or lose it all on death. A weekly soul board ranks banked souls.
+- **Bloodrush**: kills within a minute climb Double, Triple, Rampage, Massacre, Myrkul's Chosen.
+- **Revenants**: an enemy who killed one of us, seen again, tolls a bell and tells the guild.
+- **Cheated Death**: a kill at 10% health or less.
+- **Myrkul's Hunger**: four times a day, without warning, a race and class to hunt for 20 minutes. The first member to slay one feeds it.
+- **Heartbeat**: beats faster as more enemies show near you. Off, Soft, Medium or Loud.
+- **Layers**: read from the creatures around you. The Layers window shows where the guild's enemies are.
+- **Soul Ferry**: Join asks a guildmate for a group invite, which brings you to their layer. They invite from the Soul Ferry window.
+- Our own sounds, made for the Black Ledger. Settings has a Souls of the Slain section.
+- A killer's class now reads like the rest of the addon (Rogue, not ROGUE).
+- Souls never award Favor, cost gold or take anything in game.
+
 ## 0.77.0
 - **Who really killed you**: the killer now comes from the game's death recap, with class and level. Without a recap, the enemy you were fighting is used and marked Best guess.
 - A death to creatures or a fall is no longer blamed on the enemy you had targeted.
