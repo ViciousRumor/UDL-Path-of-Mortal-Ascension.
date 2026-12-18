@@ -173,12 +173,30 @@ function ns.newMapPainter(gm, api)
                 end
             end)
             d:SetScript("OnLeave", function() if api.GameTooltip then api.GameTooltip:Hide() end end)
+            -- A click on a member's pin sets a waypoint to them (TomTom when installed).
+            d:SetScript("OnMouseUp", function(self) if self.pin and api.onPinClick then api.onPinClick(self.pin) end end)
             d.nameText = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             d.nameText:SetPoint("LEFT", d, "RIGHT", 2, 0)
             set.dots[i] = d
         end
         return d
     end
+    -- A pin's look: the class icon when chosen and known, else a class-colored dot.
+    local ICONS, MASK = "Interface\\WorldStateFrame\\Icons-Classes", "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+    local function paint(d, class)
+        local all = type(api.classCoords) == "function" and api.classCoords() or api.classCoords
+        local coords = api.classIcons and api.classIcons() and type(all) == "table" and class and all[class]
+        if coords then
+            d.texture:SetTexture(ICONS)
+            d.texture:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+            d.texture:SetVertexColor(1, 1, 1)
+        else
+            d.texture:SetTexture(MASK)
+            d.texture:SetTexCoord(0, 1, 0, 1)
+            d.texture:SetVertexColor(color(class))
+        end
+    end
+    painter.paint = paint
     local function finish(set, used)
         for i = used + 1, #set.dots do set.dots[i]:Hide() end
     end
@@ -204,7 +222,8 @@ function ns.newMapPainter(gm, api)
                 local d = dot(set, used)
                 d:ClearAllPoints()
                 d:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
-                d.texture:SetVertexColor(color(p.class))
+                paint(d, p.class)
+                d.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                 d.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 d:SetSize(size, size)
                 d.nameText:SetText(names and name or "")
@@ -235,8 +254,11 @@ function ns.newMapPainter(gm, api)
                 d:ClearAllPoints()
                 d:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
                 d:SetSize(size, size)
-                if m.kind == "killed" then d.texture:SetVertexColor(0.85, 0.08, 0.06) else d.texture:SetVertexColor(1, 0.55, 0.1) end
-                d.label = ns.gankLabel and ns.gankLabel(m) or ""
+                paint(d, nil)
+                if m.color then d.texture:SetVertexColor(m.color[1], m.color[2], m.color[3])
+                elseif m.kind == "killed" then d.texture:SetVertexColor(0.85, 0.08, 0.06) else d.texture:SetVertexColor(1, 0.55, 0.1) end
+                d.pin = m.color and {name = m.label, mapID = m.mapID, x = m.x, y = m.y} or nil
+                d.label = m.label or (ns.gankLabel and ns.gankLabel(m)) or ""
                 d.nameText:SetText("")
                 d:Show()
             end
@@ -268,7 +290,8 @@ function ns.newMapPainter(gm, api)
                 d:ClearAllPoints()
                 d:SetPoint("CENTER", minimap, "CENTER", dx, dy)
                 d:SetSize(set.size, set.size)
-                d.texture:SetVertexColor(color(p.class))
+                paint(d, p.class)
+                d.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                 d.label = name
                 d.nameText:SetText("")
                 d:Show()
@@ -294,7 +317,8 @@ function ns.newMapPainter(gm, api)
                 local d, m = dot(world, used), dot(mini, used)
                 for _, f in ipairs({d, m}) do
                     f:SetSize(f == d and world.size or mini.size, f == d and world.size or mini.size)
-                    f.texture:SetVertexColor(color(p.class))
+                    paint(f, p.class)
+                    f.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                     f.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 end
                 d.nameText:SetText(names and name or "")

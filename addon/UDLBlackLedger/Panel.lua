@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront"}
 local inset = 16
 local gap = 8
 
@@ -2747,6 +2747,8 @@ function G.mapApi()
         CreateFrame = CreateFrame, GameTooltip = GameTooltip, IsIndoors = IsIndoors, GetPlayerFacing = GetPlayerFacing,
         rotating = function() return GetCVar and GetCVar("rotateMinimap") == "1" end,
         showNames = function() return db and db.ui and db.ui.mapNames end,
+        classIcons = function() return db and db.ui and db.ui.mapIcons ~= "dots" end, classCoords = function() return CLASS_ICON_TCOORDS end,
+        onPinClick = function(pin) pcall(G.waypointTo, pin) end,
         UIParent = UIParent, HBD_SHOW_WORLD = HBD_PINS_WORLDMAP_SHOW_WORLD}
 end
 -- Every two seconds: forget silent members, share this character's position, and redraw the dots.
@@ -2786,7 +2788,109 @@ function G.mapTick()
     local marks = db.ui.gankMap ~= false and ns.gankMarks(db, now, win.seconds) or {}
     pcall(G.painter.marks, "gank-world", WorldMapFrame, marks, size + 2)
     pcall(G.painter.marks, "gank-zone", BattlefieldMapFrame, marks, size)
+    -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
+    local sites = db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or {}
+    pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
+    pcall(G.painter.marks, "sites-zone", BattlefieldMapFrame, sites, size + 2)
+    if G.drawTracker then pcall(G.drawTracker, "mapmembers") end
 end
+-- Waypoints: TomTom's arrow when installed, else the game's own map pin.
+function G.waypointTo(pin)
+    if not (type(pin) == "table" and tonumber(pin.mapID) and tonumber(pin.x) and tonumber(pin.y)) then return nil end
+    local title = tostring(pin.name or "Waypoint")
+    if TomTom and TomTom.AddWaypoint then
+        local ok = pcall(TomTom.AddWaypoint, TomTom, pin.mapID, pin.x, pin.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
+        if ok then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
+    end
+    if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
+        local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(pin.mapID, pin.x, pin.y))
+        if ok then
+            if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
+            print("|cffbb9a6eBlack Ledger:|r map pin set on " .. title .. ".")
+            return "map"
+        end
+    end
+    print("|cffbb9a6eBlack Ledger:|r install TomTom for an arrow to " .. title .. ".")
+    return nil
+end
+-- Members sharing their position, for the Guild on the map window: name, level, class and zone.
+function G.mapMembers()
+    local out = {}
+    for name, p in pairs(G.gm and G.gm.members or {}) do
+        if p.mapID and p.x and p.y then
+            local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
+            out[#out+1] = {name = name, level = p.level, class = p.class, zone = info and info.name or ("map " .. p.mapID), mapID = p.mapID, x = p.x, y = p.y}
+        end
+    end
+    table.sort(out, function(a, b) if a.zone ~= b.zone then return a.zone < b.zone end return a.name < b.name end)
+    return out
+end
+function G.waypointMember(name)
+    for _, m in ipairs(G.mapMembers()) do if ns.sameName(m.name, name) then return G.waypointTo(m) end end
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(name) .. " is not sharing a position right now.")
+end
+
+-- War fronts (Warfront.lua), read from Overlord every five seconds while both run.
+function G.myGuild() return G.whereAmI().guild or "" end
+function G.warfrontTick()
+    G.wfCount = (G.wfCount or 0) + 1
+    if G.wfCount % 5 ~= 0 then return end
+    local O = _G.Overlord
+    if not ns.warfrontReady(O) then G.wfSites, G.wfPrev = nil, nil; return end
+    local ok, sites = pcall(ns.warfrontSites, O, _G.OverlordDB)
+    if not ok then return end
+    G.wfSites = sites
+    local events, now = ns.warfrontChanges(G.wfPrev, sites, G.myGuild())
+    G.wfPrev = now
+    for _, e in ipairs(events) do pcall(G.warfrontEvent, e) end
+    if G.drawTracker then pcall(G.drawTracker, "defend") end
+end
+-- Were you there? Overlord's own record of the capturer, or Overlord's answer about where you stand.
+function G.warfrontPresent(s)
+    if s.capturer ~= "" and ns.sameName(s.capturer, me) then return true end
+    local O = _G.Overlord
+    local site = O and (s.kind == "keep" and O.GuildKeepSites or O.OutpostSites)
+    site = type(site) == "table" and site[s.key]
+    local op = O and O.Outpost
+    if type(site) == "table" and type(op) == "table" and type(op.IsPlayerInOutpostGeometry) == "function" then
+        local ok, inside = pcall(op.IsPlayerInOutpostGeometry, op, site)
+        return ok and inside == true
+    end
+    return false
+end
+function G.warfrontEvent(e)
+    local s, guild = e.site, G.myGuild()
+    if e.kind == "captured" then
+        G.soulSound("legendary")
+        G.notice("sightings", ("Black Ledger: %s took %s!"):format(guild, s.name))
+        if G.warfrontPresent(s) then
+            db.warfrontLog = type(db.warfrontLog) == "table" and db.warfrontLog or {}
+            table.insert(db.warfrontLog, 1, {at = time(), name = s.name, kind = s.kind})
+            while #db.warfrontLog > 100 do table.remove(db.warfrontLog) end
+            -- Captures as evidence: a Proof Capture screenshot, for Inner Council to verify.
+            if db.ui.warfrontProof ~= false then pcall(G.captureProof, G.pathQuest(function(q) return q.activity == "PvP" end), "Overlord: " .. s.name .. " captured") end
+        end
+    elseif e.kind == "attacked" then
+        if db.ui.warfrontAlerts == false then return end
+        local json = ns.buildWarfront(me, s, time())
+        local _, alert = ns.noteWarfront(ns.warfrontAlerts, ns.decode(json), time())
+        if alert then
+            G.soulSound("revenant")
+            pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack."):format(s.name, ns.warfrontKindName(s.kind)))
+            if courier and G.guildOK() then courier.broadcast(json) end
+        end
+    elseif e.kind == "lost" then
+        G.notice("sightings", ("Black Ledger: %s lost %s."):format(guild, s.name))
+    end
+end
+-- A guildmate's attack alert: members without Overlord hear it too.
+function G.onWarfrontHeard(alert)
+    if type(alert) ~= "table" or ns.sameName(alert.by or "", me) or db.ui.warfrontAlerts == false then return end
+    G.soulSound("revenant")
+    pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack. Go from the Defend window."):format(alert.name, ns.warfrontKindName(alert.kind)))
+    if G.drawTracker then pcall(G.drawTracker, "defend") end
+end
+
 -- In a battleground or arena, or flagged for PvP.
 function G.inPvP()
     local _, kind = IsInInstance()
@@ -2815,7 +2919,8 @@ function G.refreshGuildMap()
     table.sort(places)
     if #places > 0 then lines[#lines+1] = "\nInside dungeons and raids, where the game hides positions:" end
     for _, place in ipairs(places) do lines[#lines+1] = "  In " .. safeText(place) .. ": " .. table.concat(inside[place], ", ") end
-    lines[#lines+1] = "\nGuild members appear as class-colored dots on the world map, the zone map, the minimap and battleground maps."
+    lines[#lines+1] = "\nGuild members appear on the world map, the zone map, the minimap and battleground maps, as class icons or dots (Settings)."
+        .. " Click a member to set a waypoint, a TomTom arrow when TomTom is installed. The Guild on the map window lists them beside the map."
         .. " Only members running the Black Ledger and sharing appear. Turning sharing off removes your dot from everyone's maps."
     G.mapDetails(table.concat(lines, "\n"))
 end
@@ -4648,7 +4753,7 @@ G.TABS = {
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "World PvP, Most Wanted, kill on sight and battleground recaps",
-        cards = {"worldpvp", "intel", "souls", "battlegrounds"}},
+        cards = {"worldpvp", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
@@ -4883,6 +4988,7 @@ card("lfg", "Looking for group", "Who is up for a run right now")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
 card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
+card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who holds them")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
@@ -6365,6 +6471,64 @@ function G.cycleHeart()
 end
 action(views.souls, 0, 130, "Bank souls", function() return G.bankSouls() end)
 G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() return G.cycleHeart() end)
+
+-- War fronts screen: Overlord's front, keeps and outposts, when Overlord is installed.
+G.wfHeading = label(views.warfront, 0, "GameFontNormalLarge")
+G.wfDetails = scrollText(views.warfront, "UDLBlackLedgerWarfrontScroll", -26, 40)
+function G.refreshWarfront()
+    local O, guild = _G.Overlord, G.myGuild()
+    G.wfHeading:SetText("War fronts")
+    local rows = {}
+    if not ns.warfrontReady(O) then
+        rows[#rows+1] = "Overlord is not running. Install Overlord Forever to see its war fronts, keeps and outposts here."
+        rows[#rows+1] = "The Black Ledger only reads what Overlord already shows. It changes nothing in Overlord."
+    else
+        rows[#rows+1] = "Read from Overlord " .. safeText(ns.warfrontVersion(O)) .. ". Overlord's own window has more."
+        local ok, front = pcall(ns.warfrontFront, O)
+        if ok and front then
+            rows[#rows+1] = ""
+            rows[#rows+1] = ("Current front: %s. Alliance holds %d points, Horde %d."):format(safeText(front.name), front.held.Alliance, front.held.Horde)
+            for _, z in ipairs(front.zones) do
+                rows[#rows+1] = ("  %s%s: %s"):format(safeText(z.name), z.capital and " (capital)" or "",
+                    z.status == "in_progress" and ("being taken" .. (z.owner and (" by the " .. z.owner) or ""))
+                    or (z.owner and (z.status == "captured" and ("held by the " .. z.owner) or z.owner .. ", " .. z.status)) or z.status)
+            end
+        end
+        local sites = G.wfSites or select(2, pcall(ns.warfrontSites, O, _G.OverlordDB)) or {}
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Keeps and outposts:"
+        if #sites == 0 then rows[#rows+1] = "  Overlord has none to show yet." end
+        for _, s in ipairs(sites) do
+            local line = ns.warfrontLine(s, guild)
+            rows[#rows+1] = "  " .. (ns.sameGuild(s.holder, guild) and ("|cffffd100" .. safeText(line) .. "|r") or safeText(line))
+        end
+    end
+    local active = ns.warfrontActive(ns.warfrontAlerts, time())
+    if #active > 0 then
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Under attack now:"
+        for _, a in ipairs(active) do rows[#rows+1] = ("  %s, %d min ago, called by %s"):format(safeText(a.name), math.floor((time() - a.at) / 60), safeText(a.by)) end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Your captures:"
+    local log = type(db.warfrontLog) == "table" and db.warfrontLog or {}
+    if #log == 0 then rows[#rows+1] = "  None yet." end
+    for i, c in ipairs(log) do
+        if i > 10 then break end
+        rows[#rows+1] = ("  %s  %s (%s)"):format(date("%d %b %H:%M", c.at), safeText(c.name), ns.warfrontKindName(c.kind))
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "When we take a site with you there, a Proof Capture screenshot is taken. Inner Council verifies it. A capture alone earns no Favor."
+    G.wfDetails(table.concat(rows, "\n"))
+end
+action(views.warfront, 0, 150, "Open Overlord", function()
+    local O = _G.Overlord
+    assert(ns.warfrontReady(O), "Overlord is not running")
+    -- Overlord's own window toggle (Overlord.UI:Toggle in Overlord Forever 2.9).
+    local toggled = type(O.UI) == "table" and type(O.UI.Toggle) == "function" and pcall(O.UI.Toggle, O.UI)
+    assert(toggled, "Open Overlord from its own minimap button")
+    return "Overlord opened."
+end)
 
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
@@ -9393,7 +9557,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -10741,6 +10905,17 @@ function G.buildSettings()
         function() return "Inner Council: tell me when a member comes back after 14 days or more", "Alerts: " .. G.onOff(ui().returnAlerts ~= false) end)
     G.settingChoice("Inactive after", "30 days", function() ui().inactiveDays = G.cycle(ns.INACTIVE_STEPS, ui().inactiveDays or ns.INACTIVE_DEFAULT) end,
         function() return "Inner Council: the Roster Book lists members away this long", (ui().inactiveDays or ns.INACTIVE_DEFAULT) .. " days" end)
+    G.settingRow("Maps and war fronts", true)
+    G.settingChoice("Map pins", "Class icons", function() ui().mapIcons = ui().mapIcons == "dots" and "icons" or "dots" end,
+        function() return "How guild members look on the maps", ui().mapIcons == "dots" and "Dots" or "Class icons" end)
+    G.settingChoice("Guild on the map", "List: on", function() ui().mapList = ui().mapList == false end,
+        function() return "A list of members beside the world map, with Go for a waypoint", "List: " .. G.onOff(ui().mapList ~= false) end)
+    G.settingChoice("Overlord sites on maps", "Sites: on", function() ui().overlordSites = ui().overlordSites == false end,
+        function() return "Keeps and outposts from Overlord, when it is installed", "Sites: " .. G.onOff(ui().overlordSites ~= false) end)
+    G.settingChoice("Defend alerts", "Alerts: on", function() ui().warfrontAlerts = ui().warfrontAlerts == false end,
+        function() return "When our keep or outpost is under attack", "Alerts: " .. G.onOff(ui().warfrontAlerts ~= false) end)
+    G.settingChoice("Capture proof", "Proof: on", function() ui().warfrontProof = ui().warfrontProof == false end,
+        function() return "A Proof Capture screenshot when we take a site with you there", "Proof: " .. G.onOff(ui().warfrontProof ~= false) end)
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
     G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)
@@ -11443,6 +11618,7 @@ local function startCourier()
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
         if kind == "roster-log" then pcall(G.rosterNotice, reason) end
+        if kind == "warfront" then pcall(G.onWarfrontHeard, reason) end
         if kind == "recover-bundle" and (reason or 0) > 0 then
             G.notice("records", ("Black Ledger: %d official records restored with Inner Council's help (latest from %s)."):format(reason, sender))
         end
@@ -11471,7 +11647,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
