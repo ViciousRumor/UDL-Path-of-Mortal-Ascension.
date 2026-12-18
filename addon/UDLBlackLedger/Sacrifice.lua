@@ -337,6 +337,8 @@ local function huntClass(token, name)
     if t == "" then return nil end
     return t:sub(1, 1):upper() .. t:sub(2):lower()
 end
+-- Race and class names as the hunt and the Soul Codex use them, from what the game gives.
+ns.raceOf, ns.classOf = huntRace, huntClass
 function ns.huntRace(race)
     for _, r in ipairs(ns.HUNT_RACES) do if r.race == race then return r end end
 end

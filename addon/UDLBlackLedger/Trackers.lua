@@ -273,6 +273,72 @@ G.TRACKERS = {
         end
         return {{"The screenshot did not save.", "red"}, {"Nothing was recorded as proof."}, {"Try Capture Proof again."}}
     end},
+    -- Souls of the Slain: the Hunger, the pot, the Bloodrush and the last soul.
+    {key = "souls", title = "Souls", view = "souls", default = true,
+        only = function(db)
+            if not G.soulsOn() then return false end
+            local s, now = ns.souls(db), time()
+            return s.pot > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
+        end,
+        action = function(db) local s = ns.souls(db); return s.pot > 0 and ("Bank " .. s.pot .. " souls") or nil end,
+        onAction = function() G.bankSouls() end,
+        lines = function(db)
+        local s, now, out = ns.souls(db), time(), {}
+        local h = ns.hungerNow(G.serverNow())
+        if h then
+            local won = ns.soulGuild(db).hunger[h.id]
+            local left = h.ends - G.serverNow()
+            out[#out+1] = won and {("Hunger fed by %s"):format(won.by), "gold"}
+                or {("Myrkul hungers: %s, %d:%02d"):format(ns.hungerText(h), math.floor(left / 60), left % 60), "red"}
+        end
+        out[#out+1] = {("Pot: %d souls, run of %d"):format(s.pot, s.run), "gold"}
+        local left = ns.rushLeft(s, now)
+        if left > 0 then
+            local name = ns.rushName(s.rush.n)
+            out[#out+1] = {("Bloodrush: %s, %d s"):format(name or (s.rush.n .. " kill"), left), s.rush.n >= 2 and "red" or nil}
+        end
+        local r = s.recent[1]
+        if r then
+            local tier = ns.SOUL_TIER_BY[r.tier] or ns.SOUL_TIERS[1]
+            out[#out+1] = {("Last soul: %s from %s"):format(ns.tierText(tier), r.enemy or "an enemy")}
+        end
+        return out
+    end},
+    -- Layers: where the guild's enemies are, layer by layer, with Join to be brought there.
+    {key = "layers", title = "Layers", view = "souls", default = true, lineAction = "Join",
+        lineTip = "Ask this guildmate for a group invite, which brings you to their layer",
+        onLine = function(name) local ok, msg = pcall(G.ferryJoin, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        only = function(db)
+            if not G.soulsOn() then return false end
+            for _, l in ipairs(G.layerList()) do if not l.mine and l.enemies > 0 then return true end end
+            return false
+        end,
+        lines = function()
+        local out = {}
+        for _, l in ipairs(G.layerList()) do
+            if #out >= LINES then break end
+            if l.mine then
+                out[#out+1] = {("Your layer: %s, %s"):format(ns.layerLabel(l.layer), ns.heatWord(l.enemies)), "gold"}
+            elseif l.enemies > 0 and l.members[1] then
+                out[#out+1] = {("%s: %d enemies (%s)"):format(ns.layerLabel(l.layer), l.enemies, table.concat(l.members, ", ")),
+                    l.enemies >= 3 and "red" or nil, l.members[1]}
+            end
+        end
+        return out
+    end},
+    -- Soul Ferry: guildmates asking to be brought to your layer.
+    {key = "ferry", title = "Soul Ferry", view = "souls", default = true, lineAction = "Invite",
+        lineTip = "Invite them to your group, which brings them to your layer",
+        onLine = function(name) local ok, msg = pcall(G.ferryInvite, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        only = function() return #ns.ferryList(time()) > 0 end,
+        lines = function()
+        local out = {}
+        for _, a in ipairs(ns.ferryList(time())) do
+            if #out >= LINES then break end
+            out[#out+1] = {a.name .. " asks to join your layer", "gold", a.name}
+        end
+        return out
+    end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
         local counts = G.counts or {}
@@ -401,7 +467,7 @@ local function makeTracker(def)
             local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
             b:SetSize(44, 14)
             b:SetText(def.lineAction)
-            b.tip = "Capture Proof for this quest"
+            b.tip = def.lineTip or "Capture Proof for this quest"
             b:SetScript("OnClick", function(self) if self.questId then pcall(def.onLine, self.questId) end end)
             b:SetScript("OnEnter", function(self)
                 if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip); GameTooltip:Show() end
@@ -446,7 +512,7 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls")
         or (def.only and not def.only(db))
         or (G.proofHiding and key ~= "proof")
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
