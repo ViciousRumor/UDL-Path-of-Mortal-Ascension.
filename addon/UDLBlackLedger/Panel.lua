@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord"}
 local inset = 16
 local gap = 8
 
@@ -4557,6 +4557,7 @@ function refresh()
     cards.firststeps:SetShown(myRank() == "Recruit")
     cards.watch:SetShown(myRank() == "Inner Council")
     cards.membernotes:SetShown(myRank() == "Inner Council")
+    cards.rosterbook:SetShown(myRank() == "Inner Council")
     cards.postnotice:SetShown(myRank() == "Inner Council")
     cards.placebounty:SetShown(ns.canPlaceBounty(db, myRank()))
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
@@ -4643,7 +4644,7 @@ G.ICON = "Interface\\Icons\\"
 G.TABS = {
     {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
-        "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities"}},
+        "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities", "myrecord"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "World PvP, Most Wanted, kill on sight and battleground recaps",
@@ -4653,7 +4654,7 @@ G.TABS = {
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
-        cards = {"seals", "watch", "membernotes", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
+        cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
 }
 -- An icon for each screen, from the game's own icons.
@@ -4888,6 +4889,8 @@ card("ask", "Guild questions", "Ask the guild anything. Answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
 card("membernotes", "Member Notes", "Private to Inner Council")
+card("rosterbook", "Roster Book", "Guild history, inactive members, bans and birthdays")
+card("myrecord", "My guild record", "Your rank changes, alts and birthday")
 
 -- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
 local afterReceive
@@ -6988,6 +6991,248 @@ action(views.membernotes, 258, 180, "Withdraw my last note", function()
     refresh()
     return "Your note is withdrawn."
 end)
+
+-- The Roster Book (Roster.lua): Inner Council's guild history, shared only among the Council.
+function G.rosterBookTick(ch)
+    pcall(ns.myRecord, db, roster[me], time())
+    pcall(G.birthdayCheck)
+    if myRank() ~= "Inner Council" then return end
+    local canOfficer = CanViewOfficerNote and select(2, pcall(CanViewOfficerNote)) == true
+    local added = ns.bookUpdate(ns.rosterBook(db), roster, ch or {}, time(), me, canOfficer)
+    local others = councilOthers()
+    for _, e in ipairs(added) do
+        if courier and next(others) then courier.post(ns.buildRosterLog(me, e), others, "Roster Book") end
+        pcall(G.rosterNotice, e)
+    end
+end
+-- Only what Inner Council needs to hear at once: a banned player back, a member back after a long time.
+function G.rosterNotice(e)
+    if type(e) ~= "table" then return end
+    if e.kind == "banned" then
+        G.soulSound("revenant")
+        pcall(G.bigAlert, "BANNED player rejoined the guild: " .. tostring(e.name))
+        G.notice("guild", "Black Ledger: " .. ns.bookLine(e))
+    elseif e.kind == "returned" and db.ui.returnAlerts ~= false then
+        G.notice("guild", ("Black Ledger: %s is back after %s days away."):format(tostring(e.name), tostring(e.to)))
+    end
+end
+-- Birthdays: a news line on the day, for members who chose to share theirs.
+function G.birthdayCheck()
+    local today = G.today()
+    local month, dayN = tonumber(today:sub(6, 7)), tonumber(today:sub(9, 10))
+    for _, b in ipairs(ns.birthdaysIn(db, month, roster)) do
+        if b.day == dayN and ns.addNews(db, {key = "birthday:" .. b.name:lower() .. ":" .. today:sub(1, 4), kind = "birthday", subject = b.name,
+            text = "Happy birthday, " .. b.name .. "!"}) and db.ui.birthdayGreet ~= false then
+            G.notice("guild", "Black Ledger: today is " .. b.name .. "'s birthday.")
+        end
+    end
+end
+function G.setBirthday(text, clear)
+    assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
+    local m, d = 0, 0
+    if not clear then
+        m, d = ns.parseBirthday(text)
+        assert(m, "Type a month and day, like 03-14 for March 14")
+    end
+    local json = ns.buildBirthday(me, m, d, time())
+    ns.noteBirthday(db, ns.decode(json), me)
+    courier.broadcast(json)
+    if refresh then refresh() end
+    return clear and "Your birthday is cleared." or ("Your birthday is set to " .. ns.MONTHS[m] .. " " .. d .. ".")
+end
+-- Hover details for a guildmate, by name: the same lines on unit tooltips and the guild window.
+function G.rosterTooltip(tt, name)
+    if not (db and db.ui and db.ui.tooltips ~= false and name and G.readable(name)) then return end
+    local today = G.today()
+    local bd = ns.birthdayOf(db, name)
+    if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
+    if myRank() ~= "Inner Council" then return end
+    local book = ns.rosterBook(db)
+    local ban = ns.banOf(book, name)
+    if ban then tt:AddLine("BANNED: " .. (ban.reason ~= "" and ban.reason or "no reason given"), 1, .25, .2) end
+    local b = book.members[ns.rosterKey(name)]
+    if b then
+        local parts = {}
+        if b.joined then parts[#parts+1] = "joined " .. date("%d %b %Y", b.joined) end
+        if b.rankAt then parts[#parts+1] = "rank changed " .. date("%d %b %Y", b.rankAt) end
+        local m = roster[name]
+        if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = m.daysAway .. " days away" end
+        if #parts > 0 then tt:AddLine("Roster Book: " .. table.concat(parts, ", "), .62, .55, .48) end
+    end
+end
+-- Chat tags: "(alt of Zelax)" before an alt's words in guild, group and whisper chat.
+G.CHAT_TAG_EVENTS = {"CHAT_MSG_GUILD", "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
+    "CHAT_MSG_WHISPER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER"}
+function G.altTag(author)
+    if not (db and db.ui and db.ui.chatTags ~= false) or not (G.readable(author) and type(author) == "string") then return nil end
+    local name = ns.shortName(author)
+    local main = ns.mainOf(db, name)
+    if main and not ns.sameName(main, name) then return "(alt of " .. ns.shortName(main) .. ") " end
+    return nil
+end
+function G.chatFilter(_, _, msg, author, ...)
+    local ok, tag = pcall(G.altTag, author)
+    if ok and tag and G.readable(msg) and type(msg) == "string" then return false, tag .. msg, author, ... end
+    return false
+end
+function G.hookRosterExtras()
+    if ChatFrame_AddMessageEventFilter then
+        for _, ev in ipairs(G.CHAT_TAG_EVENTS) do ChatFrame_AddMessageEventFilter(ev, G.chatFilter) end
+    end
+    -- The guild window's Members tab from LibGuildRoster, when that library is installed.
+    local lib = LibStub and LibStub("LibGuildRoster-1.0", true)
+    if lib and lib.RegisterGuildTabTooltip then
+        pcall(lib.RegisterGuildTabTooltip, lib, G, function(tt, name) pcall(G.rosterTooltip, tt, ns.shortName(name or "")) end)
+    end
+end
+-- Roster Book screen (Inner Council).
+G.bookHeading = label(views.rosterbook, 0, "GameFontNormalLarge")
+small(views.rosterbook, 0, -32, "Member")
+G.bookName = field(views.rosterbook, 70, -28, 160, 40, "UDLBlackLedgerBookMember")
+G.bookName:SetScript("OnTextChanged", function() if G.nav and G.nav.view == "rosterbook" then pcall(G.refreshRosterBook) end end)
+G.bookDetails = scrollText(views.rosterbook, "UDLBlackLedgerRosterBookScroll", -56, 72)
+G.bookReason = G.bottomField(views.rosterbook, "UDLBlackLedgerBanReason", 80, 38, 260, "Ban reason")
+G.bookMode = "log"
+G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays"}
+function G.bookTyped()
+    local typed = G.bookName:GetText():gsub("^%s+", ""):gsub("%s+$", "")
+    for name in pairs(roster) do if name:lower() == typed:lower() then return name, typed end end
+    return nil, typed
+end
+function G.refreshRosterBook()
+    local book = ns.rosterBook(db)
+    local exact, typed = G.bookTyped()
+    local rows = {}
+    if exact then
+        local m, b = roster[exact], book.members[ns.rosterKey(exact)] or {}
+        G.bookHeading:SetText(safeText(exact))
+        rows[#rows+1] = ("%s, level %s.%s"):format(safeText(tostring(m.rankName or m.rank or "no rank")), tostring(m.level or "?"),
+            m.online and " Online now." or (tonumber(m.daysAway) and (" " .. m.daysAway .. " days away.") or ""))
+        rows[#rows+1] = "Joined: " .. (b.joined and date("%d %b %Y", b.joined) or "not seen by a Council addon")
+            .. (b.firstSeen and (". In the book since " .. date("%d %b %Y", b.firstSeen)) or "") .. "."
+        rows[#rows+1] = "Last rank change: " .. (b.rankAt and date("%d %b %Y", b.rankAt) or "none recorded") .. "."
+        local main, alts = ns.mainOf(db, exact), ns.altsOf(db, exact)
+        if not ns.sameName(main, exact) then rows[#rows+1] = "Alt of " .. safeText(main) .. "." end
+        if #alts > 0 then rows[#rows+1] = "Alts: " .. safeText(table.concat(alts, ", ")) .. "." end
+        local bd = ns.birthdayOf(db, exact)
+        if bd then rows[#rows+1] = "Birthday: " .. ns.birthdayText(bd) .. "." end
+        local ban = ns.banOf(book, exact)
+        if ban then rows[#rows+1] = "|cffff4030BANNED|r: " .. safeText(ban.reason) .. " (by " .. safeText(ban.by) .. ", " .. date("%d %b %Y", ban.at) .. ")." end
+        if m.note and m.note ~= "" then rows[#rows+1] = "Public note: " .. safeText(m.note) end
+        if m.onote and m.onote ~= "" then rows[#rows+1] = "Officer note: " .. safeText(m.onote) end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "History:"
+        local list = ns.bookFilter(book, exact:lower(), nil, 40)
+        if #list == 0 then rows[#rows+1] = "  Nothing recorded yet." end
+        for _, e in ipairs(list) do rows[#rows+1] = "  " .. safeText(ns.bookLine(e)) end
+    else
+        G.bookHeading:SetText("Roster Book: " .. G.BOOK_MODES[G.bookMode])
+        local tracked = 0
+        for _ in pairs(book.members) do tracked = tracked + 1 end
+        local days = db.ui.inactiveDays or ns.INACTIVE_DEFAULT
+        local inactive = ns.inactiveList(roster, days)
+        rows[#rows+1] = ("Log entries: %d. Members in the book: %d. Away %d days or more: %d. Banned: %d."):format(#book.log, tracked, days, #inactive, #ns.banList(book))
+        rows[#rows+1] = ""
+        if G.bookMode == "log" then
+            local list = ns.bookFilter(book, typed ~= "" and typed or nil, nil, 80)
+            if #list == 0 then rows[#rows+1] = typed ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes." end
+            for _, e in ipairs(list) do rows[#rows+1] = safeText(ns.bookLine(e)) end
+        elseif G.bookMode == "inactive" then
+            if #inactive == 0 then rows[#rows+1] = "Nobody has been away " .. days .. " days or more." end
+            for _, e in ipairs(inactive) do
+                local main = ns.mainOf(db, e.name)
+                rows[#rows+1] = ("%s (%s, level %s): %d days away%s"):format(safeText(e.name), safeText(tostring(e.rankName or "?")), tostring(e.level or "?"), e.days,
+                    ns.sameName(main, e.name) and "" or (", alt of " .. safeText(main)))
+            end
+            rows[#rows+1] = ""
+            rows[#rows+1] = "Change the number of days in Settings, under Roster."
+        elseif G.bookMode == "bans" then
+            local bans = ns.banList(book)
+            if #bans == 0 then rows[#rows+1] = "Nobody is banned." end
+            for _, b in ipairs(bans) do
+                rows[#rows+1] = ("%s: %s (by %s, %s)"):format(safeText(b.name), safeText(b.reason ~= "" and b.reason or "no reason given"), safeText(b.by), date("%d %b %Y", b.at))
+            end
+            rows[#rows+1] = ""
+            rows[#rows+1] = "Type a name and a reason, then Ban. Inner Council is warned if they rejoin."
+        else
+            local month = tonumber(G.today():sub(6, 7))
+            for i = 0, 1 do
+                local mo = (month - 1 + i) % 12 + 1
+                local list = ns.birthdaysIn(db, mo, roster)
+                rows[#rows+1] = ns.MONTHS[mo] .. ":"
+                if #list == 0 then rows[#rows+1] = "  None shared." end
+                for _, b in ipairs(list) do rows[#rows+1] = "  " .. ns.MONTHS[mo] .. " " .. b.day .. ": " .. safeText(b.name) end
+            end
+            rows[#rows+1] = ""
+            rows[#rows+1] = "Members share a birthday themselves, from My guild record. Month and day only."
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Shared only among Inner Council. The game gives no join dates, so the book starts from what Council addons saw."
+    G.bookDetails(table.concat(rows, "\n"))
+end
+function G.bookSet(mode) G.bookMode = mode; G.bookName:SetText(""); refresh(); return G.BOOK_MODES[mode] .. "." end
+action(views.rosterbook, 0, 64, "Log", function() return G.bookSet("log") end)
+action(views.rosterbook, 68, 74, "Inactive", function() return G.bookSet("inactive") end)
+action(views.rosterbook, 146, 56, "Bans", function() return G.bookSet("bans") end)
+action(views.rosterbook, 206, 84, "Birthdays", function() return G.bookSet("birthdays") end)
+action(views.rosterbook, 300, 56, "Ban", function()
+    assert(myRank() == "Inner Council", "Only Inner Council keeps the ban list")
+    local exact, typed = G.bookTyped()
+    local name = exact or typed
+    assert(name and name ~= "", "Type the name to ban")
+    local json = ns.buildRosterBan(me, name, G.bookReason:GetText(), false, time())
+    ns.noteBan(ns.rosterBook(db), ns.decode(json))
+    if courier then courier.post(json, councilOthers(), "Ban list") end
+    G.bookReason:SetText("")
+    refresh()
+    return safeText(name) .. " is on the ban list. Inner Council is warned if they rejoin."
+end)
+action(views.rosterbook, 360, 64, "Unban", function()
+    assert(myRank() == "Inner Council", "Only Inner Council keeps the ban list")
+    local exact, typed = G.bookTyped()
+    local name = exact or typed
+    assert(name and ns.banOf(ns.rosterBook(db), name), "Type the name of a banned player")
+    local json = ns.buildRosterBan(me, name, "", true, time())
+    ns.noteBan(ns.rosterBook(db), ns.decode(json))
+    if courier then courier.post(json, councilOthers(), "Ban list") end
+    refresh()
+    return safeText(name) .. " is off the ban list."
+end)
+action(views.rosterbook, 428, 70, "Export", function()
+    assert(myRank() == "Inner Council", "Only Inner Council exports the Roster Book")
+    G.exportParts = {ns.bookExport(ns.rosterBook(db), roster, db)}
+    G.showExport(1, {title = function() return "Roster Book export" end,
+        help = function() return "The text is selected: press Ctrl+C, then paste it into a spreadsheet or document." end})
+    return "Roster Book ready to copy."
+end)
+
+-- My guild record: what your own addon saw of you, and your birthday.
+G.recordHeading = label(views.myrecord, 0, "GameFontNormalLarge")
+G.recordDetails = scrollText(views.myrecord, "UDLBlackLedgerMyRecordScroll", -26, 72)
+G.birthdayField = G.bottomField(views.myrecord, "UDLBlackLedgerBirthday", 80, 38, 90, "Birthday")
+function G.refreshMyRecord()
+    local r = ns.myRecord(db, nil, time())
+    local mine = roster[me] or {}
+    G.recordHeading:SetText("My guild record")
+    local rows = {("%s, %s."):format(safeText(me or "?"), safeText(tostring(mine.rankName or mine.rank or "no guild rank")))}
+    rows[#rows+1] = "In the guild, as your Black Ledger first saw you: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet") .. "."
+    local alts = ns.altsOf(db, me or "")
+    local main = ns.mainOf(db, me or "")
+    if not ns.sameName(main, me or "") then rows[#rows+1] = "Alt of " .. safeText(main) .. "." end
+    if #alts > 0 then rows[#rows+1] = "Your alts: " .. safeText(table.concat(alts, ", ")) .. "." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Your rank changes:"
+    if #r.ranks == 0 then rows[#rows+1] = "  None seen yet." end
+    for _, c in ipairs(r.ranks) do rows[#rows+1] = ("  %s  %s (was %s)"):format(date("%d %b %Y", c.at), safeText(c.to), safeText(c.from)) end
+    rows[#rows+1] = ""
+    local bd = ns.birthdayOf(db, me or "")
+    rows[#rows+1] = "Birthday: " .. (bd and ns.birthdayText(bd) or "not shared") .. "."
+    rows[#rows+1] = "Month and day only, like 03-14. Shared with the guild so we can wish you well. Clear it any time."
+    G.recordDetails(table.concat(rows, "\n"))
+end
+action(views.myrecord, 0, 120, "Save birthday", function() local msg = G.setBirthday(G.birthdayField:GetText()); G.birthdayField:SetText(""); return msg end)
+action(views.myrecord, 124, 120, "Clear birthday", function() return G.setBirthday(nil, true) end)
 
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
 function G.callToArms()
@@ -9148,7 +9393,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -10487,6 +10732,15 @@ function G.buildSettings()
         function() return "Alert when the Hunger wakes", "Hunger: " .. G.onOff(ui().hungerAlerts ~= false) end)
     G.settingChoice("Guild shouts", "Shouts: on", function() ui().soulShouts = ui().soulShouts == false end,
         function() return "Send and show the guild's great kills, Revenants and close calls", "Shouts: " .. G.onOff(ui().soulShouts ~= false) end)
+    G.settingRow("Roster", true)
+    G.settingChoice("Alt tags in chat", "Tags: on", function() ui().chatTags = ui().chatTags == false end,
+        function() return "Show (alt of Name) before an alt's words in guild, group and whispers", "Tags: " .. G.onOff(ui().chatTags ~= false) end)
+    G.settingChoice("Birthday greetings", "Greetings: on", function() ui().birthdayGreet = ui().birthdayGreet == false end,
+        function() return "A line in chat on a guildmate's birthday", "Greetings: " .. G.onOff(ui().birthdayGreet ~= false) end)
+    G.settingChoice("Return alerts", "Alerts: on", function() ui().returnAlerts = ui().returnAlerts == false end,
+        function() return "Inner Council: tell me when a member comes back after 14 days or more", "Alerts: " .. G.onOff(ui().returnAlerts ~= false) end)
+    G.settingChoice("Inactive after", "30 days", function() ui().inactiveDays = G.cycle(ns.INACTIVE_STEPS, ui().inactiveDays or ns.INACTIVE_DEFAULT) end,
+        function() return "Inner Council: the Roster Book lists members away this long", (ui().inactiveDays or ns.INACTIVE_DEFAULT) .. " days" end)
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
     G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)
@@ -10950,6 +11204,8 @@ local function refreshRoster()
                 G.notice("guild", "Black Ledger: " .. nice .. " left the guild.")
             end
         end
+        -- The Roster Book (Inner Council) and your own record.
+        pcall(G.rosterBookTick, ch)
     end
     ns.applySeats(db or {}, roster, duplicates)
     G.duplicates = duplicates
@@ -11186,6 +11442,7 @@ local function startCourier()
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
+        if kind == "roster-log" then pcall(G.rosterNotice, reason) end
         if kind == "recover-bundle" and (reason or 0) > 0 then
             G.notice("records", ("Black Ledger: %d official records restored with Inner Council's help (latest from %s)."):format(reason, sender))
         end
@@ -11452,6 +11709,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         pcall(G.makeMinimapButton)
         C_Timer.After(1, function() pcall(G.refreshMiniBar) end)
         pcall(G.hookTooltip)
+        pcall(G.hookRosterExtras)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
         G.account().characters = G.account().characters or {}
         G.account().characters[me:lower()] = me
@@ -11790,6 +12048,7 @@ function G.tooltipLines(tt, unit)
     if #alts > 0 then tt:AddLine("Alts: " .. table.concat(alts, ", "), .62, .55, .48) end
     local st = ns.addonStatus(db, name, G.myVersion)
     if st then tt:AddLine("Black Ledger " .. st, .62, .55, .48) end
+    pcall(G.rosterTooltip, tt, name)
 end
 function G.hookTooltip()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
