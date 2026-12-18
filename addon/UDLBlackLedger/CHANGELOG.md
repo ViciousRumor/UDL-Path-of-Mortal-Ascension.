@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.83.0
+- **Wars** (PvP tab): Inner Council declares war on an Alliance guild by name, with a one-line grievance, a goal and an end date. Three seals declare it and three seals end it in truce.
+- **Goals**: a kill count, the season's Black List names, or open until truce. A war ends in Victory when its goal is met, in Stalemate when its time runs out. Every outcome stays in War history.
+- **Scoreboard**: our kills of their members against their kills of ours, by member, zone and day. Show everyone or only you, the whole war or this week.
+- **Fair counting**: honorable kills with the enemy targeted only. A kill counts only when the enemy's guild matches. The same enemy counts once every 5 minutes, so witnesses count once.
+- **Rules**: at most 2 wars at once. After a truce, the same guild waits one War Season.
+- **Black List**: up to 10 names a season, each with a reason, sealed by three seals. Black-framed WANTED posters on Wars. Sightings alert the guild. A kill gives a big alert, 50 bonus Souls and the Executioner prestige mark the first time.
+- **War on the posters**: members of a guild at war carry a red AT WAR banner on Most Wanted.
+- **War tracker**: each war's score and goal bar, with the standard look panel.
+- **Alerts**: War horn, War kills, Black List sightings and Black List kills, each in the Alert center with its own sound.
+- **When the game shows no guild name**: the War tracker offers to tag your own kill for a war, within 10 minutes (Settings, Wars).
+- **Black List in General**: Inner Council may post the list in General, off by default.
+- War Seasons are four game weeks from the weekly reset of December 15, 2026.
+- /bl wars, /bl test wars and /bl test blacklist.
+
 ## 0.82.0
 - **War Room** (PvP tab): the PvP tab opens on it. Zone pressure, Myrkul's Hunger, Guild fights, open bounties and your week, each with a line that opens its screen.
 - **War Room layout** (Settings, War Room): show or hide each panel, put them in your own order, compact or full size. Wars, grounds and season panels join as they are built.

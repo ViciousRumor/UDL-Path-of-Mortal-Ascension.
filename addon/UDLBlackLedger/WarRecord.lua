@@ -155,6 +155,11 @@ function ns.noteWarEvent(db, record, sender, now)
     g.enemies[name] = e
     -- Zone pressure counts each guild kill and death once (WarRoom.lua).
     if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end
+    -- Wars and the Black List (Wars.lua) count it too, and tell the screen what to announce.
+    if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
+        local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)
+        if ok and ns.warHitHook then for _, h in ipairs(hits) do pcall(ns.warHitHook, h) end end
+    end
     -- Forget the counted-event keys after two weeks.
     for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
     return "war-event", name

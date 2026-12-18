@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars"}
 local inset = 16
 local gap = 8
 
@@ -1945,6 +1945,12 @@ end
 function G.shareWar(kind, name, class, zone, guild, tags)
     if not (courier and G.guildOK()) then return end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags)
+    -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
+    if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
+        G.untagged = G.untagged or {}
+        table.insert(G.untagged, 1, {enemy = ns.shortName(name), zone = zone, at = time()})
+        while #G.untagged > 5 do table.remove(G.untagged) end
+    end
     ns.noteWarEvent(db, ns.decode(json), me, time())
     courier.broadcast(json)
 end
@@ -2067,6 +2073,7 @@ function G.intelSee(unit, source)
     if UnitIsUnit and select(2, pcall(UnitIsUnit, unit .. "target", "player")) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
     if fresh then G.can.enemiesSeen = (G.can.enemiesSeen or 0) + 1; if guild and guild ~= "" then G.can.enemyGuilds = (G.can.enemyGuilds or 0) + 1 end end
+    if fresh and G.featureOn("blacklist") then pcall(G.blacklistSeen, name) end
     if fresh and G.featureOn("pressure") then pcall(ns.notePressure, db, G.zoneName(), "seen", time()) end
     return e, fresh
 end
@@ -4992,7 +4999,7 @@ G.TABS = {
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
-        cards = {"warroom", "worldpvp", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
+        cards = {"warroom", "worldpvp", "wars", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
@@ -5015,7 +5022,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5226,6 +5233,7 @@ card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
 card("warroom", "War Room", "Everything happening in PvP, at a glance")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
+card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
 card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
 card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who holds them")
@@ -5247,6 +5255,7 @@ local function propose(json, to, label)
     if afterReceive then afterReceive(kind, reason) end
     return kind
 end
+G.propose = propose
 local function sealMessage(what)
     return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
 end
@@ -6274,8 +6283,8 @@ function G.setWantedCount(n)
     db.ui.wantedCount = n
     refresh()
 end
-function G.makePoster(i)
-    local p = CreateFrame("Frame", nil, views.worldpvp)
+function G.makePoster(i, parent)
+    local p = CreateFrame("Frame", nil, parent or views.worldpvp)
     p.bg = solidTexture(p, "BACKGROUND")
     p.bg:SetAllPoints(p)
     p.bg:SetVertexColor(.91, .85, .71, 1)
@@ -6372,8 +6381,10 @@ function G.drawPosters(wanted)
             local tagLine = ns.tagText(e.tags)
             p.seen:SetText((tagLine ~= "" and (tagLine .. ". ") or "")
                 .. (e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately"))
-            p.kos:SetText(e.kos and "KILL ON SIGHT" or "")
-            p.kosBg:SetShown(e.kos and true or false)
+            -- 0.83.0: members of a guild at war carry a red war banner.
+            local atWar = ns.warOn(db, e.guild) ~= nil
+            p.kos:SetText(e.kos and (atWar and "KILL ON SIGHT, AT WAR" or "KILL ON SIGHT") or (atWar and "AT WAR" or ""))
+            p.kosBg:SetShown((e.kos or atWar) and true or false)
             p.bounty.target = e.name
             p:Show()
         elseif p then
@@ -6893,6 +6904,276 @@ ns.addTest({key = "kd", about = "Your private K/D, in chat, shown only to you", 
     print("  All told: " .. ns.kdRatio(k.kills, k.deaths))
     for i, z in ipairs(k.zones) do if i > 3 then break end; print("  " .. ns.kdLine(z)) end
     return "K/D shown"
+end})
+
+-- Wars screen (0.83.0): War Declarations, scoreboards, War history and the Black List.
+G.warsHeading = label(views.wars, 0, "GameFontNormalLarge")
+G.warsDetails = scrollText(views.wars, "UDLBlackLedgerWarsScroll", -26, 40)
+G.blPosters = {}
+G.warView = {mine = false, week = false}
+function G.warData()
+    if G.warSample then return G.warSample.wars, G.warSample.list, G.warSample.history end
+    return ns.activeWars(db), ns.blacklistNow(db, time()), db.warHistory or {}
+end
+-- Black List posters: black-framed WANTED posters across the top, five to a row.
+function G.drawBlackList(list)
+    local width = tonumber(views.wars:GetWidth()) or 600
+    if width < 300 then width = 600 end
+    local cols, gap, h = 5, 8, 118
+    local w = math.floor((width - 30 - (cols - 1) * gap) / cols)
+    for i = 1, ns.BLACKLIST_MAX do
+        local e, p = list[i], G.blPosters[i]
+        if e then
+            if not p then
+                p = G.makePoster(i, views.wars)
+                p.edge:SetVertexColor(0, 0, 0, 1)
+                p.edge:SetPoint("TOPLEFT", -3, 3); p.edge:SetPoint("BOTTOMRIGHT", 3, -3)
+                G.blPosters[i] = p
+            end
+            G.layoutPoster(p, true)
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 6 + ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
+            p:SetSize(w, h)
+            p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
+            p.mark:SetVertexColor(.08, .06, .06, 1)
+            p.name:SetText(safeText(e.name))
+            p.who:SetText(safeText(e.reason))
+            local slain = false
+            for _, war in ipairs(ns.activeWars(db)) do if war.slain[e.name:lower()] then slain = true end end
+            p.count:SetText(slain and "Slain in war" or "")
+            p.seen:SetText("")
+            p.kos:SetText("")
+            p.kosBg:Hide()
+            p.bounty.target = e.name
+            p:Show()
+        elseif p then p:Hide() end
+    end
+    local rows = math.ceil(math.min(#list, ns.BLACKLIST_MAX) / cols)
+    local area = _G.UDLBlackLedgerWarsScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 3, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
+        area:SetPoint("BOTTOMRIGHT", views.wars, "BOTTOMRIGHT", -26, myRank() == "Inner Council" and 124 or 40)
+    end
+end
+function G.warScoreLines(rows, w)
+    local now, week = time(), G.warView.week
+    local function sum(s)
+        if not week then return s.total end
+        local n = 0
+        for d, c in pairs(s.days) do if d >= date("%Y-%m-%d", now - 6 * 86400) then n = n + c end end
+        return n
+    end
+    rows[#rows+1] = ("<%s>%s:"):format(safeText(w.guild), week and ", this week" or "")
+    rows[#rows+1] = ("  We %d, they %d. %s %s"):format(sum(w.us), sum(w.them), ns.warGoalText(w), ns.goalBar(w))
+    rows[#rows+1] = "  " .. safeText(w.grievance)
+    if G.warView.mine then
+        rows[#rows+1] = ("  Your kills: %d. Your deaths: %d"):format(w.us.members[me] or 0, w.them.members[me] or 0)
+    else
+        local top = {}
+        for _, m in ipairs(ns.topOf(w.us.members, 5)) do top[#top+1] = m.name .. " " .. m.n end
+        if #top > 0 then rows[#rows+1] = "  Our killers: " .. table.concat(top, ", ") end
+    end
+    local zones = {}
+    for _, z in ipairs(ns.topOf(w.us.zones, 3)) do zones[#zones+1] = z.name .. " " .. z.n end
+    if #zones > 0 then rows[#rows+1] = "  Where: " .. table.concat(zones, ", ") end
+    rows[#rows+1] = ("  Declared %s by %s. Ends %s"):format(date("%d %b", w.declaredAt), safeText(w.by), date("%d %b", w.ends))
+end
+function G.refreshWars()
+    local wars, list, history = G.warData()
+    local council = myRank() == "Inner Council"
+    G.warsHeading:SetText("Wars" .. (G.warSample and " (sample)" or ""))
+    G.drawBlackList(list)
+    local rows = {}
+    local season = ns.season(time())
+    if #list == 0 then rows[#rows+1] = ("Black List, season %d: no names yet."):format(season.n) end
+    rows[#rows+1] = ("Active wars, %d of %d:"):format(#wars, ns.WAR_MAX)
+    if #wars == 0 then rows[#rows+1] = "  UDL is at war with no guild." end
+    for _, w in ipairs(wars) do rows[#rows+1] = ""; G.warScoreLines(rows, w) end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "War history:"
+    if #history == 0 then rows[#rows+1] = "  No wars yet." end
+    for i, h in ipairs(history) do
+        if i > 8 then break end
+        rows[#rows+1] = ("  <%s>: %s, we %d, they %d. %s"):format(safeText(h.guild), h.outcome, h.us, h.them, date("%d %b %Y", h.endedAt))
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
+    if council then rows[#rows+1] = "Wars and Black List names need three seals: the Arch Lich and two Officers." end
+    G.warsDetails(table.concat(rows, "\n"))
+    for _, b in ipairs(G.warCouncilButtons or {}) do b:SetShown(council) end
+    if G.warGoalButton then G.warGoalButton:SetText("Goal: " .. ns.WAR_GOALS[G.warGoal or "kills"]) end
+    if G.warMineButton then G.warMineButton:SetText(G.warView.mine and "Show: mine" or "Show: everyone") end
+    if G.warWeekButton then G.warWeekButton:SetText(G.warView.week and "This week" or "Whole war") end
+    if G.blPostButton then G.blPostButton:SetShown(council and db.ui.blacklistGeneral == true) end
+end
+views.wars:HookScript("OnHide", function() G.warSample = nil end)
+-- The member's own view: everyone or only you, this week or the whole war.
+G.warMineButton = action(views.wars, 0, 120, "Show: everyone", function() G.warView.mine = not G.warView.mine; refresh() end)
+G.warWeekButton = action(views.wars, 124, 100, "Whole war", function() G.warView.week = not G.warView.week; refresh() end)
+-- Inner Council: declare, truce and the Black List. Each goes out as a proposal for seals.
+G.warGuild = G.bottomField(views.wars, "UDLBlackLedgerWarGuild", 40, 98, 140, "Guild")
+G.warCount = G.bottomField(views.wars, "UDLBlackLedgerWarCount", 226, 98, 44, "Kills")
+G.warCount.label:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 192, 102)
+G.warGrievance = G.bottomField(views.wars, "UDLBlackLedgerWarGrievance", 346, 98, 250, "Grievance")
+G.warGrievance.label:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 284, 102)
+G.blName = G.bottomField(views.wars, "UDLBlackLedgerBlackName", 40, 72, 140, "Name")
+G.blReason = G.bottomField(views.wars, "UDLBlackLedgerBlackReason", 246, 72, 350, "Reason")
+G.blReason.label:SetPoint("BOTTOMLEFT", views.wars, "BOTTOMLEFT", 192, 76)
+G.warGoal = "kills"
+function G.proposeWar(json, what)
+    local ok, why = ns.checkWarRecord(db, ns.decode(json), time())
+    assert(ok, tostring(why))
+    G.propose(json, {}, what)
+    refresh()
+    return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
+end
+G.warCouncilButtons = {
+    G.warGuild, G.warGuild.label, G.warCount, G.warCount.label, G.warGrievance, G.warGrievance.label,
+    G.blName, G.blName.label, G.blReason, G.blReason.label,
+    action(views.wars, 228, 100, "Declare war", function()
+        local json = ns.buildWarDeclare(me, G.warGuild:GetText(), G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time())
+        return G.proposeWar(json, "War on <" .. G.warGuild:GetText() .. ">")
+    end, 30),
+    action(views.wars, 332, 150, "Goal: Kill count", function()
+        G.warGoal = ({kills = "blacklist", blacklist = "open", open = "kills"})[G.warGoal]
+        refresh()
+    end, 30),
+    action(views.wars, 486, 70, "Truce", function()
+        local w = ns.warOn(db, G.warGuild:GetText())
+        assert(w, "Type the guild of an active war")
+        return G.proposeWar(ns.buildWarTruce(me, w.id, time()), "Truce with <" .. w.guild .. ">")
+    end, 30),
+    action(views.wars, 228, 120, "Black List: add", function()
+        return G.proposeWar(ns.buildBlacklist(me, "add", G.blName:GetText(), G.blReason:GetText(), time()), G.blName:GetText() .. " on the Black List")
+    end),
+    action(views.wars, 352, 134, "Black List: remove", function()
+        return G.proposeWar(ns.buildBlacklist(me, "remove", G.blName:GetText(), "", time()), G.blName:GetText() .. " off the Black List")
+    end),
+}
+G.warGoalButton = G.warCouncilButtons[12]
+-- Posting the list in General is its own switch, off by default (other players can report chat posts).
+G.blPostButton = action(views.wars, 490, 110, "Post in General", function()
+    assert(db.ui.blacklistGeneral == true, "Turn on Black List in General in Settings, Wars")
+    local names = {}
+    for _, e in ipairs(ns.blacklistNow(db, time())) do names[#names+1] = e.name end
+    assert(#names > 0, "The Black List is empty")
+    local text = ("<Undead Lords> Black List: %s. Myrkul waits."):format(table.concat(names, ", "))
+    local channel = ns.findChannel("General", GetChannelName)
+    assert(channel, "Join General first")
+    SendChatMessage(text:sub(1, 255), "CHANNEL", nil, channel)
+    return "Black List posted in General."
+end)
+G.blPostButton:Hide()
+-- What the guild's reports mean for the wars, and the alerts they raise.
+function G.warHit(h)
+    if h.kind == "blacklist" then
+        G.alert("blacklistkill", ("%s slew %s of the Black List!"):format(h.by, h.enemy), {subject = h.enemy})
+        if ns.sameName(h.by, me) then
+            local s = ns.souls(db)
+            s.pot = s.pot + ns.BLACKLIST_SOULS
+            s.bestPot = math.max(s.bestPot, s.pot)
+            if ns.earnMark(db, "executioner", time()) then print("|cffbb9a6eBlack Ledger:|r prestige mark earned: Executioner.") end
+        end
+    elseif h.kind == "warkill" then
+        G.alert("warkill", ("%s killed %s. War on <%s>: we %d, they %d"):format(h.by, h.enemy, h.guild, h.us, h.them), {subject = h.guild})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "war") end
+end
+ns.warHitHook = G.warHit
+function G.announceWar(r)
+    if r.schema == "udl.war-declare" then
+        G.alert("warhorn", ("UDL declares war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)), {subject = r.id})
+        G.notice("guild", ("Black Ledger: Inner Council declared war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)))
+    elseif r.schema == "udl.blacklist" then
+        G.notice("guild", ("Black Ledger: %s %s the Black List."):format(tostring(r.name), r.op == "add" and "is on" or "is off"))
+    end
+end
+function G.warReceived(kind, reason)
+    if kind == "war-sealed" and courier then
+        courier.broadcast(reason)
+        local ok, r = pcall(ns.decode, reason)
+        if ok then
+            if r.schema == "udl.war-truce" then G.notice("guild", "Black Ledger: the war ends in truce.") else G.announceWar(r) end
+        end
+    elseif kind == "war-declared" or kind == "blacklist-added" or kind == "blacklist-removed" then
+        for _, v in pairs(db.councilVotes or {}) do
+            if v.done and not v.told then v.told = true; local ok, r = pcall(ns.decode, v.json); if ok then G.announceWar(r) end end
+        end
+    elseif kind == "war-ended" then
+        local h = db.warHistory and db.warHistory[1]
+        if h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
+    elseif kind == "bl-seen" and type(reason) == "table" and not ns.sameName(reason.by, me) then
+        G.alert("blacklistseen", ("Black List: %s seen in %s by %s"):format(reason.name, reason.zone, reason.by), {subject = reason.name})
+    end
+    if G.nav and G.nav.view == "wars" then refresh() end
+end
+-- Your own sighting of a Black List name: an alert here, and a line to the guild once every 5 minutes.
+G.blSent = {}
+function G.blacklistSeen(name)
+    local e = ns.onBlacklist(db, name, time())
+    if not e then return end
+    G.alert("blacklistseen", ("Black List: %s is near you. %s"):format(e.name, e.reason), {subject = e.name})
+    if courier and G.guildOK() and (G.blSent[e.name] or 0) < time() - 300 then
+        G.blSent[e.name] = time()
+        courier.broadcast(ns.buildBlacklistSeen(me, e.name, G.zoneName(), time()))
+    end
+end
+-- Every 30 seconds: wars whose goal is met or whose time is up end on their own.
+function G.warTickUi()
+    if not db or (G.warTickAt or 0) > time() - 30 then return end
+    G.warTickAt = time()
+    for _, e in ipairs(ns.warTick(db, time())) do
+        G.alert("warhorn", ("The war on <%s> ends: %s"):format(e.guild, e.outcome), {subject = e.guild .. e.outcome})
+        G.notice("guild", ("Black Ledger: the war on <%s> ends: %s."):format(e.guild, e.outcome))
+    end
+end
+-- Tag a kill the game showed without a guild name, for a war.
+function G.tagKill(enemy, guild)
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    local json = ns.buildWarTag(me, enemy, guild, G.zoneName(), time())
+    local kind, why = ns.receiveWarTag(db, ns.decode(json), me, roster, time())
+    assert(kind, tostring(why))
+    courier.broadcast(json)
+    for i = #(G.untagged or {}), 1, -1 do if G.untagged[i].enemy == enemy then table.remove(G.untagged, i) end end
+    return enemy .. " counted for the war on <" .. guild .. ">."
+end
+function G.buildWarSettings(ui)
+    G.settingRow("Wars", true)
+    G.settingChoice("Untagged kills", "Ask me: on", function() ui().warTagAsk = ui().warTagAsk == false end,
+        function() return "When the game shows no guild name, the War window offers to tag your kill", "Ask me: " .. G.onOff(ui().warTagAsk ~= false) end)
+    G.settingChoice("Black List in General", "Off", function()
+        assert(myRank() == "Inner Council", "Inner Council only")
+        ui().blacklistGeneral = not ui().blacklistGeneral
+    end, function() return "Inner Council may post the list in General. Other players can report it", ui().blacklistGeneral and "On" or "Off" end)
+end
+-- The War Room panel, first in line.
+G.warPanel({key = "wars", title = "Wars", feature = "wars", open = "wars", lines = function(c)
+    local out = {}
+    for _, w in ipairs(ns.activeWars(c.db)) do out[#out+1] = ns.warLine(w) end
+    local bl = ns.blacklistNow(c.db, c.now)
+    if #out == 0 then out[1] = "UDL is at war with no guild." end
+    out[#out+1] = ("Black List: %d of %d names"):format(#bl, ns.BLACKLIST_MAX)
+    return out
+end})
+for i, p in ipairs(ns.WAR_PANELS) do if p.key == "wars" and i > 1 then table.remove(ns.WAR_PANELS, i); table.insert(ns.WAR_PANELS, 1, p) end end
+ns.addTest({key = "wars", about = "The Wars screen with a sample war and Black List, never saved or sent", run = function()
+    local now = time()
+    local function sc(t) return {total = t, members = {[me] = math.floor(t / 2), Morth = t - math.floor(t / 2)}, zones = {["Hillsbrad Foothills"] = t}, days = {[date("%Y-%m-%d", now)] = t}} end
+    G.warSample = {
+        wars = {{id = "sample", guild = "Sample Guild", grievance = "They camped our dead at Tarren Mill.", goal = "kills", count = 100,
+            ends = ns.season(now).ends, declaredAt = now - 86400, by = me, status = "Active", us = sc(37), them = sc(21), seen = {}, slain = {}}},
+        list = {{name = "Samplerogue", reason = "Ganks our Recruits at the Crossroads"}, {name = "Samplemage", reason = "Broke the truce at Southshore"}},
+        history = {{guild = "Old Foes", outcome = "Victory", us = 100, them = 64, endedAt = now - 30 * 86400}},
+    }
+    G.openView("wars")
+    G.alert("warhorn", "Sample: UDL declares war on <Sample Guild>.", {force = true})
+    return "Wars shown with sample data. It goes when you leave the screen."
+end})
+ns.addTest({key = "blacklist", about = "The Black List alerts, with a sample name", run = function()
+    G.alert("blacklistseen", "Sample: Black List: Samplerogue is near you.", {force = true})
+    G.alert("blacklistkill", "Sample: you slew Samplerogue of the Black List!", {force = true})
+    return "Black List alerts shown"
 end})
 
 -- Dungeons and raids screen.
@@ -9920,9 +10201,10 @@ refresh = function()
     if db then pcall(G.checkGates) end
     if G.drawTrackers then pcall(G.drawTrackers) end
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
+    if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -11223,7 +11505,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
-    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}}
+    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -11338,6 +11620,7 @@ function G.buildSettings()
 
     G.buildAlertCenter(ui)
     G.buildWarRoomSettings(ui)
+    G.buildWarSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -11926,6 +12209,7 @@ end
 -- What the addon does by itself after a record takes effect here.
 afterReceive = function(kind, reason)
     pcall(G.newsFrom, kind, reason)
+    if G.warReceived then pcall(G.warReceived, kind, reason) end
     if kind == "note-release" and courier then
         local note = ns.decode(reason)
         courier.post(reason, {[ns.shortName(note.draft.character)] = true}, "Shared Mentor note")
@@ -12117,7 +12401,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
