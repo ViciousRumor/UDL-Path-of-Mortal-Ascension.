@@ -38,6 +38,7 @@ G.TRACKERS = {
         local out = {{("Streak %d - best %d"):format(w.streak, w.bestStreak), "gold"},
             {("Last 24 h: %s, %s"):format(plural(today.kills, "kill"), plural(today.pvpDeaths, "death"))},
             {("7 days: %s, %s"):format(plural(week.kills, "kill"), plural(week.pvpDeaths, "death"))}}
+        if today.wanted > 0 then out[#out+1] = {("Wanted slain, 24 h: %d"):format(today.wanted), "gold"} end
         local last = w.deaths[1]
         if last and last.killer then
             local mins = ns.revengeFor(db, last.killer, now)
@@ -224,6 +225,25 @@ G.TRACKERS = {
             out[#out+1] = {tags[it.st] .. it.name .. (it.marrow and " (Marrow)" or ""), nil, it.id}
         end
         return out
+    end},
+    -- Enemy intelligence: the enemy players the game shows near you, most dangerous first.
+    {key = "nearby", title = "Nearby enemies", view = "intel", default = true,
+        only = function(db) return db.ui.intelOff ~= true and G.intelList ~= nil and #G.intelList > 0 end,
+        lines = function()
+        local out = {}
+        for i, e in ipairs(G.intelList or {}) do
+            if i > LINES then break end
+            out[#out+1] = {ns.enemyLine(e), (e.kos or e.band == "Deadly") and "red" or e.band == "High" and "gold" or nil}
+        end
+        return out
+    end},
+    -- The alert banner: the last warning, for eight seconds.
+    {key = "intelalert", title = "Enemy alert", view = "intel", default = true,
+        only = function() return G.intelLast ~= nil and time() - G.intelLast.at <= 8 end,
+        lines = function()
+        local a = G.intelLast
+        if not a then return {} end
+        return {{a.text, (a.kind == "stealth" or a.kind == "kos") and "red" or "gold"}}
     end},
     -- Proof Capture: the proof stamp while the screenshot is taken, then where the file went.
     {key = "proof", title = "Proof", view = "quests", default = true,
@@ -416,7 +436,7 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert")
         or (def.only and not def.only(db))
         or (G.proofHiding and key ~= "proof")
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
