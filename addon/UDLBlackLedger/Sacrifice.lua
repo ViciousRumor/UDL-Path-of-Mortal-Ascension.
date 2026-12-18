@@ -29,6 +29,17 @@ ns.SACRIFICE_LINES = {
     "speaks the name of the Lord of Bones over %s. The soul is gone.",
 }
 ns.SACRIFICE_GUILDMATES = 2   -- at least this many other UDL members in the group
+-- Owner decision, December 17, 2026: one of them is a Knight or Inner Council member (an Officer or the Arch Lich),
+-- there to mark a boss Not needed. They count toward the 2.
+ns.MARKER_RANKS = {Knight = true, ["Inner Council"] = true}
+
+-- The Knights and Inner Council members seen in the run's group.
+function ns.runMarkers(a)
+    local out = {}
+    local ranks = type(a.ranks) == "table" and a.ranks or {}
+    for _, n in ipairs(a.with or {}) do if ns.MARKER_RANKS[ranks[n] or ""] then out[#out+1] = n end end
+    return out
+end
 
 -- Where the active run stands against its dungeon's boss list, or nil outside a listed dungeon.
 function ns.dungeonProgress(db)
@@ -38,7 +49,9 @@ function ns.dungeonProgress(db)
     local down = {}
     for _, b in ipairs(a.bosses) do down[b.name] = true end
     local p = {place = a.place, total = 0, done = 0, missing = {}, final = def.final,
-        finalDown = down[def.final] == true, sacrificed = a.sacrificed, guildmates = #a.with, extra = {}, waived = {}}
+        finalDown = down[def.final] == true, sacrificed = a.sacrificed, guildmates = #a.with, extra = {}, waived = {},
+        markers = ns.runMarkers(a)}
+    p.hasMarker = #p.markers > 0
     local listed = {}
     for _, name in ipairs(def.bosses) do
         listed[name] = true
@@ -83,7 +96,8 @@ function ns.recordSacrifice(db, now, line)
     local with = {}
     for _, n in ipairs(a.with) do with[#with+1] = n end
     local entry = {place = p.place, boss = p.final, at = now, done = p.done, total = p.total, allDown = p.allDown,
-        missing = p.missing, with = with, enoughGuild = p.enoughGuild, line = line, waived = p.waived}
+        missing = p.missing, with = with, enoughGuild = p.enoughGuild, line = line, waived = p.waived,
+        markers = p.markers, hasMarker = p.hasMarker}
     db.sacrifices = type(db.sacrifices) == "table" and db.sacrifices or {}
     table.insert(db.sacrifices, 1, entry)
     while #db.sacrifices > 50 do table.remove(db.sacrifices) end
@@ -95,6 +109,8 @@ function ns.sacrificeText(s)
     local parts = {("%s: %s offered to Myrkul, %d of %d bosses"):format(tostring(s.place), tostring(s.boss), s.done or 0, s.total or 0)}
     if s.with and #s.with > 0 then parts[#parts+1] = "with " .. table.concat(s.with, ", ") end
     if not s.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
+    if s.hasMarker == false then parts[#parts+1] = "no Knight or Inner Council member in the group"
+    elseif s.markers and #s.markers > 0 then parts[#parts+1] = "marker " .. table.concat(s.markers, ", ") end
     if s.waived and #s.waived > 0 then parts[#parts+1] = "marked not needed: " .. table.concat(s.waived, ", ") end
     return table.concat(parts, ", ")
 end
@@ -133,7 +149,7 @@ function ns.bossRules(db)
 end
 
 -- Who may mark a boss: Knights and Inner Council.
-ns.BOSS_MARKERS = {Knight = true, ["Inner Council"] = true}
+ns.BOSS_MARKERS = ns.MARKER_RANKS
 
 -- Whether a listed boss counts toward its dungeon. Every boss counts until a Knight or Inner Council says otherwise.
 function ns.bossNeeded(db, place, boss)

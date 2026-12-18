@@ -29,6 +29,15 @@ function ns.runGroup(db, with)
     for _, n in ipairs(with or {}) do if not have[n] then a.with[#a.with+1] = n; have[n] = true end end
 end
 
+-- The guild ranks of the members seen in the group, by name, so the run knows whether a Knight or
+-- Inner Council member was there to mark bosses.
+function ns.runRanks(db, ranks)
+    local a = ns.runs(db).active
+    if not a then return end
+    a.ranks = type(a.ranks) == "table" and a.ranks or {}
+    for name, rank in pairs(ranks or {}) do if type(rank) == "string" then a.ranks[name] = rank end end
+end
+
 function ns.runBoss(db, name, now)
     local a = ns.runs(db).active
     if not a or not name or name == "" then return end

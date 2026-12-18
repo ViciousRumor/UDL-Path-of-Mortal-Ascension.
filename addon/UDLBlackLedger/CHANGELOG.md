@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.71.0
+- **A Knight in every dungeon quest group** (owner decision, December 17, 2026). One of the 2 other UDL members is a Knight or Inner Council member, there to mark bosses.
+- All 52 dungeon Oaths say so in their objectives and evidence.
+- The Dungeon bosses tracker shows "Knight present: ..." or, in red, "Needs a Knight or Inner Council in group".
+- The sacrifice evidence names the Knight, or says none was there.
+- **Marking duty tracker** for Knights and Inner Council: grouped with an Initiate or Squire in a listed dungeon, it names who they mark for, lists the bosses still up and has a Mark a boss button.
+
 ## 0.70.1
 - **Knights may mark a boss Not needed too** (owner decision, December 17, 2026), alongside Inner Council.
 - The guild notice names who marked it.
