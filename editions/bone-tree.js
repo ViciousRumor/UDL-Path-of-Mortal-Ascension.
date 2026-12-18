@@ -31,6 +31,9 @@ function below(quests,rank,branch,favor,counted){const c=asSet(counted);return o
 function rowOpen(quests,rank,branch,favor,counted){const r=rows(quests,rank,branch);return favor===r[0]||below(quests,rank,branch,favor,counted)>=favor;}
 // The top row of a branch is its capstone when it holds a single Oath and the branch has at least three rows.
 function capstone(quests,rank,branch,favor){const r=rows(quests,rank,branch);if(r.length<3||favor!==r[r.length-1])return false;return oaths(quests,rank,branch).filter(q=>q.favor===favor).length===1;}
+// A chained Oath (owner decision, December 17, 2026) follows the Oath in its after field: planned only with it,
+// and its evidence opens once that Oath is verified.
+function chainPrev(quests,q,set){if(!q||!q.after||set.has(q.after))return null;return (quests||[]).find(x=>x.id===q.after)||{name:q.after};}
 // A set of chosen Oaths holds together when every chosen Oath's row is open.
 function valid(quests,rank,chosen){
  const c=asSet(chosen);
@@ -38,11 +41,14 @@ function valid(quests,rank,chosen){
   if(q.rank!==rank||q.type!=='Elective'||q.retired||!c.has(q.id))continue;
   const b=branchOf(q.activity);
   if(!rowOpen(quests,rank,b,q.favor,c))return {ok:false,id:q.id,message:q.name+' sits in the '+q.favor+' Favor row of '+BRANCHES[b].name+', which is not open yet. Add Oaths below it first.'};
+  const prev=chainPrev(quests,q,c);if(prev)return {ok:false,id:q.id,message:q.name+' follows '+prev.name+'. Add '+prev.name+' first.'};
  }
  return {ok:true};
 }
 // Planning: may this Oath be added, or removed, without breaking the tree?
-function canAdd(quests,q,chosen){return !q.retired&&rowOpen(quests,q.rank,branchOf(q.activity),q.favor,chosen);}
+function canAdd(quests,q,chosen){return !q.retired&&!chainPrev(quests,q,asSet(chosen))&&rowOpen(quests,q.rank,branchOf(q.activity),q.favor,chosen);}
+// Why an Oath cannot be added now, in plain words.
+function blocked(quests,q,chosen){const prev=chainPrev(quests,q,asSet(chosen));if(prev)return 'Add '+prev.name+' first. This Oath follows it.';return 'This row opens once the Oaths below it in '+BRANCHES[branchOf(q.activity)].name+' add up to '+q.favor+' Favor.';}
 function canRemove(quests,q,chosen){const c=new Set(asSet(chosen));c.delete(q.id);return valid(quests,q.rank,c).ok;}
 // The work: how much of a branch's Marrow has Inner Council verified?
 // mandatoryIds: the Path's own Mandatory quests. Without them, the handbook's fixed Mandatory quests.
@@ -58,6 +64,7 @@ function evidenceOpen(quests,q,verified,mandatoryIds){
  if(!q||q.type!=='Elective')return {open:true};
  const b=branchOf(q.activity),name=BRANCHES[b].name,m=marrow(quests,q.rank,b,verified,mandatoryIds);
  if(!m.complete)return {open:false,reason:'The Marrow of '+name+' holds '+m.done+' of '+m.total+' verified. Finish its Mandatory quests first.'};
+ const prev=chainPrev(quests,q,asSet(verified));if(prev)return {open:false,reason:prev.name+' must be verified first. This Oath follows it.'};
  if(!rowOpen(quests,q.rank,b,q.favor,verified)){
   const need=q.favor-below(quests,q.rank,b,q.favor,verified);
   return {open:false,reason:'This '+q.favor+' Favor row of '+name+' opens once '+need+' more Favor of its Oaths below are verified.'};
@@ -67,6 +74,6 @@ function evidenceOpen(quests,q,verified,mandatoryIds){
 // Does the tree govern this draft? Drafts made before the tree keep the rules they were approved under.
 function governs(draft){const t=Date.parse(draft&&draft.createdAt);return Number.isFinite(t)&&t>=Date.parse(SINCE);}
 
-const api={NAME,LORE,BRANCHES,SINCE,branchOf,rows,below,rowOpen,capstone,valid,canAdd,canRemove,marrow,evidenceOpen,governs};
+const api={NAME,LORE,BRANCHES,SINCE,branchOf,rows,below,rowOpen,capstone,valid,canAdd,canRemove,blocked,marrow,evidenceOpen,governs};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.UDLBoneTree=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

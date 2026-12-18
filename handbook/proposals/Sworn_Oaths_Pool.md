@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 10 - Approved: 116 - Retired: 22
+Proposed: 55 - Approved: 116 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -202,6 +202,66 @@ Evidence: Game log: battlegrounds finished, with each result and the UDL members
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
+**The Reaping of the Dwarves I** - 5 Favor - Proposed - `UDL-IE-0263`
+
+> Every beard that falls is a debt paid.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 5 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Gnomes I** - 5 Favor - Proposed - `UDL-IE-0269`
+
+> Many and small. Myrkul takes them all.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 5 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Humans I** - 5 Favor - Proposed - `UDL-IE-0260`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 5 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Night Elves I** - 5 Favor - Proposed - `UDL-IE-0266`
+
+> Ten thousand years, ended by one blade.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 5 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Skyborne I** - 5 Favor - Proposed - `UDL-IE-0272`
+
+> The higher they fly, the farther they fall.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 5 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
 **Blood of the Gnomes** - 10 Favor - Proposed - `UDL-IE-0258`
 
 > Small souls weigh the same on Myrkul's scale.
@@ -313,6 +373,71 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Reaping of the Dwarves II** - 10 Favor - Proposed - `UDL-IE-0264`
+
+> Every beard that falls is a debt paid.
+
+- Follows The Reaping of the Dwarves I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Gnomes II** - 10 Favor - Proposed - `UDL-IE-0270`
+
+> Many and small. Myrkul takes them all.
+
+- Follows The Reaping of the Gnomes I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Humans II** - 10 Favor - Proposed - `UDL-IE-0261`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Follows The Reaping of the Humans I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Night Elves II** - 10 Favor - Proposed - `UDL-IE-0267`
+
+> Ten thousand years, ended by one blade.
+
+- Follows The Reaping of the Night Elves I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Skyborne II** - 10 Favor - Proposed - `UDL-IE-0273`
+
+> The higher they fly, the farther they fall.
+
+- Follows The Reaping of the Skyborne I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
 **Blood of the Dwarves** - 15 Favor - Proposed - `UDL-IE-0256`
 
 > Stone does not keep them from Myrkul.
@@ -350,6 +475,131 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Fall of Elaadrin Evengale** - 15 Favor - Proposed - `UDL-IE-0279`
+
+> The High Order falls from the sky.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Elaadrin Evengale where the High Order keeps its leader.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of High Tinker Mekkatorque** - 15 Favor - Proposed - `UDL-IE-0277`
+
+> No machine outlasts Myrkul.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay High Tinker Mekkatorque in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of Highlord Bolvar Fordragon** - 15 Favor - Proposed - `UDL-IE-0275`
+
+> The Lion of Stormwind kneels to the Lord of Bones.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Highlord Bolvar Fordragon in Stormwind City.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of King Magni Bronzebeard** - 15 Favor - Proposed - `UDL-IE-0276`
+
+> The mountain king goes under the mountain for good.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay King Magni Bronzebeard in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of Tyrande Whisperwind** - 15 Favor - Proposed - `UDL-IE-0278`
+
+> The moon does not answer for her now.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Tyrande Whisperwind in Darnassus.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Reaping of the Dwarves III** - 15 Favor - Proposed - `UDL-IE-0265`
+
+> Every beard that falls is a debt paid.
+
+- Follows The Reaping of the Dwarves II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Gnomes III** - 15 Favor - Proposed - `UDL-IE-0271`
+
+> Many and small. Myrkul takes them all.
+
+- Follows The Reaping of the Gnomes II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Humans III** - 15 Favor - Proposed - `UDL-IE-0262`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Follows The Reaping of the Humans II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Night Elves III** - 15 Favor - Proposed - `UDL-IE-0268`
+
+> Ten thousand years, ended by one blade.
+
+- Follows The Reaping of the Night Elves II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Reaping of the Skyborne III** - 15 Favor - Proposed - `UDL-IE-0274`
+
+> The higher they fly, the farther they fall.
+
+- Follows The Reaping of the Skyborne II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
 ### PvE (The Branch of Skulls)
 
@@ -1030,6 +1280,66 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Tithe of the Dwarves I** - 10 Favor - Proposed - `UDL-SE-0265`
+
+> Every beard that falls is a debt paid.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Gnomes I** - 10 Favor - Proposed - `UDL-SE-0273`
+
+> Many and small. Myrkul takes them all.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Humans I** - 10 Favor - Proposed - `UDL-SE-0261`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Night Elves I** - 10 Favor - Proposed - `UDL-SE-0269`
+
+> Ten thousand years, ended by one blade.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Skyborne I** - 10 Favor - Proposed - `UDL-SE-0277`
+
+> The higher they fly, the farther they fall.
+
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 10 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
 **The Gulch Strategist** - 15 Favor - Retired - `UDL-SE-0085`
 
 > Plans bend. Victory does not.
@@ -1053,6 +1363,71 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Screenshots of your calls.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Tithe of the Dwarves II** - 15 Favor - Proposed - `UDL-SE-0266`
+
+> Every beard that falls is a debt paid.
+
+- Follows The Tithe of the Dwarves I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Gnomes II** - 15 Favor - Proposed - `UDL-SE-0274`
+
+> Many and small. Myrkul takes them all.
+
+- Follows The Tithe of the Gnomes I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Humans II** - 15 Favor - Proposed - `UDL-SE-0262`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Follows The Tithe of the Humans I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Night Elves II** - 15 Favor - Proposed - `UDL-SE-0270`
+
+> Ten thousand years, ended by one blade.
+
+- Follows The Tithe of the Night Elves I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Skyborne II** - 15 Favor - Proposed - `UDL-SE-0278`
+
+> The higher they fly, the farther they fall.
+
+- Follows The Tithe of the Skyborne I, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 20 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
 **The Banner over Alterac Valley** - 20 Favor - Approved - `UDL-SE-0253`
 
@@ -1141,6 +1516,71 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
+**The Tithe of the Dwarves III** - 20 Favor - Proposed - `UDL-SE-0267`
+
+> Every beard that falls is a debt paid.
+
+- Follows The Tithe of the Dwarves II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 35 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Gnomes III** - 20 Favor - Proposed - `UDL-SE-0275`
+
+> Many and small. Myrkul takes them all.
+
+- Follows The Tithe of the Gnomes II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 35 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Humans III** - 20 Favor - Proposed - `UDL-SE-0263`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Follows The Tithe of the Humans II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 35 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Night Elves III** - 20 Favor - Proposed - `UDL-SE-0271`
+
+> Ten thousand years, ended by one blade.
+
+- Follows The Tithe of the Night Elves II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 35 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Skyborne III** - 20 Favor - Proposed - `UDL-SE-0279`
+
+> The higher they fly, the farther they fall.
+
+- Follows The Tithe of the Skyborne II, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 35 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
 **The Valley Night** - 20 Favor - Retired - `UDL-SE-0209`
 
 > The whole guild marches as one.
@@ -1202,6 +1642,131 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Head of Elaadrin Evengale** - 25 Favor - Proposed - `UDL-SE-0285`
+
+> The High Order falls from the sky.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Elaadrin Evengale where the High Order keeps its leader.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of High Tinker Mekkatorque** - 25 Favor - Proposed - `UDL-SE-0283`
+
+> No machine outlasts Myrkul.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay High Tinker Mekkatorque in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of Highlord Bolvar Fordragon** - 25 Favor - Proposed - `UDL-SE-0281`
+
+> The Lion of Stormwind kneels to the Lord of Bones.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Highlord Bolvar Fordragon in Stormwind City.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of King Magni Bronzebeard** - 25 Favor - Proposed - `UDL-SE-0282`
+
+> The mountain king goes under the mountain for good.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay King Magni Bronzebeard in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of Tyrande Whisperwind** - 25 Favor - Proposed - `UDL-SE-0284`
+
+> The moon does not answer for her now.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Tyrande Whisperwind in Darnassus.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Tithe of the Dwarves IV** - 25 Favor - Proposed - `UDL-SE-0268`
+
+> Every beard that falls is a debt paid.
+
+- Follows The Tithe of the Dwarves III, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 50 Dwarves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Gnomes IV** - 25 Favor - Proposed - `UDL-SE-0276`
+
+> Many and small. Myrkul takes them all.
+
+- Follows The Tithe of the Gnomes III, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 50 Gnomes killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Humans IV** - 25 Favor - Proposed - `UDL-SE-0264`
+
+> Count them as they fall. Myrkul counts with you.
+
+- Follows The Tithe of the Humans III, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 50 Humans killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Night Elves IV** - 25 Favor - Proposed - `UDL-SE-0272`
+
+> Ten thousand years, ended by one blade.
+
+- Follows The Tithe of the Night Elves III, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 50 Night Elves killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Tithe of the Skyborne IV** - 25 Favor - Proposed - `UDL-SE-0280`
+
+> The higher they fly, the farther they fall.
+
+- Follows The Tithe of the Skyborne III, which must be verified first.
+- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.
+- Reach 50 Skyborne killed in all since your Path was approved, any class.
+- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.
+
+Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
+
+Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
 ### PvE (The Branch of Skulls)
 

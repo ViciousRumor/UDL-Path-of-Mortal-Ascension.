@@ -67,11 +67,21 @@ function ns.treeCapstone(rank, branch, favor)
     return n == 1
 end
 
--- A set of chosen Oaths holds together when every chosen Oath's row is open.
+-- A chained Oath (owner decision, December 17, 2026) follows the Oath named in its after field: it is planned only
+-- with that Oath, and its evidence opens once that Oath is verified. Returns the earlier Oath when it is missing.
+function ns.treeChainOk(id, set)
+    local q = ns.catalog[id]
+    local prev = q and q.after
+    if not prev or set[prev] then return true end
+    return false, ns.catalog[prev]
+end
+
+-- A set of chosen Oaths holds together when every chosen Oath's row is open, and every chained Oath's earlier step is chosen.
 function ns.treeValid(rank, chosen)
     for id in pairs(chosen) do
         local q = ns.catalog[id]
         if q and q.category == "Elective" and not q.retired and not ns.treeRowOpen(rank, ns.branchOf(q.activity), q.favor, chosen) then return false, id end
+        if q and q.category == "Elective" and not q.retired and not ns.treeChainOk(id, chosen) then return false, id end
     end
     return true
 end
@@ -80,6 +90,8 @@ end
 function ns.treeCanAdd(rank, id, chosen)
     local q = ns.catalog[id]
     if not q or q.retired then return false end
+    local linked, prev = ns.treeChainOk(id, chosen)
+    if not linked then return false, "Add " .. tostring(prev and prev.name or q.after) .. " first. This Oath follows it." end
     return ns.treeRowOpen(rank, ns.branchOf(q.activity), q.favor, chosen)
 end
 function ns.treeCanRemove(rank, id, chosen)
@@ -114,6 +126,8 @@ function ns.treeEvidenceOpen(id, verified, mandatory)
     if not rooted then
         return false, ("The Marrow of %s holds %d of %d verified. Finish its Mandatory quests first."):format(b.name, done, total)
     end
+    local linked, prev = ns.treeChainOk(id, verified)
+    if not linked then return false, tostring(prev and prev.name or q.after) .. " must be verified first. This Oath follows it." end
     if not ns.treeRowOpen(q.rank, branch, q.favor, verified) then
         local need = q.favor - ns.treeBelow(q.rank, branch, q.favor, verified)
         return false, ("This %d Favor row of %s opens once %d more Favor of its Oaths below are verified."):format(q.favor, b.name, need)

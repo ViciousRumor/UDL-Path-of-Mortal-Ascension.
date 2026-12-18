@@ -127,7 +127,7 @@ function mount(host,ctx){
    if(!T.canRemove(ctx.quests,q,ids))notice='Remove the Oaths above it first. They need its Favor.';
    else ctx.setSelected(q.id,false);
   }else if(!T.canAdd(ctx.quests,q,ids)){
-   notice='This row opens once the Oaths below it in '+b.name+' add up to '+q.favor+' Favor.';
+   notice=T.blocked?T.blocked(ctx.quests,q,ids):'This row opens once the Oaths below it in '+b.name+' add up to '+q.favor+' Favor.';
   }else ctx.setSelected(q.id,true);
   render();
  }

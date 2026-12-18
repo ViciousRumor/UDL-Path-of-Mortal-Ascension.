@@ -129,3 +129,14 @@ test('The Mortal\'s Path loads the tree before the Path builder',()=>{
  for(const page of ['leadership','knights']){const h=fs.readFileSync(path.join(__dirname,'..',page,'index.html'),'utf8');assert.ok(h.indexOf('editions/bone-tree.js')>0&&h.indexOf('editions/bone-tree.js')<h.indexOf('editions/ascension-review.js'),page+' loads the tree rules before Path review');}
  assert.match(html,/editions\/path-tree\.css/);
 });
+
+test('A chained Oath follows the step before it in planning and in evidence',()=>{
+ const qs=[{id:'C1',name:'Step I',rank:'Squire',type:'Elective',favor:10,activity:'PvP'},
+  {id:'C2',name:'Step II',rank:'Squire',type:'Elective',favor:15,activity:'PvP',after:'C1'},
+  {id:'F1',name:'Filler',rank:'Squire',type:'Elective',favor:10,activity:'PvP'}];
+ assert.equal(bone.canAdd(qs,qs[1],['F1','C1']),true);
+ assert.equal(bone.canAdd(qs,qs[1],['F1']),false);
+ assert.match(bone.blocked(qs,qs[1],['F1']),/Add Step I first/);
+ assert.match(bone.valid(qs,'Squire',['F1','C2']).message||'',/follows Step I|not open/);
+ assert.equal(bone.canRemove(qs,qs[0],['C1','C2','F1']),false);
+});

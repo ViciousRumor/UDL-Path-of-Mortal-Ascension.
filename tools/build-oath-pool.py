@@ -68,6 +68,7 @@ def catalog_record(o):
                             'Wait for Inner Council to review your submission. Make any corrections they request.'],
         'evidenceGuidance': o['evidenceGuidance'],
         'pool': True,
+        **({'after': o['after']} if o.get('after') else {}),
         **({'retired': True} if o['status'] == 'Retired' else {}),
     }
 
@@ -296,7 +297,8 @@ def archive_record(o):
     """The Sovereign Archive keeps a shorter record of each Sworn Oath."""
     r = catalog_record(o)
     return {k: r[k] for k in ('id', 'name', 'rank', 'type', 'favor', 'activity', 'body')} | {
-        'verification': o['evidenceGuidance'], 'status': r['status'], **({'retired': True} if r.get('retired') else {})}
+        'verification': o['evidenceGuidance'], 'status': r['status'], **({'retired': True} if r.get('retired') else {}),
+        **({'after': r['after']} if r.get('after') else {})}
 
 
 def merged_archive(pool, archive):

@@ -3362,6 +3362,68 @@ do
     check(not vigil.ns.huntLive(), "the test's Oath is gone again")
 end
 do
+    -- Chained Oaths (December 17, 2026): a step is planned only with the one before it, and its evidence opens once
+    -- that one is verified. The chained battleground kill Oaths count kills of a race since the Path was approved.
+    local ns, vdb = vigil.ns, vigil.env.UDLBlackLedgerCharDB
+    ns.catalog["T-1"] = {name = "The Tithe of the Gnomes I", rank = "Squire", category = "Elective", activity = "PvP", favor = 10, objectives = {"x"}, evidence = "", pool = true}
+    ns.catalog["T-2"] = {name = "The Tithe of the Gnomes II", rank = "Squire", category = "Elective", activity = "PvP", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "T-1"}
+    local ok, why = ns.treeCanAdd("Squire", "T-2", {})
+    check(not ok and why == "Add The Tithe of the Gnomes I first. This Oath follows it.", "a chained step cannot be planned without the step before it")
+    check(not (ns.treeValid("Squire", {["T-2"] = true})), "a Path holding a step without the one before it does not hold together")
+    check(ns.treeChainOk("T-2", {["T-1"] = true}), "with the step before it, the chain holds")
+    local _, step, need = ns.questHuntRace(ns.catalog["T-2"])
+    check(step == 2 and need == 20, "the second Squire step asks for 20 kills")
+    local ev, reason = ns.treeEvidenceOpen("T-2", {})
+    check(not ev, "its evidence waits")
+    local savedPath = vdb.path
+    vdb.path = {quests = {"T-1", "T-2"}, storedAt = 0}
+    local id, s, n, have = ns.huntTollNext(vdb, "Gnome")
+    check(id == "T-1" and s == 1 and n == 10 and have == 0, "the tracker follows the lowest step not yet verified")
+    vdb.judgments = vdb.judgments or {}
+    vdb.judgments["T-1"] = {status = "Verified"}
+    id, s, n = ns.huntTollNext(vdb, "Gnome")
+    check(id == "T-2" and n == 20, "then the next step")
+    vdb.judgments["T-1"], vdb.path = nil, savedPath
+    ns.catalog["T-1"], ns.catalog["T-2"] = nil, nil
+end
+do
+    -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    check(not vigil.ns.leaderLive(), "leader kills stay off until a leader Oath is approved")
+    local lq = {name = "The Head of Tyrande Whisperwind", rank = "Squire", category = "Elective", activity = "PvP", favor = 25,
+        objectives = {"x"}, evidence = "", pool = true}
+    vigil.ns.catalog["UDL-SE-9998"] = lq
+    vigil.env.game.zone, vigil.env.game.party = "Darnassus", {"Morth", "Bone"}
+    vigil.ns.panel.drawTracker("leaders")
+    local lt = vigil.ns.panel.trackerFrames.leaders
+    check(lt and lt.shown and not lt.actionButton.shown, "in an Alliance capital the leaders tracker shows")
+    local isPlayer = vigil.env.UnitIsPlayer
+    vigil.env.UnitIsPlayer = function() return false end
+    vigil.env.game.target, vigil.env.game.targetDead = "Tyrande Whisperwind", true
+    vigil.event("UNIT_HEALTH", "target")
+    vigil.ns.panel.drawTracker("leaders")
+    check(lt.actionButton.shown and lt.actionButton.text == "Sacrifice to Myrkul", "the fallen leader in the target waits for the sacrifice")
+    vigil.env.chat = {}
+    lt.actionButton.scripts.OnClick(lt.actionButton)
+    local said = vigil.env.chat[#vigil.env.chat]
+    check(said and said.kind == "EMOTE" and said.text:find("Tyrande Whisperwind", 1, true), "the emote names the leader")
+    local k = vdb.hunt.kills[1]
+    check(k.leader == "Tyrande Whisperwind" and vigil.ns.huntCounts(k), "the kill is recorded under the group rule")
+    vigil.event("PLAYER_TARGET_CHANGED")
+    check(not vigil.ns.huntPending(vdb, clock), "the same corpse is not offered twice")
+    local found = false
+    for _, l in ipairs(vigil.ns.logLines(vdb, "UDL-SE-9998", 0)) do if l:find("Tyrande Whisperwind offered to Myrkul in Darnassus", 1, true) then found = true end end
+    check(found, "the leader Oath's evidence lists the sacrifice")
+    vigil.env.game.target, vigil.env.game.targetDead = "Darnassian Guard", true
+    vigil.event("UNIT_HEALTH", "target")
+    check(not vigil.ns.huntPending(vdb, clock), "a guard is no leader")
+    vigil.env.UnitIsPlayer = isPlayer
+    vigil.env.game.target, vigil.env.game.targetDead, vigil.env.game.zone, vigil.env.game.party = nil, false, "Orgrimmar", {}
+    vigil.ns.panel.drawTracker("leaders")
+    check(not lt.shown, "the leaders tracker hides outside the capitals")
+    vigil.ns.catalog["UDL-SE-9998"] = nil
+end
+do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.
     local VG = vigil.ns.panel
     local vui = vigil.env.UDLBlackLedgerCharDB.ui

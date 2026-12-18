@@ -126,7 +126,10 @@ end
 -- Sacrifices for a dungeon quest since a time, as evidence lines Inner Council can read.
 function ns.sacrificeLogLines(db, questId, since)
     local place = ns.questDungeon(ns.catalog and ns.catalog[questId])
-    if not place then return ns.huntLogLines(db, questId, since) end
+    if not place then
+        local lines = ns.huntLogLines(db, questId, since)
+        return #lines > 0 and lines or ns.leaderLogLines(db, questId, since)
+    end
     local lines = {}
     for _, sc in ipairs(db.sacrifices or {}) do
         if bare(sc.place) == bare(place) and (sc.at or 0) >= (since or 0) then
@@ -256,11 +259,53 @@ function ns.huntLive()
     return false
 end
 
--- The race a hunt Oath names: "Blood of the Humans" and "The Culling of the Humans" are Human.
+-- The chained kill Oaths (requested December 17, 2026): "The Reaping of the Humans I" to III for Initiates,
+-- "The Tithe of the Humans I" to IV for Squires. Each step asks for more kills of the race in all, sacrificed and
+-- counted under the group rule since the Path was approved, and follows the step before it.
+ns.HUNT_TOLL = {Initiate = {5, 10, 20}, Squire = {10, 20, 35, 50}}
+local ROMAN = {I = 1, II = 2, III = 3, IV = 4, V = 5}
+
+-- The race a hunt Oath names: "Blood of the Humans", "The Culling of the Humans", "The Reaping of the Humans II"
+-- and "The Tithe of the Humans IV" are all Human. For the chained Oaths, also the step and the kills it asks for.
 function ns.questHuntRace(q)
     if type(q) ~= "table" or q.activity ~= "PvP" or type(q.name) ~= "string" then return nil end
     local plural = q.name:match("^Blood of the (.+)$") or q.name:match("^The Culling of the (.+)$")
-    for _, r in ipairs(ns.HUNT_RACES) do if r.plural == plural then return r.race end end
+    local step
+    if not plural then
+        local p, roman = q.name:match("^The Reaping of the (.+) ([IV]+)$")
+        if not p then p, roman = q.name:match("^The Tithe of the (.+) ([IV]+)$") end
+        plural, step = p, roman and ROMAN[roman]
+    end
+    for _, r in ipairs(ns.HUNT_RACES) do
+        if r.plural == plural then
+            local toll = step and ns.HUNT_TOLL[q.rank]
+            return r.race, step, toll and toll[step]
+        end
+    end
+end
+
+-- Kills of a race that count, since a time.
+function ns.huntKillCount(db, race, since)
+    local n = 0
+    for _, k in ipairs(ns.hunt(db).kills) do
+        if k.race == race and ns.huntCounts(k) and (k.sacrificed or 0) >= (since or 0) then n = n + 1 end
+    end
+    return n
+end
+
+-- The next chained kill Oath on the Path for a race: the lowest step not yet verified. Returns quest id, step, kills
+-- needed and kills so far, or nil.
+function ns.huntTollNext(db, race)
+    if not (db.path and db.path.quests) then return nil end
+    local best
+    for _, id in ipairs(db.path.quests) do
+        local r, step, need = ns.questHuntRace(ns.catalog[id])
+        local j = db.judgments and db.judgments[id]
+        local verified = (db.credits and db.credits[id]) or (j and j.status == "Verified")
+        if r == race and step and not verified and (not best or step < best.step) then best = {id = id, step = step, need = need} end
+    end
+    if not best then return nil end
+    return best.id, best.step, best.need, ns.huntKillCount(db, race, db.path.storedAt or 0)
 end
 
 local function hunt(db)
@@ -311,7 +356,7 @@ function ns.recordHuntSacrifice(db, now, line)
     table.remove(h.pending, 1)
     k.sacrificed, k.line = now, line
     table.insert(h.kills, 1, k)
-    while #h.kills > 300 do table.remove(h.kills) end
+    while #h.kills > 1000 do table.remove(h.kills) end
     return k
 end
 
@@ -342,7 +387,8 @@ function ns.huntProgress(db, race, rank)
 end
 
 function ns.huntText(k)
-    local parts = {("%s (%s %s) offered to Myrkul"):format(tostring(k.name), tostring(k.race), tostring(k.class))}
+    local parts = {k.leader and (tostring(k.leader) .. " offered to Myrkul")
+        or ("%s (%s %s) offered to Myrkul"):format(tostring(k.name), tostring(k.race), tostring(k.class))}
     if k.zone and k.zone ~= "" then parts[1] = parts[1] .. " in " .. k.zone end
     if k.with and #k.with > 0 then parts[#parts+1] = "with " .. table.concat(k.with, ", ") end
     if not k.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
@@ -358,6 +404,79 @@ function ns.huntLogLines(db, questId, since)
     if not race then return lines end
     for _, k in ipairs(hunt(db).kills) do
         if k.race == race and (k.sacrificed or 0) >= (since or 0) then
+            lines[#lines+1] = ("[BL-SACRIFICE] %s - %s"):format(date("!%Y-%m-%d %H:%M", k.sacrificed), ns.huntText(k))
+        end
+    end
+    return lines
+end
+
+-- The Alliance faction leaders (requested December 17, 2026, for owner review). A leader slain and offered to Myrkul,
+-- with the same button, hotkey, emote lines and group rule. The addon sees the kill when the dead leader is targeted.
+-- Names as the game shows them on WoW: Forever, checked in game before the Oaths go live.
+ns.ALLIANCE_LEADERS = {
+    {name = "Highlord Bolvar Fordragon", city = "Stormwind City"},
+    {name = "King Magni Bronzebeard", city = "Ironforge"},
+    {name = "High Tinker Mekkatorque", city = "Ironforge"},
+    {name = "Tyrande Whisperwind", city = "Darnassus"},
+    {name = "Elaadrin Evengale", city = "the High Order"},
+}
+function ns.isLeader(name)
+    for _, l in ipairs(ns.ALLIANCE_LEADERS) do if l.name == name then return l end end
+end
+function ns.leaderCity(zone)
+    for _, l in ipairs(ns.ALLIANCE_LEADERS) do if l.city == zone then return true end end
+    return false
+end
+
+-- The leader a leader Oath names: "The Fall of Tyrande Whisperwind" (Initiate), "The Head of Tyrande Whisperwind" (Squire).
+function ns.questLeader(q)
+    if type(q) ~= "table" or q.activity ~= "PvP" or type(q.name) ~= "string" then return nil end
+    local name = q.name:match("^The Fall of (.+)$") or q.name:match("^The Head of (.+)$")
+    return name and ns.isLeader(name) and name or nil
+end
+function ns.leaderLive()
+    for _, q in pairs(ns.catalog or {}) do if ns.questLeader(q) then return true end end
+    return false
+end
+
+-- A dead leader in the target: kept for the sacrifice, once per leader in ten minutes.
+function ns.leaderKill(db, name, ranks, now, zone)
+    if not (ns.leaderLive() and ns.isLeader(name)) then return nil end
+    local h = ns.hunt(db)
+    for _, k in ipairs(h.pending) do if k.leader == name then return nil end end
+    for _, k in ipairs(h.kills) do if k.leader == name and now - (k.sacrificed or 0) < 600 then return nil end end
+    local with, markers = {}, {}
+    for n, rank in pairs(ranks or {}) do
+        with[#with+1] = n
+        if ns.MARKER_RANKS[rank] then markers[#markers+1] = n end
+    end
+    table.sort(with); table.sort(markers)
+    local entry = {name = name, leader = name, zone = zone, at = now, with = with, markers = markers,
+        hasMarker = #markers > 0, enoughGuild = #with >= ns.SACRIFICE_GUILDMATES}
+    table.insert(h.pending, 1, entry)
+    while #h.pending > 5 do table.remove(h.pending) end
+    return entry
+end
+
+-- Each leader's state: slain and offered under the group rule since a time, or not.
+function ns.leaderProgress(db, since)
+    local out = {}
+    for _, l in ipairs(ns.ALLIANCE_LEADERS) do
+        local done = false
+        for _, k in ipairs(ns.hunt(db).kills) do
+            if k.leader == l.name and ns.huntCounts(k) and (k.sacrificed or 0) >= (since or 0) then done = true end
+        end
+        out[#out+1] = {name = l.name, city = l.city, done = done}
+    end
+    return out
+end
+
+function ns.leaderLogLines(db, questId, since)
+    local name = ns.questLeader(ns.catalog and ns.catalog[questId])
+    local lines = {}
+    if not name then return lines end
+    for _, k in ipairs(ns.hunt(db).kills) do
+        if k.leader == name and (k.sacrificed or 0) >= (since or 0) then
             lines[#lines+1] = ("[BL-SACRIFICE] %s - %s"):format(date("!%Y-%m-%d %H:%M", k.sacrificed), ns.huntText(k))
         end
     end
