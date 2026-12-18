@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1342,7 +1342,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -2902,7 +2902,7 @@ do
     vigil.click("World PvP")
     local poster = vigil.ns.panel.posters and vigil.ns.panel.posters[1]
     check(poster and poster.shown and poster.name.text == "Gutripper" and poster.count.text:find("Killed 1 of us", 1, true)
-        and not vigil.ns.panel.kosAdd.shown, "the most wanted appear as WANTED posters; only Knights and above keep the kill-on-sight list")
+        and vigil.ns.panel.kosAdd.shown and not vigil.ns.panel.kosRemove.shown, "the most wanted appear as WANTED posters; any member adds to Kill on Sight, Knights and above remove")
     poster.bounty.scripts.OnClick(poster.bounty)
     check(vigil.ns.panel.nav.view == "placebounty" and vigil.env.UDLBlackLedgerBountyTarget.text == "Gutripper", "a poster's Place a bounty fills in the name")
     vigil.ns.panel.openTab("home")
@@ -2916,10 +2916,20 @@ do
     morth.click("World PvP")
     morth.env.UDLBlackLedgerKosName:SetText("Skullsplitter")
     morth.click("Kill on sight")
+    check(not (vigil.ns.guildWar(vdb).kos.Skullsplitter), "a name needs a reason")
+    morth.env.UDLBlackLedgerKosName:SetText("Skullsplitter: camps the Crossroads flight master")
+    morth.click("Kill on sight")
     network()
     check(vigil.ns.guildWar(vdb).kos.Skullsplitter and vigil.ns.guildWar(vdb).kos.Skullsplitter.by == "Morth", "the kill-on-sight list reaches the guild")
-    local forged = vigil.ns.buildKos("Vigil", "Nobody", true, "", clock)
-    check(vigil.ns.receiveWar(rdb, forged, vigil.ns.decode(forged), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil, "a Squire cannot change the list")
+    check(vigil.ns.guildWar(vdb).kos.Skullsplitter.note == "camps the Crossroads flight master", "with its reason")
+    local byMember = vigil.ns.buildKos("Vigil", "Nobody", true, "ganked me twice", clock)
+    check(vigil.ns.receiveWar(rdb, byMember, vigil.ns.decode(byMember), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == "kos", "any member adds a name with a reason")
+    local remove = vigil.ns.buildKos("Vigil", "Nobody", false, "", clock)
+    check(vigil.ns.receiveWar(rdb, remove, vigil.ns.decode(remove), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil and rumor.ns.guildWar(rdb).kos.Nobody,
+        "only Knights and Inner Council take a name off")
+    local noReason = vigil.ns.buildKos("Vigil", "Someone", true, "", clock)
+    check(vigil.ns.receiveWar(rdb, noReason, vigil.ns.decode(noReason), "Vigil", "Rumor", {Vigil = {rank = "Squire"}}) == nil, "a name without a reason is refused")
+    rumor.ns.guildWar(rdb).kos.Nobody = nil
     -- Seeing a wanted enemy raises an alert and tells the guild where.
     local valerts = {}
     vigil.env.RaidWarningFrame = {}
@@ -3009,6 +3019,101 @@ do
     check(anyText(vigil, "1 matches, 1 won") or anyText(vigil, "Last 7 days: 1 matches, 1 won"), "the Battlegrounds screen shows the record")
     vigil.env.GetBattlefieldWinner = nil
     morth.env.game.target, morth.env.game.targetDead = nil, false
+end
+do
+    -- Enemy intelligence (December 17, 2026): enemies the game shows, scored, with alerts, the gank map and
+    -- after-action reports. Nothing reads the combat log.
+    local vdb, rdb, VP = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.ns.panel
+    local env = vigil.env
+    local saved = {UnitClass = env.UnitClass, UnitLevel = env.UnitLevel, After = env.C_Timer.After}
+    env.UnitClass = function(u) if u == "target" then return "Rogue", "ROGUE" end return saved.UnitClass(u) end
+    env.UnitLevel = function(u) if u == "target" then return 62 end return 60 end
+    env.C_Timer.After = function(_, fn) fn() end
+    local sounds, spoken = 0, {}
+    env.PlaySound = function() sounds = sounds + 1 end
+    env.C_VoiceChat = {GetTtsVoices = function() return {{voiceID = 7}} end, SpeakText = function(_, text) spoken[#spoken+1] = text end}
+    local function trackerHas(text)
+        for _, w in ipairs(env.frames) do if w.kind == "FontString" and w.shown ~= false and tostring(w.text):find(text, 1, true) then return true end end
+    end
+    env.game.zone, env.game.party = "The Barrens", {"Morth"}
+    env.game.target, env.game.targetDead = "Shadowstab", false
+    VP.nearby, VP.intelAlerted, VP.intelLast = {}, {}, nil
+    VP.intelScan()
+    local list = VP.intelList
+    check(list and list[1] and list[1].name == "Shadowstab" and list[1].band == "Low" and list[1].score == vigil.ns.threatScore({class = "ROGUE", level = 62}, {myLevel = 60}),
+        "an enemy the game shows is listed and scored")
+    VP.drawTracker("nearby")
+    check(VP.trackerFrames.nearby.shown and trackerHas("Shadowstab  Rogue 62  Low"), "the Nearby enemies tracker lists them")
+    check(not (VP.trackerFrames.intelalert and VP.trackerFrames.intelalert.shown), "a low threat raises no alert")
+    check(vigil.ns.threatScore({class = "ROGUE", level = -1}, {myLevel = 60, kos = true, together = 2, killedUs = 3}) == 100, "a hidden level, Kill on Sight and company make an enemy deadly")
+    check(vigil.ns.threatBand(85) == "Deadly" and vigil.ns.threatBand(65) == "High" and vigil.ns.threatBand(40) == "Medium", "threat bands")
+    -- Stealth: the loudest alert, with speech when the member turns it on.
+    vdb.ui.intelSpeech = true
+    vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-1", 1784)
+    check(trackerHas("STEALTH: Shadowstab just vanished near you") and VP.trackerFrames.intelalert.shown, "a stealth cast in sight raises the stealth alert")
+    check(sounds >= 2 and spoken[1] and spoken[1]:find("Stealth near you", 1, true), "with a louder sound, and speech when chosen")
+    vdb.ui.intelSpeech = nil
+    vigil.event("UNIT_SPELLCAST_SUCCEEDED", "target", "Cast-2", 133)
+    check(#spoken == 1, "other spells raise nothing")
+    -- Kill on Sight: any member adds with a reason, and the enemy alerts.
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("pvp"); vigil.click("Enemy intelligence")
+    check(anyText(vigil, "Seen only as far as the game shows"), "the screen says plainly how far the addon can see")
+    env.UDLBlackLedgerIntelKos:SetText("Shadowstab: ganks lowbies at the Crossroads")
+    vigil.click("Add to KOS")
+    network()
+    check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "a Squire's Kill on Sight name reaches the guild with its reason")
+    check(not VP.intelKosRemove.shown, "a Squire has no Remove button")
+    local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
+    local onPoster = false
+    for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then onPoster = true end end
+    check(onPoster, "Kill on Sight names show on the WANTED posters and Most Wanted")
+    VP.intelAlerted = {}
+    VP.intelScan()
+    check(trackerHas("Kill on Sight: Shadowstab"), "a Kill on Sight enemy raises an alert")
+    -- A fight: combat with enemies about, a kill credited, then the after-action report.
+    VP.onCombat(true)
+    check(VP.fight and VP.fight.enemies.Shadowstab, "a world PvP fight begins")
+    env.game.targetDead = true
+    VP.lastHK = env.game.kills
+    env.game.kills = env.game.kills + 1
+    vigil.event("PLAYER_PVP_KILLS_CHANGED")
+    check(vigil.ns.warTotals(vdb, clock - 86400).wanted == 1, "the wanted kill counts in the 24-hour tracking")
+    VP.onCombat(false)
+    local r = vigil.ns.intel(vdb).aar[1]
+    check(r and r.outcome == "Won" and r.kills[1] == "Shadowstab" and r.allies[1] == "Morth" and r.zone == "The Barrens", "the after-action report names who, where and the outcome")
+    check(vigil.ns.aarText(r):find("^Won, The Barrens, ") ~= nil, "in plain words")
+    -- The gank map: where a member was killed, shared unless they turn sharing off.
+    env.game.targetDead = false
+    VP.onCombat(true)
+    VP.lastEnemy = {name = "Shadowstab", class = "ROGUE", at = clock}
+    vigil.event("PLAYER_DEAD")
+    VP.onCombat(false)
+    network()
+    local g = rumor.ns.intel(rdb).ganks[1]
+    check(g and g.kind == "killed" and g.by == "Vigil" and g.enemy == "Shadowstab" and g.mapID == 1413, "a death to an enemy player marks the gank map for the guild")
+    check(vigil.ns.intel(vdb).aar[1].outcome == "Lost" and vigil.ns.intel(vdb).aar[1].died, "and the report says you fell")
+    check(#vigil.ns.gankMarks(rdb, clock, 86400) >= 1 and #vigil.ns.gankMarks(rdb, clock + 2 * 86400, 86400) == 0 and #vigil.ns.gankMarks(rdb, clock + 2 * 86400, nil) >= 1,
+        "the gank map filters by 24 hours, 7 days or all")
+    vdb.ui.gankShare = false
+    local before = #rumor.ns.intel(rdb).ganks
+    clock = clock + 5
+    VP.markGank("killed", "Shadowstab")
+    network()
+    check(#rumor.ns.intel(rdb).ganks == before and vigil.ns.intel(vdb).ganks[1].at == clock, "with sharing off, marks stay on your own map")
+    vdb.ui.gankShare = nil
+    -- Knights and Inner Council take names off.
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    rumor.ns.panel.openTab("pvp"); rumor.click("Enemy intelligence")
+    rumor.env.UDLBlackLedgerIntelKos:SetText("Shadowstab")
+    rumor.click("Remove KOS")
+    network()
+    check(not vigil.ns.guildWar(vdb).kos.Shadowstab, "Inner Council takes a name off for everyone")
+    env.game.target, env.game.targetDead, env.game.party = nil, false, {}
+    env.UnitClass, env.UnitLevel, env.C_Timer.After = saved.UnitClass, saved.UnitLevel, saved.After
+    env.C_VoiceChat, env.PlaySound = nil, nil
+    VP.nearby, VP.intelList, VP.intelLast, VP.fight = {}, nil, nil, nil
+    VP.drawTracker("nearby"); VP.drawTracker("intelalert")
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

@@ -43,7 +43,9 @@ function ns.warKill(db, now, victim, class, zone, guild)
     local w = ns.warRecord(db)
     w.streak = w.streak + 1
     if w.streak > w.bestStreak then w.bestStreak = w.streak end
-    table.insert(w.kills, 1, {at = now, enemy = victim and short(victim) or nil, class = class, zone = zone})
+    -- A wanted enemy (Kill on Sight, or this week's Most Wanted) counts apart in the 24-hour tracking.
+    local wanted = victim and ns.wantedReason and ns.wantedReason(db, victim, now) ~= nil or nil
+    table.insert(w.kills, 1, {at = now, enemy = victim and short(victim) or nil, class = class, zone = zone, wanted = wanted})
     keep(w.kills, 300)
     if victim then
         local e = enemy(w, short(victim), class, guild)
@@ -77,8 +79,14 @@ end
 
 function ns.warTotals(db, from)
     local w = ns.warRecord(db)
-    local t = {kills = 0, deaths = 0, pvpDeaths = 0, named = 0}
-    for _, k in ipairs(w.kills) do if k.at >= (from or 0) then t.kills = t.kills + 1; if k.enemy then t.named = t.named + 1 end end end
+    local t = {kills = 0, deaths = 0, pvpDeaths = 0, named = 0, wanted = 0}
+    for _, k in ipairs(w.kills) do
+        if k.at >= (from or 0) then
+            t.kills = t.kills + 1
+            if k.enemy then t.named = t.named + 1 end
+            if k.wanted then t.wanted = t.wanted + 1 end
+        end
+    end
     for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp then t.pvpDeaths = t.pvpDeaths + 1 end end end
     return t
 end
@@ -144,12 +152,21 @@ function ns.receiveWar(db, json, record, sender, me, roster, now)
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         return ns.noteWarEvent(db, record, sender, now)
     elseif record.schema == "udl.kos" then
-        if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "Knights and Inner Council keep the kill-on-sight list" end
+        -- Owner decision, December 17, 2026: any member adds a name with a reason; Knights and Inner Council remove.
+        -- A member who turned Kill on Sight sync off keeps their own list as it is.
+        if db.ui and db.ui.kosSync == false and not ns.sameName(sender, me) then return nil, "Kill on Sight sync is off" end
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
+        if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
         local g = guildWar(db)
         local name = short(record.enemy)
-        if record.add then g.kos[name] = {by = short(sender), note = tostring(record.note or ""):sub(1, 100), at = now}
-        else g.kos[name] = nil end
+        if record.add then
+            local note = tostring(record.note or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            if note == "" then return nil, "a name goes on the list with a reason" end
+            g.kos[name] = {by = short(sender), note = note:sub(1, 100), at = now}
+        else
+            if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "Knights and Inner Council take names off the list" end
+            g.kos[name] = nil
+        end
         return "kos", name
     end
     return nil, "unknown"
@@ -162,15 +179,23 @@ function ns.mostWanted(db, now, allTime, limit)
     local list = {}
     for name, e in pairs(g.enemies) do
         local n = allTime and e.killedUs or ((e.week[week] or {}).killedUs or 0)
-        if n > 0 then
+        if n > 0 or g.kos[name] then
             local victims = 0
             for _ in pairs(e.victims or {}) do victims = victims + 1 end
             list[#list+1] = {name = name, class = e.class, guild = e.guild, killedUs = n, weKilled = allTime and e.weKilled or ((e.week[week] or {}).weKilled or 0),
                 victims = victims, lastSeen = e.lastSeen, lastZone = e.lastZone, lastBy = e.lastBy, kos = g.kos[name] ~= nil}
         end
     end
+    -- Kill on Sight names show too (December 17, 2026), even before they have killed anyone.
+    for name, k in pairs(g.kos) do
+        if not g.enemies[name] then
+            list[#list+1] = {name = name, killedUs = 0, weKilled = 0, victims = 0, kos = true, kosNote = k.note}
+        end
+    end
+    for _, e in ipairs(list) do if g.kos[e.name] then e.kosNote = g.kos[e.name].note end end
     table.sort(list, function(a, b)
         if a.killedUs ~= b.killedUs then return a.killedUs > b.killedUs end
+        if a.kos ~= b.kos then return a.kos end
         return a.name < b.name
     end)
     for i = (limit or 10) + 1, #list do list[i] = nil end

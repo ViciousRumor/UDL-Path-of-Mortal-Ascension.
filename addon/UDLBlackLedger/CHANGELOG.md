@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.76.0
+- **Enemy intelligence** (PvP tab, Enemy intelligence). Sees only what the game shows: nameplates, target, mouseover, focus and group targets. The combat log is never read.
+- **Nearby enemies** tracker: each enemy's class, level and threat (Low, Medium, High, Deadly) from level, class, company, Kill on Sight and past fights with the guild.
+- **Enemy alert** banner, a floating window like the others: High and Deadly enemies and Kill on Sight names. A stealth spell cast in sight gets the loudest alert.
+- Sounds on, speech off by default (Settings, Enemy intelligence).
+- **Kill on Sight**: any member adds a name with a reason. Knights and Inner Council remove. The names show on the WANTED posters and Most Wanted.
+- **Gank map**: red marks where members died to enemy players, orange where they were set upon, on the world and zone maps. Filter 24 hours, 7 days or all.
+- **After-action reports** after each world PvP fight: enemies, guildmates, who fell, where, when and the outcome.
+- Wanted kills count apart in the World PvP tracker's 24 hours, and trigger Proof Capture when auto proof is on.
+- Each member can turn off speech, sounds, gank sharing and Kill on Sight sync.
+
 ## 0.75.0
 - **Every dungeon has its boss list** (approved December 17, 2026): 26 dungeons, rare, summoned and optional bosses left out.
 - **Wing dungeons add up across runs**: Scarlet Monastery, Dire Maul and Stratholme. The tracker shows each wing, and each wing's last boss is sacrificed.

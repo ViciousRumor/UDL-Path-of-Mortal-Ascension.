@@ -215,6 +215,36 @@ function ns.newMapPainter(gm, api)
         return used
     end
 
+    -- Marks that are not members (the gank map): red for a death, orange for an attack, a tooltip each.
+    function painter.marks(key, mapFrame, marks, size)
+        if not (mapFrame and mapFrame.IsShown and mapFrame:IsShown() and mapFrame.GetCanvas and mapFrame.GetMapID) then
+            local set = painter.sets[key]
+            if set then finish(set, 0) end
+            return 0
+        end
+        local canvas = mapFrame:GetCanvas()
+        local mapID = mapFrame:GetMapID()
+        local set = dotSet(key, canvas, size)
+        local width, height = canvas:GetWidth(), canvas:GetHeight()
+        local used = 0
+        for _, m in ipairs(marks or {}) do
+            local x, y = gm.onMap(m, mapID)
+            if x and used < 200 then
+                used = used + 1
+                local d = dot(set, used)
+                d:ClearAllPoints()
+                d:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
+                d:SetSize(size, size)
+                if m.kind == "killed" then d.texture:SetVertexColor(0.85, 0.08, 0.06) else d.texture:SetVertexColor(1, 0.55, 0.1) end
+                d.label = ns.gankLabel and ns.gankLabel(m) or ""
+                d.nameText:SetText("")
+                d:Show()
+            end
+        end
+        finish(set, used)
+        return used
+    end
+
     function painter.minimap(minimap, show, size)
         local set = dotSet("minimap", minimap, size or 8)
         set.size = size or 8
