@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season"}
 local inset = 16
 local gap = 8
 
@@ -1969,6 +1969,10 @@ function G.onHonorKillGained(gain)
             i == 1 and tags or nil)
     end
     if victim then G.shareWar("kill", victim, class, zone, guild) end
+    if victim then
+        ns.noteFought(db, time()); G.lastActive = time()
+        for _, t in ipairs(tags) do if t == "giant" then G.markEarned(ns.earnMark(db, "giant", time())) end end
+    end
     if G.fight then ns.fightKill(G.fight, victim) end
     local soulLines = {}
     for i = 1, math.max(1, gain or 1) do
@@ -2203,10 +2207,18 @@ function G.soulKill(victim)
         allies = #G.groupGuildmates(), firstOfKind = first, revenant = revenant ~= nil, hunger = fed, luck = math.random(0, 15)})
     s.tiers[tier.key] = (s.tiers[tier.key] or 0) + 1
     local gain = ns.potKill(s, tier)
+    -- Myrkul's Tithe: kills on a ground UDL held last week earn 25% more.
+    if G.featureOn("grounds") and ns.titheOn(db, G.zoneName(), now) then
+        local extra = math.floor(gain * ns.TITHE + 0.5)
+        s.pot, gain = s.pot + extra, gain + extra
+        s.bestPot = math.max(s.bestPot, s.pot)
+    end
+    if tier.key == "legendary" then s.potLegend = true end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
         tier = tier.key, score = score, gain = gain})
     while #s.recent > 30 do table.remove(s.recent) end
     local n, rushName = ns.rushKill(s, now)
+    if rushName == ns.RUSH_TOP then G.markEarned(ns.earnMark(db, "chosen", now)) end
     local lines = {}
     local who = victim and (ns.shortName(victim) .. (v.rank > 0 and (", " .. ns.pvpTitle(v.rank)) or "")) or "an enemy"
     if tier.index >= 3 then lines[#lines+1] = ("%s soul from %s"):format(ns.tierText(tier), who) end
@@ -2253,14 +2265,18 @@ function G.soulDeath()
     local s = ns.souls(db)
     s.rush.n, s.rush.last = 0, nil
     local lost = ns.losePot(s)
+    s.potLegend = nil
     if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %d souls is lost to Myrkul. Bank sooner next time."):format(lost)) end
     if G.drawTracker then pcall(G.drawTracker, "souls") end
 end
 function G.bankSouls()
     assert(G.soulsOn(), "Souls are off in Settings.")
     local s = ns.souls(db)
+    local legend = s.potLegend
     local amount = ns.bankPot(s, time())
     assert(amount > 0, "Your pot is empty. Kill to fill it.")
+    s.potLegend = nil
+    if legend then G.markEarned(ns.earnMark(db, "soulreaper", time())) end
     G.shareSoul("bank", {amount = amount})
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     if refresh then pcall(refresh) end
@@ -2778,6 +2794,13 @@ function G.mapTick()
     local sites = db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or {}
     pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
     pcall(G.painter.marks, "sites-zone", BattlefieldMapFrame, sites, size + 2)
+    -- 0.84.0: UDL's banner on grounds held last week, and the optional pressure tint.
+    local banners = db.ui.groundBanners ~= false and G.featureOn("grounds") and ns.groundBanners(db, time()) or {}
+    pcall(G.painter.marks, "grounds-world", WorldMapFrame, banners, size + 8)
+    pcall(G.painter.marks, "grounds-zone", BattlefieldMapFrame, banners, size + 6)
+    local heat = db.ui.mapHeat == true and G.featureOn("pressure") and ns.groundHeat(db, time()) or {}
+    pcall(G.painter.marks, "heat-world", WorldMapFrame, heat, size + 10)
+    pcall(G.painter.marks, "heat-zone", BattlefieldMapFrame, heat, size + 8)
     if G.drawTracker then pcall(G.drawTracker, "mapmembers") end
 end
 -- Waypoints: TomTom's arrow when installed, else the game's own map pin.
@@ -4999,7 +5022,7 @@ G.TABS = {
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
-        cards = {"warroom", "worldpvp", "wars", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
+        cards = {"warroom", "worldpvp", "wars", "grounds", "season", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
@@ -5022,7 +5045,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5234,6 +5257,8 @@ card("lfg", "Looking for group", "Who is up for a run right now")
 card("warroom", "War Room", "Everything happening in PvP, at a glance")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
+card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
+card("season", "War Season", "The season's goal, the guild's record, your marks")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
 card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
 card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who holds them")
@@ -7073,7 +7098,7 @@ function G.warHit(h)
             local s = ns.souls(db)
             s.pot = s.pot + ns.BLACKLIST_SOULS
             s.bestPot = math.max(s.bestPot, s.pot)
-            if ns.earnMark(db, "executioner", time()) then print("|cffbb9a6eBlack Ledger:|r prestige mark earned: Executioner.") end
+            G.markEarned(ns.earnMark(db, "executioner", time(), h.enemy))
         end
     elseif h.kind == "warkill" then
         G.alert("warkill", ("%s killed %s. War on <%s>: we %d, they %d"):format(h.by, h.enemy, h.guild, h.us, h.them), {subject = h.guild})
@@ -7174,6 +7199,269 @@ ns.addTest({key = "blacklist", about = "The Black List alerts, with a sample nam
     G.alert("blacklistseen", "Sample: Black List: Samplerogue is near you.", {force = true})
     G.alert("blacklistkill", "Sample: you slew Samplerogue of the Black List!", {force = true})
     return "Black List alerts shown"
+end})
+
+-- Claimed Grounds (0.84.0): this week's three grounds, their status and score, and zone pressure.
+G.grHeading = label(views.grounds, 0, "GameFontNormalLarge")
+G.grDetails = scrollText(views.grounds, "UDLBlackLedgerGroundsScroll", -26, 72)
+G.slipping = {}
+function G.groundData()
+    if G.groundSample then return G.groundSample.list, G.groundSample.week, G.groundSample.pick end
+    local list, week = ns.groundsNow(db, time())
+    return list, week, select(3, ns.groundsFor(db, time()))
+end
+function G.refreshGrounds()
+    local list, week, pick = G.groundData()
+    G.grHeading:SetText("Claimed Grounds" .. (G.groundSample and " (sample)" or ""))
+    local rows = {("Week of %s. %s"):format(date("%d %b", week), pick and pick.auto and "The addon chose the 3 busiest zones." or
+        ("Picked by " .. safeText(pick and pick.by or "?") .. "."))}
+    rows[#rows+1] = ("Held at week's end: %d net kills and %d members."):format(ns.GROUND_HOLD.kills, ns.GROUND_HOLD.members)
+    rows[#rows+1] = ""
+    rows[#rows+1] = "This week:"
+    for _, st in ipairs(list) do
+        local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and "|cffff4030" or "|cffd8cfc0"
+        rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
+        local top = {}
+        for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
+        rows[#rows+1] = ("    %d kills, %d deaths%s"):format(st.kills, st.deaths, #top > 0 and (". Present: " .. table.concat(top, ", ")) or "")
+    end
+    local held = G.groundSample and G.groundSample.held or ns.heldLastWeek(db, time())
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Held last week:"
+    rows[#rows+1] = #held > 0 and ("  " .. table.concat(held, ", ") .. ". UDL's banner is on the map. Kills there earn 25% more Souls.") or "  None."
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Zone pressure, last 7 days:"
+    local press = ns.pressureRank(db, time(), 7 * 86400, 5)
+    if #press == 0 then rows[#rows+1] = "  No sightings or fights yet." end
+    for _, z in ipairs(press) do
+        local busy = ns.busiestHours(ns.pressureHours(db, z.zone, time()), 2)
+        rows[#rows+1] = "  " .. ns.pressureLine(z) .. (#busy > 0 and (". Busiest " .. table.concat(busy, ", ")) or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Presence counts outside instances, flagged for PvP, active in the last 5 minutes, up to 60 minutes a day."
+    rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
+    G.grDetails(table.concat(rows, "\n"))
+    local council = myRank() == "Inner Council"
+    for _, w in ipairs(G.groundCouncil or {}) do w:SetShown(council) end
+    if G.heatButton then G.heatButton:SetText("Map heat: " .. G.onOff(db.ui.mapHeat == true)) end
+end
+G.heatButton = action(views.grounds, 0, 130, "Map heat: off", function() db.ui.mapHeat = not db.ui.mapHeat; pcall(G.mapTick); refresh() end)
+G.groundPickField = G.bottomField(views.grounds, "UDLBlackLedgerGroundPick", 60, 44, 380, "Grounds")
+G.groundCouncil = {G.groundPickField, G.groundPickField.label,
+    action(views.grounds, 134, 130, "Pick grounds", function()
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        local zones = {}
+        for part in tostring(G.groundPickField:GetText()):gmatch("[^,]+") do zones[#zones+1] = part end
+        local json = ns.buildGroundsPick(me, zones, time())
+        local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
+        assert(kind, tostring(why))
+        courier.broadcast(json)
+        refresh()
+        return "This week's grounds are picked."
+    end)}
+-- Presence, week's end and season's end. Runs each second; works once a minute.
+G.posLast = nil
+function G.groundsTick()
+    if not db or (G.groundsAt or 0) > time() - 60 then return end
+    G.groundsAt = time()
+    local now = time()
+    -- Moving counts as active.
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+    local px, py = pos and (pos.x or (pos.GetXY and select(1, pos:GetXY()))), pos and (pos.y or (pos.GetXY and select(2, pos:GetXY())))
+    if px and G.posLast and (math.abs(px - G.posLast[1]) + math.abs(py - G.posLast[2])) > 0.001 then G.lastActive = now end
+    if px then G.posLast = {px, py} end
+    if G.fight then G.lastActive = now end
+    if G.featureOn("grounds") then
+        local zone = G.zoneName()
+        local inside = IsInInstance and select(1, IsInInstance())
+        local flag = UnitIsPVP and UnitIsPVP("player")
+        local flagOK = flag == true or (flag == nil) or db.ui.groundsZoneOnly == true
+        local zones = ns.groundsFor(db, now)
+        local on = false
+        for _, z in ipairs(zones) do if z == zone then on = true end end
+        if on and not inside and flagOK and (G.lastActive or 0) >= now - ns.PRESENCE_IDLE then
+            local minutes = ns.addPresence(db, me, zone, now, date("%Y-%m-%d", now))
+            if minutes then
+                ns.noteFought(db, now)
+                if courier and G.guildOK() and minutes % 5 == 0 then courier.broadcast(ns.buildPresence(me, ns.resetWeekStart(now), zone, minutes)) end
+            end
+        end
+        -- Week's end: held or lost, and Landholder for each held ground you fought on.
+        for _, r in ipairs(ns.groundsClose(db, me, now)) do
+            if #r.held > 0 then G.alert("groundheld", "UDL held " .. table.concat(r.held, ", ") .. " last week. Banners are up.", {subject = r.week}) end
+            for _ = 1, #r.mine do G.markEarned(ns.earnMark(db, "landholder", now)) end
+        end
+        -- Inner Council's addon announces the week's grounds when nobody picked, so every member counts the same three.
+        local _, week, pick = ns.groundsFor(db, now)
+        if pick.auto and not pick.sent and now - week > 600 and courier and G.guildOK() and roster[me] and (roster[me].seat == "Officer" or roster[me].seat == "Arch Lich") then
+            pick.sent = true
+            courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, now))
+        end
+    end
+    if G.featureOn("season") then
+        ns.seasonInfo(db, ns.season(now).n)
+        for _, n in ipairs(ns.seasonClose(db, now)) do
+            local info = ns.seasonInfo(db, n)
+            info.ceremony = ns.ceremonyText(db, n, ns.markTitles(db))
+            G.notice("guild", ("Black Ledger: %s is ended. The ceremony notice is drafted on War Season."):format(info.name))
+        end
+    end
+end
+function G.groundHit(h)
+    if h.after == "Slipping" and h.before ~= "Slipping" then
+        G.slipping[h.zone] = time()
+        G.alert("slipping", h.zone .. " is slipping. Call to arms from the Grounds window.", {subject = h.zone})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "grounds") end
+end
+ns.groundHitHook = G.groundHit
+function G.markEarned(line)
+    if not line then return end
+    G.alert("markearned", "Prestige mark earned: " .. line, {subject = line})
+end
+ns.warEndHook = function(w, outcome)
+    if outcome == "Victory" and (w.us.members[ns.shortName(me)] or 0) >= 5 then G.markEarned(ns.earnMark(db, "warbringer", time(), w.id)) end
+end
+function G.buildGroundSettings(ui)
+    G.settingRow("Claimed Grounds and seasons", true)
+    G.settingChoice("Ground banners", "Banners: on", function() ui().groundBanners = ui().groundBanners == false end,
+        function() return "UDL's banner on the maps for grounds held last week", "Banners: " .. G.onOff(ui().groundBanners ~= false) end)
+    G.settingChoice("Map heat", "Heat: off", function() ui().mapHeat = not ui().mapHeat end,
+        function() return "A red tint on the maps where the fighting is", "Heat: " .. G.onOff(ui().mapHeat == true) end)
+    G.settingChoice("Presence", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
+        function() return "If the game hides your PvP flag, count presence from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
+    G.settingChoice("My title", "None", function() G.nextTitle() end,
+        function() return "Shown in guild tooltips. Pick from the marks you hold", ui().markTitle or "None" end)
+    G.settingChoice("My frame", "None", function()
+        local i = 1
+        for k, f in ipairs(ns.FRAMES) do if f == (ui().markFrame or "None") then i = k end end
+        ui().markFrame = ns.FRAMES[i % #ns.FRAMES + 1]
+    end, function() return "The frame around your record on War Season", ui().markFrame or "None" end)
+end
+-- Pick the next of your titles, and tell the guild.
+function G.nextTitle()
+    local titles = ns.markTitles(db)
+    table.insert(titles, 1, "None")
+    local i = 1
+    for k, t in ipairs(titles) do if t == (db.ui.markTitle or "None") then i = k end end
+    local pick = titles[i % #titles + 1]
+    db.ui.markTitle = pick ~= "None" and pick or nil
+    local json = ns.buildTitle(me, db.ui.markTitle or "")
+    ns.receiveTitle(db, ns.decode(json), me, roster)
+    if courier and G.guildOK() then courier.broadcast(json) end
+    return "Title: " .. pick
+end
+
+-- War Season (0.84.0): the season's goal, the guild's record, your own record and marks, and past seasons.
+G.ssHeading = label(views.season, 0, "GameFontNormalLarge")
+G.ssDetails = scrollText(views.season, "UDLBlackLedgerSeasonScroll", -26, 72)
+G.seasonGoal = "grounds"
+function G.refreshSeason()
+    local now = time()
+    local cur = ns.season(now)
+    local info = ns.seasonInfo(db, cur.n)
+    G.ssHeading:SetText(safeText(info.name))
+    local week = math.floor((ns.resetWeekStart(now) - cur.start) / ns.WEEK) + 1
+    local rows = {("Week %d of 4. Ends %s."):format(week, date("%d %b", cur.ends))}
+    local have, need = ns.seasonProgress(db, cur.n)
+    rows[#rows+1] = have and (("Goal: %s %d. %s %d"):format(ns.SEASON_GOALS[info.goal], need, ns.bar(have, need), have)) or "No season goal set yet."
+    local r = ns.seasonRecord(db, cur.n)
+    rows[#rows+1] = ""
+    rows[#rows+1] = "The guild's record:"
+    rows[#rows+1] = ("  Wars won %d, truces %d, stalemates %d"):format(r.won, r.truces, r.lost)
+    rows[#rows+1] = ("  Grounds held %d, Black List slain %d, guild kills %d"):format(r.grounds, r.blacklist, r.kills)
+    rows[#rows+1] = ""
+    local frame = db.ui.markFrame and db.ui.markFrame ~= "None" and (" (" .. db.ui.markFrame .. " frame)") or ""
+    rows[#rows+1] = "Your record, seen only by you" .. frame .. ":"
+    local t = ns.warTotals(db, cur.start)
+    rows[#rows+1] = ("  %d kills, %d souls banked"):format(t.kills, ns.bankedSince(ns.souls(db), cur.start))
+    rows[#rows+1] = "  Title: " .. (db.ui.markTitle or "none")
+    local lines = ns.markLines(db, cur.n)
+    if #lines == 0 then rows[#rows+1] = "  No marks yet." end
+    for _, l in ipairs(lines) do rows[#rows+1] = "  " .. l end
+    local left = {}
+    for _, def in ipairs(ns.MARKS) do if (ns.marks(db).counts[def.key] or 0) == 0 then left[#left+1] = def.name end end
+    if #left > 0 then rows[#rows+1] = "  Still to earn: " .. table.concat(left, ", ") end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Past seasons:"
+    local past = 0
+    for n = cur.n - 1, math.max(1, cur.n - 12), -1 do
+        local s = type(db.seasons) == "table" and db.seasons[n]
+        if s then
+            past = past + 1
+            local pr = ns.seasonRecord(db, n)
+            rows[#rows+1] = ("  %s: wars won %d, grounds %d, kills %d"):format(safeText(s.name), pr.won, pr.grounds, pr.kills)
+        end
+    end
+    if past == 0 then rows[#rows+1] = "  None yet." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Marks are glory only. They never count as Favor."
+    G.ssDetails(table.concat(rows, "\n"))
+    local council = myRank() == "Inner Council"
+    for _, w in ipairs(G.seasonCouncil or {}) do w:SetShown(council) end
+    if G.seasonGoalButton then G.seasonGoalButton:SetText("Goal: " .. ns.SEASON_GOALS[G.seasonGoal]) end
+    if G.ceremonyButton then
+        local last = type(db.seasons) == "table" and db.seasons[cur.n - 1]
+        G.ceremonyButton:SetShown(council and last and last.ceremony and not last.posted or false)
+    end
+end
+action(views.season, 0, 110, "Next title", function() return G.nextTitle() end)
+G.seasonName = G.bottomField(views.season, "UDLBlackLedgerSeasonName", 48, 44, 210, "Name")
+G.seasonCount = G.bottomField(views.season, "UDLBlackLedgerSeasonCount", 316, 44, 44, "Goal")
+G.seasonCount.label:SetPoint("BOTTOMLEFT", views.season, "BOTTOMLEFT", 280, 48)
+G.seasonGoalButton = action(views.season, 114, 180, "Goal: Grounds held", function()
+    G.seasonGoal = ({grounds = "wars", wars = "blacklist", blacklist = "kills", kills = "grounds"})[G.seasonGoal]
+    refresh()
+end)
+G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCount.label, G.seasonGoalButton,
+    action(views.season, 298, 110, "Set season", function()
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), time())
+        local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, time())
+        assert(kind, tostring(why))
+        courier.broadcast(json)
+        refresh()
+        return "The season is set."
+    end)}
+G.ceremonyButton = action(views.season, 412, 150, "Draft ceremony", function()
+    local last = db.seasons[ns.season(time()).n - 1]
+    assert(last and last.ceremony, "No season has ended yet")
+    last.posted = true
+    G.openView("postnotice")
+    G.postNoticeInput:SetText(last.ceremony)
+    return "The ceremony is in Post a notice. Edit it, then post."
+end)
+G.ceremonyButton:Hide()
+G.warPanel({key = "grounds", title = "Claimed Grounds", feature = "grounds", open = "grounds", lines = function(c)
+    local out = {}
+    for _, st in ipairs((ns.groundsNow(c.db, c.now))) do out[#out+1] = ns.groundLine(st) end
+    return out
+end})
+G.warPanel({key = "season", title = "War Season", feature = "season", open = "season", lines = function(c)
+    local cur = ns.season(c.now)
+    local info = ns.seasonInfo(c.db, cur.n)
+    local have, need = ns.seasonProgress(c.db, cur.n)
+    return {("%s, ends %s"):format(info.name, date("%d %b", cur.ends)), have and ("%s %s %d of %d"):format(ns.SEASON_GOALS[info.goal], ns.bar(have, need, 12), have, need) or "No season goal set yet."}
+end})
+ns.addTest({key = "grounds", about = "Claimed Grounds with sample scores, never saved or sent", run = function()
+    local now = time()
+    local function z(k, d, pres) return {kills = k, deaths = d, fighters = {}, presence = pres, log = {}} end
+    local list = {}
+    for i, spec in ipairs({{"Hillsbrad Foothills", 14, 3, {[me] = 40, Morth = 20, Bone = 15}}, {"Arathi Highlands", 6, 4, {[me] = 10}}, {"Ashenvale", 2, 7, {}}}) do
+        local st = ns.groundStatus(z(spec[2], spec[3], spec[4]), now)
+        st.zone, st.z = spec[1], z(spec[2], spec[3], spec[4])
+        list[i] = st
+    end
+    G.groundSample = {list = list, week = ns.resetWeekStart(now), pick = {by = me}, held = {"Stranglethorn Vale"}}
+    G.openView("grounds")
+    G.alert("slipping", "Sample: Ashenvale is slipping.", {force = true})
+    return "Claimed Grounds shown with sample data. It goes when you leave the screen."
+end})
+ns.addTest({key = "season", about = "War Season and a sample mark alert", run = function()
+    G.openView("season")
+    G.alert("markearned", "Sample: Prestige mark earned: Bronze Landholder", {force = true})
+    return "War Season shown"
 end})
 
 -- Dungeons and raids screen.
@@ -7856,6 +8144,8 @@ function G.rosterTooltip(tt, name)
     local today = G.today()
     local bd = ns.birthdayOf(db, name)
     if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
+    local title = type(db.titles) == "table" and db.titles[ns.shortName(name)]
+    if title then tt:AddLine(title, 1, .82, .2) end
     if myRank() ~= "Inner Council" then return end
     local book = ns.rosterBook(db)
     local ban = ns.banOf(book, name)
@@ -10202,9 +10492,10 @@ refresh = function()
     if G.drawTrackers then pcall(G.drawTrackers) end
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
+    if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -11505,7 +11796,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
-    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}}
+    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -11621,6 +11912,7 @@ function G.buildSettings()
     G.buildAlertCenter(ui)
     G.buildWarRoomSettings(ui)
     G.buildWarSettings(ui)
+    G.buildGroundSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -12401,7 +12693,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end

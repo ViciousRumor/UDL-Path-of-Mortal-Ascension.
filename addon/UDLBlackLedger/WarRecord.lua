@@ -156,6 +156,13 @@ function ns.noteWarEvent(db, record, sender, now)
     -- Zone pressure counts each guild kill and death once (WarRoom.lua).
     if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end
     -- Wars and the Black List (Wars.lua) count it too, and tell the screen what to announce.
+    if record.kind == "death" or record.kind == "kill" then
+        if ns.seasonNoteEvent then pcall(ns.seasonNoteEvent, db, record, now) end
+        if ns.groundNoteEvent then
+            local ok, hit = pcall(ns.groundNoteEvent, db, record, sender, now)
+            if ok and hit and ns.groundHitHook then pcall(ns.groundHitHook, hit) end
+        end
+    end
     if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)
         if ok and ns.warHitHook then for _, h in ipairs(hits) do pcall(ns.warHitHook, h) end end

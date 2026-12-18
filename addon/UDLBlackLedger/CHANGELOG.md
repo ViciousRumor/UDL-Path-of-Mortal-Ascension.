@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.84.0
+- **Claimed Grounds** (PvP tab): three open-world grounds a week from 11 zones. One seat (the Arch Lich or an Officer) picks them at the weekly reset. With no pick, the 3 busiest zones of the week before.
+- **Holding a ground**: our kills there count up, our deaths count down, members' time there adds presence. Held at week's end with 10 net kills and 3 different members. Live status: Holding, Contested or Slipping.
+- **Fair presence**: outside instances, flagged for PvP, moving or fighting in the last 5 minutes, at most 60 minutes a day.
+- **Slipping alert** with Call to arms from the Grounds tracker.
+- **Held grounds earn**: UDL's banner on the world and zone maps next week, Myrkul's Tithe (+25% Souls there next week) and the Landholder mark.
+- **Map heat**: an optional red tint where the fighting is (off by default).
+- **War Season** (PvP tab): four game weeks. One seat names the season and sets one guild goal, with a progress bar here and on the War Room.
+- **The guild's record**: wars won, truces and stalemates, grounds held, Black List names slain, guild kills. **Your record**, seen only by you: kills, Souls banked and marks.
+- **Prestige marks**: Executioner, Warbringer, Landholder, Giant Slayer, Myrkul's Chosen, Soulreaper and Season Veteran are earned now. The rest come with their features. Bronze, Silver and Gold tiers. Seasonal marks carry the season's name.
+- **Titles**: pick one of your marks as a title for guild tooltips. Pick a frame for your record.
+- **The ceremony**: when a season ends, the addon drafts a Guild Notice of its record and marks. One seat edits and posts it.
+- War Room panels for Claimed Grounds and War Season. Grounds tracker. /bl grounds, /bl season, /bl test grounds, /bl test season.
+- Marks are glory only. They never count as Favor.
+
 ## 0.83.0
 - **Wars** (PvP tab): Inner Council declares war on an Alliance guild by name, with a one-line grievance, a goal and an end date. Three seals declare it and three seals end it in truce.
 - **Goals**: a kill count, the season's Black List names, or open until truce. A war ends in Victory when its goal is met, in Stalemate when its time runs out. Every outcome stays in War history.

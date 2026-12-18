@@ -388,6 +388,10 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if ns.WAR_SCHEMAS and ns.WAR_SCHEMAS[record.schema] then return ns.receiveWarRecord(db, json, record, sender, me, roster, sealed) end
     if record.schema == "udl.war-tag" then return ns.receiveWarTag(db, record, sender, roster, time()) end
     if record.schema == "udl.bl-seen" then return ns.receiveBlacklistSeen(db, record, sender, roster, time()) end
+    if record.schema == "udl.grounds-pick" then return ns.receiveGroundsPick(db, record, sender, roster, time()) end
+    if record.schema == "udl.presence" then return ns.receivePresence(db, record, sender, roster, time()) end
+    if record.schema == "udl.title" then return ns.receiveTitle(db, record, sender, roster) end
+    if record.schema == "udl.season-set" then return ns.receiveSeasonSet(db, record, sender, roster, time()) end
     if record.schema == "udl.recover-request" then
         local bundle, why = ns.receiveRecoverRequest(db, record, sender, me, roster)
         if not bundle then return nil, why end
