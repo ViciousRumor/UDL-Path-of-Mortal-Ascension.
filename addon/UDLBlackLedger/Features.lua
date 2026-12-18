@@ -40,6 +40,12 @@ ns.addFeature({key = "wars", name = "Wars", line = "War Declarations, war scoreb
 ns.addFeature({key = "blacklist", name = "Black List", line = "UDL's sealed Most Wanted, with sighting and kill alerts", group = "PvP"})
 ns.addFeature({key = "grounds", name = "Claimed Grounds", line = "Three grounds a week to hold, map banners and Myrkul's Tithe", group = "PvP", cards = {"grounds"}, trackers = {"grounds"}})
 ns.addFeature({key = "season", name = "War Seasons", line = "Four-week seasons, a guild goal, prestige marks and the ceremony", group = "PvP", cards = {"season"}})
+ns.addFeature({key = "outnumbered", name = "Outnumbered glory", line = "More Souls for kills against the odds", group = "PvP"})
+ns.addFeature({key = "laststand", name = "Last Stand", line = "Dying at 3 to 1 or worse keeps half your pot", group = "PvP"})
+ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge a guildmate within 2 minutes for bonus Souls", group = "PvP"})
+ns.addFeature({key = "revengestreak", name = "Revenge streak", line = "Revenants slain in a row, told to the guild at 3, 5 and 10", group = "PvP"})
+ns.addFeature({key = "reviews", name = "Death Review", line = "Ask your Mentor or a Knight about a death", group = "Order", cards = {"reviews"}})
+ns.addFeature({key = "matchups", name = "Class matchups", line = "Guild stats and tips against each enemy class", group = "PvP"})
 ns.addFeature({key = "find", name = "Find a screen", line = "The search box at the top of the side menu", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
@@ -206,6 +212,7 @@ ns.HELP = {
     lfg = {"Who is up for a run right now.", "Post what you want to do.", "Escort requests live here too."},
     grounds = {"Three grounds a week: kill there, don't die there.", "Held with 10 net kills and 3 members.", "Earns Souls. Favor only through a War Oath."},
     season = {"Four game weeks with one guild goal.", "Your record and marks are seen only by you.", "Marks are glory. Never Favor."},
+    reviews = {"Ask your Mentor or a Knight about a death.", "Only the two of you see it.", "A review may add a matchup tip."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
     warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
@@ -243,4 +250,9 @@ ns.addAlert({key = "blacklistkill", name = "Black List kills", feature = "blackl
 ns.addAlert({key = "slipping", name = "Ground slipping", feature = "grounds", group = "PvP", sound = "revenant", cooldown = 300})
 ns.addAlert({key = "groundheld", name = "Grounds held", feature = "grounds", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "markearned", name = "Prestige marks", feature = "season", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "shield", name = "Shield of the Fallen", feature = "shield", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "avenged", name = "You were avenged", feature = "shield", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "reviewanswer", name = "Review answers", feature = "reviews", group = "Order", sound = "rush", cooldown = 0})
+ns.addAlert({key = "reviewask", name = "Review requests", feature = "reviews", group = "Order", sound = "rush", cooldown = 0})
+ns.addAlert({key = "tips", name = "Matchup tips", feature = "matchups", group = "PvP", sound = "rush", cooldown = 60})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})

@@ -392,6 +392,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.presence" then return ns.receivePresence(db, record, sender, roster, time()) end
     if record.schema == "udl.title" then return ns.receiveTitle(db, record, sender, roster) end
     if record.schema == "udl.season-set" then return ns.receiveSeasonSet(db, record, sender, roster, time()) end
+    if record.schema == "udl.avenged" then return ns.receiveAvenged(db, record, sender, me, roster) end
+    if record.schema == "udl.review-ask" or record.schema == "udl.review-answer" then return ns.receiveReview(db, record, sender, me, roster) end
+    if record.schema == "udl.tip" or record.schema == "udl.tip-mark" then return ns.receiveTip(db, record, sender, roster, time()) end
     if record.schema == "udl.recover-request" then
         local bundle, why = ns.receiveRecoverRequest(db, record, sender, me, roster)
         if not bundle then return nil, why end

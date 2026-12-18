@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -3996,6 +3996,85 @@ do
     for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
         local d = c.env.UDLBlackLedgerCharDB
         if d then d.grounds, d.marks, d.seasons, d.titles = nil, nil, nil, nil; if d.ui then d.ui.markTitle = nil end end
+    end
+end
+do
+    -- Valor, Death Review and matchups (0.85.0).
+    local vns, vdb, VP, mdb = vigil.ns, vigil.env.UDLBlackLedgerCharDB, vigil.ns.panel, morth.env.UDLBlackLedgerCharDB
+    local now = vigil.env.time()
+    check(vns.oddsBonus(2, 1) == 1.5 and vns.oddsBonus(3, 1) == 2 and vns.oddsBonus(5, 1) == 3 and vns.oddsBonus(9, 1) == 3 and vns.oddsBonus(1, 1) == 1,
+        "outnumbered glory: 1.5, 2 and 3 times, capped")
+    check(vns.oddsBonus(6, 2) == 2 and vns.oddsText(6, 2) == "Outnumbered 3 to 1", "odds count your group")
+    check(vns.lastStand(3, 1) and not vns.lastStand(2, 1), "Last Stand at 3 to 1 or worse")
+    -- Shield of the Fallen: Bone is killed by an enemy, Vigil kills that enemy within 2 minutes.
+    vns.noteWarEvent(vdb, {kind = "death", enemy = "Shieldfoe", zone = "Ashenvale", at = tostring(now)}, "Bone", now)
+    local pot = vns.souls(vdb).pot
+    VP.shieldCheck("Shieldfoe")
+    network()
+    check(vns.souls(vdb).pot == pot + vns.SHIELD_SOULS and vns.marks(vdb).counts.shield == 1, "the avenger earns bonus Souls and Shield progress")
+    local bdb = bone.env.UDLBlackLedgerCharDB
+    check(bdb.avengers and bdb.avengers[1] and bdb.avengers[1].by == "Vigil", "the avenged guildmate is told")
+    VP.shieldCheck("Shieldfoe")
+    check(vns.marks(vdb).counts.shield == 1, "one harm is avenged once")
+    vns.noteHarm("Latefoe", "Bone", "attacked", now - 200)
+    check(not vns.shieldFor("Latefoe", "Vigil", now), "after 2 minutes it is too late")
+    -- The revenge streak.
+    local st = {}
+    for i = 1, 2 do vns.revengeStreak(st, true) end
+    check(vns.revengeStreak(st, true) == 3 and vns.revengeStreak(st, false) == nil and st.revStreak == 3, "the revenge streak is told at 3")
+    -- Revenge bounty: the bonus and its victim go with the bounty.
+    local bj = vns.buildBounty({placer = "Morth", target = "Revfoe", gold = 50, today = "2026-12-18", revenge = 25, victim = "Bone"})
+    local br = vns.decode(bj)
+    check(br.revenge == 25 and br.victim == "Bone", "a bounty can carry a revenge bonus for one guildmate")
+    vdb.guildWar = vdb.guildWar or {}
+    vdb.guildWar.enemies = vdb.guildWar.enemies or {}
+    vdb.guildWar.enemies.Revfoe = {killedUs = 4, weKilled = 0, week = {}, victims = {Bone = 3, Vigil = 1}}
+    check(vns.topVictim(vdb, "Revfoe") == "Bone", "the victim defaults to the member the target killed most")
+    -- Death Review: Vigil asks Morth; only the two of them hold it.
+    table.insert(vns.warRecord(vdb).deaths, 1, {at = now, killer = "Reviewfoe", class = "Rogue", zone = "Ashenvale", pvp = true, level = 60, fighting = "Reviewfoe", nearby = ""})
+    VP.openView("reviews")
+    VP.rvReviewer:SetText("Morth")
+    VP.rvQuestion:SetText("How do I beat a Rogue who opens from stealth?")
+    vigil.click("Ask for review")
+    network()
+    local list = {}
+    for _, v in pairs(morth.ns.reviews(mdb).inbox) do list[#list+1] = v end
+    check(#list == 1 and list[1].killer == "Reviewfoe" and list[1].class == "Rogue", "the Knight sees the killer, class and zone")
+    check(not next(rumor.ns.reviews(rumor.env.UDLBlackLedgerCharDB).inbox), "nobody else sees it")
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    local MP = morth.ns.panel
+    MP.openView("reviews")
+    morth.click("Show: asked of me")
+    MP.rvAnswer:SetText("Keep a trinket for the opener. Stand near guards.")
+    MP.rvTip:SetText("Save your trinket for the Rogue's opener")
+    morth.click("Answer")
+    network()
+    local mine
+    for _, v in pairs(vns.reviews(vdb).mine) do mine = v end
+    check(mine and mine.answer:find("trinket", 1, true) and morth.ns.reviews(mdb).given == 1, "the answer reaches the member, and the Knight's service counts it")
+    check(vns.topTip(vdb, "Rogue") and vns.topTip(vdb, "Rogue").text:find("trinket", 1, true), "the review's tip goes on the class page")
+    -- Tips: helpful marks, and Knights pin.
+    local tj = vns.buildTip("Vigil", "Mage", "Interrupt the Polymorph cast", now)
+    vns.receiveTip(vdb, vns.decode(tj), "Vigil", {Vigil = {rank = "Squire"}}, now)
+    local tj2 = vns.buildTip("Bone", "Mage", "Line of sight the Frostbolt", now + 1)
+    vns.receiveTip(vdb, vns.decode(tj2), "Bone", {Bone = {rank = "Recruit"}}, now)
+    local id2 = vns.decode(tj2).id
+    vns.receiveTip(vdb, vns.decode(vns.buildTipMark("Vigil", "Mage", id2, "helpful")), "Vigil", {Vigil = {rank = "Squire"}}, now)
+    check(vns.topTip(vdb, "Mage").id == id2, "the most helpful tip leads")
+    local id1 = vns.decode(tj).id
+    check(not vns.receiveTip(vdb, vns.decode(vns.buildTipMark("Bone", "Mage", id1, "pin")), "Bone", {Bone = {rank = "Recruit"}}, now), "a Recruit cannot pin")
+    vns.receiveTip(vdb, vns.decode(vns.buildTipMark("Morth", "Mage", id1, "pin")), "Morth", {Morth = {rank = "Knight"}}, now)
+    check(vns.topTip(vdb, "Mage").id == id1 and vns.topTip(vdb, "Mage").pinned == "Morth", "a pinned tip leads")
+    -- Matchup stats from the reports, split by our class.
+    vns.matchupNote(vdb, {kind = "kill", class = "Paladin"}, "Warrior")
+    vns.matchupNote(vdb, {kind = "death", class = "Paladin"}, "Warrior")
+    vns.matchupNote(vdb, {kind = "kill", class = "Paladin"}, "Mage")
+    local ml = vns.matchupLines(vdb, "Paladin")
+    check(ml[1] == "Against Paladins: the guild killed 2, died 1" and #ml == 3, "matchup stats by our own class")
+    check(VP.runTest("valor") and VP.runTest("reviews"), "/bl test valor and reviews run")
+    for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        if d then d.reviews, d.tips, d.matchups, d.avengers = nil, nil, nil, nil end
     end
 end
 do

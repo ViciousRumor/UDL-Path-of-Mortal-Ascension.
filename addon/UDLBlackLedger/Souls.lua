@@ -312,7 +312,7 @@ function ns.hungerText(h) return ("%s %ss"):format(h.race, h.class) end
 
 -- kind: revenant (one is seen), slain (a Revenant slain), cheated, soul (an Epic or Legendary soul), rush (Rampage
 -- or better), bank (souls banked), hunger (a Hunger won).
-ns.SOUL_KINDS = {revenant = true, slain = true, cheated = true, soul = true, rush = true, bank = true, hunger = true}
+ns.SOUL_KINDS = {revenant = true, slain = true, cheated = true, soul = true, rush = true, bank = true, hunger = true, revstreak = true}
 function ns.buildSoul(me, kind, fields, now)
     local parts = {'{"schema":"udl.soul","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
     for _, key in ipairs({"enemy", "zone", "tier", "id", "rush"}) do
@@ -373,5 +373,6 @@ function ns.soulLine(f)
     if f.kind == "rush" then return ("%s is on a %s"):format(who, f.rush or "Bloodrush") end
     if f.kind == "bank" then return ("%s banked %d souls"):format(who, f.amount or 0) end
     if f.kind == "hunger" then return ("%s fed Myrkul's Hunger"):format(who) end
+    if f.kind == "revstreak" then return ("%s slew %d Revenants in a row"):format(who, f.amount or 0) end
     return who
 end

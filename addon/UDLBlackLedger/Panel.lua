@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews"}
 local inset = 16
 local gap = 8
 
@@ -1792,6 +1792,10 @@ small(views.placebounty, 0, -52, "Enemy player")
 field(views.placebounty, 110, -48, 200, 60, "UDLBlackLedgerBountyTarget")
 small(views.placebounty, 0, -78, "Gold pledged")
 field(views.placebounty, 110, -74, 90, 6, "UDLBlackLedgerBountyGold")
+small(views.placebounty, 214, -78, "Revenge bonus")
+G.revengeGold = field(views.placebounty, 314, -74, 60, 6, "UDLBlackLedgerBountyRevenge")
+small(views.placebounty, 384, -78, "for")
+G.revengeVictim = field(views.placebounty, 410, -74, 140, 30, "UDLBlackLedgerBountyVictim")
 label(views.placebounty, -104):SetText("Why (optional)")
 editor(views.placebounty, "UDLBlackLedgerBountyReason", -124, 60)
 
@@ -1822,6 +1826,11 @@ function G.refreshBounties()
     end
     if selected then
         lines[#lines+1] = "\n" .. safeText(selected.target) .. ": " .. (selected.reason ~= "" and safeText(selected.reason) or "no reason given")
+        if selected.revenge then
+            local c = selected.claim and selected.claims and selected.claims[selected.claim]
+            lines[#lines+1] = ("Revenge bonus: %dg more if %s makes the kill%s"):format(selected.revenge, safeText(selected.victim or "?"),
+                c and ns.sameName(c.hunter, selected.victim or "") and ". Owed: the victim took their revenge" or "")
+        end
         local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
         if seen then lines[#lines+1] = "Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
         for _, c in pairs(selected.claims or {}) do
@@ -1969,6 +1978,7 @@ function G.onHonorKillGained(gain)
             i == 1 and tags or nil)
     end
     if victim then G.shareWar("kill", victim, class, zone, guild) end
+    if victim and G.featureOn("shield") then pcall(G.shieldCheck, victim) end
     if victim then
         ns.noteFought(db, time()); G.lastActive = time()
         for _, t in ipairs(tags) do if t == "giant" then G.markEarned(ns.earnMark(db, "giant", time())) end end
@@ -2040,6 +2050,15 @@ function G.recordDeath(death, recap)
     local tags = name and ns.deathTags(ns.warRecord(db).deaths, {killer = name, level = level, myLevel = death.myLevel, at = death.at,
         pressed = recap and recap.pressed}) or {}
     local streak = ns.warDeath(db, death.at, name, class, zone, name ~= nil or inBg, guild, {how = how, level = level, tags = tags})
+    -- For Death Review: what you were fighting and who was near, from what the addon already saw.
+    local d1 = ns.warRecord(db).deaths[1]
+    if d1 then
+        local foes = {}
+        for n in pairs(G.fight and G.fight.enemies or {}) do if #foes < 5 then foes[#foes+1] = n end end
+        d1.fighting = table.concat(foes, ", ")
+        d1.nearby = table.concat(G.groupGuildmates(), ", ")
+        d1.odds = G.fight and G.fight.odds or nil
+    end
     if death.fight then ns.fightKiller(death.fight, name, tags) end
     if name and not inBg then pcall(G.markGank, "killed", name) end
     if name then
@@ -2214,6 +2233,19 @@ function G.soulKill(victim)
         s.bestPot = math.max(s.bestPot, s.pot)
     end
     if tier.key == "legendary" then s.potLegend = true end
+    -- Outnumbered glory: 1.5, 2 or 3 times the Souls at 2, 3 or 5 to 1.
+    local oddsLine
+    if G.featureOn("outnumbered") then
+        local o = G.fight and G.fight.odds or {e = G.nearCount(ns.ODDS_WINDOW), a = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1)}
+        local mult = ns.oddsBonus(o.e, o.a)
+        if mult > 1 then
+            local extra = math.floor(gain * (mult - 1) + 0.5)
+            s.pot, gain = s.pot + extra, gain + extra
+            s.bestPot = math.max(s.bestPot, s.pot)
+            oddsLine = ("%s: Souls x%s"):format(ns.oddsText(o.e, o.a), mult == 1.5 and "1.5" or tostring(mult))
+            if db.ui.oddsSound ~= false then G.soulSound("rush") end
+        end
+    end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
         tier = tier.key, score = score, gain = gain})
     while #s.recent > 30 do table.remove(s.recent) end
@@ -2221,6 +2253,13 @@ function G.soulKill(victim)
     if rushName == ns.RUSH_TOP then G.markEarned(ns.earnMark(db, "chosen", now)) end
     local lines = {}
     local who = victim and (ns.shortName(victim) .. (v.rank > 0 and (", " .. ns.pvpTitle(v.rank)) or "")) or "an enemy"
+    if oddsLine then lines[#lines+1] = oddsLine end
+    -- The revenge streak: Revenants slain in a row, told to the guild at 3, 5 and 10.
+    local step = ns.revengeStreak(s, revenant ~= nil)
+    if step and G.featureOn("revengestreak") then
+        lines[#lines+1] = ("Revenge streak: %d Revenants slain in a row"):format(step)
+        G.shareSoul("revstreak", {amount = step})
+    end
     if tier.index >= 3 then lines[#lines+1] = ("%s soul from %s"):format(ns.tierText(tier), who) end
     if first then lines[#lines+1] = "New in your Soul Codex: " .. v.race .. " " .. v.class end
     if firstRank then lines[#lines+1] = "New rank in your Soul Codex: " .. ns.pvpTitle(v.rank) end
@@ -2264,7 +2303,15 @@ function G.soulDeath()
     if not G.soulsOn() then return end
     local s = ns.souls(db)
     s.rush.n, s.rush.last = 0, nil
+    s.revStreak = 0
+    -- Last Stand: dying at 3 to 1 or worse keeps half the pot.
+    local o = G.fight and G.fight.odds
+    local keepHalf = G.featureOn("laststand") and o and ns.lastStand(o.e, o.a) and math.floor(s.pot / 2) or 0
     local lost = ns.losePot(s)
+    if keepHalf > 0 then
+        s.pot, lost = keepHalf, lost - keepHalf
+        G.notice("sightings", ("Black Ledger: LAST STAND. %s. You keep %d souls of your pot."):format(ns.oddsText(o.e, o.a), keepHalf))
+    end
     s.potLegend = nil
     if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %d souls is lost to Myrkul. Bank sooner next time."):format(lost)) end
     if G.drawTracker then pcall(G.drawTracker, "souls") end
@@ -2386,6 +2433,8 @@ function G.intelCombat(starting)
         local mine = G.enemyIn("target")
         if not (mine or onMe) then return end
         G.fight = ns.fightStart(time(), G.zoneName(), recent, G.groupGuildmates())
+        -- 0.85.0: the odds, taken when the fight starts, from enemies the addon saw and your group.
+        G.fight.odds = {e = math.max(#recent, G.nearCount(ns.ODDS_WINDOW)), a = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1)}
         if mine then ns.fightSaw(G.fight, mine) end
         -- Set upon: an enemy had you targeted and you had no enemy player in your target.
         if onMe and not mine then pcall(G.markGank, "attacked", onMe) end
@@ -4441,7 +4490,8 @@ end
 local function refreshService()
     G.buildService()
     local r = ns.serviceRecord(db, me)
-    serviceHeading:SetText("Service Record of " .. safeText(me))
+    local given = ns.reviews and ns.reviews(db).given or 0
+    serviceHeading:SetText("Service Record of " .. safeText(me) .. (given > 0 and (". Death Reviews given: " .. given) or ""))
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
     local items = {examinations = {}, squires = {}, campaigns = {}, testimony = {}, comments = {}, attended = {}}
     for _, e in ipairs(r.examinations) do
@@ -4676,6 +4726,7 @@ function refresh()
     cards.placebounty:SetShown(ns.canPlaceBounty(db, myRank()))
     cards.mentornotes:SetShown(next(db.mentorNotes or {}) ~= nil)
     cards.service:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.reviews:SetShown(myRank() ~= nil and G.featureOn("reviews"))
     cards.cdeeds:SetShown(myRank() == "Inner Council")
     cards.witness:SetShown(#deedRowsWhere(function(d) return ns.sameName(d.leader, me) end) > 0)
     local hasCampaign = next(db.campaigns or {}) ~= nil
@@ -5026,7 +5077,7 @@ G.TABS = {
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
-        cards = {"examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
+        cards = {"reviews", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Your window, look, behavior and notices"},
@@ -5045,7 +5096,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5257,6 +5308,7 @@ card("lfg", "Looking for group", "Who is up for a run right now")
 card("warroom", "War Room", "Everything happening in PvP, at a glance")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
+card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
 card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
 card("season", "War Season", "The season's goal, the guild's record, your marks")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
@@ -6515,7 +6567,8 @@ function G.refreshWorldPvp()
     rows[#rows+1] = "Your killer comes from the game's death recap. Without one, it is the enemy you were fighting, marked Best guess."
     for _, t in ipairs(ns.FIGHT_TAGS) do rows[#rows+1] = t.name .. ": " .. t.means .. "." end
     rows[#rows+1] = "Private note: type Name: your note (or just the note, with the enemy targeted), then select Private note. An empty note removes it."
-    G.wpDetails(table.concat(rows, "\n"))
+    if G.featureOn("reviews") and #w.deaths > 0 then rows[#rows+1] = "  Ask for review of a death" end
+    G.wpDetails(table.concat(rows, "\n"), function(text) if text == "Ask for review of a death" then return function() G.openView("reviews") end end end)
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"
     G.kosAdd:SetShown(true); G.kosRemove:SetShown(keeper); G.kosName:SetShown(true)
     if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
@@ -6624,7 +6677,8 @@ function G.refreshIntel()
         if i > 8 then break end
         rows[#rows+1] = "  " .. safeText(ns.aarText(r))
     end
-    G.intelDetails(table.concat(rows, "\n"))
+    if G.featureOn("matchups") and G.matchupText then rows[#rows+1] = ""; rows[#rows+1] = G.matchupText() end
+    G.intelDetails(table.concat(rows, "\n"), function(text) local id = G.tipLinks and G.tipLinks[text]; return id and function() G.tipClick(id) end or nil end)
     G.intelWindowButton:SetText("Map: " .. win.label)
 end
 -- Name: reason, or the reason alone with the enemy targeted. Removing needs the name only.
@@ -7106,6 +7160,7 @@ function G.warHit(h)
     if G.drawTracker then pcall(G.drawTracker, "war") end
 end
 ns.warHitHook = G.warHit
+ns.memberClass = function(name) local m = roster[ns.shortName(tostring(name or ""))]; return m and m.class end
 function G.announceWar(r)
     if r.schema == "udl.war-declare" then
         G.alert("warhorn", ("UDL declares war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)), {subject = r.id})
@@ -7128,6 +7183,16 @@ function G.warReceived(kind, reason)
     elseif kind == "war-ended" then
         local h = db.warHistory and db.warHistory[1]
         if h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
+    elseif kind == "avenged" and type(reason) == "table" then
+        G.alert("avenged", ("%s avenged you against %s. Thank them on Souls of the Slain"):format(reason.by, reason.enemy), {subject = reason.by})
+    elseif kind == "review-ask" then
+        local v = ns.reviews(db).inbox[reason]
+        if v then G.alert("reviewask", ("%s asks you to review a death. Order, Death Review"):format(v.by), {subject = reason}) end
+    elseif kind == "review-answer" then
+        local v = ns.reviews(db).mine[reason]
+        if v then G.alert("reviewanswer", ("%s answered your Death Review"):format(v.to), {subject = reason}) end
+    elseif kind == "tip" then
+        if G.nav and G.nav.view == "intel" then refresh() end
     elseif kind == "bl-seen" and type(reason) == "table" and not ns.sameName(reason.by, me) then
         G.alert("blacklistseen", ("Black List: %s seen in %s by %s"):format(reason.name, reason.zone, reason.by), {subject = reason.name})
     end
@@ -7463,6 +7528,229 @@ ns.addTest({key = "season", about = "War Season and a sample mark alert", run = 
     G.alert("markearned", "Sample: Prestige mark earned: Bronze Landholder", {force = true})
     return "War Season shown"
 end})
+
+-- Shield of the Fallen (0.85.0): killing an enemy within 2 minutes of them attacking or killing a guildmate.
+function G.shieldCheck(victim)
+    local member = ns.shieldFor(victim, me, time())
+    if not member then return end
+    local s = ns.souls(db)
+    s.pot = s.pot + ns.SHIELD_SOULS
+    s.bestPot = math.max(s.bestPot, s.pot)
+    G.alert("shield", ("Shield of the Fallen: you avenged %s. %d bonus Souls"):format(member, ns.SHIELD_SOULS), {subject = member})
+    G.markEarned(ns.earnMark(db, "shield", time()))
+    if courier and G.guildOK() then courier.post(ns.buildAvenged(me, member, victim, time()), {[member] = true}, "Shield of the Fallen") end
+end
+-- The guildmate you avenged sees it, with a Thank button on Souls of the Slain.
+G.avengeThank = action(views.souls, 288, 130, "Thank avenger", function()
+    local a = db.avengers and db.avengers[1]
+    assert(a and not a.thanked, "Nobody to thank")
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    a.thanked = true
+    local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
+    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return "Thanks sent to " .. a.by .. "."
+end)
+G.avengeThank:Hide()
+G.oldRefreshSouls = G.refreshSouls
+function G.refreshSouls()
+    if G.oldRefreshSouls then G.oldRefreshSouls() end
+    local a = db.avengers and db.avengers[1]
+    G.avengeThank:SetShown(a and not a.thanked and time() - a.at < 3600 or false)
+end
+-- Matchup tip on an enemy player's tooltip: the top tip for their class.
+function G.tipTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name, class = G.enemyIn(unit)
+    if not class then return end
+    if db.ui.tipLine == "kos" and not (name and ns.guildWar(db).kos[ns.shortName(name)]) then return end
+    local t = ns.topTip(db, class)
+    if t then tt:AddLine("Tip: " .. safeText(t.text), .75, .9, .75, true) end
+end
+function G.buildValorSettings(ui)
+    G.settingRow("Valor and reviews", true)
+    G.settingChoice("Outnumbered sound", "Sound: on", function() ui().oddsSound = ui().oddsSound == false end,
+        function() return "The sound on an outnumbered kill", "Sound: " .. G.onOff(ui().oddsSound ~= false) end)
+    G.settingChoice("Tips line", "On every enemy", function()
+        local nextOf = {every = "kos", kos = "off", off = "every"}
+        local v = nextOf[ui().tipLine or "every"]
+        ui().tipLine = v ~= "every" and v or nil
+    end,
+        function() return "The top matchup tip on an enemy's tooltip", ui().tipLine == "off" and "Off" or ui().tipLine == "kos" and "Kill on Sight only" or "On every enemy" end)
+end
+
+-- Death Review (0.85.0): ask on your deaths, answer as a Knight. Private to the two of you.
+G.rvHeading = label(views.reviews, 0, "GameFontNormalLarge")
+G.rvDetails = scrollText(views.reviews, "UDLBlackLedgerReviewScroll", -26, 72)
+G.rv = {death = 1, ask = 1, answering = false}
+function G.reviewer() return myRank() == "Knight" or myRank() == "Inner Council" end
+function G.inboxList()
+    local out = {}
+    for id, v in pairs(ns.reviews(db).inbox) do if not v.answered then out[#out+1] = v end end
+    table.sort(out, function(a, b) return (a.at or 0) < (b.at or 0) end)
+    return out
+end
+function G.refreshReviews()
+    local r = ns.reviews(db)
+    local answering = G.reviewer() and G.rv.answering
+    G.rvHeading:SetText(answering and "Death Review: asked of you" or "Death Review")
+    local rows = {}
+    if answering then
+        local list = G.inboxList()
+        G.rv.ask = math.max(1, math.min(G.rv.ask, math.max(1, #list)))
+        if #list == 0 then rows[#rows+1] = "Nobody has asked you for a review." end
+        for i, v in ipairs(list) do
+            rows[#rows+1] = (i == G.rv.ask and "> " or "  ") .. safeText(v.by) .. ", " .. date("%d %b %H:%M", v.diedAt or v.at)
+            if i == G.rv.ask then for _, l in ipairs(ns.reviewLines(v)) do rows[#rows+1] = "    " .. safeText(l) end end
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = ("Reviews you have given: %d. They show on your Service Record."):format(r.given)
+    else
+        local deaths = {}
+        for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
+        G.rv.death = math.max(1, math.min(G.rv.death, math.max(1, #deaths)))
+        rows[#rows+1] = "Your last deaths to enemy players:"
+        if #deaths == 0 then rows[#rows+1] = "  None yet." end
+        for i, d in ipairs(deaths) do
+            rows[#rows+1] = (i == G.rv.death and "> " or "  ") .. ("%s%s in %s, %s"):format(safeText(d.killer or "an unseen enemy"),
+                d.class and (" (" .. d.class .. ")") or "", safeText(d.zone or "?"), date("%d %b %H:%M", d.at))
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Your requests:"
+        local mine = {}
+        for _, v in pairs(r.mine) do mine[#mine+1] = v end
+        table.sort(mine, function(a, b) return (a.at or 0) > (b.at or 0) end)
+        if #mine == 0 then rows[#rows+1] = "  None yet." end
+        for i, v in ipairs(mine) do
+            if i > 5 then break end
+            rows[#rows+1] = ("  To %s: %s"):format(safeText(v.to), safeText(v.question))
+            rows[#rows+1] = v.answer and ("    " .. safeText(v.answer)) or "    Waiting for an answer."
+            if v.tip and v.tip ~= "" then rows[#rows+1] = "    Tip: " .. safeText(v.tip) end
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Only you and the reviewer see a review."
+        if G.rvReviewer:GetText() == "" and db.mentor then G.rvReviewer:SetText(db.mentor) end
+    end
+    G.rvDetails(table.concat(rows, "\n"))
+    for _, w in ipairs(G.rvAskWidgets) do w:SetShown(not answering) end
+    for _, w in ipairs(G.rvAnswerWidgets) do w:SetShown(answering) end
+    G.rvMode:SetShown(G.reviewer())
+    G.rvMode:SetText(answering and "Show: my deaths" or "Show: asked of me")
+end
+G.rvReviewer = G.bottomField(views.reviews, "UDLBlackLedgerReviewTo", 64, 44, 120, "Reviewer")
+G.rvQuestion = G.bottomField(views.reviews, "UDLBlackLedgerReviewQuestion", 256, 44, 340, "Question")
+G.rvQuestion.label:SetPoint("BOTTOMLEFT", views.reviews, "BOTTOMLEFT", 194, 48)
+G.rvAnswer = G.bottomField(views.reviews, "UDLBlackLedgerReviewAnswer", 64, 44, 300, "Review")
+G.rvTip = G.bottomField(views.reviews, "UDLBlackLedgerReviewTip", 404, 44, 192, "Tip")
+G.rvTip.label:SetPoint("BOTTOMLEFT", views.reviews, "BOTTOMLEFT", 374, 48)
+G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.label,
+    action(views.reviews, 0, 110, "Next death", function() G.rv.death = G.rv.death + 1; if G.rv.death > 5 then G.rv.death = 1 end; refresh() end),
+    action(views.reviews, 114, 140, "Ask for review", function()
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        local deaths = {}
+        for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
+        local d = deaths[G.rv.death]
+        assert(d, "No death to review")
+        local to = ns.shortName(G.rvReviewer:GetText())
+        local m = roster[to]
+        assert(m and (m.rank == "Knight" or m.rank == "Inner Council" or ns.sameName(to, db.mentor or "")), "Pick your Mentor or a Knight")
+        local json = ns.buildReviewAsk(me, to, d, G.rvQuestion:GetText(), time())
+        local rec = ns.decode(json)
+        rec.to = to
+        ns.reviews(db).mine[rec.id] = rec
+        courier.post(json, {[to] = true}, "Death Review request")
+        G.rvQuestion:SetText("")
+        refresh()
+        return "Asked " .. to .. " for a review."
+    end)}
+G.rvAnswerWidgets = {G.rvAnswer, G.rvAnswer.label, G.rvTip, G.rvTip.label,
+    action(views.reviews, 0, 110, "Next request", function() G.rv.ask = G.rv.ask + 1; if G.rv.ask > #G.inboxList() then G.rv.ask = 1 end; refresh() end),
+    action(views.reviews, 114, 100, "Answer", function()
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+        local v = G.inboxList()[G.rv.ask]
+        assert(v, "Nothing to answer")
+        local json = ns.buildReviewAnswer(me, v, G.rvAnswer:GetText(), G.rvTip:GetText(), time())
+        courier.post(json, {[v.by] = true}, "Death Review answer")
+        v.answered = true
+        local r = ns.reviews(db)
+        r.given = r.given + 1
+        -- A tip goes to the class page for the whole guild.
+        local tip = G.rvTip:GetText():gsub("^%s+", ""):gsub("%s+$", "")
+        if tip ~= "" and ns.matchupClass(v.class) then
+            local tj = ns.buildTip(me, v.class, tip, time())
+            ns.receiveTip(db, ns.decode(tj), me, roster, time())
+            courier.broadcast(tj)
+        end
+        G.rvAnswer:SetText(""); G.rvTip:SetText("")
+        refresh()
+        return "Review sent to " .. v.by .. "."
+    end)}
+G.rvMode = action(views.reviews, 486, 140, "Show: asked of me", function() G.rv.answering = not G.rv.answering; refresh() end)
+
+-- Class matchup notes on Enemy intelligence: one page per enemy class, with tips.
+G.mClass = 1
+function G.matchupText()
+    local class = ns.ENEMY_CLASSES[G.mClass]
+    local rows = {"Matchups:"}
+    for _, l in ipairs(ns.matchupLines(db, class)) do rows[#rows+1] = "  " .. l end
+    local tips = ns.tipList(db, class)
+    if #tips == 0 then rows[#rows+1] = "  No tips yet for " .. class .. "s." end
+    G.tipLinks = {}
+    for i, t in ipairs(tips) do
+        if i > 8 then break end
+        local line = ("%s%s (%s, %d helpful)"):format(t.pinned and "Pinned: " or "", safeText(t.text), safeText(t.by), t.helpful)
+        rows[#rows+1] = "  " .. line
+        G.tipLinks[line] = t.id
+    end
+    rows[#rows+1] = "  Select a tip to mark it helpful" .. (G.reviewer() and ". Knights pin with Pin mode." or ".")
+    return table.concat(rows, "\n")
+end
+function G.tipClick(id)
+    local class = ns.ENEMY_CLASSES[G.mClass]
+    local t = ns.tips(db, class)[id]
+    local kind = G.pinMode and (t and t.pinned and "unpin" or "pin") or "helpful"
+    local json = ns.buildTipMark(me, class, id, kind)
+    local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
+    if not k then status:SetText(tostring(why)); return end
+    if courier and G.guildOK() then courier.broadcast(json) end
+    refresh()
+end
+G.tipField = G.bottomField(views.intel, "UDLBlackLedgerTip", 34, 42, 330, "Tip")
+G.mClassButton = action(views.intel, 370, 110, "Tips for: Warrior", function() G.mClass = G.mClass % #ns.ENEMY_CLASSES + 1; refresh() end, 34)
+action(views.intel, 484, 80, "Post tip", function()
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    local json = ns.buildTip(me, ns.ENEMY_CLASSES[G.mClass], G.tipField:GetText(), time())
+    local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
+    assert(k, tostring(why))
+    courier.broadcast(json)
+    G.tipField:SetText("")
+    refresh()
+    return "Tip posted for " .. ns.ENEMY_CLASSES[G.mClass] .. "s."
+end, 34)
+G.pinButton = action(views.intel, 268, 90, "Pin mode", function() G.pinMode = not G.pinMode; refresh() end)
+G.oldRefreshIntel = G.refreshIntel
+function G.refreshIntel()
+    if G.oldRefreshIntel then G.oldRefreshIntel() end
+    local on = G.featureOn("matchups")
+    G.mClassButton:SetText("Tips for: " .. ns.ENEMY_CLASSES[G.mClass])
+    G.pinButton:SetText(G.pinMode and "Pin mode: on" or "Pin mode")
+    G.pinButton:SetShown(on and G.reviewer())
+    G.mClassButton:SetShown(on); G.tipField:SetShown(on); G.tipField.label:SetShown(on)
+    local area = _G.UDLBlackLedgerIntelScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.intel, "TOPLEFT", 3, -26)
+        area:SetPoint("BOTTOMRIGHT", views.intel, "BOTTOMRIGHT", -26, on and 70 or 40)
+    end
+end
+ns.addTest({key = "valor", about = "Outnumbered, Last Stand and Shield alerts, with sample text", run = function()
+    G.alert("shield", "Sample: Shield of the Fallen: you avenged Morth. 20 bonus Souls", {force = true})
+    print("|cffbb9a6eBlack Ledger:|r sample: " .. ns.oddsText(6, 2) .. ": Souls x" .. ns.oddsBonus(6, 2))
+    print("|cffbb9a6eBlack Ledger:|r sample: LAST STAND. " .. ns.oddsText(4, 1) .. ". You keep half your pot.")
+    return "Valor samples shown"
+end})
+ns.addTest({key = "reviews", about = "The Death Review screen", run = function() G.openView("reviews"); return "Death Review shown" end})
 
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
@@ -9597,11 +9885,17 @@ action(views.placebounty, 134, 140, "Place bounty", function()
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     assert(not roster[ns.shortName(target)], "That is a guild member, not an enemy")
+    -- A revenge bonus: extra gold if the chosen victim makes the kill. The victim defaults to the member the target killed most.
+    local revenge = tonumber(G.revengeGold:GetText()) or 0
+    local victim = (G.revengeVictim:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
+    if revenge > 0 and victim == "" then victim = ns.topVictim(db, target) or "" end
+    assert(revenge <= 0 or roster[ns.shortName(victim)], "Name the guildmate for the revenge bonus")
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
-        reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today()})
+        reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
+        revenge = revenge > 0 and revenge or nil, victim = revenge > 0 and victim or nil})
     ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
-    for _, f in ipairs({UDLBlackLedgerBountyTarget, UDLBlackLedgerBountyGold, UDLBlackLedgerBountyReason}) do f:SetText("") end
+    for _, f in ipairs({UDLBlackLedgerBountyTarget, UDLBlackLedgerBountyGold, UDLBlackLedgerBountyReason, G.revengeGold, G.revengeVictim}) do f:SetText("") end
     refresh()
     return "Bounty placed on " .. safeText(target) .. ". The guild is told."
 end)
@@ -10495,7 +10789,7 @@ refresh = function()
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -11913,6 +12207,7 @@ function G.buildSettings()
     G.buildWarRoomSettings(ui)
     G.buildWarSettings(ui)
     G.buildGroundSettings(ui)
+    G.buildValorSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -13259,6 +13554,7 @@ end
 function G.tooltipLines(tt, unit)
     if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
     if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
     local name = UnitName(unit)
     if not (G.readable(name) and name) then return end
     local m = roster[name]
