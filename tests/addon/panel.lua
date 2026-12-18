@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -3125,6 +3125,118 @@ do
     env.C_VoiceChat, env.PlaySound = nil, nil
     VP.nearby, VP.intelList, VP.intelLast, VP.fight = {}, nil, nil, nil
     VP.drawTracker("nearby"); VP.drawTracker("intelalert")
+end
+do
+    -- Death recap and fair-fight tags (December 18, 2026): the killer comes from the game's death recap,
+    -- the enemy you were fighting is only a best guess, and tags are set only when the addon knows them.
+    local ns, vdb, rdb, VP, env = vigil.ns, vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.ns.panel, vigil.env
+    local function has(list, key) for _, v in ipairs(list or {}) do if v == key then return true end end end
+    check(ns.greyLevel(5) == 0 and ns.greyLevel(20) == 13 and ns.greyLevel(39) == 31 and ns.greyLevel(40) == 31 and ns.greyLevel(60) == 47, "grey levels follow the classic rule")
+    local hostileFlags = 0x548
+    local s = ns.summarizeRecap({
+        {timestamp = clock - 6, sourceGUID = "Creature-0-1-2-3-4-5", sourceName = "Kodo", amount = 50, overkill = -1, currentHP = 900},
+        {timestamp = clock - 4, sourceGUID = "Player-1-AAA", sourceName = "Bladefist-Forever", sourceFlags = hostileFlags, amount = 300, overkill = -1, currentHP = 300},
+        {timestamp = clock - 2, sourceGUID = "Player-1-BBB", sourceName = "Helper", sourceFlags = hostileFlags, amount = 500, overkill = -1, currentHP = 600},
+        {timestamp = clock - 1, sourceGUID = "Player-1-AAA", sourceName = "Bladefist-Forever", sourceFlags = hostileFlags, amount = 200, overkill = 40, currentHP = 100},
+    }, 1000, "Vigil", clock)
+    check(s and s.killer.name == "Bladefist" and s.killer.blow and s.attackers[1] == "Bladefist" and s.attackers[2] == "Helper",
+        "the recap names the enemy who landed the killing blow, and everyone who hit you")
+    check(s.pressed.hp == 30 and s.pressed.mobs, "and how you stood when their first hit landed")
+    local fall = ns.summarizeRecap({
+        {timestamp = clock - 3, sourceGUID = "Player-1-BBB", sourceName = "Helper", sourceFlags = hostileFlags, amount = 500, overkill = -1, currentHP = 1000},
+        {timestamp = clock - 1, sourceName = "Falling", amount = 600, overkill = 100, currentHP = 500}}, 1000, "Vigil", clock)
+    check(fall.killer.name == "Helper" and fall.killer.blow == false and fall.pressed.hp == 100 and not fall.pressed.mobs, "a fall after an enemy's hits is still their kill")
+    check(ns.summarizeRecap({{timestamp = clock - 2, sourceGUID = "Creature-0-1", sourceName = "Kodo", amount = 9, overkill = 3}}, 1000, "Vigil", clock).killer == nil,
+        "a creature's kill names no enemy player")
+    check(ns.summarizeRecap({{timestamp = clock - 600, sourceGUID = "Player-1-AAA", sourceName = "Old", sourceFlags = hostileFlags, amount = 9, overkill = 3}}, 1000, "Vigil", clock) == nil,
+        "a recap left from an earlier death is not used")
+    check(ns.summarizeRecap({{timestamp = clock - 2, sourceGUID = "Player-1-CCC", sourceName = "Friend", sourceFlags = 0x511, amount = 9, overkill = 3}}, 1000, "Vigil", clock).killer == nil,
+        "a friendly player is never named as the killer")
+    -- Tags.
+    local t = ns.deathTags({}, {killer = "Bladefist", level = 60, myLevel = 45, at = clock})
+    check(has(t, "ganker") and #t == 1, "Ganker: you gave them no honor")
+    check(#ns.deathTags({}, {killer = "Bladefist", level = 60, myLevel = 55, at = clock}) == 0, "an even fight has no tag")
+    check(has(ns.deathTags({}, {killer = "Bladefist", level = -1, myLevel = 50, at = clock}), "ganker"), "a ?? level counts as a gank")
+    check(#ns.deathTags({}, {killer = "Bladefist", myLevel = 50, at = clock}) == 0, "an unknown level sets no tag")
+    check(has(ns.deathTags({{at = clock - 200, killer = "Bladefist"}}, {killer = "Bladefist", at = clock}), "camper")
+        and not has(ns.deathTags({{at = clock - 400, killer = "Bladefist"}}, {killer = "Bladefist", at = clock}), "camper"), "Camper: killed again within 5 minutes")
+    check(has(ns.deathTags({}, {killer = "B", at = clock, pressed = {hp = 30}}), "cheap") and has(ns.deathTags({}, {killer = "B", at = clock, pressed = {hp = 90, mobs = true}}), "cheap")
+        and not has(ns.deathTags({}, {killer = "B", at = clock, pressed = {hp = 90}}), "cheap"), "Cheap shot: already low, or fighting creatures")
+    check(has(ns.killTags(55, 60), "giant") and has(ns.killTags(50, -1), "giant") and #ns.killTags(58, 60) == 0, "Giant slayer: 5 or more levels above you")
+    check(ns.tagText({"camper", "bogus", "ganker", "ganker"}) == "Ganker, Camper" and ns.tagText({ganker = 3, cheap = 1}) == "Ganker 3, Cheap shot", "tags read in plain words")
+    -- In game: the recap overrides the enemy you were fighting.
+    local recapOn = true
+    local entries = {
+        {timestamp = clock - 3, sourceGUID = "Player-1-AAA", sourceName = "Bladefist", sourceFlags = hostileFlags, amount = 300, overkill = -1, currentHP = 200},
+        {timestamp = clock - 1, sourceGUID = "Player-1-AAA", sourceName = "Bladefist", sourceFlags = hostileFlags, amount = 300, overkill = 50, currentHP = 100}}
+    env.C_DeathRecap = {HasRecapEvents = function() return recapOn end, GetRecapEvents = function() return entries end, GetRecapMaxHealth = function() return 1000 end}
+    env.GetPlayerInfoByGUID = function(guid) if guid == "Player-1-AAA" then return "Rogue", "ROGUE" end end
+    VP.nearby.Bladefist = {name = "Bladefist", level = -1, lastSeen = clock}
+    VP.lastEnemy = {name = "Wrongguy", class = "MAGE", at = clock}
+    vigil.event("PLAYER_DEAD")
+    network()
+    local d = ns.warRecord(vdb).deaths[1]
+    check(d.killer == "Bladefist" and d.how == "recap" and d.class == "ROGUE" and d.level == -1 and has(d.tags, "ganker") and has(d.tags, "cheap"),
+        "the recap names the killer, with class, level and tags, over the enemy you were fighting")
+    local ge = rumor.ns.guildWar(rdb).enemies.Bladefist
+    check(ge and ge.killedUs >= 1 and ge.tags and ge.tags.ganker == 1 and ge.tags.cheap == 1, "the tags reach the guild")
+    -- Killed again within 5 minutes: Camper, and Most Wanted shows the tags.
+    clock = clock + 60
+    entries[1].timestamp, entries[2].timestamp = clock - 3, clock - 1
+    vigil.event("PLAYER_DEAD")
+    network()
+    check(has(ns.warRecord(vdb).deaths[1].tags, "camper") and rumor.ns.guildWar(rdb).enemies.Bladefist.tags.camper == 1, "a second kill within 5 minutes is camping")
+    local mw = rumor.ns.mostWanted(rdb, clock, true, 10)
+    local found
+    for _, e in ipairs(mw) do if e.name == "Bladefist" then found = e end end
+    check(found and found.tagCount >= 3 and rumor.ns.tagText(found.tags):find("Ganker 2", 1, true), "Most Wanted carries the tags")
+    check(vigil.ns.threatScore({class = "ROGUE", level = 60}, {myLevel = 60, tags = 3}) == vigil.ns.threatScore({class = "ROGUE", level = 60}, {myLevel = 60}) + 15,
+        "tags raise an enemy's threat")
+    -- A recap with no enemy player: no enemy killed you, whoever you were fighting.
+    clock = clock + 600
+    entries = {{timestamp = clock - 1, sourceGUID = "Creature-0-1", sourceName = "Kodo", amount = 9, overkill = 3}}
+    local before = #ns.warRecord(vdb).deaths
+    VP.lastEnemy = {name = "Wrongguy", class = "MAGE", at = clock}
+    vigil.event("PLAYER_DEAD")
+    check(#ns.warRecord(vdb).deaths == before + 1 and ns.warRecord(vdb).deaths[1].killer == nil, "a creature's kill is not blamed on an enemy player")
+    -- The recap is not ready at once: read again a moment later.
+    local timers, after = {}, env.C_Timer.After
+    env.C_Timer.After = function(_, fn) timers[#timers+1] = fn end
+    clock = clock + 600
+    entries = {{timestamp = clock - 1, sourceGUID = "Player-1-AAA", sourceName = "Bladefist", sourceFlags = hostileFlags, amount = 300, overkill = 50, currentHP = 300}}
+    recapOn = false
+    before = #ns.warRecord(vdb).deaths
+    vigil.event("PLAYER_DEAD")
+    check(#ns.warRecord(vdb).deaths == before and #timers == 1, "a late recap is waited for")
+    recapOn = true
+    table.remove(timers, 1)()
+    check(#ns.warRecord(vdb).deaths == before + 1 and ns.warRecord(vdb).deaths[1].killer == "Bladefist", "and read when it comes")
+    -- No recap at all: the enemy you were fighting, marked as a best guess.
+    recapOn = false
+    clock = clock + 600
+    before = #ns.warRecord(vdb).deaths
+    VP.lastEnemy = {name = "Guessed", class = "MAGE", level = 60, at = clock}
+    vigil.event("PLAYER_DEAD")
+    for _ = 1, 5 do if #timers > 0 then table.remove(timers, 1)() end end
+    d = ns.warRecord(vdb).deaths[1]
+    check(#ns.warRecord(vdb).deaths == before + 1 and d.killer == "Guessed" and d.how == "guess", "without a recap the enemy you were fighting is a best guess")
+    -- The same recap is never used for a second death.
+    recapOn = true
+    entries = {{timestamp = 500, sourceGUID = "Player-1-AAA", sourceName = "Bladefist", sourceFlags = hostileFlags, amount = 300, overkill = 50}}
+    vigil.event("PLAYER_DEAD")
+    for _ = 1, 5 do if #timers > 0 then table.remove(timers, 1)() end end
+    check(ns.warRecord(vdb).deaths[1].killer == "Bladefist" and ns.warRecord(vdb).deaths[1].how == "recap", "a recap on another clock is still read")
+    VP.lastEnemy = {name = "Guessed", class = "MAGE", level = 60, at = clock}
+    vigil.event("PLAYER_DEAD")
+    for _ = 1, 5 do if #timers > 0 then table.remove(timers, 1)() end end
+    check(ns.warRecord(vdb).deaths[1].killer == "Guessed" and ns.warRecord(vdb).deaths[1].how == "guess", "but never twice")
+    vigil.ns.panel.openTab("pvp"); vigil.click("World PvP")
+    local detail = ""
+    for _, w in ipairs(env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then detail = detail .. "\n" .. tostring(w.text) end end
+    check(detail:find("Guessed (MAGE 60)", 1, true) and detail:find("Best guess", 1, true) and detail:find("Bladefist (ROGUE ??)", 1, true)
+        and detail:find("Ganker: killed someone too low to give them honor.", 1, true), "World PvP shows the killer, level, tags and what the tags mean")
+    env.C_Timer.After, env.C_DeathRecap, env.GetPlayerInfoByGUID = after, nil, nil
+    VP.nearby, VP.lastEnemy = {}, nil
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.
