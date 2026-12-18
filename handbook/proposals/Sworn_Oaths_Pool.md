@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 0 - Approved: 185 - Retired: 22
+Proposed: 7 - Approved: 185 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -314,6 +314,18 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
+**The Banner Raised** - 10 Favor - Proposed - `UDL-IE-0286`
+
+> The first banner raised against a named enemy.
+
+- Kill 10 members of a guild Inner Council has declared war on.
+- Each kill is an honorable kill with the enemy targeted.
+- The Black Ledger counts it on the war scoreboard, once per enemy every 5 minutes.
+
+Evidence: Game log: the war scoreboard entries with your kills, the war and the witnesses.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Base Taker** - 10 Favor - Retired - `UDL-IE-0207`
 
 > Take what the living hold.
@@ -386,6 +398,18 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Held Ground** - 10 Favor - Proposed - `UDL-IE-0287`
+
+> The dead hold what the living cannot.
+
+- Fight on a Claimed Ground that UDL holds at week's end.
+- Kill there or spend presence there while flagged for PvP.
+- The Black Ledger records the ground and your part in it.
+
+Evidence: Game log: the ground record with your kills and time there, and the week it was held.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Reaping of the Dwarves II** - 10 Favor - Approved - `UDL-IE-0264`
 
 > Every beard that falls is a debt paid.
@@ -450,6 +474,18 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
+
+**The Safe Passage** - 10 Favor - Proposed - `UDL-IE-0288`
+
+> Myrkul's servants do not leave their own to the road.
+
+- Travel with 3 lower-level guildmates as their escort, each to a place they name.
+- Each escort is confirmed by the member you escorted.
+- Each pair counts once a day.
+
+Evidence: Game log: the zones you travelled through, with escort records confirmed by each escorted member.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Splinters of the Field II** - 10 Favor - Approved - `UDL-IE-0283`
 
@@ -1641,6 +1677,30 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
+**The Grievance Answered** - 20 Favor - Proposed - `UDL-SE-0294`
+
+> A grievance spoken is a debt. You collect it.
+
+- Lead a group that kills 3 names on the season's Black List.
+- Each is an honorable kill with the enemy targeted, witnessed by your group.
+- The Black Ledger records each Black List kill.
+
+Evidence: Game log: the Black List kills with your group as witnesses.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Shepherd of Blood** - 20 Favor - Proposed - `UDL-SE-0295`
+
+> You were blooded once. Now you bring others to the knife.
+
+- Help a Knight lead 2 Bloodings as their Shepherd.
+- Both Bloodings are completed and signed by the Knight.
+- The Blooding record names you as Shepherd.
+
+Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Tithe of the Dwarves III** - 20 Favor - Approved - `UDL-SE-0267`
 
 > Every beard that falls is a debt paid.
@@ -1705,6 +1765,18 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
+
+**The Tournament Oath** - 20 Favor - Proposed - `UDL-SE-0297`
+
+> Steel tested among the dead, before it is tested on the living.
+
+- Fight in 2 guild tournaments.
+- Play each of your matches to the end.
+- Tournaments are run by Knights or Inner Council.
+
+Evidence: The tournament brackets with your matches and results.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Valley Night** - 20 Favor - Retired - `UDL-SE-0209`
 
@@ -1781,6 +1853,18 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
+
+**The Season's Due** - 25 Favor - Proposed - `UDL-SE-0296`
+
+> A season of glory, paid in full.
+
+- Earn 3 prestige marks in one War Season.
+- Marks are earned only as the Black Ledger records them.
+- The season is the four weeks shown on War Season.
+
+Evidence: Your War Season record with the marks earned that season.
+
+Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Tithe of the Dwarves IV** - 25 Favor - Approved - `UDL-SE-0268`
 

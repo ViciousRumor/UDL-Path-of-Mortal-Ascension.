@@ -3661,6 +3661,125 @@
    "status": "Approved",
    "note": "Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026. Approved by the owner December 17, 2026.",
    "after": "UDL-IE-0284"
+  },
+  {
+   "id": "UDL-IE-0286",
+   "name": "The Banner Raised",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Kill 10 members of a guild Inner Council has declared war on.",
+    "Each kill is an honorable kill with the enemy targeted.",
+    "The Black Ledger counts it on the war scoreboard, once per enemy every 5 minutes."
+   ],
+   "evidenceGuidance": "Game log: the war scoreboard entries with your kills, the war and the witnesses.",
+   "lore": "The first banner raised against a named enemy.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0287",
+   "name": "The Held Ground",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Fight on a Claimed Ground that UDL holds at week's end.",
+    "Kill there or spend presence there while flagged for PvP.",
+    "The Black Ledger records the ground and your part in it."
+   ],
+   "evidenceGuidance": "Game log: the ground record with your kills and time there, and the week it was held.",
+   "lore": "The dead hold what the living cannot.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0288",
+   "name": "The Safe Passage",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Travel with 3 lower-level guildmates as their escort, each to a place they name.",
+    "Each escort is confirmed by the member you escorted.",
+    "Each pair counts once a day."
+   ],
+   "evidenceGuidance": "Game log: the zones you travelled through, with escort records confirmed by each escorted member.",
+   "lore": "Myrkul's servants do not leave their own to the road.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0294",
+   "name": "The Grievance Answered",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a group that kills 3 names on the season's Black List.",
+    "Each is an honorable kill with the enemy targeted, witnessed by your group.",
+    "The Black Ledger records each Black List kill."
+   ],
+   "evidenceGuidance": "Game log: the Black List kills with your group as witnesses.",
+   "lore": "A grievance spoken is a debt. You collect it.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0295",
+   "name": "The Shepherd of Blood",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Help a Knight lead 2 Bloodings as their Shepherd.",
+    "Both Bloodings are completed and signed by the Knight.",
+    "The Blooding record names you as Shepherd."
+   ],
+   "evidenceGuidance": "Blooding records, signed by the Knight, naming you as Shepherd.",
+   "lore": "You were blooded once. Now you bring others to the knife.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0296",
+   "name": "The Season's Due",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Earn 3 prestige marks in one War Season.",
+    "Marks are earned only as the Black Ledger records them.",
+    "The season is the four weeks shown on War Season."
+   ],
+   "evidenceGuidance": "Your War Season record with the marks earned that season.",
+   "lore": "A season of glory, paid in full.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0297",
+   "name": "The Tournament Oath",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Fight in 2 guild tournaments.",
+    "Play each of your matches to the end.",
+    "Tournaments are run by Knights or Inner Council."
+   ],
+   "evidenceGuidance": "The tournament brackets with your matches and results.",
+   "lore": "Steel tested among the dead, before it is tested on the living.",
+   "status": "Proposed",
+   "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
   }
  ],
  "removed": [

@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -4075,6 +4075,127 @@ do
     for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
         local d = c.env.UDLBlackLedgerCharDB
         if d then d.reviews, d.tips, d.matchups, d.avengers = nil, nil, nil, nil end
+    end
+end
+do
+    -- Organized fights and new blood (0.86.0).
+    local vns, vdb, VP, mdb, MP = vigil.ns, vigil.env.UDLBlackLedgerCharDB, vigil.ns.panel, morth.env.UDLBlackLedgerCharDB, morth.ns.panel
+    local now = vigil.env.time()
+    -- Duel lines, in the game's words, and only between guildmates.
+    check(select(1, vns.duelResult("Vigil has defeated Morth in a duel")) == "Vigil" and select(2, vns.duelResult("Morth has fled from Vigil in a duel")) == "Morth",
+        "duel results are read from the game's line, knockout or retreat")
+    vdb.duels = nil
+    vigil.event("CHAT_MSG_SYSTEM", "Vigil has defeated Morth in a duel")
+    vigil.event("CHAT_MSG_SYSTEM", "Vigil has defeated Strangerguy in a duel")
+    local st = vns.duelStats(vdb)
+    check(st.fought == 1 and st.won == 1 and st.streak == 1 and VP.can.duelLine == true, "a guildmate duel counts; a stranger's never does")
+    -- Looking for a duel.
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openView("duels")
+    vigil.click("Looking for a duel")
+    network()
+    check(#morth.ns.duelAsks(mdb, now) == 1, "guildmates see who wants a duel, for 30 minutes")
+    -- A tournament: a Knight runs it, four fighters, single elimination.
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    MP.openView("duels")
+    MP.dgName:SetText("Bone Cup"); MP.dgPlace:SetText("the Orgrimmar gates")
+    morth.click("New tournament")
+    network()
+    local tid
+    for id in pairs(vns.tourneys(vdb)) do tid = id end
+    check(tid and vns.tourneys(vdb)[tid].organizer == "Morth", "a Knight posts a tournament")
+    check(not vns.receiveTourney(vdb, vns.decode(vns.buildTourney("Bone", "Mine", "single", 1, "", "", now)), "Bone", {Bone = {rank = "Recruit"}}, now), "a Recruit cannot run one")
+    for _, c in ipairs({vigil, rumor, bone, ghoul}) do
+        if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        c.ns.panel.openView("duels")
+        c.click("Sign up")
+        network()
+    end
+    local t = morth.ns.tourneys(mdb)[tid]
+    check(#t.fighters == 4, "four fighters sign up")
+    morth.click("Start")
+    network()
+    check(t.state == "Running" and #t.rounds[1] == 2, "the bracket is drawn")
+    for _ = 1, 3 do
+        local m = MP.openMatch(t)
+        if m then morth.click("Won: " .. m.a); network() end
+    end
+    check(t.state == "Done" and t.champion, "the last fighter standing is champion")
+    local champ = t.champion
+    local cc
+    for _, c in ipairs({vigil, rumor, bone, ghoul}) do if c.name == champ then cc = c end end
+    check(cc and cc.ns.marks(cc.env.UDLBlackLedgerCharDB).counts.champion == 1, "the champion earns the Champion mark")
+    local dt = {fighters = {"A", "B", "C", "D"}, losses = {A = 1, B = 1}, rounds = {{}}, format = "double"}
+    check(#vns.tourneyPair(dt) == 2, "in double elimination a fighter with one loss fights on")
+    -- Warbands: post, join, the composition check, and Undo on leaving.
+    VP.openView("battlegrounds")
+    VP.wbName:SetText("Grave Shift")
+    vigil.click("New warband")
+    network()
+    local w = morth.ns.warbandOf(mdb, "Vigil")
+    check(w and w.size == 10 and w.leader == "Vigil", "a warband is posted to the guild")
+    MP.openView("battlegrounds")
+    MP.wbRole = 1
+    morth.click("Join")
+    network()
+    w = vns.warbandOf(vdb, "Vigil")
+    check(#w.members == 2 and w.members[2].role == "Healer" and vns.warbandCheck(w)[1] == "2 of 10, 1 healer", "a member takes a role slot, and the check counts healers")
+    local pending
+    local saved = morth.env.C_Timer.After
+    morth.env.C_Timer.After = function(_, fn) pending = fn end
+    morth.click("Leave")
+    morth.click("Undo")
+    pending()
+    network()
+    check(#vns.warbandOf(vdb, "Vigil").members == 2, "Undo keeps you in the warband")
+    morth.click("Leave")
+    pending()
+    network()
+    morth.env.C_Timer.After = saved
+    check(#vns.warbandOf(vdb, "Vigil").members == 1, "without Undo, leaving goes through after 10 seconds")
+    -- The Blooding: a Knight leads a Recruit; rites are claimed and signed.
+    MP.openView("blooding")
+    MP.blRecruits:SetText("Bone")
+    morth.click("Begin the Blooding")
+    network()
+    local bdb = bone.env.UDLBlackLedgerCharDB
+    local b = bone.ns.myBlooding(bdb, "Bone")
+    check(b and b.knight == "Morth", "the Recruit is in a Blooding")
+    for _, rite in ipairs({"blood", "watch", "answer"}) do bone.ns.panel.claimRite(rite); network() end
+    for _ = 1, 3 do morth.click("Sign next rite"); network() end
+    check(bone.ns.blooded(bone.ns.bloodings(bdb)[b.id], "Bone") and bone.ns.marks(bdb).counts.bloodsworn == 1, "three signed rites make the Recruit Bloodsworn")
+    check(morth.ns.marks(mdb).counts.shepherd == 1, "the Knight earns Shepherd progress")
+    check(not vns.receiveBlooding(vdb, vns.decode(vns.buildBlooding("Vigil", {"Bone"}, "", now)), "Vigil", {Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}, now), "only a Knight leads a Blooding")
+    -- Escort duty: a member asks, a guildmate takes it, the traveller confirms.
+    bone.ns.panel.openView("lfg")
+    bone.ns.panel.esFrom:SetText("Tarren Mill"); bone.ns.panel.esTo:SetText("Undercity")
+    bone.click("Escort needed")
+    network()
+    local eid
+    for id in pairs(vns.escorts(vdb)) do eid = id end
+    vns.escorts(vdb)[eid].level = 20
+    morth.ns.escorts(mdb)[eid].level = 20
+    bone.ns.escorts(bdb)[eid].level = 20
+    MP.openView("lfg")
+    morth.click("Take")
+    network()
+    bone.env.game.party = {"Morth"}
+    local mpot = morth.ns.souls(mdb).pot
+    bone.click("Arrived")
+    network()
+    bone.env.game.party = {}
+    check(morth.ns.souls(mdb).pot == mpot + morth.ns.ESCORT_SOULS and morth.ns.marks(mdb).counts.passage == 1, "the escort earns Souls and Safe Passage progress")
+    -- The War Chronicle.
+    local text = VP.chronicleNow()
+    check(text:find("Hear the deeds of the Undead Lords", 1, true) and text:find("Myrkul keeps the count.", 1, true), "the Chronicle is written in the Proclamation voice")
+    vigil.click("Voice: Proclamation")
+    check(VP.chronicleNow():find("UDL war report", 1, true), "or as a plain report")
+    check(#vns.splitPosts(("x"):rep(150) .. ("\n" .. ("y"):rep(150)):rep(20), 1990) == 2, "long Chronicles split under 2,000 letters a post")
+    check(vns.recruitLine({held = {"Hillsbrad Foothills"}, blSlain = 3}) == "This week UDL held Hillsbrad Foothills and slew 3 of the Black List. Join the Undead Lords.", "a ready recruitment line")
+    check(VP.runTest("fights") and VP.runTest("blooding") and VP.runTest("chronicle"), "/bl test fights, blooding and chronicle run")
+    for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        if d then d.duels, d.tourneys, d.warbands, d.bloodings, d.escorts = nil, nil, nil, nil, nil end
     end
 end
 do

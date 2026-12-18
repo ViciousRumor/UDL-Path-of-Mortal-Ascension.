@@ -95,7 +95,7 @@ function ns.warTotals(db, from)
             if k.wanted then t.wanted = t.wanted + 1 end
         end
     end
-    for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp then t.pvpDeaths = t.pvpDeaths + 1 end end end
+    for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp and not d.blooding then t.pvpDeaths = t.pvpDeaths + 1 end end end
     return t
 end
 

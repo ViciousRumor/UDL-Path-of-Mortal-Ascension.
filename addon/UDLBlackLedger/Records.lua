@@ -395,6 +395,14 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.avenged" then return ns.receiveAvenged(db, record, sender, me, roster) end
     if record.schema == "udl.review-ask" or record.schema == "udl.review-answer" then return ns.receiveReview(db, record, sender, me, roster) end
     if record.schema == "udl.tip" or record.schema == "udl.tip-mark" then return ns.receiveTip(db, record, sender, roster, time()) end
+    if record.schema == "udl.warband" or record.schema == "udl.warband-move" then return ns.receiveWarband(db, record, sender, roster, time()) end
+    if record.schema == "udl.duel-ask" then return ns.receiveDuelAsk(db, record, sender, roster, time()) end
+    if record.schema == "udl.tourney" or record.schema == "udl.tourney-move" then return ns.receiveTourney(db, record, sender, roster, time()) end
+    if record.schema == "udl.blooding" or record.schema == "udl.rite" then return ns.receiveBlooding(db, record, sender, roster, time()) end
+    if record.schema == "udl.escort" or record.schema == "udl.escort-move" then return ns.receiveEscort(db, record, sender, roster, me, time()) end
+    if record.schema == "udl.war-chronicle" then return ns.receiveWarChronicle(db, record, sender, roster) end
+    if record.schema == "udl.chronicle-optout" then return ns.receiveOptOut(db, record, sender, roster) end
+    if record.schema == "udl.fight-note" then return ns.receiveFightNote(record, sender, roster) end
     if record.schema == "udl.recover-request" then
         local bundle, why = ns.receiveRecoverRequest(db, record, sender, me, roster)
         if not bundle then return nil, why end

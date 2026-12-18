@@ -217,6 +217,7 @@ function ns.ceremonyText(db, n, marks)
         local have, need = ns.seasonProgress(db, n)
         lines[#lines+1] = ("Our goal, %s %d: %s."):format(ns.SEASON_GOALS[s.goal]:lower(), need, have >= need and "met" or ("not met, " .. have))
     end
+    if type(s.champions) == "table" and #s.champions > 0 then lines[#lines+1] = "Tournament champions: " .. table.concat(s.champions, ", ") .. "." end
     if marks and #marks > 0 then lines[#lines+1] = "Marks earned: " .. table.concat(marks, ", ") .. "." end
     lines[#lines+1] = "Myrkul keeps the count. The next season begins."
     return table.concat(lines, "\n")

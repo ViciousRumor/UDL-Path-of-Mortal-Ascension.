@@ -1,0 +1,268 @@
+-- The Black Ledger: the Blooding, escort duty and the War Chronicle (0.86.0).
+-- The Blooding: a Knight leads 1 to 3 Recruits through three rites. The Knight signs each rite.
+-- Escort duty: a member asks for an escort; the traveller confirms the arrival.
+-- No Favor: Recruits earn Souls and the mark only.
+local _, ns = ...
+
+ns.RITES = {
+    {key = "blood", name = "First Blood", how = "An honorable kill while grouped with the Knight"},
+    {key = "watch", name = "The Watch", how = "20 minutes on a Claimed Ground together"},
+    {key = "answer", name = "The Answer", how = "Avenge a guildmate or slay a Kill on Sight name"},
+}
+ns.RITE_BY = {}
+for i, r in ipairs(ns.RITES) do r.index = i; ns.RITE_BY[r.key] = r end
+ns.WATCH_MINUTES, ns.ESCORT_SOULS, ns.ESCORT_LEVELS = 20, 15, 10
+
+local function short(name) return ns.shortName(tostring(name or "")) end
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+
+function ns.bloodings(db)
+    db.bloodings = type(db.bloodings) == "table" and db.bloodings or {}
+    return db.bloodings
+end
+function ns.buildBlooding(me, recruits, shepherd, now)
+    assert(type(recruits) == "table" and #recruits >= 1 and #recruits <= 3, "Name 1 to 3 Recruits")
+    local q = {}
+    for _, r in ipairs(recruits) do q[#q+1] = ns.quote(short(r)) end
+    return '{"schema":"udl.blooding","version":1,"id":' .. ns.quote(("BL-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
+        .. ',"recruits":[' .. table.concat(q, ",") .. '],"shepherd":' .. ns.quote(short(shepherd or "")) .. ',"at":' .. math.floor(now) .. "}"
+end
+-- kind: claim (the Recruit's addon saw a rite done) or sign (the Knight signs it).
+function ns.buildRite(me, id, recruit, rite, kind, now)
+    return '{"schema":"udl.rite","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"recruit":' .. ns.quote(short(recruit))
+        .. ',"rite":' .. ns.quote(rite) .. ',"kind":' .. ns.quote(kind) .. ',"at":' .. math.floor(now) .. "}"
+end
+function ns.receiveBlooding(db, record, sender, roster, now)
+    local member = roster[sender]
+    if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    local all = ns.bloodings(db)
+    if record.schema == "udl.blooding" then
+        if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "a Knight leads the Blooding" end
+        if type(record.recruits) ~= "table" or #record.recruits < 1 or #record.recruits > 3 then return nil, "1 to 3 Recruits" end
+        local b = {id = record.id, knight = short(sender), shepherd = record.shepherd ~= "" and short(record.shepherd) or nil, at = tonumber(record.at) or now,
+            recruits = {}, rites = {}, claims = {}}
+        for _, r in ipairs(record.recruits) do
+            local m = roster[short(r)]
+            if not m or m.rank ~= "Recruit" then return nil, tostring(r) .. " is not a Recruit" end
+            b.recruits[#b.recruits+1] = short(r); b.rites[short(r)] = {}; b.claims[short(r)] = {}
+        end
+        all[record.id] = all[record.id] or b
+        return "blooding", record.id
+    end
+    local b = all[record.id]
+    if not b or not ns.RITE_BY[record.rite] then return nil, "no such rite" end
+    local recruit = short(record.recruit)
+    if not b.rites[recruit] then return nil, "not in this Blooding" end
+    if record.kind == "claim" then
+        if not ns.sameName(recruit, sender) then return nil, "a Recruit claims only their own rite" end
+        b.claims[recruit][record.rite] = tonumber(record.at) or now
+        return "rite-claim", record.id
+    elseif record.kind == "sign" then
+        if not ns.sameName(b.knight, sender) then return nil, "only the leading Knight signs" end
+        b.rites[recruit][record.rite] = tonumber(record.at) or now
+        return "rite-sign", {id = record.id, recruit = recruit, rite = record.rite, done = ns.blooded(b, recruit)}
+    end
+    return nil, "invalid rite"
+end
+function ns.blooded(b, recruit)
+    for _, r in ipairs(ns.RITES) do if not (b.rites[recruit] and b.rites[recruit][r.key]) then return false end end
+    return true
+end
+-- The Blooding this character is in, as a Recruit, Knight or Shepherd.
+function ns.myBlooding(db, me)
+    for _, b in pairs(ns.bloodings(db)) do
+        local open = false
+        for _, r in ipairs(b.recruits) do if not ns.blooded(b, r) then open = true end end
+        if open then
+            if ns.sameName(b.knight, me) or ns.sameName(b.shepherd or "", me) then return b, "leader" end
+            for _, r in ipairs(b.recruits) do if ns.sameName(r, me) then return b, "recruit" end end
+        end
+    end
+    return nil
+end
+function ns.bloodingLines(b)
+    local out = {("Led by %s%s"):format(b.knight, b.shepherd and (", Shepherd " .. b.shepherd) or "")}
+    for _, r in ipairs(b.recruits) do
+        local parts = {}
+        for _, rite in ipairs(ns.RITES) do
+            local s = b.rites[r][rite.key] and "signed" or b.claims[r][rite.key] and "to sign" or "to do"
+            parts[#parts+1] = rite.name .. " " .. s
+        end
+        out[#out+1] = ("  %s: %s"):format(r, table.concat(parts, ", "))
+    end
+    return out
+end
+
+-- Escort duty ------------------------------------------------------------------------------------------------------
+function ns.escorts(db)
+    db.escorts = type(db.escorts) == "table" and db.escorts or {}
+    db.escortPairs = type(db.escortPairs) == "table" and db.escortPairs or {}
+    return db.escorts
+end
+function ns.buildEscort(me, from, to, level, now)
+    from, to = trim(from), trim(to)
+    assert(from ~= "" and to ~= "", "Type where you start and where you are going")
+    return '{"schema":"udl.escort","version":1,"id":' .. ns.quote(("ES-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
+        .. ',"from":' .. ns.quote(from:sub(1, 40)) .. ',"to":' .. ns.quote(to:sub(1, 40)) .. ',"level":' .. math.floor(tonumber(level) or 0)
+        .. ',"at":' .. math.floor(now) .. "}"
+end
+function ns.buildEscortMove(me, id, kind, escorts, deaths)
+    local q = {}
+    for _, e in ipairs(escorts or {}) do q[#q+1] = ns.quote(short(e)) end
+    return '{"schema":"udl.escort-move","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
+        .. ',"escorts":[' .. table.concat(q, ",") .. '],"deaths":' .. math.floor(tonumber(deaths) or 0) .. "}"
+end
+-- Who may escort: 10 or more levels higher, or anyone when the route crosses a contested zone.
+function ns.mayEscort(e, level)
+    if ns.isGround and (ns.isGround(e.from) or ns.isGround(e.to)) then return true end
+    return (tonumber(level) or 0) >= (tonumber(e.level) or 0) + ns.ESCORT_LEVELS
+end
+function ns.receiveEscort(db, record, sender, roster, me, now)
+    local member = roster[sender]
+    if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    local all = ns.escorts(db)
+    if record.schema == "udl.escort" then
+        all[record.id] = all[record.id] or {id = record.id, by = short(sender), from = tostring(record.from), to = tostring(record.to),
+            level = tonumber(record.level) or 0, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
+        for k, e in pairs(all) do if (e.at or 0) < now - 86400 then all[k] = nil end end
+        return "escort", record.id
+    end
+    local e = all[record.id]
+    if not e then return nil, "no such escort" end
+    if record.kind == "take" then
+        if not ns.mayEscort(e, member.level) then return nil, "escorts are 10 levels higher, unless the route crosses a contested zone" end
+        e.escorts[short(sender)] = true
+        e.state = "Under way"
+        return "escort-move", record.id
+    elseif record.kind == "arrived" or record.kind == "cancel" then
+        if not ns.sameName(e.by, sender) then return nil, "only the traveller confirms" end
+        e.state = record.kind == "arrived" and "Arrived" or "Cancelled"
+        e.deaths = tonumber(record.deaths) or 0
+        -- Each escort and traveller pair counts once a day.
+        local credited = {}
+        if record.kind == "arrived" then
+            local day = date("%Y-%m-%d", now)
+            for _, name in ipairs(type(record.escorts) == "table" and record.escorts or {}) do
+                local key = short(name):lower() .. "|" .. e.by:lower() .. "|" .. day
+                if e.escorts[short(name)] and not db.escortPairs[key] then db.escortPairs[key] = true; credited[#credited+1] = short(name) end
+            end
+        end
+        e.credited = credited
+        return "escort-done", record.id
+    end
+    return nil, "invalid move"
+end
+function ns.openEscorts(db, now)
+    local out = {}
+    for _, e in pairs(ns.escorts(db)) do if (e.state == "Open" or e.state == "Under way") and e.at > now - 3 * 3600 then out[#out+1] = e end end
+    table.sort(out, function(a, b) return a.at < b.at end)
+    return out
+end
+
+-- The War Chronicle ------------------------------------------------------------------------------------------------
+-- The week's fighting as a story the guild can share. Two voices: Proclamation (in character) or Plain.
+function ns.chronicleFacts(db, week, now, optedOut)
+    local function named(n) return optedOut and optedOut[short(n):lower()] and "a member" or n end
+    local f = {week = week}
+    f.wars = {}
+    for _, w in ipairs(ns.activeWars and ns.activeWars(db) or {}) do f.wars[#f.wars+1] = ("<%s>: we %d, they %d"):format(w.guild, w.us.total, w.them.total) end
+    for _, h in ipairs(db.warHistory or {}) do
+        if (h.endedAt or 0) >= week then f.wars[#f.wars+1] = ("<%s> ended in %s, we %d, they %d"):format(h.guild, h.outcome, h.us, h.them) end
+    end
+    local g = ns.grounds and ns.grounds(db) or {weeks = {}, held = {}}
+    f.held = g.held[tostring(week - ns.WEEK)] or {}
+    f.grounds = {}
+    for _, st in ipairs(ns.groundsNow and (ns.groundsNow(db, now)) or {}) do f.grounds[#f.grounds+1] = st.zone .. " " .. st.status:lower() end
+    local info = ns.seasonInfo and ns.seasonInfo(db, ns.season(now).n)
+    f.blSlain = 0
+    for _ in pairs(info and info.blSlain or {}) do f.blSlain = f.blSlain + 1 end
+    f.wanted = {}
+    for i, e in ipairs(ns.mostWanted and ns.mostWanted(db, now, false, 5) or {}) do if i <= 5 then f.wanted[#f.wanted+1] = e.name end end
+    f.blooded = {}
+    for _, b in pairs(ns.bloodings(db)) do
+        for _, r in ipairs(b.recruits) do
+            local last = 0
+            for _, t in pairs(b.rites[r]) do last = math.max(last, t) end
+            if ns.blooded(b, r) and last >= week then f.blooded[#f.blooded+1] = named(r) end
+        end
+    end
+    f.champions = {}
+    for _, t in pairs(ns.tourneys and ns.tourneys(db) or {}) do if t.state == "Done" and t.champion and (t.at or 0) >= week - ns.WEEK then f.champions[#f.champions+1] = t.name .. ": " .. named(t.champion) end end
+    -- Guild moments from the Souls feed.
+    f.moments = {}
+    for _, m in ipairs(ns.soulGuild and ns.soulGuild(db).feed or {}) do
+        if (m.at or 0) >= week and (m.kind == "rush" or m.kind == "cheated" or m.kind == "soul") and #f.moments < 5 then
+            local copy = {}
+            for k, v in pairs(m) do copy[k] = v end
+            copy.by = named(m.by or "?")
+            f.moments[#f.moments+1] = ns.soulLine(copy)
+        end
+    end
+    f.season = info and info.name
+    return f
+end
+function ns.chronicleText(f, voice, headline)
+    local lines = {}
+    local proc = voice ~= "plain"
+    local head = trim(headline) ~= "" and trim(headline) or (proc and "Hear the deeds of the Undead Lords" or "UDL war report")
+    lines[#lines+1] = head
+    lines[#lines+1] = (proc and "The week of %s, in the %s." or "Week of %s. %s."):format(date("%d %b", f.week), f.season or "War Season")
+    if #f.wars > 0 then lines[#lines+1] = (proc and "Our wars: " or "Wars: ") .. table.concat(f.wars, ". ") .. "." end
+    if #f.held > 0 then lines[#lines+1] = (proc and "Myrkul's banner flies over " or "Grounds held last week: ") .. table.concat(f.held, ", ") .. "." end
+    if #f.grounds > 0 then lines[#lines+1] = "This week's grounds: " .. table.concat(f.grounds, ", ") .. "." end
+    if f.blSlain > 0 then lines[#lines+1] = (proc and "%d of the Black List have fallen this season." or "Black List names slain this season: %d."):format(f.blSlain) end
+    if #f.wanted > 0 then lines[#lines+1] = (proc and "Most Wanted, whose debts are owed: " or "Most Wanted top 5: ") .. table.concat(f.wanted, ", ") .. "." end
+    if #f.blooded > 0 then lines[#lines+1] = (proc and "Newly Blooded: " or "Blooded this week: ") .. table.concat(f.blooded, ", ") .. "." end
+    if #f.champions > 0 then lines[#lines+1] = "Tournament champions: " .. table.concat(f.champions, ", ") .. "." end
+    for _, m in ipairs(f.moments) do lines[#lines+1] = m .. "." end
+    if proc then lines[#lines+1] = "Myrkul keeps the count." end
+    return table.concat(lines, "\n")
+end
+function ns.recruitLine(f)
+    local bits = {}
+    if #f.held > 0 then bits[#bits+1] = "held " .. table.concat(f.held, " and ") end
+    if f.blSlain > 0 then bits[#bits+1] = "slew " .. f.blSlain .. " of the Black List" end
+    if #bits == 0 then bits[1] = "fought for Myrkul" end
+    return ("This week UDL %s. Join the Undead Lords."):format(table.concat(bits, " and "))
+end
+-- The message board takes 2,000 letters a post: split on line breaks.
+function ns.splitPosts(text, limit)
+    limit = limit or 1990
+    local out, cur = {}, ""
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        if #cur + #line + 1 > limit and cur ~= "" then out[#out+1] = cur; cur = "" end
+        cur = cur == "" and line or (cur .. "\n" .. line)
+    end
+    if cur ~= "" then out[#out+1] = cur end
+    return out
+end
+-- Inner Council sends the week's Chronicle so every member reads the same headline and voice.
+function ns.buildWarChronicle(me, week, voice, headline)
+    return '{"schema":"udl.war-chronicle","version":1,"by":' .. ns.quote(me) .. ',"week":' .. math.floor(week) .. ',"voice":' .. ns.quote(voice == "plain" and "plain" or "proclamation")
+        .. ',"headline":' .. ns.quote(trim(headline):sub(1, 80)) .. "}"
+end
+function ns.receiveWarChronicle(db, record, sender, roster)
+    local m = roster[sender]
+    if not m or m.rank ~= "Inner Council" or not ns.sameName(record.by, sender) then return nil, "Inner Council sends the Chronicle" end
+    db.warChronicle = type(db.warChronicle) == "table" and db.warChronicle or {}
+    db.warChronicle[tostring(record.week)] = {voice = record.voice == "plain" and "plain" or "proclamation", headline = tostring(record.headline or ""), by = short(sender)}
+    return "war-chronicle", record.week
+end
+function ns.buildOptOut(me, out)
+    return '{"schema":"udl.chronicle-optout","version":1,"by":' .. ns.quote(me) .. ',"out":' .. (out and "true" or "false") .. "}"
+end
+function ns.receiveOptOut(db, record, sender, roster)
+    if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    db.chronicleOptOut = type(db.chronicleOptOut) == "table" and db.chronicleOptOut or {}
+    db.chronicleOptOut[short(sender):lower()] = record.out == true or nil
+    return "optout", short(sender)
+end
+
+-- A short note from one member to others: drill notes and warband calls.
+function ns.buildFightNote(me, text)
+    return '{"schema":"udl.fight-note","version":1,"by":' .. ns.quote(me) .. ',"text":' .. ns.quote(tostring(text or ""):sub(1, 240)) .. "}"
+end
+function ns.receiveFightNote(record, sender, roster)
+    if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    return "fight-note", tostring(record.text or "")
+end

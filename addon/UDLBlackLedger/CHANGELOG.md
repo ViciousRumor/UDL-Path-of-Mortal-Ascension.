@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.86.0
+- **Warbands** (Battlegrounds): name, battleground and size (5, 10, 15 or 40). Members take a role slot. Extras wait. The check shows the healer count and what is missing. The leader has Invite all (out of combat), Ready check and Save, and presses the game's own join button. Recaps add to the warband's record. Saved warbands are called again from Settings, Fights.
+- **Duel Grounds** (PvP tab): duels read from the game's own result line. Only duels between guildmates count. Your practice record by class, with streaks, private by default. Looking for a duel, shown for 30 minutes.
+- **Guild tournaments**: Knights and Inner Council run them. Single or double elimination, 4 to 32 fighters, best of 1 or 3, an optional rule and a place. The organizer confirms each result. Alerts name the semi-final and final. The winner earns the Champion mark and a place in the season ceremony.
+- **Battle drills and duel nights**: new Calendar kinds. Attendance is taken there. The Knight sends a drill note to everyone who came. Drills run show on the Service Record.
+- **The Blooding** (Order tab): a Knight leads 1 to 3 Recruits, with an optional Shepherd. First Blood, The Watch and The Answer are claimed by the Recruit's addon and signed by the Knight. Deaths during a Blooding stay off the Recruit's record. Bloodsworn and Shepherd marks, and a Guild News line. No Favor.
+- **Escort duty** (Looking for group): ask for an escort from one place to another. Guildmates 10 levels higher, or anyone when the route touches a contested ground, take it. The traveller confirms the arrival with the escort in the group. Escorts earn Souls and Safe Passage progress, once a day per pair.
+- **War Chronicle** (Guild tab): the week's wars, grounds, Black List, Most Wanted, the newly Blooded, champions and guild moments. Proclamation or Plain. Inner Council sends the headline to the guild. Copy for the message board in posts under 2,000 letters, or a ready recruitment line. Any member may ask not to be named.
+- **Undo**: 10 seconds to take back withdrawing a bounty or leaving a warband.
+- Warband and Tournament trackers. Alerts for warband calls, duel requests, tournament matches, drill reminders, Blooding rites and escort requests.
+- **War Oaths**: seven proposed Sworn Oaths in the Branch of War wait for the owner on the War Oaths tab of the decisions sheet. None is in the pool until approved.
+
 ## 0.85.0
 - **Outnumbered glory** (Souls of the Slain): kills against the odds earn 1.5 times the Souls at 2 to 1, twice at 3 to 1, three times at 5 to 1 or worse. The odds are taken when the fight starts, from enemies the addon saw and your group. The kill line reads "Outnumbered 3 to 1: Souls x2".
 - **Last Stand**: dying at 3 to 1 or worse keeps half your pot.

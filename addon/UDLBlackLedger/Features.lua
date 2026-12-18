@@ -46,6 +46,11 @@ ns.addFeature({key = "shield", name = "Shield of the Fallen", line = "Avenge a g
 ns.addFeature({key = "revengestreak", name = "Revenge streak", line = "Revenants slain in a row, told to the guild at 3, 5 and 10", group = "PvP"})
 ns.addFeature({key = "reviews", name = "Death Review", line = "Ask your Mentor or a Knight about a death", group = "Order", cards = {"reviews"}})
 ns.addFeature({key = "matchups", name = "Class matchups", line = "Guild stats and tips against each enemy class", group = "PvP"})
+ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground premades with roles, a waiting list and a record", group = "PvP", trackers = {"warband"}})
+ns.addFeature({key = "duels", name = "Duel Grounds", line = "Practice duels, tournaments and battle drills", group = "PvP", cards = {"duels"}, trackers = {"tourney"}})
+ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three rites", group = "Order", cards = {"blooding"}})
+ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
+ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's fighting as a story to share", group = "Guild", cards = {"warchronicle"}})
 ns.addFeature({key = "find", name = "Find a screen", line = "The search box at the top of the side menu", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
@@ -213,6 +218,9 @@ ns.HELP = {
     grounds = {"Three grounds a week: kill there, don't die there.", "Held with 10 net kills and 3 members.", "Earns Souls. Favor only through a War Oath."},
     season = {"Four game weeks with one guild goal.", "Your record and marks are seen only by you.", "Marks are glory. Never Favor."},
     reviews = {"Ask your Mentor or a Knight about a death.", "Only the two of you see it.", "A review may add a matchup tip."},
+    duels = {"Duels with guildmates count. Strangers never do.", "Your practice record is yours alone.", "Knights and Inner Council run tournaments."},
+    blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each rite. No Favor."},
+    warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
     warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
@@ -255,4 +263,10 @@ ns.addAlert({key = "avenged", name = "You were avenged", feature = "shield", gro
 ns.addAlert({key = "reviewanswer", name = "Review answers", feature = "reviews", group = "Order", sound = "rush", cooldown = 0})
 ns.addAlert({key = "reviewask", name = "Review requests", feature = "reviews", group = "Order", sound = "rush", cooldown = 0})
 ns.addAlert({key = "tips", name = "Matchup tips", feature = "matchups", group = "PvP", sound = "rush", cooldown = 60})
+ns.addAlert({key = "warband", name = "Warband calls", feature = "warbands", group = "PvP", sound = "horn", cooldown = 60})
+ns.addAlert({key = "duelask", name = "Duel requests", feature = "duels", group = "PvP", sound = "rush", cooldown = 60})
+ns.addAlert({key = "tourney", name = "Tournament matches", feature = "duels", group = "PvP", sound = "horn", cooldown = 0})
+ns.addAlert({key = "drill", name = "Drill reminders", feature = "duels", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "blooding", name = "Blooding rites", feature = "blooding", group = "Order", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "escort", name = "Escort requests", feature = "escorts", group = "Guild", sound = "rush", cooldown = 60})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})
