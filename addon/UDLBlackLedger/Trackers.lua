@@ -330,6 +330,32 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- Guild on the map: members sharing their position, beside the world map, with Go for a waypoint.
+    {key = "mapmembers", title = "Guild on the map", view = "guildmap", default = true, lineAction = "Go",
+        lineTip = "Set a waypoint to this member, a TomTom arrow when TomTom is installed",
+        onLine = function(name) G.waypointMember(name) end,
+        only = function(db) return db.ui.mapList ~= false and WorldMapFrame and WorldMapFrame:IsShown() and #G.mapMembers() > 0 end,
+        lines = function()
+        local out = {}
+        for _, m in ipairs(G.mapMembers()) do
+            if #out >= LINES then break end
+            out[#out+1] = {("%s %s, %s"):format(m.name, m.level and m.level > 0 and tostring(m.level) or "", m.zone), nil, m.name}
+        end
+        return out
+    end},
+    -- Defend: our keeps and outposts under attack, from Overlord or a guildmate's alert, with Go.
+    {key = "defend", title = "Defend", view = "warfront", default = true, lineAction = "Go",
+        lineTip = "Set a waypoint to the site under attack",
+        onLine = function(key) local a = ns.warfrontAlerts[key]; if a then G.waypointTo(a) end end,
+        only = function() return #ns.warfrontActive(ns.warfrontAlerts, time()) > 0 end,
+        lines = function()
+        local out = {}
+        for _, a in ipairs(ns.warfrontActive(ns.warfrontAlerts, time())) do
+            if #out >= LINES then break end
+            out[#out+1] = {("%s under attack, %d min"):format(a.name, math.floor((time() - a.at) / 60)), "red", a.key}
+        end
+        return out
+    end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
         local counts = G.counts or {}
@@ -503,7 +529,7 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls" and key ~= "mapmembers")
         or (def.only and not def.only(db))
         or (G.proofHiding and key ~= "proof")
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.

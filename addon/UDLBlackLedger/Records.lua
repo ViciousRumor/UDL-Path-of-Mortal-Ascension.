@@ -401,6 +401,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.roster-log" then return ns.receiveRosterLog(db, record, sender, me, roster) end
     if record.schema == "udl.roster-ban" then return ns.receiveRosterBan(db, record, sender, me, roster) end
     if record.schema == "udl.birthday" then return ns.receiveBirthday(db, record, sender, roster) end
+    if record.schema == "udl.warfront" then return ns.receiveWarfront(record, sender, roster, time()) end
     if record.schema == "udl.ferry" then return ns.receiveFerry(record, sender, me, roster, time()) end
     if record.schema == "udl.soul" then return ns.receiveSoul(db, record, sender, roster, time()) end
     if record.schema == "udl.war-event" or record.schema == "udl.kos" then return ns.receiveWar(db, json, record, sender, me, roster) end

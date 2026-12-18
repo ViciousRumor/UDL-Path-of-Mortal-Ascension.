@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1350,7 +1350,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Souls of the Slain" and G2.settingLinks[8].label.text == "Roster" and G2.settingLinks[9].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Souls of the Slain" and G2.settingLinks[8].label.text == "Roster" and G2.settingLinks[9].label.text == "Maps and war fronts" and G2.settingLinks[10].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -3576,6 +3576,107 @@ do
         end
     end
     RP.refreshRosterNow(); VP.refreshRosterNow(); hollow.ns.panel.refreshRosterNow()
+end
+do
+    -- Maps and war fronts (December 18, 2026): class icons, waypoints, and Overlord's keeps and outposts.
+    local ns, VP, RP, venv, renv, vdb = vigil.ns, vigil.ns.panel, rumor.ns.panel, vigil.env, rumor.env, vigil.env.UDLBlackLedgerCharDB
+    -- A fake Overlord, shaped like Overlord Forever 2.9.
+    local O = {IsInitialized = true, Version = "2.9.1", L = {GUILD_KEEP_WETLANDS = "Wetlands Keep"},
+        GuildKeepSites = {wetlands = {siteKey = "wetlands", displayNameKey = "GUILD_KEEP_WETLANDS", mapID = 1437, center = {10.6, 59.6}}},
+        OutpostSites = {silverpine = {siteKey = "silverpine", displayNameKey = "OUTPOST_SILVERPINE_NAME", mapID = 1421, center = {61.8, 64.4}}},
+        Fronts = {activeFrontId = "arathi", Registry = {arathi = {id = "arathi", mapName = "Arathi Highlands",
+            zones = {{id = "refuge", name = "Refuge Pointe", isCapital = true}, {id = "stromgarde", name = "Stromgarde"}}}}},
+        ZoneDatabase = {{id = "refuge", name = "Refuge Pointe", status = "captured", owner = "Alliance"}, {id = "stromgarde", name = "Stromgarde", status = "in_progress", owner = "Horde"}}}
+    local DB = {outposts = {wetlands = {status = "held", ownerGuild = "Iron Wolves", ownerFaction = "Alliance"}}}
+    local sites = ns.warfrontSites(O, DB)
+    check(#sites == 2 and sites[1].kind == "keep" and sites[1].name == "Wetlands Keep" and sites[1].holder == "Iron Wolves"
+        and math.abs(sites[1].x - 0.106) < 1e-6 and sites[2].name == "Silverpine" and sites[2].status == "neutral", "Overlord's keeps and outposts, and who holds them")
+    check(#ns.warfrontSites(nil, nil) == 0 and #ns.warfrontSites({GuildKeepSites = {bad = {mapID = "x"}}}, {}) == 0, "a missing or changed Overlord gives an empty list, never an error")
+    local front = ns.warfrontFront(O)
+    check(front and front.name == "Arathi Highlands" and front.held.Alliance == 1 and front.held.Horde == 0 and front.zones[2].status == "in_progress", "the current front, point by point")
+    local events, read = ns.warfrontChanges(nil, sites, "Undead Lords")
+    check(#events == 0, "the first read raises nothing")
+    DB.outposts.wetlands = {status = "held", ownerGuild = "Undead Lords", ownerFaction = "Horde", opOfficialCapturerName = "Vigil"}
+    events, read = ns.warfrontChanges(read, ns.warfrontSites(O, DB), "undead lords")
+    check(events[1] and events[1].kind == "captured" and events[1].site.capturer == "Vigil", "our guild taking a site is a capture")
+    DB.outposts.wetlands = {status = "in_progress", ownerGuild = "Iron Wolves", previousOwnerGuild = "Undead Lords", previousOwnerFaction = "Horde"}
+    events, read = ns.warfrontChanges(read, ns.warfrontSites(O, DB), "Undead Lords")
+    check(events[1] and events[1].kind == "attacked" and ns.warfrontLine(events[1].site, "Undead Lords"):find("under attack by Iron Wolves", 1, true), "our site being taken is an attack")
+    DB.outposts.wetlands = {status = "held", ownerGuild = "Iron Wolves", ownerFaction = "Alliance"}
+    events = ns.warfrontChanges(read, ns.warfrontSites(O, DB), "Undead Lords")
+    check(events[1] and events[1].kind == "lost", "and losing it is a loss")
+    local marks = ns.warfrontMarks({{mapID = 1, x = .1, y = .1, holder = "Undead Lords", status = "held", kind = "keep", name = "K"}, {mapID = 1, x = .2, y = .2, faction = "Alliance", holder = "X", status = "held", kind = "outpost", name = "O"}}, "Undead Lords")
+    check(marks[1].color[1] == 1 and marks[2].color[3] == 1, "map marks: ours gold, Alliance blue")
+    local alerts = {}
+    check(select(2, ns.noteWarfront(alerts, {key = "wetlands", name = "Wetlands Keep", mapID = 1437, x = 0.1, y = 0.6, by = "Vigil"}, clock)) ~= nil
+        and select(2, ns.noteWarfront(alerts, {key = "wetlands", name = "Wetlands Keep", mapID = 1437, x = 0.1, y = 0.6, by = "Rumor"}, clock + 60)) == nil
+        and ns.noteWarfront(alerts, {key = "x", name = "X", mapID = 1, x = 5, y = 0}, clock) == nil, "one alert per site per ten minutes, bad ones refused")
+
+    -- In game: Vigil runs Overlord, Rumor does not.
+    DB.outposts.wetlands = {status = "held", ownerGuild = "Undead Lords", ownerFaction = "Horde"}
+    venv.Overlord, venv.OverlordDB = O, DB
+    venv.GetGuildInfo = function() return "Undead Lords", "Squire", 3 end
+    renv.GetGuildInfo = function() return "Undead Lords", "Officer", 1 end
+    vigil.ns.warfrontAlerts, rumor.ns.warfrontAlerts = {}, {}
+    local function tick() VP.wfCount = 4; VP.warfrontTick() end
+    tick()
+    check(VP.wfSites and #VP.wfSites == 2, "the Black Ledger reads Overlord every five seconds")
+    local va, ra, saveV, saveR = {}, {}, VP.bigAlert, RP.bigAlert
+    VP.bigAlert = function(t) va[#va+1] = t end
+    RP.bigAlert = function(t) ra[#ra+1] = t end
+    DB.outposts.wetlands = {status = "in_progress", ownerGuild = "Iron Wolves", previousOwnerGuild = "Undead Lords", previousOwnerFaction = "Horde"}
+    tick()
+    network()
+    check(va[1] and va[1]:find("DEFEND Wetlands Keep!", 1, true), "our keep under attack raises the alarm")
+    check(ra[1] and ra[1]:find("DEFEND Wetlands Keep!", 1, true), "and guildmates without Overlord hear it too")
+    local function texts(c) local t = {} for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then t[#t+1] = tostring(w.text) end end return table.concat(t, "\n") end
+    RP.drawTracker("defend")
+    check(texts(rumor):find("Wetlands Keep under attack", 1, true), "the Defend window lists it, with Go")
+    tick()
+    check(#va == 1, "once, not every five seconds")
+    -- We take it back with Vigil there: a capture, and a Proof Capture screenshot.
+    local shots, after = 0, venv.C_Timer.After
+    venv.Screenshot = function() shots = shots + 1 end
+    venv.C_Timer.After = function(_, fn) fn() end
+    DB.outposts.wetlands = {status = "held", ownerGuild = "Undead Lords", ownerFaction = "Horde", opOfficialCapturerName = "Vigil"}
+    tick()
+    check(vdb.warfrontLog and vdb.warfrontLog[1] and vdb.warfrontLog[1].name == "Wetlands Keep", "a capture with you there is in Your captures")
+    local recs = vigil.ns.proofs(vdb)
+    local last = recs[#recs] or recs[1]
+    check(shots == 1 and last and tostring(last.source):find("Overlord: Wetlands Keep captured", 1, true), "and a Proof Capture screenshot is taken for Inner Council")
+    venv.C_Timer.After, venv.Screenshot = after, nil
+    VP.proof = nil
+    -- The War fronts screen.
+    open = open or function(c) if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+    if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("pvp"); vigil.click("War fronts")
+    local shown = texts(vigil)
+    check(shown:find("Current front: Arathi Highlands. Alliance holds 1 points, Horde 0.", 1, true) and shown:find("Wetlands Keep (guild keep): held by Undead Lords", 1, true),
+        "the War fronts screen shows the front, and who holds each site")
+    if not renv.UDLBlackLedgerFrame.shown then renv.SlashCmdList.UDLBLACKLEDGER() end
+    RP.openTab("pvp"); rumor.click("War fronts")
+    check(texts(rumor):find("Overlord is not running", 1, true), "without Overlord, the screen says so plainly")
+    VP.bigAlert, RP.bigAlert = saveV, saveR
+    -- Waypoints: TomTom's arrow when installed.
+    local tomtom
+    venv.TomTom = {AddWaypoint = function(_, m, x, y, opts) tomtom = {m, x, y, opts.title} end}
+    check(VP.waypointTo({name = "Morth", mapID = 1413, x = 0.4, y = 0.6}) == "tomtom" and tomtom[1] == 1413 and tomtom[4] == "Morth", "a waypoint is a TomTom arrow")
+    venv.TomTom = nil
+    check(VP.waypointTo({name = "Morth", mapID = 1413, x = 0.4, y = 0.6}) == nil, "without TomTom or a map pin, the member is told how")
+    -- Class icons on pins.
+    local f = venv.CreateFrame("Frame")
+    local d = {texture = f:CreateTexture()}
+    venv.CLASS_ICON_TCOORDS = {WARLOCK = {0.5, 0.75, 0.25, 0.5}}
+    VP.painter.paint(d, "WARLOCK")
+    check(tostring(rawget(d.texture, "texturePath")):find("Icons%-Classes"), "pins show class icons")
+    vdb.ui.mapIcons = "dots"
+    VP.painter.paint(d, "WARLOCK")
+    check(tostring(rawget(d.texture, "texturePath")):find("TempPortraitAlphaMask", 1, true) and d.texture.color[1] == 0.53, "or class-colored dots, from Settings")
+    vdb.ui.mapIcons, venv.CLASS_ICON_TCOORDS = nil, nil
+    check(type(VP.mapMembers()) == "table", "the Guild on the map window has its list")
+    venv.Overlord, venv.OverlordDB, venv.GetGuildInfo, renv.GetGuildInfo = nil, nil, nil, nil
+    VP.wfSites, VP.wfPrev = nil, nil
+    vigil.ns.warfrontAlerts, rumor.ns.warfrontAlerts = {}, {}
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

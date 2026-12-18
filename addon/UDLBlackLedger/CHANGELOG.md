@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.80.0
+- **Class icons on map pins**: guild members show as class icons on the world, zone and battleground maps and the minimap. Settings can switch back to dots.
+- **Click a member for a waypoint**: a TomTom arrow when TomTom is installed, else the game's own map pin.
+- **Guild on the map**: a floating window beside the world map listing members sharing their position, with Go for a waypoint.
+- **War fronts** (PvP tab), when Overlord Forever is installed: the current front point by point, every keep and outpost and who holds them, and your captures. Read from Overlord while both run. The Black Ledger changes nothing in Overlord.
+- **Defend alerts**: when our keep or outpost is under attack, a loud alarm, and the alert reaches guildmates without Overlord too. The Defend window lists it with Go.
+- **Capture proof**: when we take a site with you there, a Proof Capture screenshot is taken for Inner Council to verify. A capture alone earns no Favor.
+- **Overlord sites on maps**: keeps and outposts drawn on the maps, ours in gold.
+- Conquest Oath drafts for the owner's decision are in handbook/proposals/Conquest_Oaths_Draft.md. None is in the pool yet.
+
 ## 0.79.0
 - **Roster Book** (Council tab, Inner Council only): a searchable guild log of joins, rejoins, leaves, rank changes, level-ups and public and officer note changes. Each member's page shows join date, last rank change, days away, alts, birthday and history.
 - The Council's addons share new log entries with each other only. Two addons seeing one change make one entry.
