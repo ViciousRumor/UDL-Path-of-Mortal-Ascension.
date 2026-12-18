@@ -7,7 +7,6 @@ local _, ns = ...
 -- verifies and authorizes Favor. No evidence. No verification. No Favor.
 
 ns.PROOF_MAX = 200          -- records kept
-ns.PROOF_MATCH_SECONDS = 2  -- a file name may be this many seconds off the time the shot was asked for
 
 function ns.proofs(db)
     db.proofs = type(db.proofs) == "table" and db.proofs or {}
@@ -78,31 +77,4 @@ function ns.proofLogLines(db, questId, since)
         end
     end
     return lines
-end
-
--- Seconds from the file name's time, or nil when it is not a screenshot name.
-local function nameTime(name)
-    local mo, d, y, h, mi, s = tostring(name):match("WoWScrnShot_(%d%d)(%d%d)(%d%d)_(%d%d)(%d%d)(%d%d)")
-    if not mo then return nil end
-    return ((((tonumber(y) * 12 + tonumber(mo)) * 31 + tonumber(d)) * 24 + tonumber(h)) * 60 + tonumber(mi)) * 60 + tonumber(s)
-end
-ns.proofNameTime = nameTime
-
--- Match uploaded file names to the records: the same name, or a name a second or two off (the game names the file
--- when it writes it). Returns {file, record or nil} for each name.
-function ns.matchProofFiles(db, names)
-    local out = {}
-    for _, name in ipairs(names or {}) do
-        local hit
-        local t = nameTime(name)
-        for _, r in ipairs(ns.proofs(db)) do
-            if r.state == "Captured" then
-                if r.file:lower() == tostring(name):lower() then hit = r; break end
-                local rt = nameTime(r.file)
-                if t and rt and math.abs(t - rt) <= ns.PROOF_MATCH_SECONDS and not hit then hit = r end
-            end
-        end
-        out[#out+1] = {file = name, record = hit}
-    end
-    return out
 end

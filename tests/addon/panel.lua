@@ -3068,11 +3068,13 @@ do
     if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("pvp"); vigil.click("Enemy intelligence")
     check(anyText(vigil, "Seen only as far as the game shows"), "the screen says plainly how far the addon can see")
-    env.UDLBlackLedgerIntelKos:SetText("Shadowstab: ganks lowbies at the Crossroads")
-    vigil.click("Add to KOS")
+    check(anyText(vigil, "add or remove names on the World PvP screen"), "the screen sends Kill on Sight changes to World PvP, one place for them")
+    vigil.click("World PvP")
+    env.UDLBlackLedgerKosName:SetText("Shadowstab: ganks lowbies at the Crossroads")
+    vigil.click("Kill on sight")
     network()
     check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "a Squire's Kill on Sight name reaches the guild with its reason")
-    check(not VP.intelKosRemove.shown, "a Squire has no Remove button")
+    check(not VP.kosRemove.shown, "a Squire has no Take off list button")
     local mw = vigil.ns.mostWanted(vdb, clock, false, 10)
     local onPoster = false
     for _, e in ipairs(mw) do if e.name == "Shadowstab" and e.kos then onPoster = true end end
@@ -3113,9 +3115,9 @@ do
     vdb.ui.gankShare = nil
     -- Knights and Inner Council take names off.
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
-    rumor.ns.panel.openTab("pvp"); rumor.click("Enemy intelligence")
-    rumor.env.UDLBlackLedgerIntelKos:SetText("Shadowstab")
-    rumor.click("Remove KOS")
+    rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
+    rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab")
+    rumor.click("Take off list")
     network()
     check(not vigil.ns.guildWar(vdb).kos.Shadowstab, "Inner Council takes a name off for everyone")
     env.game.target, env.game.targetDead, env.game.party = nil, false, {}
@@ -3706,12 +3708,6 @@ do
     check(vdb.proofs[1].questId == lb.questId and vdb.proofs[1].source == "tracker", "the line's button takes proof for that quest")
     vigil.event("SCREENSHOT_SUCCEEDED")
     VP.dismissProof()
-    -- Matching uploads to records by file name, a second or two either way.
-    local m = vigil.ns.matchProofFiles(vdb, {rec.file, "notashot.png"})
-    check(m[1].record == rec and m[2].record == nil, "an upload matches its record by file name")
-    local mo, d, y, h, mi, s = rec.file:match("WoWScrnShot_(%d%d)(%d%d)(%d%d)_(%d%d)(%d%d)(%d%d)")
-    local near = ("WoWScrnShot_%s%s%s_%s%s%02d.jpg"):format(mo, d, y, h, mi, (tonumber(s) + 1) % 60)
-    if tonumber(s) < 59 then check(vigil.ns.matchProofFiles(vdb, {near})[1].record ~= nil, "a name a second off still matches") end
     -- Auto capture follows the member's setting.
     vdb.ui.autoProof = false
     local before = #vdb.proofs

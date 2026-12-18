@@ -11,6 +11,19 @@ local LINES = 10
 
 local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
 
+-- The group rule, as the hunt and leader trackers show it: 2 other UDL members, a Knight or Inner Council among them.
+function G.groupRuleLines()
+    local with, markers = 0, {}
+    for name, rank in pairs(G.groupRanks()) do
+        with = with + 1
+        if ns.MARKER_RANKS[rank] then markers[#markers+1] = name end
+    end
+    table.sort(markers)
+    return {{("UDL in group: %d of %d needed"):format(math.min(with, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
+        with < ns.SACRIFICE_GUILDMATES and "red" or nil},
+        #markers > 0 and {"Knight present: " .. table.concat(markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}}
+end
+
 G.TRACKERS = {
     {key = "daily", title = "Daily tasks", view = "daily", default = true, lines = function(db, now)
         local st = ns.dailyStatus(db, now)
@@ -116,15 +129,7 @@ G.TRACKERS = {
         action = function(db) return ns.huntPending(db, time()) and "Sacrifice to Myrkul" or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
-        local ranks, with, markers = G.groupRanks(), 0, {}
-        for name, rank in pairs(ranks) do
-            with = with + 1
-            if ns.MARKER_RANKS[rank] then markers[#markers+1] = name end
-        end
-        table.sort(markers)
-        local out = {{("UDL in group: %d of %d needed"):format(math.min(with, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
-            with < ns.SACRIFICE_GUILDMATES and "red" or nil}}
-        out[#out+1] = #markers > 0 and {"Knight present: " .. table.concat(markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}
+        local out = G.groupRuleLines()
         local k = ns.huntPending(db, time())
         if k then out[#out+1] = {("Sacrifice %s (%s %s)"):format(k.name, k.race, k.class), "gold"} end
         local rank = G.huntRank()
@@ -148,15 +153,7 @@ G.TRACKERS = {
         action = function(db) local k = ns.huntPending(db, time()); return k and k.leader and "Sacrifice to Myrkul" or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
-        local ranks, with, markers = G.groupRanks(), 0, {}
-        for name, rank in pairs(ranks) do
-            with = with + 1
-            if ns.MARKER_RANKS[rank] then markers[#markers+1] = name end
-        end
-        table.sort(markers)
-        local out = {{("UDL in group: %d of %d needed"):format(math.min(with, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
-            with < ns.SACRIFICE_GUILDMATES and "red" or nil}}
-        out[#out+1] = #markers > 0 and {"Knight present: " .. table.concat(markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}
+        local out = G.groupRuleLines()
         local k = ns.huntPending(db, time())
         if k and k.leader then out[#out+1] = {"Sacrifice " .. k.leader, "gold"}
         else out[#out+1] = {"Target the fallen leader to offer it"} end
