@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 7 - Approved: 185 - Retired: 22
+Proposed: 23 - Approved: 185 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -314,6 +314,18 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
+**The Avenger** - 10 Favor - Proposed - `UDL-IE-0294`
+
+> No servant of Myrkul falls unanswered.
+
+- Earn Shield of the Fallen 3 times.
+- Kill an enemy within 2 minutes of them attacking or killing a guildmate.
+- The Black Ledger matches the enemy from the guild's reports.
+
+Evidence: Game log: honorable kills with the Shield of the Fallen record for each.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Banner Raised** - 10 Favor - Proposed - `UDL-IE-0286`
 
 > The first banner raised against a named enemy.
@@ -398,6 +410,18 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Giant's Fall** - 10 Favor - Proposed - `UDL-IE-0293`
+
+> The taller they stand, the farther they fall.
+
+- Slay 3 enemy players 5 or more levels above you.
+- Each kill earns the Giant Slayer tag in the Black Ledger.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Held Ground** - 10 Favor - Proposed - `UDL-IE-0287`
 
 > The dead hold what the living cannot.
@@ -409,6 +433,18 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 Evidence: Game log: the ground record with your kills and time there, and the week it was held.
 
 Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Killing Field** - 10 Favor - Proposed - `UDL-IE-0295`
+
+> One field, ten graves.
+
+- Earn 10 killing blows in one battleground match.
+- Play the match to the end.
+- The Black Ledger reads it from the scoreboard recap.
+
+Evidence: Game log: the battleground recap with your killing blows.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Reaping of the Dwarves II** - 10 Favor - Approved - `UDL-IE-0264`
 
@@ -475,6 +511,18 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
+**The Red Road** - 10 Favor - Proposed - `UDL-IE-0292`
+
+> The roads of the dead run red.
+
+- Earn 25 honorable kills in the contested zones of the Claimed Grounds list.
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kills in any of the 11 ground zones count, held or not.
+
+Evidence: Game log: honorable kills with the zone of each.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Safe Passage** - 10 Favor - Proposed - `UDL-IE-0288`
 
 > Myrkul's servants do not leave their own to the road.
@@ -527,6 +575,30 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
+**The Bane of Blades** - 15 Favor - Proposed - `UDL-IE-0290`
+
+> Steel breaks on bone.
+
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kill 5 enemy Warriors, 5 Rogues and 5 Hunters.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: open world honorable kills with each enemy's class and zone.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Bane of Casters** - 15 Favor - Proposed - `UDL-IE-0289`
+
+> Their words die in their throats.
+
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kill 5 enemy Mages, 5 Warlocks and 5 Priests.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: open world honorable kills with each enemy's class and zone.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Banner Won** - 15 Favor - Retired - `UDL-IE-0039`
 
 > A banner is only cloth until blood is spilled beneath it.
@@ -538,6 +610,18 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Open Hunt** - 15 Favor - Proposed - `UDL-IE-0291`
+
+> Every race of the Alliance owes the Lord of Bones.
+
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kill one Human, one Dwarf, one Night Elf, one Gnome and one Skyborne.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: open world honorable kills with each enemy's race and zone.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Reaping of the Dwarves III** - 15 Favor - Approved - `UDL-IE-0265`
 
@@ -1677,6 +1761,30 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
+**The Field's First** - 20 Favor - Proposed - `UDL-SE-0306`
+
+> First among the harvesters.
+
+- Finish first on your team in honorable kills in 3 battleground matches.
+- Play each match to the end.
+- The Black Ledger reads your place from the scoreboard recap.
+
+Evidence: Game log: the battleground recaps with your honorable kill place.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Grave Harvest** - 20 Favor - Proposed - `UDL-SE-0305`
+
+> Three fields, and the dead in rows.
+
+- Win 3 battleground matches with 5 or more killing blows in each.
+- Play each match to the end.
+- The Black Ledger reads each from the scoreboard recap.
+
+Evidence: Game log: the battleground recaps with the win and your killing blows.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Grievance Answered** - 20 Favor - Proposed - `UDL-SE-0294`
 
 > A grievance spoken is a debt. You collect it.
@@ -1688,6 +1796,54 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 Evidence: Game log: the Black List kills with your group as witnesses.
 
 Note: War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Long Night** - 20 Favor - Proposed - `UDL-SE-0302`
+
+> Night falls on their roads, and stays.
+
+- Lead a world PvP outing of at least 3 UDL members for an hour in one contested zone.
+- Earn 20 honorable kills there as a group.
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+
+Evidence: Game log: the zone and the honorable kills of the outing, with the UDL members present.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Outnumbered** - 20 Favor - Proposed - `UDL-SE-0304`
+
+> Myrkul favors the few.
+
+- Win 5 open world fights while outnumbered 2 to 1 or worse.
+- A win is an honorable kill with the enemy targeted and you alive at the fight's end.
+- The Black Ledger takes the odds when the fight starts.
+
+Evidence: Game log: honorable kills marked Outnumbered, with the odds of each fight.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Ranked Dead** - 20 Favor - Proposed - `UDL-SE-0303`
+
+> Their titles are carved on their headstones.
+
+- Kill 5 enemy players holding PvP rank 6 (Knight) or higher.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+- The rank is read from the enemy as the game shows it.
+
+Evidence: Game log: honorable kills with each enemy's PvP rank.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Scourge of the Faithful** - 20 Favor - Proposed - `UDL-SE-0300`
+
+> Their light and their earth fail them alike.
+
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kill 10 enemy Paladins, 10 Druids and 10 Shamans.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: open world honorable kills with each enemy's class and zone.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Shepherd of Blood** - 20 Favor - Proposed - `UDL-SE-0295`
 
@@ -1828,6 +1984,18 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
+**The Codex of the Dead** - 25 Favor - Proposed - `UDL-SE-0301`
+
+> Every kind of mortal, written in bone.
+
+- Fill 20 race and class pages of your Soul Codex.
+- Pages fill from honorable kills with the enemy targeted.
+- Count only pages filled since your Path was approved.
+
+Evidence: Game log: honorable kills with each enemy's race and class.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
 **The Culling of the Dwarves** - 25 Favor - Approved - `UDL-SE-0257`
 
 > Stone does not keep them from Myrkul.
@@ -1853,6 +2021,30 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
+
+**The Scourge of Blades** - 25 Favor - Proposed - `UDL-SE-0299`
+
+> Their blades are tithes paid in iron.
+
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kill 15 enemy Warriors, 15 Rogues and 15 Hunters.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: open world honorable kills with each enemy's class and zone.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
+
+**The Scourge of Casters** - 25 Favor - Proposed - `UDL-SE-0298`
+
+> Silence the choir of the Alliance.
+
+- In the open world, outside battlegrounds and instances, flagged for PvP.
+- Kill 15 enemy Mages, 15 Warlocks and 15 Priests.
+- Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.
+
+Evidence: Game log: open world honorable kills with each enemy's class and zone.
+
+Note: War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal.
 
 **The Season's Due** - 25 Favor - Proposed - `UDL-SE-0296`
 

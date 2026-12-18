@@ -3780,6 +3780,278 @@
    "lore": "Steel tested among the dead, before it is tested on the living.",
    "status": "Proposed",
    "note": "War Oath from the PvP expansion build plan, proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0289",
+   "name": "The Bane of Casters",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kill 5 enemy Mages, 5 Warlocks and 5 Priests.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: open world honorable kills with each enemy's class and zone.",
+   "lore": "Their words die in their throats.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0290",
+   "name": "The Bane of Blades",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kill 5 enemy Warriors, 5 Rogues and 5 Hunters.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: open world honorable kills with each enemy's class and zone.",
+   "lore": "Steel breaks on bone.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0291",
+   "name": "The Open Hunt",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kill one Human, one Dwarf, one Night Elf, one Gnome and one Skyborne.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: open world honorable kills with each enemy's race and zone.",
+   "lore": "Every race of the Alliance owes the Lord of Bones.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0292",
+   "name": "The Red Road",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Earn 25 honorable kills in the contested zones of the Claimed Grounds list.",
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kills in any of the 11 ground zones count, held or not."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with the zone of each.",
+   "lore": "The roads of the dead run red.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0293",
+   "name": "The Giant's Fall",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Slay 3 enemy players 5 or more levels above you.",
+    "Each kill earns the Giant Slayer tag in the Black Ledger.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: honorable kills tagged Giant Slayer, with the levels shown.",
+   "lore": "The taller they stand, the farther they fall.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0294",
+   "name": "The Avenger",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Earn Shield of the Fallen 3 times.",
+    "Kill an enemy within 2 minutes of them attacking or killing a guildmate.",
+    "The Black Ledger matches the enemy from the guild's reports."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with the Shield of the Fallen record for each.",
+   "lore": "No servant of Myrkul falls unanswered.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0295",
+   "name": "The Killing Field",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Earn 10 killing blows in one battleground match.",
+    "Play the match to the end.",
+    "The Black Ledger reads it from the scoreboard recap."
+   ],
+   "evidenceGuidance": "Game log: the battleground recap with your killing blows.",
+   "lore": "One field, ten graves.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0298",
+   "name": "The Scourge of Casters",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kill 15 enemy Mages, 15 Warlocks and 15 Priests.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: open world honorable kills with each enemy's class and zone.",
+   "lore": "Silence the choir of the Alliance.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0299",
+   "name": "The Scourge of Blades",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kill 15 enemy Warriors, 15 Rogues and 15 Hunters.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: open world honorable kills with each enemy's class and zone.",
+   "lore": "Their blades are tithes paid in iron.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0300",
+   "name": "The Scourge of the Faithful",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "In the open world, outside battlegrounds and instances, flagged for PvP.",
+    "Kill 10 enemy Paladins, 10 Druids and 10 Shamans.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger."
+   ],
+   "evidenceGuidance": "Game log: open world honorable kills with each enemy's class and zone.",
+   "lore": "Their light and their earth fail them alike.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0301",
+   "name": "The Codex of the Dead",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Fill 20 race and class pages of your Soul Codex.",
+    "Pages fill from honorable kills with the enemy targeted.",
+    "Count only pages filled since your Path was approved."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with each enemy's race and class.",
+   "lore": "Every kind of mortal, written in bone.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0302",
+   "name": "The Long Night",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Lead a world PvP outing of at least 3 UDL members for an hour in one contested zone.",
+    "Earn 20 honorable kills there as a group.",
+    "In the open world, outside battlegrounds and instances, flagged for PvP."
+   ],
+   "evidenceGuidance": "Game log: the zone and the honorable kills of the outing, with the UDL members present.",
+   "lore": "Night falls on their roads, and stays.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0303",
+   "name": "The Ranked Dead",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Kill 5 enemy players holding PvP rank 6 (Knight) or higher.",
+    "Each is an honorable kill with the enemy targeted, recorded by the Black Ledger.",
+    "The rank is read from the enemy as the game shows it."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with each enemy's PvP rank.",
+   "lore": "Their titles are carved on their headstones.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0304",
+   "name": "The Outnumbered",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Win 5 open world fights while outnumbered 2 to 1 or worse.",
+    "A win is an honorable kill with the enemy targeted and you alive at the fight's end.",
+    "The Black Ledger takes the odds when the fight starts."
+   ],
+   "evidenceGuidance": "Game log: honorable kills marked Outnumbered, with the odds of each fight.",
+   "lore": "Myrkul favors the few.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0305",
+   "name": "The Grave Harvest",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Win 3 battleground matches with 5 or more killing blows in each.",
+    "Play each match to the end.",
+    "The Black Ledger reads each from the scoreboard recap."
+   ],
+   "evidenceGuidance": "Game log: the battleground recaps with the win and your killing blows.",
+   "lore": "Three fields, and the dead in rows.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0306",
+   "name": "The Field's First",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Finish first on your team in honorable kills in 3 battleground matches.",
+    "Play each match to the end.",
+    "The Black Ledger reads your place from the scoreboard recap."
+   ],
+   "evidenceGuidance": "Game log: the battleground recaps with your honorable kill place.",
+   "lore": "First among the harvesters.",
+   "status": "Proposed",
+   "note": "War Oath, second set (enemy races and classes, battlegrounds, open world), proposed December 18, 2026. Waiting for the owner. Favor is Claude's proposal."
   }
  ],
  "removed": [
