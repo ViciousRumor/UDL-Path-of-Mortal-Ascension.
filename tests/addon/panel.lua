@@ -3426,33 +3426,52 @@ do
     vigil.ns.catalog["UDL-SE-9998"] = nil
 end
 do
-    -- Tier set Oaths (proposed December 17, 2026): the Black Ledger lists the set pieces worn.
+    -- Gear Oaths (proposed December 17, 2026): the Black Ledger records each set piece as it is looted or received.
     local vdb = vigil.env.UDLBlackLedgerCharDB
-    local worn = {[1] = "item:1", [3] = "item:2", [5] = "item:3", [7] = "item:4", [10] = "item:5"}
-    local items = {["item:1"] = {"Hyjal Helm", 501}, ["item:2"] = {"Hyjal Mantle", 501}, ["item:3"] = {"Hyjal Robe", 501},
-        ["item:4"] = {"Premier Legguards", 777}, ["item:5"] = {"Plain Gloves", 0}}
-    vigil.env.GetInventoryItemLink = function(_, slot) return worn[slot] end
+    local items = {["Hyjal Helm"] = 501, ["Hyjal Mantle"] = 501, ["Hyjal Robe"] = 501, ["Premier Legguards"] = 777, ["Plain Gloves"] = 0}
     vigil.env.GetItemInfo = function(link)
-        local it = items[link]
-        return it[1], link, 4, 65, 60, "Armor", "Cloth", 1, "", 0, 0, 4, 1, 1, 0, it[2]
+        local name = tostring(link):match("%[(.-)%]")
+        return name, link, 4, 65, 60, "Armor", "Cloth", 1, "", 0, 0, 4, 1, 1, 0, items[name]
     end
     vigil.env.GetItemSetInfo = function(id) return id == 501 and "Vestments of the Barrow" or nil end
-    vigil.event("PLAYER_EQUIPMENT_CHANGED")
+    local function loot(name, how)
+        vigil.event("CHAT_MSG_LOOT", ("You receive %s: |cffa335ee|Hitem:9%d::::::::60:::::::|h[%s]|h|r."):format(how or "loot", #name, name))
+    end
+    vigil.env.game.zone, vigil.env.game.party = "Hyjal Summit", {"Morth", "Bone"}
+    loot("Hyjal Helm"); loot("Hyjal Mantle"); loot("Hyjal Helm"); loot("Plain Gloves"); loot("Hyjal Robe", "item"); loot("Premier Legguards", "item")
+    vigil.event("CHAT_MSG_LOOT", "Morth receives loot: |cffa335ee|Hitem:99::::::::60:::::::|h[Hyjal Robe]|h|r.")
     local most, set = vigil.ns.gearMost(vdb)
-    check(most == 3 and set.setName == "Vestments of the Barrow" and #vdb.gear.sets == 2, "the Black Ledger groups the set pieces worn by set")
-    local gq = {name = "The Bones of the Raid III", rank = "Squire", category = "Elective", activity = "PvE", favor = 20, objectives = {"x"}, evidence = "", pool = true}
-    local kind, step, need = vigil.ns.questGear(gq)
-    check(kind == "raid" and step == 3 and need == 4, "the third Squire raid set step asks for 4 pieces")
+    check(most == 3 and set.setName == "Vestments of the Barrow", "each set piece looted or received is recorded, a piece looted twice counts once")
+    check(#vdb.gearLoot == 5 and vdb.gearLoot[1].how == "received" and vdb.gearLoot[2].how == "received" and vdb.gearLoot[3].how == "looted",
+        "loot and items received (quest rewards, vendors, token exchanges) both count, other players' loot does not")
+    check(vdb.gearLoot[3].zone == "Hyjal Summit" and vdb.gearLoot[3].with[1] == "Morth", "with the place and the UDL members there")
+    local told = false
+    for _, l in ipairs(vigil.env.printed) do if l:find("set piece recorded, Hyjal Robe", 1, true) then told = true end end
+    check(told, "the member is told each piece is recorded")
+    vigil.env.game.party = {}
+    local gq = {name = "The Bones of Myrkul IV", rank = "Squire", category = "Elective", activity = "PvE", favor = 25, objectives = {"x"}, evidence = "", pool = true}
+    local kind, step, need, setName = vigil.ns.questGear(gq)
+    check(kind == "ladder" and step == 4 and need == 5 and setName == "Tier 1", "the last step of the Squire gear ladder asks for 5 pieces of Tier 1")
     check(vigil.ns.questGear({name = "The Bones of the Field IV", rank = "Squire"}) == "field", "the PvP set steps are read too")
-    local dk, _, dn = vigil.ns.questGear({name = "The Splinters of the Dead II", rank = "Initiate"})
-    check(dk == "dead" and dn == 4, "the Tier 0.5 steps are read too")
+    local _, _, n2, s2 = vigil.ns.questGear({name = "The Bones of Myrkul II", rank = "Squire"})
+    local _, _, n1, s1 = vigil.ns.questGear({name = "The Splinters of Myrkul I", rank = "Initiate"})
+    check(n2 == 4 and s2 == "Tier 0.5" and n1 == 2 and s1 == "Dungeon Set 1", "the ladder climbs from Dungeon Set 1 through Tier 0.5")
+    local savedPath = vdb.path
+    vigil.ns.catalog["G-1"] = {name = "The Bones of Myrkul I", rank = "Squire", category = "Elective", activity = "PvE", favor = 10, objectives = {"x"}, evidence = "", pool = true}
+    vigil.ns.catalog["G-2"] = {name = "The Bones of Myrkul II", rank = "Squire", category = "Elective", activity = "PvE", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "G-1"}
+    vdb.path = {quests = {"G-2", "G-1"}, storedAt = 0, rank = "Squire"}
+    local gid, gneed, gset = vigil.ns.gearNext(vdb, "ladder")
+    check(gid == "G-1" and gneed == 4 and gset == "Dungeon Set 1", "the next gear step is the lowest one not yet verified")
+    vdb.path, vigil.ns.catalog["G-1"], vigil.ns.catalog["G-2"] = savedPath, nil, nil
     vigil.ns.catalog["UDL-SE-9997"] = gq
     local lines = vigil.ns.logLines(vdb, "UDL-SE-9997", 0)
     local found = false
-    for _, l in ipairs(lines) do if l:find("Vestments of the Barrow: 3 pieces worn: Hyjal Helm, Hyjal Mantle, Hyjal Robe", 1, true) then found = true end end
-    check(found, "the tier set Oath's evidence lists the pieces worn")
+    for _, l in ipairs(lines) do if l:find("Vestments of the Barrow: 3 pieces obtained since the Path was approved", 1, true) then found = true end end
+    local each = false
+    for _, l in ipairs(lines) do if l:find("Looted Hyjal Mantle (Vestments of the Barrow) in Hyjal Summit with UDL: Morth, Bone", 1, true) then each = true end end
+    check(found and each, "the gear Oath's evidence lists each piece obtained, with time and place")
     vigil.ns.catalog["UDL-SE-9997"] = nil
-    vigil.env.GetInventoryItemLink, vigil.env.GetItemInfo, vigil.env.GetItemSetInfo = nil, nil, nil
+    vigil.env.GetItemInfo, vigil.env.GetItemSetInfo = nil, nil
 end
 do
     -- Proof Capture (December 17, 2026): the Black Ledger hides its windows, shows the proof stamp, takes the
