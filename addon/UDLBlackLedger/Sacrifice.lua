@@ -260,9 +260,10 @@ function ns.huntLive()
 end
 
 -- The chained kill Oaths (requested December 17, 2026): "The Reaping of the Humans I" to III for Initiates,
--- "The Tithe of the Humans I" to IV for Squires. Each step asks for more kills of the race in all, sacrificed and
+-- "The Tithe of the Humans I" to IV for Squires. A running tally per race keeps the count, so the kill list stays short.
+-- Each step asks for more kills of the race in all, sacrificed and
 -- counted under the group rule since the Path was approved, and follows the step before it.
-ns.HUNT_TOLL = {Initiate = {5, 10, 20}, Squire = {10, 20, 35, 50}}
+ns.HUNT_TOLL = {Initiate = {25, 50, 100}, Squire = {50, 125, 250, 500}}   -- raised December 17, 2026
 local ROMAN = {I = 1, II = 2, III = 3, IV = 4, V = 5}
 
 -- The race a hunt Oath names: "Blood of the Humans", "The Culling of the Humans", "The Reaping of the Humans II"
@@ -286,6 +287,8 @@ end
 
 -- Kills of a race that count, since a time.
 function ns.huntKillCount(db, race, since)
+    local t = ns.hunt(db).tally
+    if type(t) == "table" and t.since == (since or 0) then return t[race] or 0 end
     local n = 0
     for _, k in ipairs(ns.hunt(db).kills) do
         if k.race == race and ns.huntCounts(k) and (k.sacrificed or 0) >= (since or 0) then n = n + 1 end
@@ -356,7 +359,12 @@ function ns.recordHuntSacrifice(db, now, line)
     table.remove(h.pending, 1)
     k.sacrificed, k.line = now, line
     table.insert(h.kills, 1, k)
-    while #h.kills > 1000 do table.remove(h.kills) end
+    if k.race and ns.huntCounts(k) then
+        local since = db.path and db.path.storedAt or 0
+        if type(h.tally) ~= "table" or h.tally.since ~= since then h.tally = {since = since} end
+        h.tally[k.race] = (h.tally[k.race] or 0) + 1
+    end
+    while #h.kills > 300 do table.remove(h.kills) end
     return k
 end
 

@@ -3308,6 +3308,8 @@ do
     check(k and k.race == "Human" and k.class == "Paladin" and vigil.ns.huntCounts(k) and k.markers[1] == "Morth",
         "the sacrifice is recorded with the Knight and the UDL members")
     check(vigil.ns.huntProgress(vdb, "Human", "Squire").done == 1, "and counts toward the Humans")
+    check(vigil.ns.huntKillCount(vdb, "Human", vdb.path and vdb.path.storedAt or 0) == 1 and vdb.hunt.tally.Human == 1,
+        "the running tally counts it for the chained kill Oaths")
     -- What does not count or is not kept.
     kill(vigil, "Grunt", "Orc", "WARRIOR", "Horde")
     kill(vigil, "Leafy", "Human", "DRUID")
@@ -3372,17 +3374,17 @@ do
     check(not (ns.treeValid("Squire", {["T-2"] = true})), "a Path holding a step without the one before it does not hold together")
     check(ns.treeChainOk("T-2", {["T-1"] = true}), "with the step before it, the chain holds")
     local _, step, need = ns.questHuntRace(ns.catalog["T-2"])
-    check(step == 2 and need == 20, "the second Squire step asks for 20 kills")
+    check(step == 2 and need == 125, "the second Squire step asks for 125 kills")
     local ev, reason = ns.treeEvidenceOpen("T-2", {})
     check(not ev, "its evidence waits")
     local savedPath = vdb.path
     vdb.path = {quests = {"T-1", "T-2"}, storedAt = 0}
     local id, s, n, have = ns.huntTollNext(vdb, "Gnome")
-    check(id == "T-1" and s == 1 and n == 10 and have == 0, "the tracker follows the lowest step not yet verified")
+    check(id == "T-1" and s == 1 and n == 50 and have == 0, "the tracker follows the lowest step not yet verified")
     vdb.judgments = vdb.judgments or {}
     vdb.judgments["T-1"] = {status = "Verified"}
     id, s, n = ns.huntTollNext(vdb, "Gnome")
-    check(id == "T-2" and n == 20, "then the next step")
+    check(id == "T-2" and n == 125, "then the next step")
     vdb.judgments["T-1"], vdb.path = nil, savedPath
     ns.catalog["T-1"], ns.catalog["T-2"] = nil, nil
 end
