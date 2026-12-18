@@ -494,15 +494,15 @@ end
 
 -- Gear Oaths (requested December 17, 2026, for owner review). Two chains that read as a gear path on the planner.
 -- The Branch of Skulls, the gear ladder: "The Bones of Myrkul" I to IV for Squires (Dungeon Set 1, then Tier 0.5, then
--- Tier 1) and "The Splinters of Myrkul" I and II for Initiates (Dungeon Set 1). The Branch of War, the PvP set: "The
+-- Tier 1) and "The Splinters of Myrkul" I to IV for Initiates (Dungeon Set 1, then Tier 0.5). The Branch of War, the PvP set: "The
 -- Bones of the Field" I to IV and "The Splinters of the Field" I and II. Each step counts pieces worn at once.
 -- The Black Ledger lists the set pieces the character wears; Inner Council judges which set they belong to.
 ns.GEAR_TOLL = {
-    ladder = {Initiate = {2, 4}, Squire = {4, 4, 8, 5}},
+    ladder = {Initiate = {2, 4, 2, 4}, Squire = {4, 4, 8, 5}},
     field = {Initiate = {2, 4}, Squire = {2, 4, 6, 8}},
 }
 ns.GEAR_SET = {
-    ladder = {Initiate = {"Dungeon Set 1", "Dungeon Set 1"}, Squire = {"Dungeon Set 1", "Tier 0.5", "Tier 0.5", "Tier 1"}},
+    ladder = {Initiate = {"Dungeon Set 1", "Dungeon Set 1", "Tier 0.5", "Tier 0.5"}, Squire = {"Dungeon Set 1", "Tier 0.5", "Tier 0.5", "Tier 1"}},
     field = {Initiate = {"PvP set", "PvP set"}, Squire = {"PvP set", "PvP set", "PvP set", "PvP set"}},
 }
 local GEAR_ROMAN = {I = 1, II = 2, III = 3, IV = 4}

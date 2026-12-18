@@ -3261,7 +3261,7 @@ do
     local vdb = vigil.env.UDLBlackLedgerCharDB
     local hq = {name = "The Culling of the Humans", rank = "Squire", category = "Elective", activity = "PvP", favor = 25,
         objectives = {"Kill two Humans of each class."}, evidence = "Game log.", pool = true}
-    check(not vigil.ns.huntLive(), "the hunt stays off until a hunt Oath is approved")
+    check(vigil.ns.huntLive(), "the hunt is on: its Oaths are approved")
     for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = hq end
     local function trackerHas(c, text)
         for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text == text then return true end end
@@ -3361,7 +3361,6 @@ do
     morth.ns.panel.drawTracker("marking")
     check(not mt.shown, "Marking duty hides after the battleground")
     for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = nil; c.env.UnitClass = playerClass end
-    check(not vigil.ns.huntLive(), "the test's Oath is gone again")
 end
 do
     -- Chained Oaths (December 17, 2026): a step is planned only with the one before it, and its evidence opens once
@@ -3391,7 +3390,7 @@ end
 do
     -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
     local vdb = vigil.env.UDLBlackLedgerCharDB
-    check(not vigil.ns.leaderLive(), "leader kills stay off until a leader Oath is approved")
+    check(vigil.ns.leaderLive(), "leader kills are on: their Oaths are approved")
     local lq = {name = "The Head of Tyrande Whisperwind", rank = "Squire", category = "Elective", activity = "Terror", favor = 25,
         objectives = {"x"}, evidence = "", pool = true}
     vigil.ns.catalog["UDL-SE-9998"] = lq
@@ -3456,6 +3455,8 @@ do
     local _, _, n2, s2 = vigil.ns.questGear({name = "The Bones of Myrkul II", rank = "Squire"})
     local _, _, n1, s1 = vigil.ns.questGear({name = "The Splinters of Myrkul I", rank = "Initiate"})
     check(n2 == 4 and s2 == "Tier 0.5" and n1 == 2 and s1 == "Dungeon Set 1", "the ladder climbs from Dungeon Set 1 through Tier 0.5")
+    local _, _, n4, s4 = vigil.ns.questGear({name = "The Splinters of Myrkul IV", rank = "Initiate"})
+    check(n4 == 4 and s4 == "Tier 0.5", "Initiates climb to Tier 0.5 too")
     local savedPath = vdb.path
     vigil.ns.catalog["G-1"] = {name = "The Bones of Myrkul I", rank = "Squire", category = "Elective", activity = "PvE", favor = 10, objectives = {"x"}, evidence = "", pool = true}
     vigil.ns.catalog["G-2"] = {name = "The Bones of Myrkul II", rank = "Squire", category = "Elective", activity = "PvE", favor = 15, objectives = {"x"}, evidence = "", pool = true, after = "G-1"}

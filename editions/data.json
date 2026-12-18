@@ -8440,6 +8440,1586 @@
       "pool": true
     },
     {
+      "id": "UDL-IE-0255",
+      "name": "Blood of the Humans",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Their kings are dust. Their souls are owed.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill one Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0256",
+      "name": "The Culling of the Humans",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “Their kings are dust. Their souls are owed.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill two Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Human of each class: Warrior, Hunter, Mage, Rogue, Priest, Warlock and Paladin.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0256",
+      "name": "Blood of the Dwarves",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Stone does not keep them from Myrkul.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill one Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0257",
+      "name": "The Culling of the Dwarves",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “Stone does not keep them from Myrkul.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill two Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Dwarf of each class: Warrior, Hunter, Rogue, Priest, Paladin and Shaman.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0257",
+      "name": "Blood of the Night Elves",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The undying die all the same.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill one Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0258",
+      "name": "The Culling of the Night Elves",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The undying die all the same.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill two Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Night Elf of each class: Warrior, Hunter, Rogue, Priest and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0258",
+      "name": "Blood of the Gnomes",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Small souls weigh the same on Myrkul's scale.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill one Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0259",
+      "name": "The Culling of the Gnomes",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Small souls weigh the same on Myrkul's scale.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill two Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Gnome of each class: Warrior, Mage, Rogue, Priest and Warlock.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0259",
+      "name": "Blood of the Skyborne",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “What flies above still falls to Myrkul.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill one Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill one Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0260",
+      "name": "The Culling of the Skyborne",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “What flies above still falls to Myrkul.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Kill two Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.\n- A class marked Not needed by a Knight or Inner Council is skipped.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Kill two Skyborne of each class: Warrior, Hunter, Mage, Rogue and Druid.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "A class marked Not needed by a Knight or Inner Council is skipped.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0260",
+      "name": "The Reaping of the Humans I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 25 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0261",
+      "name": "The Reaping of the Humans II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Follows The Reaping of the Humans I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Humans I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Humans I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0260"
+    },
+    {
+      "id": "UDL-IE-0262",
+      "name": "The Reaping of the Humans III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Follows The Reaping of the Humans II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 100 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Humans II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Humans II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0261"
+    },
+    {
+      "id": "UDL-SE-0261",
+      "name": "The Tithe of the Humans I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0262",
+      "name": "The Tithe of the Humans II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Follows The Tithe of the Humans I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 125 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Humans I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Humans I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0261"
+    },
+    {
+      "id": "UDL-SE-0263",
+      "name": "The Tithe of the Humans III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Follows The Tithe of the Humans II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 250 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Humans II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Humans II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0262"
+    },
+    {
+      "id": "UDL-SE-0264",
+      "name": "The Tithe of the Humans IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “Count them as they fall. Myrkul counts with you.”\n\nObjectives:\n\n- Follows The Tithe of the Humans III, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 500 Humans killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Humans III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Humans III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Humans killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0263"
+    },
+    {
+      "id": "UDL-IE-0263",
+      "name": "The Reaping of the Dwarves I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 25 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0264",
+      "name": "The Reaping of the Dwarves II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Follows The Reaping of the Dwarves I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Dwarves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Dwarves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0263"
+    },
+    {
+      "id": "UDL-IE-0265",
+      "name": "The Reaping of the Dwarves III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Follows The Reaping of the Dwarves II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 100 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Dwarves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Dwarves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0264"
+    },
+    {
+      "id": "UDL-SE-0265",
+      "name": "The Tithe of the Dwarves I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0266",
+      "name": "The Tithe of the Dwarves II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Follows The Tithe of the Dwarves I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 125 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Dwarves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Dwarves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0265"
+    },
+    {
+      "id": "UDL-SE-0267",
+      "name": "The Tithe of the Dwarves III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Follows The Tithe of the Dwarves II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 250 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Dwarves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Dwarves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0266"
+    },
+    {
+      "id": "UDL-SE-0268",
+      "name": "The Tithe of the Dwarves IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “Every beard that falls is a debt paid.”\n\nObjectives:\n\n- Follows The Tithe of the Dwarves III, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 500 Dwarves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Dwarves III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Dwarves III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Dwarves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0267"
+    },
+    {
+      "id": "UDL-IE-0266",
+      "name": "The Reaping of the Night Elves I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 25 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0267",
+      "name": "The Reaping of the Night Elves II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Follows The Reaping of the Night Elves I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Night Elves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Night Elves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0266"
+    },
+    {
+      "id": "UDL-IE-0268",
+      "name": "The Reaping of the Night Elves III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Follows The Reaping of the Night Elves II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 100 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Night Elves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Night Elves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0267"
+    },
+    {
+      "id": "UDL-SE-0269",
+      "name": "The Tithe of the Night Elves I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0270",
+      "name": "The Tithe of the Night Elves II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Follows The Tithe of the Night Elves I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 125 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Night Elves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Night Elves I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0269"
+    },
+    {
+      "id": "UDL-SE-0271",
+      "name": "The Tithe of the Night Elves III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Follows The Tithe of the Night Elves II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 250 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Night Elves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Night Elves II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0270"
+    },
+    {
+      "id": "UDL-SE-0272",
+      "name": "The Tithe of the Night Elves IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “Ten thousand years, ended by one blade.”\n\nObjectives:\n\n- Follows The Tithe of the Night Elves III, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 500 Night Elves killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Night Elves III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Night Elves III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Night Elves killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0271"
+    },
+    {
+      "id": "UDL-IE-0269",
+      "name": "The Reaping of the Gnomes I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 25 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0270",
+      "name": "The Reaping of the Gnomes II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Follows The Reaping of the Gnomes I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Gnomes I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Gnomes I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0269"
+    },
+    {
+      "id": "UDL-IE-0271",
+      "name": "The Reaping of the Gnomes III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Follows The Reaping of the Gnomes II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 100 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Gnomes II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Gnomes II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0270"
+    },
+    {
+      "id": "UDL-SE-0273",
+      "name": "The Tithe of the Gnomes I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0274",
+      "name": "The Tithe of the Gnomes II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Follows The Tithe of the Gnomes I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 125 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Gnomes I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Gnomes I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0273"
+    },
+    {
+      "id": "UDL-SE-0275",
+      "name": "The Tithe of the Gnomes III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Follows The Tithe of the Gnomes II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 250 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Gnomes II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Gnomes II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0274"
+    },
+    {
+      "id": "UDL-SE-0276",
+      "name": "The Tithe of the Gnomes IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “Many and small. Myrkul takes them all.”\n\nObjectives:\n\n- Follows The Tithe of the Gnomes III, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 500 Gnomes killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Gnomes III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Gnomes III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Gnomes killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0275"
+    },
+    {
+      "id": "UDL-IE-0272",
+      "name": "The Reaping of the Skyborne I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 25 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 25 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0273",
+      "name": "The Reaping of the Skyborne II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Follows The Reaping of the Skyborne I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Skyborne I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Skyborne I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0272"
+    },
+    {
+      "id": "UDL-IE-0274",
+      "name": "The Reaping of the Skyborne III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Follows The Reaping of the Skyborne II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 100 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Reaping of the Skyborne II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Reaping of the Skyborne II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 100 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-IE-0273"
+    },
+    {
+      "id": "UDL-SE-0277",
+      "name": "The Tithe of the Skyborne I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 50 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 50 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0278",
+      "name": "The Tithe of the Skyborne II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Follows The Tithe of the Skyborne I, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 125 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Skyborne I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Skyborne I, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 125 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0277"
+    },
+    {
+      "id": "UDL-SE-0279",
+      "name": "The Tithe of the Skyborne III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Follows The Tithe of the Skyborne II, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 250 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Skyborne II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Skyborne II, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 250 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0278"
+    },
+    {
+      "id": "UDL-SE-0280",
+      "name": "The Tithe of the Skyborne IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “The higher they fly, the farther they fall.”\n\nObjectives:\n\n- Follows The Tithe of the Skyborne III, which must be verified first.\n- Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.\n- Reach 500 Skyborne killed in all since your Path was approved, any class.\n- Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Tithe of the Skyborne III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Tithe of the Skyborne III, which must be verified first.",
+        "Queue for battlegrounds as a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark targets.",
+        "Reach 500 Skyborne killed in all since your Path was approved, any class.",
+        "Sacrifice each kill to Myrkul with the Black Ledger button before it counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.",
+      "pool": true,
+      "after": "UDL-SE-0279"
+    },
+    {
+      "id": "UDL-IE-0275",
+      "name": "The Fall of Highlord Bolvar Fordragon",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Terror",
+      "body": "> “The Lion of Stormwind kneels to the Lord of Bones.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay Highlord Bolvar Fordragon in Stormwind City.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Highlord Bolvar Fordragon in Stormwind City.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Highlord Bolvar Fordragon in Stormwind City.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0281",
+      "name": "The Head of Highlord Bolvar Fordragon",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "Terror",
+      "body": "> “The Lion of Stormwind kneels to the Lord of Bones.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay Highlord Bolvar Fordragon in Stormwind City.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Highlord Bolvar Fordragon in Stormwind City.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Highlord Bolvar Fordragon in Stormwind City.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0276",
+      "name": "The Fall of King Magni Bronzebeard",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Terror",
+      "body": "> “The mountain king goes under the mountain for good.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay King Magni Bronzebeard in Ironforge.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay King Magni Bronzebeard in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay King Magni Bronzebeard in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0282",
+      "name": "The Head of King Magni Bronzebeard",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "Terror",
+      "body": "> “The mountain king goes under the mountain for good.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay King Magni Bronzebeard in Ironforge.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay King Magni Bronzebeard in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay King Magni Bronzebeard in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0277",
+      "name": "The Fall of High Tinker Mekkatorque",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Terror",
+      "body": "> “No machine outlasts Myrkul.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay High Tinker Mekkatorque in Ironforge.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay High Tinker Mekkatorque in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay High Tinker Mekkatorque in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0283",
+      "name": "The Head of High Tinker Mekkatorque",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "Terror",
+      "body": "> “No machine outlasts Myrkul.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay High Tinker Mekkatorque in Ironforge.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay High Tinker Mekkatorque in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay High Tinker Mekkatorque in Ironforge.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0278",
+      "name": "The Fall of Tyrande Whisperwind",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Terror",
+      "body": "> “The moon does not answer for her now.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay Tyrande Whisperwind in Darnassus.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Tyrande Whisperwind in Darnassus.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Tyrande Whisperwind in Darnassus.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0284",
+      "name": "The Head of Tyrande Whisperwind",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "Terror",
+      "body": "> “The moon does not answer for her now.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay Tyrande Whisperwind in Darnassus.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Tyrande Whisperwind in Darnassus.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Tyrande Whisperwind in Darnassus.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0279",
+      "name": "The Fall of Elaadrin Evengale",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "Terror",
+      "body": "> “The High Order falls from the sky.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay Elaadrin Evengale where the High Order keeps its leader.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Elaadrin Evengale where the High Order keeps its leader.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Elaadrin Evengale where the High Order keeps its leader.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0285",
+      "name": "The Head of Elaadrin Evengale",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "Terror",
+      "body": "> “The High Order falls from the sky.”\n\nObjectives:\n\n- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.\n- Slay Elaadrin Evengale where the High Order keeps its leader.\n- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Elaadrin Evengale where the High Order keeps its leader.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
+        "Slay Elaadrin Evengale where the High Order keeps its leader.",
+        "Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.",
+      "pool": true
+    },
+    {
       "id": "UDL-I-0016",
       "name": "The Dungeon Path",
       "rank": "Initiate",

@@ -5882,7 +5882,12 @@ G.bossPick = {place = 1, boss = 1}
 function G.bossTarget(active)
     local places, lists = {}, ns.markLists()
     for name, def in pairs(lists) do if not def.hunt or ns.huntLive() then places[#places+1] = name end end
-    table.sort(places)
+    -- Dungeons first, then the battleground hunt's races.
+    table.sort(places, function(a, b)
+        local ha, hb = lists[a].hunt ~= nil, lists[b].hunt ~= nil
+        if ha ~= hb then return hb end
+        return a < b
+    end)
     if #places == 0 then return nil end
     -- In a battleground, the picker starts on the hunt.
     if G.inBattleground() and not G.bossPick.inHunt then
