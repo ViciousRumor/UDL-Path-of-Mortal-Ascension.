@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -3884,7 +3884,7 @@ do
     check(vns.onBlacklist(vdb, "Blackfoe", now), "a sealed Black List name reaches every member")
     local pot = vns.souls(vdb).pot
     vigil.ns.panel.shareWar("kill", "Blackfoe", "ROGUE", "Hillsbrad Foothills", "Stormwind Guard")
-    check(vns.souls(vdb).pot == pot + vns.BLACKLIST_SOULS and vns.marks(vdb).executioner, "a Black List kill gives bonus Souls and the Executioner mark")
+    check(vns.souls(vdb).pot == pot + vns.BLACKLIST_SOULS and vns.marks(vdb).counts.executioner == 1, "a Black List kill gives bonus Souls and the Executioner mark")
     local e = vns.ALERT_BY.blacklistkill
     check(e and e.sound == "executioner", "with its own alert and sound")
     -- Rules: two wars at most, and a truce holds for a season.
@@ -3923,6 +3923,79 @@ do
     for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
         local d = c.env.UDLBlackLedgerCharDB
         if d then d.wars, d.warHistory, d.blacklist = {}, {}, {} end
+    end
+end
+do
+    -- Claimed Grounds, War Seasons and prestige marks (0.84.0).
+    local vns, vdb, VP, rdb = vigil.ns, vigil.env.UDLBlackLedgerCharDB, vigil.ns.panel, rumor.env.UDLBlackLedgerCharDB
+    local now = vigil.env.time()
+    local week = vns.resetWeekStart(now)
+    check(vns.groundNamed("hills") == "Hillsbrad Foothills" and vns.groundNamed("felw") == "Felwood" and not vns.groundNamed("orgrimmar"), "grounds are named by their first letters")
+    vdb.grounds, rdb.grounds = nil, nil
+    local auto = vns.groundsFor(vdb, now)
+    check(#auto == 3 and vns.isGround(auto[1]) and vns.groundsFor(vdb, now)[1] == auto[1], "with no pick, three grounds are chosen and kept for the week")
+    -- An Officer picks the week's grounds with one seal.
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    rumor.ns.panel.openView("grounds")
+    rumor.ns.panel.groundPickField:SetText("Hillsbrad, Arathi, Ashenvale")
+    rumor.click("Pick grounds")
+    network()
+    local zones = vns.groundsFor(vdb, now)
+    check(zones[1] == "Hillsbrad Foothills" and zones[2] == "Arathi Highlands" and zones[3] == "Ashenvale", "an Officer's pick reaches every member")
+    local bad = vns.receiveGroundsPick(vdb, vns.decode(vns.buildGroundsPick("Morth", {"Felwood", "Silithus", "Winterspring"}, now)), "Morth", {Morth = {rank = "Knight"}}, now)
+    check(not bad, "a Knight cannot pick grounds")
+    -- Scoring: kills up, deaths down, presence adds members.
+    local function ev(kind, zone, by, at) vns.noteWarEvent(vdb, {kind = kind, enemy = "Gfoe" .. at, zone = zone, at = tostring(at)}, by, at) end
+    for i = 1, 11 do ev("kill", "Hillsbrad Foothills", i % 2 == 0 and "Morth" or "Rumor", now + i) end
+    ev("death", "Hillsbrad Foothills", "Bone", now + 20)
+    local st = vns.groundStatus(vns.groundZone(vdb, week, "Hillsbrad Foothills"), now + 30)
+    check(st.net == 10 and st.members == 2 and st.status == "Contested", "10 net kills but only 2 members: Contested")
+    vns.receivePresence(vdb, vns.decode(vns.buildPresence("Bone", week, "Hillsbrad Foothills", 12)), "Bone", {Bone = {rank = "Recruit"}}, now)
+    st = vns.groundStatus(vns.groundZone(vdb, week, "Hillsbrad Foothills"), now + 30)
+    check(st.members == 3 and st.status == "Holding", "a third member's presence makes it Holding")
+    for i = 1, 3 do ev("death", "Arathi Highlands", "Bone", now + 40 + i) end
+    local ar = vns.groundStatus(vns.groundZone(vdb, week, "Arathi Highlands"), now + 50)
+    check(ar.status == "Slipping", "deaths push a ground to Slipping")
+    -- Presence is capped at 60 minutes a day.
+    local got
+    for i = 1, 61 do got = vns.addPresence(vdb, "Vigil", "Ashenvale", now, "2026-12-18") end
+    check(got == nil and vns.groundZone(vdb, week, "Ashenvale").presence.Vigil == 60, "presence stops at 60 minutes a day")
+    -- Week's end: held for good, Landholder for those who fought there, banners and the Tithe next week.
+    local res = vns.groundsClose(vdb, "Morth", now + vns.WEEK)
+    check(#res == 1 and res[1].held[1] == "Hillsbrad Foothills" and #res[1].held == 1 and res[1].mine[1] == "Hillsbrad Foothills", "at the reset the ground is held, and Morth fought there")
+    check(vns.titheOn(vdb, "Hillsbrad Foothills", now + vns.WEEK) and not vns.titheOn(vdb, "Arathi Highlands", now + vns.WEEK), "Myrkul's Tithe on the held ground next week")
+    check(#vns.groundBanners(vdb, now + vns.WEEK) == 1 and vns.groundBanners(vdb, now + vns.WEEK)[1].mapID == 1424, "a banner for the map")
+    -- Prestige marks: tiers, once per name, once per season.
+    vdb.marks = nil
+    check(vns.earnMark(vdb, "landholder", now) == "Bronze Landholder" and vns.earnMark(vdb, "landholder", now) == nil, "tiered marks announce each new tier")
+    for _ = 1, 3 do vns.earnMark(vdb, "landholder", now) end
+    check(vns.marks(vdb).counts.landholder == 5 and vns.markTier(vns.MARK_BY.landholder, 5) == 2, "five weeks make Silver")
+    check(vns.earnMark(vdb, "executioner", now, "Blackfoe") == "Executioner" and vns.earnMark(vdb, "executioner", now, "Blackfoe") == nil, "Executioner once per name")
+    check(vns.earnMark(vdb, "chosen", now) and not vns.earnMark(vdb, "chosen", now) and vns.earnMark(vdb, "chosen", now + 29 * 86400), "Myrkul's Chosen once per season")
+    local titles = vns.markTitles(vdb)
+    check(#titles >= 3 and vns.validTitle("Silver Landholder") and not vns.validTitle("Arch Lich"), "titles come only from marks held")
+    -- Seasons: one seat sets the name and goal, and the record follows.
+    local n = vns.season(now).n
+    rumor.ns.panel.openView("season")
+    rumor.ns.panel.seasonName:SetText("Season of the Crimson Harvest")
+    rumor.ns.panel.seasonCount:SetText("6")
+    rumor.click("Set season")
+    network()
+    local info = vns.seasonInfo(vdb, n)
+    check(info.name == "Season of the Crimson Harvest" and info.goal == "grounds" and info.count == 6, "an Officer names the season and sets its goal")
+    local have, need = vns.seasonProgress(vdb, n)
+    check(need == 6 and have >= 0, "the goal has a progress bar")
+    check(vns.ceremonyText(vdb, n, {"Bronze Landholder"}):find("Season of the Crimson Harvest is ended.", 1, true), "the ceremony is drafted from the record")
+    -- Titles reach guild tooltips.
+    VP.nextTitle()
+    network()
+    check(rdb.titles and rdb.titles.Vigil == vdb.ui.markTitle, "a picked title reaches the guild for tooltips")
+    check(VP.runTest("grounds") and VP.runTest("season"), "/bl test grounds and season run")
+    VP.openView("warroom")
+    check(VP.groundSample == nil, "the sample goes when you leave Claimed Grounds")
+    for _, c in ipairs({vigil, rumor, morth, hollow, grave, bone, ghoul}) do
+        local d = c.env.UDLBlackLedgerCharDB
+        if d then d.grounds, d.marks, d.seasons, d.titles = nil, nil, nil, nil; if d.ui then d.ui.markTitle = nil end end
     end
 end
 do

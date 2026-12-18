@@ -378,6 +378,24 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- Grounds (0.84.0): this week's grounds and their status, with Call to arms on one that is slipping.
+    {key = "grounds", title = "Grounds", view = "grounds", default = true, lineAction = "Call",
+        lineTip = "Call the guild to arms from where you stand",
+        onLine = function() local ok, msg = pcall(G.callToArms); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        -- Shown on a ground, or while one is slipping.
+        only = function(db)
+            if G.groundSample then return true end
+            for _, at in pairs(G.slipping or {}) do if time() - at < 1800 then return true end end
+            return ns.isGround(G.zoneName())
+        end,
+        lines = function(db)
+        local out = {}
+        local list = G.groundSample and G.groundSample.list or ns.groundsNow(db, time())
+        for _, st in ipairs(list) do
+            out[#out+1] = {ns.groundLine(st), st.status == "Holding" and "gold" or st.status == "Slipping" and "red" or nil, st.status == "Slipping" and st.zone or nil}
+        end
+        return out
+    end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
         local counts = G.counts or {}
@@ -809,6 +827,7 @@ G.slash = {
             "/blackledger check - what your game lets the addon see",
             "/bl warroom - open the War Room",
             "/bl wars - open Wars and the Black List",
+            "/bl grounds, /bl season - Claimed Grounds and War Season",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
@@ -886,6 +905,8 @@ function UDLBlackLedger_DoNotDisturb() G.slash.dnd() end
 -- 0.82.0: the War Room.
 G.slash.warroom = function() G.openView("warroom"); return "warroom" end
 G.slash.wars = function() G.openView("wars"); return "wars" end
+G.slash.grounds = function() G.openView("grounds"); return "grounds" end
+G.slash.season = function() G.openView("season"); return "season" end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
 function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
 

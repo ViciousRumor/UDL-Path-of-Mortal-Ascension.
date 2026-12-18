@@ -44,17 +44,7 @@ function ns.warOn(db, guild)
     return nil
 end
 
--- Prestige marks: earned titles. Never Favor. The marks screen comes with War Seasons.
-function ns.marks(db)
-    db.marks = type(db.marks) == "table" and db.marks or {}
-    return db.marks
-end
-function ns.earnMark(db, key, now)
-    local m = ns.marks(db)
-    if m[key] then return false end
-    m[key] = now
-    return true
-end
+-- Prestige marks live in Season.lua.
 
 -- Records ------------------------------------------------------------------------------------------------------------
 function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now)
@@ -175,6 +165,7 @@ function ns.endWar(db, w, outcome, now)
     table.insert(db.warHistory, 1, {id = w.id, guild = w.guild, grievance = w.grievance, outcome = outcome, us = w.us.total, them = w.them.total,
         declaredAt = w.declaredAt, endedAt = now, truceSeason = outcome == "Truce" and ns.season(now).n or nil})
     ns.wars(db)[w.id] = nil
+    if ns.warEndHook then pcall(ns.warEndHook, w, outcome) end
     return "war-ended", w.id, outcome
 end
 function ns.warGoalMet(db, w, now)
