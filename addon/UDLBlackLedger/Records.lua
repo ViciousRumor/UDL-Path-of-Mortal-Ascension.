@@ -397,7 +397,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.boss-rule" then return ns.receiveBossRule(db, json, record, sender, roster) end
     if record.schema == "udl.run" then return ns.receiveRun(db, record, sender, roster, time()) end
     if record.schema == "udl.gank" then return ns.receiveGank(db, record, sender, roster, time()) end
-    if record.schema == "udl.layer" then return ns.receiveLayer(record, sender, roster, time()) end
+    if record.schema == "udl.fight" then return ns.receiveFight(record, sender, roster, time()) end
     if record.schema == "udl.ferry" then return ns.receiveFerry(record, sender, me, roster, time()) end
     if record.schema == "udl.soul" then return ns.receiveSoul(db, record, sender, roster, time()) end
     if record.schema == "udl.war-event" or record.schema == "udl.kos" then return ns.receiveWar(db, json, record, sender, me, roster) end

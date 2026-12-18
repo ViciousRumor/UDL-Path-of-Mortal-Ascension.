@@ -2151,7 +2151,7 @@ function G.markGank(kind, enemyName)
     if courier and db.ui.gankShare ~= false and G.guildOK() then courier.broadcast(json) end
 end
 -- Souls of the Slain (Souls.lua): soul quality, the Codex, the pot, Bloodrush, Revenants, Cheated Death,
--- Myrkul's Hunger, the heartbeat and the layers. All of it is the addon's own tally.
+-- Myrkul's Hunger, the heartbeat and guild fights. All of it is the addon's own tally.
 G.SOUND_DIR = "Interface\\AddOns\\UDLBlackLedger\\Media\\Sounds\\"
 G.revenantAlerted = {}
 function G.soulsOn() return db ~= nil and db.ui ~= nil and db.ui.soulsOff ~= true end
@@ -2274,61 +2274,48 @@ function G.revenantCheck(list)
             G.revenantAlerted[e.name] = time()
             G.soulSound("revenant")
             G.intelAlert(("REVENANT: %s returns. Killed %d of us"):format(e.name, r.killedUs), "revenant", e.name)
-            G.shareSoul("revenant", {enemy = e.name, zone = G.zoneName(), layer = G.layer and G.layer.layer})
+            G.shareSoul("revenant", {enemy = e.name, zone = G.zoneName()})
         end
     end
 end
--- Layers: read from the creatures around you, reported to the guild while enemies are about.
-function G.layerScan()
-    if not (db and db.ui) then return end
+-- Guild fights: how many enemies are near you, told to guildmates while enemies are about. The game hides
+-- layers from addons, so this names members and zones, never layers.
+function G.fightScan()
+    if not (db and db.ui) or db.ui.fightShare == false or not G.soulsOn() then return end
     local inside = IsInInstance and IsInInstance()
-    if inside then G.layer = nil; return end
-    local zone = G.zoneName()
-    if G.layer and G.layer.zone ~= zone then G.layer = nil end
-    for _, unit in ipairs(G.intelUnits()) do
-        if UnitExists and UnitExists(unit) and not UnitIsPlayer(unit) then
-            local ok, guid = pcall(UnitGUID, unit)
-            local layer = ok and G.readable(guid) and ns.layerOf(guid) or nil
-            if layer then
-                if not (G.layer and G.layer.layer == layer) then G.layer = {zone = zone, layer = layer, at = time()} end
-                G.layer.at = time()
-                break
-            end
-        end
-    end
-    if not (G.layer and db.ui.layerShare ~= false and courier and G.guildOK()) then return end
-    local enemies = G.nearCount(20)
-    local last, now = G.layerSent, time()
-    local changed = not last or last.layer ~= G.layer.layer or last.zone ~= zone or last.enemies ~= enemies
+    if inside or not (courier and G.guildOK()) then return end
+    local zone, enemies, now = G.zoneName(), G.nearCount(20), time()
+    local last = G.fightSent
+    local changed = not last or last.zone ~= zone or last.enemies ~= enemies
     local gap = last and now - last.at or math.huge
-    if (changed and gap >= ns.LAYER_SEND_GAP and (enemies > 0 or (last and last.enemies > 0))) or (enemies > 0 and gap >= ns.LAYER_SEND_EVERY) then
-        G.layerSent = {layer = G.layer.layer, zone = zone, enemies = enemies, at = now}
-        courier.broadcast(ns.buildLayer(me, zone, G.layer.layer, enemies, now))
+    if (changed and gap >= ns.FIGHT_SEND_GAP and (enemies > 0 or (last and last.enemies > 0))) or (enemies > 0 and gap >= ns.FIGHT_SEND_EVERY) then
+        G.fightSent = {zone = zone, enemies = enemies, at = now}
+        courier.broadcast(ns.buildFight(me, zone, enemies, now))
     end
 end
-function G.layerList()
-    return ns.layerHeat(ns.heat, G.zoneName(), G.layer and G.layer.layer, G.nearCount(20), time(), me)
-end
--- Soul Ferry: ask a guildmate for a group invite. Joining their group is what moves you to their layer.
+function G.fightList() return ns.fightHeat(ns.heat, G.zoneName(), time(), me) end
+-- Soul Ferry: ask a guildmate for a group invite. Joining their group can move you to their layer.
 function G.ferryJoin(name)
     assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
-    assert(not (IsInGroup and IsInGroup()), "Leave your group first. Joining " .. name .. "'s group is what brings you to their layer.")
-    courier.post(ns.buildFerry(me, name, G.layer and G.layer.layer, G.zoneName(), time()), {[name] = true}, "Soul Ferry")
-    return "Asked " .. name .. " to bring you to their layer. Accept the group invite when it comes."
+    assert(not (IsInGroup and IsInGroup()), "Leave your group first. Joining " .. name .. "'s group is what can bring you to their layer.")
+    courier.post(ns.buildFerry(me, name, G.zoneName(), time()), {[name] = true}, "Soul Ferry")
+    return "Asked " .. name .. " for a group invite. Accept it, then accept the game's layer prompt out of combat."
 end
 function G.onFerryAsk(name)
     if db.ui.ferryAuto == true then return pcall(G.ferryInvite, name) end
     G.soulSound("rush")
-    G.notice("sightings", "Black Ledger: " .. name .. " asks to join your layer. Invite them from the Soul Ferry window.")
+    G.notice("sightings", "Black Ledger: " .. name .. " asks to join your fight. Invite them from the Soul Ferry window.")
     if G.drawTracker then pcall(G.drawTracker, "ferry") end
 end
 function G.ferryInvite(name)
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "This game client cannot send group invites.")
+    assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"),
+        "Only your group leader can invite. The game moves new members to the leader's layer.")
     invite(name)
     ns.ferryAsks[name] = nil
     if G.drawTracker then pcall(G.drawTracker, "ferry") end
-    return "Invited " .. name .. ". Once in your group, the game moves them to your layer."
+    return "Invited " .. name .. ". Once in your group, the game can move them to your layer."
 end
 -- A guildmate's deed: a line in chat, and the Revenant toll when one is seen.
 function G.onSoulHeard(record)
@@ -2338,7 +2325,7 @@ function G.onSoulHeard(record)
     if db.ui.soulShouts ~= false then
         local line = ns.soulLine({by = ns.shortName(record.by), kind = record.kind, enemy = record.enemy, zone = record.zone, tier = record.tier,
             rush = record.rush, amount = tonumber(record.amount), id = record.id})
-        G.notice("sightings", "Black Ledger: " .. line .. (record.kind == "revenant" and ". Join their layer from the Layers window." or "."))
+        G.notice("sightings", "Black Ledger: " .. line .. (record.kind == "revenant" and ". Join them from the Guild fights window." or "."))
     end
 end
 -- Every second: Myrkul's Hunger, and the trackers that count down.
@@ -2352,7 +2339,7 @@ function G.soulTick()
             pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60))
         end
     end
-    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "layers"); pcall(G.drawTracker, "ferry") end
+    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "fights"); pcall(G.drawTracker, "ferry") end
 end
 -- The heartbeat: faster as more enemies show near you. Its own volume, Off, Soft, Medium or Loud.
 G.HEART_FILES = {soft = "heartbeat-soft", medium = "heartbeat", loud = "heartbeat-loud"}
@@ -4894,7 +4881,7 @@ card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
-card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and layers")
+card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
@@ -6327,14 +6314,14 @@ function G.refreshSouls()
     for i, title in ipairs(ns.PVP_TITLES) do rankCells[#rankCells+1] = s.ranks[i] and (title .. " " .. s.ranks[i]) or ("|cff6f665c" .. title .. " ???|r") end
     rows[#rows+1] = "  Ranks: " .. table.concat(rankCells, ", ")
     rows[#rows+1] = ""
-    rows[#rows+1] = "Layers in " .. safeText(G.zoneName() ~= "" and G.zoneName() or "this zone") .. ":"
-    local heat = G.layerList()
-    if #heat == 0 then rows[#rows+1] = "  Your layer is not known yet. Target or mouse over a creature." end
-    for _, l in ipairs(heat) do
-        rows[#rows+1] = ("  %s%s: %s, %d enemies%s"):format(ns.layerLabel(l.layer), l.mine and " (yours)" or "", ns.heatWord(l.enemies), l.enemies,
-            #l.members > 0 and (", " .. safeText(table.concat(l.members, ", "))) or "")
+    rows[#rows+1] = "Guild fights in " .. safeText(G.zoneName() ~= "" and G.zoneName() or "this zone") .. ":"
+    local fights = G.fightList()
+    if #fights == 0 then rows[#rows+1] = "  No guildmate here reports enemies near them." end
+    for _, f in ipairs(fights) do
+        rows[#rows+1] = ("  %s: %d enemies near, %s"):format(safeText(f.name), f.enemies, ns.heatWord(f.enemies))
     end
-    rows[#rows+1] = "  Soul Ferry: Join on the Layers window asks a guildmate for a group invite. Joining their group moves you to their layer."
+    rows[#rows+1] = "  The game hides layers from addons. Join on the Guild fights window asks for a group invite."
+    rows[#rows+1] = "  Joining a guildmate's group can move you to their layer. Accept the game's prompt out of combat."
     rows[#rows+1] = ""
     rows[#rows+1] = "This week's soul board (souls banked):"
     local board = ns.soulBoard(db, G.serverNow())
@@ -10485,17 +10472,17 @@ function G.buildSettings()
     G.settingChoice("Kill on Sight sync", "Sync: on", function() ui().kosSync = ui().kosSync == false end,
         function() return "Send and receive the guild's Kill on Sight list", "Sync: " .. G.onOff(ui().kosSync ~= false) end)
     G.settingRow("Souls of the Slain", true)
-    G.settingRow("Layers are read from the creatures the game shows you")
+    G.settingRow("The game hides layers. Joining a guildmate's group can move you to theirs")
     G.settingChoice("Souls", "Souls: on", function() ui().soulsOff = not ui().soulsOff end,
         function() return "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", "Souls: " .. G.onOff(ui().soulsOff ~= true) end)
     G.settingChoice("Soul sounds", "Sounds: on", function() ui().soulSounds = ui().soulSounds == false end,
         function() return "Stings for rare souls, Bloodrush, Revenants and the Hunger", "Sounds: " .. G.onOff(ui().soulSounds ~= false) end)
     G.settingChoice("Heartbeat", "Heartbeat: Soft", function() G.cycleHeart() end,
         function() return "Beats faster as more enemies show near you", "Heartbeat: " .. G.heartName() end)
-    G.settingChoice("Share my layer", "Share: on", function() ui().layerShare = ui().layerShare == false end,
-        function() return "Tell the guild your layer while enemies are about", "Share: " .. G.onOff(ui().layerShare ~= false) end)
+    G.settingChoice("Share my fights", "Share: on", function() ui().fightShare = ui().fightShare == false end,
+        function() return "Tell guildmates in your zone how many enemies are near you", "Share: " .. G.onOff(ui().fightShare ~= false) end)
     G.settingChoice("Soul Ferry", "Ask first", function() ui().ferryAuto = ui().ferryAuto ~= true end,
-        function() return "When a guildmate asks to join your layer", ui().ferryAuto == true and "Invite at once" or "Ask first" end)
+        function() return "When a guildmate asks to join your fight", ui().ferryAuto == true and "Invite at once" or "Ask first" end)
     G.settingChoice("Myrkul's Hunger", "Hunger: on", function() ui().hungerAlerts = ui().hungerAlerts == false end,
         function() return "Alert when the Hunger wakes", "Hunger: " .. G.onOff(ui().hungerAlerts ~= false) end)
     G.settingChoice("Guild shouts", "Shouts: on", function() ui().soulShouts = ui().soulShouts == false end,
@@ -11196,7 +11183,7 @@ local function startCourier()
             courier.post(reason, {[sender] = true}, "Recovered records")
             return kind
         end
-        if kind == "layer" then if G.drawTracker then pcall(G.drawTracker, "layers") end return kind end
+        if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
         if kind == "recover-bundle" and (reason or 0) > 0 then
@@ -11227,7 +11214,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.layerScan); pcall(G.soulTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
