@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.72.0
+- **The battleground hunt** (requested December 17, 2026). Its 10 Oaths await the owner's review. Nothing is recorded until one is approved.
+- In battlegrounds, not arenas, a kill the game credits on an Alliance race and class waits two minutes for its sacrifice.
+- The dead player is read from your target, or your mouseover.
+- The Sacrifice to Myrkul button and hotkey offer it, with the same eight emote lines.
+- A kill counts with 2 other UDL members in the group, a Knight or Inner Council among them.
+- **Battleground hunt tracker** for Initiates and Squires: the group rule, the kill waiting and each race's progress.
+- **Marking duty** in battlegrounds: Knights and Inner Council can mark a race and class Not needed.
+- A mark made inside an instance reaches the group by whisper at once.
+- The Dungeons and raids screen shows the hunt's progress and recent sacrifices.
+
 ## 0.71.0
 - **A Knight in every dungeon quest group** (owner decision, December 17, 2026). One of the 2 other UDL members is a Knight or Inner Council member, there to mark bosses.
 - All 52 dungeon Oaths say so in their objectives and evidence.

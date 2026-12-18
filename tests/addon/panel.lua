@@ -3256,6 +3256,112 @@ do
     vigil.env.game.party = {}
 end
 do
+    -- The battleground hunt (proposed December 17, 2026): Alliance races and classes killed in battlegrounds, each
+    -- offered to Myrkul with the sacrifice button. It records nothing until a hunt Oath is approved, so the test adds one.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local hq = {name = "The Culling of the Humans", rank = "Squire", category = "Elective", activity = "PvP", favor = 25,
+        objectives = {"Kill two Humans of each class."}, evidence = "Game log.", pool = true}
+    check(not vigil.ns.huntLive(), "the hunt stays off until a hunt Oath is approved")
+    for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = hq end
+    local function trackerHas(c, text)
+        for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text == text then return true end end
+    end
+    local function intoBattleground(c, party, kind)
+        c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName, c.env.game.zone = true, kind or "pvp", "Warsong Gulch", "Warsong Gulch"
+        c.env.game.party = party
+        c.event("PLAYER_ENTERING_WORLD")
+    end
+    local function leave(c)
+        c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName, c.env.game.zone = false, "none", nil, "Orgrimmar"
+        c.env.game.party, c.env.game.target, c.env.game.targetDead = {}, nil, false
+        c.event("ZONE_CHANGED_NEW_AREA")
+    end
+    local playerClass = vigil.env.UnitClass
+    local function kill(c, name, raceToken, classToken, faction)
+        c.env.game.target, c.env.game.targetDead = name, true
+        c.env.UnitRace = function(u) if u == "target" then return raceToken, raceToken end end
+        c.env.UnitClass = function(u) if u == "target" then return classToken, classToken end return playerClass(u) end
+        c.env.UnitFactionGroup = function(u) if u == "target" then return faction or "Alliance" end return "Horde" end
+        c.ns.panel.lastHK = c.env.game.kills
+        c.env.game.kills = c.env.game.kills + 1
+        c.event("PLAYER_PVP_KILLS_CHANGED")
+        c.env.game.target, c.env.game.targetDead = nil, false
+    end
+    intoBattleground(vigil, {"Morth", "Bone"})
+    vigil.ns.panel.drawTracker("hunt")
+    local ht = vigil.ns.panel.trackerFrames.hunt
+    check(ht and ht.shown and trackerHas(vigil, "Knight present: Morth") and trackerHas(vigil, "[    ] Human 0 / 14"),
+        "in a battleground the Squire's hunt tracker shows the group and each race, 2 of each class")
+    check(not ht.actionButton.shown, "no Sacrifice button before a kill")
+    kill(vigil, "Lightbringer", "Human", "PALADIN")
+    vigil.ns.panel.drawTracker("hunt")
+    check(trackerHas(vigil, "Sacrifice Lightbringer (Human Paladin)") and ht.actionButton.shown and ht.actionButton.text == "Sacrifice to Myrkul",
+        "a credited kill on a Human Paladin waits for its sacrifice")
+    check(vigil.ns.huntProgress(vdb, "Human", "Squire").done == 0, "the kill does not count before the sacrifice")
+    vigil.env.chat = {}
+    ht.actionButton.scripts.OnClick(ht.actionButton)
+    local said = vigil.env.chat[#vigil.env.chat]
+    local approved = false
+    for _, l in ipairs(vigil.ns.SACRIFICE_LINES) do if said and said.text == l:format("Lightbringer") then approved = true end end
+    check(said and said.kind == "EMOTE" and approved, "the button sends one approved emote naming the dead player")
+    local k = vdb.hunt.kills[1]
+    check(k and k.race == "Human" and k.class == "Paladin" and vigil.ns.huntCounts(k) and k.markers[1] == "Morth",
+        "the sacrifice is recorded with the Knight and the UDL members")
+    check(vigil.ns.huntProgress(vdb, "Human", "Squire").done == 1, "and counts toward the Humans")
+    -- What does not count or is not kept.
+    kill(vigil, "Grunt", "Orc", "WARRIOR", "Horde")
+    kill(vigil, "Leafy", "Human", "DRUID")
+    check(not vigil.ns.huntPending(vdb, clock), "a Horde player, or a race and class not on the list, is not kept")
+    kill(vigil, "Ironbeard", "Dwarf", "SHAMAN")
+    clock = clock + 200
+    check(not vigil.ns.huntPending(vdb, clock), "a kill not offered within two minutes is lost")
+    vigil.env.game.party = {"Bone", "Ghoul"}
+    kill(vigil, "Tinker", "Gnome", "WARLOCK")
+    vigil.env.UDLBlackLedger_Sacrifice()
+    check(vdb.hunt.kills[1].name == "Tinker" and not vigil.ns.huntCounts(vdb.hunt.kills[1]), "the hotkey works, but without a Knight the kill does not count")
+    vigil.ns.panel.drawTracker("hunt")
+    check(trackerHas(vigil, "Needs a Knight or Inner Council in group"), "and the tracker asks for one")
+    local lines = vigil.ns.logLines(vdb, "UDL-SE-9999", 0)
+    local found = false
+    for _, l in ipairs(lines) do if l:find("Lightbringer (Human Paladin) offered to Myrkul in Warsong Gulch, with Bone, Morth, marker Morth", 1, true) then found = true end end
+    check(found, "the hunt Oath's evidence lists the sacrifice")
+    leave(vigil)
+    vigil.ns.panel.drawTracker("hunt")
+    check(not ht.shown, "the hunt tracker hides outside battlegrounds")
+    intoBattleground(vigil, {"Morth", "Bone"}, "arena")
+    vigil.ns.panel.drawTracker("hunt")
+    check(not ht.shown, "and in arenas")
+    kill(vigil, "Arenaguy", "Human", "MAGE")
+    check(not vigil.ns.huntPending(vdb, clock), "an arena kill is not kept")
+    leave(vigil)
+    -- The Knight's Marking duty in a battleground: mark a race and class Not needed.
+    intoBattleground(morth, {"Vigil", "Bone"})
+    morth.ns.panel.drawTracker("marking")
+    local mt = morth.ns.panel.trackerFrames.marking
+    check(mt.shown and trackerHas(morth, "Battleground hunt: marking for Vigil") and mt.actionButton.text == "Mark a class",
+        "a Knight grouped with a Squire in a battleground gets Marking duty")
+    mt.actionButton.scripts.OnClick(mt.actionButton)
+    check(morth.ns.panel.bossPlaceButton.text == "Hunt: Dwarf" and morth.ns.panel.bossNameButton.text == "Class: Warrior",
+        "the picker starts on the hunt")
+    morth.click("Class: Warrior")
+    morth.click("Class: Hunter")
+    check(morth.ns.panel.bossNameButton.text == "Class: Rogue", "the Knight picks a class")
+    clock = clock + 60
+    morth.click("Mark not needed")
+    check(morth.ns.huntProgress(morth.env.UDLBlackLedgerCharDB, "Dwarf", "Squire").total == 10, "the Knight's own addon follows the mark at once")
+    network()      -- guild messages wait until the Knight leaves: the group hears by whisper at once
+    local d = vigil.ns.huntProgress(vdb, "Dwarf", "Squire")
+    check(d.total == 10 and d.waived[1] == "Rogue", "the Dwarf Rogue is not needed for the guild")
+    local told = false
+    for _, line in ipairs(vigil.env.printed) do if line:find("Morth marked Dwarf Rogue in the battleground hunt not needed", 1, true) then told = true end end
+    check(told, "members are told")
+    leave(morth)
+    morth.ns.panel.drawTracker("marking")
+    check(not mt.shown, "Marking duty hides after the battleground")
+    for _, c in ipairs({vigil, morth, rumor}) do c.ns.catalog["UDL-SE-9999"] = nil; c.env.UnitClass = playerClass end
+    check(not vigil.ns.huntLive(), "the test's Oath is gone again")
+end
+do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.
     local VG = vigil.ns.panel
     local vui = vigil.env.UDLBlackLedgerCharDB.ui
