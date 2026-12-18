@@ -36,7 +36,7 @@ end
 
 -- Threat ---------------------------------------------------------------------------------------------------
 
--- A score from 0 to 100. ctx: {myLevel, kos, killedUs (guild), killedMe (you), together (enemies seen with them)}.
+-- A score from 0 to 100. ctx: {myLevel, kos, killedUs (guild), killedMe (you), together (enemies seen with them), tags}.
 function ns.threatScore(e, ctx)
     ctx = ctx or {}
     local score = ns.CLASS_DANGER[tostring(e.class or ""):upper()] or 12
@@ -46,6 +46,8 @@ function ns.threatScore(e, ctx)
     if (ctx.together or 0) > 0 then score = score + math.min(20, ctx.together * 8) end
     if ctx.kos then score = score + 35 end
     score = score + math.min(20, (ctx.killedUs or 0) * 4) + math.min(16, (ctx.killedMe or 0) * 8)
+    -- Fair-fight tags the guild has seen on them (Ganker, Camper, Cheap shot).
+    score = score + math.min(15, (ctx.tags or 0) * 5)
     return math.max(0, math.min(100, math.floor(score + 0.5)))
 end
 function ns.threatBand(score)
@@ -85,7 +87,8 @@ function ns.intelNearby(state, db, now, myLevel)
         e.kos = g.kos[e.name] ~= nil
         e.together = together
         e.score = ns.threatScore(e, {myLevel = myLevel, kos = e.kos, together = together,
-            killedUs = ge and ge.killedUs or 0, killedMe = me and me.killedMe or 0})
+            killedUs = ge and ge.killedUs or 0, killedMe = me and me.killedMe or 0,
+            tags = math.max(ns.tagCount(ge and ge.tags), ns.tagCount(me and me.tags))})
         e.band = ns.threatBand(e.score)
     end
     table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)
@@ -157,6 +160,13 @@ function ns.fightSaw(f, name) if f and name then f.enemies[ns.shortName(name)] =
 function ns.fightAlly(f, name) if f and name then f.allies[ns.shortName(name)] = true end end
 function ns.fightKill(f, victim) if f then f.kills[#f.kills+1] = victim and ns.shortName(victim) or "unknown" end end
 function ns.fightDied(f, killer) if f then f.died = true; f.killer = killer and ns.shortName(killer) or f.killer end end
+-- The death recap can arrive after the fight has closed: set the killer on the report too.
+function ns.fightKiller(f, killer, tags)
+    if not f then return end
+    local name = killer and ns.shortName(killer) or nil
+    f.died, f.killer, f.tags = true, name, tags
+    if f.report then f.report.died, f.report.killer, f.report.tags = true, name, tags end
+end
 
 local function sorted(set)
     local out = {}
@@ -171,10 +181,11 @@ function ns.fightEnd(db, f, now)
     if #enemies == 0 and #f.kills == 0 and not f.died then return nil end
     local outcome = (#f.kills > 0 and f.died) and "Traded" or #f.kills > 0 and "Won" or f.died and "Lost" or "Broke off"
     local r = {at = f.start, ended = now, zone = f.zone, enemies = enemies, allies = sorted(f.allies), kills = f.kills,
-        died = f.died, killer = f.killer, outcome = outcome}
+        died = f.died, killer = f.killer, tags = f.tags, outcome = outcome}
     local i = ns.intel(db)
     table.insert(i.aar, 1, r)
     while #i.aar > ns.AAR_KEEP do table.remove(i.aar) end
+    f.report = r
     return r
 end
 function ns.aarText(r)
@@ -183,6 +194,9 @@ function ns.aarText(r)
     if #r.enemies > 0 then parts[#parts+1] = "enemies " .. table.concat(r.enemies, ", ") end
     if #r.allies > 0 then parts[#parts+1] = "with " .. table.concat(r.allies, ", ") end
     if #r.kills > 0 then parts[#parts+1] = "slain " .. table.concat(r.kills, ", ") end
-    if r.died then parts[#parts+1] = "you died" .. (r.killer and (" to " .. r.killer) or "") end
+    if r.died then
+        local tags = ns.tagText and ns.tagText(r.tags) or ""
+        parts[#parts+1] = "you died" .. (r.killer and (" to " .. r.killer) or "") .. (tags ~= "" and (" (" .. tags .. ")") or "")
+    end
     return table.concat(parts, ". ") .. "."
 end

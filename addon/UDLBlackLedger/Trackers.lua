@@ -63,7 +63,9 @@ G.TRACKERS = {
     {key = "wanted", title = "Most Wanted", view = "worldpvp", lines = function(db, now)
         local out = {}
         for i, e in ipairs(ns.mostWanted(db, now, db.ui.wantedAllTime, G.wantedCount())) do
-            out[#out+1] = {("%d. %s%s - %d - %s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?"), e.kos and "red" or nil}
+            local tags = ns.tagText(e.tags)
+            out[#out+1] = {("%d. %s%s - %d - %s%s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?", tags ~= "" and (" - " .. tags) or ""),
+                e.kos and "red" or nil}
         end
         if #out == 0 then out[1] = {"Nobody this week."} end
         return out

@@ -39,13 +39,15 @@ end
 
 -- An honorable kill was credited. victim is the dead enemy player in your target, when there is one.
 -- Returns the new streak and whether it just reached a named step.
-function ns.warKill(db, now, victim, class, zone, guild)
+function ns.warKill(db, now, victim, class, zone, guild, tags)
     local w = ns.warRecord(db)
     w.streak = w.streak + 1
     if w.streak > w.bestStreak then w.bestStreak = w.streak end
     -- A wanted enemy (Kill on Sight, or this week's Most Wanted) counts apart in the 24-hour tracking.
     local wanted = victim and ns.wantedReason and ns.wantedReason(db, victim, now) ~= nil or nil
-    table.insert(w.kills, 1, {at = now, enemy = victim and short(victim) or nil, class = class, zone = zone, wanted = wanted})
+    tags = ns.cleanTags and ns.cleanTags(tags) or {}
+    table.insert(w.kills, 1, {at = now, enemy = victim and short(victim) or nil, class = class, zone = zone, wanted = wanted,
+        tags = #tags > 0 and tags or nil})
     keep(w.kills, 300)
     if victim then
         local e = enemy(w, short(victim), class, guild)
@@ -55,17 +57,23 @@ function ns.warKill(db, now, victim, class, zone, guild)
     return w.streak, ns.STREAK_NAMES[w.streak] ~= nil
 end
 
--- You died. killer is the enemy player you were fighting, when the addon could tell.
-function ns.warDeath(db, now, killer, class, zone, pvp, guild)
+-- You died. killer is who the game's death recap names, or else the enemy you were fighting.
+-- extra: {how = "recap" or "guess", level (theirs), tags (fair-fight tag keys)}.
+function ns.warDeath(db, now, killer, class, zone, pvp, guild, extra)
     local w = ns.warRecord(db)
     local streak = w.streak
     w.streak = 0
-    table.insert(w.deaths, 1, {at = now, killer = killer and short(killer) or nil, class = class, zone = zone, pvp = pvp and true or nil, streak = streak})
+    extra = extra or {}
+    local tags = ns.cleanTags and ns.cleanTags(extra.tags) or {}
+    table.insert(w.deaths, 1, {at = now, killer = killer and short(killer) or nil, class = class, zone = zone, pvp = pvp and true or nil, streak = streak,
+        how = killer and extra.how or nil, level = killer and tonumber(extra.level) or nil, tags = #tags > 0 and tags or nil})
     keep(w.deaths, 200)
     if killer then
         local e = enemy(w, short(killer), class, guild)
         e.killedMe = e.killedMe + 1
         e.lastSeen, e.lastZone = now, zone
+        e.tags = e.tags or {}
+        for _, t in ipairs(tags) do e.tags[t] = (e.tags[t] or 0) + 1 end
     end
     return streak
 end
@@ -93,8 +101,10 @@ end
 
 -- The guild's war: shared deaths and kills, Most Wanted and kill on sight -----------------------------
 
-function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild)
+function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags)
+    tags = ns.cleanTags and ns.cleanTags(tags) or {}
     return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
+        .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "")
         .. ',"enemy":' .. ns.quote(enemyName) .. ',"class":' .. ns.quote(class or "") .. ',"guild":' .. ns.quote(guild or "")
         .. ',"zone":' .. ns.quote(zone or "") .. ',"week":' .. ns.quote(ns.weekKey(now)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
@@ -131,6 +141,12 @@ function ns.noteWarEvent(db, record, sender, now)
         e.killedUs = e.killedUs + 1
         e.week[week].killedUs = e.week[week].killedUs + 1
         e.victims[short(sender)] = (e.victims[short(sender)] or 0) + 1
+        -- Fair-fight tags the member's own addon set (Recap.lua). Only known tags are kept.
+        local tags = ns.cleanTags and ns.cleanTags(record.tags) or {}
+        if #tags > 0 then
+            e.tags = e.tags or {}
+            for _, t in ipairs(tags) do if t ~= "giant" then e.tags[t] = (e.tags[t] or 0) + 1 end end
+        end
     elseif record.kind == "kill" then
         e.weKilled = e.weKilled + 1
         e.week[week].weKilled = e.week[week].weKilled + 1
@@ -172,6 +188,13 @@ function ns.receiveWar(db, json, record, sender, me, roster, now)
     return nil, "unknown"
 end
 
+-- How many fair-fight tags an enemy carries in all (Giant slayer is about us, not them).
+function ns.tagCount(tags)
+    local n = 0
+    for k, v in pairs(type(tags) == "table" and tags or {}) do if k ~= "giant" then n = n + (tonumber(v) or 0) end end
+    return n
+end
+
 -- Most Wanted: the enemies who killed guild members most, this week or all told.
 function ns.mostWanted(db, now, allTime, limit)
     local g = guildWar(db)
@@ -183,7 +206,8 @@ function ns.mostWanted(db, now, allTime, limit)
             local victims = 0
             for _ in pairs(e.victims or {}) do victims = victims + 1 end
             list[#list+1] = {name = name, class = e.class, guild = e.guild, killedUs = n, weKilled = allTime and e.weKilled or ((e.week[week] or {}).weKilled or 0),
-                victims = victims, lastSeen = e.lastSeen, lastZone = e.lastZone, lastBy = e.lastBy, kos = g.kos[name] ~= nil}
+                victims = victims, lastSeen = e.lastSeen, lastZone = e.lastZone, lastBy = e.lastBy, kos = g.kos[name] ~= nil,
+                tags = e.tags, tagCount = ns.tagCount(e.tags)}
         end
     end
     -- Kill on Sight names show too (December 17, 2026), even before they have killed anyone.
@@ -196,6 +220,7 @@ function ns.mostWanted(db, now, allTime, limit)
     table.sort(list, function(a, b)
         if a.killedUs ~= b.killedUs then return a.killedUs > b.killedUs end
         if a.kos ~= b.kos then return a.kos end
+        if (a.tagCount or 0) ~= (b.tagCount or 0) then return (a.tagCount or 0) > (b.tagCount or 0) end
         return a.name < b.name
     end)
     for i = (limit or 10) + 1, #list do list[i] = nil end

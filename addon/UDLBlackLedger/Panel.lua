@@ -1950,9 +1950,9 @@ function G.enemyIn(unit)
     local guild = GetGuildInfo and select(2, pcall(GetGuildInfo, unit))
     return name, G.readable(class) and class or nil, G.readable(guild) and guild or nil
 end
-function G.shareWar(kind, name, class, zone, guild)
+function G.shareWar(kind, name, class, zone, guild, tags)
     if not (courier and G.guildOK()) then return end
-    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild)
+    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags)
     ns.noteWarEvent(db, ns.decode(json), me, time())
     courier.broadcast(json)
 end
@@ -1963,9 +1963,12 @@ function G.onHonorKillGained(gain)
     if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
     local zone = G.zoneName()
+    -- Giant slayer: the dead enemy in your target was 5 or more levels above you, by the levels the game shows.
+    local tags = victim and ns.killTags(UnitLevel and UnitLevel("player"), G.intelLevel("target")) or {}
     local streak, named
     for i = 1, math.max(1, gain or 1) do
-        streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil)
+        streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
+            i == 1 and tags or nil)
     end
     if victim then G.shareWar("kill", victim, class, zone, guild) end
     if G.fight then ns.fightKill(G.fight, victim) end
@@ -1975,24 +1978,70 @@ function G.onHonorKillGained(gain)
     end
     if db.ui.killAnnounce ~= false then
         local step = ns.streakName(streak)
-        pcall(G.bigAlert, (victim and ("Killing blow: " .. victim) or "Honorable kill") .. (streak >= 2 and ("  (" .. streak .. " in a row" .. (named and step and (": " .. step) or "") .. ")") or ""))
+        pcall(G.bigAlert, (victim and ("Killing blow: " .. victim) or "Honorable kill") .. (#tags > 0 and (". " .. ns.tagText(tags) .. "!") or "") .. (streak >= 2 and ("  (" .. streak .. " in a row" .. (named and step and (": " .. step) or "") .. ")") or ""))
     end
 end
+-- Death recap (Recap.lua): the game may need a moment to fill it, so it is read again a few times.
+G.RECAP_TRIES = {0.3, 1, 2.5}
 function G.onDied()
     pcall(ns.runDeath, db)
-    local fresh = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil
+    local death = {at = time(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
+        myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName()}
+    G.lastEnemy = nil
+    if death.fight then ns.fightDied(death.fight, death.guess and death.guess.name) end
+    local function read()
+        local now = GetServerTime and GetServerTime() or time()
+        local ok, recap = pcall(ns.readRecap, C_DeathRecap, me, now)
+        if ok and recap and recap.stamp ~= G.lastRecapStamp then return recap end
+    end
+    local recap = read()
+    if recap or not (C_DeathRecap and C_Timer and C_Timer.After) then return G.recordDeath(death, recap) end
+    local tries, step = G.RECAP_TRIES, 1
+    local function again()
+        recap = read()
+        if recap or step >= #tries then return G.recordDeath(death, recap) end
+        step = step + 1
+        C_Timer.After(tries[step] - tries[step - 1], again)
+    end
+    C_Timer.After(tries[1], again)
+end
+-- Record a death once, from the recap when the game gave one, else from the enemy you were fighting.
+function G.recordDeath(death, recap)
+    if death.done then return end
+    death.done = true
+    if recap then G.lastRecapStamp = recap.stamp end
     local inBg = false
     if IsInInstance then local _, kind = IsInInstance(); inBg = kind == "pvp" end
-    local zone = G.zoneName()
-    local streak = ns.warDeath(db, time(), fresh and fresh.name, fresh and fresh.class, zone, fresh ~= nil or inBg, fresh and fresh.guild)
-    if G.fight then ns.fightDied(G.fight, fresh and fresh.name) end
-    if fresh and not inBg then pcall(G.markGank, "killed", fresh.name) end
-    if fresh then
-        G.shareWar("death", fresh.name, fresh.class, zone, fresh.guild)
-        G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s"):format(fresh.name, fresh.class and (" (" .. fresh.class .. ")") or "", zone,
+    local zone, guess = death.zone, death.guess
+    local name, how, guid
+    if recap then
+        -- The recap is exact: when it names no enemy player, no enemy player killed you.
+        if recap.killer then name, guid, how = recap.killer.name, recap.killer.guid, "recap" end
+    elseif guess then
+        name, how = guess.name, "guess"
+    end
+    -- Class, guild and level: from what the game showed of them this session, or from their GUID.
+    local seen = name and ((guess and guess.name == name and guess) or G.nearby[name]) or nil
+    local class, guild, level = seen and seen.class, seen and seen.guild, seen and seen.level
+    if name and not level and G.nearby[name] then level = G.nearby[name].level end
+    if name and not class and guid and GetPlayerInfoByGUID then
+        local ok, _, cls = pcall(GetPlayerInfoByGUID, guid)
+        if ok and G.readable(cls) then class = cls end
+    end
+    local tags = name and ns.deathTags(ns.warRecord(db).deaths, {killer = name, level = level, myLevel = death.myLevel, at = death.at,
+        pressed = recap and recap.pressed}) or {}
+    local streak = ns.warDeath(db, death.at, name, class, zone, name ~= nil or inBg, guild, {how = how, level = level, tags = tags})
+    if death.fight then ns.fightKiller(death.fight, name, tags) end
+    if name and not inBg then pcall(G.markGank, "killed", name) end
+    if name then
+        G.shareWar("death", name, class, zone, guild, tags)
+        local lvl = tonumber(level) and (tonumber(level) < 0 and " ??" or (" " .. level)) or ""
+        local tagLine = ns.tagText(tags)
+        G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s%s%s"):format(name, (class or lvl ~= "") and (" (" .. (class or "?") .. lvl .. ")") or "", zone,
+            how == "guess" and " Best guess, the game gave no death recap." or "",
+            tagLine ~= "" and (" " .. tagLine .. ".") or "",
             streak >= 2 and (" Your streak of " .. streak .. " ends.") or ""))
     end
-    G.lastEnemy = nil
 end
 -- Enemy intelligence (Intel.lua) ------------------------------------------------------------------------------
 -- Enemy players the game shows this client: nameplates, target, mouseover, focus and group members' targets.
@@ -2430,7 +2479,7 @@ function G.onBountyEvent(event, unitArg)
     -- World PvP: remember the enemy you are fighting, note who is about, and warn of wanted enemies.
     local _, class, guild = G.enemyIn(unit)
     if unit == "target" or (UnitAffectingCombat and UnitAffectingCombat("player")) then
-        G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, at = time()}
+        G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, level = G.intelLevel(unit), at = time()}
     end
     ns.warSeen(db, time(), name, class, G.zoneName(), guild)
     local reason = ns.wantedReason(db, name, time())
@@ -5756,7 +5805,10 @@ function G.drawPosters(wanted)
                 p.count:SetText(small and ("Killed %d - we killed %d"):format(e.killedUs, e.weKilled)
                     or ("Killed %d of us (%d member%s) - we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
             end
-            p.seen:SetText(e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately")
+            -- Fair-fight tags (Recap.lua) lead the last line when the guild has seen any.
+            local tagLine = ns.tagText(e.tags)
+            p.seen:SetText((tagLine ~= "" and (tagLine .. ". ") or "")
+                .. (e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately"))
             p.kos:SetText(e.kos and "KILL ON SIGHT" or "")
             p.kosBg:SetShown(e.kos and true or false)
             p.bounty.target = e.name
@@ -5836,7 +5888,10 @@ function G.refreshWorldPvp()
     if #deaths > 0 then
         rows[#rows+1] = "  Slain by:"
         for _, d in ipairs(deaths) do
-            rows[#rows+1] = ("    %s%s in %s, %s"):format(safeText(d.killer), d.class and (" (" .. d.class .. ")") or "", safeText(d.zone or "?"), date("%d %b %H:%M", d.at))
+            local lvl = tonumber(d.level) and (tonumber(d.level) < 0 and " ??" or (" " .. d.level)) or ""
+            local tags = ns.tagText(d.tags)
+            rows[#rows+1] = ("    %s%s in %s, %s%s%s"):format(safeText(d.killer), (d.class or lvl ~= "") and (" (" .. (d.class or "?") .. lvl .. ")") or "",
+                safeText(d.zone or "?"), date("%d %b %H:%M", d.at), tags ~= "" and (". " .. tags) or "", d.how == "guess" and ". Best guess" or "")
         end
     end
     rows[#rows+1] = ""
@@ -5850,6 +5905,8 @@ function G.refreshWorldPvp()
     end
     rows[#rows+1] = "Wanted enemies raise an alert when you see them (target, mouseover or nameplate). Use Call to arms when you need help."
     rows[#rows+1] = "An enemy who killed you in the last hour raises a revenge alert, for you alone."
+    rows[#rows+1] = "Your killer comes from the game's death recap. Without one, it is the enemy you were fighting, marked Best guess."
+    for _, t in ipairs(ns.FIGHT_TAGS) do rows[#rows+1] = t.name .. ": " .. t.means .. "." end
     rows[#rows+1] = "Private note: type Name: your note (or just the note, with the enemy targeted), then select Private note. An empty note removes it."
     G.wpDetails(table.concat(rows, "\n"))
     local keeper = myRank() == "Knight" or myRank() == "Inner Council"

@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.77.0
+- **Who really killed you**: the killer now comes from the game's death recap, with class and level. Without a recap, the enemy you were fighting is used and marked Best guess.
+- A death to creatures or a fall is no longer blamed on the enemy you had targeted.
+- **Fair-fight tags** on deaths, kills, WANTED posters and Most Wanted:
+- Ganker: killed someone too low to give them honor.
+- Camper: killed the same member again within 5 minutes.
+- Cheap shot: struck when the member was already at 35% health or less, or fighting creatures.
+- Giant slayer: you slew an enemy 5 or more levels above you.
+- Tags raise an enemy's threat score and break ties in Most Wanted. Tags travel with the guild's war reports.
+
 ## 0.76.2
 - **Fixed**: resizing the window with Plan my Path open raised a Lua error (the planner reached a name not yet defined).
 - **Enemy intelligence rests in battlegrounds and arenas**: the hunt covers them, and every nameplate there is an enemy.
