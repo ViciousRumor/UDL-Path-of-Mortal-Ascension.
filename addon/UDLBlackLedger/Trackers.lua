@@ -532,6 +532,7 @@ function G.drawTracker(key)
         or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls" and key ~= "mapmembers")
         or (def.only and not def.only(db))
         or (G.proofHiding and key ~= "proof")
+        or G.trackerFeatureOff(key)
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
     if key == "proof" then hide = not def.only(db) end
     if hide then if f then f:Hide() end return end
@@ -849,6 +850,14 @@ BINDING_NAME_UDLBLACKLEDGER_SACRIFICE = "Sacrifice the final boss or a battlegro
 function UDLBlackLedger_Sacrifice() G.sacrifice() end
 function UDLBlackLedger_ToggleTrackers() G.slash.trackers() end
 function UDLBlackLedger_OpenPvp() G.openView("worldpvp") end
+-- 0.81.0: profiles, do not disturb, and /bl test.
+G.slash.test = function(rest) return G.runTest(rest) end
+G.slash.profile = function(rest) local ok, msg = pcall(rest ~= "" and G.useProfile or G.nextProfile, rest); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end
+G.slash.dnd = function() print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle()); return "dnd" end
+BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
+BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
+function UDLBlackLedger_NextProfile() G.slash.profile("") end
+function UDLBlackLedger_DoNotDisturb() G.slash.dnd() end
 
 -- An entry in the game's own options (Esc, Options, AddOns) that opens the Black Ledger's Settings.
 do

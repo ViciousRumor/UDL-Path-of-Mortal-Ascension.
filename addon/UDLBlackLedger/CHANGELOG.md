@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.81.0
+- **Feature switches** (Settings): every module on or off with one line on what it does. A module switched off leaves the menus, trackers and alerts.
+- **Profiles** (Settings): Hunter, Battleground, Dungeon and raid, and Quiet set up the trackers in one click. Save your own, for all characters or this one. A key binding and /bl profile cycle them.
+- **Alert center** (Settings): each new alert has on or off, sound, banner, chat line, speech and its own cooldown. Do not disturb mutes everything for an hour (key binding, /bl dnd). Quiet hours by time of day. Hold in combat or in instances keeps alerts to a chat line.
+- **Tracker manager** (Settings, Trackers): every tracker listed, with Show all, Hide all, Lock all, Unlock all and Reset all.
+- **Find a screen**: a search box at the top of the side menu finds any screen, setting, switch, alert or member.
+- **Recently opened**: your last 5 screens under the side menu.
+- **The ?**: every screen has a ? with three short facts.
+- **/bl** opens the Black Ledger like /blackledger. **/bl test** shows sample alerts and screens for each feature.
+- The combat log is never registered, on any client. Kills come from honorable kills with the enemy targeted, as on Forever.
+
 ## 0.80.0
 - **Class icons on map pins**: guild members show as class icons on the world, zone and battleground maps and the minimap. Settings can switch back to dots.
 - **Click a member for a waypoint**: a TomTom arrow when TomTom is installed, else the game's own map pin.

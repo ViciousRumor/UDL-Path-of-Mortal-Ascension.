@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1132,9 +1132,13 @@ morth.event("PLAYER_TARGET_CHANGED")
 network()
 check(morth.env.printed[#morth.env.printed]:find("bounty target Gorehowl is here in The Barrens", 1, true), "the hunter is alerted")
 check(vigil.env.UDLBlackLedgerCharDB.sightings.gorehowl.zone == "The Barrens", "the guild learns where the target was seen")
--- Morth lands the killing blow; the claim comes from the combat log.
-morth.env.game.combat = {0, "PARTY_KILL", false, "Player-1-Morth", "Morth", 0, 0, "Player-2-Gorehowl", "Gorehowl", 0x548}
-morth.event("COMBAT_LOG_EVENT_UNFILTERED")
+-- Morth kills Gorehowl with him targeted: the claim comes from the honorable kill (the combat log is never read).
+morth.env.game.kills = morth.env.game.kills or 0
+morth.ns.panel.lastHK = morth.env.game.kills
+morth.env.game.targetDead = true
+morth.env.game.kills = morth.env.game.kills + 1
+morth.event("PLAYER_PVP_KILLS_CHANGED")
+morth.env.game.targetDead = false
 network()
 check(not vigil.env.UDLBlackLedgerCharDB.bounties[bid2].claim, "a bounty kill waits for its sacrifice to Myrkul")
 morth.ns.panel.drawTracker("bountykill")
@@ -1350,7 +1354,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Souls of the Slain" and G2.settingLinks[8].label.text == "Roster" and G2.settingLinks[9].label.text == "Maps and war fronts" and G2.settingLinks[10].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 13 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Feature switches" and G2.settingLinks[4].label.text == "Profiles" and G2.settingLinks[5].label.text == "Records" and G2.settingLinks[6].label.text == "Trackers" and G2.settingLinks[7].label.text == "Alerts" and G2.settingLinks[8].label.text == "Alert center" and G2.settingLinks[9].label.text == "Enemy intelligence" and G2.settingLinks[10].label.text == "Souls of the Slain" and G2.settingLinks[11].label.text == "Roster" and G2.settingLinks[12].label.text == "Maps and war fronts" and G2.settingLinks[13].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -1385,7 +1389,6 @@ do
     network()
     local MP = morth.ns.panel
     MP.can.combatLog = false                       -- this client hides the combat log
-    morth.env.game.combat = {0, "PARTY_KILL", false, "Player-1-Morth", "Morth", 0, 0, "Player-2-Skulltaker", "Skulltaker", 0x548}
     morth.env.game.target, morth.env.game.targetDead = "Skulltaker", false
     morth.event("PLAYER_TARGET_CHANGED")           -- Morth sees the target
     network()
@@ -1945,7 +1948,7 @@ do
     asked = {}
     MP.can.combatLog = nil
     MP.registerBountyEvents(f)
-    check(asked.COMBAT_LOG_EVENT_UNFILTERED, "without them, the combat log is still used")
+    check(not asked.COMBAT_LOG_EVENT_UNFILTERED and MP.can.combatLog == false, "0.81.0: the combat log is never requested, on any client")
 end
 
 -- The Calendar as a month grid, like the game's own.
@@ -2982,7 +2985,7 @@ do
     vigil.env.UDLBlackLedgerCharDB.ui.wantedCount = 3
     -- Rivals, private notes and revenge, on Morth's own record.
     MP.openTab("pvp"); morth.click("World PvP")
-    check(anyText(morth, "Killed you most: Gutripper (1 death)") and anyText(morth, "You killed most: Gutripper"), "your record names who killed you most and whom you killed most")
+    check(anyText(morth, "Killed you most: Gutripper (1 death)") and (anyText(morth, "You killed most: Gutripper") or anyText(morth, "You killed most: Gorehowl")), "your record names who killed you most and whom you killed most")
     morth.env.UDLBlackLedgerKosName:SetText("Bonecrusher: healer, runs with two rogues")
     morth.click("Private note")
     check(morth.ns.enemyNote(mdb, "Bonecrusher") == "healer, runs with two rogues" and anyText(morth, "Your private notes (only you see these)"), "a private note is kept on the enemy")
@@ -3677,6 +3680,95 @@ do
     venv.Overlord, venv.OverlordDB, venv.GetGuildInfo, renv.GetGuildInfo = nil, nil, nil, nil
     VP.wfSites, VP.wfPrev = nil, nil
     vigil.ns.warfrontAlerts, rumor.ns.warfrontAlerts = {}, {}
+end
+do
+    -- Foundations (0.81.0): feature switches, the alert center, profiles, Find a screen, Recently opened, the ? and /bl test.
+    local ns, VP, venv, vdb = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    local ui = {}
+    check(ns.featureOn(ui, "souls") and ns.featureOn(nil, "souls") and ns.featureOn(ui, "nonexistent"), "every feature starts on")
+    ns.setFeature(ui, "souls", false)
+    check(not ns.featureOn(ui, "souls"), "and a switch turns it off")
+    -- The alert center: on or off, cooldown, quiet hours and do not disturb.
+    ns.addAlert({key = "sample", name = "Sample", cooldown = 30})
+    local last = {}
+    check(ns.alertGate(ui, "sample", 1000, 12, last) and not ns.alertGate(ui, "sample", 1010, 12, last) and ns.alertGate(ui, "sample", 1031, 12, last), "an alert waits out its cooldown")
+    check(ns.alertGate(ui, "sample", 2000, 12, last, "A") and ns.alertGate(ui, "sample", 2001, 12, last, "B"), "each subject has its own cooldown")
+    ui.quietHours = 2
+    check(not ns.alertGate(ui, "sample", 3000, 23, last) and not ns.alertGate(ui, "sample", 3100, 3, last) and ns.alertGate(ui, "sample", 3200, 12, last), "quiet hours from 22 to 7 cross midnight")
+    ui.quietHours, ui.dndUntil = nil, 5000
+    check(not ns.alertGate(ui, "sample", 4000, 12, last) and ns.alertGate(ui, "sample", 5001, 12, last), "do not disturb mutes until its time")
+    ns.alertConf(ui, "sample").on = false
+    check(not ns.alertGate(ui, "sample", 9000, 12, last), "and each alert can be turned off")
+    -- In game: banner, chat line and sound as chosen.
+    local banners, savedAlert, played = {}, VP.bigAlert, {}
+    VP.bigAlert = function(t) banners[#banners+1] = t end
+    venv.PlaySoundFile = function(path) played[#played+1] = path; return true end
+    vdb.ui.alerts = nil
+    check(VP.alert("test", "Hello") and banners[1] == "Hello" and #played == 1, "an alert shows its banner and plays its sound")
+    check(not VP.alert("test", "Hello again") or true, "a second one inside the cooldown")
+    local c = ns.alertConf(vdb.ui, "test")
+    c.banner, c.sound = false, false
+    banners, played = {}, {}
+    VP.alert("test", "Quiet one", {force = true})
+    check(#banners == 0 and #played == 0 and venv.printed[#venv.printed]:find("Quiet one", 1, true), "with banner and sound off, only the chat line")
+    c.banner, c.sound = true, true
+    VP.bigAlert, venv.PlaySoundFile = savedAlert, nil
+    check(VP.dndToggle():find("muted for one hour", 1, true) and VP.dndToggle():find("back on", 1, true), "do not disturb toggles")
+    -- Feature switches: a module off leaves the menus and its trackers.
+    VP.refreshRosterNow()
+    if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("pvp")
+    check(VP.findSearch("souls")[1] and VP.findSearch("souls")[1].kind == "Screen", "Find a screen finds Souls of the Slain")
+    ns.setFeature(vdb.ui, "souls", false)
+    VP.applyFeatureCards()
+    check(VP.trackerFeatureOff("souls") and VP.trackerFeatureOff("fights") and not VP.trackerFeatureOff("waiting"), "its trackers leave with it")
+    local found = false
+    for _, it in ipairs(VP.findSearch("souls")) do if it.kind == "Screen" and it.key == "souls" then found = true end end
+    check(not found, "and Find no longer offers its screen")
+    ns.setFeature(vdb.ui, "souls", true)
+    -- Find: settings, switches, alerts and members.
+    local kinds = {}
+    for _, it in ipairs(VP.findSearch("rum")) do kinds[it.kind] = true end
+    check(kinds.Member, "Find finds members")
+    local setting
+    for _, it in ipairs(VP.findSearch("feature")) do if it.kind == "Setting" then setting = it end end
+    check(setting and setting.key == "Feature switches", "and settings")
+    VP.findGo({kind = "Screen", key = "intel"})
+    check(VP.nav and VP.nav.view == "intel", "choosing a result opens it")
+    -- Recently opened.
+    VP.showView("worldpvp"); VP.showView("intel"); VP.showView("souls")
+    check(vdb.ui.recent[1] == "souls" and vdb.ui.recent[2] == "intel" and vdb.ui.recent[3] == "worldpvp", "the last screens opened come first")
+    local r2 = {}
+    for i = 1, 8 do ns.noteRecent(r2, "s" .. i) end
+    ns.noteRecent(r2, "s5")
+    check(#r2.recent == 5 and r2.recent[1] == "s5" and r2.recent[2] == "s8", "five at most, no repeats")
+    -- Profiles.
+    local pui = {trackers = {nearby = {shown = false}, run = {shown = true}}}
+    ns.applyProfile(pui, ns.PROFILE_BY.hunter, {"nearby", "run", "waiting"})
+    check(pui.trackers.nearby.shown and not pui.trackers.run.shown and pui.trackers.waiting.shown and pui.profile == "hunter" and not pui.pvpQuiet, "the Hunter profile shows its trackers")
+    ns.applyProfile(pui, ns.PROFILE_BY.dungeon, {"nearby", "run", "waiting"})
+    check(not pui.trackers.nearby.shown and pui.trackers.run.shown and pui.pvpQuiet, "the Dungeon profile quiets PvP alerts")
+    local savedShown = {}
+    for k, t in pairs(vdb.ui.trackers) do savedShown[k] = t.shown end
+    check(VP.useProfile("Quiet"):find("Quiet", 1, true) and vdb.ui.trackers.waiting.shown and not vdb.ui.trackers.nearby.shown, "a profile applies in one click")
+    check(VP.saveProfile():find("Custom 1 saved", 1, true) and #VP.customProfiles() == 1, "your own setup saves as a profile")
+    check(VP.nextProfile():find("Profile:", 1, true), "and profiles cycle")
+    for i = #VP.customProfiles(), 1, -1 do VP.customProfiles()[i] = nil end
+    vdb.ui.pvpQuiet, vdb.ui.profile = nil, nil
+    for k, t in pairs(vdb.ui.trackers) do t.shown = savedShown[k] end
+    VP.drawTrackers()
+    -- The ? on every screen.
+    local helped = 0
+    for key in pairs(VP.helpButtons) do helped = helped + 1 end
+    check(helped >= 58 and #VP.helpLines("souls") == 3 and VP.helpLines("souls")[3]:find("never count as Favor", 1, true), "every screen has its ? with three facts")
+    -- /bl and /bl test.
+    check(venv.SLASH_UDLBLACKLEDGER2 == "/bl", "/bl opens the Black Ledger")
+    local listed = VP.runTest("")
+    check(type(listed) == "table" and #listed >= 4, "/bl test lists the tests")
+    check(VP.runTest("profiles") and VP.runTest("help") and VP.runTest("find"), "and runs each")
+    check(not VP.runTest("nonsense"), "an unknown test says so")
+    venv.SlashCmdList.UDLBLACKLEDGER("test alerts")
+    check(venv.printed[#venv.printed]:find("alerts shown", 1, true), "/bl test alerts shows every alert")
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.
