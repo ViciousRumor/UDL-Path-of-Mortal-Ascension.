@@ -3144,6 +3144,10 @@ do
     if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
     morth.ns.panel.openTab("pve"); morth.click("Dungeons and raids")
     check(morth.ns.panel.bossMarkButton.shown, "a Knight sees the marking buttons")
+    for _ = 1, 30 do
+        if rumor.ns.panel.bossPlaceButton.text == "Dungeon: Shadowfang Keep" then break end
+        rumor.click(rumor.ns.panel.bossPlaceButton.text)
+    end
     check(rumor.ns.panel.bossMarkButton.shown and rumor.ns.panel.bossPlaceButton.text == "Dungeon: Shadowfang Keep" and rumor.ns.panel.bossNameButton.text == "Boss: Rethilgore",
         "Inner Council picks a dungeon and a boss on the Runs screen")
     for _ = 1, 7 do
@@ -3206,6 +3210,46 @@ do
     rumor.click("Mark needed")
     network()
     check(vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher"), "Inner Council can count the boss again")
+end
+do
+    -- Every approved dungeon has its boss list (December 17, 2026). A wing dungeon adds up across runs, and each
+    -- wing's last boss is offered to Myrkul.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local n = 0
+    for _ in pairs(vigil.ns.DUNGEON_BOSSES) do n = n + 1 end
+    check(n == 26, "the 26 dungeons each have a boss list")
+    check(vigil.ns.dungeonName("The Deadmines") == "Deadmines" and vigil.ns.dungeonName("Blackrock Spire") == "Lower Blackrock Spire"
+        and vigil.ns.dungeonName("Drowned City") == "The Drowned City", "the game's instance names find their list")
+    local function run(place, bosses, party)
+        vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", place
+        vigil.env.game.party = party or {"Morth", "Rumor"}
+        vigil.event("PLAYER_ENTERING_WORLD")
+        for _, b in ipairs(bosses) do vigil.event("ENCOUNTER_END", 1, b, 1, 5, 1) end
+    end
+    local function leave()
+        vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+        clock = clock + 40 * 60
+        vigil.event("ZONE_CHANGED_NEW_AREA")
+        vigil.env.game.party = {}
+    end
+    run("Scarlet Monastery", {"Interrogator Vishas", "Bloodmage Thalnos"})
+    local p = vigil.ns.dungeonProgress(vdb)
+    check(p.wings and p.final == "Bloodmage Thalnos" and p.wing == "Graveyard" and p.done == 2 and p.total == 7, "the Graveyard's last boss waits for its sacrifice")
+    check(not vigil.ns.canMarkBoss("Scarlet Monastery", "Bloodmage Thalnos"), "a wing's last boss cannot be marked Not needed")
+    vigil.env.UDLBlackLedger_Sacrifice()
+    check(vdb.sacrifices[1].wing == "Graveyard" and vigil.ns.sacrificeText(vdb.sacrifices[1]):find("Scarlet Monastery (Graveyard): Bloodmage Thalnos offered to Myrkul, 2 of 7", 1, true),
+        "the sacrifice names the wing")
+    check(not vigil.ns.canSacrifice(vdb), "the same wing is not offered twice")
+    leave()
+    run("Scarlet Monastery", {"Houndmaster Loksey", "Arcanist Doan"})
+    p = vigil.ns.dungeonProgress(vdb)
+    check(p.done == 4 and p.final == "Arcanist Doan" and p.wings[1].offered, "the next run adds the Library to what came before")
+    vigil.ns.panel.drawTracker("dungeon")
+    local shown = {}
+    for _, w in ipairs(vigil.env.frames) do if w.kind == "FontString" and w.shown ~= false then shown[w.text] = true end end
+    check(shown["|cff7fd17f[done]|r Graveyard: Bloodmage Thalnos"] and shown["[    ] Armory: Herod"], "the tracker shows each wing")
+    leave()
+    vdb.wingProgress = nil
 end
 do
     -- A Knight or Inner Council member in the group (December 17, 2026), there to mark bosses. They count toward the 2.

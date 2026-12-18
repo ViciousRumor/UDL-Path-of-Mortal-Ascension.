@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.75.0
+- **Every dungeon has its boss list** (approved December 17, 2026): 26 dungeons, rare, summoned and optional bosses left out.
+- **Wing dungeons add up across runs**: Scarlet Monastery, Dire Maul and Stratholme. The tracker shows each wing, and each wing's last boss is sacrificed.
+- **Now live**: the battleground race hunts, the chained kill Oaths and the Alliance leaders (55 Oaths approved).
+- **Initiates climb to Tier 0.5 too**: The Splinters of Myrkul III and IV (proposed).
+- The boss picker lists dungeons first, then the battleground hunt.
+
 ## 0.74.1
 - **Gear Oaths read as two paths on the planner** (proposed December 17, 2026).
 - Skulls: one ladder, Dungeon Set 1, then Tier 0.5, then Tier 1 (The Bones of Myrkul I to IV, The Splinters of Myrkul I and II).

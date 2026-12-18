@@ -6,16 +6,77 @@ local _, ns = ...
 -- (bosses, time, UDL members in the group) goes with the member's evidence. Nothing here awards Favor:
 -- Inner Council verifies the evidence and authorizes Favor as always.
 
--- The bosses of each dungeon, by the name the game reports when a boss falls, rare bosses left out.
--- Shadowfang Keep comes first, for the first test with UDL members. Every list is checked in game before
--- its quests go live: WoW: Forever changed some dungeons and added new ones.
+-- The bosses of each dungeon, by the name the game reports when a boss falls, rare bosses left out. Approved by the
+-- owner on December 17, 2026, from the WoW: Forever client's encounter tables. Knights and Inner Council can mark
+-- a boss Not needed if a list holds one that does not always appear. Scarlet Monastery, Dire Maul and Stratholme
+-- are run a wing or side at a time: their progress adds up across runs, and each wing's last boss is sacrificed.
 ns.DUNGEON_BOSSES = {
-    ["Shadowfang Keep"] = {
-        bosses = {"Rethilgore", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale",
-            "Odo the Blindwatcher", "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal"},
-        final = "Archmage Arugal",
-    },
+    ["Ragefire Chasm"] = {bosses = {"Oggleflint", "Taragaman the Hungerer", "Jergosh the Invoker", "Bazzalan"},
+        final = "Bazzalan"},
+    ["Ruins of Lordaeron"] = {bosses = {"Witherfang", "The Abandoned", "The Butcher", "Lordaeron Captain", "Viktor the Vile", "Bjork", "Rath'mael"},
+        final = "Rath'mael"},
+    ["Deadmines"] = {bosses = {"Rhahk'Zor", "Sneed", "Gilnid", "Captain Greenskin", "Mr. Smite", "Cookie", "Edwin VanCleef"},
+        final = "Edwin VanCleef"},
+    ["Wailing Caverns"] = {bosses = {"Lady Anacondra", "Lord Cobrahn", "Kresh", "Lord Pythas", "Skum", "Lord Serpentis", "Verdan the Everliving", "Mutanus the Devourer"},
+        final = "Mutanus the Devourer"},
+    ["Shadowfang Keep"] = {bosses = {"Rethilgore", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher", "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal"},
+        final = "Archmage Arugal"},
+    ["Blackfathom Deeps"] = {bosses = {"Ghamoo-ra", "Lady Sarevess", "Gelihast", "Lorgus Jett", "Old Serra'kis", "Twilight Lord Kelris", "Aku'mai"},
+        final = "Aku'mai"},
+    ["Razorfen Kraul"] = {bosses = {"Roogug", "Aggem Thorncurse", "Death Speaker Jargba", "Overlord Ramtusk", "Agathelos the Raging", "Charlga Razorflank"},
+        final = "Charlga Razorflank"},
+    ["Gnomeregan"] = {bosses = {"Grubbis", "Viscous Fallout", "Electrocutioner 6000", "Crowd Pummeler 9-60", "Mekgineer Thermaplugg"},
+        final = "Mekgineer Thermaplugg"},
+    ["Excavation Site: Wetlands"] = {bosses = {"Saltspine", "Shadetooth", "Highland Horror", "Relic Guardian"},
+        final = "Relic Guardian"},
+    ["City of Dalaran"] = {bosses = {"Arcane Anomaly", "Fel Ancient", "Mana Devourer", "Mana Elemental", "Unstable Sentinel", "Lyn the Ignored", "Atrexis the Grave Knight", "Mana Wraith", "Shade of the Archmage"},
+        final = "Shade of the Archmage"},
+    ["Scarlet Monastery"] = {bosses = {"Interrogator Vishas", "Bloodmage Thalnos", "Houndmaster Loksey", "Arcanist Doan", "Herod", "High Inquisitor Fairbanks", "High Inquisitor Whitemane"},
+        wings = {{name = "Graveyard", bosses = {"Interrogator Vishas", "Bloodmage Thalnos"}, final = "Bloodmage Thalnos"}, {name = "Library", bosses = {"Houndmaster Loksey", "Arcanist Doan"}, final = "Arcanist Doan"}, {name = "Armory", bosses = {"Herod"}, final = "Herod"}, {name = "Cathedral", bosses = {"High Inquisitor Fairbanks", "High Inquisitor Whitemane"}, final = "High Inquisitor Whitemane"}}},
+    ["Razorfen Downs"] = {bosses = {"Tuten'kash", "Mordresh Fire Eye", "Glutton", "Amnennar the Coldbringer"},
+        final = "Amnennar the Coldbringer"},
+    ["The Drowned City"] = {bosses = {"Zul'Alai", "Var'Taka", "Captain Dreadrise", "Deathless Guardians", "Primeval Elemental", "Min'loth the Serpent"},
+        final = "Min'loth the Serpent"},
+    ["Uldaman"] = {bosses = {"Revelosh", "The Lost Dwarves", "Ironaya", "Obsidian Sentinel", "Ancient Stone Keeper", "Galgann Firehammer", "Grimlok", "Archaedas"},
+        final = "Archaedas"},
+    ["Krol'dok Stronghold"] = {bosses = {"Slavecrusher Grox", "Twilight Commander Zarmok", "Handler Ashka", "Nar'gurk", "Overseer Mugg"},
+        final = "Overseer Mugg"},
+    ["Maraudon"] = {bosses = {"Noxxion", "Razorlash", "Tinkerer Gizlock", "Lord Vyletongue", "Celebras the Cursed", "Landslide", "Rotgrip", "Princess Theradras"},
+        final = "Princess Theradras"},
+    ["Zul'Farrak"] = {bosses = {"Hydromancer Velratha", "Antu'sul", "Theka the Martyr", "Witch Doctor Zum'rah", "Nekrum Gutchewer", "Shadowpriest Sezz'ziz", "Chief Ukorz Sandscalp"},
+        final = "Chief Ukorz Sandscalp"},
+    ["Sunken Temple"] = {bosses = {"Atal'ai Defenders", "Jammal'an the Prophet", "Dreamscythe", "Weaver", "Morphaz", "Hazzas", "Shade of Eranikus"},
+        final = "Shade of Eranikus"},
+    ["Alcaz Prison"] = {bosses = {"Overseer Wrex", "Tidemistress Ca'zass", "Katerina the Cleaner", "The Questioner", "Blazeroar"},
+        final = "Blazeroar"},
+    ["Blackrock Depths"] = {bosses = {"High Interrogator Gerstahn", "Lord Roccor", "Houndmaster Grebmar", "Ring of Law", "Pyromancer Loregrain", "Lord Incendius", "Warder Stilgiss", "Fineous Darkvire", "Bael'Gar", "General Angerforge", "Golem Lord Argelmach", "Phalanx", "Ambassador Flamelash", "The Seven", "Magmus", "Emperor Dagran Thaurissan"},
+        final = "Emperor Dagran Thaurissan"},
+    ["Lower Blackrock Spire"] = {bosses = {"Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb", "Quartermaster Zigris", "Halycon", "Gizrul the Slavener", "Overlord Wyrmthalak"},
+        final = "Overlord Wyrmthalak"},
+    ["Dire Maul"] = {bosses = {"Pusillin", "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper", "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin", "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok"},
+        wings = {{name = "East", bosses = {"Pusillin", "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper"}, final = "Alzzin the Wildshaper"}, {name = "West", bosses = {"Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin"}, final = "Prince Tortheldrin"}, {name = "North", bosses = {"Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok"}, final = "King Gordok"}}},
+    ["Stratholme"] = {bosses = {"Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford", "Balnazzar", "The Unforgiven", "Baroness Anastari", "Nerub'enkan", "Maleki the Pallid", "Magistrate Barthilas", "Ramstein the Gorger", "Baron Rivendare"},
+        wings = {{name = "Main Gate", bosses = {"Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford", "Balnazzar"}, final = "Balnazzar"}, {name = "Service Gate", bosses = {"The Unforgiven", "Baroness Anastari", "Nerub'enkan", "Maleki the Pallid", "Magistrate Barthilas", "Ramstein the Gorger", "Baron Rivendare"}, final = "Baron Rivendare"}}},
+    ["Blackmaw Hold"] = {bosses = {"Withermaw", "Impaan the Imprisoner", "Elder Shaman Bloodmane", "Bonesnout the Unbroken", "Varrox Bleakhoof", "Blackmaw Behemoth", "Unbound Spirit"},
+        final = "Unbound Spirit"},
+    ["Scholomance"] = {bosses = {"Jandice Barov", "Rattlegore", "Marduk Blackpool", "Vectus", "Ras Frostwhisper", "Instructor Malicia", "Doctor Theolen Krastinov", "Lorekeeper Polkelt", "The Ravenian", "Lord Alexei Barov", "Lady Illucia Barov", "Darkmaster Gandling"},
+        final = "Darkmaster Gandling"},
+    ["The Shaper's Terrace"] = {bosses = {"Titanosaur", "Ravasaur Hunters", "Thunderhoof", "Venomridge", "Direhorn Matriarch", "Cinder", "King Op", "Snowtalon", "Bolt", "Vitrix", "Nanaya"},
+        final = "Nanaya"},
 }
+
+-- The game may name an instance a little differently from the list: "The Deadmines", "Blackrock Spire".
+ns.DUNGEON_ALIASES = {["Blackrock Spire"] = "Lower Blackrock Spire", ["The Temple of Atal'Hakkar"] = "Sunken Temple",
+    ["Temple of Atal'Hakkar"] = "Sunken Temple"}
+local function plain(name) return (tostring(name or ""):gsub("^The ", "")):lower() end
+-- The list's name for an instance, or nil when it is no listed dungeon.
+function ns.dungeonName(place)
+    if ns.DUNGEON_BOSSES[place] then return place end
+    local alias = ns.DUNGEON_ALIASES[tostring(place or "")]
+    if alias then return alias end
+    local want = plain(place)
+    for name in pairs(ns.DUNGEON_BOSSES) do if plain(name) == want then return name end end
+end
 
 -- The approved lines (December 17, 2026). The game puts the member's name first; %s is the boss.
 ns.SACRIFICE_LINES = {
@@ -41,25 +102,59 @@ function ns.runMarkers(a)
     return out
 end
 
+-- A wing dungeon's progress kept across runs, since the Path was approved: bosses down and wing bosses offered.
+function ns.wingSaved(db, place)
+    db.wingProgress = type(db.wingProgress) == "table" and db.wingProgress or {}
+    local since = db.path and db.path.storedAt or 0
+    local w = db.wingProgress[place]
+    if type(w) ~= "table" or w.since ~= since then w = {since = since, down = {}, offered = {}}; db.wingProgress[place] = w end
+    return w
+end
+-- A listed boss fell: a wing dungeon keeps it for the runs to come.
+function ns.dungeonBossDown(db, place, boss)
+    local name = ns.dungeonName(place)
+    local def = name and ns.DUNGEON_BOSSES[name]
+    if def and def.wings then ns.wingSaved(db, name).down[boss] = true end
+end
+
 -- Where the active run stands against its dungeon's boss list, or nil outside a listed dungeon.
+-- A wing dungeon counts every boss down since the Path was approved, and the wing bosses still to offer.
 function ns.dungeonProgress(db)
     local a = ns.runs(db).active
-    local def = a and ns.DUNGEON_BOSSES[a.place]
+    local name = a and ns.dungeonName(a.place)
+    local def = name and ns.DUNGEON_BOSSES[name]
     if not def then return nil end
-    local down = {}
-    for _, b in ipairs(a.bosses) do down[b.name] = true end
-    local p = {place = a.place, total = 0, done = 0, missing = {}, final = def.final,
-        finalDown = down[def.final] == true, sacrificed = a.sacrificed, guildmates = #a.with, extra = {}, waived = {},
-        markers = ns.runMarkers(a)}
+    local down, now = {}, {}
+    for _, b in ipairs(a.bosses) do down[b.name] = true; now[b.name] = true end
+    local saved = def.wings and ns.wingSaved(db, name)
+    if saved then for b in pairs(saved.down) do down[b] = true end end
+    local p = {place = name, total = 0, done = 0, missing = {}, final = def.final, guildmates = #a.with, extra = {}, waived = {},
+        markers = ns.runMarkers(a), wings = def.wings and {} or nil}
     p.hasMarker = #p.markers > 0
+    if def.wings then
+        -- The wing boss to offer now: one that fell on this run and is not yet offered.
+        for _, w in ipairs(def.wings) do
+            local offered = saved.offered[w.final] ~= nil
+            p.wings[#p.wings+1] = {name = w.name, final = w.final, down = down[w.final] == true, offered = offered}
+            if now[w.final] and not offered and not p.final then p.final, p.wing = w.final, w.name end
+        end
+        p.finalDown = p.final ~= nil
+        p.sacrificed = false
+        local all = true
+        for _, w in ipairs(p.wings) do if not w.offered then all = false end end
+        p.allOffered = all
+    else
+        p.finalDown = down[def.final] == true
+        p.sacrificed = a.sacrificed
+    end
     local listed = {}
-    for _, name in ipairs(def.bosses) do
-        listed[name] = true
+    for _, boss in ipairs(def.bosses) do
+        listed[boss] = true
         -- A boss marked Not needed is left out of the count, killed or not.
-        if not ns.bossNeeded(db, a.place, name) then p.waived[#p.waived+1] = name
+        if not ns.bossNeeded(db, name, boss) then p.waived[#p.waived+1] = boss
         else
             p.total = p.total + 1
-            if down[name] then p.done = p.done + 1 else p.missing[#p.missing+1] = name end
+            if down[boss] then p.done = p.done + 1 else p.missing[#p.missing+1] = boss end
         end
     end
     -- A boss the game reported that the list does not hold: a rare, or a boss the list misses.
@@ -69,10 +164,16 @@ function ns.dungeonProgress(db)
     return p
 end
 
--- Whether the sacrifice can be made now: in a listed dungeon, the final boss down, not yet offered.
+-- Whether the sacrifice can be made now: in a listed dungeon, the final boss (or a wing's last boss) down on this
+-- run, not yet offered.
 function ns.canSacrifice(db)
     local p = ns.dungeonProgress(db)
     if not p then return false, "Sacrifices are made in a dungeon on the list." end
+    if p.wings then
+        if p.final then return true, p end
+        if p.allOffered then return false, "Every wing of " .. p.place .. " is already offered to Myrkul." end
+        return false, "Slay the last boss of this wing first."
+    end
     if p.sacrificed then return false, "Already offered to Myrkul on this run." end
     if not p.finalDown then return false, p.final .. " still lives." end
     return true, p
@@ -92,10 +193,10 @@ function ns.recordSacrifice(db, now, line)
     local ok, p = ns.canSacrifice(db)
     if not ok then return nil, p end
     local a = ns.runs(db).active
-    a.sacrificed = now
+    if p.wings then ns.wingSaved(db, p.place).offered[p.final] = now else a.sacrificed = now end
     local with = {}
     for _, n in ipairs(a.with) do with[#with+1] = n end
-    local entry = {place = p.place, boss = p.final, at = now, done = p.done, total = p.total, allDown = p.allDown,
+    local entry = {place = p.place, wing = p.wing, boss = p.final, at = now, done = p.done, total = p.total, allDown = p.allDown,
         missing = p.missing, with = with, enoughGuild = p.enoughGuild, line = line, waived = p.waived,
         markers = p.markers, hasMarker = p.hasMarker}
     db.sacrifices = type(db.sacrifices) == "table" and db.sacrifices or {}
@@ -106,7 +207,8 @@ end
 
 -- One line for the evidence and the Runs screen.
 function ns.sacrificeText(s)
-    local parts = {("%s: %s offered to Myrkul, %d of %d bosses"):format(tostring(s.place), tostring(s.boss), s.done or 0, s.total or 0)}
+    local parts = {("%s%s: %s offered to Myrkul, %d of %d bosses"):format(tostring(s.place), s.wing and (" (" .. s.wing .. ")") or "",
+        tostring(s.boss), s.done or 0, s.total or 0)}
     if s.with and #s.with > 0 then parts[#parts+1] = "with " .. table.concat(s.with, ", ") end
     if not s.enoughGuild then parts[#parts+1] = "fewer than " .. ns.SACRIFICE_GUILDMATES .. " other UDL members" end
     if s.hasMarker == false then parts[#parts+1] = "no Knight or Inner Council member in the group"
@@ -165,6 +267,7 @@ end
 function ns.canMarkBoss(place, boss)
     local def = ns.markLists and ns.markLists()[place] or ns.DUNGEON_BOSSES[place]
     if not def or boss == def.final then return false end
+    for _, w in ipairs(def.wings or {}) do if w.final == boss then return false end end
     for _, name in ipairs(def.bosses) do if name == boss then return true end end
     return false
 end
