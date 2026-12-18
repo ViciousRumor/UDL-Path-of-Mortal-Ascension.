@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.82.0
+- **War Room** (PvP tab): the PvP tab opens on it. Zone pressure, Myrkul's Hunger, Guild fights, open bounties and your week, each with a line that opens its screen.
+- **War Room layout** (Settings, War Room): show or hide each panel, put them in your own order, compact or full size. Wars, grounds and season panels join as they are built.
+- **Zone pressure**: zones ranked by enemies seen, kills and deaths in the last 24 hours, the busiest hours in your local time and a 24-hour bar. Built only from your own sightings and the guild's kill and death reports.
+- **Private K/D** (World PvP): your ratio all told, by week, zone and enemy class. Shown only on your own screen, never sent. A switch hides it even from you.
+- **Bounties** and **Place a bounty** moved from the Guild tab to the PvP tab.
+- **/blackledger check** adds the war features' live tests: zone and PvP flag, nameplates, enemy guild names, duel results and group invites. The bounty line says the combat log is never read.
+- **/bl warroom** and a key binding open the War Room. **/bl test warroom, pressure, kd** show them with sample data.
+
 ## 0.81.0
 - **Feature switches** (Settings): every module on or off with one line on what it does. A module switched off leaves the menus, trackers and alerts.
 - **Profiles** (Settings): Hunter, Battleground, Dungeon and raid, and Quiet set up the trackers in one click. Save your own, for all characters or this one. A key binding and /bl profile cycle them.

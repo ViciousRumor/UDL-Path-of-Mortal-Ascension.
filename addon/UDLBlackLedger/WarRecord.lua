@@ -153,6 +153,8 @@ function ns.noteWarEvent(db, record, sender, now)
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
     g.enemies[name] = e
+    -- Zone pressure counts each guild kill and death once (WarRoom.lua).
+    if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end
     -- Forget the counted-event keys after two weeks.
     for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
     return "war-event", name
