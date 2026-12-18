@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1350,7 +1350,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Souls of the Slain" and G2.settingLinks[8].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -3176,7 +3176,7 @@ do
     vigil.event("PLAYER_DEAD")
     network()
     local d = ns.warRecord(vdb).deaths[1]
-    check(d.killer == "Bladefist" and d.how == "recap" and d.class == "ROGUE" and d.level == -1 and has(d.tags, "ganker") and has(d.tags, "cheap"),
+    check(d.killer == "Bladefist" and d.how == "recap" and d.class == "Rogue" and d.level == -1 and has(d.tags, "ganker") and has(d.tags, "cheap"),
         "the recap names the killer, with class, level and tags, over the enemy you were fighting")
     local ge = rumor.ns.guildWar(rdb).enemies.Bladefist
     check(ge and ge.killedUs >= 1 and ge.tags and ge.tags.ganker == 1 and ge.tags.cheap == 1, "the tags reach the guild")
@@ -3233,10 +3233,215 @@ do
     vigil.ns.panel.openTab("pvp"); vigil.click("World PvP")
     local detail = ""
     for _, w in ipairs(env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then detail = detail .. "\n" .. tostring(w.text) end end
-    check(detail:find("Guessed (MAGE 60)", 1, true) and detail:find("Best guess", 1, true) and detail:find("Bladefist (ROGUE ??)", 1, true)
+    check(detail:find("Guessed (MAGE 60)", 1, true) and detail:find("Best guess", 1, true) and detail:find("Bladefist (Rogue ??)", 1, true)
         and detail:find("Ganker: killed someone too low to give them honor.", 1, true), "World PvP shows the killer, level, tags and what the tags mean")
     env.C_Timer.After, env.C_DeathRecap, env.GetPlayerInfoByGUID = after, nil, nil
     VP.nearby, VP.lastEnemy = {}, nil
+end
+do
+    -- Souls of the Slain (December 18, 2026): soul rarity, the Codex, the pot, Bloodrush, Revenants, Cheated Death,
+    -- Myrkul's Hunger, the heartbeat, layers and the Soul Ferry. All the addon's own tally, never Favor.
+    local ns, vdb, rdb, VP, RP, env = vigil.ns, vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.ns.panel, rumor.ns.panel, vigil.env
+    -- Layers come from creature GUIDs only.
+    check(ns.layerOf("Creature-0-4372-0-1234-1559-00004B2A1F") == "1234" and ns.layerOf("Vehicle-0-1-0-77-2-3") == "77"
+        and ns.layerOf("Player-1-0ABC") == nil and ns.layerOf("Pet-0-4372-0-1234-1559-0") == nil and ns.layerOf(nil) == nil, "a layer is read from a creature's GUID, never a player's or a pet's")
+    -- Soul rarity.
+    local score, tier = ns.soulScore({rank = 8, level = 60, myLevel = 60, enemies = 3, allies = 0, firstOfKind = true, luck = 0})
+    check(score == 64 and tier.key == "epic", "rank, odds and a first of its kind make an Epic soul")
+    check(select(2, ns.soulScore({level = 60, myLevel = 60, enemies = 1})).key == "common", "an even kill with no luck is Common")
+    check(select(2, ns.soulScore({rank = 14, level = -1, myLevel = 50, enemies = 5, revenant = true, luck = 15})).key == "legendary"
+        and ns.soulScore({rank = 14, level = -1, myLevel = 50, enemies = 5, revenant = true, hunger = true, firstOfKind = true, luck = 15}) == 100, "and the top is Legendary, at most 100")
+    check(ns.pvpRankOf(13) == 9 and ns.pvpRankOf(nil, 3) == 3 and ns.pvpRankOf(nil, nil, "Knight-Captain Bob") == 8 and ns.pvpRankOf(nil, nil, "Bob") == 0
+        and ns.pvpRankOf(4) == 0, "PvP ranks come from the game's number or the title")
+    -- The pot.
+    local s = {pot = 0, run = 0, banked = 0, lost = 0, bestPot = 0, banks = {}}
+    check(ns.potKill(s, ns.SOUL_TIER_BY.rare) == 4 and ns.potKill(s, ns.SOUL_TIER_BY.epic) == 16 and s.pot == 20 and s.run == 2, "each kill in a run counts more")
+    check(ns.bankPot(s, clock) == 20 and s.pot == 0 and s.banked == 20 and ns.bankPot(s, clock) == 0, "banking keeps the souls")
+    ns.potKill(s, ns.SOUL_TIER_BY.common)
+    check(ns.losePot(s) == 1 and s.lost == 1 and s.pot == 0 and s.run == 0, "death takes the pot")
+    -- Bloodrush, Cheated Death, the heartbeat.
+    local r = {rush = {n = 0}, bestRush = 0}
+    check(ns.rushKill(r, clock) == 1 and select(2, ns.rushKill(r, clock + 30)) == "Double" and select(2, ns.rushKill(r, clock + 80)) == "Triple"
+        and ns.rushKill(r, clock + 200) == 1 and r.bestRush == 3, "kills within a minute climb the Bloodrush")
+    check(ns.rushName(4) == "Rampage" and ns.rushName(9) == "Myrkul's Chosen" and ns.rushLeft(r, clock + 230) == 30, "with names, and a draining clock")
+    check(ns.cheatedDeath(9, 100) and ns.cheatedDeath(10, 100) and not ns.cheatedDeath(11, 100) and not ns.cheatedDeath(0, 100), "Cheated Death: 10% health or less, still alive")
+    check(ns.heartPace(0) == nil and ns.heartPace(1) == 1.2 and ns.heartPace(2) == 0.9 and ns.heartPace(4) == 0.7 and ns.heartPace(8) == 0.5, "the heartbeat quickens with more enemies")
+    -- Myrkul's Hunger: the same for every member, from the day alone.
+    local day = 1797120000 - 1797120000 % 86400
+    local a, b = ns.hungerDay(day), rumor.ns.hungerDay(day)
+    local same, inSlots = true, true
+    for i, h in ipairs(a) do
+        same = same and h.start == b[i].start and h.race == b[i].race and h.class == b[i].class
+        inSlots = inSlots and h.start >= day + (i - 1) * 21600 and h.ends <= day + i * 21600 and ns.huntCombo(h.race, h.class)
+    end
+    check(#a == 4 and same and inSlots, "four Hungers a day, one in each six hours, the same for everyone, on the hunt's list")
+    check(ns.hungerNow(a[2].start).id == a[2].id and ns.hungerNow(a[2].ends) == nil and ns.hungerNow(a[2].start - 1) == nil, "each lasts 20 minutes")
+    check(ns.hungerDay(day + 86400)[1].start ~= a[1].start, "and a new day brings new times")
+    -- Guild reports: the first to feed the Hunger wins, banked souls fill the week's board.
+    local gdb = {}
+    ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = clock + 50}, "Grox", clock)
+    ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = clock + 10}, "Malor", clock)
+    ns.noteSoul(gdb, {kind = "bank", amount = 30, at = clock}, "Grox", clock)
+    ns.noteSoul(gdb, {kind = "bank", amount = 12, at = clock}, "Grox", clock)
+    ns.noteSoul(gdb, {kind = "bank", amount = 12, at = clock}, "Grox", clock)
+    check(ns.soulGuild(gdb).hunger[day .. "-1"].by == "Malor" and ns.soulBoard(gdb, clock)[1].souls == 42, "the earliest feeds the Hunger, banks add up once each")
+    check(ns.noteSoul(gdb, {kind = "bogus", at = clock}, "Grox", clock) == nil and ns.noteSoul(gdb, {kind = "hunger", id = "x", at = clock}, "Grox", clock) == nil, "unknown reports are refused")
+    -- Layer heat, hottest first, only for your zone and only while fresh.
+    local heat = {}
+    ns.noteLayer(heat, {zone = "Ashenvale", layer = "88", enemies = 6}, "Grox", clock)
+    ns.noteLayer(heat, {zone = "Ashenvale", layer = "77", enemies = 2}, "Malor", clock)
+    ns.noteLayer(heat, {zone = "Duskwood", layer = "5", enemies = 9}, "Kerr", clock)
+    ns.noteLayer(heat, {zone = "Ashenvale", layer = "66", enemies = 9}, "Old", clock - 600)
+    local list = ns.layerHeat(heat, "Ashenvale", "77", 0, clock, "Vigil")
+    check(#list == 2 and list[1].layer == "88" and list[1].members[1] == "Grox" and list[2].mine and list[2].enemies == 2 and list[2].members[1] == "Malor",
+        "the heat meter shows your zone's layers, hottest first")
+    check(ns.noteLayer(heat, {zone = "Ashenvale", layer = "a1", enemies = 1}, "Bad", clock) == nil and ns.heatWord(0) == "cold" and ns.heatWord(7) == "burning", "bad layer reports are refused")
+
+    -- In game: a kill rolls a soul, fills the Codex and the pot, and a death takes the pot.
+    local played, alerts = {}, {}
+    env.PlaySoundFile = function(path) played[#played+1] = path:match("([%w%-]+)%.ogg$"); return true end
+    local savedAlert = VP.bigAlert
+    VP.bigAlert = function(text) alerts[#alerts+1] = text end
+    local saved = {UnitRace = env.UnitRace, UnitClass = env.UnitClass, UnitLevel = env.UnitLevel, UnitPVPRank = env.UnitPVPRank, UnitHealth = env.UnitHealth,
+        UnitHealthMax = env.UnitHealthMax, GetServerTime = env.GetServerTime, random = env.math.random}
+    env.UnitRace = function(u) if u == "target" then return "Night Elf", "NightElf" end end
+    env.UnitClass = function(u) if u == "target" then return "Druid", "DRUID" end return saved.UnitClass(u) end
+    env.UnitLevel = function(u) if u == "target" then return 60 end return 60 end
+    env.UnitPVPRank = function(u) if u == "target" then return 12 end return 0 end
+    env.UnitHealth, env.UnitHealthMax = function() return 900 end, function() return 1000 end
+    env.math.random = function(a) return a end
+    local hungry = ns.hungerDay(clock - clock % 86400)[1]
+    env.GetServerTime = function() return hungry.start + 60 end
+    -- Make the first Hunger of the day want Night Elf Druids, as every member's addon agrees.
+    local realDay = ns.hungerDay
+    vigil.ns.hungerDay = function(d) local list = realDay(d); for _, h in ipairs(list) do h.race, h.class = "Night Elf", "Druid" end; return list end
+    rumor.ns.hungerDay = vigil.ns.hungerDay
+    local sv = ns.souls(vdb)
+    sv.pot, sv.run = 0, 0
+    env.game.target, env.game.targetDead = "Leafwhisper", true
+    VP.lastHK = env.game.kills
+    env.game.kills = env.game.kills + 1
+    vigil.event("PLAYER_PVP_KILLS_CHANGED")
+    network()
+    local last = sv.recent[1]
+    check(last and last.enemy == "Leafwhisper" and last.race == "Night Elf" and last.class == "Druid" and last.rank == 8, "the soul names what the game showed")
+    -- rank 8 (24) + first of its kind (20) + the Hunger (20) = 64, Epic: 8 souls.
+    check(last.tier == "epic" and sv.pot == 8 and sv.run == 1 and sv.codex["Night Elf|Druid"].n == 1 and sv.ranks[8] == 1, "an Epic soul, in the pot and the Codex")
+    check(sv.hungerWins == 1 and rumor.ns.soulGuild(rdb).hunger[hungry.id].by == "Vigil", "the first kill of the Hunger's prey feeds it, and the guild knows")
+    local alerted = table.concat(alerts, " | ")
+    check(alerted:find("Epic", 1, true) and alerted:find("New in your Soul Codex: Night Elf Druid", 1, true) and alerted:find("Knight-Captain", 1, true)
+        and alerted:find("You fed Myrkul's Hunger!", 1, true), "the kill is announced: rarity, the Codex and the Hunger")
+    local function heard(name) for _, n in ipairs(played) do if n == name then return true end end end
+    check(heard("legendary") and heard("hunger"), "with our own sounds")
+    -- A second kill inside a minute: Bloodrush, and a closer call: Cheated Death.
+    alerts, played = {}, {}
+    env.UnitHealth = function() return 60 end
+    clock = clock + 20
+    env.game.target = "Thornleaf"
+    VP.lastHK = env.game.kills
+    env.game.kills = env.game.kills + 1
+    vigil.event("PLAYER_PVP_KILLS_CHANGED")
+    network()
+    alerted = table.concat(alerts, " | ")
+    check(alerted:find("BLOODRUSH: Double!", 1, true) and alerted:find("CHEATED DEATH", 1, true) and sv.cheated == 1 and sv.run == 2, "Bloodrush and Cheated Death")
+    check(sv.hungerWins == 1 and not alerted:find("fed Myrkul", 1, true), "the Hunger is fed only once")
+    local feed = rumor.ns.soulGuild(rdb).feed
+    local sawCheat = false
+    for _, f in ipairs(feed) do if f.kind == "cheated" and f.by == "Vigil" then sawCheat = true end end
+    check(sawCheat, "the guild hears of the close call")
+    -- The Souls tracker and screen.
+    local function texts() local t = {} for _, w in ipairs(env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then t[#t+1] = tostring(w.text) end end return table.concat(t, "\n") end
+    VP.soulTick()
+    local shown = texts()
+    check(shown:find("Hunger fed by Vigil", 1, true) and shown:find(("Pot: %d souls, run of 2"):format(sv.pot), 1, true) and shown:find("Bloodrush: Double", 1, true),
+        "the Souls tracker shows the Hunger, the pot and the Bloodrush")
+    -- Bank.
+    local pot = sv.pot
+    check(VP.bankSouls():find(pot .. " souls banked", 1, true) and sv.pot == 0 and sv.banked >= pot, "banking keeps the pot")
+    network()
+    local board = rumor.ns.soulBoard(rdb, env.GetServerTime())
+    check(board[1] and board[1].name == "Vigil" and board[1].souls == pot, "and puts it on the guild's soul board")
+    check(not pcall(VP.bankSouls), "an empty pot cannot be banked")
+    -- A death empties the next pot.
+    clock = clock + 300
+    env.UnitHealth = function() return 900 end
+    env.game.target = "Mossheart"
+    VP.lastHK = env.game.kills
+    env.game.kills = env.game.kills + 1
+    vigil.event("PLAYER_PVP_KILLS_CHANGED")
+    local lostBefore = sv.lost
+    local potNow = sv.pot
+    env.game.target, env.game.targetDead = nil, false
+    vigil.event("PLAYER_DEAD")
+    check(potNow > 0 and sv.pot == 0 and sv.lost == lostBefore + potNow and sv.rush.n == 0, "death takes the pot and ends the Bloodrush")
+    vigil.ns.panel.openTab("pvp"); vigil.click("Souls of the Slain")
+    shown = texts()
+    check(shown:find("Souls of the Slain", 1, true) and shown:find("Soul Codex: 1 of 28 pairings, 1 of 14 ranks", 1, true) and shown:find("Night Elf: ", 1, true)
+        and shown:find("Druid 3", 1, true) and shown:find("Gnome: ", 1, true) and shown:find("Warlock ???", 1, true) and shown:find("Knight-Captain 3", 1, true),
+        "the Souls screen shows the Codex, with ??? for souls still to take")
+    check(shown:find("1. Vigil, " .. pot, 1, true) and shown:find("Vigil cheated death against Thornleaf", 1, true), "the soul board and the guild feed")
+    -- Revenants: an enemy who killed a member, seen again.
+    VP.nearby = {}
+    played, alerts = {}, {}
+    vigil.ns.guildWar(vdb).enemies.Bladefist = vigil.ns.guildWar(vdb).enemies.Bladefist or {killedUs = 2, weKilled = 0, victims = {}}
+    VP.revenantAlerted = {}
+    VP.revenantCheck({{name = "Bladefist"}})
+    check(heard("revenant") and VP.intelLast and VP.intelLast.text:find("REVENANT: Bladefist returns", 1, true), "a Revenant seen raises the toll")
+    network()
+    local seen = false
+    for _, f in ipairs(rumor.ns.soulGuild(rdb).feed) do if f.kind == "revenant" and f.enemy == "Bladefist" then seen = true end end
+    check(seen, "and the guild hears it")
+    played = {}
+    VP.revenantCheck({{name = "Bladefist"}})
+    check(not heard("revenant"), "once per ten minutes")
+    -- Layers: read from a creature, reported while enemies are about, shown on the guild's heat meter.
+    local savedU = {UnitExists = env.UnitExists, UnitIsPlayer = env.UnitIsPlayer, UnitGUID = env.UnitGUID}
+    env.UnitExists = function(u) return u == "mouseover" or savedU.UnitExists(u) end
+    env.UnitIsPlayer = function(u) if u == "mouseover" then return false end return savedU.UnitIsPlayer(u) end
+    env.UnitGUID = function(u) if u == "mouseover" then return "Creature-0-4372-1-4321-3100-0000ABCD" end return savedU.UnitGUID(u) end
+    VP.nearby = {Shadowstab = {name = "Shadowstab", lastSeen = clock}, Rook = {name = "Rook", lastSeen = clock}, Ash = {name = "Ash", lastSeen = clock}}
+    VP.layerSent = nil
+    VP.layerScan()
+    network()
+    check(VP.layer and VP.layer.layer == "4321", "your layer is read from a creature near you")
+    local rheat = rumor.ns.layerHeat(rumor.ns.heat, vigil.ns.panel.zoneName(), "9", 0, clock, "Rumor")
+    check(rheat[1] and rheat[1].layer == "4321" and rheat[1].enemies == 3 and rheat[1].members[1] == "Vigil", "the guild sees your layer is hot")
+    -- Soul Ferry: Rumor asks to join, Vigil invites.
+    local invited
+    env.InviteUnit = function(name) invited = name end
+    rumor.env.IsInGroup = function() return false end
+    check(RP.ferryJoin("Vigil"):find("Asked Vigil", 1, true), "a guildmate asks to be brought to a layer")
+    network()
+    check(ns.ferryList(clock)[1] and ns.ferryList(clock)[1].name == "Rumor", "the ask reaches the member on the hot layer")
+    check(VP.ferryInvite("Rumor"):find("Invited Rumor", 1, true) and invited == "Rumor" and #ns.ferryList(clock) == 0, "who invites them to the group")
+    rumor.env.IsInGroup = function() return true end
+    check(not pcall(RP.ferryJoin, "Vigil"), "a member already in a group is told to leave it first")
+    rumor.env.IsInGroup = nil
+    -- The heartbeat quickens with enemies near, and has its own volume.
+    played = {}
+    vdb.ui.heartbeat = "loud"
+    VP.heartNext = nil
+    VP.heartTick()
+    check(played[1] == "heartbeat-loud", "the heartbeat beats when enemies are near")
+    vdb.ui.heartbeat = "off"
+    played, VP.heartNext = {}, nil
+    VP.heartTick()
+    check(#played == 0, "and stays silent when turned off")
+    vdb.ui.heartbeat = nil
+    -- Souls off: nothing rolls.
+    vdb.ui.soulsOff = true
+    local before = #sv.recent
+    VP.soulKill("Nobody")
+    check(#sv.recent == before, "Souls off in Settings stops it all")
+    vdb.ui.soulsOff = nil
+    -- Restore.
+    VP.bigAlert = savedAlert
+    env.UnitRace, env.UnitClass, env.UnitLevel, env.UnitPVPRank, env.UnitHealth, env.UnitHealthMax, env.GetServerTime, env.math.random =
+        saved.UnitRace, saved.UnitClass, saved.UnitLevel, saved.UnitPVPRank, saved.UnitHealth, saved.UnitHealthMax, saved.GetServerTime, saved.random
+    env.UnitExists, env.UnitIsPlayer, env.UnitGUID, env.InviteUnit, env.PlaySoundFile = savedU.UnitExists, savedU.UnitIsPlayer, savedU.UnitGUID, nil, nil
+    vigil.ns.hungerDay, rumor.ns.hungerDay = realDay, realDay
+    VP.nearby, VP.layer, VP.layerSent = {}, nil, nil
+    vigil.ns.heat, rumor.ns.heat = {}, {}
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

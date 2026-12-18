@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls"}
 local inset = 16
 local gap = 8
 
@@ -1972,19 +1972,26 @@ function G.onHonorKillGained(gain)
     end
     if victim then G.shareWar("kill", victim, class, zone, guild) end
     if G.fight then ns.fightKill(G.fight, victim) end
+    local soulLines = {}
+    for i = 1, math.max(1, gain or 1) do
+        local ok, _, _, lines = pcall(G.soulKill, i == 1 and victim or nil)
+        if ok and lines then for _, l in ipairs(lines) do soulLines[#soulLines+1] = l end end
+    end
     -- A wanted enemy slain: Proof Capture, when the member keeps auto proof on.
     if victim and ns.warRecord(db).kills[1] and ns.warRecord(db).kills[1].wanted then
         G.autoProof(G.pathQuest(function(q) return q.activity == "PvP" end), "wanted kill")
     end
     if db.ui.killAnnounce ~= false then
         local step = ns.streakName(streak)
-        pcall(G.bigAlert, (victim and ("Killing blow: " .. victim) or "Honorable kill") .. (#tags > 0 and (". " .. ns.tagText(tags) .. "!") or "") .. (streak >= 2 and ("  (" .. streak .. " in a row" .. (named and step and (": " .. step) or "") .. ")") or ""))
+        pcall(G.bigAlert, (victim and ("Killing blow: " .. victim) or "Honorable kill") .. (#tags > 0 and (". " .. ns.tagText(tags) .. "!") or "") .. (streak >= 2 and ("  (" .. streak .. " in a row" .. (named and step and (": " .. step) or "") .. ")") or "")
+            .. (#soulLines > 0 and (". " .. table.concat(soulLines, ". ")) or ""))
     end
 end
 -- Death recap (Recap.lua): the game may need a moment to fill it, so it is read again a few times.
 G.RECAP_TRIES = {0.3, 1, 2.5}
 function G.onDied()
     pcall(ns.runDeath, db)
+    pcall(G.soulDeath)
     local death = {at = time(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
         myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName()}
     G.lastEnemy = nil
@@ -2025,7 +2032,7 @@ function G.recordDeath(death, recap)
     local class, guild, level = seen and seen.class, seen and seen.guild, seen and seen.level
     if name and not level and G.nearby[name] then level = G.nearby[name].level end
     if name and not class and guid and GetPlayerInfoByGUID then
-        local ok, _, cls = pcall(GetPlayerInfoByGUID, guid)
+        local ok, cls = pcall(GetPlayerInfoByGUID, guid)
         if ok and G.readable(cls) then class = cls end
     end
     local tags = name and ns.deathTags(ns.warRecord(db).deaths, {killer = name, level = level, myLevel = death.myLevel, at = death.at,
@@ -2090,6 +2097,7 @@ function G.intelScan()
         end
     end
     G.intelList = list
+    pcall(G.revenantCheck, list)
     if G.drawTracker then pcall(G.drawTracker, "nearby"); pcall(G.drawTracker, "intelalert") end
 end
 -- A stealth spell cast by an enemy the game shows: the loudest alert.
@@ -2141,6 +2149,223 @@ function G.markGank(kind, enemyName)
     local json = ns.buildGank(me, kind, enemyName, map, x, y, G.zoneName(), time())
     ns.noteGank(db, ns.decode(json), me, time())
     if courier and db.ui.gankShare ~= false and G.guildOK() then courier.broadcast(json) end
+end
+-- Souls of the Slain (Souls.lua): soul quality, the Codex, the pot, Bloodrush, Revenants, Cheated Death,
+-- Myrkul's Hunger, the heartbeat and the layers. All of it is the addon's own tally.
+G.SOUND_DIR = "Interface\\AddOns\\UDLBlackLedger\\Media\\Sounds\\"
+G.revenantAlerted = {}
+function G.soulsOn() return db ~= nil and db.ui ~= nil and db.ui.soulsOff ~= true end
+function G.serverNow() return GetServerTime and GetServerTime() or time() end
+-- Our own sounds, with the raid warning sound if the game cannot play the file.
+function G.soulSound(name)
+    if not (db and db.ui) or db.ui.soulSounds == false then return end
+    local ok, played = false, false
+    if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
+    if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
+end
+-- Enemy players the game showed near you in the last few seconds.
+function G.nearCount(window)
+    local n, now = 0, time()
+    for _, e in pairs(G.nearby) do if now - (e.lastSeen or 0) <= (window or 20) then n = n + 1 end end
+    return n
+end
+-- A deed for the guild feed: kept here, and sent unless guild shouts are off.
+function G.shareSoul(kind, fields)
+    local json = ns.buildSoul(me, kind, fields, G.serverNow())
+    ns.noteSoul(db, ns.decode(json), me, time())
+    if courier and G.guildOK() and (kind == "bank" or kind == "hunger" or db.ui.soulShouts ~= false) then courier.broadcast(json) end
+end
+-- What the game shows of a dead enemy in your target: race, class, PvP rank and level.
+function G.soulVictim(unit)
+    local out = {}
+    local okR, raceName, raceToken = pcall(UnitRace, unit)
+    if okR and G.readable(raceToken) then out.race = ns.raceOf(raceToken, raceName) end
+    local okC, className, classToken = pcall(UnitClass, unit)
+    if okC and G.readable(classToken) then out.class = ns.classOf(classToken, className) end
+    local id = UnitPVPRank and select(2, pcall(UnitPVPRank, unit)) or nil
+    local number = GetPVPRankInfo and id and select(3, pcall(GetPVPRankInfo, id, unit)) or nil
+    local pvpName = UnitPVPName and select(2, pcall(UnitPVPName, unit)) or nil
+    out.rank = ns.pvpRankOf(G.readable(id) and id or nil, G.readable(number) and number or nil, G.readable(pvpName) and pvpName or nil)
+    out.level = G.intelLevel(unit)
+    return out
+end
+-- Every honorable kill rolls a soul. victim: the dead enemy in your target, when there is one.
+function G.soulKill(victim)
+    if not G.soulsOn() then return end
+    local s, now = ns.souls(db), time()
+    local v = victim and G.soulVictim("target") or {}
+    local first, firstRank = ns.codexAdd(s, v.race, v.class, v.rank)
+    local revenant = victim and ns.revenantOf(db, victim) or nil
+    local h = ns.hungerNow(G.serverNow())
+    local fed = h and v.race == h.race and v.class == h.class
+    local score, tier = ns.soulScore({rank = v.rank, level = v.level, myLevel = G.intelLevel("player"), enemies = math.max(1, G.nearCount(20)),
+        allies = #G.groupGuildmates(), firstOfKind = first, revenant = revenant ~= nil, hunger = fed, luck = math.random(0, 15)})
+    s.tiers[tier.key] = (s.tiers[tier.key] or 0) + 1
+    local gain = ns.potKill(s, tier)
+    table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
+        tier = tier.key, score = score, gain = gain})
+    while #s.recent > 30 do table.remove(s.recent) end
+    local n, rushName = ns.rushKill(s, now)
+    local lines = {}
+    local who = victim and (ns.shortName(victim) .. (v.rank > 0 and (", " .. ns.pvpTitle(v.rank)) or "")) or "an enemy"
+    if tier.index >= 3 then lines[#lines+1] = ("%s soul from %s"):format(ns.tierText(tier), who) end
+    if first then lines[#lines+1] = "New in your Soul Codex: " .. v.race .. " " .. v.class end
+    if firstRank then lines[#lines+1] = "New rank in your Soul Codex: " .. ns.pvpTitle(v.rank) end
+    if tier.index >= 4 then
+        G.soulSound("legendary")
+        G.shareSoul("soul", {enemy = victim and ns.shortName(victim), tier = tier.name})
+    end
+    if rushName then
+        lines[#lines+1] = "BLOODRUSH: " .. rushName .. "!"
+        if tier.index < 4 then G.soulSound("rush") end
+        if n >= 4 then G.shareSoul("rush", {rush = rushName}) end
+    end
+    if revenant then
+        s.revenants = s.revenants + 1
+        lines[#lines+1] = "REVENANT SLAIN: " .. ns.shortName(victim)
+        G.soulSound("revenant")
+        G.shareSoul("slain", {enemy = ns.shortName(victim)})
+    end
+    local hp, max = UnitHealth and UnitHealth("player"), UnitHealthMax and UnitHealthMax("player")
+    if G.readable(hp) and G.readable(max) and ns.cheatedDeath(hp, max) then
+        s.cheated = s.cheated + 1
+        lines[#lines+1] = "CHEATED DEATH"
+        G.soulSound("cheated")
+        G.shareSoul("cheated", {enemy = victim and ns.shortName(victim)})
+    end
+    if fed then
+        local won = ns.soulGuild(db).hunger[h.id]
+        if not won then
+            s.hungerWins = s.hungerWins + 1
+            lines[#lines+1] = "You fed Myrkul's Hunger!"
+            G.soulSound("hunger")
+            G.shareSoul("hunger", {id = h.id, enemy = ns.shortName(victim)})
+        end
+    end
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+    -- The lines join the kill announcement.
+    return tier, gain, lines
+end
+-- Death empties the pot and ends the Bloodrush.
+function G.soulDeath()
+    if not G.soulsOn() then return end
+    local s = ns.souls(db)
+    s.rush.n, s.rush.last = 0, nil
+    local lost = ns.losePot(s)
+    if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %d souls is lost to Myrkul. Bank sooner next time."):format(lost)) end
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+end
+function G.bankSouls()
+    assert(G.soulsOn(), "Souls are off in Settings.")
+    local s = ns.souls(db)
+    local amount = ns.bankPot(s, time())
+    assert(amount > 0, "Your pot is empty. Kill to fill it.")
+    G.shareSoul("bank", {amount = amount})
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+    if refresh then pcall(refresh) end
+    return ("%d souls banked. %d banked all told."):format(amount, s.banked)
+end
+-- Revenants: an enemy who has killed a member, seen again.
+function G.revenantCheck(list)
+    if not G.soulsOn() then return end
+    for _, e in ipairs(list or {}) do
+        local r = ns.revenantOf(db, e.name)
+        if r and time() - (G.revenantAlerted[e.name] or 0) >= ns.REVENANT_REALERT then
+            G.revenantAlerted[e.name] = time()
+            G.soulSound("revenant")
+            G.intelAlert(("REVENANT: %s returns. Killed %d of us"):format(e.name, r.killedUs), "revenant", e.name)
+            G.shareSoul("revenant", {enemy = e.name, zone = G.zoneName(), layer = G.layer and G.layer.layer})
+        end
+    end
+end
+-- Layers: read from the creatures around you, reported to the guild while enemies are about.
+function G.layerScan()
+    if not (db and db.ui) then return end
+    local inside = IsInInstance and IsInInstance()
+    if inside then G.layer = nil; return end
+    local zone = G.zoneName()
+    if G.layer and G.layer.zone ~= zone then G.layer = nil end
+    for _, unit in ipairs(G.intelUnits()) do
+        if UnitExists and UnitExists(unit) and not UnitIsPlayer(unit) then
+            local ok, guid = pcall(UnitGUID, unit)
+            local layer = ok and G.readable(guid) and ns.layerOf(guid) or nil
+            if layer then
+                if not (G.layer and G.layer.layer == layer) then G.layer = {zone = zone, layer = layer, at = time()} end
+                G.layer.at = time()
+                break
+            end
+        end
+    end
+    if not (G.layer and db.ui.layerShare ~= false and courier and G.guildOK()) then return end
+    local enemies = G.nearCount(20)
+    local last, now = G.layerSent, time()
+    local changed = not last or last.layer ~= G.layer.layer or last.zone ~= zone or last.enemies ~= enemies
+    local gap = last and now - last.at or math.huge
+    if (changed and gap >= ns.LAYER_SEND_GAP and (enemies > 0 or (last and last.enemies > 0))) or (enemies > 0 and gap >= ns.LAYER_SEND_EVERY) then
+        G.layerSent = {layer = G.layer.layer, zone = zone, enemies = enemies, at = now}
+        courier.broadcast(ns.buildLayer(me, zone, G.layer.layer, enemies, now))
+    end
+end
+function G.layerList()
+    return ns.layerHeat(ns.heat, G.zoneName(), G.layer and G.layer.layer, G.nearCount(20), time(), me)
+end
+-- Soul Ferry: ask a guildmate for a group invite. Joining their group is what moves you to their layer.
+function G.ferryJoin(name)
+    assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
+    assert(not (IsInGroup and IsInGroup()), "Leave your group first. Joining " .. name .. "'s group is what brings you to their layer.")
+    courier.post(ns.buildFerry(me, name, G.layer and G.layer.layer, G.zoneName(), time()), {[name] = true}, "Soul Ferry")
+    return "Asked " .. name .. " to bring you to their layer. Accept the group invite when it comes."
+end
+function G.onFerryAsk(name)
+    if db.ui.ferryAuto == true then return pcall(G.ferryInvite, name) end
+    G.soulSound("rush")
+    G.notice("sightings", "Black Ledger: " .. name .. " asks to join your layer. Invite them from the Soul Ferry window.")
+    if G.drawTracker then pcall(G.drawTracker, "ferry") end
+end
+function G.ferryInvite(name)
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite, "This game client cannot send group invites.")
+    invite(name)
+    ns.ferryAsks[name] = nil
+    if G.drawTracker then pcall(G.drawTracker, "ferry") end
+    return "Invited " .. name .. ". Once in your group, the game moves them to your layer."
+end
+-- A guildmate's deed: a line in chat, and the Revenant toll when one is seen.
+function G.onSoulHeard(record)
+    if type(record) ~= "table" or ns.sameName(record.by or "", me) then return end
+    if record.kind == "bank" then return end
+    if record.kind == "revenant" then G.soulSound("revenant") end
+    if db.ui.soulShouts ~= false then
+        local line = ns.soulLine({by = ns.shortName(record.by), kind = record.kind, enemy = record.enemy, zone = record.zone, tier = record.tier,
+            rush = record.rush, amount = tonumber(record.amount), id = record.id})
+        G.notice("sightings", "Black Ledger: " .. line .. (record.kind == "revenant" and ". Join their layer from the Layers window." or "."))
+    end
+end
+-- Every second: Myrkul's Hunger, and the trackers that count down.
+function G.soulTick()
+    if not G.soulsOn() then return end
+    local h = ns.hungerNow(G.serverNow())
+    if h and G.hungerSeen ~= h.id then
+        G.hungerSeen = h.id
+        if db.ui.hungerAlerts ~= false then
+            G.soulSound("hunger")
+            pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60))
+        end
+    end
+    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "layers"); pcall(G.drawTracker, "ferry") end
+end
+-- The heartbeat: faster as more enemies show near you. Its own volume, Off, Soft, Medium or Loud.
+G.HEART_FILES = {soft = "heartbeat-soft", medium = "heartbeat", loud = "heartbeat-loud"}
+function G.heartTick()
+    if not G.soulsOn() then G.heartNext = nil; return end
+    local file = G.HEART_FILES[db.ui.heartbeat or "soft"]
+    local pace = file and ns.heartPace(G.nearCount(8))
+    if not pace then G.heartNext = nil; return end
+    local now = GetTime and GetTime() or time()
+    if not G.heartNext or now >= G.heartNext then
+        if PlaySoundFile then pcall(PlaySoundFile, G.SOUND_DIR .. file .. ".ogg", "SFX") end
+        G.heartNext = now + pace
+    end
 end
 -- After-action reports: a fight begins when combat starts with enemy players about, outside instances.
 function G.intelCombat(starting)
@@ -4435,7 +4660,7 @@ G.TABS = {
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "World PvP, Most Wanted, kill on sight and battleground recaps",
-        cards = {"worldpvp", "intel", "battlegrounds"}},
+        cards = {"worldpvp", "intel", "souls", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
@@ -4669,6 +4894,7 @@ card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
+card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and layers")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
@@ -6052,6 +6278,103 @@ action(views.intel, 134, 130, "Map marks", function()
     refresh()
     return "Gank marks on the maps: " .. (db.ui.gankMap == false and "off" or "on") .. "."
 end)
+
+-- Souls of the Slain screen.
+G.soulsHeading = label(views.souls, 0, "GameFontNormalLarge")
+G.soulsDetails = scrollText(views.souls, "UDLBlackLedgerSoulsScroll", -26, 40)
+function G.refreshSouls()
+    local s, g, now = ns.souls(db), ns.soulGuild(db), time()
+    G.soulsHeading:SetText("Souls of the Slain")
+    local rows = {"Every kill takes a soul. The addon's own tally, never Favor.", ""}
+    rows[#rows+1] = ("Pot: %d souls, run of %d. Bank it before you die, or Myrkul takes it."):format(s.pot, s.run)
+    rows[#rows+1] = ("Banked: %d this week, %d all told. Lost to death: %d. Best pot: %d."):format(ns.bankedSince(s, now - 7 * 86400), s.banked, s.lost, s.bestPot)
+    rows[#rows+1] = ("Best Bloodrush: %s. Cheated Death: %d. Revenants slain: %d. Hungers fed: %d."):format(
+        s.bestRush >= 2 and (ns.rushName(s.bestRush) .. " (" .. s.bestRush .. ")") or "none yet", s.cheated, s.revenants, s.hungerWins)
+    local tiers = {}
+    for _, t in ipairs(ns.SOUL_TIERS) do tiers[#tiers+1] = t.name .. " " .. (s.tiers[t.key] or 0) end
+    rows[#rows+1] = "Souls taken: " .. table.concat(tiers, ", ") .. "."
+    rows[#rows+1] = ""
+    local h = ns.hungerNow(G.serverNow())
+    if h then
+        local won = g.hunger[h.id]
+        rows[#rows+1] = ("Myrkul hungers now: %s, %d min left.%s"):format(ns.hungerText(h), math.ceil((h.ends - G.serverNow()) / 60),
+            won and (" Fed by " .. safeText(won.by) .. ".") or " The first to slay one feeds it.")
+    else
+        rows[#rows+1] = "Myrkul's Hunger rests. Four times a day it wakes without warning, for 20 minutes."
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Recent souls:"
+    if #s.recent == 0 then rows[#rows+1] = "  None yet. Your next honorable kill takes one." end
+    for i, r in ipairs(s.recent) do
+        if i > 8 then break end
+        local tier = ns.SOUL_TIER_BY[r.tier] or ns.SOUL_TIERS[1]
+        rows[#rows+1] = ("  %s  %s%s%s, +%d, %s"):format(ns.tierText(tier), safeText(r.enemy or "unknown"),
+            r.race and (", " .. r.race .. " " .. (r.class or "")) or "", (r.rank or 0) > 0 and (", " .. ns.pvpTitle(r.rank)) or "",
+            r.gain or 0, date("%d %b %H:%M", r.at))
+    end
+    rows[#rows+1] = ""
+    local found, total, ranks = ns.codexCounts(s)
+    rows[#rows+1] = ("Soul Codex: %d of %d pairings, %d of 14 ranks. ??? marks a soul still to take."):format(found, total, ranks)
+    for _, r in ipairs(ns.HUNT_RACES) do
+        local cells = {}
+        for _, c in ipairs(r.classes) do
+            local e = s.codex[r.race .. "|" .. c]
+            cells[#cells+1] = e and (c .. " " .. e.n) or ("|cff6f665c" .. c .. " ???|r")
+        end
+        rows[#rows+1] = "  " .. r.race .. ": " .. table.concat(cells, ", ")
+    end
+    local rankCells = {}
+    for i, title in ipairs(ns.PVP_TITLES) do rankCells[#rankCells+1] = s.ranks[i] and (title .. " " .. s.ranks[i]) or ("|cff6f665c" .. title .. " ???|r") end
+    rows[#rows+1] = "  Ranks: " .. table.concat(rankCells, ", ")
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Layers in " .. safeText(G.zoneName() ~= "" and G.zoneName() or "this zone") .. ":"
+    local heat = G.layerList()
+    if #heat == 0 then rows[#rows+1] = "  Your layer is not known yet. Target or mouse over a creature." end
+    for _, l in ipairs(heat) do
+        rows[#rows+1] = ("  %s%s: %s, %d enemies%s"):format(ns.layerLabel(l.layer), l.mine and " (yours)" or "", ns.heatWord(l.enemies), l.enemies,
+            #l.members > 0 and (", " .. safeText(table.concat(l.members, ", "))) or "")
+    end
+    rows[#rows+1] = "  Soul Ferry: Join on the Layers window asks a guildmate for a group invite. Joining their group moves you to their layer."
+    rows[#rows+1] = ""
+    rows[#rows+1] = "This week's soul board (souls banked):"
+    local board = ns.soulBoard(db, G.serverNow())
+    if #board == 0 then rows[#rows+1] = "  Nobody has banked souls this week." end
+    for i, b in ipairs(board) do
+        if i > 10 then break end
+        rows[#rows+1] = ("  %d. %s, %d"):format(i, safeText(b.name), b.souls)
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Guild feed:"
+    local shown = 0
+    for _, f in ipairs(g.feed) do
+        if f.kind ~= "bank" then
+            shown = shown + 1
+            rows[#rows+1] = "  " .. safeText(ns.soulLine(f)) .. ", " .. date("%d %b %H:%M", f.at)
+            if shown >= 8 then break end
+        end
+    end
+    if shown == 0 then rows[#rows+1] = "  Quiet so far." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "How a soul is judged:"
+    rows[#rows+1] = "  Their PvP rank, the level gap, how outnumbered you were, a first of its kind, a Revenant, the Hunger, and a little luck."
+    rows[#rows+1] = "  Common 1, Uncommon 2, Rare 4, Epic 8, Legendary 16. Each kill in a run counts that many times more."
+    rows[#rows+1] = "  Bloodrush: kills within a minute of each other. Cheated Death: a kill at 10% health or less."
+    rows[#rows+1] = "  Revenant: an enemy who killed one of us. Seen again, the guild hears it."
+    G.soulsDetails(table.concat(rows, "\n"))
+    G.heartButton:SetText("Heartbeat: " .. G.heartName())
+end
+function G.heartName()
+    local v = db.ui.heartbeat or "soft"
+    return (v == "off" and "Off") or (v == "medium" and "Medium") or (v == "loud" and "Loud") or "Soft"
+end
+G.HEART_STEPS = {"off", "soft", "medium", "loud"}
+function G.cycleHeart()
+    db.ui.heartbeat = G.cycle(G.HEART_STEPS, db.ui.heartbeat or "soft")
+    if refresh then refresh() end
+    return "Heartbeat: " .. G.heartName() .. "."
+end
+action(views.souls, 0, 130, "Bank souls", function() return G.bankSouls() end)
+G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() return G.cycleHeart() end)
 
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
@@ -8838,7 +9161,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -10161,6 +10484,22 @@ function G.buildSettings()
         function() return "Share where you were attacked or killed with the guild's gank map", "Share: " .. G.onOff(ui().gankShare ~= false) end)
     G.settingChoice("Kill on Sight sync", "Sync: on", function() ui().kosSync = ui().kosSync == false end,
         function() return "Send and receive the guild's Kill on Sight list", "Sync: " .. G.onOff(ui().kosSync ~= false) end)
+    G.settingRow("Souls of the Slain", true)
+    G.settingRow("Layers are read from the creatures the game shows you")
+    G.settingChoice("Souls", "Souls: on", function() ui().soulsOff = not ui().soulsOff end,
+        function() return "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", "Souls: " .. G.onOff(ui().soulsOff ~= true) end)
+    G.settingChoice("Soul sounds", "Sounds: on", function() ui().soulSounds = ui().soulSounds == false end,
+        function() return "Stings for rare souls, Bloodrush, Revenants and the Hunger", "Sounds: " .. G.onOff(ui().soulSounds ~= false) end)
+    G.settingChoice("Heartbeat", "Heartbeat: Soft", function() G.cycleHeart() end,
+        function() return "Beats faster as more enemies show near you", "Heartbeat: " .. G.heartName() end)
+    G.settingChoice("Share my layer", "Share: on", function() ui().layerShare = ui().layerShare == false end,
+        function() return "Tell the guild your layer while enemies are about", "Share: " .. G.onOff(ui().layerShare ~= false) end)
+    G.settingChoice("Soul Ferry", "Ask first", function() ui().ferryAuto = ui().ferryAuto ~= true end,
+        function() return "When a guildmate asks to join your layer", ui().ferryAuto == true and "Invite at once" or "Ask first" end)
+    G.settingChoice("Myrkul's Hunger", "Hunger: on", function() ui().hungerAlerts = ui().hungerAlerts == false end,
+        function() return "Alert when the Hunger wakes", "Hunger: " .. G.onOff(ui().hungerAlerts ~= false) end)
+    G.settingChoice("Guild shouts", "Shouts: on", function() ui().soulShouts = ui().soulShouts == false end,
+        function() return "Send and show the guild's great kills, Revenants and close calls", "Shouts: " .. G.onOff(ui().soulShouts ~= false) end)
     G.settingRow("Window", true)
     local _, r = G.settingRow("Window scale")
     G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)
@@ -10857,6 +11196,9 @@ local function startCourier()
             courier.post(reason, {[sender] = true}, "Recovered records")
             return kind
         end
+        if kind == "layer" then if G.drawTracker then pcall(G.drawTracker, "layers") end return kind end
+        if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
+        if kind == "soul" then pcall(G.onSoulHeard, reason) end
         if kind == "recover-bundle" and (reason or 0) > 0 then
             G.notice("records", ("Black Ledger: %d official records restored with Inner Council's help (latest from %s)."):format(reason, sender))
         end
@@ -10885,7 +11227,8 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.layerScan); pcall(G.soulTick) end)
+    C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
     C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
