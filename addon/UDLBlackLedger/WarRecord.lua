@@ -157,6 +157,8 @@ function ns.noteWarEvent(db, record, sender, now)
     if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end
     -- Wars and the Black List (Wars.lua) count it too, and tell the screen what to announce.
     if record.kind == "death" or record.kind == "kill" then
+        if ns.matchupNote then pcall(ns.matchupNote, db, record, ns.memberClass and ns.memberClass(sender)) end
+        if record.kind == "death" and ns.noteHarm then ns.noteHarm(record.enemy, sender, "killed", now) end
         if ns.seasonNoteEvent then pcall(ns.seasonNoteEvent, db, record, now) end
         if ns.groundNoteEvent then
             local ok, hit = pcall(ns.groundNoteEvent, db, record, sender, now)

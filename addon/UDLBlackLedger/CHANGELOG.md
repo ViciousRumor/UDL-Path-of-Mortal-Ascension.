@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.85.0
+- **Outnumbered glory** (Souls of the Slain): kills against the odds earn 1.5 times the Souls at 2 to 1, twice at 3 to 1, three times at 5 to 1 or worse. The odds are taken when the fight starts, from enemies the addon saw and your group. The kill line reads "Outnumbered 3 to 1: Souls x2".
+- **Last Stand**: dying at 3 to 1 or worse keeps half your pot.
+- **Shield of the Fallen**: kill an enemy within 2 minutes of them attacking or killing a guildmate. You get 20 bonus Souls and Shield mark progress. The guildmate is told, with Thank avenger on Souls of the Slain.
+- **Revenge streak**: Revenants slain in a row, told to the guild at 3, 5 and 10. Your death ends it.
+- **Revenge bounty** (Place a bounty): extra gold if one chosen guildmate makes the kill. The guildmate defaults to the member the target killed most.
+- **Death Review** (Order tab): ask your Mentor or any Knight about a death. They see the killer, class, level, tags, what you were fighting, zone and guildmates near. Only the two of you see it. Reviews given show on the Knight's Service Record.
+- **Class matchups** (Enemy intelligence): the guild's kills and deaths against each enemy class, by our own classes. Any member posts a one-line tip. Members mark tips helpful. Knights pin up to 5 a class. The top tip shows on enemy tooltips (Settings: every enemy, Kill on Sight only or off).
+- Switches for Outnumbered glory, Last Stand, Shield of the Fallen, Revenge streak, Death Review and Class matchups. Alerts for Shields, being avenged, review requests and answers, and tips.
+- /bl test valor and /bl test reviews.
+
 ## 0.84.0
 - **Claimed Grounds** (PvP tab): three open-world grounds a week from 11 zones. One seat (the Arch Lich or an Officer) picks them at the weekly reset. With no pick, the 3 busiest zones of the week before.
 - **Holding a ground**: our kills there count up, our deaths count down, members' time there adds presence. Held at week's end with 10 net kills and 3 different members. Live status: Holding, Contested or Slipping.

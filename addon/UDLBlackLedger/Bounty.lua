@@ -48,7 +48,7 @@ function ns.buildBounty(input)
         '"placedOn":' .. ns.quote(today:sub(1, 10)), '"expiresOn":' .. ns.quote(ns.shiftDay(today:sub(1, 10), days)),
         '"status":' .. ns.quote(input.status or "Open"), '"closedBy":' .. (input.closedBy and ns.quote(input.closedBy) or "null"),
         '"placedAt":' .. ns.quote(input.placedAt or at), '"updatedAt":' .. ns.quote(at),
-    }, ",") .. "}"
+    }, ",") .. ((tonumber(input.revenge) or 0) > 0 and (',"revenge":' .. math.floor(tonumber(input.revenge)) .. ',"victim":' .. ns.quote(trim(input.victim))) or "") .. "}"
 end
 
 -- Withdraw (the placer) or remove (Inner Council) an open bounty.
@@ -56,7 +56,7 @@ function ns.closeBounty(bountyJson, status, by, clock)
     local b = ns.decode(bountyJson)
     local days = 0
     return ns.buildBounty({id = b.id, placer = b.placer, target = b.target, reason = b.reason, gold = b.gold,
-        today = b.placedOn, days = days, status = status, closedBy = by, placedAt = b.placedAt, clock = clock})
+        today = b.placedOn, days = days, status = status, closedBy = by, placedAt = b.placedAt, clock = clock, revenge = b.revenge, victim = b.victim})
         :gsub('"expiresOn":"[^"]*"', '"expiresOn":' .. ns.quote(b.expiresOn))
 end
 
@@ -166,6 +166,10 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         keep.gold, keep.placedOn, keep.expiresOn, keep.status = record.gold, record.placedOn, record.expiresOn, record.status
         keep.closedBy = type(record.closedBy) == "string" and record.closedBy or nil
         keep.placedAt, keep.updatedAt = record.placedAt, record.updatedAt
+        -- 0.85.0: a revenge bonus for one chosen guildmate.
+        local rg = tonumber(record.revenge)
+        keep.revenge = rg and rg >= 1 and rg <= ns.BOUNTY_MAX_GOLD and math.floor(rg) or nil
+        keep.victim = keep.revenge and type(record.victim) == "string" and record.victim or nil
         db.bounties[record.id] = keep
         -- Claims, confirmations or payment that arrived before the bounty itself.
         replay(db, record.id, me, roster, today)

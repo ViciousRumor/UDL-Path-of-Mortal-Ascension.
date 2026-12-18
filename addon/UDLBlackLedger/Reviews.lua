@@ -1,0 +1,172 @@
+-- The Black Ledger: Death Review and class matchup notes (0.85.0).
+-- A member asks their Mentor or any Knight to review a death. Only the two of them see it.
+-- Matchup notes: guild-wide kills and deaths against each enemy class, split by our own classes, and one-line tips.
+local _, ns = ...
+
+ns.ENEMY_CLASSES = {"Warrior", "Paladin", "Hunter", "Rogue", "Priest", "Shaman", "Mage", "Warlock", "Druid"}
+ns.TIP_MAX, ns.PINS_MAX = 120, 5
+
+local function short(name) return ns.shortName(tostring(name or "")) end
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function reviewer(rank) return rank == "Knight" or rank == "Inner Council" end
+
+function ns.reviews(db)
+    db.reviews = type(db.reviews) == "table" and db.reviews or {}
+    local r = db.reviews
+    r.mine = type(r.mine) == "table" and r.mine or {}       -- reviews you asked for
+    r.inbox = type(r.inbox) == "table" and r.inbox or {}     -- reviews asked of you
+    r.given = tonumber(r.given) or 0
+    return r
+end
+
+-- Death Review --------------------------------------------------------------------------------------------------------
+-- d: a death from the war record {at, killer, class, zone, level, tags}, plus what you were fighting and who was near.
+function ns.buildReviewAsk(me, to, d, question, now)
+    to, question = short(to), trim(question)
+    assert(to ~= "", "Pick your Mentor or a Knight")
+    assert(question ~= "" and #question <= 200, "Ask your question, up to 200 letters")
+    local id = ("RV-%s-%d"):format(short(me):lower(), now)
+    return '{"schema":"udl.review-ask","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
+        .. ',"question":' .. ns.quote(question) .. ',"killer":' .. ns.quote(d.killer or "") .. ',"class":' .. ns.quote(d.class or "")
+        .. ',"level":' .. ns.quote(tostring(d.level or "")) .. ',"tags":' .. ns.quote(type(d.tags) == "table" and table.concat(d.tags, ",") or tostring(d.tags or ""))
+        .. ',"fighting":' .. ns.quote(d.fighting or "") .. ',"zone":' .. ns.quote(d.zone or "") .. ',"nearby":' .. ns.quote(d.nearby or "")
+        .. ',"diedAt":' .. math.floor(tonumber(d.at) or now) .. ',"at":' .. math.floor(now) .. "}"
+end
+function ns.buildReviewAnswer(me, ask, text, tip, now)
+    text = trim(text)
+    assert(text ~= "" and #text <= 400, "Write the review, up to 400 letters")
+    tip = trim(tip)
+    assert(#tip <= ns.TIP_MAX, "A tip is up to 120 letters")
+    return '{"schema":"udl.review-answer","version":1,"id":' .. ns.quote(ask.id) .. ',"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(ask.by)
+        .. ',"text":' .. ns.quote(text) .. ',"tip":' .. ns.quote(tip) .. ',"class":' .. ns.quote(ask.class or "") .. ',"at":' .. math.floor(now) .. "}"
+end
+function ns.receiveReview(db, record, sender, me, roster)
+    local r = ns.reviews(db)
+    if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    if not ns.sameName(record.to, me) then return nil, "not for this character" end
+    if type(record.id) ~= "string" then return nil, "invalid review" end
+    if record.schema == "udl.review-ask" then
+        if not reviewer(roster[me] and roster[me].rank) then return nil, "only Knights and Inner Council review deaths" end
+        local keep = {}
+        for k, v in pairs(record) do keep[k] = v end
+        keep.by = short(sender)
+        r.inbox[record.id] = keep
+        return "review-ask", record.id
+    end
+    local ask = r.mine[record.id]
+    if not ask then return nil, "no such request" end
+    if not ns.sameName(ask.to, sender) then return nil, "only the reviewer answers" end
+    ask.answer, ask.tip, ask.answeredAt = tostring(record.text), tostring(record.tip or ""), tonumber(record.at)
+    return "review-answer", record.id
+end
+function ns.reviewLines(v)
+    local out = {}
+    out[#out+1] = ("Killed by %s%s%s in %s"):format(v.killer ~= "" and v.killer or "an unseen enemy", v.class ~= "" and (", " .. v.class) or "",
+        v.level ~= "" and (" level " .. v.level) or "", v.zone ~= "" and v.zone or "an unknown zone")
+    if v.tags ~= "" then out[#out+1] = "Tags: " .. v.tags end
+    if v.fighting ~= "" then out[#out+1] = "Fighting: " .. v.fighting end
+    if v.nearby ~= "" then out[#out+1] = "Guildmates near: " .. v.nearby end
+    out[#out+1] = "Question: " .. v.question
+    return out
+end
+
+-- Matchups ------------------------------------------------------------------------------------------------------------
+function ns.matchups(db)
+    db.matchups = type(db.matchups) == "table" and db.matchups or {}
+    return db.matchups
+end
+-- Called for each guild kill and death report, with our member's class when the roster knows it.
+function ns.matchupNote(db, record, ourClass)
+    local enemy = trim(record.class)
+    if enemy == "" then return end
+    local m = ns.matchups(db)
+    m[enemy] = type(m[enemy]) == "table" and m[enemy] or {}
+    local ours = trim(ourClass) ~= "" and trim(ourClass) or "Unknown"
+    local c = m[enemy][ours] or {k = 0, d = 0}
+    if record.kind == "kill" then c.k = c.k + 1 elseif record.kind == "death" then c.d = c.d + 1 else return end
+    m[enemy][ours] = c
+end
+function ns.matchupLines(db, class)
+    local m = ns.matchups(db)[class] or {}
+    local out, k, d = {}, 0, 0
+    local list = {}
+    for ours, c in pairs(m) do k, d = k + c.k, d + c.d; list[#list+1] = {name = ours, k = c.k, d = c.d} end
+    table.sort(list, function(a, b) if a.k + a.d ~= b.k + b.d then return a.k + a.d > b.k + b.d end return a.name < b.name end)
+    out[1] = ("Against %ss: the guild killed %d, died %d"):format(class, k, d)
+    for i, c in ipairs(list) do
+        if i > 6 then break end
+        out[#out+1] = ("  Our %ss: %d kills, %d deaths"):format(c.name, c.k, c.d)
+    end
+    return out
+end
+
+-- Tips: one line, any member posts, members mark helpful, Knights pin up to 5 per class.
+function ns.tips(db, class)
+    db.tips = type(db.tips) == "table" and db.tips or {}
+    if class then db.tips[class] = type(db.tips[class]) == "table" and db.tips[class] or {}; return db.tips[class] end
+    return db.tips
+end
+function ns.buildTip(me, class, text, now)
+    text = trim(text)
+    assert(ns.matchupClass(class), "Pick an enemy class")
+    assert(text ~= "" and #text <= ns.TIP_MAX, "A tip is one line, up to 120 letters")
+    return '{"schema":"udl.tip","version":1,"id":' .. ns.quote(("TP-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
+        .. ',"class":' .. ns.quote(class) .. ',"text":' .. ns.quote(text) .. ',"at":' .. math.floor(now) .. "}"
+end
+function ns.buildTipMark(me, class, id, kind)
+    return '{"schema":"udl.tip-mark","version":1,"by":' .. ns.quote(me) .. ',"class":' .. ns.quote(class) .. ',"id":' .. ns.quote(id)
+        .. ',"kind":' .. ns.quote(kind) .. "}"
+end
+function ns.matchupClass(class)
+    for _, c in ipairs(ns.ENEMY_CLASSES) do if c == class then return c end end
+    return nil
+end
+function ns.receiveTip(db, record, sender, roster, now)
+    local member = roster[sender]
+    if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    local class = ns.matchupClass(record.class)
+    if not class then return nil, "not a class" end
+    local list = ns.tips(db, class)
+    if record.schema == "udl.tip" then
+        local text = trim(record.text)
+        if text == "" or #text > ns.TIP_MAX or type(record.id) ~= "string" then return nil, "invalid tip" end
+        list[record.id] = list[record.id] or {by = short(sender), text = text, at = tonumber(record.at) or now, helpful = {}}
+        return "tip", record.id
+    end
+    local t = list[record.id]
+    if not t then return nil, "no such tip" end
+    if record.kind == "helpful" then
+        if ns.sameName(t.by, sender) then return nil, "not your own tip" end
+        t.helpful[short(sender)] = true
+        return "tip-mark", record.id
+    elseif record.kind == "pin" or record.kind == "unpin" then
+        if not reviewer(member.rank) then return nil, "Knights and Inner Council pin tips" end
+        if record.kind == "pin" then
+            local n = 0
+            for _, other in pairs(list) do if other.pinned then n = n + 1 end end
+            if n >= ns.PINS_MAX and not t.pinned then return nil, "5 tips are pinned for this class" end
+            t.pinned = short(sender)
+        else t.pinned = nil end
+        return "tip-mark", record.id
+    end
+    return nil, "invalid mark"
+end
+-- Pinned first, then most helpful, then newest.
+function ns.tipList(db, class)
+    local out = {}
+    for id, t in pairs(ns.tips(db, class)) do
+        local n = 0
+        for _ in pairs(t.helpful) do n = n + 1 end
+        out[#out+1] = {id = id, by = t.by, text = t.text, at = t.at, pinned = t.pinned, helpful = n}
+    end
+    table.sort(out, function(a, b)
+        if (a.pinned and 1 or 0) ~= (b.pinned and 1 or 0) then return a.pinned ~= nil end
+        if a.helpful ~= b.helpful then return a.helpful > b.helpful end
+        return a.at > b.at
+    end)
+    return out
+end
+function ns.topTip(db, class)
+    local list = class and ns.tipList(db, class) or {}
+    return list[1]
+end
