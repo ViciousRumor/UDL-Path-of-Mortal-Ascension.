@@ -43,10 +43,11 @@ REWRITES = ROOT / 'handbook/proposals/oath-rewrites.json'
 # The handbook's working text: the Sovereign Archive's sections and its content files. handbook/original is never touched.
 HANDBOOK_TEXT = [ROOT / 'leadership/index.html', *sorted((ROOT / 'preview/definitive/content').rglob('*.md')),
                  ROOT / 'handbook/Grand_Campaigns_of_Myrkul.md']
-KINDS = ['Legacy', 'Roleplay', 'PvP', 'PvE', 'Reconnaissance', 'Guild service', 'Logistics']
+KINDS = ['Legacy', 'Roleplay', 'PvP', 'PvE', 'Reconnaissance', 'Guild service', 'Logistics', 'Terror']
 # Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence (roleplay,
 # Legacy, guild service), War its blade (PvP, Reconnaissance), Skulls its hunt (dungeons and raids, Logistics).
 BRANCH = {'Legacy': 'The Branch of Dread', 'Roleplay': 'The Branch of Dread', 'Guild service': 'The Branch of Dread',
+          'Terror': 'The Branch of Dread',
           'PvP': 'The Branch of War', 'Reconnaissance': 'The Branch of War',
           'PvE': 'The Branch of Skulls', 'Logistics': 'The Branch of Skulls'}
 # Kept in the catalog for Paths already approved, but no longer offered.

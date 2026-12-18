@@ -3226,7 +3226,7 @@
    "rank": "Initiate",
    "type": "Elective",
    "favor": 15,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay Highlord Bolvar Fordragon in Stormwind City.",
@@ -3243,7 +3243,7 @@
    "rank": "Squire",
    "type": "Elective",
    "favor": 25,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay Highlord Bolvar Fordragon in Stormwind City.",
@@ -3260,7 +3260,7 @@
    "rank": "Initiate",
    "type": "Elective",
    "favor": 15,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay King Magni Bronzebeard in Ironforge.",
@@ -3277,7 +3277,7 @@
    "rank": "Squire",
    "type": "Elective",
    "favor": 25,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay King Magni Bronzebeard in Ironforge.",
@@ -3294,7 +3294,7 @@
    "rank": "Initiate",
    "type": "Elective",
    "favor": 15,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay High Tinker Mekkatorque in Ironforge.",
@@ -3311,7 +3311,7 @@
    "rank": "Squire",
    "type": "Elective",
    "favor": 25,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay High Tinker Mekkatorque in Ironforge.",
@@ -3328,7 +3328,7 @@
    "rank": "Initiate",
    "type": "Elective",
    "favor": 15,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay Tyrande Whisperwind in Darnassus.",
@@ -3345,7 +3345,7 @@
    "rank": "Squire",
    "type": "Elective",
    "favor": 25,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay Tyrande Whisperwind in Darnassus.",
@@ -3362,7 +3362,7 @@
    "rank": "Initiate",
    "type": "Elective",
    "favor": 15,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay Elaadrin Evengale where the High Order keeps its leader.",
@@ -3379,7 +3379,7 @@
    "rank": "Squire",
    "type": "Elective",
    "favor": 25,
-   "activity": "PvP",
+   "activity": "Terror",
    "objectives": [
     "Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.",
     "Slay Elaadrin Evengale where the High Order keeps its leader.",
@@ -3389,6 +3389,336 @@
    "lore": "The High Order falls from the sky.",
    "status": "Proposed",
    "note": "Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live."
+  },
+  {
+   "id": "UDL-IE-0280",
+   "name": "The Splinters of the Raid I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Wear 2 pieces of your class's Tier 1 raid set at once.",
+    "Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The bones of fallen giants, worn in Myrkul's name.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026."
+  },
+  {
+   "id": "UDL-IE-0281",
+   "name": "The Splinters of the Raid II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Splinters of the Raid I, which must be verified first.",
+    "Wear 3 pieces of your class's Tier 1 raid set at once.",
+    "Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The bones of fallen giants, worn in Myrkul's name.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-IE-0280"
+  },
+  {
+   "id": "UDL-SE-0286",
+   "name": "The Bones of the Raid I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Wear 2 pieces of your class's Tier 1 raid set at once.",
+    "Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The bones of fallen giants, worn in Myrkul's name.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026."
+  },
+  {
+   "id": "UDL-SE-0287",
+   "name": "The Bones of the Raid II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Raid I, which must be verified first.",
+    "Wear 3 pieces of your class's Tier 1 raid set at once.",
+    "Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The bones of fallen giants, worn in Myrkul's name.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-SE-0286"
+  },
+  {
+   "id": "UDL-SE-0288",
+   "name": "The Bones of the Raid III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Raid II, which must be verified first.",
+    "Wear 4 pieces of your class's Tier 1 raid set at once.",
+    "Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The bones of fallen giants, worn in Myrkul's name.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-SE-0287"
+  },
+  {
+   "id": "UDL-SE-0289",
+   "name": "The Bones of the Raid IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Raid III, which must be verified first.",
+    "Wear 5 pieces of your class's Tier 1 raid set at once.",
+    "Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The bones of fallen giants, worn in Myrkul's name.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-SE-0288"
+  },
+  {
+   "id": "UDL-IE-0282",
+   "name": "The Splinters of the Field I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Wear 2 pieces of the PvP armor set at once, rare or epic.",
+    "Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "Armor bought with the blood of the Alliance.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026."
+  },
+  {
+   "id": "UDL-IE-0283",
+   "name": "The Splinters of the Field II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Splinters of the Field I, which must be verified first.",
+    "Wear 4 pieces of the PvP armor set at once, rare or epic.",
+    "Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "Armor bought with the blood of the Alliance.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-IE-0282"
+  },
+  {
+   "id": "UDL-SE-0290",
+   "name": "The Bones of the Field I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Wear 2 pieces of the PvP armor set at once, rare or epic.",
+    "Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "Armor bought with the blood of the Alliance.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026."
+  },
+  {
+   "id": "UDL-SE-0291",
+   "name": "The Bones of the Field II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Bones of the Field I, which must be verified first.",
+    "Wear 4 pieces of the PvP armor set at once, rare or epic.",
+    "Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "Armor bought with the blood of the Alliance.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-SE-0290"
+  },
+  {
+   "id": "UDL-SE-0292",
+   "name": "The Bones of the Field III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Bones of the Field II, which must be verified first.",
+    "Wear 6 pieces of the PvP armor set at once, rare or epic.",
+    "Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "Armor bought with the blood of the Alliance.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-SE-0291"
+  },
+  {
+   "id": "UDL-SE-0293",
+   "name": "The Bones of the Field IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Bones of the Field III, which must be verified first.",
+    "Wear 8 pieces of the PvP armor set at once, rare or epic.",
+    "Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "Armor bought with the blood of the Alliance.",
+   "status": "Proposed",
+   "note": "Tier set Oath, proposed December 17, 2026.",
+   "after": "UDL-SE-0292"
+  },
+  {
+   "id": "UDL-IE-0284",
+   "name": "The Splinters of the Dead I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvE",
+   "objectives": [
+    "Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm."
+  },
+  {
+   "id": "UDL-IE-0285",
+   "name": "The Splinters of the Dead II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Splinters of the Dead I, which must be verified first.",
+    "Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-IE-0284"
+  },
+  {
+   "id": "UDL-SE-0294",
+   "name": "The Bones of the Dead I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvE",
+   "objectives": [
+    "Wear 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm."
+  },
+  {
+   "id": "UDL-SE-0295",
+   "name": "The Bones of the Dead II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Dead I, which must be verified first.",
+    "Wear 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-SE-0294"
+  },
+  {
+   "id": "UDL-SE-0296",
+   "name": "The Bones of the Dead III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Dead II, which must be verified first.",
+    "Wear 6 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-SE-0295"
+  },
+  {
+   "id": "UDL-SE-0297",
+   "name": "The Bones of the Dead IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvE",
+   "objectives": [
+    "Follows The Bones of the Dead III, which must be verified first.",
+    "Wear 8 pieces of your class's Tier 0.5 set (Dungeon Set 2) at once.",
+    "Only the pieces worn count.",
+    "Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear."
+   ],
+   "evidenceGuidance": "Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.",
+   "lore": "The dead of the old dungeons arm the living servants of Myrkul.",
+   "status": "Proposed",
+   "note": "Tier 0.5 set Oath, proposed December 17, 2026. The upgrade quest chain costs gold: owner to confirm.",
+   "after": "UDL-SE-0296"
   }
  ],
  "removed": [
