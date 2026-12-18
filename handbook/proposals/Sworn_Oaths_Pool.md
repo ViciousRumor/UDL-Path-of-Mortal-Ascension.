@@ -292,12 +292,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Blackfathom Deeps. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -305,12 +305,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Deadmines. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -318,12 +318,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Gnomeregan. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -331,12 +331,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Ragefire Chasm. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -344,12 +344,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Razorfen Kraul. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -357,12 +357,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -370,12 +370,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Shadowfang Keep. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -383,12 +383,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Wailing Caverns. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -444,12 +444,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in City of Dalaran. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -457,12 +457,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in The Drowned City. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -470,12 +470,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -483,12 +483,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -496,12 +496,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Maraudon. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -509,12 +509,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Razorfen Downs. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -522,11 +522,11 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.
 - Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -534,12 +534,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Uldaman. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -547,12 +547,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Zul'Farrak. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -584,12 +584,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Alcaz Prison. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -597,12 +597,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Blackmaw Hold. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -610,12 +610,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Blackrock Depths. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -623,11 +623,11 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.
 - Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -635,12 +635,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -648,12 +648,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Scholomance. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -661,12 +661,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in The Shaper's Terrace. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -674,11 +674,11 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Kill every boss on both sides of Stratholme. Rare bosses are not needed.
 - Sacrifice the last boss of each side to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -686,12 +686,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Sunken Temple. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1091,12 +1091,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Blackfathom Deeps. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1104,12 +1104,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Deadmines. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1117,12 +1117,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Gnomeregan. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1130,12 +1130,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Ragefire Chasm. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1143,12 +1143,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Razorfen Kraul. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1156,12 +1156,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Ruins of Lordaeron. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1169,12 +1169,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Shadowfang Keep. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1182,12 +1182,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Wailing Caverns. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1219,12 +1219,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in City of Dalaran. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1232,12 +1232,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in The Drowned City. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1245,12 +1245,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Excavation Site: Wetlands. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1258,12 +1258,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Krol'dok Stronghold. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1271,12 +1271,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Maraudon. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1284,12 +1284,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Razorfen Downs. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1297,11 +1297,11 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Kill every boss in all four wings of Scarlet Monastery. Rare bosses are not needed.
 - Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1309,12 +1309,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Uldaman. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1322,12 +1322,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Zul'Farrak. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1359,12 +1359,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Alcaz Prison. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1372,12 +1372,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Blackrock Depths. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1385,12 +1385,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Stone and shadow cannot hide a soul from Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Lower Blackrock Spire. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1398,12 +1398,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Run it for a guildmate who needs a quest or item from it.
 - Kill every boss in Sunken Temple. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1423,12 +1423,12 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 > The deep places hold the dead. Bring them home to Myrkul.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in Blackmaw Hold. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1436,11 +1436,11 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Clear the halls, and leave the last of them for the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Kill every boss in all three wings of Dire Maul. Rare bosses are not needed.
 - Sacrifice the last boss of each wing to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1448,12 +1448,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > We go below together, and we come back with skulls.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Bring a guildmate who has never cleared it.
 - Kill every boss in Scholomance. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1461,12 +1461,12 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > The dungeon keeps its dead. We take them anyway.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Fill all five places with UDL members.
 - Kill every boss in The Shaper's Terrace. Rare bosses are not needed.
 - Sacrifice the final boss to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
@@ -1474,11 +1474,11 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 > Every boss that falls is a soul owed to the Lord of Bones.
 
-- Form a group with at least 2 other UDL members.
+- Form a group with at least 2 other UDL members, one of them a Knight or Inner Council member to mark bosses.
 - Kill every boss on both sides of Stratholme. Rare bosses are not needed.
 - Sacrifice the last boss of each side to Myrkul with the Black Ledger button.
 
-Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present. The sacrifice to Myrkul and a screenshot at the final boss.
+Evidence: Game log: the dungeon run and every boss defeated, with the UDL members present, a Knight or Inner Council member among them. The sacrifice to Myrkul and a screenshot at the final boss.
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 

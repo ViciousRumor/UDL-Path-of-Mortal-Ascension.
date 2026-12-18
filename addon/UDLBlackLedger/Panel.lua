@@ -1863,6 +1863,21 @@ function G.groupGuildmates()
     end
     return names
 end
+-- The guild rank of each guildmate in the group, by the name the group shows.
+function G.groupRanks()
+    local out = {}
+    for _, name in ipairs(G.groupGuildmates()) do
+        local entry = roster[name]
+        if not entry then
+            local low = name:lower()
+            for rname, r in pairs(roster) do
+                if (tostring(rname):match("^(%S+)") or ""):lower() == low then entry = r; break end
+            end
+        end
+        if entry and type(entry.rank) == "string" then out[name] = entry.rank end
+    end
+    return out
+end
 -- Whether a name from the group or chat is a guild member. On WoW: Forever the roster keeps surnames
 -- ("Zelax Iceblood") while groups show first names, so a first name matches too.
 function G.inGuild(name)
@@ -2007,6 +2022,7 @@ function G.trackRun()
     local inRun = inside and (kind == "party" or kind == "raid")
     if active and (not inRun or active.place ~= place) then G.finishRun() end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
+    if inRun then ns.runRanks(db, G.groupRanks()) end
 end
 function G.finishRun()
     local recap = ns.runEnd(db, time())
@@ -2030,6 +2046,7 @@ function G.onRunEvent(event, a, b, c, d, e)
         if item then ns.runLoot(db, item, quality) end
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
         ns.runGroup(db, G.groupGuildmates())
+        ns.runRanks(db, G.groupRanks())
     end
 end
 -- A dungeon on the list: tick the boss off, and once the final boss falls, call for the sacrifice.
@@ -5664,6 +5681,19 @@ function G.bossTarget(active)
     if #list == 0 then return place, nil end
     G.bossPick.boss = (G.bossPick.boss - 1) % #list + 1
     return place, list[G.bossPick.boss]
+end
+-- A Knight or Inner Council member in a listed dungeon, grouped with an Initiate or Squire: the marking duty.
+function G.markingDuty(d)
+    if not (d and ns.MARKER_RANKS[myRank() or ""]) then return nil end
+    local p = ns.dungeonProgress(d)
+    if not p then return nil end
+    local a, members = ns.runs(d).active, {}
+    for _, n in ipairs(a.with) do
+        local r = a.ranks and a.ranks[n]
+        if r == "Initiate" or r == "Squire" then members[#members+1] = n end
+    end
+    if #members == 0 then return nil end
+    return {progress = p, members = members}
 end
 function G.markBoss()
     assert(courier, "Not ready yet. Try again in a moment.")

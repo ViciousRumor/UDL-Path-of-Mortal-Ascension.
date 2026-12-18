@@ -3208,6 +3208,54 @@ do
     check(vigil.ns.bossNeeded(vdb, SFK, "Razorclaw the Butcher"), "Inner Council can count the boss again")
 end
 do
+    -- A Knight or Inner Council member in the group (December 17, 2026), there to mark bosses. They count toward the 2.
+    local vdb, mdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local function trackerHas(c, text)
+        for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text == text then return true end end
+    end
+    -- The Knight's side: Marking duty shows while grouped with a Squire in a listed dungeon.
+    morth.env.game.inInstance, morth.env.game.kind, morth.env.game.instanceName = true, "party", "Shadowfang Keep"
+    morth.env.game.party = {"Vigil", "Bone"}
+    morth.event("PLAYER_ENTERING_WORLD")
+    morth.ns.panel.drawTracker("marking")
+    local mt = morth.ns.panel.trackerFrames.marking
+    check(mt and mt.shown and trackerHas(morth, "Shadowfang Keep: marking for Vigil"), "a Knight grouped with a Squire gets the Marking duty tracker")
+    check(mt.actionButton.shown and mt.actionButton.text == "Mark a boss", "with a button to the marking picker")
+    check(trackerHas(morth, "[    ] Rethilgore") and not trackerHas(morth, "[    ] Archmage Arugal"), "it lists the bosses still up, the final boss aside")
+    mt.actionButton.scripts.OnClick(mt.actionButton)
+    check(morth.ns.panel.bossMarkButton.shown and morth.ns.panel.bossPlaceButton.text == "Dungeon: Shadowfang Keep", "the button opens the picker on this dungeon")
+    morth.env.game.inInstance, morth.env.game.kind, morth.env.game.instanceName = false, nil, nil
+    clock = clock + 40 * 60
+    morth.event("ZONE_CHANGED_NEW_AREA")
+    morth.env.game.party = {}
+    morth.ns.panel.drawTracker("marking")
+    check(not mt.shown, "Marking duty hides outside the dungeon")
+    -- A Squire's tracker shows the Knight, or asks for one.
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Shadowfang Keep"
+    vigil.env.game.party = {"Morth", "Bone"}
+    vigil.event("PLAYER_ENTERING_WORLD")
+    vigil.ns.panel.drawTracker("dungeon")
+    check(vigil.ns.dungeonProgress(vdb).hasMarker and trackerHas(vigil, "Knight present: Morth"), "the Squire's tracker shows the Knight present")
+    vigil.ns.panel.drawTracker("marking")
+    check(not (vigil.ns.panel.trackerFrames.marking and vigil.ns.panel.trackerFrames.marking.shown), "a Squire gets no Marking duty tracker")
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    clock = clock + 40 * 60
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Shadowfang Keep"
+    vigil.env.game.party = {"Bone", "Ghoul"}
+    vigil.event("PLAYER_ENTERING_WORLD")
+    local p = vigil.ns.dungeonProgress(vdb)
+    vigil.ns.panel.drawTracker("dungeon")
+    check(not p.hasMarker and p.enoughGuild and trackerHas(vigil, "Needs a Knight or Inner Council in group"), "without one, the tracker asks for a Knight")
+    for _, boss in ipairs(vigil.ns.DUNGEON_BOSSES["Shadowfang Keep"].bosses) do vigil.event("ENCOUNTER_END", 1, boss, 1, 5, 1) end
+    vigil.env.UDLBlackLedger_Sacrifice()
+    check(vigil.ns.sacrificeText(vdb.sacrifices[1]):find("no Knight or Inner Council member in the group", 1, true), "and the evidence says so for Inner Council")
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    clock = clock + 40 * 60
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    vigil.env.game.party = {}
+end
+do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.
     local VG = vigil.ns.panel
     local vui = vigil.env.UDLBlackLedgerCharDB.ui

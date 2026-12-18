@@ -87,6 +87,7 @@ G.TRACKERS = {
         local out = {{("%s: bosses %d / %d"):format(p.place, p.done, p.total), "gold"}}
         out[#out+1] = {("UDL in group: %d of %d needed"):format(math.min(p.guildmates, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
             not p.enoughGuild and "red" or nil}
+        out[#out+1] = p.hasMarker and {"Knight present: " .. table.concat(p.markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}
         if p.sacrificed then out[#out+1] = {"|cff7fd17f[done]|r " .. p.final .. " offered to Myrkul"}
         elseif p.finalDown then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
         for _, name in ipairs(p.missing) do
@@ -94,6 +95,26 @@ G.TRACKERS = {
             out[#out+1] = {"[    ] " .. name}
         end
         if #p.extra > 0 and #out < LINES then out[#out+1] = {"Also down: " .. table.concat(p.extra, ", ")} end
+        if #p.waived > 0 and #out < LINES then out[#out+1] = {"Not needed: " .. table.concat(p.waived, ", ")} end
+        return out
+    end},
+    -- For a Knight or Inner Council member in a listed dungeon with an Initiate or Squire: the bosses they may
+    -- need marked Not needed (a rare spawn the list missed), and a button to the marking picker.
+    {key = "marking", title = "Marking duty", view = "runs", default = true,
+        only = function(db) return G.markingDuty(db) ~= nil end,
+        action = function(db) return G.markingDuty(db) and "Mark a boss" or nil end,
+        onAction = function() G.openView("runs") end,
+        lines = function(db)
+        local duty = G.markingDuty(db)
+        if not duty then return {{"No Initiate or Squire to mark for."}} end
+        local p = duty.progress
+        local out = {{p.place .. ": marking for " .. table.concat(duty.members, ", "), "gold"}}
+        out[#out+1] = {("Bosses %d / %d"):format(p.done, p.total)}
+        if #p.missing > 0 then out[#out+1] = {"If one never shows, mark it Not needed:"} end
+        for _, name in ipairs(p.missing) do
+            if #out >= LINES - 1 then break end
+            if name ~= p.final then out[#out+1] = {"[    ] " .. name} end
+        end
         if #p.waived > 0 and #out < LINES then out[#out+1] = {"Not needed: " .. table.concat(p.waived, ", ")} end
         return out
     end},
