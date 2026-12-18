@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.78.1
+- **Layers are gone, Guild fights take their place.** WoW: Forever hides layers from addons since its November 20 hotfix (1.60.1). 0.78.0 read creature IDs, which the game now scrambles, so it saw a new layer every second.
+- The Layers window is now **Guild fights**: guildmates in your zone with enemies near them, most first, with Join.
+- **Soul Ferry** still works the way the game allows: Join asks that guildmate for a group invite. Joining their group can move you to their layer. Accept the game's prompt out of combat.
+- Only a group leader can send the invite, since new members go to the leader's layer.
+- Settings: "Share my layer" is now "Share my fights".
+
 ## 0.78.0
 - **Souls of the Slain**, a new PvP screen and three new floating windows. Built for WoW: Forever's layers, where most enemies are met once.
 - **Soul rarity**: every honorable kill rolls Common, Uncommon, Rare, Epic or Legendary from the enemy's PvP rank, the level gap, the odds, a first of its kind, Revenants, the Hunger and a little luck.

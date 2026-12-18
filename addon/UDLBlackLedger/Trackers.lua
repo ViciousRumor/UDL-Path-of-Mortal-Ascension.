@@ -304,38 +304,29 @@ G.TRACKERS = {
         end
         return out
     end},
-    -- Layers: where the guild's enemies are, layer by layer, with Join to be brought there.
-    {key = "layers", title = "Layers", view = "souls", default = true, lineAction = "Join",
-        lineTip = "Ask this guildmate for a group invite, which brings you to their layer",
+    -- Guild fights: guildmates in your zone with enemies near them, with Join to ask for their group invite.
+    {key = "fights", title = "Guild fights", view = "souls", default = true, lineAction = "Join",
+        lineTip = "Ask this guildmate for a group invite. Joining their group can move you to their layer",
         onLine = function(name) local ok, msg = pcall(G.ferryJoin, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
-        only = function(db)
-            if not G.soulsOn() then return false end
-            for _, l in ipairs(G.layerList()) do if not l.mine and l.enemies > 0 then return true end end
-            return false
-        end,
+        only = function() return G.soulsOn() and #G.fightList() > 0 end,
         lines = function()
         local out = {}
-        for _, l in ipairs(G.layerList()) do
+        for _, f in ipairs(G.fightList()) do
             if #out >= LINES then break end
-            if l.mine then
-                out[#out+1] = {("Your layer: %s, %s"):format(ns.layerLabel(l.layer), ns.heatWord(l.enemies)), "gold"}
-            elseif l.enemies > 0 and l.members[1] then
-                out[#out+1] = {("%s: %d enemies (%s)"):format(ns.layerLabel(l.layer), l.enemies, table.concat(l.members, ", ")),
-                    l.enemies >= 3 and "red" or nil, l.members[1]}
-            end
+            out[#out+1] = {("%s: %d enemies near"):format(f.name, f.enemies), f.enemies >= 3 and "red" or nil, f.name}
         end
         return out
     end},
-    -- Soul Ferry: guildmates asking to be brought to your layer.
+    -- Soul Ferry: guildmates asking to join your fight.
     {key = "ferry", title = "Soul Ferry", view = "souls", default = true, lineAction = "Invite",
-        lineTip = "Invite them to your group, which brings them to your layer",
+        lineTip = "Invite them to your group. The game can move them to your layer",
         onLine = function(name) local ok, msg = pcall(G.ferryInvite, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
         only = function() return #ns.ferryList(time()) > 0 end,
         lines = function()
         local out = {}
         for _, a in ipairs(ns.ferryList(time())) do
             if #out >= LINES then break end
-            out[#out+1] = {a.name .. " asks to join your layer", "gold", a.name}
+            out[#out+1] = {a.name .. " asks to join your fight", "gold", a.name}
         end
         return out
     end},

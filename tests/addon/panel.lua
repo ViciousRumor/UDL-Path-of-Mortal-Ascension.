@@ -3240,11 +3240,10 @@ do
 end
 do
     -- Souls of the Slain (December 18, 2026): soul rarity, the Codex, the pot, Bloodrush, Revenants, Cheated Death,
-    -- Myrkul's Hunger, the heartbeat, layers and the Soul Ferry. All the addon's own tally, never Favor.
+    -- Myrkul's Hunger, the heartbeat, guild fights and the Soul Ferry. All the addon's own tally, never Favor.
     local ns, vdb, rdb, VP, RP, env = vigil.ns, vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, vigil.ns.panel, rumor.ns.panel, vigil.env
-    -- Layers come from creature GUIDs only.
-    check(ns.layerOf("Creature-0-4372-0-1234-1559-00004B2A1F") == "1234" and ns.layerOf("Vehicle-0-1-0-77-2-3") == "77"
-        and ns.layerOf("Player-1-0ABC") == nil and ns.layerOf("Pet-0-4372-0-1234-1559-0") == nil and ns.layerOf(nil) == nil, "a layer is read from a creature's GUID, never a player's or a pet's")
+    -- WoW: Forever hides layers from addons (hotfix 1.60.1): nothing reads a layer any more.
+    check(ns.layerOf == nil and VP.layerScan == nil, "no layer is read from creature IDs, which the game scrambles")
     -- Soul rarity.
     local score, tier = ns.soulScore({rank = 8, level = 60, myLevel = 60, enemies = 3, allies = 0, firstOfKind = true, luck = 0})
     check(score == 64 and tier.key == "epic", "rank, odds and a first of its kind make an Epic soul")
@@ -3286,16 +3285,17 @@ do
     ns.noteSoul(gdb, {kind = "bank", amount = 12, at = clock}, "Grox", clock)
     check(ns.soulGuild(gdb).hunger[day .. "-1"].by == "Malor" and ns.soulBoard(gdb, clock)[1].souls == 42, "the earliest feeds the Hunger, banks add up once each")
     check(ns.noteSoul(gdb, {kind = "bogus", at = clock}, "Grox", clock) == nil and ns.noteSoul(gdb, {kind = "hunger", id = "x", at = clock}, "Grox", clock) == nil, "unknown reports are refused")
-    -- Layer heat, hottest first, only for your zone and only while fresh.
+    -- Guild fights: guildmates in your zone with enemies near them, most first, only while fresh.
     local heat = {}
-    ns.noteLayer(heat, {zone = "Ashenvale", layer = "88", enemies = 6}, "Grox", clock)
-    ns.noteLayer(heat, {zone = "Ashenvale", layer = "77", enemies = 2}, "Malor", clock)
-    ns.noteLayer(heat, {zone = "Duskwood", layer = "5", enemies = 9}, "Kerr", clock)
-    ns.noteLayer(heat, {zone = "Ashenvale", layer = "66", enemies = 9}, "Old", clock - 600)
-    local list = ns.layerHeat(heat, "Ashenvale", "77", 0, clock, "Vigil")
-    check(#list == 2 and list[1].layer == "88" and list[1].members[1] == "Grox" and list[2].mine and list[2].enemies == 2 and list[2].members[1] == "Malor",
-        "the heat meter shows your zone's layers, hottest first")
-    check(ns.noteLayer(heat, {zone = "Ashenvale", layer = "a1", enemies = 1}, "Bad", clock) == nil and ns.heatWord(0) == "cold" and ns.heatWord(7) == "burning", "bad layer reports are refused")
+    ns.noteFight(heat, {zone = "Ashenvale", enemies = 6}, "Grox", clock)
+    ns.noteFight(heat, {zone = "Ashenvale", enemies = 2}, "Malor", clock)
+    ns.noteFight(heat, {zone = "Ashenvale", enemies = 0}, "Quiet", clock)
+    ns.noteFight(heat, {zone = "Duskwood", enemies = 9}, "Kerr", clock)
+    ns.noteFight(heat, {zone = "Ashenvale", enemies = 9}, "Old", clock - 600)
+    ns.noteFight(heat, {zone = "Ashenvale", enemies = 9}, "Vigil", clock)
+    local list = ns.fightHeat(heat, "Ashenvale", clock, "Vigil")
+    check(#list == 2 and list[1].name == "Grox" and list[1].enemies == 6 and list[2].name == "Malor", "guild fights in your zone, most enemies first, never your own")
+    check(ns.noteFight(heat, {zone = "", enemies = 1}, "Bad", clock) == nil and ns.heatWord(0) == "cold" and ns.heatWord(7) == "burning", "bad fight reports are refused")
 
     -- In game: a kill rolls a soul, fills the Codex and the pot, and a death takes the pot.
     local played, alerts = {}, {}
@@ -3394,28 +3394,38 @@ do
     played = {}
     VP.revenantCheck({{name = "Bladefist"}})
     check(not heard("revenant"), "once per ten minutes")
-    -- Layers: read from a creature, reported while enemies are about, shown on the guild's heat meter.
-    local savedU = {UnitExists = env.UnitExists, UnitIsPlayer = env.UnitIsPlayer, UnitGUID = env.UnitGUID}
-    env.UnitExists = function(u) return u == "mouseover" or savedU.UnitExists(u) end
-    env.UnitIsPlayer = function(u) if u == "mouseover" then return false end return savedU.UnitIsPlayer(u) end
-    env.UnitGUID = function(u) if u == "mouseover" then return "Creature-0-4372-1-4321-3100-0000ABCD" end return savedU.UnitGUID(u) end
+    -- Guild fights: told to guildmates while enemies are about.
     VP.nearby = {Shadowstab = {name = "Shadowstab", lastSeen = clock}, Rook = {name = "Rook", lastSeen = clock}, Ash = {name = "Ash", lastSeen = clock}}
-    VP.layerSent = nil
-    VP.layerScan()
+    VP.fightSent = nil
+    VP.fightScan()
     network()
-    check(VP.layer and VP.layer.layer == "4321", "your layer is read from a creature near you")
-    local rheat = rumor.ns.layerHeat(rumor.ns.heat, vigil.ns.panel.zoneName(), "9", 0, clock, "Rumor")
-    check(rheat[1] and rheat[1].layer == "4321" and rheat[1].enemies == 3 and rheat[1].members[1] == "Vigil", "the guild sees your layer is hot")
+    local rheat = rumor.ns.fightHeat(rumor.ns.heat, vigil.ns.panel.zoneName(), clock, "Rumor")
+    check(rheat[1] and rheat[1].name == "Vigil" and rheat[1].enemies == 3, "guildmates see your fight")
+    local sent = VP.fightSent
+    VP.fightScan()
+    check(VP.fightSent == sent, "and are not told again until it changes")
+    local shownR = {}
+    for _, w in ipairs(rumor.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then shownR[#shownR+1] = tostring(w.text) end end
+    local rumorZone = rumor.env.game.zone
+    rumor.env.game.zone = vigil.env.game.zone
+    RP.soulTick()
+    rumor.env.game.zone = rumorZone
+    shownR = {}
+    for _, w in ipairs(rumor.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then shownR[#shownR+1] = tostring(w.text) end end
+    check(table.concat(shownR, "\n"):find("Vigil: 3 enemies near", 1, true), "the Guild fights window shows it, with Join")
     -- Soul Ferry: Rumor asks to join, Vigil invites.
     local invited
     env.InviteUnit = function(name) invited = name end
     rumor.env.IsInGroup = function() return false end
-    check(RP.ferryJoin("Vigil"):find("Asked Vigil", 1, true), "a guildmate asks to be brought to a layer")
+    check(RP.ferryJoin("Vigil"):find("Asked Vigil for a group invite", 1, true), "a guildmate asks to join the fight")
     network()
-    check(ns.ferryList(clock)[1] and ns.ferryList(clock)[1].name == "Rumor", "the ask reaches the member on the hot layer")
+    check(ns.ferryList(clock)[1] and ns.ferryList(clock)[1].name == "Rumor", "the ask reaches the member in the fight")
     check(VP.ferryInvite("Rumor"):find("Invited Rumor", 1, true) and invited == "Rumor" and #ns.ferryList(clock) == 0, "who invites them to the group")
     rumor.env.IsInGroup = function() return true end
     check(not pcall(RP.ferryJoin, "Vigil"), "a member already in a group is told to leave it first")
+    vigil.env.IsInGroup, vigil.env.UnitIsGroupLeader = function() return true end, function() return false end
+    check(not pcall(VP.ferryInvite, "Rumor"), "only a group leader invites, since new members go to the leader's layer")
+    vigil.env.IsInGroup, vigil.env.UnitIsGroupLeader = nil, nil
     rumor.env.IsInGroup = nil
     -- The heartbeat quickens with enemies near, and has its own volume.
     played = {}
@@ -3438,9 +3448,9 @@ do
     VP.bigAlert = savedAlert
     env.UnitRace, env.UnitClass, env.UnitLevel, env.UnitPVPRank, env.UnitHealth, env.UnitHealthMax, env.GetServerTime, env.math.random =
         saved.UnitRace, saved.UnitClass, saved.UnitLevel, saved.UnitPVPRank, saved.UnitHealth, saved.UnitHealthMax, saved.GetServerTime, saved.random
-    env.UnitExists, env.UnitIsPlayer, env.UnitGUID, env.InviteUnit, env.PlaySoundFile = savedU.UnitExists, savedU.UnitIsPlayer, savedU.UnitGUID, nil, nil
+    env.InviteUnit, env.PlaySoundFile = nil, nil
     vigil.ns.hungerDay, rumor.ns.hungerDay = realDay, realDay
-    VP.nearby, VP.layer, VP.layerSent = {}, nil, nil
+    VP.nearby, VP.fightSent = {}, nil
     vigil.ns.heat, rumor.ns.heat = {}, {}
 end
 do

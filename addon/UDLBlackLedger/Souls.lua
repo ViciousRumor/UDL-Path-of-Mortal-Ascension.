@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- Souls of the Slain (December 18, 2026). Written for the Black Ledger from scratch.
 -- WoW: Forever spreads players over many layers, so most enemies are strangers met once. These features are
--- built for that: rare meetings are jackpots, every kill rolls a soul, and the guild can gather on one layer.
+-- built for that: rare meetings are jackpots, every kill rolls a soul, and the guild can gather through groups.
 -- Everything here is the addon's own tally. Nothing awards Favor, costs gold or takes anything in game.
 
 ns.SOUL_TIERS = {
@@ -26,10 +26,10 @@ ns.CHEAT_HP = 10             -- percent: a kill with this much health or less is
 ns.REVENANT_REALERT = 600    -- seconds between alerts for the same Revenant
 ns.HUNGER_PER_DAY = 4        -- Myrkul's Hunger: four times a day, one in each six hours
 ns.HUNGER_LENGTH = 1200      -- seconds each Hunger lasts
-ns.LAYER_FRESH = 180         -- seconds a guildmate's layer report stays on the heat meter
-ns.LAYER_SEND_GAP = 20       -- seconds between your own layer reports, at least
-ns.LAYER_SEND_EVERY = 120    -- seconds: a report is repeated this often while enemies are about
-ns.FERRY_FRESH = 120         -- seconds a request to join a layer waits for an answer
+ns.FIGHT_FRESH = 180         -- seconds a guildmate's fight report stays on the Guild fights window
+ns.FIGHT_SEND_GAP = 20       -- seconds between your own fight reports, at least
+ns.FIGHT_SEND_EVERY = 120    -- seconds: a report is repeated this often while enemies are about
+ns.FERRY_FRESH = 120         -- seconds a request to join a guildmate's group waits for an answer
 
 -- Saved per character.
 function ns.souls(db)
@@ -59,61 +59,38 @@ function ns.soulGuild(db)
     return g
 end
 
--- Layers ----------------------------------------------------------------------------------------------------------
+-- Guild fights ------------------------------------------------------------------------------------------------------
 
--- The layer a creature lives on, from its GUID: Creature-0-server-instance-zoneUID-npc-spawn. Every creature of one
--- zone on one layer shares the zoneUID, so it names the layer. Players and pets carry none.
-function ns.layerOf(guid)
-    if type(guid) ~= "string" then return nil end
-    local kind, _, _, _, zone = strsplit and strsplit("-", guid)
-    if not strsplit then
-        local parts = {}
-        for p in (guid .. "-"):gmatch("([^-]*)-") do parts[#parts+1] = p end
-        kind, zone = parts[1], parts[5]
-    end
-    if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
-    zone = tonumber(zone)
-    if not zone or zone <= 0 then return nil end
-    return tostring(zone)
-end
-function ns.layerLabel(layer) return layer and ("Layer " .. layer) or "Layer unknown" end
-
-function ns.buildLayer(me, zone, layer, enemies, now)
-    return '{"schema":"udl.layer","version":1,"by":' .. ns.quote(me) .. ',"zone":' .. ns.quote(zone or "") .. ',"layer":' .. ns.quote(layer or "")
+-- WoW: Forever hides layers from addons (hotfix 1.60.1, November 20, 2026): the realm and layer parts of creature
+-- IDs are scrambled, so no addon can tell which layer anyone is on. What still works is the group: joining a
+-- guildmate's group can move you to their layer, the leader's. So the guild shares fights, not layers: who in your
+-- zone has enemies near them right now, and a Join that asks them for an invite.
+function ns.buildFight(me, zone, enemies, now)
+    return '{"schema":"udl.fight","version":1,"by":' .. ns.quote(me) .. ',"zone":' .. ns.quote(zone or "")
         .. ',"enemies":' .. math.max(0, math.min(99, math.floor(tonumber(enemies) or 0))) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
--- Layer reports live only for this session: heat is about right now.
+-- Fight reports live only for this session: they are about right now.
 ns.heat = ns.heat or {}
-function ns.noteLayer(heat, record, sender, now)
-    local layer, zone, enemies = tostring(record.layer or ""), tostring(record.zone or ""), tonumber(record.enemies)
-    if not layer:match("^%d+$") or zone == "" or not enemies then return nil, "invalid layer report" end
-    heat[ns.shortName(sender)] = {zone = zone, layer = layer, enemies = math.max(0, math.min(99, math.floor(enemies))), at = now}
-    return "layer"
+function ns.noteFight(heat, record, sender, now)
+    local zone, enemies = tostring(record.zone or ""), tonumber(record.enemies)
+    if zone == "" or not enemies then return nil, "invalid fight report" end
+    heat[ns.shortName(sender)] = {zone = zone, enemies = math.max(0, math.min(99, math.floor(enemies))), at = now}
+    return "fight"
 end
-function ns.receiveLayer(record, sender, roster, now)
+function ns.receiveFight(record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
-    if not ns.sameName(record.by, sender) then return nil, "a member reports only their own layer" end
-    return ns.noteLayer(ns.heat, record, sender, now)
+    if not ns.sameName(record.by, sender) then return nil, "a member reports only their own fight" end
+    return ns.noteFight(ns.heat, record, sender, now)
 end
--- The layers of your zone that guildmates reported lately, hottest first. Yours is marked mine.
-function ns.layerHeat(heat, zone, myLayer, myEnemies, now, me)
-    local by = {}
-    if myLayer then by[myLayer] = {layer = myLayer, enemies = myEnemies or 0, members = {}, mine = true} end
+-- Guildmates in your zone with enemies near them lately, most enemies first.
+function ns.fightHeat(heat, zone, now, me)
+    local out = {}
     for name, h in pairs(heat or {}) do
-        if h.zone == zone and now - h.at <= ns.LAYER_FRESH and not ns.sameName(name, me or "") then
-            local l = by[h.layer] or {layer = h.layer, enemies = 0, members = {}}
-            by[h.layer] = l
-            l.enemies = math.max(l.enemies, h.enemies)
-            l.members[#l.members+1] = name
+        if h.zone == zone and h.enemies > 0 and now - h.at <= ns.FIGHT_FRESH and not ns.sameName(name, me or "") then
+            out[#out+1] = {name = name, enemies = h.enemies, at = h.at}
         end
     end
-    local out = {}
-    for _, l in pairs(by) do table.sort(l.members); out[#out+1] = l end
-    table.sort(out, function(a, b)
-        if a.enemies ~= b.enemies then return a.enemies > b.enemies end
-        if a.mine ~= b.mine then return a.mine == true end
-        return a.layer < b.layer
-    end)
+    table.sort(out, function(a, b) if a.enemies ~= b.enemies then return a.enemies > b.enemies end return a.name < b.name end)
     return out
 end
 function ns.heatWord(n)
@@ -124,9 +101,9 @@ function ns.heatWord(n)
     return "burning"
 end
 
--- Soul Ferry: a request to join a guildmate's group, which pulls you onto their layer.
-function ns.buildFerry(me, to, layer, zone, now)
-    return '{"schema":"udl.ferry","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to) .. ',"layer":' .. ns.quote(layer or "")
+-- Soul Ferry: a request to join a guildmate's group, which can move you onto their layer.
+function ns.buildFerry(me, to, zone, now)
+    return '{"schema":"udl.ferry","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
         .. ',"zone":' .. ns.quote(zone or "") .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 ns.ferryAsks = ns.ferryAsks or {}
@@ -338,7 +315,7 @@ function ns.hungerText(h) return ("%s %ss"):format(h.race, h.class) end
 ns.SOUL_KINDS = {revenant = true, slain = true, cheated = true, soul = true, rush = true, bank = true, hunger = true}
 function ns.buildSoul(me, kind, fields, now)
     local parts = {'{"schema":"udl.soul","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
-    for _, key in ipairs({"enemy", "zone", "layer", "tier", "id", "rush"}) do
+    for _, key in ipairs({"enemy", "zone", "tier", "id", "rush"}) do
         if fields and fields[key] ~= nil then parts[#parts+1] = ',"' .. key .. '":' .. ns.quote(tostring(fields[key])) end
     end
     if fields and fields.amount then parts[#parts+1] = ',"amount":' .. math.max(0, math.floor(tonumber(fields.amount) or 0)) end
@@ -367,7 +344,7 @@ function ns.noteSoul(db, record, sender, now)
         local w = g.hunger[id]
         if not w or at < w.at or (at == w.at and name < w.by) then g.hunger[id] = {by = name, at = at} end
     end
-    table.insert(g.feed, 1, {by = name, kind = kind, enemy = record.enemy, zone = record.zone, layer = record.layer, tier = record.tier,
+    table.insert(g.feed, 1, {by = name, kind = kind, enemy = record.enemy, zone = record.zone, tier = record.tier,
         rush = record.rush, amount = tonumber(record.amount), id = record.id, at = at})
     while #g.feed > 50 do table.remove(g.feed) end
     return "soul", record
