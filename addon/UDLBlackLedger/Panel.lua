@@ -2054,6 +2054,8 @@ function G.onRunEvent(event, a, b, c, d, e)
 end
 -- A dungeon on the list: tick the boss off, and once the final boss falls, call for the sacrifice.
 function G.onDungeonBoss(name)
+    local a = ns.runs(db).active
+    if a then ns.dungeonBossDown(db, a.place, name) end
     local p = ns.dungeonProgress(db)
     if not p then return end
     if name == p.final and not p.sacrificed and db.ui.runAlerts ~= false then
@@ -5882,7 +5884,12 @@ G.bossPick = {place = 1, boss = 1}
 function G.bossTarget(active)
     local places, lists = {}, ns.markLists()
     for name, def in pairs(lists) do if not def.hunt or ns.huntLive() then places[#places+1] = name end end
-    table.sort(places)
+    -- Dungeons first, then the battleground hunt's races.
+    table.sort(places, function(a, b)
+        local ha, hb = lists[a].hunt ~= nil, lists[b].hunt ~= nil
+        if ha ~= hb then return hb end
+        return a < b
+    end)
     if #places == 0 then return nil end
     -- In a battleground, the picker starts on the hunt.
     if G.inBattleground() and not G.bossPick.inHunt then
@@ -5890,9 +5897,10 @@ function G.bossTarget(active)
         for i, name in ipairs(places) do if lists[name].hunt then G.bossPick.place = i; break end end
     elseif not G.inBattleground() then G.bossPick.inHunt = nil end
     -- Inside a listed dungeon, the picker starts on it.
-    if active and ns.DUNGEON_BOSSES[active.place] and G.bossPick.run ~= active.start then
+    local inside = active and ns.dungeonName(active.place)
+    if inside and G.bossPick.run ~= active.start then
         G.bossPick.run, G.bossPick.boss = active.start, 1
-        for i, name in ipairs(places) do if name == active.place then G.bossPick.place = i end end
+        for i, name in ipairs(places) do if name == inside then G.bossPick.place = i end end
     end
     G.bossPick.place = (G.bossPick.place - 1) % #places + 1
     local place, list = places[G.bossPick.place], {}

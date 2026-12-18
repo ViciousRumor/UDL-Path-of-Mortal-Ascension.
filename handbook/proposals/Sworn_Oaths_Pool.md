@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 67 - Approved: 116 - Retired: 22
+Proposed: 14 - Approved: 171 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -202,7 +202,7 @@ Evidence: Game log: battlegrounds finished, with each result and the UDL members
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
-**The Reaping of the Dwarves I** - 5 Favor - Proposed - `UDL-IE-0263`
+**The Reaping of the Dwarves I** - 5 Favor - Approved - `UDL-IE-0263`
 
 > Every beard that falls is a debt paid.
 
@@ -212,9 +212,9 @@ Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Gnomes I** - 5 Favor - Proposed - `UDL-IE-0269`
+**The Reaping of the Gnomes I** - 5 Favor - Approved - `UDL-IE-0269`
 
 > Many and small. Myrkul takes them all.
 
@@ -224,9 +224,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Humans I** - 5 Favor - Proposed - `UDL-IE-0260`
+**The Reaping of the Humans I** - 5 Favor - Approved - `UDL-IE-0260`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -236,9 +236,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Night Elves I** - 5 Favor - Proposed - `UDL-IE-0266`
+**The Reaping of the Night Elves I** - 5 Favor - Approved - `UDL-IE-0266`
 
 > Ten thousand years, ended by one blade.
 
@@ -248,9 +248,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Skyborne I** - 5 Favor - Proposed - `UDL-IE-0272`
+**The Reaping of the Skyborne I** - 5 Favor - Approved - `UDL-IE-0272`
 
 > The higher they fly, the farther they fall.
 
@@ -260,7 +260,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 **The Splinters of the Field I** - 5 Favor - Proposed - `UDL-IE-0282`
 
@@ -275,7 +275,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026.
 
-**Blood of the Gnomes** - 10 Favor - Proposed - `UDL-IE-0258`
+**Blood of the Gnomes** - 10 Favor - Approved - `UDL-IE-0258`
 
 > Small souls weigh the same on Myrkul's scale.
 
@@ -286,9 +286,9 @@ Note: Tier set Oath, proposed December 17, 2026.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**Blood of the Night Elves** - 10 Favor - Proposed - `UDL-IE-0257`
+**Blood of the Night Elves** - 10 Favor - Approved - `UDL-IE-0257`
 
 > The undying die all the same.
 
@@ -299,9 +299,9 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**Blood of the Skyborne** - 10 Favor - Proposed - `UDL-IE-0259`
+**Blood of the Skyborne** - 10 Favor - Approved - `UDL-IE-0259`
 
 > What flies above still falls to Myrkul.
 
@@ -312,7 +312,7 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 **The Base Taker** - 10 Favor - Retired - `UDL-IE-0207`
 
@@ -386,7 +386,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Reaping of the Dwarves II** - 10 Favor - Proposed - `UDL-IE-0264`
+**The Reaping of the Dwarves II** - 10 Favor - Approved - `UDL-IE-0264`
 
 > Every beard that falls is a debt paid.
 
@@ -397,9 +397,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Gnomes II** - 10 Favor - Proposed - `UDL-IE-0270`
+**The Reaping of the Gnomes II** - 10 Favor - Approved - `UDL-IE-0270`
 
 > Many and small. Myrkul takes them all.
 
@@ -410,9 +410,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Humans II** - 10 Favor - Proposed - `UDL-IE-0261`
+**The Reaping of the Humans II** - 10 Favor - Approved - `UDL-IE-0261`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -423,9 +423,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Night Elves II** - 10 Favor - Proposed - `UDL-IE-0267`
+**The Reaping of the Night Elves II** - 10 Favor - Approved - `UDL-IE-0267`
 
 > Ten thousand years, ended by one blade.
 
@@ -436,9 +436,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Skyborne II** - 10 Favor - Proposed - `UDL-IE-0273`
+**The Reaping of the Skyborne II** - 10 Favor - Approved - `UDL-IE-0273`
 
 > The higher they fly, the farther they fall.
 
@@ -449,7 +449,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 **The Splinters of the Field II** - 10 Favor - Proposed - `UDL-IE-0283`
 
@@ -465,7 +465,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026.
 
-**Blood of the Dwarves** - 15 Favor - Proposed - `UDL-IE-0256`
+**Blood of the Dwarves** - 15 Favor - Approved - `UDL-IE-0256`
 
 > Stone does not keep them from Myrkul.
 
@@ -476,9 +476,9 @@ Note: Tier set Oath, proposed December 17, 2026.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**Blood of the Humans** - 15 Favor - Proposed - `UDL-IE-0255`
+**Blood of the Humans** - 15 Favor - Approved - `UDL-IE-0255`
 
 > Their kings are dust. Their souls are owed.
 
@@ -489,7 +489,7 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 **The Banner Won** - 15 Favor - Retired - `UDL-IE-0039`
 
@@ -503,7 +503,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Reaping of the Dwarves III** - 15 Favor - Proposed - `UDL-IE-0265`
+**The Reaping of the Dwarves III** - 15 Favor - Approved - `UDL-IE-0265`
 
 > Every beard that falls is a debt paid.
 
@@ -514,9 +514,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Gnomes III** - 15 Favor - Proposed - `UDL-IE-0271`
+**The Reaping of the Gnomes III** - 15 Favor - Approved - `UDL-IE-0271`
 
 > Many and small. Myrkul takes them all.
 
@@ -527,9 +527,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Humans III** - 15 Favor - Proposed - `UDL-IE-0262`
+**The Reaping of the Humans III** - 15 Favor - Approved - `UDL-IE-0262`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -540,9 +540,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Night Elves III** - 15 Favor - Proposed - `UDL-IE-0268`
+**The Reaping of the Night Elves III** - 15 Favor - Approved - `UDL-IE-0268`
 
 > Ten thousand years, ended by one blade.
 
@@ -553,9 +553,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Reaping of the Skyborne III** - 15 Favor - Proposed - `UDL-IE-0274`
+**The Reaping of the Skyborne III** - 15 Favor - Approved - `UDL-IE-0274`
 
 > The higher they fly, the farther they fall.
 
@@ -566,7 +566,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 ### PvE (The Branch of Skulls)
 
@@ -1016,6 +1016,34 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Splinters of Myrkul III** - 15 Favor - Proposed - `UDL-IE-0284`
+
+> The first bones of the dead, worn in Myrkul's name.
+
+- Follows The Splinters of Myrkul II, which must be verified first.
+- Obtain 2 pieces of your class's Tier 0.5 set (Dungeon Set 2) since your Path was approved.
+- Tier 0.5 is Dungeon Set 1 upgraded through its quest chain.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
+
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
+
+Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026.
+
+**The Splinters of Myrkul IV** - 15 Favor - Proposed - `UDL-IE-0285`
+
+> The first bones of the dead, worn in Myrkul's name.
+
+- Follows The Splinters of Myrkul III, which must be verified first.
+- Obtain 4 pieces of your class's Tier 0.5 set (Dungeon Set 2) since your Path was approved.
+- Tier 0.5 is Dungeon Set 1 upgraded through its quest chain.
+- The Black Ledger records each piece as you loot or receive it.
+- Attach the game log: it lists every set piece you obtained, with the time and place.
+
+Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
+
+Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026.
+
 ### Reconnaissance (The Branch of War)
 
 **The Eyes of Myrkul** - 5 Favor - Approved - `UDL-IE-0049`
@@ -1202,7 +1230,7 @@ Evidence: The four Calendar events and attendance taken by a Knight or Inner Cou
 
 ### Terror (The Branch of Dread)
 
-**The Fall of Elaadrin Evengale** - 15 Favor - Proposed - `UDL-IE-0279`
+**The Fall of Elaadrin Evengale** - 15 Favor - Approved - `UDL-IE-0279`
 
 > The High Order falls from the sky.
 
@@ -1212,9 +1240,9 @@ Evidence: The four Calendar events and attendance taken by a Knight or Inner Cou
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Fall of High Tinker Mekkatorque** - 15 Favor - Proposed - `UDL-IE-0277`
+**The Fall of High Tinker Mekkatorque** - 15 Favor - Approved - `UDL-IE-0277`
 
 > No machine outlasts Myrkul.
 
@@ -1224,9 +1252,9 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Fall of Highlord Bolvar Fordragon** - 15 Favor - Proposed - `UDL-IE-0275`
+**The Fall of Highlord Bolvar Fordragon** - 15 Favor - Approved - `UDL-IE-0275`
 
 > The Lion of Stormwind kneels to the Lord of Bones.
 
@@ -1236,9 +1264,9 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Fall of King Magni Bronzebeard** - 15 Favor - Proposed - `UDL-IE-0276`
+**The Fall of King Magni Bronzebeard** - 15 Favor - Approved - `UDL-IE-0276`
 
 > The mountain king goes under the mountain for good.
 
@@ -1248,9 +1276,9 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Fall of Tyrande Whisperwind** - 15 Favor - Proposed - `UDL-IE-0278`
+**The Fall of Tyrande Whisperwind** - 15 Favor - Approved - `UDL-IE-0278`
 
 > The moon does not answer for her now.
 
@@ -1260,7 +1288,7 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
 ## Squire
 
@@ -1349,7 +1377,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026.
 
-**The Tithe of the Dwarves I** - 10 Favor - Proposed - `UDL-SE-0265`
+**The Tithe of the Dwarves I** - 10 Favor - Approved - `UDL-SE-0265`
 
 > Every beard that falls is a debt paid.
 
@@ -1359,9 +1387,9 @@ Note: Tier set Oath, proposed December 17, 2026.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Gnomes I** - 10 Favor - Proposed - `UDL-SE-0273`
+**The Tithe of the Gnomes I** - 10 Favor - Approved - `UDL-SE-0273`
 
 > Many and small. Myrkul takes them all.
 
@@ -1371,9 +1399,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Humans I** - 10 Favor - Proposed - `UDL-SE-0261`
+**The Tithe of the Humans I** - 10 Favor - Approved - `UDL-SE-0261`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -1383,9 +1411,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Night Elves I** - 10 Favor - Proposed - `UDL-SE-0269`
+**The Tithe of the Night Elves I** - 10 Favor - Approved - `UDL-SE-0269`
 
 > Ten thousand years, ended by one blade.
 
@@ -1395,9 +1423,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Skyborne I** - 10 Favor - Proposed - `UDL-SE-0277`
+**The Tithe of the Skyborne I** - 10 Favor - Approved - `UDL-SE-0277`
 
 > The higher they fly, the farther they fall.
 
@@ -1407,7 +1435,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 **The Bones of the Field II** - 15 Favor - Proposed - `UDL-SE-0291`
 
@@ -1447,7 +1475,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Tithe of the Dwarves II** - 15 Favor - Proposed - `UDL-SE-0266`
+**The Tithe of the Dwarves II** - 15 Favor - Approved - `UDL-SE-0266`
 
 > Every beard that falls is a debt paid.
 
@@ -1458,9 +1486,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Gnomes II** - 15 Favor - Proposed - `UDL-SE-0274`
+**The Tithe of the Gnomes II** - 15 Favor - Approved - `UDL-SE-0274`
 
 > Many and small. Myrkul takes them all.
 
@@ -1471,9 +1499,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Humans II** - 15 Favor - Proposed - `UDL-SE-0262`
+**The Tithe of the Humans II** - 15 Favor - Approved - `UDL-SE-0262`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -1484,9 +1512,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Night Elves II** - 15 Favor - Proposed - `UDL-SE-0270`
+**The Tithe of the Night Elves II** - 15 Favor - Approved - `UDL-SE-0270`
 
 > Ten thousand years, ended by one blade.
 
@@ -1497,9 +1525,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Skyborne II** - 15 Favor - Proposed - `UDL-SE-0278`
+**The Tithe of the Skyborne II** - 15 Favor - Approved - `UDL-SE-0278`
 
 > The higher they fly, the farther they fall.
 
@@ -1510,7 +1538,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 **The Banner over Alterac Valley** - 20 Favor - Approved - `UDL-SE-0253`
 
@@ -1574,7 +1602,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Culling of the Gnomes** - 20 Favor - Proposed - `UDL-SE-0259`
+**The Culling of the Gnomes** - 20 Favor - Approved - `UDL-SE-0259`
 
 > Small souls weigh the same on Myrkul's scale.
 
@@ -1585,9 +1613,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Culling of the Night Elves** - 20 Favor - Proposed - `UDL-SE-0258`
+**The Culling of the Night Elves** - 20 Favor - Approved - `UDL-SE-0258`
 
 > The undying die all the same.
 
@@ -1598,9 +1626,9 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Culling of the Skyborne** - 20 Favor - Proposed - `UDL-SE-0260`
+**The Culling of the Skyborne** - 20 Favor - Approved - `UDL-SE-0260`
 
 > What flies above still falls to Myrkul.
 
@@ -1611,9 +1639,9 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Tithe of the Dwarves III** - 20 Favor - Proposed - `UDL-SE-0267`
+**The Tithe of the Dwarves III** - 20 Favor - Approved - `UDL-SE-0267`
 
 > Every beard that falls is a debt paid.
 
@@ -1624,9 +1652,9 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Gnomes III** - 20 Favor - Proposed - `UDL-SE-0275`
+**The Tithe of the Gnomes III** - 20 Favor - Approved - `UDL-SE-0275`
 
 > Many and small. Myrkul takes them all.
 
@@ -1637,9 +1665,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Humans III** - 20 Favor - Proposed - `UDL-SE-0263`
+**The Tithe of the Humans III** - 20 Favor - Approved - `UDL-SE-0263`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -1650,9 +1678,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Night Elves III** - 20 Favor - Proposed - `UDL-SE-0271`
+**The Tithe of the Night Elves III** - 20 Favor - Approved - `UDL-SE-0271`
 
 > Ten thousand years, ended by one blade.
 
@@ -1663,9 +1691,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Skyborne III** - 20 Favor - Proposed - `UDL-SE-0279`
+**The Tithe of the Skyborne III** - 20 Favor - Approved - `UDL-SE-0279`
 
 > The higher they fly, the farther they fall.
 
@@ -1676,7 +1704,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 **The Valley Night** - 20 Favor - Retired - `UDL-SE-0209`
 
@@ -1728,7 +1756,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026.
 
-**The Culling of the Dwarves** - 25 Favor - Proposed - `UDL-SE-0257`
+**The Culling of the Dwarves** - 25 Favor - Approved - `UDL-SE-0257`
 
 > Stone does not keep them from Myrkul.
 
@@ -1739,9 +1767,9 @@ Note: Tier set Oath, proposed December 17, 2026.
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Culling of the Humans** - 25 Favor - Proposed - `UDL-SE-0256`
+**The Culling of the Humans** - 25 Favor - Approved - `UDL-SE-0256`
 
 > Their kings are dust. Their souls are owed.
 
@@ -1752,9 +1780,9 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Tithe of the Dwarves IV** - 25 Favor - Proposed - `UDL-SE-0268`
+**The Tithe of the Dwarves IV** - 25 Favor - Approved - `UDL-SE-0268`
 
 > Every beard that falls is a debt paid.
 
@@ -1765,9 +1793,9 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Gnomes IV** - 25 Favor - Proposed - `UDL-SE-0276`
+**The Tithe of the Gnomes IV** - 25 Favor - Approved - `UDL-SE-0276`
 
 > Many and small. Myrkul takes them all.
 
@@ -1778,9 +1806,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Humans IV** - 25 Favor - Proposed - `UDL-SE-0264`
+**The Tithe of the Humans IV** - 25 Favor - Approved - `UDL-SE-0264`
 
 > Count them as they fall. Myrkul counts with you.
 
@@ -1791,9 +1819,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Night Elves IV** - 25 Favor - Proposed - `UDL-SE-0272`
+**The Tithe of the Night Elves IV** - 25 Favor - Approved - `UDL-SE-0272`
 
 > Ten thousand years, ended by one blade.
 
@@ -1804,9 +1832,9 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tithe of the Skyborne IV** - 25 Favor - Proposed - `UDL-SE-0280`
+**The Tithe of the Skyborne IV** - 25 Favor - Approved - `UDL-SE-0280`
 
 > The higher they fly, the farther they fall.
 
@@ -1817,7 +1845,7 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
-Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 ### PvE (The Branch of Skulls)
 
@@ -2501,7 +2529,7 @@ Evidence: Game log: profession skill gains. A screenshot of the item and the gui
 
 ### Terror (The Branch of Dread)
 
-**The Head of Elaadrin Evengale** - 25 Favor - Proposed - `UDL-SE-0285`
+**The Head of Elaadrin Evengale** - 25 Favor - Approved - `UDL-SE-0285`
 
 > The High Order falls from the sky.
 
@@ -2511,9 +2539,9 @@ Evidence: Game log: profession skill gains. A screenshot of the item and the gui
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Head of High Tinker Mekkatorque** - 25 Favor - Proposed - `UDL-SE-0283`
+**The Head of High Tinker Mekkatorque** - 25 Favor - Approved - `UDL-SE-0283`
 
 > No machine outlasts Myrkul.
 
@@ -2523,9 +2551,9 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Head of Highlord Bolvar Fordragon** - 25 Favor - Proposed - `UDL-SE-0281`
+**The Head of Highlord Bolvar Fordragon** - 25 Favor - Approved - `UDL-SE-0281`
 
 > The Lion of Stormwind kneels to the Lord of Bones.
 
@@ -2535,9 +2563,9 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Head of King Magni Bronzebeard** - 25 Favor - Proposed - `UDL-SE-0282`
+**The Head of King Magni Bronzebeard** - 25 Favor - Approved - `UDL-SE-0282`
 
 > The mountain king goes under the mountain for good.
 
@@ -2547,9 +2575,9 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.
 
-**The Head of Tyrande Whisperwind** - 25 Favor - Proposed - `UDL-SE-0284`
+**The Head of Tyrande Whisperwind** - 25 Favor - Approved - `UDL-SE-0284`
 
 > The moon does not answer for her now.
 
@@ -2559,4 +2587,4 @@ Note: Alliance leader kill, proposed December 17, 2026. The leader's name is che
 
 Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
 
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+Note: Alliance leader kill,, approved by the owner December 17, 2026.

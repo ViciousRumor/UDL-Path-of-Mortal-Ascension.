@@ -88,7 +88,13 @@ G.TRACKERS = {
         out[#out+1] = {("UDL in group: %d of %d needed"):format(math.min(p.guildmates, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
             not p.enoughGuild and "red" or nil}
         out[#out+1] = p.hasMarker and {"Knight present: " .. table.concat(p.markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}
-        if p.sacrificed then out[#out+1] = {"|cff7fd17f[done]|r " .. p.final .. " offered to Myrkul"}
+        if p.wings then
+            -- A wing dungeon: each wing's last boss, offered or not, across runs.
+            if p.final then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
+            for _, w in ipairs(p.wings) do
+                out[#out+1] = {(w.offered and "|cff7fd17f[done]|r " or "[    ] ") .. w.name .. ": " .. w.final}
+            end
+        elseif p.sacrificed then out[#out+1] = {"|cff7fd17f[done]|r " .. p.final .. " offered to Myrkul"}
         elseif p.finalDown then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
         for _, name in ipairs(p.missing) do
             if #out >= LINES - 1 then break end

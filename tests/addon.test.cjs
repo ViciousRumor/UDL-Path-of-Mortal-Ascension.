@@ -11,8 +11,8 @@ const addon='addon/UDLBlackLedger/';
 function luaStrings(src){const out=[];const re=/"((?:[^"\\]|\\.)*)"/g;let m;while((m=re.exec(src)))out.push(m[1].replace(/\\(.)/g,'$1'));return out;}
 function catalog(){
  const src=read(addon+'Catalog.lua'),rows={};
- const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="(?:[^"\\]|\\.)*", favor=(\d+), activity="((?:[^"\\]|\\.)*)"(?:, campaign="(?:[^"\\]|\\.)*")?((?:, \w+=true)*)\}/g;
- let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5]),favor:Number(m[6]),activity:m[7],flags:(m[8]||'').match(/\w+(?==true)/g)||[]};
+ const re=/\["(UDL-[A-Z]+-\d+)"\] = \{name="((?:[^"\\]|\\.)*)", rank="(\w+)", category="(\w+)", objectives=\{(.*?)\}, evidence="(?:[^"\\]|\\.)*", favor=(\d+), activity="((?:[^"\\]|\\.)*)"(?:, campaign="(?:[^"\\]|\\.)*")?(?:, after="(UDL-[A-Z]+-\d+)")?((?:, \w+=true)*)\}/g;
+ let m;while((m=re.exec(src)))rows[m[1]]={name:m[2].replace(/\\(.)/g,'$1'),rank:m[3],category:m[4],objectives:luaStrings(m[5]),favor:Number(m[6]),activity:m[7],after:m[8],flags:(m[9]||'').match(/\w+(?==true)/g)||[]};
  return rows;
 }
 
@@ -37,6 +37,7 @@ test('The addon catalog matches the site catalog quest for quest',()=>{
   assert.deepEqual(a.objectives,q.objectives&&q.objectives.length?q.objectives:[q.body],q.id+' objectives');
   // Mandatory pool quests, the last Initiate step and retired quests carry the same flags in game.
   assert.deepEqual(a.flags,['pool','finalStep','retired'].filter(k=>q[k]),q.id+' flags');
+  assert.equal(a.after,q.after,q.id+' follows the same Oath in game');
  }
 });
 
