@@ -1914,6 +1914,14 @@ end
 function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats(); return G.readable(hk) and hk or nil end
 
+-- A bounty target slain: the kill waits for its sacrifice to Myrkul, and the bounty is claimed once it is offered.
+function G.bountySlain(b, name, source, now)
+    local k = ns.bountyKill(db, b, name, G.groupGuildmates(), source, now, GetRealZoneText and GetRealZoneText() or "")
+    if not k then return end
+    G.notice("bounties", ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold."):format(name, tostring(b.placer), b.gold))
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty") end
+    if G.drawTracker then pcall(G.drawTracker, "bountykill") end
+end
 -- The backup when the combat log is hidden: the game credits an honorable kill as a bounty target dies.
 function G.honorClaim()
     local now, hk = time(), G.honorKills()
@@ -1925,14 +1933,7 @@ function G.honorClaim()
     local name = UnitExists and UnitExists("target") and UnitName("target")
     if not (G.readable(name) and UnitIsPlayer("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
     for _, b in ipairs(ns.openBountiesOn(db, name, G.today())) do
-        if not ns.sameName(b.placer, me) then
-            local json = ns.buildBountyClaim(b, me, {target = name, zone = GetRealZoneText and GetRealZoneText() or "",
-                at = now, witnesses = G.groupGuildmates(), source = "honorable kill"})
-            ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
-            courier.broadcast(json)
-            G.notice("bounties", "Black Ledger: bounty claimed! You earned the honorable kill on " .. name .. "; " .. tostring(b.placer)
-                .. " pledged " .. b.gold .. " gold.")
-        end
+        if not ns.sameName(b.placer, me) then G.bountySlain(b, name, "honorable kill", now) end
     end
 end
 
@@ -2189,7 +2190,7 @@ end
 function G.sacrifice()
     if not db then return end
     local pending = ns.huntPending(db, time())
-    if pending and (pending.leader or G.inBattleground()) then return G.huntSacrifice() end
+    if pending and (pending.leader or pending.bounty or G.inBattleground()) then return G.huntSacrifice() end
     local ok, why = ns.canSacrifice(db)
     if not ok then G.notice("records", "Black Ledger: " .. why); return end
     local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
@@ -2343,6 +2344,16 @@ function G.huntSacrifice()
     local line = ns.sacrificeLine(db, k.name, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
     if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordHuntSacrifice(db, time(), line)
+    -- A bounty kill: offered, so now it claims the bounty.
+    local bounty = entry and entry.bounty and db.bounties and db.bounties[entry.bounty]
+    if bounty and courier then
+        local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = entry.at, witnesses = entry.with, source = entry.source})
+        ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+        courier.broadcast(json)
+        G.notice("bounties", "Black Ledger: bounty claimed! " .. entry.name .. " offered to Myrkul. " .. tostring(bounty.placer) .. " pledged " .. bounty.gold .. " gold.")
+        if G.drawTracker then pcall(G.drawTracker, "bountykill") end
+        return
+    end
     if entry then
         G.autoProof(G.pathQuest(function(q)
             if entry.leader then return ns.questLeader(q) == entry.leader end
@@ -2376,14 +2387,7 @@ function G.onBountyEvent(event, unitArg)
         if bit and dstFlags and bit.band(dstFlags, 0x40) == 0 then return end
         if srcGUID == UnitGUID("player") then
             for _, b in ipairs(ns.openBountiesOn(db, dstName, G.today())) do
-                if not ns.sameName(b.placer, me) then
-                    local json = ns.buildBountyClaim(b, me, {target = dstName, zone = GetRealZoneText and GetRealZoneText() or "",
-                        at = time(), witnesses = G.groupGuildmates()})
-                    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
-                    courier.broadcast(json)
-                    G.notice("bounties", "Black Ledger: bounty claimed! You slew " .. tostring(dstName) .. "; " .. tostring(b.placer)
-                        .. " pledged " .. b.gold .. " gold.")
-                end
+                if not ns.sameName(b.placer, me) then G.bountySlain(b, dstName, "combat log", time()) end
             end
         elseif srcName and roster[ns.shortName(srcName)] then
             ns.rememberKill(db, srcName, dstName, time())

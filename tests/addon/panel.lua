@@ -1136,6 +1136,14 @@ check(vigil.env.UDLBlackLedgerCharDB.sightings.gorehowl.zone == "The Barrens", "
 morth.env.game.combat = {0, "PARTY_KILL", false, "Player-1-Morth", "Morth", 0, 0, "Player-2-Gorehowl", "Gorehowl", 0x548}
 morth.event("COMBAT_LOG_EVENT_UNFILTERED")
 network()
+check(not vigil.env.UDLBlackLedgerCharDB.bounties[bid2].claim, "a bounty kill waits for its sacrifice to Myrkul")
+morth.ns.panel.drawTracker("bountykill")
+check(morth.ns.panel.trackerFrames.bountykill.shown and morth.ns.panel.trackerFrames.bountykill.actionButton.text == "Sacrifice to Myrkul",
+    "the Bounty kill tracker offers the sacrifice")
+morth.env.chat = {}
+morth.env.UDLBlackLedger_Sacrifice()
+check(morth.env.chat[1] and morth.env.chat[1].kind == "EMOTE" and morth.env.chat[1].text:find("Gorehowl", 1, true), "the sacrifice names the target")
+network()
 local vb = vigil.env.UDLBlackLedgerCharDB.bounties[bid2]
 check(vb.claim and vb.claims[vb.claim].hunter == "Morth" and vb.claims[vb.claim].zone == "The Barrens", "the killing blow claims the bounty")
 vigil.click("Bounties")
@@ -1386,6 +1394,7 @@ do
     morth.env.game.targetDead = true
     morth.env.game.kills = morth.env.game.kills + 1
     morth.event("PLAYER_PVP_KILLS_CHANGED")        -- the game credits the honorable kill
+    morth.env.UDLBlackLedger_Sacrifice()             -- and Morth offers the kill to Myrkul
     network()
     local found
     for _, b in pairs(vigil.env.UDLBlackLedgerCharDB.bounties) do if b.target == "Skulltaker" then found = b end end

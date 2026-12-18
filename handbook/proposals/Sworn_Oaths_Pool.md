@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 14 - Approved: 171 - Retired: 22
+Proposed: 0 - Approved: 185 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -262,7 +262,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Splinters of the Field I** - 5 Favor - Proposed - `UDL-IE-0282`
+**The Splinters of the Field I** - 5 Favor - Approved - `UDL-IE-0282`
 
 > Armor bought with the blood of the Alliance.
 
@@ -273,7 +273,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 **Blood of the Gnomes** - 10 Favor - Approved - `UDL-IE-0258`
 
@@ -451,7 +451,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Splinters of the Field II** - 10 Favor - Proposed - `UDL-IE-0283`
+**The Splinters of the Field II** - 10 Favor - Approved - `UDL-IE-0283`
 
 > Armor bought with the blood of the Alliance.
 
@@ -463,7 +463,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 **Blood of the Dwarves** - 15 Favor - Approved - `UDL-IE-0256`
 
@@ -722,7 +722,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Splinters of Myrkul I** - 5 Favor - Proposed - `UDL-IE-0280`
+**The Splinters of Myrkul I** - 5 Favor - Approved - `UDL-IE-0280`
 
 > The first bones of the dead, worn in Myrkul's name.
 
@@ -733,7 +733,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1. Approved by the owner December 17, 2026.
 
 **Into City of Dalaran** - 10 Favor - Approved - `UDL-IE-0232`
 
@@ -863,7 +863,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Splinters of Myrkul II** - 10 Favor - Proposed - `UDL-IE-0281`
+**The Splinters of Myrkul II** - 10 Favor - Approved - `UDL-IE-0281`
 
 > The first bones of the dead, worn in Myrkul's name.
 
@@ -875,7 +875,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1. Approved by the owner December 17, 2026.
 
 **The Uldaman Delve** - 10 Favor - Retired - `UDL-IE-0210`
 
@@ -1016,7 +1016,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Splinters of Myrkul III** - 15 Favor - Proposed - `UDL-IE-0284`
+**The Splinters of Myrkul III** - 15 Favor - Approved - `UDL-IE-0284`
 
 > The first bones of the dead, worn in Myrkul's name.
 
@@ -1028,9 +1028,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026.
+Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
-**The Splinters of Myrkul IV** - 15 Favor - Proposed - `UDL-IE-0285`
+**The Splinters of Myrkul IV** - 15 Favor - Approved - `UDL-IE-0285`
 
 > The first bones of the dead, worn in Myrkul's name.
 
@@ -1042,7 +1042,7 @@ Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026.
+Note: Gear ladder, Initiate Tier 0.5 steps, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 ### Reconnaissance (The Branch of War)
 
@@ -1364,7 +1364,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of the Field I** - 10 Favor - Proposed - `UDL-SE-0290`
+**The Bones of the Field I** - 10 Favor - Approved - `UDL-SE-0290`
 
 > Armor bought with the blood of the Alliance.
 
@@ -1375,7 +1375,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 **The Tithe of the Dwarves I** - 10 Favor - Approved - `UDL-SE-0265`
 
@@ -1437,7 +1437,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Bones of the Field II** - 15 Favor - Proposed - `UDL-SE-0291`
+**The Bones of the Field II** - 15 Favor - Approved - `UDL-SE-0291`
 
 > Armor bought with the blood of the Alliance.
 
@@ -1449,7 +1449,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 **The Gulch Strategist** - 15 Favor - Retired - `UDL-SE-0085`
 
@@ -1576,7 +1576,7 @@ Evidence: Game log: battlegrounds finished, with each result and the UDL members
 
 Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
-**The Bones of the Field III** - 20 Favor - Proposed - `UDL-SE-0292`
+**The Bones of the Field III** - 20 Favor - Approved - `UDL-SE-0292`
 
 > Armor bought with the blood of the Alliance.
 
@@ -1588,7 +1588,7 @@ Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 **The Conqueror of the Valley** - 20 Favor - Retired - `UDL-SE-0047`
 
@@ -1742,7 +1742,7 @@ Evidence: Game log: arena matches finished in the battleground record, with each
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 10 arena matches.
 
-**The Bones of the Field IV** - 25 Favor - Proposed - `UDL-SE-0293`
+**The Bones of the Field IV** - 25 Favor - Approved - `UDL-SE-0293`
 
 > Armor bought with the blood of the Alliance.
 
@@ -1754,7 +1754,7 @@ Note: Approved December 17, 2026, changed as the owner asked. Win 10 arena match
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Tier set Oath, proposed December 17, 2026.
+Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
 **The Culling of the Dwarves** - 25 Favor - Approved - `UDL-SE-0257`
 
@@ -1849,7 +1849,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 ### PvE (The Branch of Skulls)
 
-**The Bones of Myrkul I** - 10 Favor - Proposed - `UDL-SE-0286`
+**The Bones of Myrkul I** - 10 Favor - Approved - `UDL-SE-0286`
 
 > From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
@@ -1860,7 +1860,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1. Approved by the owner December 17, 2026.
 
 **The Dungeon Warden** - 10 Favor - Retired - `UDL-SE-0050`
 
@@ -1990,7 +1990,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of Myrkul II** - 15 Favor - Proposed - `UDL-SE-0287`
+**The Bones of Myrkul II** - 15 Favor - Approved - `UDL-SE-0287`
 
 > From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
@@ -2002,7 +2002,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1. Approved by the owner December 17, 2026.
 
 **The Darkmaster's End** - 15 Favor - Retired - `UDL-SE-0103`
 
@@ -2156,7 +2156,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of Myrkul III** - 20 Favor - Proposed - `UDL-SE-0288`
+**The Bones of Myrkul III** - 20 Favor - Approved - `UDL-SE-0288`
 
 > From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
@@ -2168,7 +2168,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1. Approved by the owner December 17, 2026.
 
 **The Harvest of Alcaz Prison** - 20 Favor - Approved - `UDL-SE-0242`
 
@@ -2234,7 +2234,7 @@ Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bo
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Bones of Myrkul IV** - 25 Favor - Proposed - `UDL-SE-0289`
+**The Bones of Myrkul IV** - 25 Favor - Approved - `UDL-SE-0289`
 
 > From the crypts to the throne of Hyjal, the dead dress Myrkul's servants.
 
@@ -2246,7 +2246,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it was looted or received, with time and place.
 
-Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1.
+Note: Gear ladder, proposed December 17, 2026: Dungeon Set 1, then Tier 0.5, then Tier 1. Approved by the owner December 17, 2026.
 
 **The Harvest of Blackmaw Hold** - 25 Favor - Approved - `UDL-SE-0246`
 
