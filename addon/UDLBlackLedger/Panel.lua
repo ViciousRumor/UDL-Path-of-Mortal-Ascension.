@@ -1891,27 +1891,19 @@ function G.inGuild(name)
     end
     return false
 end
-G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
+G.bountyEvents = {PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
     PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true, UNIT_HEALTH = true}
 -- What this client lets the addon read, for /blackledger check and for choosing how bounties are claimed.
 G.can = {combatLog = nil, enemyNames = nil}
 -- The combat log is protected where Midnight's addon restrictions apply (WoW: Forever among them): even asking
 -- for it is reported as a forbidden action. Those clients have issecretvalue, so there the addon never asks,
 -- and claims bounties from honorable kills instead.
-function G.combatLogAllowed()
-    if issecretvalue ~= nil or (C_Secrets ~= nil) then return false end
-    if C_EventUtils and C_EventUtils.IsEventValid and not C_EventUtils.IsEventValid("COMBAT_LOG_EVENT_UNFILTERED") then return false end
-    return true
-end
+-- 0.81.0: the combat log is never registered, on any client. Kills come from honorable kills with the enemy
+-- targeted, and killers from the death recap.
+function G.combatLogAllowed() return false end
 function G.registerBountyEvents(f)
-    local logAllowed = G.combatLogAllowed()
-    if not logAllowed then G.can.combatLog = false end
-    for bountyEvent in pairs(G.bountyEvents) do
-        if bountyEvent ~= "COMBAT_LOG_EVENT_UNFILTERED" or logAllowed then
-            local ok = pcall(f.RegisterEvent, f, bountyEvent)
-            if bountyEvent == "COMBAT_LOG_EVENT_UNFILTERED" and not ok then G.can.combatLog = false end
-        end
-    end
+    G.can.combatLog = false
+    for bountyEvent in pairs(G.bountyEvents) do pcall(f.RegisterEvent, f, bountyEvent) end
 end
 function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats(); return G.readable(hk) and hk or nil end
@@ -2666,21 +2658,6 @@ function G.onBountyEvent(event, unitArg)
         G.honorClaim()
         local now = G.honorKills()
         if before and now and now > before then G.onHonorKillGained(now - before); pcall(G.onHuntKill) end
-        return
-    end
-    if event == "COMBAT_LOG_EVENT_UNFILTERED" then
-        local _, sub, _, srcGUID, srcName, _, _, dstGUID, dstName, dstFlags = CombatLogGetCurrentEventInfo()
-        G.can.combatLog = G.readable(sub) and G.readable(dstName) or false
-        if not G.can.combatLog then return end
-        if sub ~= "PARTY_KILL" or type(dstGUID) ~= "string" or not dstGUID:find("^Player%-") then return end
-        if bit and dstFlags and bit.band(dstFlags, 0x40) == 0 then return end
-        if srcGUID == UnitGUID("player") then
-            for _, b in ipairs(ns.openBountiesOn(db, dstName, G.today())) do
-                if not ns.sameName(b.placer, me) then G.bountySlain(b, dstName, "combat log", time()) end
-            end
-        elseif srcName and roster[ns.shortName(srcName)] then
-            ns.rememberKill(db, srcName, dstName, time())
-        end
         return
     end
     local unit = event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unitArg
@@ -4676,6 +4653,7 @@ function refresh()
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(#entries("asMentor") > 0)
     cards.plan:SetShown(myRank() ~= "Knight" and myRank() ~= "Inner Council")
+    pcall(G.applyFeatureCards)
     local path = db and db.path
     local id = current()
     local quest = id and ns.catalog[id]
@@ -4732,9 +4710,267 @@ local function showView(key, fromBack)
     end
     activeView = key
     G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
+    if db and db.ui and key ~= "settings" then ns.noteRecent(db.ui, key) end
     G.apply()
 end
 G.showView = showView
+
+-- Foundations (Features.lua): feature switches, the alert center, profiles, Find a screen, Recently opened, the ?.
+function G.featureOn(key) return ns.featureOn(db and db.ui, key) end
+-- A module switched off leaves the menus: its screens are hidden wherever they would show.
+function G.applyFeatureCards()
+    for _, f in ipairs(ns.FEATURES) do
+        if not G.featureOn(f.key) then
+            for _, c in ipairs(f.cards or {}) do if cards[c] then cards[c]:SetShown(false) end end
+        end
+    end
+end
+function G.trackerFeatureOff(key)
+    if not G.trackerFeature then
+        G.trackerFeature = {}
+        for _, f in ipairs(ns.FEATURES) do for _, t in ipairs(f.trackers or {}) do G.trackerFeature[t] = f.key end end
+    end
+    local f = G.trackerFeature[key]
+    return f ~= nil and not G.featureOn(f)
+end
+-- Our sounds, for the alert center (Soul sounds in Settings does not mute these).
+function G.playSound(name)
+    local ok, played = false, false
+    if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
+    if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
+end
+-- Every alert of the new modules goes through here: its switch, quiet hours, its cooldown, then banner, chat,
+-- sound and speech as the member chose. opt: {subject (for the cooldown), sound, force (for /bl test)}.
+G.alertLast = {}
+function G.alert(key, text, opt)
+    opt = opt or {}
+    if not (db and db.ui) then return nil end
+    local def = ns.ALERT_BY[key]
+    if def and def.group == "PvP" and db.ui.pvpQuiet and not opt.force then return nil, "quiet profile" end
+    local c, why
+    if opt.force then c = ns.alertConf(db.ui, key)
+    else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject) end
+    if not c then return nil, why end
+    local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
+    if c.banner and not held then pcall(G.bigAlert, text) end
+    if c.chat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    if c.sound and not held then G.playSound(opt.sound or (def and def.sound) or "rush") end
+    if c.speech and not held then pcall(G.speak, text) end
+    return true
+end
+function G.dndToggle()
+    if tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
+    db.ui.dndUntil = time() + 3600
+    return "Do not disturb: every alert is muted for one hour."
+end
+-- Profiles: one-click tracker setups, the built-in four and your own.
+function G.allTrackerKeys()
+    local out = {}
+    for _, t in ipairs(G.TRACKERS or {}) do out[#out+1] = t.key end
+    return out
+end
+function G.customProfiles()
+    if db.ui.profilesShared ~= false and UDLBlackLedgerAccountDB then
+        UDLBlackLedgerAccountDB.profiles = type(UDLBlackLedgerAccountDB.profiles) == "table" and UDLBlackLedgerAccountDB.profiles or {}
+        return UDLBlackLedgerAccountDB.profiles
+    end
+    db.ui.profiles = type(db.ui.profiles) == "table" and db.ui.profiles or {}
+    return db.ui.profiles
+end
+function G.profileList()
+    local list = {}
+    for _, p in ipairs(ns.PROFILES) do list[#list+1] = p end
+    for _, p in ipairs(G.customProfiles()) do list[#list+1] = p end
+    return list
+end
+function G.useProfile(key)
+    local p
+    for _, x in ipairs(G.profileList()) do if x.key == key or x.name:lower() == tostring(key):lower() then p = x end end
+    assert(p, "No profile by that name. Try Hunter, Battleground, Dungeon and raid or Quiet.")
+    ns.applyProfile(db.ui, p, G.allTrackerKeys())
+    if G.drawTrackers then G.drawTrackers() end
+    return "Profile: " .. p.name .. "."
+end
+function G.nextProfile()
+    local list = G.profileList()
+    local at = 0
+    for i, p in ipairs(list) do if p.key == db.ui.profile then at = i end end
+    return G.useProfile(list[at % #list + 1].key)
+end
+function G.saveProfile()
+    local list = G.customProfiles()
+    assert(#list < 6, "You have 6 profiles of your own. Use one of them, or reset them")
+    local p = ns.profileFrom(db.ui, "Custom " .. (#list + 1))
+    list[#list+1] = p
+    db.ui.profile = p.key
+    return p.name .. " saved: " .. #p.trackers .. " trackers."
+end
+-- Settings, by section name.
+function G.settingsGoto(text)
+    G.openTab("settings")
+    for _, s in ipairs(G.settingSections or {}) do
+        if s.text == text and G.settingsScroll and G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((s.row - 1) * 30) end
+    end
+end
+-- Find a screen: screens, settings, feature switches, alerts and members, by a few letters.
+function G.findIndex()
+    local items = {}
+    for _, key in ipairs(order) do
+        local c = cards[key]
+        if c and c:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) then
+            items[#items+1] = {text = G.titles[key] or key, kind = "Screen", key = key}
+            local cap = c.caption and c.caption.GetText and c.caption:GetText()
+            if type(cap) == "string" and cap ~= "" then items[#items+1] = {text = cap, label = G.titles[key], kind = "Screen", key = key} end
+        end
+    end
+    for _, s in ipairs(G.settingSections or {}) do items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end
+    for _, f in ipairs(ns.FEATURES) do items[#items+1] = {text = f.name, label = f.name .. " switch", kind = "Setting", key = "Feature switches"} end
+    for _, a in ipairs(ns.ALERTS) do items[#items+1] = {text = a.name, label = a.name .. " alert", kind = "Setting", key = "Alert center"} end
+    for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
+    return items
+end
+function G.findSearch(text)
+    local seen, out = {}, {}
+    for _, it in ipairs(ns.findItems(G.findIndex(), text, 20)) do
+        local id = it.kind .. "|" .. tostring(it.key) .. "|" .. tostring(it.label or it.text)
+        if not seen[id] and #out < 8 then seen[id] = true; out[#out+1] = it end
+    end
+    return out
+end
+function G.findGo(it)
+    G.find:SetText("")
+    G.find:ClearFocus()
+    G.findPanel:Hide()
+    if it.kind == "Screen" then return showView(it.key) end
+    if it.kind == "Setting" then return G.settingsGoto(it.key) end
+    if it.kind == "Member" then
+        if myRank() == "Inner Council" and G.featureOn("rosterbook") then showView("rosterbook"); G.bookName:SetText(it.key)
+        else
+            showView("roster")
+            local m = roster[it.key]
+            if m then print(("|cffbb9a6eBlack Ledger:|r %s, %s, level %s%s."):format(it.key, tostring(m.rankName or "?"), tostring(m.level or "?"),
+                m.online and ", online" or (tonumber(m.daysAway) and (", away " .. m.daysAway .. " days") or ""))) end
+        end
+    end
+end
+function G.refreshFind()
+    local text = G.find:GetText()
+    G.findResults = G.findSearch(text)
+    local n = #G.findResults
+    if n == 0 then G.findPanel:Hide(); return end
+    for i, it in ipairs(G.findResults) do
+        local r = G.findRows[i]
+        if not r then
+            r = CreateFrame("Button", nil, G.findPanel)
+            r:SetSize(236, 18)
+            r:SetPoint("TOPLEFT", G.findPanel, "TOPLEFT", 2, -2 - (i - 1) * 18)
+            r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            r.text:SetPoint("LEFT", 4, 0)
+            r.text:SetPoint("RIGHT", -4, 0)
+            r.text:SetJustifyH("LEFT")
+            r:SetScript("OnClick", function(self) if self.item then G.findGo(self.item) end end)
+            G.findRows[i] = r
+        end
+        r.item = it
+        r.text:SetText(it.kind .. ": " .. safeText(it.label or it.text))
+        r:Show()
+    end
+    for i = n + 1, #G.findRows do G.findRows[i]:Hide() end
+    G.findPanel:SetHeight(n * 18 + 4)
+    G.findPanel:Show()
+end
+-- Recently opened: the last 5 screens, under the side menu's tabs.
+G.recentRows = {}
+function G.layoutRecent(rail, y)
+    local list = rail and G.featureOn("recent") and db.ui.recent or {}
+    local shown = 0
+    local floor = -((db.ui.height or 600) - 96)
+    for _, key in ipairs(list) do
+        if cards[key] and cards[key]:IsShown() and y - 22 - shown * 16 > floor then
+            shown = shown + 1
+            local r = G.recentRows[shown]
+            if not r then
+                r = CreateFrame("Button", nil, frame)
+                r:SetSize(116, 16)
+                r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                r.text:SetPoint("LEFT", 2, 0)
+                r.text:SetPoint("RIGHT", -2, 0)
+                r.text:SetJustifyH("LEFT")
+                r:SetScript("OnClick", function(self) if self.key then showView(self.key) end end)
+                G.recentRows[shown] = r
+            end
+            r.key = key
+            r.text:SetText(safeText(G.titles[key] or key))
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y - 22 - (shown - 1) * 16)
+            r:Show()
+        end
+    end
+    for i = shown + 1, #G.recentRows do G.recentRows[i]:Hide() end
+    G.recentLabel:ClearAllPoints()
+    G.recentLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y - 6)
+    G.recentLabel:SetShown(shown > 0)
+end
+-- The ? on every screen.
+G.helpButtons = {}
+function G.makeHelp(key)
+    local v = views[key]
+    if not v or G.helpButtons[key] then return end
+    local b = CreateFrame("Button", nil, v)
+    b:SetSize(16, 16)
+    b:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 4)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("CENTER")
+    b.text:SetText("?")
+    b:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(G.titles[key] or "Settings")
+        local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
+        for _, line in ipairs(ns.helpFor(key, cap)) do GameTooltip:AddLine(line, .92, .86, .74, true) end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    G.helpButtons[key] = b
+end
+function G.helpLines(key)
+    local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
+    return ns.helpFor(key, cap)
+end
+-- /bl test: sample alerts and screens for each feature, with made-up data that is never saved or sent.
+function G.runTest(word)
+    word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if word == "" then
+        local names = {}
+        for _, t in ipairs(ns.TESTS) do names[#names+1] = t.key end
+        print("|cffbb9a6eBlack Ledger:|r /bl test followed by one of: " .. table.concat(names, ", ") .. ".")
+        return names
+    end
+    local t = ns.TEST_BY[word]
+    if not t then print("|cffbb9a6eBlack Ledger:|r no test called " .. word .. ". Type /bl test for the list."); return nil end
+    local ok, msg = pcall(t.run, G)
+    print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(msg or "shown") or ("failed: " .. tostring(msg))))
+    return ok
+end
+ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run = function()
+    local n = 0
+    for _, a in ipairs(ns.ALERTS) do G.alert(a.key, "Sample: " .. a.name, {force = true}); n = n + 1 end
+    return n .. " alerts shown"
+end})
+ns.addTest({key = "find", about = "Find a screen, searching for war", run = function()
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    G.find:SetText("war")
+    return #(G.findResults or {}) .. " results for war"
+end})
+ns.addTest({key = "profiles", about = "Every profile, by name", run = function()
+    local names = {}
+    for _, p in ipairs(G.profileList()) do names[#names+1] = p.name end
+    return table.concat(names, ", ")
+end})
+ns.addTest({key = "help", about = "The ? facts of the screen you have open", run = function()
+    local key = G.nav and G.nav.view or "settings"
+    return table.concat(G.helpLines(key), " ")
+end})
 
 local function solidTexture(button, layer)
     local texture = button:CreateTexture(nil, layer)
@@ -4997,6 +5233,7 @@ card("watch", "Watch", "Members to look after")
 card("membernotes", "Member Notes", "Private to Inner Council")
 card("rosterbook", "Roster Book", "Guild history, inactive members, bans and birthdays")
 card("myrecord", "My guild record", "Your rank changes, alts and birthday")
+G.once(function() for _, key in ipairs(order) do G.makeHelp(key) end end)
 
 -- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
 local afterReceive
@@ -9727,6 +9964,29 @@ G.railLine:SetTexture("Interface\\Buttons\\WHITE8X8")
 G.railLine:SetPoint("TOPLEFT", G.railBg, "TOPRIGHT", 0, 0)
 G.railLine:SetPoint("BOTTOMLEFT", G.railBg, "BOTTOMRIGHT", 0, 0)
 G.railLine:SetWidth(1)
+-- Find a screen and Recently opened, at the top and foot of the side menu.
+G.find = CreateFrame("EditBox", "UDLBlackLedgerFind", frame, "InputBoxTemplate")
+G.find:SetSize(112, 20)
+G.find:SetAutoFocus(false)
+G.find:SetMaxLetters(30)
+G.find.hint = G.find:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+G.find.hint:SetPoint("LEFT", 2, 0)
+G.find.hint:SetText("Find a screen")
+G.findRows = {}
+G.findPanel = CreateFrame("Frame", nil, frame)
+G.findPanel:SetSize(240, 10)
+G.findPanel:SetPoint("TOPLEFT", G.find, "BOTTOMLEFT", -6, -2)
+G.findPanel:SetFrameStrata("DIALOG")
+G.findPanel.bg = G.findPanel:CreateTexture(nil, "BACKGROUND")
+G.findPanel.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+G.findPanel.bg:SetAllPoints(G.findPanel)
+G.findPanel.bg:SetVertexColor(.05, .04, .04, .96)
+G.findPanel:Hide()
+G.find:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == ""); pcall(G.refreshFind) end)
+G.find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); G.findPanel:Hide() end)
+G.find:SetScript("OnEnterPressed", function(self) local r = G.findResults and G.findResults[1]; self:ClearFocus(); if r then G.findGo(r) end end)
+G.recentLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+G.recentLabel:SetText("Recent")
 -- A tab in the side menu: its name only, the open one on crimson in gold.
 function G.paintRail(b, active)
     local t = G.theme()
@@ -10156,6 +10416,7 @@ G.homeHint:SetJustifyV("TOP")
 views.settings = CreateFrame("Frame", nil, body)
 views.settings:SetAllPoints(body)
 views.settings:Hide()
+G.makeHelp("settings")
 G.titles.settings = "Settings"
 G.grip = CreateFrame("Button", nil, frame)
 G.grip:SetSize(16, 16)
@@ -10362,7 +10623,7 @@ function G.layout()
     -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
     local x, compact = 10, ui.compact
     local rail = ui.menu ~= "top"
-    local railW, railY = 120, -66
+    local railW, railY = 120, (rail and G.featureOn("find")) and -92 or -66
     for _, tab in ipairs(G.TABS) do
         local any = not tab.cards
         local waiting = 0
@@ -10405,6 +10666,12 @@ function G.layout()
             b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
         end
     end
+    G.find:ClearAllPoints()
+    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66) else G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -68) end
+    G.find:SetShown(G.featureOn("find"))
+    if not G.featureOn("find") then G.findPanel:Hide() end
+    pcall(G.layoutRecent, rail, railY)
+    for _, b in pairs(G.helpButtons) do b:SetShown(G.featureOn("help")) end
     G.tabRule:ClearAllPoints()
     G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96)
     G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96)
@@ -10760,9 +11027,73 @@ function G.whereText()
         "Realm: " .. (realm or "the game does not report a realm name to addons")
             .. (w.normalized and w.realm and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
 end
+-- Feature switches, profiles and the alert center (Features.lua).
+function G.buildFoundationSettings(ui)
+    G.settingRow("Feature switches", true)
+    G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
+    for _, f in ipairs(ns.FEATURES) do
+        G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
+            function() return f.name .. ": " .. f.line, ns.featureOn(ui(), f.key) and "On" or "Off" end)
+    end
+    G.settingRow("Profiles", true)
+    local _, pr = G.settingRow("One-click setups")
+    for i, p in ipairs(ns.PROFILES) do
+        G.settingButton(pr, 150 + (i - 1) * 104, 100, p.name, function() print("|cffbb9a6eBlack Ledger:|r " .. G.useProfile(p.key)) end)
+    end
+    local _, pc = G.settingRow("Your own profiles")
+    G.settingButton(pc, 150, 150, "Save current setup", function() local ok, msg = pcall(G.saveProfile); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
+    G.settingButton(pc, 304, 120, "Next profile", function() print("|cffbb9a6eBlack Ledger:|r " .. G.nextProfile()) end)
+    G.settingButton(pc, 428, 130, "Clear my profiles", function() local l = G.customProfiles(); for i = #l, 1, -1 do l[i] = nil end end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local cur
+        for _, p in ipairs(G.profileList()) do if p.key == ui().profile then cur = p.name end end
+        G.settingLabels[pc]:SetText("Your own profiles (" .. #G.customProfiles() .. "). In use: " .. (cur or "none"))
+    end
+    G.settingChoice("Profiles kept", "All characters", function() ui().profilesShared = ui().profilesShared == false end,
+        function() return "Where your own profiles are kept", ui().profilesShared == false and "This character" or "All characters" end)
+end
+function G.buildAlertCenter(ui)
+    G.settingRow("Alert center", true)
+    local _, dnd = G.settingRow("Do not disturb")
+    local dndB = G.settingButton(dnd, 300, 200, "Mute for one hour", function() print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle()) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local on = tonumber(ui().dndUntil) and time() < ui().dndUntil
+        G.settingLabels[dnd]:SetText(on and ("Do not disturb until " .. date("%H:%M", ui().dndUntil)) or "Do not disturb: off")
+        dndB:SetText(on and "Unmute" or "Mute for one hour")
+    end
+    G.settingChoice("Quiet hours", "Off", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
+        function() return "Alerts stay silent at these hours, every day", ns.QUIET_HOURS[tonumber(ui().quietHours) or 1][3] end)
+    G.settingChoice("Hold in combat", "Hold: off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
+        function() return "In combat, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldCombat == true) end)
+    G.settingChoice("Hold in instances", "Hold: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
+        function() return "In dungeons and raids, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldInstance == true) end)
+    G.settingRow("Each alert: on or off, sound, banner, chat line, speech, and seconds between two of it.")
+    for _, a in ipairs(ns.ALERTS) do
+        local _, row = G.settingRow(a.name)
+        local function flip(field) return function() local c = ns.alertConf(ui(), a.key); c[field] = not c[field] end end
+        local bOn = G.settingButton(row, 186, 54, "On", flip("on"))
+        local bSnd = G.settingButton(row, 242, 70, "Sound", flip("sound"))
+        local bBan = G.settingButton(row, 314, 70, "Banner", flip("banner"))
+        local bChat = G.settingButton(row, 386, 60, "Chat", flip("chat"))
+        local bSpk = G.settingButton(row, 448, 70, "Speech", flip("speech"))
+        local bCd = G.settingButton(row, 520, 56, "30 s", function() local c = ns.alertConf(ui(), a.key); c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local c = ns.alertConf(ui(), a.key)
+            bOn:SetText(c.on and "On" or "Off")
+            bSnd:SetText(c.sound and "Sound" or "No sound")
+            bBan:SetText(c.banner and "Banner" or "No banner")
+            bChat:SetText(c.chat and "Chat" or "No chat")
+            bSpk:SetText(c.speech and "Speech" or "No speech")
+            bCd:SetText((tonumber(c.cd) or 0) .. " s")
+        end
+    end
+end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"}}
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
+    {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
+    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -10790,6 +11121,7 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function()
         for i, line in ipairs(G.gameCheck()) do G.settingLabels[checkRows[i]]:SetText(safeText(line)) end
     end
+    G.buildFoundationSettings(ui)
     G.settingRow("Records", true)
     local _, rBack = G.settingRow("Back up")
     G.settingButton(rBack, 300, 150, "Back up my records", function() status:SetText(G.backUp()) end)
@@ -10812,6 +11144,12 @@ function G.buildSettings()
     end
     G.settingRow("Trackers", true)
     G.settingRow("Small windows outside the main one. Drag the title to move one. - minimizes it, x hides it, right-click opens its screen.")
+    local _, tb = G.settingRow("Every tracker")
+    G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do G.setTracker(p[1], true) end end)
+    G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do G.setTracker(p[1], false) end end)
+    G.settingButton(tb, 322, 84, "Lock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = true; G.drawTrackers() end)
+    G.settingButton(tb, 408, 84, "Unlock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = false; G.drawTrackers() end)
+    G.settingButton(tb, 494, 84, "Reset all", function() G.resetTrackers() end)
     for _, pair in ipairs(G.TRACKER_NAMES) do
         local def = {key = pair[1], title = pair[2]}
         G.settingChoice(def.title, "Show tracker", function()
@@ -10868,6 +11206,7 @@ function G.buildSettings()
     G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
         function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
 
+    G.buildAlertCenter(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -12242,6 +12581,7 @@ function G.hookTooltip()
 end
 
 SLASH_UDLBLACKLEDGER1 = "/blackledger"
+SLASH_UDLBLACKLEDGER2 = "/bl"
 -- /blackledger check: what this game client lets the Black Ledger do, in plain words.
 function G.check()
     local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}

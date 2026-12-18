@@ -14,4 +14,10 @@
     <Binding name="UDLBLACKLEDGER_SACRIFICE" category="ADDONS">
         UDLBlackLedger_Sacrifice()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_PROFILE" category="ADDONS">
+        UDLBlackLedger_NextProfile()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_DND" category="ADDONS">
+        UDLBlackLedger_DoNotDisturb()
+    </Binding>
 </Bindings>

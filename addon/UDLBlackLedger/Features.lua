@@ -1,0 +1,228 @@
+local _, ns = ...
+
+-- Foundations for every module (0.81.0, December 18, 2026): feature switches, the alert center, profiles, Find a
+-- screen, the "?" facts on every screen and /bl test. Later modules add their own entries to these lists.
+
+-- Feature switches ---------------------------------------------------------------------------------------------
+-- {key, name, line, group, cards = {screens}, trackers = {trackers}, default}. Off means gone: its screens,
+-- trackers and alerts leave, and its scans stop. Duties (seals, reviews) still reach Waiting for you.
+ns.FEATURES, ns.FEATURE_BY = ns.FEATURES or {}, ns.FEATURE_BY or {}
+function ns.addFeature(def)
+    if ns.FEATURE_BY[def.key] then return ns.FEATURE_BY[def.key] end
+    def.default = def.default ~= false
+    ns.FEATURES[#ns.FEATURES+1] = def
+    ns.FEATURE_BY[def.key] = def
+    return def
+end
+function ns.featureOn(ui, key)
+    local def = ns.FEATURE_BY[key]
+    if not def then return true end
+    local v = nil
+    if ui and type(ui.features) == "table" then v = ui.features[key] end
+    if v == nil then return def.default end
+    return v == true
+end
+function ns.setFeature(ui, key, on)
+    ui.features = type(ui.features) == "table" and ui.features or {}
+    ui.features[key] = on and true or false
+end
+
+ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", group = "PvP",
+    cards = {"souls"}, trackers = {"souls", "fights", "ferry"}})
+ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts, and Defend alerts", group = "PvP",
+    cards = {"warfront"}, trackers = {"defend"}})
+ns.addFeature({key = "rosterbook", name = "Roster Book", line = "Inner Council's guild history, inactivity and bans", group = "Guild",
+    cards = {"rosterbook"}})
+ns.addFeature({key = "find", name = "Find a screen", line = "The search box at the top of the side menu", group = "Getting around"})
+ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
+ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
+
+-- The alert center ---------------------------------------------------------------------------------------------
+-- {key, name, feature, group, sound, cooldown}. Each alert has on or off, sound, banner, chat line, speech and its own
+-- cooldown in seconds. Do not disturb and quiet hours silence them all.
+ns.ALERTS, ns.ALERT_BY = ns.ALERTS or {}, ns.ALERT_BY or {}
+function ns.addAlert(def)
+    if ns.ALERT_BY[def.key] then return ns.ALERT_BY[def.key] end
+    def.cooldown = def.cooldown or 30
+    def.sound = def.sound or "rush"
+    ns.ALERTS[#ns.ALERTS+1] = def
+    ns.ALERT_BY[def.key] = def
+    return def
+end
+ns.ALERT_COOLDOWNS = {0, 10, 30, 60, 300}
+-- An alert's settings, filled from its defaults.
+function ns.alertConf(ui, key)
+    ui.alerts = type(ui.alerts) == "table" and ui.alerts or {}
+    local def = ns.ALERT_BY[key] or {cooldown = 30}
+    local c = type(ui.alerts[key]) == "table" and ui.alerts[key] or {}
+    ui.alerts[key] = c
+    if c.on == nil then c.on = true end
+    if c.sound == nil then c.sound = true end
+    if c.banner == nil then c.banner = true end
+    if c.chat == nil then c.chat = true end
+    if c.speech == nil then c.speech = false end
+    if c.cd == nil then c.cd = def.cooldown end
+    return c
+end
+-- Quiet: do not disturb until a time, or quiet hours by the hour of day (from 22 to 7 crosses midnight).
+ns.QUIET_HOURS = {{nil, nil, "Off"}, {22, 7, "22:00 to 7:00"}, {23, 8, "23:00 to 8:00"}, {0, 8, "0:00 to 8:00"}, {1, 9, "1:00 to 9:00"}}
+function ns.quietNow(ui, now, hour)
+    if tonumber(ui.dndUntil) and now < ui.dndUntil then return true, "Do not disturb" end
+    local q = ns.QUIET_HOURS[tonumber(ui.quietHours) or 1]
+    if q and q[1] and hour then
+        local from, to = q[1], q[2]
+        local inside = from < to and (hour >= from and hour < to) or (from > to and (hour >= from or hour < to))
+        if inside then return true, "Quiet hours" end
+    end
+    return false
+end
+-- Whether an alert goes out now, and how. Returns nil when it is silenced, else its settings.
+function ns.alertGate(ui, key, now, hour, last, subject)
+    local def = ns.ALERT_BY[key]
+    if def and def.feature and not ns.featureOn(ui, def.feature) then return nil, "feature off" end
+    local c = ns.alertConf(ui, key)
+    if not c.on then return nil, "alert off" end
+    if ns.quietNow(ui, now, hour) then return nil, "quiet" end
+    local id = key .. "|" .. tostring(subject or "")
+    if last[id] and now - last[id] < (tonumber(c.cd) or 0) then return nil, "cooldown" end
+    last[id] = now
+    return c
+end
+
+-- Profiles -------------------------------------------------------------------------------------------------------
+-- One-click setups: which trackers show, and whether PvP alerts stay quiet.
+ns.PROFILES = {
+    {key = "hunter", name = "Hunter", trackers = {"nearby", "intelalert", "war", "grounds", "wanted", "souls", "fights", "defend", "waiting"}},
+    {key = "battleground", name = "Battleground", trackers = {"warband", "hunt", "pvp", "souls", "waiting"}},
+    {key = "dungeon", name = "Dungeon and raid", trackers = {"run", "dungeon", "marking", "waiting"}, quietPvp = true},
+    {key = "quiet", name = "Quiet", trackers = {"waiting"}, quietPvp = true},
+}
+ns.PROFILE_BY = {}
+for _, p in ipairs(ns.PROFILES) do ns.PROFILE_BY[p.key] = p end
+-- A profile from the trackers shown now.
+function ns.profileFrom(ui, name)
+    local list = {}
+    for key, s in pairs(type(ui.trackers) == "table" and ui.trackers or {}) do if type(s) == "table" and s.shown then list[#list+1] = key end end
+    table.sort(list)
+    return {key = "custom:" .. name, name = name, trackers = list, quietPvp = ui.pvpQuiet == true, custom = true}
+end
+-- Apply a profile to the tracker settings. allKeys: every tracker key.
+function ns.applyProfile(ui, p, allKeys)
+    ui.trackers = type(ui.trackers) == "table" and ui.trackers or {}
+    local on = {}
+    for _, k in ipairs(p.trackers or {}) do on[k] = true end
+    for _, k in ipairs(allKeys) do
+        ui.trackers[k] = type(ui.trackers[k]) == "table" and ui.trackers[k] or {}
+        ui.trackers[k].shown = on[k] == true
+    end
+    ui.pvpQuiet = p.quietPvp == true
+    ui.profile = p.key
+end
+
+-- Find a screen ----------------------------------------------------------------------------------------------------
+-- items: {text, kind, key}. Matches the start of a word first, then anywhere. Returns at most limit.
+function ns.findItems(items, query, limit)
+    query = tostring(query or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if #query < 2 then return {} end
+    local scored = {}
+    for _, it in ipairs(items) do
+        local t = tostring(it.text):lower()
+        local score
+        if t:sub(1, #query) == query then score = 3
+        elseif t:find("[%s%p]" .. query:gsub("(%p)", "%%%1")) then score = 2
+        elseif t:find(query, 1, true) then score = 1 end
+        if score then scored[#scored+1] = {item = it, score = score} end
+    end
+    table.sort(scored, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        if a.item.kind ~= b.item.kind then return tostring(a.item.kind) < tostring(b.item.kind) end
+        return tostring(a.item.text) < tostring(b.item.text)
+    end)
+    local out = {}
+    for i = 1, math.min(limit or 8, #scored) do out[i] = scored[i].item end
+    return out
+end
+-- Recently opened: the last 5 screens, newest first, no repeats.
+function ns.noteRecent(ui, key)
+    ui.recent = type(ui.recent) == "table" and ui.recent or {}
+    for i = #ui.recent, 1, -1 do if ui.recent[i] == key then table.remove(ui.recent, i) end end
+    table.insert(ui.recent, 1, key)
+    while #ui.recent > 5 do table.remove(ui.recent) end
+end
+
+-- The "?" on every screen: three short facts. Screens without their own use their caption.
+ns.HELP = {
+    plan = {"Pick your Sworn Oaths and mandatory quests.", "Send the Path to Inner Council for approval.", "Nothing counts until Inner Council approves it."},
+    path = {"Your approved Path, as Inner Council sealed it.", "Load the approval Inner Council sends you.", "Each quest on it is binding."},
+    quests = {"Every quest on your approved Path.", "Capture Proof takes a stamped screenshot.", "Pick a quest to see its objectives and evidence."},
+    evidence = {"Describe what you did and attach the game log.", "Show your evidence code in screenshots.", "Inner Council judges. A Knight may examine."},
+    judgments = {"Inner Council's answer on each quest.", "Revision required means try again with more evidence.", "Verified quests count toward your rank."},
+    favor = {"Favor Inner Council authorized, by quest.", "Initiates need 180, Squires 500.", "No evidence. No verification. No Favor."},
+    readiness = {"What still stands between you and the next rank.", "Minimum time is the earliest possible date.", "Inner Council decides each promotion."},
+    epic = {"The Squire's capstone quest.", "Your Mentor shapes it, Inner Council approves it.", "Worth 100 Favor when judged."},
+    chronicle = {"Your weekly Progress Report.", "Knights read it and may comment.", "Write a few lines on what you did."},
+    campaign = {"Your Grand Campaign stages.", "Campaign Favor is separate from Path Favor.", "The appointed Knight testifies for each stage."},
+    council = {"Paths waiting for Inner Council.", "Approval needs three seals.", "One member may ask for revision."},
+    deeds = {"Evidence waiting for judgment.", "Verify, ask for revision or reject.", "Favor needs three seals."},
+    ranks = {"Admit Recruits and promote members.", "Readiness shows what each one has met.", "Guild ranks still change by hand in the roster."},
+    trials = {"Epic Quests to approve and judge.", "Approval and judgment both need seals.", "Worth 100 Favor."},
+    chronicles = {"Members' weekly Progress Reports.", "Comment to guide them.", "Sharing feedback needs seals."},
+    operations = {"Prepare and assign Grand Campaign stages.", "Name a leader for each stage.", "Campaign Favor is judged separately."},
+    cdeeds = {"Campaign evidence waiting for judgment.", "The leader's testimony comes with it.", "Campaign Favor needs seals."},
+    witness = {"Stages where you were the leader.", "Testify to what you saw.", "Your testimony advises. Inner Council judges."},
+    examine = {"Evidence for Knights to examine.", "Check it is original, matches the objectives and is not a duplicate.", "You recommend. Inner Council judges."},
+    service = {"Your Knightly service record.", "Examinations, testimony, drills and reviews show here.", "It counts toward your standing."},
+    seals = {"Approvals waiting for your seal.", "Three seals: the Arch Lich and two Officers.", "Wars, the Black List and grounds are sealed here too."},
+    guildmap = {"Guild members on your maps.", "Click a member for a waypoint.", "Turn sharing off to leave everyone's maps."},
+    calendar = {"Guild events and sign-ups.", "Pick a day to see its events.", "Officers and organizers can cancel."},
+    postevent = {"Post a dungeon, raid, battleground or duel night.", "Members sign up from the Calendar.", "Attendance is taken on the day."},
+    bounties = {"Open bounties on enemy players.", "Claims need the sacrifice to Myrkul.", "The placer pays the bounty, never the addon."},
+    placebounty = {"Mark an enemy for death.", "Pledge gold, paid by you to the hunter.", "A revenge bonus can favor one victim."},
+    roster = {"Every member, rank and Path progress.", "Select a heading to sort.", "Select a member for more."},
+    activities = {"Give Recruits activities and review them.", "Activities earn no Favor.", "Recruits report back here."},
+    myactivities = {"Activities your Knights gave you.", "Report back when done.", "They earn no Favor."},
+    recruitment = {"Recruiting lines for Yell, General and Trade.", "Copy one and post it.", "Keep it to the guild's tone."},
+    decree = {"Write a decree for the Board of Unfinished Deaths.", "Name the enemy and the deed.", "It goes to the guild."},
+    memberrecord = {"An Initiate or Squire's Black Ledger record.", "Paths, judgments and Favor.", "For Knights and Inner Council."},
+    evaluation = {"Score a Squire or Initiate as their Mentor.", "Scores advise Inner Council.", "They never award Favor."},
+    mentornotes = {"Notes your Mentor shared with you.", "They advise.", "Inner Council decides."},
+    mentor = {"Your Squires' Paths.", "Attach a note for Inner Council.", "Notes advise, they approve nothing."},
+    orderexams = {"Every Knight's examinations.", "Approve or suggest changes.", "Inner Council only."},
+    ordermentor = {"Every Mentor's Squires.", "Approve or suggest changes.", "Inner Council only."},
+    guildnotices = {"Notices from Inner Council.", "Mark each one read.", "The newest is first."},
+    postnotice = {"Tell the whole guild.", "Members see it on Home.", "Read receipts come back."},
+    news = {"What happened in the guild lately.", "Joins, promotions, deeds and more.", "Say welcome with one button."},
+    handbook = {"The Sovereign Archive, the guild's working text.", "22 sections with Inner Council amendments.", "The original stays as history."},
+    polls = {"Advisory votes from Officers.", "Your alts count as you.", "Results advise. Inner Council decides."},
+    standings = {"This week's best and the guild goal.", "Opt in to be shown.", "Bounties and attendance too."},
+    daily = {"Three small tasks a day.", "Thank a guildmate for help.", "They earn no Favor."},
+    lfg = {"Who is up for a run right now.", "Post what you want to do.", "Escort requests live here too."},
+    worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
+    intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
+    souls = {"Every honorable kill takes a soul.", "Bank your pot or lose it on death.", "Souls never count as Favor."},
+    warfront = {"Overlord's fronts, keeps and outposts.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
+    battlegrounds = {"Your recap after every match.", "Warbands build premades.", "Guild group wins feed the guild group Oaths."},
+    runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game."},
+    ask = {"Ask the guild anything.", "Answer others.", "Good answers get thanks."},
+    firststeps = {"Your first week in the guild.", "A few steps to get started.", "Your Blooding shows here."},
+    watch = {"Members to look after.", "Add a note on why.", "Inner Council only."},
+    membernotes = {"Private notes on members.", "Shared only among Inner Council.", "Conduct warnings need three seals."},
+    rosterbook = {"The guild's history: joins, ranks, notes.", "Inactive members, bans and birthdays.", "Inner Council only."},
+    myrecord = {"Your rank changes and alts.", "Share your birthday, month and day.", "Prestige marks and escorts show here."},
+    settings = {"Your window, look, behavior and notices.", "Feature switches turn modules on or off.", "Profiles set up trackers in one click."},
+}
+function ns.helpFor(key, caption)
+    local h = ns.HELP[key]
+    if h then return h end
+    return {caption and tostring(caption) or "", "Earns Souls. Favor only through a War Oath.", "Turn it off in Settings, Feature switches."}
+end
+
+-- /bl test: sample alerts and screens for each feature. {key, about, run(G)}.
+ns.TESTS, ns.TEST_BY = ns.TESTS or {}, ns.TEST_BY or {}
+function ns.addTest(def)
+    if not ns.TEST_BY[def.key] then ns.TESTS[#ns.TESTS+1] = def end
+    ns.TEST_BY[def.key] = def
+    return def
+end
+
+ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})
