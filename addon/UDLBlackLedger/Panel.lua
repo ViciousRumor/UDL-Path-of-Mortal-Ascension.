@@ -651,7 +651,9 @@ electiveContent:SetSize(1, 1)
 electiveArea:SetScrollChild(electiveContent)
 electiveArea:SetScript("OnSizeChanged", function(self)
     local w = math.floor(tonumber(self:GetWidth()) or 0)
-    if w > 0 and w ~= G.planTreeWidth and views.plan:IsShown() then G.planTreeWidth = w; pcall(G.drawPlanTree) end
+    -- G is declared further down this file: reach it through ns.panel, set once the file has loaded.
+    local P = ns.panel
+    if P and w > 0 and w ~= P.planTreeWidth and views.plan:IsShown() then P.planTreeWidth = w; pcall(P.drawPlanTree) end
 end)
 
 local function planChoices()
@@ -2013,14 +2015,20 @@ function G.intelSee(unit, source)
     local name, class, guild = G.enemyIn(unit)
     if not name then return nil end
     local e, fresh = ns.noteEnemy(G.nearby, {name = name, class = class, level = G.intelLevel(unit), guild = guild, source = source}, time())
+    -- An enemy whose target is you: the sign a fight is yours, not a mob's.
+    if UnitIsUnit and select(2, pcall(UnitIsUnit, unit .. "target", "player")) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
     return e, fresh
 end
 -- Scan what the game shows, score the list and raise the alerts. Runs every second.
 function G.intelScan()
     if not (db and db.ui) or db.ui.intelOff then return end
+    -- World PvP only: battlegrounds have the hunt, and every nameplate there is an enemy.
     local _, kind = IsInInstance and IsInInstance()
-    if kind == "party" or kind == "raid" then return end
+    if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then
+        if G.intelList then G.intelList = nil; if G.drawTracker then pcall(G.drawTracker, "nearby") end end
+        return
+    end
     for _, unit in ipairs(G.intelUnits()) do
         if UnitExists and UnitExists(unit) then pcall(G.intelSee, unit, unit:find("^nameplate") and "nameplate" or unit) end
     end
@@ -2038,6 +2046,8 @@ end
 -- A stealth spell cast by an enemy the game shows: the loudest alert.
 function G.onIntelCast(unit, a, b)
     if not (db and db.ui) or db.ui.intelOff or type(unit) ~= "string" then return end
+    if not (unit == "target" or unit == "focus" or unit == "mouseover" or unit:find("^nameplate")) then return end
+    if not (UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
     local spellID = tonumber(b) or tonumber(a)
     local spellName = GetSpellInfo and spellID and select(2, pcall(GetSpellInfo, spellID)) or nil
     if not ns.isStealthSpell(spellID, spellName) then return end
@@ -2089,12 +2099,18 @@ function G.intelCombat(starting)
     local _, kind = IsInInstance and IsInInstance()
     if starting then
         if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then return end
-        local recent = {}
-        for name, e in pairs(G.nearby) do if time() - (e.lastSeen or 0) <= 20 then recent[#recent+1] = name end end
-        if #recent == 0 then return end
+        -- A fight with players: an enemy player in your target, or one who had you targeted in the last 10 seconds.
+        local recent, onMe = {}, nil
+        for name, e in pairs(G.nearby) do
+            if time() - (e.lastSeen or 0) <= 20 then recent[#recent+1] = name end
+            if e.targetingMe and time() - e.targetingMe <= 10 then onMe = name end
+        end
+        local mine = G.enemyIn("target")
+        if not (mine or onMe) then return end
         G.fight = ns.fightStart(time(), G.zoneName(), recent, G.groupGuildmates())
-        -- Set upon: no enemy player in your target when the fight began.
-        if not G.enemyIn("target") then pcall(G.markGank, "attacked", recent[1]) end
+        if mine then ns.fightSaw(G.fight, mine) end
+        -- Set upon: an enemy had you targeted and you had no enemy player in your target.
+        if onMe and not mine then pcall(G.markGank, "attacked", onMe) end
     elseif G.fight then
         local f = G.fight
         C_Timer.After(3, function()
@@ -2313,12 +2329,24 @@ function G.pathQuest(match)
     end
 end
 
+-- Your own loot lines, in the client's language: "looted" or "received", or nil for anyone else's.
+function G.selfLoot(text)
+    local function head(fmt) return type(fmt) == "string" and fmt:match("^(.-)%%") or nil end
+    for _, k in ipairs({{"LOOT_ITEM_SELF", "looted"}, {"LOOT_ITEM_SELF_MULTIPLE", "looted"}, {"LOOT_ITEM_PUSHED_SELF", "received"},
+        {"LOOT_ITEM_PUSHED_SELF_MULTIPLE", "received"}, {"LOOT_ITEM_CREATED_SELF", "received"}}) do
+        local h = head(_G[k[1]])
+        if h and h ~= "" and text:sub(1, #h) == h then return k[2] end
+    end
+    if text:find("^You receive loot") then return "looted" end
+    if text:find("^You receive item") then return "received" end
+end
 -- Gear Oaths (Sacrifice.lua): a set piece looted or received, from the game's own loot lines. The game may not
 -- know the item yet the moment it arrives, so the item is asked for again a moment later.
 function G.onGearLoot(text, tries)
     if not db then return end
     text = tostring(text or "")
-    if not (text:find("^You receive loot") or text:find("^You receive item")) then return end
+    local how = G.selfLoot(text)
+    if not how then return end
     local link = text:match("(|c%x+|Hitem:[^|]+|h%[.-%]|h|r)")
     if not (link and GetItemInfo) then return end
     local info = {pcall(GetItemInfo, link)}
@@ -2330,7 +2358,7 @@ function G.onGearLoot(text, tries)
     if not (G.readable(name) and tonumber(setID) and tonumber(setID) > 0) then return end
     local setName = GetItemSetInfo and select(2, pcall(GetItemSetInfo, setID)) or nil
     local e = ns.gearAcquire(db, {name = name, setID = setID, setName = type(setName) == "string" and setName or nil,
-        how = text:find("^You receive loot") and "looted" or "received", zone = G.zoneName()}, G.groupGuildmates(), time())
+        how = how, zone = G.zoneName()}, G.groupGuildmates(), time())
     if e then
         local n = select(1, ns.gearMost(db))
         G.notice("records", ("Black Ledger: set piece recorded, %s (%s). %d of one set since your Path was approved."):format(e.name,
@@ -5723,8 +5751,11 @@ function G.drawPosters(wanted)
             p.mark:SetVertexColor(cc and cc.r or .35, cc and cc.g or .30, cc and cc.b or .28, 1)
             p.name:SetText(safeText(e.name))
             p.who:SetText(safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or "")))
-            p.count:SetText(small and ("Killed %d - we killed %d"):format(e.killedUs, e.weKilled)
-                or ("Killed %d of us (%d member%s) - we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
+            if e.killedUs == 0 and e.kosNote then p.count:SetText(safeText(e.kosNote))
+            else
+                p.count:SetText(small and ("Killed %d - we killed %d"):format(e.killedUs, e.weKilled)
+                    or ("Killed %d of us (%d member%s) - we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
+            end
             p.seen:SetText(e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately")
             p.kos:SetText(e.kos and "KILL ON SIGHT" or "")
             p.kosBg:SetShown(e.kos and true or false)
@@ -5903,7 +5934,7 @@ function G.refreshIntel()
         rows[#rows+1] = ("  %s, threat %d%s"):format(safeText(ns.enemyLine(e)), e.score, e.together > 0 and (", with " .. e.together .. " other" .. (e.together == 1 and "" or "s")) or "")
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Kill on Sight (any member adds with a reason, Knights and Inner Council remove):"
+    rows[#rows+1] = "Kill on Sight (add or remove names on the World PvP screen):"
     local kos, names = ns.guildWar(db).kos, {}
     for name in pairs(kos) do names[#names+1] = name end
     table.sort(names)
@@ -5931,13 +5962,7 @@ function G.refreshIntel()
     end
     G.intelDetails(table.concat(rows, "\n"))
     G.intelWindowButton:SetText("Map: " .. win.label)
-    G.intelKosRemove:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
 end
-G.intelKosName = CreateFrame("EditBox", "UDLBlackLedgerIntelKos", views.intel, "InputBoxTemplate")
-G.intelKosName:SetSize(170, 20)
-G.intelKosName:SetPoint("BOTTOMLEFT", views.intel, "BOTTOMLEFT", 6, 42)
-G.intelKosName:SetAutoFocus(false)
-G.intelKosName:SetScript("OnEscapePressed", G.intelKosName.ClearFocus)
 -- Name: reason, or the reason alone with the enemy targeted. Removing needs the name only.
 function G.kosFromText(text, needReason)
     text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -5961,16 +5986,6 @@ function G.sendKos(add, name, reason)
     refresh()
     return add and (name .. " is on the guild's Kill on Sight list.") or (name .. " is off the Kill on Sight list.")
 end
-action(views.intel, 182, 110, "Add to KOS", function()
-    local name, reason = G.kosFromText(G.intelKosName:GetText(), true)
-    G.intelKosName:SetText("")
-    return G.sendKos(true, name, reason)
-end, 36)
-G.intelKosRemove = action(views.intel, 296, 110, "Remove KOS", function()
-    local name = G.kosFromText(G.intelKosName:GetText(), false)
-    G.intelKosName:SetText("")
-    return G.sendKos(false, name)
-end, 36)
 G.intelWindowButton = action(views.intel, 0, 130, "Map: 24 hours", function()
     db.ui.gankWindow = (db.ui.gankWindow or 1) % #ns.GANK_WINDOWS + 1
     refresh()
@@ -6043,7 +6058,7 @@ function G.refreshRuns()
         for _, m in ipairs(marked) do rows[#rows+1] = "  " .. safeText(m.place) .. ": " .. safeText(m.boss) .. ", by " .. safeText(m.by) end
         rows[#rows+1] = ""
     end
-    local council = ns.BOSS_MARKERS[myRank() or ""] == true
+    local council = ns.MARKER_RANKS[myRank() or ""] == true
     local place, boss = G.bossTarget(r.active)
     for _, b in ipairs({G.bossPlaceButton, G.bossNameButton, G.bossMarkButton}) do b:SetShown(council and place ~= nil) end
     if council and place then
@@ -6146,7 +6161,7 @@ function G.markingDuty(d)
 end
 function G.markBoss()
     assert(courier, "Not ready yet. Try again in a moment.")
-    assert(ns.BOSS_MARKERS[myRank() or ""], "Only Knights and Inner Council mark a boss not needed")
+    assert(ns.MARKER_RANKS[myRank() or ""], "Only Knights and Inner Council mark a boss not needed")
     local place, boss = G.bossTarget(ns.runs(db).active)
     assert(place and boss, "No boss to mark")
     local needed = not ns.bossNeeded(db, place, boss)
@@ -10655,7 +10670,7 @@ afterReceive = function(kind, reason)
             if db.recruitLinesJson and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.recruitLinesJson) end
             if db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
             if db.bountyRule and db.bountyRule.json and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.bountyRule.json) end
-            if roster[me] and ns.BOSS_MARKERS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
+            if roster[me] and ns.MARKER_RANKS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true

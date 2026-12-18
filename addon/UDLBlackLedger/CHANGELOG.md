@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.76.2
+- **Fixed**: resizing the window with Plan my Path open raised a Lua error (the planner reached a name not yet defined).
+- **Enemy intelligence rests in battlegrounds and arenas**: the hunt covers them, and every nameplate there is an enemy.
+- **Fewer false fights**: an after-action report and an "attacked" gank mark now need an enemy player in your target, or one who had you targeted.
+- Stealth checks run only for enemy players in sight, not for every spell cast near you.
+- Set pieces are read from the game's own loot lines, in any client language.
+- WANTED posters show the Kill on Sight reason for a name that has not killed anyone yet.
+- One place for Kill on Sight changes: World PvP. Enemy intelligence lists the names.
+- Cleanup: one group rule for the hunt and leader trackers, no duplicate marker list, no in-game copy of the upload matcher (the leadership page matches uploads).
+
 ## 0.76.1
 - **Gear Oaths are live** (approved December 17, 2026): The Bones and The Splinters of Myrkul (Dungeon Set 1, Tier 0.5, Tier 1) and of the Field (the PvP set).
 - **Bounty kills need the sacrifice**: a bounty target slain waits two minutes, and the bounty is claimed once you offer the kill to Myrkul. A Bounty kill tracker shows the button and the time left.

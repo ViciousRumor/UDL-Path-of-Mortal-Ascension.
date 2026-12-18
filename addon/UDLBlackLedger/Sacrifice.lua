@@ -254,8 +254,6 @@ function ns.bossRules(db)
     return db.bossRules
 end
 
--- Who may mark a boss: Knights and Inner Council.
-ns.BOSS_MARKERS = ns.MARKER_RANKS
 
 -- Whether a listed boss counts toward its dungeon. Every boss counts until a Knight or Inner Council says otherwise.
 function ns.bossNeeded(db, place, boss)
@@ -290,7 +288,7 @@ function ns.buildBossRule(place, boss, needed, by, clock)
 end
 
 function ns.receiveBossRule(db, json, record, sender, roster)
-    if not (roster[sender] and ns.BOSS_MARKERS[roster[sender].rank]) then return nil, "only Knights and Inner Council mark a boss not needed" end
+    if not (roster[sender] and ns.MARKER_RANKS[roster[sender].rank]) then return nil, "only Knights and Inner Council mark a boss not needed" end
     if record.version ~= 1 or not ns.sameName(record.by, sender) or type(record.needed) ~= "boolean" or type(record.at) ~= "number" then
         return nil, "invalid boss mark"
     end
