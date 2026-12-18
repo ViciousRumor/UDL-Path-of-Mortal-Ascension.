@@ -124,7 +124,38 @@ G.TRACKERS = {
         for _, r in ipairs(ns.HUNT_RACES) do
             if #out >= LINES then break end
             local p = ns.huntProgress(db, r.race, rank)
-            out[#out+1] = {("%s %s %d / %d"):format(p.complete and "|cff7fd17f[done]|r" or "[    ]", r.race, p.done, p.total)}
+            local _, step, need, have = ns.huntTollNext(db, r.race)
+            local toll = step and (", kills %d / %d"):format(math.min(have, need or 0), need or 0) or ""
+            out[#out+1] = {("%s %s %d / %d%s"):format(p.complete and "|cff7fd17f[done]|r" or "[    ]", r.race, p.done, p.total, toll)}
+        end
+        return out
+    end},
+    -- In an Alliance capital, or with a dead leader waiting, while a leader Oath is approved: the group rule, the
+    -- leader waiting for the sacrifice and which leaders have fallen.
+    {key = "leaders", title = "Alliance leaders", view = "runs", default = true,
+        only = function(db)
+            if not ns.leaderLive() then return false end
+            local k = ns.huntPending(db, time())
+            return ns.leaderCity(G.zoneName()) or (k and k.leader ~= nil) or false
+        end,
+        action = function(db) local k = ns.huntPending(db, time()); return k and k.leader and "Sacrifice to Myrkul" or nil end,
+        onAction = function() G.sacrifice() end,
+        lines = function(db)
+        local ranks, with, markers = G.groupRanks(), 0, {}
+        for name, rank in pairs(ranks) do
+            with = with + 1
+            if ns.MARKER_RANKS[rank] then markers[#markers+1] = name end
+        end
+        table.sort(markers)
+        local out = {{("UDL in group: %d of %d needed"):format(math.min(with, ns.SACRIFICE_GUILDMATES), ns.SACRIFICE_GUILDMATES),
+            with < ns.SACRIFICE_GUILDMATES and "red" or nil}}
+        out[#out+1] = #markers > 0 and {"Knight present: " .. table.concat(markers, ", ")} or {"Needs a Knight or Inner Council in group", "red"}
+        local k = ns.huntPending(db, time())
+        if k and k.leader then out[#out+1] = {"Sacrifice " .. k.leader, "gold"}
+        else out[#out+1] = {"Target the fallen leader to offer it"} end
+        for _, l in ipairs(ns.leaderProgress(db, db.path and db.path.storedAt or 0)) do
+            if #out >= LINES then break end
+            out[#out+1] = {(l.done and "|cff7fd17f[done]|r " or "[    ] ") .. l.name}
         end
         return out
     end},
@@ -343,7 +374,7 @@ function G.drawTracker(key)
     local o = function(name) return G.trackerOpt(ui, s, name) end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
-        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking")
+        or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders")
         or (def.only and not def.only(db))
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end

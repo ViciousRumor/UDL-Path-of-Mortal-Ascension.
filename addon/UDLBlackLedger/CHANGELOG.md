@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.73.0
+- **Chained Oaths.** An Oath can follow another: you plan it only with the one before it, and send its evidence once that one is verified. The planner says which comes first. The websites follow the same rule.
+- **Chained battleground kills** (proposed December 17, 2026): per Alliance race, The Reaping I to III for Initiates (5, 10, 20 kills), The Tithe I to IV for Squires (10, 20, 35, 50). The hunt tracker shows the kills toward your next step.
+- **Alliance leaders** (proposed December 17, 2026): target a fallen leader and the Sacrifice to Myrkul button offers them. An Alliance leaders tracker shows in Stormwind City, Ironforge and Darnassus.
+- Their 45 Oaths await the owner's review. Nothing is recorded until one is approved.
+
 ## 0.72.0
 - **The battleground hunt** (requested December 17, 2026). Its 10 Oaths await the owner's review. Nothing is recorded until one is approved.
 - In battlegrounds, not arenas, a kill the game credits on an Alliance race and class waits two minutes for its sacrifice.

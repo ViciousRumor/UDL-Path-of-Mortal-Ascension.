@@ -1890,7 +1890,7 @@ function G.inGuild(name)
     return false
 end
 G.bountyEvents = {COMBAT_LOG_EVENT_UNFILTERED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true, NAME_PLATE_UNIT_ADDED = true,
-    PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true}
+    PLAYER_PVP_KILLS_CHANGED = true, PLAYER_DEAD = true, UPDATE_BATTLEFIELD_SCORE = true, UNIT_HEALTH = true}
 -- What this client lets the addon read, for /blackledger check and for choosing how bounties are claimed.
 G.can = {combatLog = nil, enemyNames = nil}
 -- The combat log is protected where Midnight's addon restrictions apply (WoW: Forever among them): even asking
@@ -2061,7 +2061,8 @@ end
 -- The sacrifice to Myrkul (Sacrifice.lua): one approved emote at random, recorded for the member's evidence.
 function G.sacrifice()
     if not db then return end
-    if G.inBattleground() and ns.canHuntSacrifice(db, time()) then return G.huntSacrifice() end
+    local pending = ns.huntPending(db, time())
+    if pending and (pending.leader or G.inBattleground()) then return G.huntSacrifice() end
     local ok, why = ns.canSacrifice(db)
     if not ok then G.notice("records", "Black Ledger: " .. why); return end
     local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
@@ -2100,6 +2101,19 @@ function G.onHuntKill()
         end
     end
 end
+-- A dead Alliance leader in the target waits for its sacrifice (Sacrifice.lua).
+function G.leaderCheck()
+    if not (db and ns.leaderLive() and UnitExists and UnitExists("target")) then return end
+    if UnitIsPlayer("target") or not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
+    local name = UnitName("target")
+    if not (G.readable(name) and ns.isLeader(name)) then return end
+    local k = ns.leaderKill(db, name, G.groupRanks(), time(), G.zoneName())
+    if k then
+        if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul") end
+        if G.drawTracker then pcall(G.drawTracker, "leaders") end
+    end
+    return k
+end
 function G.huntSacrifice()
     local ok, k = ns.canHuntSacrifice(db, time())
     if not ok then G.notice("records", "Black Ledger: " .. k); return end
@@ -2110,12 +2124,14 @@ function G.huntSacrifice()
         G.notice("records", "Black Ledger: " .. ns.huntText(entry) .. "."
             .. (ns.huntCounts(entry) and "" or " It does not count: the group needs 2 other UDL members, a Knight or Inner Council among them."))
     end
-    if G.drawTracker then pcall(G.drawTracker, "hunt") end
+    if G.drawTracker then pcall(G.drawTracker, "hunt"); pcall(G.drawTracker, "leaders") end
 end
 G.runEvents = {ENCOUNTER_END = true, BOSS_KILL = true, CHAT_MSG_LOOT = true, GROUP_ROSTER_UPDATE = true, PARTY_MEMBERS_CHANGED = true, RAID_ROSTER_UPDATE = true}
 
 function G.onBountyEvent(event, unitArg)
     if not (db and courier) then return end
+    if event == "UNIT_HEALTH" then if unitArg == "target" then pcall(G.leaderCheck) end return end
+    if event == "PLAYER_TARGET_CHANGED" then pcall(G.leaderCheck) end
     if event == "PLAYER_DEAD" then G.onDied(); return end
     if event == "UPDATE_BATTLEFIELD_SCORE" then pcall(G.onScore); return end
     if event == "PLAYER_PVP_KILLS_CHANGED" then
@@ -2512,8 +2528,9 @@ function G.treeClick(n)
         if not ns.treeCanRemove(rank, id, chosen) then status:SetText("Remove the Oaths above it first. They need its Favor."); return end
         chosen[id] = nil
     else
-        if not ns.treeCanAdd(rank, id, chosen) then
-            status:SetText(("This row opens once the Oaths below it in %s add up to %d Favor."):format(ns.TREE_BRANCHES[ns.branchOf(q.activity)].name, q.favor))
+        local canAdd, why = ns.treeCanAdd(rank, id, chosen)
+        if not canAdd then
+            status:SetText(why or ("This row opens once the Oaths below it in %s add up to %d Favor."):format(ns.TREE_BRANCHES[ns.branchOf(q.activity)].name, q.favor))
             return
         end
         chosen[id] = true
@@ -5656,10 +5673,19 @@ function G.refreshRuns()
             local left = {}
             for _, c in ipairs(p.classes) do if c.have < c.need then left[#left+1] = c.class end end
             rows[#rows+1] = ("  %s: %d / %d%s"):format(r.race, p.done, p.total, #left > 0 and (", still " .. table.concat(left, ", ")) or ", complete")
+            local tid, step, need, have = ns.huntTollNext(db, r.race)
+            if tid then rows[#rows+1] = ("      %s: %d of %d kills"):format(safeText(ns.catalog[tid].name), math.min(have, need or 0), need or 0) end
         end
         for i, k in ipairs(ns.hunt(db).kills) do
             if i > 5 then break end
             rows[#rows+1] = "  " .. date("%d %b", k.sacrificed) .. "  " .. safeText(ns.huntText(k)) .. (ns.huntCounts(k) and "" or " (does not count)")
+        end
+        rows[#rows+1] = ""
+    end
+    if ns.leaderLive() then
+        rows[#rows+1] = "Alliance leaders:"
+        for _, l in ipairs(ns.leaderProgress(db, db.path and db.path.storedAt or 0)) do
+            rows[#rows+1] = ("  %s %s, %s"):format(l.done and "[x]" or "[  ]", l.name, l.city)
         end
         rows[#rows+1] = ""
     end
