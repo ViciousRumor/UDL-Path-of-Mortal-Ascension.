@@ -33,6 +33,9 @@ ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts,
     cards = {"warfront"}, trackers = {"defend"}})
 ns.addFeature({key = "rosterbook", name = "Roster Book", line = "Inner Council's guild history, inactivity and bans", group = "Guild",
     cards = {"rosterbook"}})
+ns.addFeature({key = "warroom", name = "War Room", line = "The PvP tab's hub: every panel at a glance", group = "PvP", cards = {"warroom"}})
+ns.addFeature({key = "pressure", name = "Zone pressure", line = "Where and when the fights are, from what the guild already shares", group = "PvP"})
+ns.addFeature({key = "kd", name = "Private K/D", line = "Your kill-to-death ratio, shown only to you", group = "PvP"})
 ns.addFeature({key = "find", name = "Find a screen", line = "The search box at the top of the side menu", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
@@ -197,6 +200,7 @@ ns.HELP = {
     standings = {"This week's best and the guild goal.", "Opt in to be shown.", "Bounties and attendance too."},
     daily = {"Three small tasks a day.", "Thank a guildmate for help.", "They earn no Favor."},
     lfg = {"Who is up for a run right now.", "Post what you want to do.", "Escort requests live here too."},
+    warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
     souls = {"Every honorable kill takes a soul.", "Bank your pot or lose it on death.", "Souls never count as Favor."},

@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1354,7 +1354,12 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 13 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Feature switches" and G2.settingLinks[4].label.text == "Profiles" and G2.settingLinks[5].label.text == "Records" and G2.settingLinks[6].label.text == "Trackers" and G2.settingLinks[7].label.text == "Alerts" and G2.settingLinks[8].label.text == "Alert center" and G2.settingLinks[9].label.text == "Enemy intelligence" and G2.settingLinks[10].label.text == "Souls of the Slain" and G2.settingLinks[11].label.text == "Roster" and G2.settingLinks[12].label.text == "Maps and war fronts" and G2.settingLinks[13].label.text == "Window", "Settings lists its sections on the left")
+    do
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local okList = #G2.settingLinks >= #want
+        for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
+        check(okList, "Settings lists its sections on the left")
+    end
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -1410,7 +1415,10 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 9, "the check names the game interface and eight things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 14, "the check names the game interface and thirteen things")
+check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
+    and checkLines[13]:find("Duel results: not checked yet", 1, true) and checkLines[14]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
+check(checkLines[2]:find("never read", 1, true), "the check says the combat log is never read")
 check(checkLines[7]:find("You are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
 check(checkLines[8]:find("Account: full account", 1, true) and checkLines[8]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
 check(checkLines[9]:find("no shared libraries found", 1, true), "it says which shared libraries it works with")
@@ -1418,7 +1426,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 9, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 14, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -3769,6 +3777,76 @@ do
     check(not VP.runTest("nonsense"), "an unknown test says so")
     venv.SlashCmdList.UDLBLACKLEDGER("test alerts")
     check(venv.printed[#venv.printed]:find("alerts shown", 1, true), "/bl test alerts shows every alert")
+end
+do
+    -- War Room (0.82.0): the PvP hub, zone pressure, private K/D and Bounties on the PvP tab.
+    local ns, VP, venv, vdb = vigil.ns, vigil.ns.panel, vigil.env, vigil.env.UDLBlackLedgerCharDB
+    if not venv.UDLBlackLedgerFrame.shown then venv.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("pvp")
+    check(VP.nav.view == "warroom" and VP.headerTitle.text == "War Room", "the PvP tab opens on the War Room")
+    check(VP.tabOf.bounties == "pvp" and VP.tabOf.placebounty == "pvp", "Bounties and Place a bounty moved to the PvP tab")
+    local now = venv.time()
+    -- Pressure from a guildmate's kill report and from your own sightings.
+    vdb.pressure = nil
+    ns.noteWarEvent(vdb, {kind = "kill", enemy = "Pressurea", zone = "Hillsbrad Foothills", at = now}, "Morth", now)
+    ns.noteWarEvent(vdb, {kind = "kill", enemy = "Pressurea", zone = "Hillsbrad Foothills", at = now}, "Morth", now)
+    ns.notePressure(vdb, "Hillsbrad Foothills", "seen", now)
+    ns.notePressure(vdb, "Arathi Highlands", "seen", now - 2 * 86400)
+    local rank = ns.pressureRank(vdb, now, 86400)
+    check(#rank == 1 and rank[1].zone == "Hillsbrad Foothills" and rank[1].kill == 1 and rank[1].seen == 1 and rank[1].score == 3,
+        "pressure counts each kill once, a kill weighing twice a sighting, inside the window")
+    check(#ns.pressureRank(vdb, now, 7 * 86400) == 2, "a wider window holds more zones")
+    local hours = ns.pressureHours(vdb, "Hillsbrad Foothills", now, venv.date)
+    local sum = 0
+    for _, n in ipairs(hours) do sum = sum + n end
+    check(#hours == 24 and sum == 3 and #ns.busiestHours(hours, 3) == 1 and #ns.pressureBar(hours) == 26, "a 24-hour bar of when a zone is busy")
+    VP.apply()
+    local wr = ns.warRoomText(vdb.ui, VP.warCtx())
+    check(anyText(vigil, "Zone pressure") and anyText(vigil, "Hillsbrad Foothills: 1 seen, 1 kills, 0 deaths") and wr:find("Myrkul's Hunger:", 1, true)
+        and wr:find("Guild fights:", 1, true) and wr:find("Bounties:", 1, true) and wr:find("Your week:", 1, true), "the War Room shows every panel")
+    local link = vigil.button("Open World PvP")
+    check(link and link.scripts.OnClick, "each panel links to its screen")
+    link.scripts.OnClick(link)
+    check(VP.nav.view == "worldpvp", "and the link opens it")
+    -- Layout: hide, order and size.
+    local l = ns.warLayout(vdb.ui)
+    check(l.order[1] == "pressure" and #l.order >= 5, "panels start in their own order")
+    ns.moveWarPanel(vdb.ui, "hunger", -1)
+    check(l.order[1] == "hunger", "a panel moves up")
+    l.hidden.pressure = true
+    VP.openView("warroom")
+    check(not ns.warRoomText(vdb.ui, VP.warCtx()):find("Zone pressure", 1, true) and anyText(vigil, "Myrkul's Hunger"), "a hidden panel leaves the War Room")
+    l.hidden.pressure = nil
+    ns.moveWarPanel(vdb.ui, "hunger", 1)
+    vigil.click("Size: full")
+    check(l.compact == true and vigil.button("Size: compact"), "compact size")
+    vigil.click("Size: compact")
+    ns.setFeature(vdb.ui, "pressure", false)
+    VP.apply()
+    check(not anyText(vigil, "Hillsbrad Foothills: 1 seen"), "switching zone pressure off removes its panel")
+    ns.setFeature(vdb.ui, "pressure", true)
+    -- Private K/D: on your own World PvP screen only, and a switch hides it.
+    ns.warKill(vdb, now, "Kdvictim", "MAGE", "Hillsbrad Foothills")
+    ns.warDeath(vdb, now, "Kdkiller", "ROGUE", "Hillsbrad Foothills", true)
+    local k = ns.kdStats(vdb, now)
+    check(k.kills >= 1 and k.deaths >= 1 and #k.weeks >= 1 and #k.zones >= 1 and #k.classes >= 2, "K/D by week, zone and enemy class")
+    check(ns.kdRatio(3, 0) == "3.00" and ns.kdRatio(1, 2) == "0.50", "ratios read plainly")
+    VP.openView("worldpvp")
+    check(anyText(vigil, "Your K/D, seen only by you"), "your K/D is on your World PvP screen")
+    vdb.ui.hideKD = true
+    VP.apply()
+    check(not anyText(vigil, "Your K/D"), "and a switch hides it even from you")
+    vdb.ui.hideKD = nil
+    VP.openView("warroom")
+    check(not ns.warRoomText(vdb.ui, VP.warCtx()):find("K/D", 1, true), "the War Room never shows a ratio")
+    -- Commands and tests.
+    venv.SlashCmdList.UDLBLACKLEDGER("home")
+    VP.openTab("home")
+    venv.SlashCmdList.UDLBLACKLEDGER("warroom")
+    check(VP.nav.view == "warroom", "/bl warroom opens it")
+    check(VP.runTest("warroom") and VP.runTest("pressure") and VP.runTest("kd"), "/bl test warroom, pressure and kd run")
+    vigil.ns.heat["Sample Member"] = nil
+    vdb.pressure = nil
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

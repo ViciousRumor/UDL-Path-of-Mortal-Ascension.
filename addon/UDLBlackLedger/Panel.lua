@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom"}
 local inset = 16
 local gap = 8
 
@@ -2066,6 +2066,8 @@ function G.intelSee(unit, source)
     -- An enemy whose target is you: the sign a fight is yours, not a mob's.
     if UnitIsUnit and select(2, pcall(UnitIsUnit, unit .. "target", "player")) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
+    if fresh then G.can.enemiesSeen = (G.can.enemiesSeen or 0) + 1; if guild and guild ~= "" then G.can.enemyGuilds = (G.can.enemyGuilds or 0) + 1 end end
+    if fresh and G.featureOn("pressure") then pcall(ns.notePressure, db, G.zoneName(), "seen", time()) end
     return e, fresh
 end
 -- Scan what the game shows, score the list and raise the alerts. Runs every second.
@@ -4986,10 +4988,11 @@ G.TABS = {
     {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities", "myrecord"}},
-    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, bounties, the Guild Map and recruitment",
-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "bounties", "placebounty", "guildmap", "polls", "standings", "handbook", "recruitment"}},
-    {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "World PvP, Most Wanted, kill on sight and battleground recaps",
-        cards = {"worldpvp", "intel", "souls", "warfront", "battlegrounds"}},
+    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the Guild Map and recruitment",
+        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment"}},
+    -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
+    {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
+        cards = {"warroom", "worldpvp", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
@@ -5012,7 +5015,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5221,6 +5224,7 @@ card("polls", "Polls", "Have your say")
 card("standings", "Leaderboard", "This week's best, the guild goal, bounties and attendance")
 card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
+card("warroom", "War Room", "Everything happening in PvP, at a glance")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
 card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
@@ -6433,6 +6437,14 @@ function G.refreshWorldPvp()
     rows[#rows+1] = "Your record:"
     rows[#rows+1] = ("  Last 7 days: %d honorable kills, %d deaths to enemy players. All told: %d and %d."):format(week.kills, week.pvpDeaths, life.kills, life.pvpDeaths)
     rows[#rows+1] = ("  Kill streak: %d now, best %d. A streak ends when you die."):format(w.streak, w.bestStreak)
+    -- Private K/D: shown only here, on your own screen, never sent and never shown to anyone else.
+    if G.featureOn("kd") and not db.ui.hideKD then
+        local k = ns.kdStats(db, now)
+        rows[#rows+1] = "  Your K/D, seen only by you: " .. ns.kdRatio(k.kills, k.deaths) .. " all told"
+        for i, b in ipairs(k.weeks) do if i > 3 then break end; rows[#rows+1] = "    Week " .. ns.kdLine(b) end
+        for i, b in ipairs(k.zones) do if i > 3 then break end; rows[#rows+1] = "    " .. ns.kdLine(b) end
+        for i, b in ipairs(k.classes) do if i > 3 then break end; rows[#rows+1] = "    " .. ns.kdLine(b) end
+    end
     -- Rivals: who killed you most, and whom you killed most, all told.
     local function rivalLine(title, list, verb)
         if #list == 0 then return end
@@ -6766,6 +6778,122 @@ action(views.warfront, 0, 150, "Open Overlord", function()
     assert(toggled, "Open Overlord from its own minimap button")
     return "Overlord opened."
 end)
+
+-- War Room: the PvP tab's hub (0.82.0). Each module adds a panel; the member picks, orders and sizes them.
+G.wrHeading = label(views.warroom, 0, "GameFontNormalLarge")
+G.wrDetails = scrollText(views.warroom, "UDLBlackLedgerWarRoomScroll", -26, 40)
+G.warLinks = {}
+function G.warCtx() return {db = db, now = time(), me = me, zone = G.zoneName(), G = G} end
+function G.refreshWarRoom()
+    local l = ns.warLayout(db.ui)
+    G.wrHeading:SetText("War Room")
+    G.wrDetails(ns.warRoomText(db.ui, G.warCtx()), function(text)
+        local key = G.warLinks[text]
+        return key and function() G.openView(key) end or nil
+    end)
+    if G.wrSize then G.wrSize:SetText(l.compact and "Size: compact" or "Size: full") end
+end
+G.wrSize = action(views.warroom, 0, 130, "Size: full", function()
+    local l = ns.warLayout(db.ui)
+    l.compact = not l.compact
+    refresh()
+    return l.compact and "War Room: compact." or "War Room: full size."
+end)
+action(views.warroom, 134, 110, "Layout", function() G.settingsGoto("War Room") end)
+-- A panel's link line opens its screen.
+function G.warPanel(p)
+    if p.open then p.openText = "Open " .. (G.titles[p.open] or p.open); G.warLinks[p.openText] = p.open end
+    return ns.addWarPanel(p)
+end
+G.warPanel({key = "pressure", title = "Zone pressure", feature = "pressure", open = "worldpvp", lines = function(c, compact)
+    local out = {}
+    local list = ns.pressureRank(c.db, c.now, 86400, compact and 2 or 4)
+    if #list == 0 then return {"No sightings or fights in the last 24 hours."} end
+    for _, z in ipairs(list) do out[#out+1] = ns.pressureLine(z) end
+    local hours = ns.pressureHours(c.db, list[1].zone, c.now)
+    local busy = ns.busiestHours(hours, 3)
+    if #busy > 0 then out[#out+1] = list[1].zone .. " is busiest at " .. table.concat(busy, ", ") end
+    if not compact then out[#out+1] = list[1].zone .. " by hour " .. ns.pressureBar(hours) end
+    return out
+end})
+G.warPanel({key = "hunger", title = "Myrkul's Hunger", feature = "souls", open = "souls", lines = function(c)
+    local h = ns.hungerNow(c.now)
+    if h then return {("Now: %s, %d min left"):format(ns.hungerText(h), math.ceil((h.ends - c.now) / 60))} end
+    local today = c.now - c.now % 86400
+    local list = ns.hungerDay(today)
+    for _, n in ipairs(ns.hungerDay(today + 86400)) do list[#list+1] = n end
+    for _, n in ipairs(list) do
+        if n.start > c.now then return {("Next: %s at %s"):format(ns.hungerText(n), date("%H:%M", n.start))} end
+    end
+    return {"No Hunger today."}
+end})
+G.warPanel({key = "fights", title = "Guild fights", feature = "souls", open = "souls", lines = function(c)
+    local out = {}
+    for name, h in pairs(ns.heat or {}) do
+        if h.enemies > 0 and c.now - h.at <= ns.FIGHT_FRESH and not ns.sameName(name, c.me) then
+            out[#out+1] = {text = ("%s: %d enemies in %s"):format(name, h.enemies, h.zone), n = h.enemies}
+        end
+    end
+    table.sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.text < b.text end)
+    local lines = {}
+    for _, f in ipairs(out) do lines[#lines+1] = f.text end
+    if #lines == 0 then lines[1] = "No guildmate is fighting right now." end
+    return lines
+end})
+G.warPanel({key = "bounties", title = "Bounties", open = "bounties", lines = function(c)
+    local n, gold = 0, 0
+    for _, b in pairs(c.db.bounties or {}) do if b.status == "Open" and not b.claim then n = n + 1; gold = gold + (tonumber(b.gold) or 0) end end
+    if n == 0 then return {"No open bounties."} end
+    return {("%d open, %d gold pledged"):format(n, gold)}
+end})
+G.warPanel({key = "record", title = "Your week", open = "worldpvp", lines = function(c)
+    local t = ns.warTotals(c.db, c.now - 7 * 86400)
+    local w = ns.warRecord(c.db)
+    return {("%d kills, %d deaths to enemy players"):format(t.kills, t.pvpDeaths), ("Kill streak %d, best %d"):format(w.streak or 0, w.bestStreak or 0)}
+end})
+function G.buildWarRoomSettings(ui)
+    G.settingRow("War Room", true)
+    G.settingRow("Pick the panels, their order and their size.")
+    G.settingChoice("Panel size", "Full", function() local l = ns.warLayout(ui()); l.compact = not l.compact end,
+        function() return "Compact shows two lines per panel", ns.warLayout(ui()).compact and "Compact" or "Full" end)
+    local rowsOf = {}
+    for i = 1, #ns.WAR_PANELS do
+        local _, row = G.settingRow("")
+        rowsOf[i] = row
+        local show = G.settingButton(row, 300, 90, "Shown", function()
+            local l = ns.warLayout(ui()); local k = l.order[i]; l.hidden[k] = not l.hidden[k] or nil
+        end)
+        G.settingButton(row, 394, 60, "Earlier", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
+        G.settingButton(row, 458, 60, "Later", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local l = ns.warLayout(ui())
+            local p = ns.WAR_PANEL_BY[l.order[i]]
+            G.settingLabels[row]:SetText(i .. ". " .. (p and p.title or ""))
+            show:SetText(p and l.hidden[p.key] and "Hidden" or "Shown")
+        end
+    end
+    G.settingChoice("My K/D", "Shown", function() ui().hideKD = not ui().hideKD end,
+        function() return "Your kill-to-death ratio, on your own World PvP screen only", ui().hideKD and "Hidden" or "Shown" end)
+end
+ns.addTest({key = "warroom", about = "The War Room with sample pressure, fights and a Hunger", run = function()
+    local now = time()
+    for i = 1, 6 do ns.notePressure(db, "Hillsbrad Foothills", i % 3 == 0 and "kill" or "seen", now - i * 60) end
+    ns.notePressure(db, "Alterac Mountains", "death", now - 120)
+    ns.heat["Sample Member"] = {zone = "Hillsbrad Foothills", enemies = 4, at = now}
+    G.openView("warroom")
+    return "War Room shown with sample data. Sample pressure clears in a week."
+end})
+ns.addTest({key = "pressure", about = "Zone pressure for the last 24 hours, in chat", run = function()
+    local list = ns.pressureRank(db, time(), 86400, 5)
+    for _, z in ipairs(list) do print("  " .. ns.pressureLine(z)) end
+    return #list .. " zones with pressure"
+end})
+ns.addTest({key = "kd", about = "Your private K/D, in chat, shown only to you", run = function()
+    local k = ns.kdStats(db, time())
+    print("  All told: " .. ns.kdRatio(k.kills, k.deaths))
+    for i, z in ipairs(k.zones) do if i > 3 then break end; print("  " .. ns.kdLine(z)) end
+    return "K/D shown"
+end})
 
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
@@ -9794,7 +9922,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -10466,7 +10594,9 @@ function G.openTab(key)
     if G.nav and not (G.nav.tab == key and not G.nav.view) then
         G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
     end
-    if key == "settings" then G.nav = {tab = "settings", view = "settings"} else G.nav = {tab = key} end
+    if key == "settings" then G.nav = {tab = "settings", view = "settings"}
+    elseif key == "pvp" and G.featureOn("warroom") then G.nav = {tab = "pvp", view = "warroom"}
+    else G.nav = {tab = key} end
     activeView = G.nav.view
     G.apply()
 end
@@ -11207,6 +11337,7 @@ function G.buildSettings()
         function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
 
     G.buildAlertCenter(ui)
+    G.buildWarRoomSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -12585,10 +12716,7 @@ SLASH_UDLBLACKLEDGER2 = "/bl"
 -- /blackledger check: what this game client lets the Black Ledger do, in plain words.
 function G.check()
     local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}
-    local cl = G.can.combatLog
-    lines[#lines+1] = cl == true and "  Bounty claims: from killing blows (the combat log is readable)."
-        or cl == false and "  Bounty claims: from honorable kills (the game hides the combat log from addons)."
-        or "  Bounty claims: not checked yet. Fight anything and check again."
+    lines[#lines+1] = "  Bounty claims: from honorable kills with the enemy targeted. The combat log is never read."
     local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
     lines[#lines+1] = pos and "  Guild Map: your position can be shared here."
@@ -12621,8 +12749,30 @@ function G.check()
         .. (#twins > 0 and (" Shared names (no seats): " .. table.concat(twins, ", ") .. ".") or "")
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
+    for _, line in ipairs(G.checkLines()) do lines[#lines+1] = line end
     for _, line in ipairs(lines) do print(line) end
     return lines
+end
+-- 0.82.0: the live tests the war features need, one line each. What can't be known until it happens says so.
+function G.checkLines()
+    local out, can = {}, G.can
+    local zone = G.zoneName()
+    local flag = UnitIsPVP and UnitIsPVP("player")
+    out[#out+1] = zone ~= "" and ("  Zone: readable (" .. zone .. "). PvP flag: " .. (flag == nil and "not readable" or (flag and "on" or "off")) .. ".")
+        or "  Zone: not readable here."
+    local plates = C_NamePlate and C_NamePlate.GetNamePlates
+    out[#out+1] = plates and ("  Nameplates: " .. #(select(2, pcall(plates)) or {}) .. " shown now. Enemy counts use them.")
+        or "  Nameplates: not readable. Enemy counts use target and mouseover only."
+    local seen, guilded = can.enemiesSeen or 0, can.enemyGuilds or 0
+    out[#out+1] = seen == 0 and "  Enemy guild names: not checked yet. Target enemy players and check again."
+        or ("  Enemy guild names: read on %d of %d enemies seen."):format(guilded, seen)
+    out[#out+1] = can.duelLine == true and "  Duel results: read from chat."
+        or can.duelLine == false and "  Duel results: not read from chat. Results are entered by hand."
+        or "  Duel results: not checked yet. Fight a duel and check again."
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    out[#out+1] = invite and "  Group invites: the addon can ask the game to invite. Test with a warband out of combat."
+        or "  Group invites: not available. Whisper links invite one at a time."
+    return out
 end
 
 SlashCmdList.UDLBLACKLEDGER = function(arg)

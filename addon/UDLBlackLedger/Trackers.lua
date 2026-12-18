@@ -785,6 +785,8 @@ G.slash = {
             "/blackledger reset - put the window and trackers back where they started",
             "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
             "/blackledger check - what your game lets the addon see",
+            "/bl warroom - open the War Room",
+            "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
         return "help"
@@ -858,6 +860,11 @@ BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
 BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
 function UDLBlackLedger_NextProfile() G.slash.profile("") end
 function UDLBlackLedger_DoNotDisturb() G.slash.dnd() end
+-- 0.82.0: the War Room.
+G.slash.warroom = function() G.openView("warroom"); return "warroom" end
+G.slash.war = G.slash.warroom
+BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
+function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
 
 -- An entry in the game's own options (Esc, Options, AddOns) that opens the Black Ledger's Settings.
 do
