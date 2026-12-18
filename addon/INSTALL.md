@@ -155,7 +155,7 @@ Open the Black Ledger with `/blackledger`, its **minimap button** (a dark book o
 
 1. Type `/blackledger` and open **Plan my Path**.
    - Your Path grows on **The Bone Tree of Myrkul**, with three branches:
-     - **The Branch of Dread:** Roleplay, Legacy & Guild service. The guild's presence.
+     - **The Branch of Dread:** Roleplay, Legacy, Guild service & Terror. The guild's presence.
      - **The Branch of War:** PvP & Reconnaissance. The guild's blade.
      - **The Branch of Skulls:** Dungeons, raids & Logistics. The guild's hunt.
    - Each branch shows its Favor at the top right, like points spent in a talent tree.

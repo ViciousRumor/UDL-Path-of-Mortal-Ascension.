@@ -2114,6 +2114,23 @@ function G.leaderCheck()
     end
     return k
 end
+-- The set pieces worn (Sacrifice.lua, tier set Oaths): every equipped item that belongs to an item set.
+function G.snapshotGear()
+    if not (db and GetInventoryItemLink and GetItemInfo) then return end
+    local items = {}
+    for slot = 1, 19 do
+        local link = GetInventoryItemLink("player", slot)
+        if link then
+            local info = {pcall(GetItemInfo, link)}
+            local name, setID = info[2], info[17]
+            if info[1] and G.readable(name) and tonumber(setID) and tonumber(setID) > 0 then
+                local setName = GetItemSetInfo and select(2, pcall(GetItemSetInfo, setID)) or nil
+                items[#items+1] = {name = name, setID = setID, setName = type(setName) == "string" and setName or nil}
+            end
+        end
+    end
+    return ns.storeGear(db, items, time())
+end
 function G.huntSacrifice()
     local ok, k = ns.canHuntSacrifice(db, time())
     if not ok then G.notice("records", "Black Ledger: " .. k); return end
@@ -2454,7 +2471,7 @@ G.TREE_PANES = {}
 for i, b in ipairs(ns.TREE_BRANCHES) do G.TREE_PANES[i] = {title = b.name, kinds = b.kinds, activities = b.activities} end
 G.TREE_ICONS = {Legacy = "INV_Misc_Bone_HumanSkull_01", Roleplay = "INV_Misc_Book_11", PvP = "INV_Sword_04",
     PvE = "INV_Misc_Head_Dragon_01", Reconnaissance = "INV_Misc_Spyglass_02", ["Guild service"] = "INV_Banner_02",
-    Logistics = "INV_Misc_Bag_10"}
+    Logistics = "INV_Misc_Bag_10", Terror = "Spell_Shadow_DeathScream"}
 G.treeNodes, G.treeDecor, G.treeLabels = {}, {}, {}
 function G.treePane(activity) return ns.branchOf(activity) end
 -- The tree's mode: the planner, or the approved Path's progress.
@@ -2545,7 +2562,7 @@ function G.bullet(text)
     return (text:gsub("^%l", string.upper))
 end
 G.TREE_KIND_NAMES = {Legacy = "Legacy", Roleplay = "Roleplay", PvP = "PvP", PvE = "PvE", Reconnaissance = "Reconnaissance",
-    ["Guild service"] = "Guild service", Logistics = "Logistics"}
+    ["Guild service"] = "Guild service", Logistics = "Logistics", Terror = "Terror"}
 -- What each kind of deed means, the same words as The Path mockup.
 G.KIND_TEXT = {
     Legacy = "The Legacy System: account-wide Legacy Points, Legacy Challenges and talents, and helping guildmates with theirs.",
@@ -2555,6 +2572,7 @@ G.KIND_TEXT = {
     Reconnaissance = "Scouting and intelligence: contested territory, enemy activity and the roads between.",
     ["Guild service"] = "Serving the guild and its members: answering calls for help, guiding newer members, leading and planning.",
     Logistics = "Supplying the war effort: gathering, crafting and requisitions.",
+    Terror = "Fear in the enemy's own halls: Alliance leaders slain in their capitals and offered to Myrkul.",
 }
 -- The Bone Tree of Myrkul (Tree.lua): the quests Inner Council has verified, which open rows for the work.
 function G.verifiedSet()
@@ -2700,7 +2718,7 @@ function G.labelHelp(key, lab, topic)
 end
 -- The kinds of deed, in a row above the tree: point at or select one to read what it means and which
 -- quests on this Path belong to it.
-G.KIND_ORDER = {"Legacy", "Roleplay", "PvP", "PvE", "Reconnaissance", "Guild service", "Logistics"}
+G.KIND_ORDER = {"Legacy", "Roleplay", "PvP", "PvE", "Reconnaissance", "Guild service", "Logistics", "Terror"}
 function G.kindLines(kind, rank)
     local lines = {{kind, 1, .82, .25}, {G.KIND_TEXT[kind] or "", .9, .9, .9, true}}
     local m, e = {}, {}
@@ -5680,6 +5698,11 @@ function G.refreshRuns()
             if i > 5 then break end
             rows[#rows+1] = "  " .. date("%d %b", k.sacrificed) .. "  " .. safeText(ns.huntText(k)) .. (ns.huntCounts(k) and "" or " (does not count)")
         end
+        rows[#rows+1] = ""
+    end
+    local most, set = ns.gearMost(db)
+    if most > 0 then
+        rows[#rows+1] = ("Set pieces worn: %d of %s"):format(most, safeText(set.setName or ("set " .. set.setID)))
         rows[#rows+1] = ""
     end
     if ns.leaderLive() then
@@ -10641,6 +10664,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     end
     if event == "PLAYER_LOGOUT" then pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
+    if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then pcall(G.snapshotGear) end
+    if event == "PLAYER_EQUIPMENT_CHANGED" then return end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)
@@ -10661,6 +10686,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
+        pcall(self.RegisterEvent, self, "PLAYER_EQUIPMENT_CHANGED")
         pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")

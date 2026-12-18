@@ -14,7 +14,8 @@ ns.TREE_NAME = "The Bone Tree of Myrkul"
 ns.TREE_LORE = "Its roots drink from the grave. Each proven deed feeds it souls, and its branches reach for the Lord of Bones."
 ns.TREE_BRANCHES = {
     -- Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence, War its blade, Skulls its hunt.
-    {name = "The Branch of Dread", kinds = "Roleplay, Legacy & Guild service", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3}},
+    -- Owner decision, December 17, 2026: Terror (Alliance leaders slain in their own capitals) joins Dread.
+    {name = "The Branch of Dread", kinds = "Roleplay, Legacy, Guild service & Terror", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3, Terror = 4}},
     {name = "The Branch of War", kinds = "PvP & Reconnaissance", activities = {PvP = 1, Reconnaissance = 2}},
     {name = "The Branch of Skulls", kinds = "Dungeons, raids & Logistics", activities = {PvE = 1, Logistics = 2}},
 }

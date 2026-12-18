@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 55 - Approved: 116 - Retired: 22
+Proposed: 67 - Approved: 116 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -262,6 +262,18 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
+**The Splinters of the Field I** - 5 Favor - Proposed - `UDL-IE-0282`
+
+> Armor bought with the blood of the Alliance.
+
+- Wear 2 pieces of the PvP armor set at once, rare or epic.
+- Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
+
 **Blood of the Gnomes** - 10 Favor - Proposed - `UDL-IE-0258`
 
 > Small souls weigh the same on Myrkul's scale.
@@ -438,6 +450,19 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
+**The Splinters of the Field II** - 10 Favor - Proposed - `UDL-IE-0283`
+
+> Armor bought with the blood of the Alliance.
+
+- Follows The Splinters of the Field I, which must be verified first.
+- Wear 4 pieces of the PvP armor set at once, rare or epic.
+- Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
+
 **Blood of the Dwarves** - 15 Favor - Proposed - `UDL-IE-0256`
 
 > Stone does not keep them from Myrkul.
@@ -475,66 +500,6 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 Evidence: Game log: battlegrounds finished, with each result, with the guildmates present. Victory scoreboards for all ten wins showing your objective stats.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
-
-**The Fall of Elaadrin Evengale** - 15 Favor - Proposed - `UDL-IE-0279`
-
-> The High Order falls from the sky.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay Elaadrin Evengale where the High Order keeps its leader.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Fall of High Tinker Mekkatorque** - 15 Favor - Proposed - `UDL-IE-0277`
-
-> No machine outlasts Myrkul.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay High Tinker Mekkatorque in Ironforge.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Fall of Highlord Bolvar Fordragon** - 15 Favor - Proposed - `UDL-IE-0275`
-
-> The Lion of Stormwind kneels to the Lord of Bones.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay Highlord Bolvar Fordragon in Stormwind City.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Fall of King Magni Bronzebeard** - 15 Favor - Proposed - `UDL-IE-0276`
-
-> The mountain king goes under the mountain for good.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay King Magni Bronzebeard in Ironforge.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Fall of Tyrande Whisperwind** - 15 Favor - Proposed - `UDL-IE-0278`
-
-> The moon does not answer for her now.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay Tyrande Whisperwind in Darnassus.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
 
 **The Reaping of the Dwarves III** - 15 Favor - Proposed - `UDL-IE-0265`
 
@@ -755,6 +720,18 @@ Evidence: Game log: the dungeon run and the bosses defeated, quests turned in, w
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Splinters of the Raid I** - 5 Favor - Proposed - `UDL-IE-0280`
+
+> The bones of fallen giants, worn in Myrkul's name.
+
+- Wear 2 pieces of your class's Tier 1 raid set at once.
+- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
+
 **Into City of Dalaran** - 10 Favor - Approved - `UDL-IE-0232`
 
 > The dungeon keeps its dead. We take them anyway.
@@ -882,6 +859,19 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Final boss screenshots from all five dungeons with group members shown.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Splinters of the Raid II** - 10 Favor - Proposed - `UDL-IE-0281`
+
+> The bones of fallen giants, worn in Myrkul's name.
+
+- Follows The Splinters of the Raid I, which must be verified first.
+- Wear 3 pieces of your class's Tier 1 raid set at once.
+- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
 
 **The Uldaman Delve** - 10 Favor - Retired - `UDL-IE-0210`
 
@@ -1206,6 +1196,68 @@ Evidence: Game log of each activity, with the guildmates present.
 
 Evidence: The four Calendar events and attendance taken by a Knight or Inner Council member.
 
+### Terror (The Branch of Dread)
+
+**The Fall of Elaadrin Evengale** - 15 Favor - Proposed - `UDL-IE-0279`
+
+> The High Order falls from the sky.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Elaadrin Evengale where the High Order keeps its leader.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of High Tinker Mekkatorque** - 15 Favor - Proposed - `UDL-IE-0277`
+
+> No machine outlasts Myrkul.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay High Tinker Mekkatorque in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of Highlord Bolvar Fordragon** - 15 Favor - Proposed - `UDL-IE-0275`
+
+> The Lion of Stormwind kneels to the Lord of Bones.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Highlord Bolvar Fordragon in Stormwind City.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of King Magni Bronzebeard** - 15 Favor - Proposed - `UDL-IE-0276`
+
+> The mountain king goes under the mountain for good.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay King Magni Bronzebeard in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Fall of Tyrande Whisperwind** - 15 Favor - Proposed - `UDL-IE-0278`
+
+> The moon does not answer for her now.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Tyrande Whisperwind in Darnassus.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
 ## Squire
 
 ### Legacy (The Branch of Dread)
@@ -1280,6 +1332,18 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Bones of the Field I** - 10 Favor - Proposed - `UDL-SE-0290`
+
+> Armor bought with the blood of the Alliance.
+
+- Wear 2 pieces of the PvP armor set at once, rare or epic.
+- Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
+
 **The Tithe of the Dwarves I** - 10 Favor - Proposed - `UDL-SE-0265`
 
 > Every beard that falls is a debt paid.
@@ -1339,6 +1403,19 @@ Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
+
+**The Bones of the Field II** - 15 Favor - Proposed - `UDL-SE-0291`
+
+> Armor bought with the blood of the Alliance.
+
+- Follows The Bones of the Field I, which must be verified first.
+- Wear 4 pieces of the PvP armor set at once, rare or epic.
+- Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
 
 **The Gulch Strategist** - 15 Favor - Retired - `UDL-SE-0085`
 
@@ -1464,6 +1541,19 @@ Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
 Evidence: Game log: battlegrounds finished, with each result and the UDL members present. A screenshot of each win's scoreboard.
 
 Note: Approved December 17, 2026, changed as the owner asked: win 10 matches.
+
+**The Bones of the Field III** - 20 Favor - Proposed - `UDL-SE-0292`
+
+> Armor bought with the blood of the Alliance.
+
+- Follows The Bones of the Field II, which must be verified first.
+- Wear 6 pieces of the PvP armor set at once, rare or epic.
+- Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
 
 **The Conqueror of the Valley** - 20 Favor - Retired - `UDL-SE-0047`
 
@@ -1617,6 +1707,19 @@ Evidence: Game log: arena matches finished in the battleground record, with each
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 10 arena matches.
 
+**The Bones of the Field IV** - 25 Favor - Proposed - `UDL-SE-0293`
+
+> Armor bought with the blood of the Alliance.
+
+- Follows The Bones of the Field III, which must be verified first.
+- Wear 8 pieces of the PvP armor set at once, rare or epic.
+- Pieces come from the PvP vendor for Honor and Marks of Honor, and Seals as your rank rises.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
+
 **The Culling of the Dwarves** - 25 Favor - Proposed - `UDL-SE-0257`
 
 > Stone does not keep them from Myrkul.
@@ -1642,66 +1745,6 @@ Note: Battleground hunt, proposed December 17, 2026. Kills count in battleground
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Battleground hunt, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
-
-**The Head of Elaadrin Evengale** - 25 Favor - Proposed - `UDL-SE-0285`
-
-> The High Order falls from the sky.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay Elaadrin Evengale where the High Order keeps its leader.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Head of High Tinker Mekkatorque** - 25 Favor - Proposed - `UDL-SE-0283`
-
-> No machine outlasts Myrkul.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay High Tinker Mekkatorque in Ironforge.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Head of Highlord Bolvar Fordragon** - 25 Favor - Proposed - `UDL-SE-0281`
-
-> The Lion of Stormwind kneels to the Lord of Bones.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay Highlord Bolvar Fordragon in Stormwind City.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Head of King Magni Bronzebeard** - 25 Favor - Proposed - `UDL-SE-0282`
-
-> The mountain king goes under the mountain for good.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay King Magni Bronzebeard in Ironforge.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
-
-**The Head of Tyrande Whisperwind** - 25 Favor - Proposed - `UDL-SE-0284`
-
-> The moon does not answer for her now.
-
-- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
-- Slay Tyrande Whisperwind in Darnassus.
-- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
-
-Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
-
-Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
 
 **The Tithe of the Dwarves IV** - 25 Favor - Proposed - `UDL-SE-0268`
 
@@ -1769,6 +1812,18 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 Note: Chained battleground kill Oath, proposed December 17, 2026. Kills count in battlegrounds only, not arenas.
 
 ### PvE (The Branch of Skulls)
+
+**The Bones of the Raid I** - 10 Favor - Proposed - `UDL-SE-0286`
+
+> The bones of fallen giants, worn in Myrkul's name.
+
+- Wear 2 pieces of your class's Tier 1 raid set at once.
+- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
 
 **The Dungeon Warden** - 10 Favor - Retired - `UDL-SE-0050`
 
@@ -1897,6 +1952,19 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates present. Screenshot of Baron Rivendare's defeat and confirmation from a first-time member.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Bones of the Raid II** - 15 Favor - Proposed - `UDL-SE-0287`
+
+> The bones of fallen giants, worn in Myrkul's name.
+
+- Follows The Bones of the Raid I, which must be verified first.
+- Wear 3 pieces of your class's Tier 1 raid set at once.
+- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
 
 **The Darkmaster's End** - 15 Favor - Retired - `UDL-SE-0103`
 
@@ -2050,6 +2118,19 @@ Evidence: Game log: the dungeon run and the bosses defeated, with the guildmates
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
+**The Bones of the Raid III** - 20 Favor - Proposed - `UDL-SE-0288`
+
+> The bones of fallen giants, worn in Myrkul's name.
+
+- Follows The Bones of the Raid II, which must be verified first.
+- Wear 4 pieces of your class's Tier 1 raid set at once.
+- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
+
 **The Harvest of Alcaz Prison** - 20 Favor - Approved - `UDL-SE-0242`
 
 > We go below together, and we come back with skulls.
@@ -2113,6 +2194,19 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 Evidence: Game log: the dungeon run and the bosses defeated, the raid and the bosses defeated, quests turned in, with the guildmates present. Quest completion screenshots and confirmation from all five members.
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
+
+**The Bones of the Raid IV** - 25 Favor - Proposed - `UDL-SE-0289`
+
+> The bones of fallen giants, worn in Myrkul's name.
+
+- Follows The Bones of the Raid III, which must be verified first.
+- Wear 5 pieces of your class's Tier 1 raid set at once.
+- Pieces come from raid tier tokens (Hyjal Summit and Barrow Deeps). Crafted pieces do not count.
+- Gather the evidence while wearing them: the Black Ledger lists the set pieces you wear.
+
+Evidence: Game log: the set pieces worn, listed by the Black Ledger. A screenshot of the character sheet.
+
+Note: Tier set Oath, proposed December 17, 2026.
 
 **The Harvest of Blackmaw Hold** - 25 Favor - Approved - `UDL-SE-0246`
 
@@ -2392,3 +2486,65 @@ Evidence: Screenshots of the results and confirmation from the recipients.
 - Show the finished item to the guild.
 
 Evidence: Game log: profession skill gains. A screenshot of the item and the guildmate's confirmation.
+
+### Terror (The Branch of Dread)
+
+**The Head of Elaadrin Evengale** - 25 Favor - Proposed - `UDL-SE-0285`
+
+> The High Order falls from the sky.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Elaadrin Evengale where the High Order keeps its leader.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of High Tinker Mekkatorque** - 25 Favor - Proposed - `UDL-SE-0283`
+
+> No machine outlasts Myrkul.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay High Tinker Mekkatorque in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of Highlord Bolvar Fordragon** - 25 Favor - Proposed - `UDL-SE-0281`
+
+> The Lion of Stormwind kneels to the Lord of Bones.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Highlord Bolvar Fordragon in Stormwind City.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of King Magni Bronzebeard** - 25 Favor - Proposed - `UDL-SE-0282`
+
+> The mountain king goes under the mountain for good.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay King Magni Bronzebeard in Ironforge.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.
+
+**The Head of Tyrande Whisperwind** - 25 Favor - Proposed - `UDL-SE-0284`
+
+> The moon does not answer for her now.
+
+- Raid as a group with at least 2 other UDL members, one of them a Knight or Inner Council member.
+- Slay Tyrande Whisperwind in Darnassus.
+- Target the fallen leader and sacrifice them to Myrkul with the Black Ledger button before the kill counts.
+
+Evidence: Game log: the sacrifice to Myrkul of the fallen leader, with the UDL members present, a Knight or Inner Council member among them. A screenshot of the fallen leader.
+
+Note: Alliance leader kill, proposed December 17, 2026. The leader's name is checked in game before it goes live.

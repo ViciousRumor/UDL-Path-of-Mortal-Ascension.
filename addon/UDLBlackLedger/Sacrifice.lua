@@ -127,6 +127,7 @@ end
 function ns.sacrificeLogLines(db, questId, since)
     local place = ns.questDungeon(ns.catalog and ns.catalog[questId])
     if not place then
+        if ns.questGear(ns.catalog and ns.catalog[questId]) then return ns.gearLogLines(db, questId) end
         local lines = ns.huntLogLines(db, questId, since)
         return #lines > 0 and lines or ns.leaderLogLines(db, questId, since)
     end
@@ -438,7 +439,7 @@ end
 
 -- The leader a leader Oath names: "The Fall of Tyrande Whisperwind" (Initiate), "The Head of Tyrande Whisperwind" (Squire).
 function ns.questLeader(q)
-    if type(q) ~= "table" or q.activity ~= "PvP" or type(q.name) ~= "string" then return nil end
+    if type(q) ~= "table" or (q.activity ~= "Terror" and q.activity ~= "PvP") or type(q.name) ~= "string" then return nil end
     local name = q.name:match("^The Fall of (.+)$") or q.name:match("^The Head of (.+)$")
     return name and ns.isLeader(name) and name or nil
 end
@@ -488,5 +489,60 @@ function ns.leaderLogLines(db, questId, since)
             lines[#lines+1] = ("[BL-SACRIFICE] %s - %s"):format(date("!%Y-%m-%d %H:%M", k.sacrificed), ns.huntText(k))
         end
     end
+    return lines
+end
+
+-- Tier set Oaths (requested December 17, 2026, for owner review). Squires: "The Bones of the Raid" (the Tier 1 raid set,
+-- from raid tokens) and "The Bones of the Field" (the PvP set, from Honor and Marks of Honor). Initiates: "The Splinters
+-- of the Raid" and "The Splinters of the Field". Chained by pieces worn
+-- at once. The Black Ledger lists the set pieces the character wears; Inner Council judges which set they belong to.
+ns.GEAR_TOLL = {
+    raid = {Initiate = {2, 3}, Squire = {2, 3, 4, 5}},
+    field = {Initiate = {2, 4}, Squire = {2, 4, 6, 8}},
+}
+local GEAR_ROMAN = {I = 1, II = 2, III = 3, IV = 4}
+function ns.questGear(q)
+    if type(q) ~= "table" or type(q.name) ~= "string" then return nil end
+    local which, roman = q.name:match("^The Bones of the (%a+) ([IV]+)$")
+    if not which then which, roman = q.name:match("^The Splinters of the (%a+) ([IV]+)$") end
+    local kind = which == "Raid" and "raid" or which == "Field" and "field" or nil
+    local step = roman and GEAR_ROMAN[roman]
+    if not (kind and step) then return nil end
+    local toll = ns.GEAR_TOLL[kind][q.rank]
+    return kind, step, toll and toll[step]
+end
+
+-- The equipped items that belong to an item set, grouped by set. items: {{name, setID, setName}} from the panel.
+function ns.storeGear(db, items, now)
+    local sets, order = {}, {}
+    for _, it in ipairs(items or {}) do
+        local id = tonumber(it.setID)
+        if id and id > 0 then
+            if not sets[id] then sets[id] = {setID = id, setName = it.setName, names = {}}; order[#order+1] = id end
+            table.insert(sets[id].names, tostring(it.name))
+        end
+    end
+    local list = {}
+    for _, id in ipairs(order) do list[#list+1] = sets[id] end
+    table.sort(list, function(a, b) return #a.names > #b.names end)
+    db.gear = {at = now, sets = list}
+    return db.gear
+end
+
+-- The most pieces worn of one set.
+function ns.gearMost(db)
+    local s = db.gear and db.gear.sets and db.gear.sets[1]
+    return s and #s.names or 0, s
+end
+
+function ns.gearLogLines(db, questId)
+    local q = ns.catalog and ns.catalog[questId]
+    if not ns.questGear(q) then return {} end
+    local lines = {}
+    for _, s in ipairs(db.gear and db.gear.sets or {}) do
+        lines[#lines+1] = ("[BL-GEAR] %s - %s: %d pieces worn: %s"):format(date("!%Y-%m-%d %H:%M", db.gear.at or 0),
+            s.setName or ("set " .. s.setID), #s.names, table.concat(s.names, ", "))
+    end
+    if #lines == 0 then lines[1] = "[BL-GEAR] No set pieces worn when the evidence was gathered." end
     return lines
 end

@@ -2049,7 +2049,7 @@ do
     VP.openTab("mypath")
     vigil.click("Plan my Path")
     check(anyText(vigil, "The Branch of Dread") and anyText(vigil, "The Branch of War") and anyText(vigil, "The Branch of Skulls")
-        and anyText(vigil, "Roleplay, Legacy & Guild service") and anyText(vigil, "PvP & Reconnaissance") and anyText(vigil, "Dungeons, raids & Logistics")
+        and anyText(vigil, "Roleplay, Legacy, Guild service & Terror") and anyText(vigil, "PvP & Reconnaissance") and anyText(vigil, "Dungeons, raids & Logistics")
         and anyText(vigil, " mandatory|r") and anyText(vigil, " added|r"),
         "the Bone Tree has three branches, each named with its kinds of deed")
     check(VP.treeLabels.treeName.text:find("THE BONE TREE OF MYRKUL", 1, true), "the tree is named, with its line of lore")
@@ -2154,7 +2154,7 @@ do
         "and for Initiates")
     check(vigil.button("What do these mean?").shown, "the planner has a What do these mean? button")
     -- The kinds of deed, each explained with the quests of that kind on this Path.
-    check(VP.kindLegend and #VP.kindLegend == 7 and VP.kindLegend[1].text.text == "Legacy", "the planner lists the seven kinds of deed")
+    check(VP.kindLegend and #VP.kindLegend == 8 and VP.kindLegend[1].text.text == "Legacy", "the planner lists the eight kinds of deed")
     for _, kind in ipairs(VP.KIND_ORDER) do
         local lines = VP.kindLines(kind, "Squire")
         local m, e = 0, 0
@@ -3392,7 +3392,7 @@ do
     -- Alliance leaders (proposed December 17, 2026): a dead leader in the target waits for the sacrifice.
     local vdb = vigil.env.UDLBlackLedgerCharDB
     check(not vigil.ns.leaderLive(), "leader kills stay off until a leader Oath is approved")
-    local lq = {name = "The Head of Tyrande Whisperwind", rank = "Squire", category = "Elective", activity = "PvP", favor = 25,
+    local lq = {name = "The Head of Tyrande Whisperwind", rank = "Squire", category = "Elective", activity = "Terror", favor = 25,
         objectives = {"x"}, evidence = "", pool = true}
     vigil.ns.catalog["UDL-SE-9998"] = lq
     vigil.env.game.zone, vigil.env.game.party = "Darnassus", {"Morth", "Bone"}
@@ -3424,6 +3424,33 @@ do
     vigil.ns.panel.drawTracker("leaders")
     check(not lt.shown, "the leaders tracker hides outside the capitals")
     vigil.ns.catalog["UDL-SE-9998"] = nil
+end
+do
+    -- Tier set Oaths (proposed December 17, 2026): the Black Ledger lists the set pieces worn.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local worn = {[1] = "item:1", [3] = "item:2", [5] = "item:3", [7] = "item:4", [10] = "item:5"}
+    local items = {["item:1"] = {"Hyjal Helm", 501}, ["item:2"] = {"Hyjal Mantle", 501}, ["item:3"] = {"Hyjal Robe", 501},
+        ["item:4"] = {"Premier Legguards", 777}, ["item:5"] = {"Plain Gloves", 0}}
+    vigil.env.GetInventoryItemLink = function(_, slot) return worn[slot] end
+    vigil.env.GetItemInfo = function(link)
+        local it = items[link]
+        return it[1], link, 4, 65, 60, "Armor", "Cloth", 1, "", 0, 0, 4, 1, 1, 0, it[2]
+    end
+    vigil.env.GetItemSetInfo = function(id) return id == 501 and "Vestments of the Barrow" or nil end
+    vigil.event("PLAYER_EQUIPMENT_CHANGED")
+    local most, set = vigil.ns.gearMost(vdb)
+    check(most == 3 and set.setName == "Vestments of the Barrow" and #vdb.gear.sets == 2, "the Black Ledger groups the set pieces worn by set")
+    local gq = {name = "The Bones of the Raid III", rank = "Squire", category = "Elective", activity = "PvE", favor = 20, objectives = {"x"}, evidence = "", pool = true}
+    local kind, step, need = vigil.ns.questGear(gq)
+    check(kind == "raid" and step == 3 and need == 4, "the third Squire raid set step asks for 4 pieces")
+    check(vigil.ns.questGear({name = "The Bones of the Field IV", rank = "Squire"}) == "field", "the PvP set steps are read too")
+    vigil.ns.catalog["UDL-SE-9997"] = gq
+    local lines = vigil.ns.logLines(vdb, "UDL-SE-9997", 0)
+    local found = false
+    for _, l in ipairs(lines) do if l:find("Vestments of the Barrow: 3 pieces worn: Hyjal Helm, Hyjal Mantle, Hyjal Robe", 1, true) then found = true end end
+    check(found, "the tier set Oath's evidence lists the pieces worn")
+    vigil.ns.catalog["UDL-SE-9997"] = nil
+    vigil.env.GetInventoryItemLink, vigil.env.GetItemInfo, vigil.env.GetItemSetInfo = nil, nil, nil
 end
 do
     -- The new look: side menu, trackers, minimize, fonts and slash commands.

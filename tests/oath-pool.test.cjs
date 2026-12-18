@@ -16,7 +16,7 @@ const handbook=data.quests.filter(q=>!poolIds.has(q.id));
 const rejected=new Set([...pool.handbookRejected,...mpool.handbookRejected]);
 const kept=handbook.filter(q=>!rejected.has(q.id));
 const BATTLEGROUNDS=/warsong|arathi|alterac|battleground/i;
-const KINDS=['Legacy','Roleplay','PvP','PvE','Reconnaissance','Guild service','Logistics'];
+const KINDS=['Legacy','Roleplay','PvP','PvE','Reconnaissance','Guild service','Logistics','Terror'];
 const FAVOR={Initiate:[5,10,15],Squire:[10,15,20,25,30]};
 
 test('The pool is well formed',()=>{
