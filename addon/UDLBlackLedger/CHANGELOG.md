@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.79.0
+- **Roster Book** (Council tab, Inner Council only): a searchable guild log of joins, rejoins, leaves, rank changes, level-ups and public and officer note changes. Each member's page shows join date, last rank change, days away, alts, birthday and history.
+- The Council's addons share new log entries with each other only. Two addons seeing one change make one entry.
+- **Inactive members**: everyone away 14, 30, 60 or 90 days or more (Settings, Roster). **Return alerts** when a member comes back after 14 days or more.
+- **Ban list**: Inner Council bans a name with a reason. A banned player rejoining raises a loud warning.
+- **Birthdays**: each member may share their own, month and day only, from My guild record (Path tab). A news line and greeting on the day.
+- **My guild record** (everyone): the day your addon first saw you in the guild, your rank changes and your alts.
+- **Hover card**: guildmate tooltips show a birthday today, and for Inner Council the join date, last rank change, days away and any ban. The guild window's Members tab gets the same lines when LibGuildRoster is installed.
+- **Alt tags in chat**: "(alt of Name)" before an alt's words in guild, officer, group, raid and whisper chat. Settings turns it off.
+- **Export**: the Roster Book copies out for a spreadsheet.
+
 ## 0.78.1
 - **Layers are gone, Guild fights take their place.** WoW: Forever hides layers from addons since its November 20 hotfix (1.60.1). 0.78.0 read creature IDs, which the game now scrambles, so it saw a new layer every second.
 - The Layers window is now **Guild fights**: guildmates in your zone with enemies near them, most first, with Join.

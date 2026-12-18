@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1350,7 +1350,7 @@ do
     check(G2.nav.view == "bounties" and G2.header.shown and G2.headerTitle.text == "Bounties" and G2.headerCaption.text ~= "",
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
-    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Souls of the Slain" and G2.settingLinks[8].label.text == "Window", "Settings lists its sections on the left")
+    check(#G2.settingLinks >= 10 and G2.settingLinks[1].label.text == "This character" and G2.settingLinks[2].label.text == "Game check" and G2.settingLinks[3].label.text == "Records" and G2.settingLinks[4].label.text == "Trackers" and G2.settingLinks[5].label.text == "Alerts" and G2.settingLinks[6].label.text == "Enemy intelligence" and G2.settingLinks[7].label.text == "Souls of the Slain" and G2.settingLinks[8].label.text == "Roster" and G2.settingLinks[9].label.text == "Window", "Settings lists its sections on the left")
     G2.openTab("home")
     check(G2.sideFrames.home.shown and G2.homeSide[1] and G2.homeSide[1].shown, "Home's list leads to each tab")
     G2.homeSide[1].scripts.OnClick(G2.homeSide[1])
@@ -3452,6 +3452,130 @@ do
     vigil.ns.hungerDay, rumor.ns.hungerDay = realDay, realDay
     VP.nearby, VP.fightSent = {}, nil
     vigil.ns.heat, rumor.ns.heat = {}, {}
+end
+do
+    -- The Roster Book (December 18, 2026): Inner Council's guild history, inactivity, returns, bans and birthdays.
+    local ns, rdb, hdb, vdb, RP, VP = rumor.ns, rumor.env.UDLBlackLedgerCharDB, hollow.env.UDLBlackLedgerCharDB, vigil.env.UDLBlackLedgerCharDB, rumor.ns.panel, vigil.ns.panel
+    local function kinds(list) local t = {} for _, e in ipairs(list) do t[#t+1] = e.kind end return table.concat(t, ",") end
+    local function open(c) if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end end
+    -- The same change seen by two Council addons is one entry, at the earlier moment.
+    local book = ns.rosterBook({})
+    check(ns.bookAdd(book, {kind = "joined", name = "Ash", at = clock + 100}) and not ns.bookAdd(book, {kind = "joined", name = "ash", at = clock})
+        and #book.log == 1 and book.log[1].at == clock, "a change two Council addons saw is one entry, at the earlier moment")
+    check(ns.bookAdd(book, {kind = "joined", name = "Ash", at = clock + 5 * 86400}) and #book.log == 2, "a later join is its own entry")
+    check(not ns.bookAdd(book, {kind = "bogus", name = "Ash", at = clock}) and not ns.bookAdd(book, {kind = "left", name = "", at = clock}), "bad entries are refused")
+    -- A member's story, read from the roster.
+    book = ns.rosterBook({})
+    local r = {Ash = {level = 10, rankName = "Recruit", online = true, note = ""}}
+    check(#ns.bookUpdate(book, r, {}, clock, "Rumor", true) == 0, "the first read only fills the book")
+    r.Ash.level, r.Ash.note = 12, "Healer"
+    local added = ns.bookUpdate(book, r, {}, clock + 60, "Rumor", true)
+    check(kinds(added) == "level,note" or kinds(added) == "note,level", "level-ups and note changes are recorded")
+    r.Ash.level = 14
+    ns.bookUpdate(book, r, {}, clock + 120, "Rumor", true)
+    local lv = ns.bookFilter(book, nil, "level")
+    check(#lv == 1 and lv[1].from == "10" and lv[1].to == "14", "level-ups on one day read as one entry")
+    r.Ash.online, r.Ash.daysAway = false, 20
+    ns.bookUpdate(book, r, {}, clock + 200, "Rumor", true)
+    r.Ash.online, r.Ash.daysAway = true, 0
+    check(kinds(ns.bookUpdate(book, r, {}, clock + 300, "Rumor", true)) == "returned", "a member back after 14 days or more is news")
+    added = ns.bookUpdate(book, r, {promoted = {{name = "Ash", from = "Recruit", to = "Initiate"}}}, clock + 400, "Rumor", true)
+    check(added[1] and added[1].kind == "promoted" and book.members.ash.rankAt == clock + 400, "rank changes are recorded, with the date")
+    added = ns.bookUpdate(book, {}, {left = {{name = "ash"}}}, clock + 500, "Rumor", true)
+    check(added[1] and added[1].kind == "left" and book.former.ash and not book.members.ash, "leaving moves a member to the former list")
+    ns.noteBan(book, {name = "Ash", reason = "Ninja looting", by = "Rumor", at = clock + 600})
+    r.Ash = {level = 14, rankName = "Recruit", online = true}
+    added = ns.bookUpdate(book, r, {joined = {"Ash"}}, clock + 700, "Rumor", true)
+    check(kinds(added) == "rejoined,banned", "a former member coming back is a rejoin, and a banned one is flagged")
+    check(ns.bookLine(added[2]):find("BANNED Ash rejoined the guild. Reason: Ninja looting", 1, true), "in plain words")
+    ns.noteBan(book, {name = "Ash", removed = true, by = "Rumor", at = clock + 800})
+    ns.noteBan(book, {name = "Ash", reason = "old", by = "Rumor", at = clock + 750})
+    check(ns.banOf(book, "Ash") == nil, "an unban stands over an older ban")
+    -- Inactive members, birthdays.
+    local list = ns.inactiveList({A = {online = false, daysAway = 40}, B = {online = false, daysAway = 90}, C = {online = true, daysAway = 0}, D = {online = false, daysAway = 5}}, 30)
+    check(#list == 2 and list[1].name == "B" and list[2].name == "A", "members away too long, longest first")
+    check(select(1, ns.parseBirthday("03-14")) == 3 and select(2, ns.parseBirthday("3/14")) == 14 and ns.parseBirthday("2-29") == 2
+        and ns.parseBirthday("02-30") == nil and ns.parseBirthday("13-01") == nil and ns.parseBirthday("hello") == nil, "birthdays are real days, month and day")
+
+    -- In game: Ashbone joins. Rumor's and Hollow's Council addons record it, Vigil's does not.
+    local function joinAs(c, name, rankName, index, level)
+        local real, n = c.env.GetGuildRosterInfo, c.env.GetNumGuildMembers()
+        c.env.GetNumGuildMembers = function() return n + 1 end
+        c.env.GetGuildRosterInfo = function(i) if i == n + 1 then return name, rankName, index, level, "Rogue", "Durotar", "", "", true end return real(i) end
+        return function() c.env.GetGuildRosterInfo, c.env.GetNumGuildMembers = real, function() return n end end
+    end
+    RP.refreshRosterNow(); VP.refreshRosterNow(); hollow.ns.panel.refreshRosterNow()
+    local undoR, undoV, undoH = joinAs(rumor, "Ashbone-Forever", "Recruit", 5, 20), joinAs(vigil, "Ashbone-Forever", "Recruit", 5, 20), joinAs(hollow, "Ashbone-Forever", "Recruit", 5, 20)
+    RP.refreshRosterNow()
+    network()
+    local seen = ns.bookFilter(ns.rosterBook(rdb), "ashbone", "joined")
+    check(#seen == 1, "a Council addon records a join")
+    check(#hollow.ns.bookFilter(hollow.ns.rosterBook(hdb), "ashbone", "joined") == 1, "and shares it with the rest of Inner Council")
+    check(#(vdb.rosterBook and vdb.rosterBook.log or {}) == 0, "a Squire's addon keeps no Roster Book")
+    hollow.ns.panel.refreshRosterNow()
+    check(#hollow.ns.bookFilter(hollow.ns.rosterBook(hdb), "ashbone", "joined") == 1, "seeing it again adds nothing")
+    -- A ban, and the ban list reaches the Council.
+    open(rumor); RP.openTab("council"); rumor.click("Roster Book")
+    RP.bookName:SetText("Traitor"); RP.bookReason:SetText("Stole from the bank")
+    rumor.click("Ban")
+    network()
+    check(ns.banOf(ns.rosterBook(rdb), "Traitor") and hollow.ns.banOf(hollow.ns.rosterBook(hdb), "Traitor").reason == "Stole from the bank", "a ban reaches Inner Council")
+    local alerts, savedAlert = {}, RP.bigAlert
+    RP.bigAlert = function(t) alerts[#alerts+1] = t end
+    local undoT = joinAs(rumor, "Traitor-Forever", "Recruit", 5, 30)
+    RP.refreshRosterNow()
+    check(alerts[1] and alerts[1]:find("BANNED player rejoined the guild: Traitor", 1, true), "Inner Council is warned when a banned player rejoins")
+    RP.bigAlert = savedAlert
+    -- The Roster Book screen.
+    RP.bookName:SetText("")
+    RP.bookSet("log")
+    local function texts(c) local t = {} for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and w.text then t[#t+1] = tostring(w.text) end end return table.concat(t, "\n") end
+    local shown = texts(rumor)
+    check(shown:find("Roster Book: Guild log", 1, true) and shown:find("Ashbone joined the guild", 1, true) and shown:find("BANNED Traitor rejoined", 1, true),
+        "the Roster Book shows the guild log")
+    RP.bookName:SetText("Ashbone")
+    shown = texts(rumor)
+    check(shown:find("Joined: " .. rumor.env.date("%d %b %Y", seen[1].at), 1, true) and shown:find("Last rank change: none recorded.", 1, true), "a member page shows their join date and last rank change")
+    RP.bookSet("bans")
+    check(texts(rumor):find("Traitor: Stole from the bank", 1, true), "and the ban list")
+    -- Hover details: Council sees the book, everyone sees birthdays.
+    local lines = {}
+    local tt = {AddLine = function(_, text) lines[#lines+1] = text end}
+    RP.rosterTooltip(tt, "Traitor")
+    check(table.concat(lines, "|"):find("BANNED: Stole from the bank", 1, true), "a Council member's tooltip warns of a ban")
+    lines = {}
+    VP.rosterTooltip(tt, "Traitor")
+    check(#lines == 0, "a Squire's tooltip shows no Council details")
+    -- Birthdays: a member shares their own, month and day.
+    check(not pcall(VP.setBirthday, "02-30"), "a day that does not exist is refused")
+    check(VP.setBirthday("03-14"):find("March 14", 1, true), "a member sets their birthday")
+    network()
+    local b = ns.birthdayOf(rdb, "Vigil")
+    check(b and b.month == 3 and b.day == 14, "and the guild knows it")
+    open(vigil); VP.openTab("mypath"); vigil.click("My guild record")
+    check(texts(vigil):find("Birthday: March 14.", 1, true), "My guild record shows it")
+    VP.setBirthday(nil, true)
+    network()
+    check(ns.birthdayOf(rdb, "Vigil") == nil, "and clearing it reaches the guild too")
+    -- Chat tags: an alt's words carry their main's name.
+    rdb.hellos = rdb.hellos or {}
+    rdb.hellos.altguy = {character = "Altguy", main = "Morth"}
+    rdb.hellos.morth = {character = "Morth", alts = {altguy = true}}
+    local _, msg = RP.chatFilter(nil, "CHAT_MSG_GUILD", "hello all", "Altguy-Forever", "x")
+    check(msg == "(alt of Morth) hello all", "an alt's words in chat carry their main's name")
+    check(RP.chatFilter(nil, "CHAT_MSG_GUILD", "hi", "Morth-Forever") == false and select(2, RP.chatFilter(nil, "CHAT_MSG_GUILD", "hi", "Morth-Forever")) == nil, "a main's words are left alone")
+    rdb.ui.chatTags = false
+    check(select(2, RP.chatFilter(nil, "CHAT_MSG_GUILD", "hello all", "Altguy-Forever")) == nil, "and Settings turns tags off")
+    rdb.ui.chatTags = nil
+    rdb.hellos.altguy, rdb.hellos.morth = nil, nil
+    undoR(); undoV(); undoH(); undoT()
+    -- Forget the two test members, so later tests see the guild as it was.
+    for _, d in ipairs({rdb, vdb, hdb}) do
+        for _, t in ipairs({d.knownMembers or {}, d.memberState or {}, d.missing or {}}) do
+            for k in pairs(t) do if k:find("ashbone", 1, true) or k:find("traitor", 1, true) then t[k] = nil end end
+        end
+    end
+    RP.refreshRosterNow(); VP.refreshRosterNow(); hollow.ns.panel.refreshRosterNow()
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

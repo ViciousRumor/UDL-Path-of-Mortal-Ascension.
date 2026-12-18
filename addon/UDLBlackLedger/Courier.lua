@@ -243,7 +243,7 @@ function ns.readRoster(me)
     local roster, duplicates = {}, {}
     local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) end
     for index = 1, (GetNumGuildMembers() or 0) do
-        local ok, name, rankName, rankIndex, level, class, zone, _, _, online, _, classFile = pcall(GetGuildRosterInfo, index)
+        local ok, name, rankName, rankIndex, level, class, zone, note, onote, online, _, classFile = pcall(GetGuildRosterInfo, index)
         -- A row the game hides (Midnight's secret values) or that fails to read is skipped, not fatal.
         if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then
             -- WoW: Forever's roster gives "Name Surname", and two members can share a first name,
@@ -259,7 +259,10 @@ function ns.readRoster(me)
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
                 class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway, index = rankIndex,
-                display = s, classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil}
+                display = s, classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil,
+                -- Guild notes, for the Roster Book. The officer note is empty unless this character may read it.
+                note = type(note) == "string" and not hidden(note) and note or nil,
+                onote = type(onote) == "string" and not hidden(onote) and onote or nil}
         end
     end
     -- The game calls this character by its first name alone: find its roster row by that, if only one matches.
