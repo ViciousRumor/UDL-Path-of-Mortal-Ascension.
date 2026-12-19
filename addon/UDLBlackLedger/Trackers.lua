@@ -112,6 +112,13 @@ G.TRACKERS = {
         only = function() return G.featureOn("samelayer") and #G.layerLines() > 0 end,
         action = function() return G.layerAction() end, onAction = function() G.layerOnAction() end,
         lines = function() return G.layerLines() end},
+    {key = "lastword", title = "The last word", view = "souls", default = true,
+        only = function() return #G.lastWordLines() > 0 end,
+        lines = function()
+        local out = {}
+        for i, l in ipairs(G.lastWordLines()) do if i <= LINES then out[#out+1] = l end end
+        return out
+    end},
     {key = "warcamp", title = "War Camp", view = "warroom", default = true, lineAction = "Bring",
         only = function(db) return G.featureOn("warcamp") and ns.campNow(G.bfSample or db, G.serverNow()) ~= nil end,
         onLine = function(i) local ok, msg = pcall(G.campToggle, i); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
@@ -1079,6 +1086,7 @@ G.slash = {
             "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
             "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
             "/bl banner raise, lower - the Banner. /bl layer and a name - ask for an invite to their layer. /bl camp plan, bring, go, strike - the War Camp",
+            "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
@@ -1199,6 +1207,9 @@ G.slash.gq = G.slash.groupquests
 G.slash.banner = function(rest) return say(G.bfCmd, "banner", rest) end
 G.slash.layer = function(rest) return say(G.bfCmd, "layer", rest) end
 G.slash.camp = function(rest) return say(G.bfCmd, "camp", rest) end
+G.slash.lastword = function(rest) return say(G.pfCmd, "lastword", rest) end
+G.slash.oath = function(rest) return say(G.pfCmd, "oath", rest) end
+G.slash.match = function(rest) return say(G.pfCmd, "match", rest) end
 G.slash.now = function(rest) return say(G.ezCmd, "now", rest) end
 G.slash.tour = function(rest) return say(G.ezCmd, "tour", rest) end
 G.slash.link = function(rest) return say(G.ezCmd, "link", rest) end

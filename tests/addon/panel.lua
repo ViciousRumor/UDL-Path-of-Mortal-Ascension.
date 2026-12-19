@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 39, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 40, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 39, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 40, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -4212,7 +4212,7 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 9 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 10 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
@@ -6521,6 +6521,229 @@ do
     VP.openView("home")
     check(VP.bfSample == nil and not VP.bfArrow.shown and not cdef.only(vdb), "the sample is cleared on leaving")
     unV(); unM()
+end
+
+do
+    -- 0.98.0: Proof that confirms itself, Oaths that find you and The last word.
+    local vns, VP, MP, RP = vigil.ns, vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function watch(P)
+        local list, old = {}, P.alert
+        P.alert = function(key, text, opt) list[#list+1] = key .. ": " .. text; return old(key, text, opt) end
+        return function(needle) local n = 0; for _, t in ipairs(list) do if t:find(needle, 1, true) then n = n + 1 end end return n end, function() P.alert = old end
+    end
+    local heard, unV = watch(VP)
+    local mHeard, unM = watch(MP)
+    local rHeard, unR = watch(RP)
+    for _, w in ipairs({"Proof that confirms itself", "Oaths that find you", "The last word"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, k in ipairs({"proofmatch", "oathfind", "lastword"}) do check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k) end
+    check(vns.ALERT_BY.oathfind and vns.ALERT_BY.lastword, "alerts for the Oath suggestion and the last word")
+    local function tracker(key) for _, t in ipairs(VP.TRACKERS) do if t.key == key then return t end end end
+    local now = VP.serverNow()
+    local roster = {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Initiate"}}
+
+    -- Proof that confirms itself.
+    local d = {ui = {}, log = {
+        {id = "5f3a001", t = now - 500, kind = "kills", detail = "Honorable kills: 41 (+1)", zone = "Arathi Highlands", with = {}, data = {gain = 1}},
+        {id = "5f3a002", t = now - 400, kind = "boss", detail = "Boss defeated: Baron Rivendare", zone = "Stratholme", with = {"Bone"}, data = {name = "Baron Rivendare"}},
+        {id = "5f3a003", t = now - 90000, kind = "kills", detail = "Honorable kills: 40 (+1)", zone = "Arathi Highlands", with = {}, data = {gain = 1}}}}
+    vns.noteWarEvent(d, {kind = "kill", enemy = "Gankor", zone = "Arathi Highlands", at = now - 460}, "Morth", now)
+    vns.noteWarEvent(d, {kind = "kill", enemy = "Gankor", zone = "Arathi Highlands", at = now - 460}, "Morth", now)
+    vns.noteWarEvent(d, {kind = "kill", enemy = "Other", zone = "Tanaris", at = now - 500}, "Rumor", now)
+    vns.noteWarEvent(d, {kind = "kill", enemy = "Mine", zone = "Arathi Highlands", at = now - 500}, "Vigil", now)
+    vns.noteWarEvent(d, {kind = "death", enemy = "Gankor", zone = "Arathi Highlands", at = now - 500}, "Bone", now)
+    check(#vns.matchKills(d) == 3, "guildmates' kills are kept once each, deaths are not")
+    local m = vns.matchFor(d, d.log[1], "Vigil")
+    check(#m == 1 and m[1] == "Morth", "a kill is matched by a guildmate's kill in the same zone inside 90 seconds, never by your own")
+    check(#vns.matchFor(d, d.log[3], "Vigil") == 0, "a kill a day earlier is not matched")
+    d.guildRuns = {{place = "Stratholme", by = "Bone", start = now - 2000, minutes = 30, bosses = {"Baron Rivendare"}, reporters = {Bone = true, Morth = true, Vigil = true}},
+        {place = "Stratholme", by = "Rumor", start = now - 90000, minutes = 30, bosses = {"Baron Rivendare"}, reporters = {Rumor = true}}}
+    m = vns.matchFor(d, d.log[2], "Vigil")
+    check(#m == 2 and m[1] == "Bone" and m[2] == "Morth", "a boss is matched by the guildmates who reported that run")
+    local savedMe, savedCat = vns.me, vns.logKindsFor
+    vns.me = "Vigil"
+    vns.logKindsFor = function() return {kills = true, boss = true} end
+    local lines = vns.logLines(d, "UDL-I-0002", now - 3600)
+    local text = table.concat(lines, "\n")
+    check(text:find("[BL-MATCH 5f3a001] Matched by 1 guildmate: Morth", 1, true) and text:find("[BL-MATCH 5f3a002] Matched by 2 guildmates: Bone, Morth", 1, true), "the game log carries a match line under each matched entry")
+    local parsed = vns.parseLogLines(text)
+    check(#parsed == 2 and #parsed[2].with == 1 and parsed[2].with[1] == "Bone", "the match lines leave the witness names as they were")
+    local found, matched, total = vns.parseMatches(text)
+    check(matched == 2 and total == 2 and found["5f3a002"][2] == "Morth", "Inner Council's addon reads the matches back")
+    check(vns.matchSummary(text) == "Matched by guildmates' records: 2 of 2 log lines. Matching is not verification. Inner Council still judges.", "the summary says matching is not verification")
+    check(vns.matchSummary("no log here") == nil, "evidence with no match says nothing")
+    check(VP.mtAttachNote(lines) == " 2 matched by guildmates' records. Matching is not verification.", "Attach game log counts the matches")
+    vns.setFeature(d.ui, "proofmatch", false)
+    check(not table.concat(vns.logLines(d, "UDL-I-0002", now - 3600), "\n"):find("BL-MATCH", 1, true), "with the switch off no match line is added")
+    vns.me, vns.logKindsFor = savedMe, savedCat
+
+    -- Oaths that find you.
+    local o = {log = {}, war = {kills = {}}}
+    check(vns.oathFind(o, "Initiate", now, {}, {}) == nil, "a quiet week suggests nothing")
+    for i = 1, 12 do o.war.kills[i] = {at = now - i * 600, enemy = "E" .. i, class = "MAGE"} end
+    o.log[1] = {id = "1", t = now - 100, kind = "kills", detail = "x", data = {gain = 12}}
+    local f = vns.oathFind(o, "Initiate", now, {}, {})
+    check(f and vns.catalog[f.id].activity == "PvP" and vns.catalog[f.id].rank == "Initiate" and vns.catalog[f.id].category == "Elective" and not vns.catalog[f.id].retired,
+        "a week of kills suggests an approved PvP Oath at your rank")
+    check(f.reason == "You killed 12 Mages this week" or f.reason == "You made 12 honorable kills this week", "it says what you did")
+    check(vns.oathFindLine({reason = "You killed 12 Mages this week", name = "Bane of Casters", favor = 10}) == "You killed 12 Mages this week. Swear Bane of Casters? 10 Favor.", "the line asks, it does not swear")
+    check(vns.oathFind(o, "Knight", now, {}, {}) == nil, "Knights are offered nothing")
+    local f2 = vns.oathFind(o, "Initiate", now, {[f.id] = true}, {})
+    check(f2 and f2.id ~= f.id, "an Oath already chosen is passed over")
+    for _, id in ipairs(vns.questsFor("Initiate", "Elective")) do
+        local q = vns.catalog[id]
+        if q.after then check(not (f.id == id), "a later step of a chain waits for the step before it") end
+    end
+    local t1, fresh = vns.oathFindToday(o, "Initiate", now, "2026-12-19", {}, {})
+    local t2, fresh2 = vns.oathFindToday(o, "Initiate", now, "2026-12-19", {}, {})
+    check(t1 and fresh and t2 and t2.id == t1.id and not fresh2, "one suggestion a day")
+    local t3 = vns.oathFindToday(o, "Initiate", now + 86400, "2026-12-20", {}, {})
+    check(t3 and t3.id ~= t1.id, "the next day brings another Oath, not the same one")
+    o.oathFind.hidden = true
+    check(vns.oathFindToday(o, "Initiate", now + 86400, "2026-12-20", {}, {}) == nil, "a hidden suggestion stays hidden that day")
+    VP.pfSample = {ui = vdb.ui, lastWords = {all = {}}, oath = {id = "sample", name = "Bane of Casters", favor = 10, activity = "PvP", reason = "You killed 12 Mages this week"}}
+    check(VP.oathHintLine():find("Swear Bane of Casters? 10 Favor.", 1, true), "Plan my Path carries the suggestion")
+    VP.pfSample = nil
+
+    -- The last word: the records.
+    local w = {}
+    local function word(kind, who, t, at, sender) local j = vns.buildLastWord(kind, who, t, at or now); return vns.receiveLastWord(w, vns.decode(j), sender or who, roster, now, "Vigil") end
+    check(word("stake", "Bone", {enemy = "Gankor", stake = 4}) == nil and word("stake", "Bone", {enemy = "Gankor", stake = 51}) == nil, "the stake is 5 to 50 Souls")
+    check(word("stake", "Stranger", {enemy = "Gankor", stake = 20}) == nil, "a stranger leaves no last word")
+    local k, rec = word("stake", "Bone", {enemy = "Gankor", stake = 20}, now - 3600)
+    check(k == "lastword-stake" and rec.id == "Bone-" .. (now - 3600) and vns.lastWordOpen(rec, now), "a member stakes Souls on an enemy")
+    check(vns.lastWordLine(rec, now, "Vigil") == "Avenge Bone on Gankor. 20 Souls. 23 h left." and vns.lastWordLine(rec, now, "Bone") == "Your last word: 20 Souls on Gankor. 23 h left.", "one line says who, on whom, the stake and the time left")
+    check(vns.lastWordOn(w, "gankor", now, "Vigil") == rec and vns.lastWordOn(w, "Gankor", now, "Bone") == nil, "it is found by the enemy's name, never for its owner")
+    check(not vns.lastWordOpen(rec, rec.at + vns.LASTWORD_SECONDS), "it lasts 24 hours")
+    check(word("claim", "Bone", {id = rec.id}) == nil, "nobody avenges themselves")
+    check(word("claim", "Morth", {id = rec.id}, now + 5) == "lastword-claim" and rec.claim.by == "Morth", "a guildmate claims it")
+    check(word("claim", "Rumor", {id = rec.id}, now + 9) == "lastword-old" and rec.claim.by == "Morth", "the first avenger keeps it")
+    check(word("claim", "Rumor", {id = rec.id}, now + 2) == "lastword-claim" and rec.claim.by == "Rumor", "an earlier kill heard later wins")
+    check(vns.lastWordOn(w, "Gankor", now, "Vigil") == nil and #vns.lastWordList(w, now, "Vigil") == 0, "a claimed last word is closed")
+    check(word("end", "Morth", {id = rec.id, by = "Bone"}, nil, "Morth") == nil, "only its owner ends it")
+    local k2, rec2 = word("stake", "Morth", {enemy = "Stabby", stake = 10})
+    local relay = vns.buildLastWord("stake", "Rumor", {by = "Morth", id = rec2.id, enemy = "Stabby", stake = 10, at = rec2.at}, now)
+    local w2 = {}
+    check(relay:find('"relay":true', 1, true) and vns.receiveLastWord(w2, vns.decode(relay), "Rumor", roster, now, "Vigil") == "lastword-stake" and w2.lastWords.all[rec2.id].by == "Morth", "a guildmate passes an open last word on to a member who logged in later")
+    check(word("end", "Morth", {id = rec2.id}) == "lastword-end" and not vns.lastWordOpen(rec2, now), "its owner ends it")
+    local s1, e1 = vns.lastWordArgs("20 gankor"); local s2, e2 = vns.lastWordArgs("Gankor"); local s3, e3 = vns.lastWordArgs("", 15)
+    check(s1 == 20 and e1 == "gankor" and s2 == 10 and e2 == "Gankor" and s3 == 15 and e3 == nil, "the command takes a stake, a name, both or neither")
+
+    -- The last word: Vigil stakes, Morth avenges. Each new stake needs a later second.
+    local skew, realNow = 0, {}
+    for _, c in ipairs({vigil, rumor}) do
+        realNow[c] = c.env.GetServerTime
+        c.env.GetServerTime = function() return (realNow[c] and realNow[c]() or c.env.time()) + skew end
+    end
+    local function later() skew = skew + 2 end
+    local vs = vns.souls(vdb)
+    local banked0 = vs.banked
+    vs.banked = 100
+    local okLeave, why = pcall(VP.lwLeave, "")
+    local deaths = vns.warRecord(vdb).deaths
+    table.insert(deaths, 1, {at = os.time(), killer = "Lastprey", zone = "Arathi Highlands", pvp = true})
+    local before = #vigil.env.printed
+    slash(vigil, "lastword 20")
+    network()
+    local mine = vns.lastWordMine(vdb, VP.me or "Vigil")
+    check(vs.banked == 80 and vns.lastWordOn(mdb, "Lastprey", MP.serverNow(), "Morth") and mHeard("lastword: Vigil's last word: avenge me on Lastprey. 20 Souls") == 1, "Vigil's stake leaves the bank and reaches the guild with one alert")
+    check(heard("lastword: Vigil's last word") == 0, "its owner gets no alert for it")
+    local def = tracker("lastword")
+    check(def.only(vdb) and def.lines(vdb)[1][1]:find("Your last word: 20 Souls on Lastprey", 1, true), "the last word tracker shows it")
+    check(not pcall(VP.lwLeave, "10 Otherfoe"), "one last word at a time")
+    local tip = morth.ns.enemyTipLines(mdb, "Lastprey", os.time(), MP.today())
+    check(tip[#tip] == "Last word: 20 Souls to avenge Vigil", "the enemy's tooltip names the stake")
+    slash(vigil, "souls")
+    VP.openView("souls")
+    check(anyText(vigil, "The last word: Your last word: 20 Souls on Lastprey"), "Souls of the Slain lists it")
+    local mPot = vns.souls(mdb).pot
+    morth.env.game.inInstance, morth.env.game.kind = true, "pvp"
+    morth.env.game.target, morth.env.game.targetDead = "Lastprey", true
+    MP.lastVictim, MP.lastVictimAt = nil, nil
+    morth.env.game.kills = morth.env.game.kills + 1
+    morth.event("PLAYER_PVP_KILLS_CHANGED")
+    network()
+    check(not vns.lastWords(mdb).all["Vigil-" .. tostring(vns.lastWordMine(vdb, "Vigil").at)].claim, "a kill in a battleground avenges nothing")
+    morth.env.game.inInstance, morth.env.game.kind = false, nil
+    MP.lastVictim, MP.lastVictimAt = nil, nil
+    morth.env.game.kills = morth.env.game.kills + 1
+    morth.event("PLAYER_PVP_KILLS_CHANGED")
+    network()
+    check(mHeard("lastword: You avenged Vigil on Lastprey: 20 Souls") == 1 and vns.souls(mdb).pot >= mPot + 20, "Morth kills the enemy in the open world and takes the 20 Souls")
+    check(heard("lastword: Morth avenged you on Lastprey and took your 20 Souls") == 1 and vs.banked == 80 and vns.lastWordMine(vdb, "Vigil") == nil, "Vigil is told, and the Souls do not return")
+    check(rHeard("lastword: Morth avenged Vigil on Lastprey and took the 20 Souls") == 1, "the guild hears who avenged whom")
+    check(not def.only(vdb), "the tracker clears")
+    morth.env.game.target, morth.env.game.targetDead = nil, nil
+
+    -- Unclaimed Souls return: taken back, and at the next login.
+    later()
+    slash(vigil, "lastword 10 Nobody")
+    network()
+    check(vs.banked == 70 and vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "a second last word names the enemy by hand")
+    slash(vigil, "lastword end")
+    network()
+    check(vs.banked == 80 and heard("lastword: No one avenged you on Nobody. Your 10 Souls return") == 1 and not vns.lastWordOn(mdb, "Nobody", MP.serverNow(), "Morth"), "taking it back returns the Souls and closes it for the guild")
+    later()
+    slash(vigil, "lastword 10 Latefoe")
+    network()
+    local late = vns.lastWordMine(vdb, "Vigil")
+    late.session = 1                                  -- left in an earlier session: this is the next login
+    VP.lwAskedAt, VP.pfTickAt = nil, nil
+    VP.pfTick()
+    network()
+    check(VP.lwAskedAt and vs.banked == 70, "at login the addon first asks the guild whether anyone avenged you")
+    VP.lwAskedAt, VP.pfTickAt = vigil.env.time() - 61, nil
+    VP.pfTick()
+    network()
+    check(vs.banked == 80 and vns.lastWordMine(vdb, "Vigil") == nil and not vns.lastWordOn(mdb, "Latefoe", MP.serverNow(), "Morth"), "a minute later the unclaimed Souls return")
+    -- A claim made while the owner was away reaches them on that ask.
+    later()
+    slash(vigil, "lastword 10 Awayfoe")
+    network()
+    local away = vns.lastWordMine(vdb, "Vigil")
+    local mrec = vns.lastWords(mdb).all[away.id]
+    mrec.claim = {by = "Morth", at = away.at + 1}  -- Morth avenged while Vigil was offline
+    away.session = 1
+    VP.lwAskedAt, VP.pfTickAt = nil, nil
+    VP.pfTick()
+    network()
+    check(heard("lastword: Morth avenged you on Awayfoe and took your 10 Souls") == 1 and vs.banked == 70, "an avenger from while you were away is heard at login, and the Souls stay gone")
+    -- The catch-up passes open last words to a member who was offline.
+    later()
+    slash(rumor, "lastword 5 Relayfoe")
+    local rs = vns.souls(rdb)
+    if not vns.lastWordMine(rdb, "Rumor") then rs.banked = rs.banked + 50; slash(rumor, "lastword 5 Relayfoe") end
+    network()
+    local rrec = vns.lastWordMine(rdb, "Rumor")
+    check(rrec and vns.lastWords(vdb).all[rrec.id], "Rumor leaves a last word")
+    vns.lastWords(vdb).all[rrec.id] = nil
+    MP.lwRelayed = nil
+    MP.onCatchAsk({since = 0}, "Vigil")
+    network()
+    check(vns.lastWords(vdb).all[rrec.id] and vns.lastWords(vdb).all[rrec.id].by == "Rumor", "Morth passes Rumor's open last word to Vigil on catch-up")
+    slash(rumor, "lastword end")
+    network()
+    vns.setFeature(vdb.ui, "lastword", false)
+    check(not pcall(VP.lwLeave, "10 Offfoe") and #VP.lastWordLines() == 0, "with its switch off nothing is staked or shown")
+    vns.setFeature(vdb.ui, "lastword", true)
+    table.remove(deaths, 1)
+    for c, fn in pairs(realNow) do c.env.GetServerTime = fn end
+    vs.banked = banked0
+
+    -- The check line, the sample and the commands.
+    local out = {}
+    VP.pfCheckLines(out)
+    check(#out == 1 and out[1]:find("The last word", 1, true), "/blackledger check has a last word line")
+    slash(vigil, "test proof")
+    check(VP.pfSample and anyText(vigil, "Avenge Morth on Gankor. 20 Souls") and #VP.lastWordLines() == 1, "/bl test proof shows a sample last word")
+    VP.openView("home")
+    check(anyText(vigil, "Oath for you: You killed 12 Mages this week. Swear Bane of Casters? 10 Favor."), "and a sample Oath on Home")
+    VP.pfSample = nil
+    if VP.drawTracker then pcall(VP.drawTracker, "lastword") end
+    slash(vigil, "oath")
+    slash(vigil, "match")
+    unV(); unM(); unR()
 end
 
 do

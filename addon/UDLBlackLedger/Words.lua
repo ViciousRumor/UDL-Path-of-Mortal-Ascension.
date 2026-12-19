@@ -147,6 +147,9 @@ ns.WORDS = {
     {"Same layer?", "A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it", "Guild Map"},
     {"The Banner", "A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes", "Guild Map"},
     {"War Camp", "A plan for a guild campfire: who brings which profession piece. No reward", "War Room"},
+    {"Proof that confirms itself", "A match line under a game log entry that guildmates' addons also recorded. Never verification", "Deeds"},
+    {"Oaths that find you", "One Oath a day suggested from what you did this week. You still swear it yourself", "Plan my Path"},
+    {"The last word", "A charge to avenge you: banked Souls staked on your killer for 24 hours", "Souls of the Slain"},
     -- Ease (0.96.0)
     {"What should I do now", "One line on Home that picks your next Oath or task. Select it to go there", "Home"},
     {"Guided tour", "A bar above the window that walks each screen once. /bl tour starts it", "Home"},
@@ -195,7 +198,7 @@ ns.SCREEN_WORDS = {
     wars = {"War", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},
     season = {"War Season", "Prestige mark", "Bronze, Silver, Gold", "Ceremony", "Crownbearer", "Restless Dead", "Spider of the Dead"},
-    souls = {"Pot", "Bank", "Bloodrush", "Revenant", "Crown of Bones", "Crown glory", "Phylactery", "Grave Ledger", "Wraith Walk"},
+    souls = {"Pot", "Bank", "Bloodrush", "Revenant", "Crown of Bones", "Crown glory", "Phylactery", "Grave Ledger", "Wraith Walk", "The last word"},
     intel = {"Myrkul's Omens", "Bloodtide", "Unclear omen", "Omen streak", "Calm before the storm", "Matchup notes", "Fair-fight tags", "Kill on Sight", "Catch-up", "Nameplate mark"},
     duels = {"Duel Grounds", "Tournament", "Battle drill"},
     battlegrounds = {"Warband"},

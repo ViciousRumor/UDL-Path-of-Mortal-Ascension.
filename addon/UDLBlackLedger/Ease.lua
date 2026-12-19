@@ -5,6 +5,8 @@ local _, ns = ...
 
 -- One headline a version, shown once in the login line.
 ns.WHATS_NEW = {
+    ["0.98.0"] = "Game log lines matched by guildmates, an Oath suggested for your week and the last word on your killer",
+    ["0.97.0"] = "The Banner, Same layer? and the War Camp",
     ["0.96.0"] = "What should I do now on Home, a guided tour, help on every button and chat links",
 }
 
@@ -224,6 +226,7 @@ ns.BUTTON_HELP = {
     ["I'm ready"] = "Puts you on the list for 30 minutes, or takes you off.",
     ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",
     ["Lower the Banner"] = "Ends your Banner. Inner Council may lower any Banner.",
+    ["Last word"] = "Stakes banked Souls on your last killer. A guildmate who kills them takes the stake.",
     ["Post premade"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
     ["Escort needed"] = "Asks for an escort to the place in the box.",
     ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",
