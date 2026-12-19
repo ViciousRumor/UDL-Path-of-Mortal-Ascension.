@@ -8,6 +8,8 @@ ns.CROWN_LOST = 48 * 3600       -- a Crown-thief who keeps the Crown this long t
 ns.CROWN_CLIMB = 2              -- and climbs this many tiers on the Hierarchy
 ns.CROWN_MARK = 24 * 60         -- minutes of reign for Crownbearer
 ns.CROWN_SOULS = 1              -- Souls for each minute of Crown glory
+ns.CROWN_ENEMY = 300            -- glory needs an enemy player seen within this many seconds
+ns.CROWN_PRESSURE = 3600        -- or zone pressure in the zone within this many seconds
 ns.CROWN_STATUS = 300           -- seconds between the holder's status reports
 ns.PHYL_GRADES = {{at = 0, mult = 1}, {at = 50, mult = 1.1}, {at = 150, mult = 1.25}, {at = 300, mult = 1.5}, {at = 600, mult = 2}}
 ns.PHYL_AVENGE = 600            -- seconds guildmates have to avenge a shattered Phylactery
@@ -184,9 +186,23 @@ function ns.crownWeek(db, now)
     if #out == 0 then out[1] = "No reign this week yet." end
     return out
 end
--- Crown glory: a minute flagged where the Crown is at risk. Towns, sanctuaries and rest earn nothing.
+-- Crown glory: a minute flagged where the Crown is at risk. Towns, sanctuaries, rest and instances earn nothing.
 function ns.crownRisk(flagged, resting, pvpType, inInstance)
     return flagged == true and not resting and pvpType ~= "sanctuary" and not inInstance
+end
+-- And the risk must be real: an enemy player seen lately, a Claimed Ground underfoot, or zone pressure this hour.
+function ns.crownLive(db, now, zone, enemyAt)
+    if enemyAt and now - enemyAt <= ns.CROWN_ENEMY then return "enemy" end
+    zone = tostring(zone or "")
+    if zone == "" then return nil end
+    if ns.groundsFor then
+        for _, z in ipairs(ns.groundsFor(db, now) or {}) do if z == zone then return "ground" end end
+    end
+    for _, e in ipairs(ns.pressure and ns.pressure(db).e or {}) do
+        if e.t < now - ns.CROWN_PRESSURE then break end
+        if e.z == zone and e.t <= now then return "pressure" end
+    end
+    return nil
 end
 function ns.crownMinute(db, me, now, risky)
     local c = ns.crown(db)

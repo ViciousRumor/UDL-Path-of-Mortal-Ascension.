@@ -440,7 +440,8 @@ G.TRACKERS = {
         if ns.sameName(c.holder or "", G.me()) then
             local wk = c.glory[ns.weekKey(time())] or {}
             out[#out+1] = {("Your Crown glory this week: %d minutes"):format(wk[ns.shortName(G.me())] or 0)}
-            out[#out+1] = {"Glory counts while flagged, outside towns and rest"}
+            out[#out+1] = {"Glory counts flagged, outside towns and rest"}
+            out[#out+1] = {"Needs an enemy seen in 5 minutes, a Claimed Ground or zone pressure"}
         end
         for _, l in ipairs(ns.crownWeek(db, time())) do if #out < LINES then out[#out+1] = {l} end end
         return out

@@ -272,7 +272,8 @@ Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 > The Crown is ours. Whoever takes it answers to the dead.
 
 - Earn 30 minutes of Crown glory while you hold the Crown of Bones.
-- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries and rest.
+- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.
+- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
@@ -618,7 +619,8 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 - Follows The Crown Kept I, which must be verified first.
 - Earn 60 minutes of Crown glory while you hold the Crown of Bones.
-- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries and rest.
+- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.
+- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
@@ -998,7 +1000,8 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 - Follows The Crown Kept II, which must be verified first.
 - Earn 120 minutes of Crown glory while you hold the Crown of Bones.
-- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries and rest.
+- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.
+- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
@@ -1011,7 +1014,8 @@ Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decisi
 
 - Follows The Crown Kept III, which must be verified first.
 - Earn 240 minutes of Crown glory while you hold the Crown of Bones.
-- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries and rest.
+- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.
+- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.
 - Counts are totals since your Path was approved.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.

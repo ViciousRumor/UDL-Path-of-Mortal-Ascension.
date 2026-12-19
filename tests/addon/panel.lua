@@ -4352,6 +4352,17 @@ do
     -- Crown glory: only flagged, outside towns, sanctuaries and instances.
     check(vns.crownRisk(true, false, "contested", false) and not vns.crownRisk(true, true, "contested", false)
         and not vns.crownRisk(true, false, "sanctuary", false) and not vns.crownRisk(false, false, "contested", false), "Crown glory needs risk")
+    -- And the risk must be real: an enemy seen in the last 5 minutes, a Claimed Ground, or zone pressure this hour.
+    local ldb = {}
+    vns.grounds(ldb).picks[tostring(vns.resetWeekStart(clock))] = {zones = {"Ashenvale", "Hillsbrad Foothills", "Stranglethorn Vale"}, at = clock}
+    check(vns.CROWN_ENEMY == 300 and vns.crownLive(ldb, clock, "The Barrens", nil) == nil and vns.crownLive(ldb, clock, "The Barrens", clock - 301) == nil,
+        "an idle holder earns no Crown glory")
+    check(vns.crownLive(ldb, clock, "The Barrens", clock - 300) == "enemy", "an enemy seen in the last 5 minutes counts")
+    check(vns.crownLive(ldb, clock, "Ashenvale", nil) == "ground", "standing on a Claimed Ground counts")
+    vns.notePressure(ldb, "The Barrens", "seen", clock - 3700)
+    check(vns.crownLive(ldb, clock, "The Barrens", nil) == nil, "zone pressure older than an hour does not count")
+    vns.notePressure(ldb, "Tanaris", "kill", clock - 600)
+    check(vns.crownLive(ldb, clock, "The Barrens", nil) == nil and vns.crownLive(ldb, clock, "Tanaris", nil) == "pressure", "zone pressure this hour counts, in that zone only")
     local wdb = {}
     vns.crownSample(wdb, clock)
     check(vns.crownMinute(wdb, "Morth", clock, true) == "glory" and vns.crownMinute(wdb, "Bone", clock, true) == nil, "only the holder earns glory")

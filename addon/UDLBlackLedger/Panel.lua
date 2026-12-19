@@ -2115,6 +2115,7 @@ function G.intelSee(unit, source)
     -- 0.88.0: a Wraith's eyes, and the Crown-thief.
     if G.wraithWalk then pcall(G.wraithSee, unit, name, class, guild, source) end
     pcall(G.crownThiefSeen, unit, name)
+    G.crownEnemyAt = time()
     return e, fresh
 end
 -- Scan what the game shows, score the list and raise the alerts. Runs every second.
@@ -8716,6 +8717,7 @@ function G.crownTick()
     local inside = IsInInstance and select(1, IsInInstance())
     local pvpType = GetZonePVPInfo and select(1, GetZonePVPInfo())
     local risky = ns.crownRisk(UnitIsPVP and UnitIsPVP("player") == true, IsResting and IsResting() or false, pvpType, inside)
+    risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
     if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
         local s = ns.souls(db)
         s.pot = s.pot + ns.CROWN_SOULS
