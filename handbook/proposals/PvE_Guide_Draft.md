@@ -1,6 +1,6 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.90.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.93.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 
@@ -19,6 +19,9 @@ Don't know a word? Select it.
 - Looking for group shows who is up for a run right now.
 - The Calendar lists dungeon and raid events. Sign up there.
 - Daily tasks gives three small tasks a day.
+- Group quests: in a group, a tracker lists every quest, who has it and who lacks it. Share all shares yours in one press.
+- A guildmate on one of your quests shows on the same tracker, with Invite.
+- Before you go: with Questie installed, you are told which quests for the dungeon you lack and who gives them.
 
 ## During the run
 
@@ -28,6 +31,8 @@ Don't know a word? Select it.
 - A boss that did not appear? A Knight or Inner Council member can mark it Not needed.
 - Scarlet Monastery, Dire Maul and Stratholme are run a wing at a time. Progress adds up across runs.
 - Guild messages wait while you are inside. They arrive when you leave.
+- An item in your bags that starts a quest is flagged, so you do not sell it.
+- After the run, with Questie installed, a reminder names the quests to turn in and who takes them.
 - (coming) Reaching a boss shows a short tactics card: what to interrupt, where to stand, what to kill first.
 
 ## The sacrifice

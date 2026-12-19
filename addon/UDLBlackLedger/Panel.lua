@@ -9710,8 +9710,9 @@ G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
 G.runsDetails = scrollText(views.runs, "UDLBlackLedgerRunsScroll", -26, 40)
 function G.refreshRuns()
     local r = ns.runs(db)
-    G.runsHeading:SetText("Dungeons and raids")
-    local rows = {}
+    G.runsHeading:SetText(G.questSample and "Dungeons and raids: sample" or "Dungeons and raids")
+    local rows, go = {}, {}
+    pcall(G.questRunRows, rows, go)
     if r.active then
         rows[#rows+1] = ("In a run now: %s, %d min so far, %d boss%s down."):format(safeText(r.active.place), math.floor((time() - r.active.start) / 60),
             #r.active.bosses, #r.active.bosses == 1 and "" or "es")
@@ -9814,7 +9815,7 @@ function G.refreshRuns()
         rows[#rows+1] = ("  %s  %s: %d min, %d boss%s, %s%s"):format(date("%d %b", g.start > 0 and g.start or g.seen), safeText(g.place), g.minutes,
             #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
     end
-    G.runsDetails(table.concat(rows, "\n"))
+    G.runsDetails(table.concat(rows, "\n"), function(text) return go[text] end)
 end
 
 -- The boss safeguard: a Knight or Inner Council picks a dungeon and one of its bosses, then marks it Not needed (or
@@ -11114,6 +11115,422 @@ ns.addTest({key = "saga", about = "The Saga Book with sample lines and epithets"
     G.alert("saga", "Sample: The Bone Scribe writes of you: You stood alone against 3 in Hillsbrad Foothills and sent Kethrak to the grave.", {force = true})
     G.alert("epithet", "Sample: The Bone Scribe names you the Undaunted", {force = true})
     return "Saga Book shown with sample lines"
+end})
+
+-- Group quests, quest starters, Before you go and the Turn-in reminder (0.93.0, Quests.lua).
+-- Your quest log as the game gives it: {{id, title, have, need, done, pushable}}. nil when it cannot be read.
+function G.questLog()
+    if G.questSample then return G.questSample.mine end
+    local q = C_QuestLog
+    if not (q and q.GetNumQuestLogEntries and q.GetInfo) then return nil end
+    local ok, n = pcall(q.GetNumQuestLogEntries)
+    if not ok then return nil end
+    local out = {}
+    for i = 1, tonumber(n) or 0 do
+        local okInfo, info = pcall(q.GetInfo, i)
+        if okInfo and type(info) == "table" and not info.isHeader and not info.isHidden and tonumber(info.questID) then
+            local id = info.questID
+            local have, need = 0, 0
+            local okObj, objs = pcall(q.GetQuestObjectives or function() end, id)
+            for _, o in ipairs(okObj and type(objs) == "table" and objs or {}) do
+                have, need = have + (tonumber(o.numFulfilled) or 0), need + (tonumber(o.numRequired) or 0)
+            end
+            local okDone, done = pcall(q.IsComplete or q.ReadyForTurnIn or function() end, id)
+            local okPush, push = pcall(q.IsPushableQuest or function() end, id)
+            out[#out+1] = {id = id, title = tostring(info.title or ("Quest " .. id)), have = have, need = need, done = okDone and done == true, pushable = okPush and push == true}
+        end
+    end
+    G.can.questLog = true
+    return out
+end
+function G.questGroup()
+    if G.questSample then return G.questSample.names end
+    local names, n = G.groupNames()
+    return (n or 0) > 0 and names or {me}
+end
+function G.questDb() return G.questSample and G.questSample.db or db end
+function G.questDraw()
+    if G.drawTracker then pcall(G.drawTracker, "groupquests") end
+    if G.nav and G.nav.view == "runs" and frame:IsShown() then pcall(refresh) end
+end
+-- Tell the guild your quest log when it changed. Held inside instances like every guild message.
+function G.questTell(force)
+    if not (db and me and courier and (G.featureOn("groupquests") or G.featureOn("questmatches"))) then return end
+    local list = G.questLog()
+    if not list then return end
+    local now = time()
+    local key = ns.questLogKey(list)
+    local gap = #G.questGroup() > 1 and ns.QUESTLOG_GAP or ns.QUESTLOG_GAP_SOLO
+    if not force and (key == G.questToldKey or now - (G.questToldAt or 0) < gap) then return end
+    if not G.guildOK() or G.holdGuild() then return end
+    G.questToldKey, G.questToldAt = key, now
+    courier.broadcast(ns.buildQuestLog(me, list, now))
+end
+-- Tracker and screen lines. Returns the lines, the guild matches and how many quests can be shared.
+function G.questLines()
+    local qdb, now = G.questDb(), time()
+    local mine = G.questLog() or {}
+    local names = G.questGroup()
+    local lines, matches, pushable = {}, {}, 0
+    if #names > 1 and G.featureOn("groupquests") then
+        local list, unknown = ns.groupQuests(qdb, me, names, mine, now)
+        for _, g in ipairs(list) do
+            -- A quest only you have is not a group quest until someone lacks or shares it.
+            lines[#lines+1] = ns.groupQuestLine(g, me)
+        end
+        if #unknown > 0 then lines[#lines+1] = "No quest log from: " .. table.concat(unknown, ", ") end
+    end
+    if #names > 1 then for _, q in ipairs(mine) do if q.pushable then pushable = pushable + 1 end end end
+    if G.featureOn("questmatches") then
+        matches = ns.questMatches(qdb, me, names, mine, now, function(name)
+            if G.questSample then return true end
+            for rname, m in pairs(roster) do if ns.shortName(rname) == name then return m.online end end
+        end)
+    end
+    return lines, matches, pushable
+end
+-- Share all: every quest the game lets you share, one each second so none is dropped.
+function G.questShareAll()
+    assert(G.featureOn("questshare"), "Share all is off in Settings, Feature switches.")
+    local names = G.questGroup()
+    assert(#names > 1 and not G.questSample, "Join a group first")
+    local list = assert(G.questLog(), "The quest log cannot be read here")
+    G.questShareQueue = {}
+    for _, q in ipairs(list) do if q.pushable then G.questShareQueue[#G.questShareQueue+1] = q end end
+    assert(#G.questShareQueue > 0, "None of your quests can be shared")
+    local n = #G.questShareQueue
+    G.questShareNext()
+    return ("Sharing %d quest%s with the group, one each second"):format(n, n == 1 and "" or "s")
+end
+function G.questShareNext()
+    local q = G.questShareQueue and table.remove(G.questShareQueue, 1)
+    if not q then G.questShareQueue = nil; return end
+    local push = QuestLogPushQuest
+    if C_QuestLog and C_QuestLog.SetSelectedQuest and push then
+        pcall(C_QuestLog.SetSelectedQuest, q.id)
+        pcall(push)
+        G.questShared = (G.questShared or 0) + 1
+    end
+end
+function G.questInvite(name)
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite and name and name ~= "", "Nobody to invite")
+    invite(name)
+    return "Invited " .. name
+end
+
+-- Quest starters in your bags: items that begin a quest you have not taken.
+function G.questStarters()
+    local slots = C_Container and C_Container.GetContainerNumSlots
+    local info = C_Container and C_Container.GetContainerItemQuestInfo
+    local item = C_Container and C_Container.GetContainerItemInfo
+    if not (slots and info and item) then return nil end
+    local out, read = {}, false
+    for bag = 0, 4 do
+        local okSlots, count = pcall(slots, bag)
+        for slot = 1, okSlots and tonumber(count) or 0 do
+            local ok, qi = pcall(info, bag, slot)
+            read = read or ok
+            if ok and type(qi) == "table" and tonumber(qi.questID) and qi.questID > 0 and not qi.isActive then
+                local okItem, it = pcall(item, bag, slot)
+                if okItem and type(it) == "table" and it.itemID then
+                    out[it.itemID] = tostring(it.itemName or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(it.itemID)) or ("item " .. it.itemID))
+                end
+            end
+        end
+    end
+    if read then G.can.questBags = true end
+    return read and out or nil
+end
+function G.questStarterScan()
+    if not (db and G.featureOn("queststarters")) then G.questStarterNow = nil; return end
+    local found = G.questStarters()
+    G.questStarterNow = found
+    if not found then return end
+    local b = ns.questBook(db)
+    for id, name in pairs(found) do
+        if not b.starters[id] then
+            b.starters[id] = time()
+            G.alert("queststarter", ("%s starts a quest. Use it before you sell it"):format(name), {subject = "item" .. id})
+        end
+    end
+    for id in pairs(b.starters) do if not found[id] then b.starters[id] = nil end end
+end
+function G.questItemTooltip(tt, itemId)
+    if itemId and G.questStarterNow and G.questStarterNow[itemId] and G.featureOn("queststarters") then
+        tt:AddLine("Black Ledger: starts a quest. Do not sell.", 1, .82, 0)
+    end
+end
+
+-- Questie, when it is installed and shares its data. Read at runtime, never copied.
+function G.questie()
+    if not G.featureOn("questie") then return nil end
+    if G.questieMods ~= nil then return G.questieMods or nil end
+    local L = QuestieLoader
+    if not (type(L) == "table" and L.ImportModule) then return nil end
+    local ok, qdb = pcall(L.ImportModule, L, "QuestieDB")
+    local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
+    if ok and type(qdb) == "table" and qdb.QueryQuestSingle and qdb.QueryNPCSingle and type(qdb.QuestPointers) == "table" then
+        G.questieMods = {q = qdb, z = okZ and type(zdb) == "table" and zdb or nil}
+        return G.questieMods
+    end
+    return nil
+end
+function G.placeKey(name) return (tostring(name or ""):lower():gsub("^the ", ""):gsub("[^%a]", "")) end
+function G.areaName(id)
+    local ok, name = pcall(C_Map and C_Map.GetAreaInfo or function() end, id)
+    return ok and name or nil
+end
+-- Questie's quests by the place they belong to: [place key] = {quest ids}. Built once.
+function G.questiePlaces()
+    local Q = G.questie()
+    if not Q then return nil end
+    if G.questieIndex then return G.questieIndex end
+    local index, names, count = {}, {}, 0
+    for id in pairs(Q.q.QuestPointers) do
+        local ok, zone = pcall(Q.q.QueryQuestSingle, id, "zoneOrSort")
+        if ok and tonumber(zone) and zone > 0 then
+            if names[zone] == nil then names[zone] = G.areaName(zone) or false end
+            if names[zone] then
+                local key = G.placeKey(names[zone])
+                index[key] = index[key] or {}
+                table.insert(index[key], id)
+                count = count + 1
+            end
+        end
+    end
+    G.questieIndex, G.questieCount = index, count
+    return index
+end
+G.HORDE_RACES = {2, 16, 32, 128}     -- orc, undead, tauren, troll
+-- Where a quest is given or handed in: name, zone and a map pin, from Questie.
+function G.questieNpc(list)
+    local Q = G.questie()
+    local npc = Q and type(list) == "table" and type(list[1]) == "table" and list[1][1]
+    if not npc then return nil end
+    local okN, name = pcall(Q.q.QueryNPCSingle, npc, "name")
+    local okS, spawns = pcall(Q.q.QueryNPCSingle, npc, "spawns")
+    local out = {name = okN and name or nil}
+    if okS and type(spawns) == "table" then
+        for zone, points in pairs(spawns) do
+            local p = type(points) == "table" and points[1]
+            if p and tonumber(p[1]) and tonumber(p[2]) then
+                out.zone = G.areaName(zone)
+                local okM, mapID = pcall(Q.z and Q.z.GetUiMapIdByAreaId or function() end, Q.z, zone)
+                if okM and tonumber(mapID) then out.pin = {mapID = mapID, x = p[1] / 100, y = p[2] / 100, name = out.name or "Quest giver"} end
+                break
+            end
+        end
+    end
+    return out.name and out or nil
+end
+function G.questieQuest(id, field)
+    local Q = G.questie()
+    local ok, v = pcall(Q.q.QueryQuestSingle, id, field)
+    return ok and v or nil
+end
+-- Before you go: quests for a dungeon that you neither have nor finished. nil when Questie shares nothing.
+function G.questsLacking(place)
+    local index = G.questiePlaces()
+    if not index then return nil end
+    local have = {}
+    for _, q in ipairs(G.questLog() or {}) do have[q.id] = true end
+    local level = UnitLevel and tonumber(UnitLevel("player")) or 60
+    local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    local out = {}
+    for _, id in ipairs(index[G.placeKey(place)] or {}) do
+        local okDone, done = pcall(flagged or function() end, id)
+        local races = tonumber(G.questieQuest(id, "requiredRaces")) or 0
+        local need = tonumber(G.questieQuest(id, "requiredLevel")) or 0
+        local horde = races == 0 or not bit
+        for _, r in ipairs(G.HORDE_RACES) do horde = horde or bit.band(races, r) ~= 0 end
+        if not have[id] and not (okDone and done) and horde and need <= level then
+            local giver = G.questieNpc(G.questieQuest(id, "startedBy"))
+            out[#out+1] = {id = id, title = tostring(G.questieQuest(id, "name") or ("Quest " .. id)), level = need, giver = giver}
+        end
+    end
+    table.sort(out, function(a, b) return a.title < b.title end)
+    return out
+end
+-- The dungeon the group is forming for: named in a group member's looking for group note.
+function G.questDungeonGuess()
+    for _, name in ipairs(G.questGroup()) do
+        local e = db.lfg and db.lfg[ns.shortName(name)]
+        if e and e.expires > time() then
+            local note = G.placeKey(e.note)
+            for place in pairs(ns.DUNGEON_BOSSES) do if note:find(G.placeKey(place), 1, true) then return place end end
+        end
+    end
+end
+function G.beforeYouGo(place, force)
+    if not G.featureOn("beforeyougo") then return nil end
+    local list = G.questsLacking(place)
+    if not list then return nil end
+    G.questPlace = place
+    if #list > 0 or force then
+        G.alert("beforeyougo", #list == 0 and ("Before you go: you lack no quest for %s"):format(place)
+            or ("Before you go: %d quest%s for %s you do not have. First: %s%s. Dungeons and raids lists them"):format(#list, #list == 1 and "" or "s", place, list[1].title,
+                list[1].giver and (" from " .. list[1].giver.name .. (list[1].giver.zone and (", " .. list[1].giver.zone) or "")) or ""), {subject = place, force = force})
+    end
+    G.questDraw()
+    return list
+end
+function G.questGroupChanged()
+    if not db then return end
+    local n = #G.questGroup()
+    if n >= 3 and (G.questGroupSize or 0) < 3 then
+        local place = G.questDungeonGuess()
+        if place then pcall(G.beforeYouGo, place) end
+    end
+    if n > 1 and (G.questGroupSize or 0) <= 1 then G.questToldAt = nil; pcall(G.questTell, true) end
+    G.questGroupSize = n
+    G.questDraw()
+end
+-- Turn-in reminder: finished quests in your log, and who takes them. nil when Questie shares nothing.
+function G.questTurnIns()
+    if not G.questie() then return nil end
+    local out = {}
+    for _, q in ipairs(G.questLog() or {}) do
+        if q.done then out[#out+1] = {id = q.id, title = q.title, giver = G.questieNpc(G.questieQuest(q.id, "finishedBy"))} end
+    end
+    return out
+end
+function G.turnInReminder(force)
+    if not G.featureOn("turnin") then return nil end
+    local list = G.questTurnIns()
+    if not list or (#list == 0 and not force) then return list end
+    local parts = {}
+    for i, t in ipairs(list) do
+        if i > 3 then break end
+        parts[#parts+1] = t.title .. (t.giver and (" at " .. t.giver.name .. (t.giver.zone and (", " .. t.giver.zone) or "")) or "")
+    end
+    G.alert("turnin", #list == 0 and "Turn in: nothing is ready" or ("Turn in %d quest%s: %s%s"):format(#list, #list == 1 and "" or "s", table.concat(parts, ". "),
+        #list > 3 and (" and %d more"):format(#list - 3) or ""), {subject = "run" .. time(), force = force})
+    return list
+end
+G.oldQuestFinishRun = G.finishRun
+function G.finishRun()
+    G.oldQuestFinishRun()
+    pcall(G.turnInReminder)
+    pcall(G.questDraw)
+end
+-- Rows for the Dungeons and raids screen. go: what each line does when selected.
+function G.questRunRows(rows, go)
+    local lines, matches = G.questLines()
+    if #lines > 0 then
+        rows[#rows+1] = "Group quests (who has each, who lacks it):"
+        for i, l in ipairs(lines) do if i <= 10 then rows[#rows+1] = "  " .. safeText(l) end end
+        rows[#rows+1] = ""
+    end
+    if #matches > 0 then
+        rows[#rows+1] = "Guildmates on your quests (select to invite):"
+        for i, m in ipairs(matches) do
+            if i > 6 then break end
+            local line = safeText(("%s: %s"):format(m.title, table.concat(m.names, ", ")))
+            rows[#rows+1] = "• " .. line
+            go[line] = function() status:SetText(G.questInvite(m.names[1])) end
+        end
+        rows[#rows+1] = ""
+    end
+    local function giverRows(list, verb)
+        for i, t in ipairs(list) do
+            if i > 8 then rows[#rows+1] = ("  and %d more"):format(#list - 8); break end
+            local line = safeText(t.title .. (t.level and t.level > 0 and (" (level " .. t.level .. ")") or "")
+                .. (t.giver and (": " .. verb .. " " .. t.giver.name .. (t.giver.zone and (", " .. t.giver.zone) or "")) or ""))
+            if t.giver and t.giver.pin then
+                rows[#rows+1] = "• " .. line
+                go[line] = function() G.waypointTo(t.giver.pin) end
+            else
+                rows[#rows+1] = "  " .. line
+            end
+        end
+    end
+    local turn = G.featureOn("turnin") and G.questTurnIns()
+    if turn and #turn > 0 then
+        rows[#rows+1] = "Quests to turn in (select one for a waypoint):"
+        giverRows(turn, "to")
+        rows[#rows+1] = ""
+    end
+    local lack = G.questPlace and G.featureOn("beforeyougo") and G.questsLacking(G.questPlace)
+    if lack then
+        rows[#rows+1] = ("Before you go, %s (quests you lack; select one for a waypoint):"):format(safeText(G.questPlace))
+        if #lack == 0 then rows[#rows+1] = "  You lack none." end
+        giverRows(lack, "from")
+        rows[#rows+1] = ""
+    end
+end
+function G.questCheckLines(out)
+    local list = G.questLog()
+    out[#out+1] = list and ("  Quest log: readable, %d quest%s. Group quests and Share all use it."):format(#list, #list == 1 and "" or "s")
+        or "  Quest log: not readable here. Group quests and Share all stay empty."
+    out[#out+1] = G.questStarters() and "  Quest items in bags: readable. Quest starters are flagged." or "  Quest items in bags: not readable here. Quest starters are not flagged."
+    if not (type(QuestieLoader) == "table") then
+        out[#out+1] = "  Questie: not installed. Before you go and the Turn-in reminder stay hidden."
+    elseif not G.questie() then
+        out[#out+1] = G.featureOn("questie") and "  Questie: installed, but it does not share its data. Before you go and the Turn-in reminder stay hidden."
+            or "  Questie: installed. Its switch is off in Settings, Feature switches."
+    else
+        G.questiePlaces()
+        out[#out+1] = ("  Questie: shares its data. %d quests with a place are known."):format(G.questieCount or 0)
+    end
+end
+function G.questTick()
+    if not (db and db.ui and me) then return end
+    if G.questShareQueue then G.questShareNext() end
+    local now = time()
+    if (G.questTickAt or 0) > now - 5 then return end
+    G.questTickAt = now
+    if G.questDirty then G.questDirty = nil; pcall(G.questTell); G.questDraw() end
+    if G.questBagDirty then G.questBagDirty = nil; pcall(G.questStarterScan) end
+    if (G.questTrimAt or 0) < now - 600 then G.questTrimAt = now; ns.questTrim(db, now) end
+end
+G.once(function()
+    local f = CreateFrame("Frame")
+    for _, ev in ipairs({"QUEST_LOG_UPDATE", "BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD"}) do pcall(f.RegisterEvent, f, ev) end
+    f:SetScript("OnEvent", function(_, event)
+        if event == "QUEST_LOG_UPDATE" then G.questDirty = true
+        elseif event == "BAG_UPDATE_DELAYED" then G.questBagDirty = true
+        elseif event == "GROUP_ROSTER_UPDATE" then pcall(G.questGroupChanged)
+        else G.questDirty, G.questBagDirty = true, true end
+    end)
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
+        pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tt, data)
+            if tt == GameTooltip then pcall(G.questItemTooltip, tt, type(data) == "table" and data.id or nil) end
+        end)
+    end
+end)
+function G.questCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "share" then return G.questShareAll() end
+    if word == "before" then
+        assert(G.featureOn("beforeyougo"), "Before you go is off in Settings, Feature switches.")
+        local found
+        for place in pairs(ns.DUNGEON_BOSSES) do if arg ~= "" and G.placeKey(place):find(G.placeKey(arg), 1, true) then found = found or place end end
+        assert(found, "Name a dungeon, like /bl groupquests before deadmines")
+        assert(G.beforeYouGo(found, true), "Questie is not installed or does not share its data")
+        G.openView("runs")
+        return "Before you go: " .. found
+    end
+    if word == "turnin" then
+        assert(G.turnInReminder(true), "Questie is not installed or does not share its data")
+        return "Turn-in reminder shown"
+    end
+    local lines, matches = G.questLines()
+    for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+    for _, m in ipairs(matches) do print(("|cffbb9a6eBlack Ledger:|r %s: %s also on it"):format(m.title, table.concat(m.names, ", "))) end
+    return (#lines + #matches) == 0 and "No group quests and no guildmates on your quests" or ("%d group quest line%s, %d guild match%s"):format(#lines, #lines == 1 and "" or "s",
+        #matches, #matches == 1 and "" or "es")
+end
+ns.addTest({key = "groupquests", about = "The Group quests tracker and the Dungeons and raids screen with a sample group and sample guild matches", run = function()
+    local sdb = {}
+    local _, mine, names = ns.questSample(sdb, time(), me)
+    G.questSample = {db = sdb, mine = mine, names = names}
+    G.openView("runs")
+    if G.drawTracker then pcall(G.drawTracker, "groupquests") end
+    G.alert("queststarter", "Sample: Crumpled Note starts a quest. Use it before you sell it", {force = true})
+    G.alert("beforeyougo", "Sample: Before you go: 3 quests for Deadmines you do not have. First: Red Silk Bandanas from Scout Riell, Sentinel Hill. Dungeons and raids lists them", {force = true})
+    G.alert("turnin", "Sample: Turn in 2 quests: Collecting Memories at Wilder Thistlenettle, Stormwind City. Oh Brother at the same", {force = true})
+    return "Group quests shown with samples"
 end})
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -13991,6 +14408,7 @@ refresh = function()
     if G.crownSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "souls")) then G.crownSampleDb = nil end
     if G.bondSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "worldpvp" or G.nav.view == "myrecord")) then G.bondSampleDb = nil end
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
+    if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
     if G.sagaSampleDb and not (G.nav and G.nav.view == "saga") then G.sagaSampleDb = nil end
     if G.myrkulSampleDb and not (G.nav and (G.nav.view == "whispers" or G.nav.view == "intel")) then G.myrkulSampleDb = nil end
@@ -15395,7 +15813,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
-    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}, {"games", "Bone Games"}}
+    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}, {"games", "Bone Games"}, {"groupquests", "Group quests"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -16277,6 +16695,7 @@ local function startCourier()
         if type(kind) == "string" and kind:find("^bond%-") then pcall(G.onBondHeard, kind, reason) end
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
+        if kind == "questlog" then pcall(G.questDraw) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
@@ -16310,7 +16729,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -17004,6 +17423,7 @@ function G.checkLines()
     for _ in pairs(om.cells) do zones = zones + 1 end
     out[#out+1] = (om.total or 0) == 0 and "  Omen sightings: none kept yet. See enemy players in the open world and check again."
         or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
+    pcall(G.questCheckLines, out)
     return out
 end
 

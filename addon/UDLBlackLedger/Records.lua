@@ -402,6 +402,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.crown" then return ns.receiveCrown(db, record, sender, roster, time()) end
     if record.schema == "udl.bond" then return ns.receiveBond(db, record, sender, roster, time(), me) end
     if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, time(), me) end
+    if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.bonegame" then return ns.receiveGame(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.blooding" or record.schema == "udl.rite" then return ns.receiveBlooding(db, record, sender, roster, time()) end
     if record.schema == "udl.escort" or record.schema == "udl.escort-move" then return ns.receiveEscort(db, record, sender, roster, me, time()) end
