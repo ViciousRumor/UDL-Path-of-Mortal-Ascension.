@@ -289,6 +289,7 @@ function ns.riteKeep(db, rec, now)
     local r = ns.rites(db)
     for _, g in ipairs(r.guild) do if g.id == rec.id then return false end end
     table.insert(r.guild, 1, rec)
+    if ns.scribeLine then pcall(ns.scribeLine, db, "rite", rec, rec.leader, now) end
     local oldest = ns.riteWeek(now) - ns.RITE_WEEKS_KEPT
     for i = #r.guild, 1, -1 do
         local g = r.guild[i]

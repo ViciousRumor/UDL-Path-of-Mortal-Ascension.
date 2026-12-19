@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.92.0
+- **Oracle of Bones** (prophecies staked with Souls; the new Bone Games screen on the Guild tab): Inner Council posts a prophecy with a Yes or No answer. /bl oracle bane Name asks if an enemy falls this week, souls Name if a member tops the Souls board, boss Name if a boss dies, and ask with any question. Members stake 5, 10, 25 or 50 Souls from their pot on Yes or No in the first 24 hours. The quieter side pays more, between x1.2 and x5, fixed when you stake.
+- **Answers**: an Inner Council addon seals a prophecy the Ledger can answer by itself, such as a kill or a boss. Inner Council seals a question by hand with Seal Yes or Seal No. A prophecy nobody seals gives its stake back 3 days after it closes. The best record is the Seer; 10 right answers earn Seer of Bones.
+- **Myrkul's Draft** (weekly league of guildmates; Bone Games screen): on Monday and Tuesday, server time, pick 5 guildmates with /bl draft Name. Never yourself, and a member sits on at most 3 teams. They score for you all week: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, and 1 for each 10 Souls banked. After Sunday an Inner Council addon closes the week. The best team is Draft Champion on Home: 25 Souls and a mark. Each team that drafted you pays you 2 Souls.
+- **Bone Scribe** (the guild's story; the new Saga Book screen on the Guild tab): one written line for each notable moment: a kill while outnumbered, a Captain or higher ended, the Crown taken or avenged, a Warden save, a Lure catch, a Rite cleared with 3 cards or more, a prophecy answered, a Draft won. Read a night of the guild or your own week, search by member, zone or enemy, copy a chapter to share, and pin up to 5 lines to My guild record.
+- **Epithets** (earned names; Saga Book, roster, Bone Games): the Undaunted, the Patient, the Lantern, Breaker of Packs, the Restless and the Unbowed go to the member who leads that kind of play over 4 weeks, with at least 3 deeds. Whoever overtakes you takes the name. No Souls.
+- The War Chronicle carries the three newest saga lines.
+- Four feature switches, six alerts, one tracker, /bl oracle, /bl draft, /bl saga, /bl test oracle and saga. Marks: Seer of Bones, Draft Champion.
+- The PvP guide names all four.
+- **Review fix**: no single seat decides a payout. A prophecy the Ledger can answer is sealed only as each addon's own answer, and a seal sent before there is one is ignored. A question is sealed only after stakes close, and never by a member who staked on it; Seal Yes and Seal No show only then. A Draft Champion is accepted only if they own a team that week and stand in the top 3 of each addon's own board.
+
 ## 0.91.0
 - **Myrkul's Omens** (zone forecast; top of Enemy intelligence, a Home tile): every enemy the guild sees, kills or dies to in the open world is kept by zone and hour of the week. Once a zone and hour has 20 sightings the addon forecasts it: Quiet, Restless, Stirring or Bloodtide, with the enemies to expect and the class seen most. Sightings fade over 6 weeks. Too few shows Unclear.
 - **Tonight's Omens**: the three hottest zones between 5 pm and 2 am by your clock, and the best hour to fight. An enemy on the Hierarchy of the Hunted gets a line of their own once seen 5 times.

@@ -229,6 +229,8 @@ ns.HELP = {
     bonedeck = {"The leader picks up to 5 Bone Cards and locks the hand inside, before the first boss, or at the door.", "Everyone accepts. A broken card only loses its own bonus. The run goes on.", "Each boss pays 2 Souls, times the cards kept. Never Favor."},
     omens = {"A forecast of how busy a zone will be, from 6 weeks of guild sightings.", "Quiet, Restless, Stirring or Bloodtide. Unclear means too few sightings.", "A kill in a forecast Bloodtide pays 2 more Souls. Never Favor."},
     whispers = {"Three contracts a day, written from the gaps in your own record.", "They complete themselves and end at midnight. Refuse one a day.", "Each pays Souls, more with a streak. Never Favor."},
+    bonegames = {"The Oracle: stake 5 to 50 Souls on Yes or No. The quieter side pays more.", "The Draft: on Monday and Tuesday pick 5 guildmates, never yourself.", "Souls and prestige marks only. Never gold, never Favor."},
+    saga = {"The Bone Scribe writes one line for each notable moment.", "Chapters: a night for the guild, a week for you. Copy one to share.", "Epithets are earned from play and can be lost. No Souls."},
     weeklyrite = {"Each Tuesday the guild shares one dungeon and three cards.", "Every party that runs it lands on one board. The best is Rite Champion.", "Past weeks can be replayed. Replays never rank."},
     lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
     crown = {"One Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill them to win it back.", "Earns Souls and Crownbearer. Never Favor."},
@@ -291,6 +293,10 @@ ns.addFeature({key = "bonedeck", name = "Bone Deck", line = "Dungeon rule cards:
 ns.addFeature({key = "weeklyrite", name = "Weekly Rite", line = "One dungeon and three cards for the whole guild each week, on one board", group = "PvE"})
 ns.addFeature({key = "omens", name = "Myrkul's Omens", line = "Zone forecast: how busy each zone will be, from the guild's sightings", group = "PvP"})
 ns.addFeature({key = "whispers", name = "Whispers of Myrkul", line = "Three daily contracts written from your own record, for Souls", group = "Guild life", cards = {"whispers"}, trackers = {"whispers"}})
+ns.addFeature({key = "oracle", name = "Oracle of Bones", line = "Prophecies with a Yes or No answer, staked with Souls", group = "Guild life", trackers = {"games"}})
+ns.addFeature({key = "draft", name = "Myrkul's Draft", line = "Weekly league: pick 5 guildmates and score from what they do", group = "Guild life"})
+ns.addFeature({key = "scribe", name = "Bone Scribe", line = "The guild's story, one written line for each notable moment", group = "Guild life", cards = {"saga"}})
+ns.addFeature({key = "epithets", name = "Epithets", line = "Names earned by how you play, shown after your name", group = "Guild life"})
 ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
 ns.addFeature({key = "whatdo", name = "What do I do", line = "The five things to do at your rank, at the top of Home", group = "Getting around"})
 ns.addFeature({key = "pveguide", name = "Dungeon guide", line = "The five things to do in dungeons and raids, as a chapter of the Handbook", group = "Guild"})
@@ -321,6 +327,12 @@ ns.addAlert({key = "omens", name = "Tonight's Omens and the Prophecy check", fea
 ns.addAlert({key = "omencalm", name = "Calm before the storm", feature = "omens", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "whispers", name = "New whispers and the Seventh Whisper", feature = "whispers", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "whisperdone", name = "Whispers kept", feature = "whispers", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "oracle", name = "New prophecies", feature = "oracle", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "oraclepaid", name = "Prophecies answered", feature = "oracle", group = "Guild life", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "draft", name = "Draft picks", feature = "draft", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "draftchampion", name = "Draft Champion", feature = "draft", group = "Guild life", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "saga", name = "Saga lines about you", feature = "scribe", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "epithet", name = "Epithets earned or lost", feature = "epithets", group = "Guild life", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "ritehand", name = "Bone Deck hands offered, locked or dropped", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritebroken", name = "Bone Cards broken", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritecoin", name = "Myrkul's Coin revealed", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
