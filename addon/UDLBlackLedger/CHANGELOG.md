@@ -11,6 +11,7 @@
 - **Forever checks**: /blackledger check reports combat start with an enemy targeted and the group range check. Settings, Lure bite can be key only; Bond range can use the zone.
 - Seven feature switches, fourteen alerts, three trackers, Settings rows, a key binding for the Lure bite, /bl pact, /bl warden, /bl watch, /bl lure, /bl guide, /bl test pact, wardens, lure, calls, guide and pveguide. Marks: Unbroken, Keeper of the Veil, Spider of the Dead.
 - New War Oath, Proposed for Inner Council: The Warden's Watch I to V (Squire).
+- Review fixes: a Call to Arms is held only for Wardens on watch who are online and outside dungeons, raids and battlegrounds. A fled save needs the Warden within 40 yards of the call's spot, never the zone alone, and counts once for each caller an hour. Kill saves are unchanged.
 
 ## 0.88.0
 - **Crown of Bones** (War Room banner, Souls of the Slain): one Crown for the whole guild. When nobody holds it, the next kill by a member claims it. An enemy who kills the holder steals it and is marked Crown-thief on their nameplate, tooltip, the alerts and the Hunted ladder. Killing the Crown-thief reclaims it. Kept 48 hours, it is lost and the thief climbs two tiers on the Hierarchy.

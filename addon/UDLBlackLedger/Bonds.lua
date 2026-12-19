@@ -236,10 +236,27 @@ function ns.onWatch(db, name, now)
     if w.till and now < w.till then return true end
     return ns.watchHours(w.hours)[ns.weekHour(now)] == true
 end
-function ns.wardensOnWatch(db, now, except)
+-- Zones where a member cannot hear the guild: dungeons, raids and battlegrounds.
+ns.WARDEN_AWAY_ZONES = {["Molten Core"] = true, ["Blackwing Lair"] = true, ["Onyxia's Lair"] = true, ["Zul'Gurub"] = true, ["Ruins of Ahn'Qiraj"] = true,
+    ["Temple of Ahn'Qiraj"] = true, ["Ahn'Qiraj"] = true, ["Naxxramas"] = true, ["Warsong Gulch"] = true, ["Arathi Basin"] = true, ["Alterac Valley"] = true,
+    ["Upper Blackrock Spire"] = true, ["Blackrock Spire"] = true}
+function ns.instanceZone(zone)
+    zone = tostring(zone or "")
+    if zone == "" then return false end
+    return ns.WARDEN_AWAY_ZONES[zone] == true or (ns.dungeonName ~= nil and ns.dungeonName(zone) ~= nil)
+end
+-- Whether a Warden can hear a call right now: online in the roster and not inside an instance.
+function ns.wardenCanHear(roster, name)
+    for rname, m in pairs(roster or {}) do
+        if same(rname, name) then return m.online == true and not ns.instanceZone(m.zone) end
+    end
+    return false
+end
+-- The Wardens on watch. With a roster, only those who can hear a call.
+function ns.wardensOnWatch(db, now, except, roster)
     local out = {}
     for _, w in pairs(ns.bonds(db).wardens) do
-        if ns.onWatch(db, w.name, now) and not same(w.name, except) then out[#out+1] = w.name end
+        if ns.onWatch(db, w.name, now) and not same(w.name, except) and (not roster or ns.wardenCanHear(roster, w.name)) then out[#out+1] = w.name end
     end
     table.sort(out)
     return out
@@ -258,8 +275,9 @@ function ns.wardensSoon(db, now, hours)
 end
 -- How a Call to Arms reaches a member: "watch" (you are on watch, hear it now), "wait" (Wardens on watch hear it
 -- first, you after 30 seconds if none arrives), or nil (nobody is on watch, everyone hears it now).
-function ns.wardenFirst(db, caller, me, now)
-    local on = ns.wardensOnWatch(db, now, caller)
+-- A call is held only for Wardens who are online in the roster and outside instances.
+function ns.wardenFirst(db, caller, me, now, roster)
+    local on = ns.wardensOnWatch(db, now, caller, roster)
     if #on == 0 then return nil end
     for _, name in ipairs(on) do if same(name, me) then return "watch" end end
     return "wait"
@@ -293,6 +311,17 @@ function ns.bondCallHeard(db, by, zone, now, pos)
     table.insert(b.calls, 1, {by = short(by), zone = tostring(zone or ""), at = now, map = pos and pos.mapID or nil, x = pos and pos.x or nil, y = pos and pos.y or nil, arrived = {}})
     keep(b.calls, 30)
     return b.calls[1]
+end
+-- When each Warden last saved each caller. A fled save counts once for each caller an hour.
+ns.WARDEN_SAVE_EVERY = 3600
+function ns.noteSave(b, warden, caller, now)
+    b.savedAt = type(b.savedAt) == "table" and b.savedAt or {}
+    for k, at in pairs(b.savedAt) do if now - at > ns.WARDEN_SAVE_EVERY then b.savedAt[k] = nil end end
+    b.savedAt[short(warden):lower() .. "|" .. short(caller):lower()] = now
+end
+function ns.savedLately(b, warden, caller, now)
+    local at = type(b.savedAt) == "table" and b.savedAt[short(warden):lower() .. "|" .. short(caller):lower()]
+    return at ~= nil and at ~= false and now - at <= ns.WARDEN_SAVE_EVERY
 end
 local function lastCall(b, caller, now, window)
     for _, c in ipairs(b.calls) do
@@ -519,13 +548,17 @@ function ns.receiveBond(db, record, sender, roster, now, me)
         c.arrived[by:lower()] = secs
         w.answers = (w.answers or 0) + 1
         w.best = math.min(w.best or secs, secs)
-        b.saves[#b.saves+1] = {caller = c.by, warden = by, at = now, secs = secs}
+        -- near: the Warden stood within 40 yards of the call's spot. A fled save needs it.
+        b.saves[#b.saves+1] = {caller = c.by, warden = by, at = now, secs = secs, near = tonumber(record.ok) == 1 or nil}
         return "bond-arrive", {warden = by, caller = c.by, secs = secs, fast = secs <= ns.WARDEN_FAST}
     elseif kind == "saved" then
         -- The attacker fled: the Warden saw an enemy, three minutes passed and the caller lives.
         for i, s in ipairs(b.saves) do
             if same(s.warden, by) and same(s.caller, record.to) and now - s.at >= ns.WARDEN_SAVE - 15 and now - s.at <= ns.WARDEN_ANSWER then
                 table.remove(b.saves, i)
+                if not s.near then return nil, "a fled save needs the 40 yard arrival" end
+                if ns.savedLately(b, by, s.caller, now) then return nil, "one fled save for each caller an hour" end
+                ns.noteSave(b, by, s.caller, now)
                 w.saves = (w.saves or 0) + 1
                 return "bond-save", {warden = by, caller = s.caller, how = "fled", secs = s.secs}
             end
@@ -571,6 +604,7 @@ function ns.bondNoteEvent(db, record, sender, now, me)
                 local w = b.wardens[s.warden:lower()]
                 if w then
                     w.saves = (w.saves or 0) + 1
+                    ns.noteSave(b, s.warden, s.caller, now)
                     out[#out+1] = {kind = "save", warden = s.warden, caller = s.caller, how = "kill", secs = s.secs, enemy = enemy}
                 end
             end

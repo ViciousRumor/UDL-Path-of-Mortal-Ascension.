@@ -4521,6 +4521,16 @@ do
     check(vns.onWatch(bdb, "Bone", t0 + 7000) and not vns.onWatch(bdb, "Bone", t0 + 7300), "on watch now lasts 2 hours")
     check(vns.wardenFirst(bdb, "Ghoul", "Bone", t0) == "watch" and vns.wardenFirst(bdb, "Ghoul", "Vigil", t0) == "wait" and vns.wardenFirst(bdb, "Bone", "Vigil", t0) == nil
         and vns.wardenFirst(bdb, "Ghoul", "Vigil", t0 + 8000) == nil, "Wardens on watch hear a call first, others wait, and with nobody on watch everyone hears it")
+    -- Review of 0.89.0: a call is held only for Wardens who can hear it.
+    local hear = {Bone = {online = true, zone = "Hillsbrad Foothills"}, Vigil = {online = true}, Ghoul = {online = true}}
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == "wait" and #vns.wardensOnWatch(bdb, t0, nil, hear) == 1, "a Warden online in the open world holds the call")
+    hear.Bone.online = false
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == nil, "a Warden on watch but offline holds nobody")
+    hear.Bone.online, hear.Bone.zone = true, "Stratholme"
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == nil and vns.instanceZone("Molten Core") and vns.instanceZone("Warsong Gulch") and not vns.instanceZone("Orgrimmar"),
+        "a Warden on watch inside a dungeon, raid or battleground holds nobody")
+    hear.Bone = nil
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == nil and #vns.wardensOnWatch(bdb, t0) == 1, "a Warden missing from the roster holds nobody, and the watch list still shows the schedule")
     check(not send("Bone", "arrive", {to = "Ghoul"}, t0 + 5), "a Warden cannot arrive at a call nobody made")
     vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 10, {mapID = 1413, x = .5, y = .5})
     k, info = send("Bone", "arrive", {to = "Ghoul"}, t0 + 50)
@@ -4532,11 +4542,32 @@ do
     send("Bone", "arrive", {to = "Ghoul"}, t0 + 1100)
     ev("death", "Thrask", "Ghoul", t0 + 1150)
     check(#bdb.bonds.saves == 0 and bdb.bonds.wardens.bone.saves == 1 and not send("Bone", "saved", {to = "Ghoul"}, t0 + 1300), "the caller dying means no save")
+    -- Review of 0.89.0: a fled save needs the 40 yard arrival, and counts once for each caller an hour.
+    bdb.bonds.calls = {}
     vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 2000)
     send("Bone", "arrive", {to = "Ghoul"}, t0 + 2100)
-    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 2150), "a fled attacker is not claimed before the 3 minutes pass")
-    k, info = send("Bone", "saved", {to = "Ghoul"}, t0 + 2100 + 180)
+    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 2100 + 180) and bdb.bonds.wardens.bone.saves == 1 and #bdb.bonds.saves == 0, "an arrival by zone alone never makes a fled save")
+    bdb.bonds.savedAt, bdb.bonds.calls = nil, {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 4000)
+    send("Bone", "arrive", {to = "Ghoul", ok = 1}, t0 + 4100)
+    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 4150), "a fled attacker is not claimed before the 3 minutes pass")
+    k, info = send("Bone", "saved", {to = "Ghoul"}, t0 + 4100 + 180)
     check(k == "bond-save" and info.how == "fled" and bdb.bonds.wardens.bone.saves == 2, "after 3 minutes with the caller alive, the attacker fled and it is a save")
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 6000)
+    send("Bone", "arrive", {to = "Ghoul", ok = 1}, t0 + 6050)
+    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 6050 + 180) and bdb.bonds.wardens.bone.saves == 2, "a second fled save for the same caller inside an hour does not count")
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 7000)
+    send("Bone", "arrive", {to = "Ghoul"}, t0 + 7050)
+    out = ev("kill", "Thrask", "Ghoul", t0 + 7100)
+    check(out[1] and out[1].kind == "save" and out[1].how == "kill" and bdb.bonds.wardens.bone.saves == 3, "a kill save still counts by zone arrival and inside the hour")
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 12000)
+    send("Bone", "arrive", {to = "Ghoul", ok = 1}, t0 + 12050)
+    k = send("Bone", "saved", {to = "Ghoul"}, t0 + 12050 + 180)
+    check(k == "bond-save" and bdb.bonds.wardens.bone.saves == 4, "after the hour a fled save counts again")
+    bdb.bonds.wardens.bone.saves, bdb.bonds.wardens.bone.answers, bdb.bonds.calls = 2, 3, {}
     check(vns.wardenRank(0) == 1 and select(2, vns.wardenRank(10)) == "Sentinel" and select(2, vns.wardenRank(30)) == "Veilguard" and select(2, vns.wardenRank(75)) == "Keeper of the Veil",
         "Warden ranks: Lantern, Sentinel, Veilguard, Keeper of the Veil")
     check(vns.wardenLine(bdb.bonds.wardens.bone) == "Bone, Lantern: 2 saves, 3 answers, fastest 40 s", "the Warden line: " .. vns.wardenLine(bdb.bonds.wardens.bone))

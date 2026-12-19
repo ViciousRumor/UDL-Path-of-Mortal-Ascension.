@@ -9314,7 +9314,7 @@ end
 G.heldCalls = {}
 function G.wardenRoute(sender, c)
     if not (G.featureOn("wardens") and db.ui.wardenFirst ~= false) or ns.sameName(c.by, me) then return nil end
-    local how = ns.wardenFirst(db, c.by, me, time())
+    local how = ns.wardenFirst(db, c.by, me, time(), roster)
     if how == "wait" then G.heldCalls[#G.heldCalls+1] = {sender = sender, by = c.by, at = time()} end
     return how
 end
@@ -9337,10 +9337,11 @@ function G.wardenTick(now)
     local b = ns.bonds(db)
     for _, c in ipairs(b.calls) do
         if not ns.sameName(c.by, me) and now - c.at <= ns.WARDEN_ANSWER and not c.arrived[ns.shortName(me):lower()] and not c.tried then
-            local near
+            local near, spot
             if db.ui.bondZoneOnly or not (c.map and c.x and c.y) then
                 near = c.zone ~= "" and c.zone == G.zoneName()
             else
+                spot = true
                 local map, x, y = G.myMapSpot()
                 local mw, mh
                 if C_Map and C_Map.GetMapWorldSize then mw, mh = C_Map.GetMapWorldSize(c.map) end
@@ -9349,16 +9350,18 @@ function G.wardenTick(now)
             end
             if near then
                 c.tried = true
-                pcall(G.bondSend, "arrive", {to = c.by})
+                -- ok: arrived within 40 yards of the call's spot, which a fled save needs.
+                pcall(G.bondSend, "arrive", {to = c.by, ok = spot and 1 or nil})
             end
         end
     end
-    -- The attacker fled: three minutes passed, you saw an enemy player, and the caller lives.
+    -- The attacker fled: you arrived within 40 yards, three minutes passed, you saw an enemy player, and the caller lives.
     for i = #b.saves, 1, -1 do
         local s = b.saves[i]
         if ns.sameName(s.warden, me) and now - s.at >= ns.WARDEN_SAVE and not s.claimed then
             s.claimed = true
-            if (G.crownEnemyAt or 0) >= s.at - 60 then pcall(G.bondSend, "saved", {to = s.caller}) else table.remove(b.saves, i) end
+            if s.near and (G.crownEnemyAt or 0) >= s.at - 60 and not ns.savedLately(b, me, s.caller, now) then pcall(G.bondSend, "saved", {to = s.caller})
+            else table.remove(b.saves, i) end
         end
     end
     -- Your watch and your counts, told again each hour so addons that were away catch up.
