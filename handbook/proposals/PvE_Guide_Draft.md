@@ -1,0 +1,58 @@
+# Into the Dark: the dungeon and raid guide
+
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.88.0. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
+
+How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
+
+## What do I do
+
+1. Find a group. (Opens: Finding a group)
+2. Kill the bosses. The Black Ledger ticks each one off. (Opens: During the run)
+3. Offer the last boss to Myrkul. (Opens: The sacrifice)
+4. Send the run as proof for your quest. (Opens: Proof and Favor)
+5. Stuck at a door or a raid entrance? (Opens: Keys and attunements)
+
+Don't know a word? Select it.
+
+## Finding a group
+
+- Looking for group shows who is up for a run right now.
+- The Calendar lists dungeon and raid events. Sign up there.
+- Daily tasks gives three small tasks a day.
+
+## During the run
+
+- The Current run tracker lists the dungeon's bosses and ticks each one off as it falls.
+- Boss kills come from the game. You do nothing.
+- Rare bosses are left off the lists.
+- A boss that did not appear? A Knight or Inner Council member can mark it Not needed.
+- Scarlet Monastery, Dire Maul and Stratholme are run a wing at a time. Progress adds up across runs.
+- Guild messages wait while you are inside. They arrive when you leave.
+- (coming) Reaching a boss shows a short tactics card: what to interrupt, where to stand, what to kill first.
+
+## The sacrifice
+
+- The last boss counts only once you offer it to Myrkul.
+- One click or one key does it. Your character says a line.
+- It needs at least 2 other UDL members in your group. The tracker shows the count.
+- The run's record is then complete: bosses, time and the UDL members with you.
+
+## Proof and Favor
+
+- The record of the run goes with your evidence for the quest.
+- Inner Council verifies it and authorizes Favor. The addon never awards Favor.
+- No evidence. No verification. No Favor.
+- Dungeons and raids shows your runs, the guild's runs and the fastest clears.
+
+## Keys and attunements
+
+- (coming) Step by step walkthroughs for Molten Core, Blackwing Lair and Onyxia's Lair.
+- (coming) The same for each dungeon key: Upper Blackrock Spire, Blackrock Depths, Scholomance, Stratholme, Dire Maul and more.
+- (coming) Steps tick themselves off as you finish them.
+- (coming) A list of who in the guild holds each key, so a group always has a way in.
+
+## Before the pull
+
+- (coming) A check before a pull shows only problems: low durability, full bags, missing buffs.
+- (coming) A warning when you enter a dungeon with gear close to breaking.
+- (coming) Who still needs a summon.
