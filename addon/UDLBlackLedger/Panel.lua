@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words"}
 local inset = 16
 local gap = 8
 
@@ -4918,6 +4918,7 @@ function G.findIndex()
     for _, f in ipairs(ns.FEATURES) do items[#items+1] = {text = f.name, label = f.name .. " switch", kind = "Setting", key = "Feature switches"} end
     for _, a in ipairs(ns.ALERTS) do items[#items+1] = {text = a.name, label = a.name .. " alert", kind = "Setting", key = "Alert center"} end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
+    for _, w in ipairs(ns.WORDS or {}) do items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end
     return items
 end
 function G.findSearch(text)
@@ -4934,6 +4935,7 @@ function G.findGo(it)
     G.findPanel:Hide()
     if it.kind == "Screen" then return showView(it.key) end
     if it.kind == "Setting" then return G.settingsGoto(it.key) end
+    if it.kind == "Word" then G.wordFocus = it.key; return showView("words") end
     if it.kind == "Member" then
         if myRank() == "Inner Council" and G.featureOn("rosterbook") then showView("rosterbook"); G.bookName:SetText(it.key)
         else
@@ -5019,6 +5021,12 @@ function G.makeHelp(key)
         GameTooltip:SetText(G.titles[key] or "Settings")
         local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
         for _, line in ipairs(ns.helpFor(key, cap)) do GameTooltip:AddLine(line, .92, .86, .74, true) end
+        -- 0.86.1: the names this screen uses, one line each.
+        local words = ns.wordsFor and ns.wordsFor(key) or {}
+        if #words > 0 then
+            GameTooltip:AddLine(" ")
+            for _, line in ipairs(words) do GameTooltip:AddLine(line, .70, .80, .90, true) end
+        end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -5078,7 +5086,7 @@ G.TABS = {
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities", "myrecord"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the Guild Map and recruitment",
-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "warchronicle"}},
+        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "warchronicle", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
         cards = {"warroom", "worldpvp", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
@@ -5104,7 +5112,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5319,6 +5327,7 @@ card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
 card("duels", "Duel Grounds", "Practice duels, tournaments and battle drills")
 card("blooding", "The Blooding", "Knights lead Recruits through their first world PvP")
 card("warchronicle", "War Chronicle", "The week's fighting as a story to share")
+card("words", "Words and names", "What every name in the Black Ledger means, in one line")
 card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
 card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
 card("season", "War Season", "The season's goal, the guild's record, your marks")
@@ -8359,6 +8368,31 @@ ns.addTest({key = "blooding", about = "The Blooding screen and a rite alert", ru
 end})
 ns.addTest({key = "chronicle", about = "This week's War Chronicle", run = function() G.openView("warchronicle"); return "War Chronicle shown" end})
 
+-- Words and names (0.86.1): every name the Black Ledger uses, in one plain line. Find a screen finds them too.
+G.wdHeading = label(views.words, 0, "GameFontNormalLarge")
+G.wdDetails = scrollText(views.words, "UDLBlackLedgerWordsScroll", -26, 8)
+function G.refreshWords()
+    G.wdHeading:SetText("Words and names")
+    local rows = {}
+    if G.wordFocus then
+        local l = ns.wordLine(G.wordFocus)
+        if l then rows[#rows+1] = "> " .. l; rows[#rows+1] = "" end
+    end
+    -- Grouped by where each name lives.
+    local groups, order = {}, {}
+    for _, w in ipairs(ns.WORDS) do
+        if not groups[w[3]] then groups[w[3]] = {}; order[#order+1] = w[3] end
+        table.insert(groups[w[3]], w)
+    end
+    for _, where in ipairs(order) do
+        rows[#rows+1] = where .. ":"
+        for _, w in ipairs(groups[where]) do rows[#rows+1] = "  " .. w[1] .. ": " .. w[2] end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Type any of these in Find a screen. The ? on each screen lists the names it uses."
+    G.wdDetails(table.concat(rows, "\n"))
+end
+
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
 G.runsDetails = scrollText(views.runs, "UDLBlackLedgerRunsScroll", -26, 40)
@@ -11396,7 +11430,7 @@ refresh = function()
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]

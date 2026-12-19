@@ -221,6 +221,7 @@ ns.HELP = {
     duels = {"Duels with guildmates count. Strangers never do.", "Your practice record is yours alone.", "Knights and Inner Council run tournaments."},
     blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each rite. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
+    words = {"Every name the Black Ledger uses, in one line.", "Type a name in Find a screen to jump here.", "The ? on each screen lists its names."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
     warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
