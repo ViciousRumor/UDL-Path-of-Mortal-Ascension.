@@ -1,0 +1,821 @@
+{
+ "schema": "udl.boss-briefings",
+ "version": 1,
+ "about": "Short tactics cards for dungeon bosses, written by Claude from Classic knowledge at the owner's request (Convenience tab, row 17, December 18, 2026). WoW: Forever may have changed a fight. Officers can change or add a card in game. Dungeons made by WoW: Forever start blank.",
+ "dungeons": {
+  "Ragefire Chasm": {
+   "blank": false,
+   "bosses": {
+    "Oggleflint": [
+     "Cleaves. Tank faces him away from the group.",
+     "Kill his trogg guards first."
+    ],
+    "Taragaman the Hungerer": [
+     "Uppercut knocks the tank back. Stand with your back to a wall.",
+     "Fire Nova hits everyone near him. Ranged stay out."
+    ],
+    "Jergosh the Invoker": [
+     "Curse of Weakness and Immolate. Remove the curse if you can.",
+     "Kill his two adds first."
+    ],
+    "Bazzalan": [
+     "Poisons the tank. Cleanse it if you can.",
+     "Sinister Strike hits hard. Keep the tank topped up."
+    ]
+   }
+  },
+  "Ruins of Lordaeron": {
+   "blank": true,
+   "bosses": {
+    "Witherfang": [],
+    "The Abandoned": [],
+    "The Butcher": [],
+    "Lordaeron Captain": [],
+    "Viktor the Vile": [],
+    "Bjork": [],
+    "Rath'mael": []
+   }
+  },
+  "Deadmines": {
+   "blank": false,
+   "bosses": {
+    "Rhahk'Zor": [
+     "Two adds come with him. Kill or control them first.",
+     "Rhahk'Zor Slam knocks the tank down. Simple tank and spank."
+    ],
+    "Sneed": [
+     "Two fights: the Shredder, then Sneed climbs out.",
+     "Shredder fears. Sneed disarms the tank."
+    ],
+    "Gilnid": [
+     "Clear the goblins and golems around the forge first.",
+     "Molten Metal slows attacks. Tank and spank."
+    ],
+    "Captain Greenskin": [
+     "Pull him back down the ramp, away from patrols.",
+     "Cleaves and poisons. Only the tank stands in front."
+    ],
+    "Mr. Smite": [
+     "Stuns the whole group twice, as he changes weapons.",
+     "Kill his two adds first.",
+     "With the hammer he hits hardest. Save cooldowns for it."
+    ],
+    "Cookie": [
+     "Throws food at random members and heals himself.",
+     "Interrupt Cookie's Cooking. Burn him down."
+    ],
+    "Edwin VanCleef": [
+     "Starts with two adds. More come at half health.",
+     "Kill adds first, or control them.",
+     "Thrash gives him extra swings. Heal the tank hard."
+    ]
+   }
+  },
+  "Wailing Caverns": {
+   "blank": false,
+   "bosses": {
+    "Lady Anacondra": [
+     "Casts Sleep and Lightning Bolt. Interrupt both.",
+     "Heals herself with Healing Touch. Interrupt it."
+    ],
+    "Lord Cobrahn": [
+     "Turns into a snake at low health and poisons.",
+     "Sleeps a member. Interrupt or dispel it."
+    ],
+    "Kresh": [
+     "A turtle with no special attacks. Tank and spank."
+    ],
+    "Lord Pythas": [
+     "Sleep and Thunderclap. Interrupt Sleep.",
+     "Heals himself. Interrupt it."
+    ],
+    "Skum": [
+     "Chained Bolt jumps between members. Spread out.",
+     "Runs at low health. Slow or snare him."
+    ],
+    "Lord Serpentis": [
+     "Sleep, Lightning Bolt and a heal. Interrupt them.",
+     "Pull him to you, away from Verdan."
+    ],
+    "Verdan the Everliving": [
+     "Grasping Vines roots and knocks down the whole group.",
+     "Hits hard. Keep the tank healed through the roots."
+    ],
+    "Mutanus the Devourer": [
+     "Appears after you escort the Disciple of Naralex.",
+     "Naralex's Nightmare sleeps a member. Dispel it.",
+     "Terrify fears one member. Thundercrack hits all in melee."
+    ]
+   }
+  },
+  "Shadowfang Keep": {
+   "blank": false,
+   "bosses": {
+    "Rethilgore": [
+     "Soul Drain roots and drains one member. Simple fight."
+    ],
+    "Razorclaw the Butcher": [
+     "Butcher Drain steals health from those near him. Tank and spank."
+    ],
+    "Baron Silverlaine": [
+     "Veil of Shadow cuts healing on the tank. Remove the curse."
+    ],
+    "Commander Springvale": [
+     "Comes with two adds. Kill them first.",
+     "Heals with Holy Light. Interrupt it.",
+     "Hammer of Justice stuns the tank."
+    ],
+    "Odo the Blindwatcher": [
+     "Two bat adds. Kill them first.",
+     "Howling Rage makes him hit harder as the fight goes on. Burn him."
+    ],
+    "Fenrus the Devourer": [
+     "Toxic Saliva poisons the tank. Cleanse it.",
+     "Four worgs come after he dies. Be ready."
+    ],
+    "Wolf Master Nandos": [
+     "Summons worgs through the fight. Kill them or burn him fast."
+    ],
+    "Archmage Arugal": [
+     "Teleports around the room. Ranged follow, melee chase.",
+     "Thundershock hits all near him.",
+     "Turns one member into a worgen who attacks the group. Control them, do not kill."
+    ]
+   }
+  },
+  "Blackfathom Deeps": {
+   "blank": false,
+   "bosses": {
+    "Ghamoo-ra": [
+     "A turtle. Trample hits all in melee. Tank and spank."
+    ],
+    "Lady Sarevess": [
+     "Forked Lightning hits those in front. Only the tank stands there.",
+     "Frost Nova and a slowing shot. Kill her adds first."
+    ],
+    "Gelihast": [
+     "Net roots the tank. Murlocs nearby join if not cleared.",
+     "Clear the room first."
+    ],
+    "Lorgus Jett": [
+     "Lightning Shield hurts attackers. Dispel or purge it.",
+     "Interrupt his Lightning Bolt."
+    ],
+    "Old Serra'kis": [
+     "Fought underwater. Watch your breath.",
+     "Tank and spank."
+    ],
+    "Twilight Lord Kelris": [
+     "Sleeps a member and Mind Blasts. Interrupt Mind Blast.",
+     "Wake sleeping members by hitting or dispelling them."
+    ],
+    "Aku'mai": [
+     "Poison Cloud on the ground. Move out of it.",
+     "Frenzies at low health. Save cooldowns for the end."
+    ]
+   }
+  },
+  "Razorfen Kraul": {
+   "blank": false,
+   "bosses": {
+    "Roogug": [
+     "Summons an earth elemental. Kill it or burn Roogug.",
+     "Interrupt Lightning Bolt."
+    ],
+    "Aggem Thorncurse": [
+     "Summons boars and drops a healing totem. Kill the totem.",
+     "Interrupt Chain Heal."
+    ],
+    "Death Speaker Jargba": [
+     "Mind controls a member. Control them, do not kill.",
+     "Interrupt Shadow Bolt."
+    ],
+    "Overlord Ramtusk": [
+     "Comes with guards. Kill or control them first.",
+     "Battle Shout and Thunderclap. Tank and spank."
+    ],
+    "Agathelos the Raging": [
+     "Enrages and hits faster as his health drops.",
+     "Rampage knocks back. Fight him away from other packs."
+    ],
+    "Charlga Razorflank": [
+     "Chain Bolt jumps between members. Spread out.",
+     "Heals herself and drains mana. Interrupt the heal.",
+     "Clear the room first. Her guards are linked."
+    ]
+   }
+  },
+  "Gnomeregan": {
+   "blank": false,
+   "bosses": {
+    "Grubbis": [
+     "Starts from an escort event. Troggs come in waves first.",
+     "Kill his basilisk, Chomper, then Grubbis."
+    ],
+    "Viscous Fallout": [
+     "Poison bolts and a slowing ooze. Cleanse poison. Tank and spank."
+    ],
+    "Electrocutioner 6000": [
+     "Megavolt hits those in front. Only the tank stands there.",
+     "Chain Bolt jumps between members. Spread out.",
+     "Shock drops his threat list. Hold damage a moment after it."
+    ],
+    "Crowd Pummeler 9-60": [
+     "Arcing Smash cleaves. Tank faces him away.",
+     "Crowd Pummel knocks back everyone in melee.",
+     "Clear the room first. Many packs are close."
+    ],
+    "Mekgineer Thermaplugg": [
+     "Six machines around the room drop walking bombs.",
+     "One or two members press the buttons to shut the machines.",
+     "Bombs explode on contact. Kill or kite them away from the group."
+    ]
+   }
+  },
+  "Excavation Site: Wetlands": {
+   "blank": true,
+   "bosses": {
+    "Saltspine": [],
+    "Shadetooth": [],
+    "Highland Horror": [],
+    "Relic Guardian": []
+   }
+  },
+  "City of Dalaran": {
+   "blank": true,
+   "bosses": {
+    "Arcane Anomaly": [],
+    "Fel Ancient": [],
+    "Mana Devourer": [],
+    "Mana Elemental": [],
+    "Unstable Sentinel": [],
+    "Lyn the Ignored": [],
+    "Atrexis the Grave Knight": [],
+    "Mana Wraith": [],
+    "Shade of the Archmage": []
+   }
+  },
+  "Scarlet Monastery": {
+   "blank": false,
+   "bosses": {
+    "Interrogator Vishas": [
+     "Shadow Word: Pain on random members. Dispel it. Tank and spank."
+    ],
+    "Bloodmage Thalnos": [
+     "Fire Nova hits all near him. Ranged stay out.",
+     "Flame Shock and Shadow Bolt. Interrupt Shadow Bolt."
+    ],
+    "Houndmaster Loksey": [
+     "Three hounds come with him. Kill them first.",
+     "Bloodlust makes him hit faster. Purge it if you can."
+    ],
+    "Arcanist Doan": [
+     "Casts Detonation at half health: run out of the room or far away.",
+     "Silences everyone near him. Polymorphs a member.",
+     "Arcane Explosion hits all near him. Ranged stay out."
+    ],
+    "Herod": [
+     "Whirlwind hits hard. Everyone but the tank runs out when he spins.",
+     "Enrages at low health.",
+     "Many trainees rush in when he dies. Group up on the stairs and use area damage."
+    ],
+    "High Inquisitor Fairbanks": [
+     "Hidden behind a wall torch in the Cathedral side room.",
+     "Fears, sleeps and heals himself. Interrupt the heal. Dispel Sleep."
+    ],
+    "High Inquisitor Whitemane": [
+     "Pull Mograine first. Clear the whole Cathedral before the pull.",
+     "At half health she sleeps everyone and revives Mograine at full health.",
+     "Interrupt her heals. Kill Mograine again, or control him and burn her."
+    ]
+   }
+  },
+  "Razorfen Downs": {
+   "blank": false,
+   "bosses": {
+    "Tuten'kash": [
+     "Ring the gong three times. Two waves of spiders come first.",
+     "Web Spray roots all in melee. Curse of Tuten'kash slows attacks."
+    ],
+    "Mordresh Fire Eye": [
+     "A caster. Fireball and Fire Nova. Interrupt Fireball.",
+     "His skeleton crowd runs when he is pulled. Fight him on the ledge."
+    ],
+    "Glutton": [
+     "Disease Cloud hurts all in melee.",
+     "Frenzies at low health. Tank and spank."
+    ],
+    "Amnennar the Coldbringer": [
+     "Frost Nova and Frostbolt. Interrupt Frostbolt.",
+     "Summons Frost Spectres. Kill them or burn him.",
+     "Amnennar's Wrath hits everyone near him."
+    ]
+   }
+  },
+  "The Drowned City": {
+   "blank": true,
+   "bosses": {
+    "Zul'Alai": [],
+    "Var'Taka": [],
+    "Captain Dreadrise": [],
+    "Deathless Guardians": [],
+    "Primeval Elemental": [],
+    "Min'loth the Serpent": []
+   }
+  },
+  "Uldaman": {
+   "blank": false,
+   "bosses": {
+    "Revelosh": [
+     "Chain Lightning and Lightning Bolt. Interrupt them.",
+     "Clear his dwarf guards first."
+    ],
+    "The Lost Dwarves": [
+     "Horde only fight: Baelog, Eric and Olaf.",
+     "Kill Eric first, then Olaf, then Baelog."
+    ],
+    "Ironaya": [
+     "Opens with the Staff of Prehistoria at the map room.",
+     "Knock Away throws the tank back. Stand against a wall.",
+     "War Stomp stuns all in melee."
+    ],
+    "Obsidian Sentinel": [
+     "Splits off Obsidian Shards as its health drops. Kill the shards.",
+     "Reflects spells at times. Casters watch for it."
+    ],
+    "Ancient Stone Keeper": [
+     "Sand Storms move around the room. Stay out of them.",
+     "Trample hits all in melee."
+    ],
+    "Galgann Firehammer": [
+     "Flame Lash and Fire Nova. Ranged stay out of melee.",
+     "Amplify Flames raises fire damage on the tank. Dispel it."
+    ],
+    "Grimlok": [
+     "Kill his basilisk, Jadespine, first.",
+     "Chain Bolt and Shrink. Interrupt Chain Bolt.",
+     "Bloodlust on himself or allies. Purge it."
+    ],
+    "Archaedas": [
+     "Wakes statues through the fight. Earthen guards first, then big Vault Warders.",
+     "Burn the boss. Statues crumble when he dies.",
+     "Off-tank or kite the Vault Warders. Ground Tremor stuns all."
+    ]
+   }
+  },
+  "Krol'dok Stronghold": {
+   "blank": true,
+   "bosses": {
+    "Slavecrusher Grox": [],
+    "Twilight Commander Zarmok": [],
+    "Handler Ashka": [],
+    "Nar'gurk": [],
+    "Overseer Mugg": []
+   }
+  },
+  "Maraudon": {
+   "blank": false,
+   "bosses": {
+    "Noxxion": [
+     "Splits into small oozes for a while. Area damage them.",
+     "Toxic Volley poisons everyone. Cleanse it."
+    ],
+    "Razorlash": [
+     "Puncture bleeds the tank. Cleaves. Tank faces him away."
+    ],
+    "Tinkerer Gizlock": [
+     "Throws bombs and Goblin Dragon Gun breathes fire in front.",
+     "Only the tank stands in front."
+    ],
+    "Lord Vyletongue": [
+     "Comes with stealthed adds. Kill them first.",
+     "Blinks and shoots. Smoke Bomb stuns those near him."
+    ],
+    "Celebras the Cursed": [
+     "Summons treants that heal him. Kill them.",
+     "Entangling Roots on members. Interrupt Wrath."
+    ],
+    "Landslide": [
+     "Knock Away throws the tank. Stand against a wall.",
+     "Summons small earth elementals at half health. Area damage them."
+    ],
+    "Rotgrip": [
+     "A crocodile. Puncture bleeds the tank. Tank and spank."
+    ],
+    "Princess Theradras": [
+     "Dust Field knocks back and hurts all in melee.",
+     "Boulder hits random members. Repulsive Gaze fears those near her.",
+     "Healer stays at range. Tank keeps her facing away."
+    ]
+   }
+  },
+  "Zul'Farrak": {
+   "blank": false,
+   "bosses": {
+    "Hydromancer Velratha": [
+     "A caster. Interrupt Healing Wave. Tank and spank."
+    ],
+    "Antu'sul": [
+     "Summons basilisks. Area damage them or burn him.",
+     "Drops healing totems. Kill them. Interrupt Chain Lightning."
+    ],
+    "Theka the Martyr": [
+     "Turns into a scarab at low health. Fevered Plague on the tank. Cure it."
+    ],
+    "Witch Doctor Zum'rah": [
+     "Zombies rise from the graves around him. Do not stand near graves.",
+     "Drops healing wards. Kill them. Interrupt Shadow Bolt Volley."
+    ],
+    "Nekrum Gutchewer": [
+     "Arrives with Sezz'ziz after the stair event.",
+     "Fevered Plague on members. Cure the disease."
+    ],
+    "Shadowpriest Sezz'ziz": [
+     "Heals and renews himself and Nekrum. Interrupt and purge.",
+     "Psychic Scream fears those near him. Kill him first."
+    ],
+    "Chief Ukorz Sandscalp": [
+     "Comes with Ruuzlu. Kill Ruuzlu first, he executes low members.",
+     "Wide Slash cleaves. Tank faces him away.",
+     "Enrages at low health."
+    ]
+   }
+  },
+  "Sunken Temple": {
+   "blank": false,
+   "bosses": {
+    "Atal'ai Defenders": [
+     "Six mini bosses on the balconies. Each must die to open Jammal'an.",
+     "Zolo chains lightning, Gasher fears, Hukku summons adds. One at a time."
+    ],
+    "Jammal'an the Prophet": [
+     "Kill Ogom the Wretched first.",
+     "Hex of Jammal'an mind controls a member. Dispel the curse or control them.",
+     "Drops a healing ward. Kill it. Flamestrike on the ground: move."
+    ],
+    "Dreamscythe": [
+     "A dragon. Breath in front, tail behind. Stand at the sides.",
+     "Wing Flap knocks back."
+    ],
+    "Weaver": [
+     "Same as Dreamscythe. Breath in front, tail behind. Stand at the sides."
+    ],
+    "Morphaz": [
+     "A dragon with Hazzas beside him. Pull one at a time if you can.",
+     "Breath in front, tail behind. Stand at the sides."
+    ],
+    "Hazzas": [
+     "Breath in front, tail behind. Stand at the sides.",
+     "Sleeps members. Dispel or hit them awake."
+    ],
+    "Shade of Eranikus": [
+     "Opens after Jammal'an dies.",
+     "Deep Slumber sleeps a member. Dispel it.",
+     "War Stomp stuns melee. Acid Breath in front. Healer stays at range."
+    ]
+   }
+  },
+  "Alcaz Prison": {
+   "blank": true,
+   "bosses": {
+    "Overseer Wrex": [],
+    "Tidemistress Ca'zass": [],
+    "Katerina the Cleaner": [],
+    "The Questioner": [],
+    "Blazeroar": []
+   }
+  },
+  "Blackrock Depths": {
+   "blank": false,
+   "bosses": {
+    "High Interrogator Gerstahn": [
+     "Mana Burn and Psychic Scream. Interrupt Mana Burn.",
+     "Drops the Prison Cell Key."
+    ],
+    "Lord Roccor": [
+     "A patrolling elemental. Earth Shock and Ground Tremor. Tank and spank."
+    ],
+    "Houndmaster Grebmar": [
+     "Clear his hounds first. Bloodlust on himself. Tank and spank."
+    ],
+    "Ring of Law": [
+     "Two waves of beasts, then one random boss.",
+     "Stay together in the middle. Area damage the waves.",
+     "Kill healers and casters first."
+    ],
+    "Pyromancer Loregrain": [
+     "Fire Nova and Flame Shock. Drops Molten Metal totems.",
+     "Interrupt and burn him."
+    ],
+    "Lord Incendius": [
+     "Fire Storm burns the ground. Move out.",
+     "Curse of the Elemental Lord raises fire damage. Remove it.",
+     "Fight him on the Black Anvil platform, away from the edge."
+    ],
+    "Warder Stilgiss": [
+     "Comes with his hound, Verek. Kill Verek first.",
+     "Frost Nova and Frostbolt. Interrupt Frostbolt."
+    ],
+    "Fineous Darkvire": [
+     "Heals himself with Holy Light. Interrupt it.",
+     "Clear his room of patrols first."
+    ],
+    "Bael'Gar": [
+     "Summons Spawn of Bael'Gar. Kill them.",
+     "Magma Splash lowers the tank's armor."
+    ],
+    "General Angerforge": [
+     "At low health he calls waves of adds and medics.",
+     "Kill medics first, or burn the boss before the call.",
+     "Enrages. Save cooldowns for the last third."
+    ],
+    "Golem Lord Argelmach": [
+     "Two golems guard him. Kill or control them first.",
+     "Wears Lightning Shield. Interrupt Chain Lightning."
+    ],
+    "Phalanx": [
+     "Hostile only on the Thaurissan key run in the bar.",
+     "Fireball Volley and Thunderclap. Tank and spank."
+    ],
+    "Ambassador Flamelash": [
+     "Fire spirits run from the runes to him and buff him.",
+     "Kill or slow the spirits before they reach him.",
+     "He hits fast with fire. Tank needs heavy healing."
+    ],
+    "The Seven": [
+     "Seven dwarf ghosts, one at a time. Each joins when the last dies.",
+     "The last one, Doom'rel, summons voidwalkers. Kill them.",
+     "Heal and drink between ghosts where you can."
+    ],
+    "Magmus": [
+     "Fiery Burst hits all near him. War Stomp stuns melee.",
+     "The statues on the walls breathe fire. Stay out of their lines."
+    ],
+    "Emperor Dagran Thaurissan": [
+     "Princess Moira heals him. Interrupt or control her. Do not kill her if you have the quest.",
+     "Hand of Thaurissan stuns a member. Avatar of Flame makes him hit harder.",
+     "Burn him. Moira turns friendly when he dies."
+    ]
+   }
+  },
+  "Lower Blackrock Spire": {
+   "blank": false,
+   "bosses": {
+    "Highlord Omokk": [
+     "Clear his ogres first, or pull him away alone.",
+     "Knock Away throws the tank and drops threat. Stand against a wall.",
+     "Frenzies. Keep the tank healed."
+    ],
+    "Shadow Hunter Vosh'gajin": [
+     "Kill her two adds first.",
+     "Hex turns the tank into a frog. Second on threat picks her up. Dispel Hex.",
+     "Curse of Blood raises damage taken. Remove it."
+    ],
+    "War Master Voone": [
+     "Mortal Strike cuts healing on the tank. Cleaves.",
+     "Uppercut knocks back. Only the tank stands in front."
+    ],
+    "Mother Smolderweb": [
+     "Mother's Milk poisons and spreads to those near. Spread out.",
+     "Crystallize stuns. Small spiders hatch when she dies."
+    ],
+    "Quartermaster Zigris": [
+     "Shoots and stuns from range. Drinks a healing potion.",
+     "Pull him to you around a corner."
+    ],
+    "Halycon": [
+     "Rend bleeds the tank. Thrash gives extra swings.",
+     "Gizrul the Slavener comes when Halycon dies. Be ready."
+    ],
+    "Gizrul the Slavener": [
+     "Arrives after Halycon dies. Rest only if you are fast.",
+     "Fatal Bite heals him. Infected Bite raises damage taken. Frenzies."
+    ],
+    "Overlord Wyrmthalak": [
+     "Two guards with him. Kill or control them first.",
+     "At half health he calls two more adds. Kill them.",
+     "Sweeping Slam knocks back. Demoralizing Shout. Cleaves."
+    ]
+   }
+  },
+  "Dire Maul": {
+   "blank": false,
+   "bosses": {
+    "Pusillin": [
+     "Chase the imp and talk to him five times. He fights at the end.",
+     "Blast Wave and Fireball. Imps join him. Area damage the imps.",
+     "He enlarges and hits hard. Burn him."
+    ],
+    "Zevrim Thornhoof": [
+     "Sacrifice pulls a member to the altar and drains them. Heal them through it.",
+     "Intense Pain hits all near him."
+    ],
+    "Hydrospawn": [
+     "Summons water elementals. Kill them.",
+     "Massive Geyser knocks back. Riptide slows those near."
+    ],
+    "Lethtendris": [
+     "Kill her imp, Pimgib, first.",
+     "Shadow Bolt Volley, Immolate and Curse of Tongues. Interrupt what you can."
+    ],
+    "Alzzin the Wildshaper": [
+     "Changes form: tree, wolf and satyr.",
+     "Wither Strike lowers the tank's strength. Disarms.",
+     "Imps flood the room at low health. Area damage them, or burn him."
+    ],
+    "Tendris Warpwood": [
+     "Every Ironbark Protector left alive joins him. Clear them all first.",
+     "Entangle roots everyone. Trample and Uproot hit melee."
+    ],
+    "Illyanna Ravenoak": [
+     "Kill her bear, Ferra, first.",
+     "Volley and Concussive Shot. Drops Immolation Traps. Do not stand in them."
+    ],
+    "Magister Kalendris": [
+     "Shadowform. Mind Blast and Shadow Word: Pain. Interrupt Mind Blast.",
+     "Dominate Mind controls a member. Control them, do not kill."
+    ],
+    "Immol'thar": [
+     "Kill the five pylon guards around the wing first to drop his shield.",
+     "Eye of Immol'thar adds spawn. Kill them.",
+     "Portal throws a member to him. Trample and Infected Bite. Frenzies."
+    ],
+    "Prince Tortheldrin": [
+     "Hostile after Immol'thar dies.",
+     "Whirlwind and Arcane Blast. Summon Player pulls a member to him.",
+     "Thrash gives extra swings. Melee run out for Whirlwind."
+    ],
+    "Guard Mol'dar": [
+     "Tribute run: leave him alive. Sneak past.",
+     "Otherwise: Shield Charge, Knock Away, Frenzy. Tank against a wall."
+    ],
+    "Stomper Kreeg": [
+     "Tribute run: leave him alive. He sells drinks later.",
+     "Otherwise: Whirlwind, War Stomp and a drunken Frenzy. Melee step out for Whirlwind."
+    ],
+    "Guard Fengus": [
+     "Tribute run: leave him alive. Avoid his patrol.",
+     "Otherwise: same as Mol'dar. Tank against a wall."
+    ],
+    "Guard Slip'kik": [
+     "Tribute run: freeze him with a Thorium Widget trap. Leave him alive.",
+     "Otherwise: same as Mol'dar. Tank against a wall."
+    ],
+    "Captain Kromcrush": [
+     "Tribute run: wear the ogre suit and talk him into leaving.",
+     "Otherwise: Intimidating Shout fears the group. Calls two guards at low health.",
+     "Mortal Cleave cuts healing on the tank."
+    ],
+    "Cho'Rush the Observer": [
+     "Fights beside King Gordok. Tribute run: leave him alive.",
+     "He is a mage, priest or shaman. Control him, or interrupt his heals."
+    ],
+    "King Gordok": [
+     "Mortal Strike cuts healing on the tank. War Stomp stuns melee.",
+     "Berserker Charge hits a ranged member.",
+     "Tribute run: kill only the King. Control Cho'Rush."
+    ]
+   }
+  },
+  "Stratholme": {
+   "blank": false,
+   "bosses": {
+    "Timmy the Cruel": [
+     "Appears when the courtyard is cleared. Enrages. Ravenous Claw hits hard.",
+     "Tank and spank."
+    ],
+    "Malor the Zealous": [
+     "Heals himself with Lay on Hands once. Holy Light: interrupt it.",
+     "Ground Smash stuns melee."
+    ],
+    "Cannon Master Willey": [
+     "Riflemen keep spawning. One or two members fire the cannons at them.",
+     "Burn the boss. Knock Away and Shoot.",
+     "Tank him near the cannons."
+    ],
+    "Archivist Galford": [
+     "Burning Winds on a member. Fire Nova and Pyroblast.",
+     "Interrupt Pyroblast."
+    ],
+    "Balnazzar": [
+     "Appears when Grand Crusader Dathrohan reaches low health.",
+     "Sleeps a member. Psychic Scream fears. Domination controls one member.",
+     "Mind Blast and Shadow Shock. Interrupt Mind Blast. Heals needed after the change."
+    ],
+    "The Unforgiven": [
+     "Summons ghosts. Area damage them. Frost Nova roots melee."
+    ],
+    "Baroness Anastari": [
+     "Possesses a member. Bring that member low to break it. Do not kill them.",
+     "Banshee Wail and Banshee Curse. Silence stops casters near her."
+    ],
+    "Nerub'enkan": [
+     "Encasing Webs roots a member. Summons small spiders. Area damage them.",
+     "Raise Undead Scarab from corpses. Pierce Armor on the tank."
+    ],
+    "Maleki the Pallid": [
+     "Frostbolt and Drain Life. Interrupt both.",
+     "Ice Tomb freezes a member and drops their threat. Drains mana."
+    ],
+    "Magistrate Barthilas": [
+     "Runs to the Slaughterhouse if you are slow, and waits there.",
+     "Mighty Blow knocks back. Crowd Pummel hits melee. Furious Anger makes him stronger over time."
+    ],
+    "Ramstein the Gorger": [
+     "Appears after the abominations in the Slaughter Square die.",
+     "Trample and Knockout. Knockout drops the tank's threat. Second on threat picks him up.",
+     "A big skeleton wave follows him. Area damage them at the gate."
+    ],
+    "Baron Rivendare": [
+     "Unholy Aura hurts everyone near him the whole fight. Ranged stay far.",
+     "Raise Dead calls skeletons. Death Pact uses them to heal him: kill them fast.",
+     "Mortal Strike and Cleave. Only the tank in front."
+    ]
+   }
+  },
+  "Blackmaw Hold": {
+   "blank": true,
+   "bosses": {
+    "Withermaw": [],
+    "Impaan the Imprisoner": [],
+    "Elder Shaman Bloodmane": [],
+    "Bonesnout the Unbroken": [],
+    "Varrox Bleakhoof": [],
+    "Blackmaw Behemoth": [],
+    "Unbound Spirit": []
+   }
+  },
+  "Scholomance": {
+   "blank": false,
+   "bosses": {
+    "Jandice Barov": [
+     "Makes many copies of herself and vanishes among them.",
+     "Area damage the copies. The real one takes the most hits.",
+     "Curse of Blood raises damage taken. Remove it."
+    ],
+    "Rattlegore": [
+     "Hits very hard. Knock Away and War Stomp.",
+     "Tank against a wall. Melee watch for the stun."
+    ],
+    "Marduk Blackpool": [
+     "Appears with Vectus when the Viewing Room event is started.",
+     "Cleave and Shadow Bolt Volley. Defiling Aura hurts those near him."
+    ],
+    "Vectus": [
+     "Flamestrike and Blast Wave. Frenzies at low health.",
+     "Ranged stay out of melee."
+    ],
+    "Ras Frostwhisper": [
+     "Clear the room first. Fight him in a corner.",
+     "Frostbolt, Frost Volley and Chill Nova. Interrupt Frostbolt.",
+     "Ice Armor slows attackers. Fears and freezes members."
+    ],
+    "Instructor Malicia": [
+     "Heals herself often. Interrupt Flash Heal and Heal. Purge Renew.",
+     "Call of the Grave: a big hit after a delay. Heal through it."
+    ],
+    "Doctor Theolen Krastinov": [
+     "Rend and Backhand. Frenzies and hits very hard.",
+     "Burn him fast. Tank cooldowns for the Frenzy."
+    ],
+    "Lorekeeper Polkelt": [
+     "Volatile Infection and Noxious Catalyst. Corrosive Acid lowers armor.",
+     "Cleanse the disease. Tank and spank."
+    ],
+    "The Ravenian": [
+     "Trample, Cleave and Sundering Cleave. Knock Away.",
+     "Only the tank in front. Tank against a wall."
+    ],
+    "Lord Alexei Barov": [
+     "Unholy Aura hurts all near him. Ranged stay far.",
+     "Veil of Shadow cuts healing. Remove the curse."
+    ],
+    "Lady Illucia Barov": [
+     "Fears, silences and Dominate Mind. Curse of Agony on members.",
+     "Control the mind controlled member. Interrupt Shadow Shock where you can."
+    ],
+    "Darkmaster Gandling": [
+     "Appears after the six bosses around his room die.",
+     "Shadow Portal sends a member to a side room with skeletons. Kill them to get out.",
+     "Arcane Missiles and Curse of the Darkmaster. Remove the curse."
+    ]
+   }
+  },
+  "The Shaper's Terrace": {
+   "blank": true,
+   "bosses": {
+    "Titanosaur": [],
+    "Ravasaur Hunters": [],
+    "Thunderhoof": [],
+    "Venomridge": [],
+    "Direhorn Matriarch": [],
+    "Cinder": [],
+    "King Op": [],
+    "Snowtalon": [],
+    "Bolt": [],
+    "Vitrix": [],
+    "Nanaya": []
+   }
+  }
+ }
+}
