@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1415,7 +1415,8 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 19, "the check names the game interface and eighteen things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 22, "the check names the game interface and twenty one things")
+check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
 check(checkLines[13]:find("Enemy levels", 1, true), "0.87.0: enemy levels, for Preys on the young, are in the check")
@@ -1429,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 19, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 22, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -4787,6 +4788,310 @@ do
     check(fast.minutes == 30 and fast.personalBest and fast.beat == 45, "a faster run of the same place is your best yet")
     check(vigil.env.printed[#vigil.env.printed]:find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
     check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 30, "the guild's record moves to the new time")
+end
+do
+    -- Bone Deck and Weekly Rite (0.90.0): rule cards for dungeons, a shared weekly seed, Rite Records.
+    local vns, VP, mns, MP = vigil.ns, vigil.ns.panel, morth.ns, morth.ns.panel
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local valerts, malerts = {}, {}
+    local vAlert, mAlert = VP.alert, MP.alert
+    VP.alert = function(key, text, opt) valerts[#valerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
+    MP.alert = function(key, text, opt) malerts[#malerts+1] = key .. ": " .. text; return mAlert(key, text, opt) end
+    local function heard(list, needle) for _, t in ipairs(list) do if t:find(needle, 1, true) then return true end end return false end
+    -- The cards and their words.
+    check(#vns.RITE_CARDS == 9, "the Bone Deck holds nine cards")
+    for _, c in ipairs(vns.RITE_CARDS) do
+        check(vns.wordFind(c.name) ~= nil and c.plain ~= "" and c.bonus > 0, "every card has a Words entry, a plain label and a bonus: " .. c.name)
+    end
+    for _, w in ipairs({"Bone Deck", "Bone Card", "Rite Record", "Weekly Rite", "Rite Champion", "Hand"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    -- The Weekly Rite: the same dungeon and three cards on every addon, turning on Tuesday.
+    local week = vns.riteWeek(clock)
+    local w, w2 = vns.weeklyRite(week), mns.weeklyRite(week)
+    check(w and #w.cards == 3 and w.place == w2.place and vns.sameCards(w.cards, w2.cards) and vns.DUNGEON_BOSSES[w.place] ~= nil, "every addon draws the same Weekly Rite from the week's number")
+    check(os.date("!%A", vns.riteWeekStart(week)) == "Tuesday" and vns.riteWeek(vns.riteWeekStart(week) - 1) == week - 1 and vns.riteWeek(vns.riteWeekStart(week)) == week,
+        "the week turns on Tuesday")
+    local differs = false
+    for i = 1, 6 do local o = vns.weeklyRite(week + i); if o.place ~= w.place or not vns.sameCards(o.cards, w.cards) then differs = true end end
+    check(differs, "other weeks draw other Rites")
+    for _, k in ipairs(w.cards) do check(k ~= "hourglass" and k ~= "bloodline", "the Weekly Rite only draws cards any party can try") end
+    -- Which cards can be picked where.
+    check(not vns.riteCanPick("hourglass", {}, {place = "Deadmines"}) and vns.riteCanPick("hourglass", {}, {place = "Deadmines", record = {minutes = 30, bosses = 7}}), "The Hourglass needs a guild record to beat")
+    check(not vns.riteCanPick("bare", {}, {place = "Stratholme", levels = {60}}) and vns.riteCanPick("bare", {}, {place = "Deadmines", levels = {20, 23}})
+        and not vns.riteCanPick("bare", {}, {place = "Deadmines", levels = {20, 24}}), "Bare Bones needs a known level cap and no one above it")
+    check(not vns.riteCanPick("four", {}, {size = 5}) and vns.riteCanPick("four", {}, {size = 4}), "Four Who Fight needs 4 players or fewer")
+    check(not vns.riteCanPick("bloodline", {}, {races = {"Scourge", "Orc"}}) and vns.riteCanPick("bloodline", {}, {races = {"Scourge", "Scourge"}}), "Bloodline needs one race")
+    check(not vns.riteCanPick("reverse", {}, {place = nil}) and vns.riteCanPick("reverse", {}, {place = "Deadmines"}), "Wrong Way Round needs a known boss order")
+    check(not vns.riteCanPick("coin", {"chain", "flasks", "norest", "coin"}, {}), "Myrkul's Coin needs a card left to hide")
+    local hidden = vns.riteCoin("Vigil-1", {"chain", "coin"})
+    check((hidden == "flasks" or hidden == "norest") and hidden == mns.riteCoin("Vigil-1", {"chain", "coin"}) and vns.riteCoin("x", {"chain"}) == nil, "the Coin hides the same card on every addon, never one in the hand")
+    check(vns.riteOrderBroken("Deadmines", {"Rhahk'Zor", "Sneed"}) and not vns.riteOrderBroken("Deadmines", {"Edwin VanCleef", "Cookie", "Sneed"}), "Wrong Way Round breaks when a boss falls out of reverse order")
+    check(vns.riteCleared("Scarlet Monastery", {"Interrogator Vishas", "Bloodmage Thalnos"}) and not vns.riteCleared("Scarlet Monastery", {"Interrogator Vishas"})
+        and vns.riteCleared("Somewhere New", {"a", "b", "c", "d"}), "a clear is the final boss, a wing's final boss, or 4 bosses where none is known")
+    check(vns.riteSouls({bosses = 5, kept = {"chain", "flasks"}}) == 18 and vns.riteSouls({bosses = 5, kept = {}}) == 10 and vns.riteSouls({bosses = 0, kept = {"chain"}}) == 0,
+        "each boss pays 2 Souls, times the cards kept")
+    -- A run: Vigil leads, Morth follows.
+    local pot0, mpot0 = vns.souls(vdb).pot, mns.souls(mdb).pot
+    vigil.env.game.party, morth.env.game.party = {"Morth"}, {"Vigil"}
+    vigil.env.IsInGroup, vigil.env.UnitIsGroupLeader = function() return true end, function() return true end
+    check(not slash(vigil, "rite lock"), "a hand locks only inside the dungeon")
+    for _, c in ipairs({vigil, morth}) do
+        c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName = true, "party", "Scarlet Monastery"
+        c.event("PLAYER_ENTERING_WORLD")
+    end
+    check(not slash(vigil, "rite lock"), "a hand needs at least one card")
+    slash(vigil, "rite chain"); slash(vigil, "rite norest"); slash(vigil, "rite reverse"); slash(vigil, "rite coin")
+    check(#vns.rites(vdb).draft.cards == 4, "/bl rite and a card's name puts it in your hand")
+    slash(vigil, "rite chain")
+    check(#vns.rites(vdb).draft.cards == 3, "and takes it out again")
+    slash(vigil, "rite chain")
+    vigil.env.game.party = {"Morth", "Stranger"}
+    check(not slash(vigil, "rite lock") and not vns.rites(vdb).hand, "everyone in the party must be a guild member")
+    vigil.env.game.party = {"Morth"}
+    check(slash(vigil, "rite lock") == "Hand sent. Waiting for the party to accept.", "the leader locks the hand at the entrance")
+    network()
+    local vh, mh = vns.rites(vdb).hand, mns.rites(mdb).hand
+    check(vh and not vh.live and vns.riteWaiting(vh)[1] == "Morth", "the hand waits for the party")
+    check(mh and mh.id == vh.id and mh.leader == "Vigil" and #mh.cards == 4 and heard(malerts, "ritehand: Vigil asks you to accept a Bone Deck hand"), "the party is asked to accept")
+    check(vh.coin == "flasks" and mh.coin == "flasks", "both addons know what the Coin hides")
+    check(not slash(morth, "rite lock"), "a member cannot lock a second hand")
+    if not vigil.env.UDLBlackLedgerFrame.shown then slash(vigil, "") end
+    VP.openView("bonedeck")
+    check(anyText(vigil, "Hand waits: Scarlet Monastery: No Rest, Wrong Way Round, Myrkul's Coin, The Unbroken Chain") and anyText(vigil, "Waiting for: Morth")
+        and anyText(vigil, "Myrkul's Coin (Hidden card): hidden until the first boss"), "the screen shows the hand, who it waits for and the hidden card")
+    check(slash(morth, "rite accept") == "Accepted. The Rite has begun.", "a member accepts")
+    network()
+    check(vh.live and mh.live and heard(valerts, "ritehand: The hand is locked. The Rite has begun"), "when everyone accepts, the Rite begins")
+    -- A death breaks the Unbroken Chain for everyone, and the run goes on.
+    morth.event("PLAYER_DEAD")
+    network()
+    check(vh.broken.chain and vh.broken.chain.why == "Morth died" and vh.deaths == 1 and mh.broken.chain and heard(valerts, "ritebroken: The Unbroken Chain is broken: Morth died"),
+        "a death breaks The Unbroken Chain on every addon")
+    morth.event("PLAYER_DEAD")
+    network()
+    check(vh.deaths == 2 and vns.rites(vdb).hand == vh, "later deaths are counted and the Rite goes on")
+    -- Bosses: the Coin is revealed at the first, and Wrong Way Round watches the order.
+    vigil.event("ENCOUNTER_END", 1, "Interrogator Vishas", 1, 5, 1)
+    clock = clock + 5
+    VP.riteTick()
+    check(vh.revealed and heard(valerts, "ritecoin: Myrkul's Coin shows Empty Flasks (No potions)") and not vh.broken.reverse, "the first boss reveals Myrkul's Coin")
+    vigil.event("ENCOUNTER_END", 2, "Bloodmage Thalnos", 1, 5, 1)
+    clock = clock + 5
+    VP.riteTick()
+    network()
+    check(vh.broken.reverse and mh.broken.reverse and mh.broken.reverse.why == "A boss fell out of order", "a boss out of reverse order breaks Wrong Way Round, and the party hears")
+    -- Witnessed cards: any party member reports them.
+    check(slash(morth, "rite broke no rest") == "No Rest is reported broken. The party is told.", "a member reports a witnessed card broken")
+    network()
+    check(vh.broken.norest and vh.broken.norest.by == "Morth", "the leader's addon hears the report")
+    VP.openView("bonedeck")
+    check(anyText(vigil, "Rite running: Scarlet Monastery") and anyText(vigil, "No Rest (No food or drink): broken. Morth reported it broken")
+        and anyText(vigil, "Myrkul's Coin (Hidden card): shows Empty Flasks, kept") and anyText(vigil, "2 bosses down, 6 Souls so far"), "the screen follows the hand")
+    -- Leaving closes the hand into a Rite Record for the whole party.
+    mpot0 = mns.souls(mdb).pot
+    clock = clock + 20 * 60
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    network()
+    local rec = vns.rites(vdb).records[1]
+    check(rec and not vns.rites(vdb).hand and rec.place == "Scarlet Monastery" and rec.bosses == 2 and rec.deaths == 2 and #rec.cards == 5 and #rec.kept == 2 and rec.souls == 6 and rec.cleared,
+        "the leader leaving closes the hand into a Rite Record")
+    check(vns.souls(vdb).pot == pot0 + 6 and heard(valerts, "riterecord: Rite Record: Scarlet Monastery, 5 cards, Myrkul's Coin and Empty Flasks kept, 2 bosses"), "the leader is paid Souls times the cards kept")
+    local mrec = mns.rites(mdb).records[1]
+    check(mrec and mrec.id == rec.id and not mns.rites(mdb).hand and mns.souls(mdb).pot == mpot0 + 6 and heard(malerts, "riterecord: Rite Record"), "each member of the party gets the record and the same Souls")
+    check(vns.rites(rdb).guild[1] and vns.rites(rdb).guild[1].id == rec.id and #vns.rites(rdb).records == 0 and #vns.rites(mdb).guild == 1, "the guild hears the Rite Record once, and it pays only the party")
+    morth.env.game.inInstance, morth.env.game.kind, morth.env.game.instanceName = false, nil, nil
+    morth.event("ZONE_CHANGED_NEW_AREA")
+    check(not vns.riteMarkWorthy(rec) and vns.riteMarkWorthy({cards = {1, 2, 3, 4, 5}, kept = {1, 2, 3, 4, 5}, deaths = 0, cleared = true})
+        and not vns.riteMarkWorthy({cards = {1, 2, 3, 4, 5}, kept = {1, 2, 3, 4}, deaths = 0, cleared = true}), "Unbroken Chain needs 5 cards kept, no deaths and a clear")
+    -- A hand no one accepts is dropped.
+    for _, c in ipairs({vigil}) do
+        c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName = true, "party", "Deadmines"
+        c.event("PLAYER_ENTERING_WORLD")
+    end
+    check(slash(vigil, "rite lock") ~= nil, "the same hand can be locked again in the next run")
+    network()
+    clock = clock + vns.RITE_ACCEPT + 5
+    VP.riteTick(); MP.riteTick()
+    check(not vns.rites(vdb).hand and not mns.rites(mdb).hand and heard(valerts, "The hand was not accepted in time"), "a hand not accepted in 5 minutes is dropped")
+    -- Alone, a hand locks at once. A member who declines ends it.
+    vigil.env.game.party, morth.env.game.party = {}, {}
+    vns.rites(vdb).draft.cards = {"chain"}
+    check(slash(vigil, "rite lock") == "Hand locked. The Rite has begun." and vns.rites(vdb).hand.live, "alone, the hand locks at once")
+    check(slash(vigil, "rite close") and not vns.rites(vdb).hand and vns.rites(vdb).records[1].bosses == 0 and vns.rites(vdb).records[1].souls == 0, "a Rite with no boss down pays nothing")
+    vigil.env.game.party, morth.env.game.party = {"Morth"}, {"Vigil"}
+    slash(vigil, "rite lock")
+    network()
+    check(slash(morth, "rite decline") and not mns.rites(mdb).hand, "a member may decline")
+    network()
+    check(not vns.rites(vdb).hand and heard(valerts, "Morth declined the hand"), "and the leader's hand is dropped")
+    -- The leader marks bosses by hand when the game sends no boss kill (Forever fallback).
+    -- A new second: hand ids carry the lock time, and guild messages held inside the dungeon go out on leaving.
+    clock = clock + 1
+    slash(vigil, "rite lock")
+    network()
+    slash(morth, "rite accept")
+    network()
+    -- Only the hand's leader closes it: a record from anyone else neither closes nor pays the hand.
+    local mlive = mns.rites(mdb).hand
+    local fpot = mns.souls(mdb).pot
+    local fake, fout = mns.receiveRite(mdb, {kind = "record", by = "Rumor", id = mlive.id, leader = "Rumor", bosses = 50, cards = "chain", kept = "chain", minutes = 10},
+        "Rumor", {Rumor = true}, clock, "Morth")
+    check(fake == "rite-record" and not fout.mine and mns.rites(mdb).hand == mlive and mns.souls(mdb).pot == fpot, "a Rite Record not sent by the hand's leader does not close or pay the hand")
+    -- A leader who releases after a wipe is still on the run: the Rite waits for the corpse run.
+    local aliveNow = vigil.env.UnitIsDeadOrGhost
+    vigil.env.UnitIsDeadOrGhost = function(unit) if unit == "player" then return true end return aliveNow(unit) end
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    network()
+    check(vns.rites(vdb).hand and vns.rites(vdb).hand.live and vns.runs(vdb).active and mns.rites(mdb).hand, "releasing spirit outside the dungeon does not end the run or its Rite")
+    vigil.env.UnitIsDeadOrGhost = aliveNow
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Deadmines"
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    check(vns.rites(vdb).hand and vns.rites(vdb).hand.live and vns.runs(vdb).active, "back inside after the corpse run, the Rite goes on")
+    check(not slash(vigil, "rite boss"), "marking bosses by hand needs the setting")
+    vdb.ui.riteBossByHand = true
+    vigil.env.game.target = "Rhahk'Zor"
+    check(slash(vigil, "rite boss") == "Rhahk'Zor is marked down. The party is told." and #vns.runs(vdb).active.bosses == 1, "with Leader marks on, the leader marks the boss down")
+    vigil.env.game.target, vdb.ui.riteBossByHand = nil, nil
+    -- Switched off, a member's addon declines for them.
+    slash(vigil, "rite close")
+    network()
+    vns.setFeature(mdb.ui, "bonedeck", false)
+    slash(vigil, "rite lock")
+    network(); network()
+    check(not mns.rites(mdb).hand and not vns.rites(vdb).hand, "a member with the Bone Deck switched off declines by itself")
+    vns.setFeature(mdb.ui, "bonedeck", true)
+    vns.setFeature(vdb.ui, "bonedeck", false)
+    check(not slash(vigil, "rite lock"), "switched off, no hand locks")
+    vns.setFeature(vdb.ui, "bonedeck", true)
+    clock = clock + 200
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    vigil.env.game.party, morth.env.game.party = {}, {}
+    vigil.env.IsInGroup, vigil.env.UnitIsGroupLeader = nil, nil
+    network()
+    -- The weekly board: clears first, then cards kept, bosses, time. Replays never rank.
+    local bdb = {}
+    local function keep(id, leader, with, kept, minutes, wk, replay, cleared)
+        local x = {id = id, leader = leader, place = w.place, cards = {w.cards[1], w.cards[2], w.cards[3]}, kept = kept, with = with, minutes = minutes, bosses = 5, deaths = 0,
+            start = clock, at = clock, week = wk, replay = replay, cleared = cleared}
+        x.souls = vns.riteSouls(x)
+        return vns.riteKeep(bdb, x, clock)
+    end
+    keep("a", "Bone", {"Bone", "Ghoul"}, {w.cards[1]}, 20, week, nil, true)
+    keep("b", "Grave", {"Grave", "Hollow"}, {w.cards[1], w.cards[2]}, 40, week, nil, true)
+    keep("c", "Rumor", {"Rumor"}, {w.cards[1], w.cards[2], w.cards[3]}, 10, week, nil, nil)
+    keep("d", "Morth", {"Morth"}, {w.cards[1], w.cards[2], w.cards[3]}, 5, week, true, true)
+    check(not keep("a", "Bone", {"Bone"}, {}, 1, week, nil, true), "a record is kept once")
+    local board, replays = vns.riteBoard(bdb, week)
+    check(#board == 3 and board[1].id == "b" and board[2].id == "a" and board[3].id == "c" and #replays == 1 and vns.riteChampion(bdb, week).leader == "Grave",
+        "the board ranks clears first, then cards kept, and replays never rank")
+    -- Rite Champion: last week's best party, on Home and as a prestige mark.
+    local marks0 = vns.marks(vdb).counts.ritechampion or 0
+    check(VP.riteBannerLine() == nil, "no Rite Champion, no banner")
+    local lastW = vns.weeklyRite(week - 1)
+    vns.riteKeep(vdb, {id = "champ", leader = "Morth", place = lastW.place, cards = lastW.cards, kept = {lastW.cards[1]}, with = {"Morth", "Vigil"}, minutes = 33, bosses = 6, deaths = 0,
+        start = clock - 7 * 86400, at = clock - 7 * 86400, week = week - 1, cleared = true}, clock)
+    vns.rites(vdb).seenWeek = nil
+    clock = clock + 61
+    VP.riteTick()
+    check((vns.marks(vdb).counts.ritechampion or 0) == marks0 + 1 and heard(valerts, "ritechampion: Your party is Rite Champion"), "the best party of last week's Rite earns Rite Champion")
+    clock = clock + 61
+    VP.riteTick()
+    check((vns.marks(vdb).counts.ritechampion or 0) == marks0 + 1, "once for each week")
+    check(tostring(VP.riteBannerLine()):find("^Rite Champion: Morth, Vigil%. ") and heard(valerts, "weeklyrite: This week's Rite: " .. w.place), "Home names the Rite Champion, and the week's Rite is announced")
+    if not vigil.env.UDLBlackLedgerFrame.shown then slash(vigil, "") end
+    VP.openTab("home")
+    check(anyText(vigil, "Rite Champion: Morth, Vigil. " .. lastW.place), "the banner sits on Home")
+    -- The screen: the deck, the Weekly Rite and the records.
+    VP.openTab("pve")
+    vigil.click("Bone Deck")
+    vns.rites(vdb).draft.cards = {}
+    VP.openView("bonedeck")
+    check(anyText(vigil, "Your hand: 0 of 5 cards") and anyText(vigil, "The Unbroken Chain (No deaths): No one dies. +50% Souls. Each member's addon reports deaths")
+        and anyText(vigil, "Weekly Rite, " .. vns.riteWeekName(week)) and anyText(vigil, w.place .. " with ") and anyText(vigil, "No party has run it yet.")
+        and anyText(vigil, "Last week's Rite Champion: Morth, Vigil") and anyText(vigil, "Your Rite Records"), "the Bone Deck screen shows the deck, the Weekly Rite and your records")
+    check(VP.riteTakeWeekly() and vns.rites(vdb).draft.week == week and vns.sameCards(vns.rites(vdb).draft.cards, w.cards), "Take the Weekly Rite puts its three cards in your hand")
+    vns.riteToggle(vdb, vns.rites(vdb).draft.cards[1])
+    check(vns.rites(vdb).draft.week == nil, "changing the hand makes it no longer the Weekly Rite")
+    vns.rites(vdb).draft.cards = {}
+    -- /bl test rite and /bl test weeklyrite show samples kept apart from the real records.
+    local mine = #vns.rites(vdb).records
+    slash(vigil, "test rite")
+    check(anyText(vigil, "Bone Deck: sample") and anyText(vigil, "Empty Flasks (No potions): broken. Morth used a potion") and #vns.rites(vdb).records == mine and not vns.rites(vdb).hand,
+        "/bl test rite shows a sample hand and leaves your records alone")
+    slash(vigil, "test weeklyrite")
+    check(anyText(vigil, "Grave, Hollow, Ghoul: 3 of 3 cards kept") and anyText(vigil, "Last week's Rite Champion: Morth, You, Bone"), "/bl test weeklyrite shows a sample board")
+    VP.openView("runs")
+    check(VP.riteSampleDb == nil, "leaving the screen drops the sample")
+    vns.setFeature(vdb.ui, "weeklyrite", false)
+    VP.openView("bonedeck")
+    check(not VP.bdWeek.shown and not VP.bdWeekly.shown and VP.riteBannerLine() == nil, "with the Weekly Rite switched off, its board and banner go away")
+    vns.setFeature(vdb.ui, "weeklyrite", true)
+    VP.openView("bonedeck")
+    check(VP.bdWeek.shown and VP.bdWeekly.shown and VP.bdMain.shown and VP.bdDraw.shown and not VP.bdReport.shown, "switched on, the Bone Deck buttons are back")
+    -- 0.90.0 review: where whispers are held inside instances, the hand locks at the door and the record follows after leaving.
+    do
+        local vg, mg = vigil.env.game, morth.env.game
+        for _, c in ipairs({vigil, morth}) do
+            c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName = false, nil, nil
+            c.event("ZONE_CHANGED_NEW_AREA")
+        end
+        network()
+        vns.rites(vdb).hand, mns.rites(mdb).hand = nil, nil
+        local lines = VP.checkLines()
+        check(table.concat(lines, "\n"):find("Whispers inside instances: %d+ heard this session"), "the game check counts whispers heard inside an instance")
+        vg.party, mg.party = {"Morth"}, {"Vigil"}
+        vns.rites(vdb).draft.cards, vns.rites(vdb).draft.week = {"chain", "reverse"}, nil
+        vdb.ui.riteAtDoor = true
+        check(slash(vigil, "rite lock") == "Hand sent. Wait at the door until the party accepts.", "with Hand locks set to At the door, the leader locks outside")
+        network()
+        local vh, mh = vns.rites(vdb).hand, mns.rites(mdb).hand
+        check(vh and vh.door and mh and mh.door and mh.place == "" and heard(malerts, "The next dungeon: The Unbroken Chain, Wrong Way Round"), "the party is asked at the door, before any dungeon is known")
+        slash(morth, "rite accept")
+        network()
+        check(vh.live and mh.live and not vh.bound, "everyone accepts at the door")
+        local records0 = #vns.rites(vdb).records
+        for _, c in ipairs({vigil, morth}) do
+            c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName = true, "party", "Deadmines"
+            c.event("PLAYER_ENTERING_WORLD")
+        end
+        clock = clock + 3
+        VP.riteTick(); MP.riteTick()
+        check(vh.bound and vh.place == "Deadmines" and mh.bound and mh.place == "Deadmines", "going in binds the hand to the dungeon")
+        -- Inside, Morth's messages are held.
+        morth.env.InChatMessagingLockdown = function() return true end
+        clock = clock + 3
+        MP.riteTick()
+        check(MP.can.instLocked and mdb.ui.riteAtDoor == true and table.concat(MP.checkLines(), "\n"):find("Whispers inside instances: held.", 1, true),
+            "an addon that sees messaging locked inside says so and moves the lock to the door")
+        morth.event("PLAYER_DEAD")
+        network()
+        check(mh.broken.chain and not vh.broken.chain, "a death inside is known to the member's own addon first")
+        vigil.event("ENCOUNTER_END", 1, "Edwin VanCleef", 1, 5, 1)
+        clock = clock + 20 * 60
+        vg.inInstance, vg.kind, vg.instanceName = false, nil, nil
+        vigil.event("ZONE_CHANGED_NEW_AREA")
+        network()
+        clock = clock + 3
+        VP.riteTick()
+        check(vns.rites(vdb).hand == vh and vh.closing and #vns.rites(vdb).records == records0 and vns.riteStillIn(vh)[1] == "Morth", "the leader's Rite waits for the party to come out")
+        morth.env.InChatMessagingLockdown = nil
+        mg.inInstance, mg.kind, mg.instanceName = false, nil, nil
+        morth.event("ZONE_CHANGED_NEW_AREA")
+        network(); network()
+        clock = clock + 3
+        VP.riteTick()
+        network()
+        local rec = vns.rites(vdb).records[1]
+        check(#vns.rites(vdb).records == records0 + 1 and not vns.rites(vdb).hand and rec.place == "Deadmines" and rec.deaths == 1 and rec.bosses == 1 and #rec.kept == 1 and rec.kept[1] == "reverse",
+            "once everyone is out the held death arrives and the Rite Record is written")
+        check(mns.rites(mdb).records[1] and mns.rites(mdb).records[1].id == rec.id and not mns.rites(mdb).hand, "and the party gets the same record")
+        vdb.ui.riteAtDoor, mdb.ui.riteAtDoor, mdb.ui.riteDoorTold, MP.can.instLocked = nil, nil, nil, nil
+        vg.party, mg.party = {}, {}
+    end
+    VP.alert, MP.alert = vAlert, mAlert
 end
 do
     -- The sacrifice to Myrkul (December 17, 2026): a listed dungeon's bosses tick off as they fall, and the final

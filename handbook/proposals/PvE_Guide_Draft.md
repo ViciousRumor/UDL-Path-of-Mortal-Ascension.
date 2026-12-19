@@ -1,13 +1,13 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.89.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.90.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 
 ## What do I do
 
 1. Find a group. (Opens: Finding a group)
-2. Kill the bosses. The Black Ledger ticks each one off. (Opens: During the run)
+2. Kill the bosses. The Black Ledger ticks each one off. (Opens: During the run, then Bone Deck and the Weekly Rite)
 3. Offer the last boss to Myrkul. (Opens: The sacrifice)
 4. Send the run as proof for your quest. (Opens: Proof and Favor)
 5. Stuck at a door or a raid entrance? (Opens: Keys and attunements)
@@ -43,6 +43,20 @@ Don't know a word? Select it.
 - Inner Council verifies it and authorizes Favor. The addon never awards Favor.
 - No evidence. No verification. No Favor.
 - Dungeons and raids shows your runs, the guild's runs and the fastest clears.
+
+## Bone Deck and the Weekly Rite
+
+- Want a harder run? The Bone Deck is a set of rule cards a party takes on by choice.
+- The leader picks up to 5 cards on the Bone Deck screen and locks the hand inside, before the first boss.
+- If messages are held inside dungeons, the hand locks at the door instead. Everyone accepts there, then goes in.
+- Everyone in the party accepts. Type /bl rite accept.
+- Each boss pays 2 Souls, times the cards kept.
+- Breaking a card only loses that card's bonus. The run goes on.
+- Your addon reports your own deaths and potions. The party reports No Rest.
+- The finished hand is kept as a Rite Record.
+- Weekly Rite: every Tuesday the whole guild gets the same dungeon and the same 3 cards.
+- The best party of the week is Rite Champion, named on Home.
+- Souls and marks only. Never Favor.
 
 ## Keys and attunements
 

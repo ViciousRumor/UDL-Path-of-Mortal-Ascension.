@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted", "bonedeck"}
 local inset = 16
 local gap = 8
 
@@ -2016,6 +2016,7 @@ end
 G.RECAP_TRIES = {0.3, 1, 2.5}
 function G.onDied()
     pcall(ns.runDeath, db)
+    pcall(G.riteDied)
     pcall(G.soulDeath)
     local death = {at = time(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
         myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName()}
@@ -2518,12 +2519,28 @@ function G.trackRun()
     local place = GetInstanceInfo and GetInstanceInfo() or G.zoneName()
     local active = ns.runs(db).active
     local inRun = inside and (kind == "party" or kind == "raid")
-    if active and (not inRun or active.place ~= place) then G.finishRun() end
+    -- A released ghost at the graveyard is still on the run: the run and its Rite wait for the corpse run.
+    local released = not inside and UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+    if active and not released and (not inRun or active.place ~= place) then G.finishRun() end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
 end
 function G.finishRun()
     local recap = ns.runEnd(db, time())
+    -- A Bone Deck hand ends with its leader's run.
+    local hand = ns.rites(db).hand
+    if hand and hand.mine then
+        -- A visit too short to be a run drops the hand.
+        if recap and hand.live and hand.door and #ns.riteStillIn(hand) > 0 then
+            -- A door hand waits for the party's held reports before it becomes a Rite Record.
+            hand.closing = {minutes = recap.minutes, bosses = recap.bosses, start = recap.start, at = time()}
+            pcall(G.riteDraw)
+        elseif recap and hand.live then pcall(G.riteClose, recap) else pcall(G.riteDecline) end
+    elseif hand and hand.door and hand.bound then
+        -- Out of the dungeon: held deaths and broken cards go first, then this.
+        hand.left = true
+        pcall(G.riteSay, "out", {id = hand.id})
+    end
     if not recap then return end
     local record = ns.beatsGuildRecord(db, recap)
     local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
@@ -2538,6 +2555,7 @@ end
 function G.onRunEvent(event, a, b, c, d, e)
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
+        G.can.bossEvents = (G.can.bossEvents or 0) + 1
         if ns.runBoss(db, tostring(b), time()) then pcall(G.onDungeonBoss, tostring(b)) end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
@@ -5132,7 +5150,7 @@ G.TABS = {
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
         cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
-        cards = {"runs"}},
+        cards = {"runs", "bonedeck"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
         cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster", "activities", "decree", "memberrecord", "evaluation"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
@@ -5153,7 +5171,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01", bonedeck = "INV_Misc_Bone_01"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5378,6 +5396,7 @@ card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's 
 card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who holds them")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
+card("bonedeck", "Bone Deck", "Dungeon rule cards for more Souls, and the Weekly Rite")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
@@ -9561,7 +9580,7 @@ G.GUIDE_AT = {warroom = "Finding your way", souls = "Keeping your Souls", worldp
     season = "Wars, grounds and seasons", warchronicle = "Wars, grounds and seasons", duels = "Fighting together", battlegrounds = "Fighting together",
     blooding = "Fighting together", reviews = "Fighting together", guildmap = "Fighting together"}
 -- The dungeon and raid guide is a second chapter (handbook/proposals/PvE_Guide_Draft.md).
-G.GUIDE_PVE_AT = {runs = "During the run", lfg = "Finding a group", daily = "Finding a group"}
+G.GUIDE_PVE_AT = {runs = "During the run", bonedeck = "Bone Deck and the Weekly Rite", lfg = "Finding a group", daily = "Finding a group"}
 G.guideOpen, G.guideWord, G.guideKind = {}, {}, "pvp"
 function G.guideData() return G.guideKind == "pve" and ns.pveGuide or ns.pvpGuide end
 -- The guide behind a screen's ?: its kind and the section to open.
@@ -9848,6 +9867,564 @@ end
 G.bossPlaceButton = action(views.runs, 0, 250, "Dungeon", function() G.bossPick.place, G.bossPick.boss = G.bossPick.place + 1, 1; refresh() end)
 G.bossNameButton = action(views.runs, 254, 250, "Boss", function() G.bossPick.boss = G.bossPick.boss + 1; refresh() end)
 G.bossMarkButton = action(views.runs, 508, 150, "Mark not needed", function() return G.markBoss() end)
+
+-- Bone Deck and Weekly Rite (0.90.0, Rites.lua). ------------------------------------------------------------
+function G.riteDb() return G.riteSampleDb or db end
+function G.riteDraw()
+    if G.drawTracker then pcall(G.drawTracker, "rite") end
+    if G.nav and G.nav.view == "bonedeck" and frame:IsShown() then pcall(refresh) end
+end
+-- The party as the game shows it now: place, size, races, levels and the guild record here.
+function G.riteCtx()
+    local a = ns.runs(db).active
+    local ctx = {place = a and ns.dungeonName(a.place) or nil, size = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1), races = {}, levels = {}}
+    local units = {"player"}
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, raid and 40 or 4 do units[#units+1] = (raid and "raid" or "party") .. i end
+    for _, unit in ipairs(units) do
+        if unit == "player" or (UnitExists and UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player"))) then
+            local race = UnitRace and select(2, UnitRace(unit))
+            if race then ctx.races[#ctx.races+1] = race end
+            local level = UnitLevel and UnitLevel(unit)
+            if level and level > 0 then ctx.levels[#ctx.levels+1] = level end
+        end
+    end
+    if a then
+        for _, g in ipairs(ns.guildRecords(db)) do if g.place == a.place then ctx.record = {minutes = g.minutes, bosses = #g.bosses} end end
+    end
+    return ctx, a
+end
+-- Potions and healthstones in your bags. nil when the bags cannot be read.
+function G.potionCount()
+    local slots = C_Container and C_Container.GetContainerNumSlots
+    local info = C_Container and C_Container.GetContainerItemInfo
+    local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not (slots and info and instant) then return nil end
+    local n, read = 0, false
+    for bag = 0, 4 do
+        local okSlots, count = pcall(slots, bag)
+        for slot = 1, okSlots and tonumber(count) or 0 do
+            local ok, item = pcall(info, bag, slot)
+            read = read or ok
+            if ok and type(item) == "table" and item.itemID then
+                local _, _, _, _, _, class, sub = instant(item.itemID)
+                local name = tostring(item.itemName or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item.itemID)) or "")
+                if (class == 0 and sub == 1) or name:find("Healthstone", 1, true) then n = n + (tonumber(item.stackCount) or 1) end
+            end
+        end
+    end
+    if not read then return nil end
+    G.can.bagCount = true
+    return n
+end
+-- Forever fallback (0.90.0 review): where whispers are held inside instances, the hand locks at the door.
+function G.riteDoor() return db.ui.riteAtDoor == true end
+function G.riteInside() return IsInInstance and select(1, IsInInstance()) == true end
+G.RITE_PLACE_CARDS = {hourglass = true, bare = true, reverse = true}
+function G.riteFlasksWitnessed(hand) return db.ui.riteFlasksWitnessed == true or hand.potions == nil end
+function G.riteSay(kind, fields)
+    local hand = ns.rites(db).hand
+    if not (hand and courier) then return end
+    local to = {}
+    for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
+    if next(to) then courier.post(ns.buildBoneRite(me, kind, fields, time()), to, "Bone Deck") end
+end
+function G.riteRevealed(hand)
+    local a = ns.runs(db).active
+    return hand.revealed == true or (a ~= nil and #a.bosses > 0)
+end
+function G.riteBreakAlert(hand, key, why)
+    if key == hand.coin and not G.riteRevealed(hand) then return end
+    G.alert("ritebroken", ("%s is broken: %s"):format(ns.riteCard(key).name, why), {subject = hand.id .. key})
+    G.riteDraw()
+end
+-- Break a card yourself and tell the party. Returns true the first time.
+function G.riteBroke(key, why)
+    local hand = ns.rites(db).hand
+    if not ns.riteLive(hand) then return false end
+    if not ns.riteBreak(hand, key, ns.shortName(me), why, time()) then return false end
+    G.riteSay("break", {id = hand.id, card = key, why = why})
+    G.riteBreakAlert(hand, key, why)
+    return true
+end
+function G.riteDied()
+    local hand = db and ns.rites(db).hand
+    if not (ns.riteLive(hand) and ns.runs(db).active) then return end
+    hand.deaths = (hand.deaths or 0) + 1
+    local why = ns.shortName(me) .. " died"
+    G.riteSay("death", {id = hand.id})
+    if ns.riteBreak(hand, "chain", ns.shortName(me), why, time()) then G.riteBreakAlert(hand, "chain", why) end
+end
+function G.riteLock()
+    assert(G.featureOn("bonedeck"), "The Bone Deck is switched off")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local r = ns.rites(db)
+    assert(not r.hand, "A hand is already locked")
+    local ctx, a = G.riteCtx()
+    local door = G.riteDoor()
+    if door then
+        assert(not a and not G.riteInside(), "Lock the hand at the dungeon door, before you go in")
+    else
+        assert(a, "Lock the hand inside the dungeon, at the entrance")
+        assert(#a.bosses == 0, "The hand locks before the first boss")
+        assert(G.chatLocked() ~= true, "Messages are held in here. Leave, set Settings, Hand locks to At the door, and lock before you go in")
+    end
+    assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"), "Only the party leader locks the hand")
+    local mates = G.groupGuildmates()
+    assert(ctx.size - 1 <= #mates, "Everyone in the party must be a guild member with the Black Ledger")
+    local d = r.draft
+    assert(#d.cards > 0, "Pick at least one card first")
+    for _, k in ipairs(d.cards) do
+        -- At the door the dungeon is not known yet: its cards are checked on the way in.
+        if not (door and G.RITE_PLACE_CARDS[k]) then
+            local ok, why = ns.riteCanPick(k, d.cards, ctx)
+            assert(ok, ns.riteCard(k).name .. ": " .. tostring(why))
+        end
+    end
+    local now = time()
+    local week, replay
+    local w = d.week and ns.weeklyRite(d.week)
+    if w and ns.sameCards(w.cards, d.cards) and (door or ctx.place == w.place) then week, replay = d.week, d.week ~= ns.riteWeek(now) end
+    local party = {ns.shortName(me)}
+    for _, n in ipairs(mates) do party[#party+1] = n end
+    local id = ns.shortName(me) .. "-" .. now
+    local place = a and a.place or ""
+    r.hand = ns.riteNewHand(id, ns.shortName(me), d.cards, place, party, now, week, replay, door)
+    r.hand.mine = true
+    r.hand.potions = G.potionCount()
+    G.riteSay("hand", {id = id, place = place, cards = table.concat(d.cards, ","), party = table.concat(party, ","), week = week, replay = replay and 1 or nil,
+        door = door and 1 or nil})
+    G.riteDraw()
+    if door then return r.hand.live and "Hand locked at the door. Go in." or "Hand sent. Wait at the door until the party accepts." end
+    return r.hand.live and "Hand locked. The Rite has begun." or "Hand sent. Waiting for the party to accept."
+end
+function G.riteAccept()
+    local hand = ns.rites(db).hand
+    local mine = ns.shortName(me)
+    assert(hand and not hand.mine, "No hand waits for you")
+    assert(not hand.accepted[mine], "You already accepted")
+    hand.accepted[mine] = true
+    hand.potions = G.potionCount()
+    if #ns.riteWaiting(hand) == 0 then hand.live, hand.liveAt = true, time() end
+    G.riteSay("accept", {id = hand.id})
+    G.riteDraw()
+    return hand.live and "Accepted. The Rite has begun." or "Accepted. Waiting for the rest of the party."
+end
+function G.riteDecline()
+    local r = ns.rites(db)
+    local hand = r.hand
+    assert(hand and (hand.mine or not hand.live), "No hand waits for you")
+    G.riteSay(hand.mine and "drop" or "decline", {id = hand.id})
+    r.hand = nil
+    G.riteDraw()
+    return "The hand is dropped. No Rite this run."
+end
+function G.riteReward(rec)
+    G.addSouls(rec.souls)
+    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec), {subject = rec.id})
+    if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
+    G.riteDraw()
+end
+-- The leader closes the hand into a Rite Record: on leaving the dungeon, or by hand.
+function G.riteClose(recap)
+    local r = ns.rites(db)
+    local hand = r.hand
+    assert(hand and hand.mine, "Only the leader closes the Rite")
+    local now = time()
+    if not hand.live or (hand.door and not hand.bound) then return G.riteDecline() end
+    recap = recap or hand.closing
+    local a = ns.runs(db).active
+    local run = recap and {minutes = recap.minutes, bosses = recap.bosses, start = recap.start}
+        or a and {minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)), bosses = a.bosses, start = a.start}
+    assert(run, "No run to close")
+    local record
+    for _, g in ipairs(ns.guildRecords(db)) do if g.place == hand.place then record = {minutes = g.minutes, bosses = #g.bosses} end end
+    local rec = ns.riteClose(hand, run, record, now)
+    local json = ns.buildBoneRite(me, "record", ns.riteRecordFields(rec), now)
+    local to = {}
+    for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
+    if next(to) then courier.post(json, to, "Rite Record") end
+    r.hand = nil
+    ns.riteKeep(db, rec, now)
+    ns.riteMine(db, rec)
+    if G.guildOK() then pcall(courier.broadcast, json) end
+    G.riteReward(rec)
+    return "Rite Record kept: " .. ns.riteRecordLine(rec)
+end
+-- A party member reports a witnessed card broken.
+function G.riteWitnessed(hand)
+    local out = {}
+    for _, k in ipairs(ns.riteCards(hand)) do
+        local hidden = k == hand.coin and not G.riteRevealed(hand)
+        if not hand.broken[k] and not hidden and (ns.riteCard(k).witnessed or (k == "flasks" and G.riteFlasksWitnessed(hand))) then out[#out+1] = k end
+    end
+    return out
+end
+function G.riteReport(key)
+    local hand = ns.rites(db).hand
+    assert(ns.riteLive(hand), "No Rite is running")
+    local open = G.riteWitnessed(hand)
+    key = key ~= "" and key or open[1]
+    assert(key and ns.riteHas(open, key), "No witnessed card to report")
+    G.riteBroke(key, ns.shortName(me) .. " reported it broken")
+    return ns.riteCard(key).name .. " is reported broken. The party is told."
+end
+-- Forever fallback: the leader marks each boss by hand when the game sends no boss kill.
+function G.riteBoss()
+    local hand = ns.rites(db).hand
+    assert(ns.riteLive(hand) and hand.mine, "Only the leader of a running Rite marks a boss")
+    assert(db.ui.riteBossByHand, "Settings, Boss kills must be set to Leader marks")
+    local a = ns.runs(db).active
+    assert(a, "You are not in a run")
+    local name = (UnitName and UnitName("target")) or ("Boss " .. (#a.bosses + 1))
+    assert(ns.runBoss(db, name, time()), "That boss is already down")
+    pcall(G.onDungeonBoss, name)
+    G.riteSay("boss", {id = hand.id, name = name})
+    G.riteDraw()
+    return name .. " is marked down. The party is told."
+end
+function G.riteDrawCards()
+    assert(not ns.rites(db).hand, "A hand is already locked")
+    local cards = ns.riteDraw(db, (G.riteCtx()), function(n) return math.random(1, n) end)
+    refresh()
+    return #cards .. " cards drawn"
+end
+function G.riteTakeWeekly(week)
+    assert(not ns.rites(db).hand, "A hand is already locked")
+    week = week or ns.riteWeek(time())
+    local w = assert(ns.weeklyRite(week), "No Weekly Rite")
+    local d = ns.rites(db).draft
+    d.cards, d.week = {}, week
+    for _, k in ipairs(w.cards) do d.cards[#d.cards+1] = k end
+    refresh()
+    return "Your hand holds the Weekly Rite: " .. ns.weeklyLine(w)
+end
+function G.onRiteHeard(kind, info, sender)
+    local r = ns.rites(db)
+    if kind == "rite-hand" then
+        if not G.featureOn("bonedeck") then pcall(G.riteDecline); return end
+        G.alert("ritehand", ("%s asks you to accept a Bone Deck hand. %s. Type /bl rite accept"):format(info.leader, ns.riteHandLine(info)), {subject = info.id})
+    elseif kind == "rite-live" then
+        G.alert("ritehand", "The hand is locked. The Rite has begun. " .. ns.riteHandLine(info), {subject = info.id .. "live"})
+    elseif kind == "rite-decline" then
+        G.alert("ritehand", info.by .. " declined the hand. No Rite this run", {subject = info.hand.id .. "no"})
+    elseif kind == "rite-drop" then
+        G.alert("ritehand", info.by .. " dropped the hand. No Rite this run", {subject = info.hand.id .. "no"})
+    elseif kind == "rite-break" then
+        G.riteBreakAlert(info.hand, info.card, info.why)
+    elseif kind == "rite-boss" then
+        if ns.runs(db).active and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
+    elseif kind == "rite-record" then
+        local rec = info.rec
+        if info.mine then G.riteReward(rec)
+        elseif info.new and rec.week == ns.riteWeek(time()) and not rec.replay and G.featureOn("weeklyrite") then
+            G.alert("weeklyrite", ("Weekly Rite: %s finished. %d of %d cards kept, %d min"):format(ns.riteParty(rec), #rec.kept, #rec.cards, rec.minutes), {subject = rec.id})
+        end
+    end
+    G.riteDraw()
+end
+function G.riteTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.riteTickAt or 0) > now - 2 then return end
+    G.riteTickAt = now
+    local r = ns.rites(db)
+    local dropped = ns.riteExpire(db, now)
+    if dropped then
+        G.alert("ritehand", dropped.live and "The Rite ran out of time. No Rite Record" or (dropped.door or not G.riteInside()) and "The hand was not accepted in time. No Rite this run"
+            or "The hand was not accepted in time. If this keeps happening, set Settings, Hand locks to At the door", {subject = dropped.id .. "late"})
+        G.riteDraw()
+    end
+    local hand = r.hand
+    -- Whispers inside an instance: the game says when messaging is locked there.
+    if G.riteInside() and G.chatLocked() == true and not G.can.instLocked then
+        G.can.instLocked = true
+        if not db.ui.riteAtDoor and db.ui.riteDoorTold ~= true then
+            db.ui.riteAtDoor, db.ui.riteDoorTold = true, true
+            G.notice("records", "Black Ledger: messages are held inside this instance. Bone Deck hands now lock at the door. Settings, Hand locks changes it back.")
+        end
+    end
+    -- A door hand meets its dungeon on the way in, and closes once the party is out.
+    if hand and hand.door then
+        local a = ns.runs(db).active
+        if a and not hand.bound then
+            if not hand.live or #a.bosses > 0 then
+                G.alert("ritehand", "The hand was not accepted before going in. No Rite this run", {subject = hand.id .. "late"})
+                if hand.mine then pcall(G.riteDecline) else r.hand = nil end
+                hand = nil
+            else
+                local ctx = G.riteCtx()
+                ns.riteBind(hand, a.place, ctx.place)
+                hand.potions = G.potionCount()
+                if hand.mine then
+                    for k in pairs(G.RITE_PLACE_CARDS) do
+                        if ns.riteHas(ns.riteCards(hand), k) and not hand.broken[k] then
+                            local ok, why = ns.riteCanPick(k, ns.riteCards(hand), ctx)
+                            if not ok then G.riteBroke(k, why) end
+                        end
+                    end
+                end
+            end
+            G.riteDraw()
+        elseif hand.mine and hand.closing and (#ns.riteStillIn(hand) == 0 or now - hand.closing.at > ns.RITE_DOOR_WAIT) then
+            pcall(G.riteClose, hand.closing)
+            hand = nil
+        end
+    end
+    if ns.riteLive(hand) and not (hand.door and (not hand.bound or hand.closing or hand.left)) then
+        local cards = ns.riteCards(hand)
+        local a = ns.runs(db).active
+        if hand.coin and not hand.revealed and a and #a.bosses > 0 then
+            hand.revealed = true
+            local b = hand.broken[hand.coin]
+            G.alert("ritecoin", ("Myrkul's Coin shows %s%s"):format(ns.riteCardName(hand.coin), b and (". Already broken: " .. b.why) or ""), {subject = hand.id})
+            G.riteDraw()
+        end
+        if ns.riteHas(cards, "flasks") and not hand.broken.flasks and not G.riteFlasksWitnessed(hand) then
+            local n = G.potionCount()
+            if n and n < hand.potions then G.riteBroke("flasks", ns.shortName(me) .. " used a potion")
+            elseif n and n > hand.potions then hand.potions = n end
+        end
+        if hand.mine and a then
+            local ctx = G.riteCtx()
+            if ns.riteHas(cards, "four") and ctx.size > 4 then G.riteBroke("four", "A fifth player joined") end
+            for _, k in ipairs({"bloodline", "bare"}) do
+                if ns.riteHas(cards, k) and not hand.broken[k] then
+                    local ok, why = ns.riteCanPick(k, cards, ctx)
+                    if not ok then G.riteBroke(k, why) end
+                end
+            end
+            if ns.riteHas(cards, "reverse") and not hand.broken.reverse and ns.riteOrderBroken(hand.place, a.bosses) then
+                G.riteBroke("reverse", "A boss fell out of order")
+            end
+        end
+    end
+    -- Each minute: the week's turn, and last week's Rite Champion.
+    if (G.riteSlowAt or 0) > now - 60 then return end
+    G.riteSlowAt = now
+    if not G.featureOn("weeklyrite") then return end
+    local week = ns.riteWeek(now)
+    if r.seenWeek ~= week then
+        r.seenWeek = week
+        local w = ns.weeklyRite(week)
+        if w then G.alert("weeklyrite", "This week's Rite: " .. ns.weeklyLine(w), {subject = "week" .. week}) end
+    end
+    local champ = ns.riteChampion(db, week - 1)
+    if champ then
+        local mine = ns.sameName(champ.leader, me)
+        for _, n in ipairs(champ.with) do if ns.sameName(n, me) then mine = true end end
+        if mine then
+            local line = ns.earnMark(db, "ritechampion", now, "week" .. (week - 1))
+            if line then G.markEarned(line); G.alert("ritechampion", "Your party is Rite Champion for the " .. ns.riteWeekName(week - 1), {subject = "champ" .. week}) end
+        end
+    end
+end
+-- Home: last week's Rite Champion, until the next reset.
+function G.riteBannerLine()
+    if not (db and G.featureOn("weeklyrite")) then return nil end
+    local champ = ns.riteChampion(db, ns.riteWeek(time()) - 1)
+    if not champ then return nil end
+    return ("Rite Champion: %s. %s, %d of %d cards kept, %d min"):format(ns.riteParty(champ), champ.place, #champ.kept, #champ.cards, champ.minutes)
+end
+-- The hand as short lines, for the screen and the tracker.
+function G.riteHandLines(rdb, compact)
+    local hand = ns.rites(rdb).hand
+    local out = {}
+    if not hand then return out end
+    local sample = G.riteSampleDb ~= nil
+    local a = not sample and ns.runs(db).active or nil
+    local bosses = sample and 2 or (a and #a.bosses or 0)
+    local revealed = sample or G.riteRevealed(hand)
+    out[#out+1] = (hand.live and "Rite running: " or "Hand waits: ") .. ns.riteHandLine(hand)
+    if hand.door and not hand.bound then out[#out+1] = hand.live and "Locked at the door. It binds to the dungeon you enter" or "Stay at the door until everyone accepts" end
+    if hand.closing then out[#out+1] = "Waiting for the party to leave and report: " .. table.concat(ns.riteStillIn(hand), ", ") end
+    local kept = {}
+    for _, k in ipairs(hand.cards) do
+        local b = hand.broken[k]
+        local c = ns.riteCard(k)
+        local text = (compact and c.name or ns.riteCardName(k)) .. ": " .. (b and ("broken. " .. b.why) or "kept")
+        if k == "coin" and hand.coin then
+            local hb = hand.broken[hand.coin]
+            text = (compact and c.name or ns.riteCardName(k)) .. ": " .. (revealed and ("shows " .. ns.riteCard(hand.coin).name .. (hb and (", broken. " .. hb.why) or ", kept")) or "hidden until the first boss")
+            if revealed and not hb then kept[#kept+1] = hand.coin end
+            if not (revealed and hb) then kept[#kept+1] = k end
+        elseif not b then kept[#kept+1] = k end
+        out[#out+1] = text
+    end
+    if hand.live then
+        local souls = ns.riteSouls({bosses = bosses, kept = kept})
+        out[#out+1] = ("%d boss%s down, %d Souls so far. Each boss pays %d, plus %d%% for the cards kept"):format(bosses, bosses == 1 and "" or "es", souls, ns.RITE_BOSS_SOULS, ns.riteBonus(kept))
+    else
+        out[#out+1] = "Waiting for: " .. table.concat(ns.riteWaiting(hand), ", ")
+        if not hand.mine and not hand.accepted[ns.shortName(me)] then out[#out+1] = "Select Accept the hand, or type /bl rite decline" end
+    end
+    return out
+end
+G.bdHeading = label(views.bonedeck, 0, "GameFontNormalLarge")
+G.bdDetails = scrollText(views.bonedeck, "UDLBlackLedgerBoneDeckScroll", -26, 40)
+G.bd = {back = 0}
+function G.refreshBoneDeck()
+    local rdb = G.riteDb()
+    local r = ns.rites(rdb)
+    local now = time()
+    local sample = G.riteSampleDb ~= nil
+    G.bdHeading:SetText(sample and "Bone Deck: sample" or "Bone Deck")
+    local rows, go = {}, {}
+    local hand = r.hand
+    if not G.featureOn("bonedeck") then rows[#rows+1] = "The Bone Deck is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
+    for i, l in ipairs(G.riteHandLines(rdb)) do rows[#rows+1] = (i == 1 and "" or "  ") .. safeText(l) end
+    if hand then rows[#rows+1] = "" end
+    local ctx = G.riteCtx()
+    if not hand then
+        rows[#rows+1] = ("Your hand: %d of %d cards. Select a card to add it or take it out. The leader locks the hand inside, before the first boss."):format(#r.draft.cards, ns.RITE_HAND_MAX)
+        for _, c in ipairs(ns.RITE_CARDS) do
+            local chosen = ns.riteHas(r.draft.cards, c.key)
+            local ok, why = ns.riteCanPick(c.key, r.draft.cards, ctx)
+            local text = safeText(("%s (%s): %s. +%d%% Souls. %s%s"):format(c.name, c.plain, c.rule, c.bonus, c.check, (ctx.place and not ok) and (". Not here: " .. why) or ""))
+            rows[#rows+1] = (chosen and "> " or "• ") .. text
+            go[text] = function()
+                local done, err = pcall(ns.riteToggle, db, c.key)
+                if not done then status:SetText(safeText(tostring(err):match(":%d+: (.*)$") or tostring(err))) end
+                refresh()
+            end
+        end
+        rows[#rows+1] = ""
+    end
+    local week = ns.riteWeek(now) - G.bd.back
+    local w = ns.weeklyRite(week)
+    if G.featureOn("weeklyrite") and w then
+        rows[#rows+1] = ("Weekly Rite, %s. The same dungeon and cards for the whole guild:"):format(ns.riteWeekName(week))
+        rows[#rows+1] = "  " .. safeText(ns.weeklyLine(w))
+        if G.bd.back == 0 then
+            local left = ns.riteWeekStart(week + 1) - now
+            rows[#rows+1] = left >= 86400 and ("  Ends in %d day%s"):format(math.floor(left / 86400), math.floor(left / 86400) == 1 and "" or "s") or ("  Ends in %d hours"):format(math.max(1, math.floor(left / 3600)))
+        end
+        local board, replays = ns.riteBoard(rdb, week)
+        if #board == 0 then rows[#rows+1] = "  No party has run it yet." end
+        for i, g in ipairs(board) do
+            if i > 8 then break end
+            rows[#rows+1] = ("  %d. %s: %d of %d cards kept, %d boss%s, %d min%s"):format(i, safeText(ns.riteParty(g)), #g.kept, #g.cards, g.bosses, g.bosses == 1 and "" or "es", g.minutes,
+                (i == 1 and G.bd.back > 0) and ". Rite Champion" or "")
+        end
+        for i, g in ipairs(replays) do
+            if i > 4 then break end
+            rows[#rows+1] = ("  Replay. %s: %d of %d cards kept, %d min"):format(safeText(ns.riteParty(g)), #g.kept, #g.cards, g.minutes)
+        end
+        local champ = G.bd.back == 0 and ns.riteChampion(rdb, week - 1)
+        if champ then rows[#rows+1] = "  Last week's Rite Champion: " .. safeText(ns.riteParty(champ)) end
+        rows[#rows+1] = ""
+    end
+    rows[#rows+1] = "Your Rite Records:"
+    if #r.records == 0 then rows[#rows+1] = "  None yet. A locked hand becomes a Rite Record when the leader leaves the dungeon." end
+    for i, rec in ipairs(r.records) do
+        if i > 10 then break end
+        rows[#rows+1] = "  " .. date("%d %b", rec.start) .. "  " .. safeText(ns.riteRecordLine(rec))
+    end
+    G.bdDetails(table.concat(rows, "\n"), function(line) return go[line] end)
+    -- Buttons follow the hand.
+    local mineShort = ns.shortName(me)
+    local live = ns.riteLive(r.hand) and not sample
+    local byHand = live and r.hand.mine and db.ui.riteBossByHand
+    G.bdDraw:SetText(byHand and "Boss down" or "Draw 3")
+    G.bdDraw:SetShown(byHand or not r.hand)
+    local main
+    if not r.hand then main = "Lock the hand"
+    elseif sample then main = nil
+    elseif r.hand.mine then main = live and "Close the Rite" or "Drop the hand"
+    elseif not r.hand.accepted[mineShort] then main = "Accept the hand" end
+    G.bdMain:SetShown(main ~= nil)
+    if main then G.bdMain:SetText(main) end
+    G.bdWeekly:SetShown(not r.hand and G.featureOn("weeklyrite") and w ~= nil)
+    G.bdWeekly:SetText(G.bd.back == 0 and "Take the Weekly Rite" or "Replay this Rite")
+    G.bdWeek:SetShown(G.featureOn("weeklyrite"))
+    G.bdWeek:SetText(G.bd.back == 0 and "Week: this" or ("Week: %d ago"):format(G.bd.back))
+    local open = live and G.riteWitnessed(r.hand) or {}
+    G.bdReport:SetShown(#open > 0)
+    if #open > 0 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name) end
+end
+G.bdDraw = action(views.bonedeck, 0, 96, "Draw 3", function()
+    local hand = ns.rites(db).hand
+    if hand then return G.riteBoss() end
+    return G.riteDrawCards()
+end)
+G.bdMain = action(views.bonedeck, 100, 130, "Lock the hand", function()
+    local hand = ns.rites(db).hand
+    if not hand then return G.riteLock() end
+    if hand.mine then return G.riteClose() end
+    return G.riteAccept()
+end)
+G.bdWeekly = action(views.bonedeck, 234, 150, "Take the Weekly Rite", function() return G.riteTakeWeekly(ns.riteWeek(time()) - G.bd.back) end)
+G.bdWeek = action(views.bonedeck, 388, 100, "Week: this", function()
+    -- This week, then each kept week that has a board.
+    local now, r = time(), ns.rites(G.riteDb())
+    local nextBack = 0
+    for back = G.bd.back + 1, ns.RITE_WEEKS_KEPT do
+        if back == 1 or #(ns.riteBoard(G.riteDb(), ns.riteWeek(now) - back)) > 0 then nextBack = back; break end
+    end
+    G.bd.back = nextBack
+    refresh()
+end)
+G.bdReport = action(views.bonedeck, 492, 166, "Broken", function() return G.riteReport("") end)
+function G.riteCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "" then G.openView("bonedeck"); return "Bone Deck opened" end
+    if word == "accept" then return G.riteAccept() end
+    if word == "decline" or word == "drop" then return G.riteDecline() end
+    if word == "lock" then return G.riteLock() end
+    if word == "draw" then return G.riteDrawCards() end
+    if word == "weekly" then return G.riteTakeWeekly() end
+    if word == "close" then return G.riteClose() end
+    if word == "boss" then return G.riteBoss() end
+    if word == "broke" or word == "broken" then
+        local key = ""
+        for _, c in ipairs(ns.RITE_CARDS) do
+            if arg ~= "" and (c.key == arg or c.name:lower():find(arg, 1, true)) then key = c.key end
+        end
+        return G.riteReport(key)
+    end
+    for _, c in ipairs(ns.RITE_CARDS) do
+        if c.key == word or c.name:lower() == (word .. " " .. arg):gsub("%s+$", "") then
+            ns.riteToggle(db, c.key)
+            G.riteDraw()
+            return ns.riteHas(ns.rites(db).draft.cards, c.key) and (c.name .. " is in your hand") or (c.name .. " is out of your hand")
+        end
+    end
+    error("Try /bl rite, then accept, decline, lock, draw, weekly, close, boss or broke")
+end
+function G.buildRiteSettings(ui)
+    G.settingRow("Bone Deck", true)
+    G.settingChoice("Boss kills", "Automatic", function() ui().riteBossByHand = not ui().riteBossByHand or nil end,
+        function() return "How a Rite counts bosses. Leader marks if the game sends no boss kill here", ui().riteBossByHand and "Leader marks" or "Automatic" end)
+    G.settingChoice("Empty Flasks", "Bag counts", function() ui().riteFlasksWitnessed = not ui().riteFlasksWitnessed or nil end,
+        function() return "How Empty Flasks is checked. Witnessed if bag counts cannot be read", ui().riteFlasksWitnessed and "Witnessed" or "Bag counts" end)
+    G.settingChoice("Hand locks", "Inside the dungeon", function() ui().riteAtDoor = not ui().riteAtDoor or nil; ui().riteDoorTold = true end,
+        function() return "Where the leader locks the hand. At the door if messages are held inside", ui().riteAtDoor and "At the door" or "Inside the dungeon" end)
+end
+ns.addTest({key = "rite", about = "A sample Bone Deck hand with a broken card, and a Rite Record", run = function()
+    G.bd.back = 0
+    G.openView("bonedeck")
+    G.riteSampleDb = {}
+    ns.riteSample(G.riteSampleDb, time(), "You")
+    refresh()
+    G.alert("ritehand", "Sample: Morth asks you to accept a Bone Deck hand. Type /bl rite accept", {force = true})
+    G.alert("ritebroken", "Sample: Empty Flasks is broken: Morth used a potion", {force = true})
+    G.alert("ritecoin", "Sample: Myrkul's Coin shows The Unbroken Chain (No deaths)", {force = true})
+    G.alert("riterecord", "Sample: Rite Record: Scarlet Monastery, 4 cards, The Unbroken Chain and No Rest kept, 7 bosses, 31 min, 25 Souls", {force = true})
+    if G.drawTracker then pcall(G.drawTracker, "rite") end
+    return "Bone Deck shown with a sample hand"
+end})
+ns.addTest({key = "weeklyrite", about = "The Weekly Rite with a sample board and a Rite Champion", run = function()
+    G.bd.back = 0
+    G.openView("bonedeck")
+    G.riteSampleDb = {}
+    ns.riteSample(G.riteSampleDb, time(), "You")
+    G.riteSampleDb.rites.hand = nil
+    refresh()
+    local w = ns.weeklyRite(ns.riteWeek(time()))
+    G.alert("weeklyrite", "Sample: This week's Rite: " .. (w and ns.weeklyLine(w) or "Scarlet Monastery"), {force = true})
+    G.alert("ritechampion", "Sample: Your party is Rite Champion", {force = true})
+    return "Bone Deck shown with a sample Weekly Rite board"
+end})
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
@@ -12721,9 +13298,10 @@ refresh = function()
     if G.huntedSampleDb and not (G.nav and G.nav.view == "hunted") then G.huntedSampleDb = nil end
     if G.crownSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "souls")) then G.crownSampleDb = nil end
     if G.bondSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "worldpvp" or G.nav.view == "myrecord")) then G.bondSampleDb = nil end
+    if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns, bonedeck = G.refreshBoneDeck,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -13150,6 +13728,28 @@ function G.whatDoLines()
 end
 function G.drawWhatDo(parent, top)
     local lines = G.whatDoLines()
+    -- Above the lines: last week's Rite Champion, when there is one.
+    local banner = G.riteBannerLine and G.riteBannerLine()
+    if banner and not G.riteBanner then
+        local b = CreateFrame("Button", nil, parent)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        b.text:SetPoint("LEFT", 4, 0)
+        b.text:SetPoint("RIGHT", -4, 0)
+        b.text:SetJustifyH("LEFT")
+        if b.text.SetWordWrap then b.text:SetWordWrap(false) end
+        b:SetScript("OnClick", function() if cards.bonedeck and cards.bonedeck:IsShown() then showView("bonedeck") end end)
+        G.riteBanner = b
+    end
+    if G.riteBanner then G.riteBanner:SetShown(banner ~= nil) end
+    local bannerUsed = 0
+    if banner then
+        G.riteBanner:ClearAllPoints()
+        G.riteBanner:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
+        G.riteBanner:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+        G.riteBanner:SetHeight(17)
+        G.riteBanner.text:SetText(safeText(banner))
+        top, bannerUsed = top - 17, 17
+    end
     G.whatDoRows = G.whatDoRows or {}
     for i, line in ipairs(lines) do
         local r = G.whatDoRows[i]
@@ -13177,7 +13777,8 @@ function G.drawWhatDo(parent, top)
     end
     for i = #lines + 1, #G.whatDoRows do G.whatDoRows[i]:Hide() end
     local used = #lines > 0 and (#lines * 17 + 6) or 0
-    return top - used, used
+    local gap = (bannerUsed > 0 and used == 0) and 6 or 0
+    return top - used - gap, used + bannerUsed + gap
 end
 function G.drawHomeTiles(parent, rowsTop)
     if not (db and me) then return 0 end
@@ -14076,7 +14677,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
-    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}}
+    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -14198,6 +14799,7 @@ function G.buildSettings()
     G.buildHuntedSettings(ui)
     G.buildCrownSettings(ui)
     G.buildBondSettings(ui)
+    G.buildRiteSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -14954,6 +15556,7 @@ local function startCourier()
         if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end
         if kind == "crown-grade" or kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
         if type(kind) == "string" and kind:find("^bond%-") then pcall(G.onBondHeard, kind, reason) end
+        if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
@@ -14987,7 +15590,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -15173,6 +15776,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
             return
         end
+        if channel == "WHISPER" and loaded == ns.PREFIX and G.riteInside() then G.can.instWhispers = (G.can.instWhispers or 0) + 1 end
         -- Records come by whisper; the calendar and bounty board by the guild channel.
         if courier and (channel == "WHISPER" or (channel == "GUILD" and type(text) == "string" and text:sub(1, 2) == "B:")) then
             courier.onMessage(loaded, text, sender)
@@ -15665,6 +16269,16 @@ function G.checkLines()
         or "  Combat start: not seen yet with an enemy player targeted. Until then the Bait can press the bite key or type /bl lure bite."
     out[#out+1] = can.rangeChecked and "  Group range: readable. A pact partner in your group counts within 40 yards."
         or "  Group range: not read yet. Group with a guildmate and check again. Settings, Bond range can use the zone instead."
+    -- 0.90.0: the Bone Deck counts boss kills and, for Empty Flasks, the potions in your bags.
+    out[#out+1] = (can.bossEvents or 0) > 0 and ("  Boss kills: %d seen this session. A Rite counts bosses by itself."):format(can.bossEvents)
+        or "  Boss kills: none seen yet. Kill a dungeon boss and check again. Settings, Boss kills lets the leader mark each boss."
+    local potions = G.potionCount()
+    out[#out+1] = potions and ("  Bag counts: readable, %d potions and healthstones now. Empty Flasks checks itself."):format(potions)
+        or "  Bag counts: not readable. Empty Flasks is witnessed by the party."
+    -- 0.90.0 review: the Bone Deck accepts a hand by whisper. If whispers are held inside, the hand locks at the door.
+    out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
+        or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
+        or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
     return out
 end
 

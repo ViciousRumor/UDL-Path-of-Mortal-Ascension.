@@ -51,7 +51,7 @@ ns.pvpGuide = {name="War for the Dead: the PvP guide", tip="Don't know a word? S
 ns.pveGuide = {name="Into the Dark: the dungeon and raid guide", tip="Don't know a word? Select it.",
     steps = {
         {text="Find a group.", opens={"Finding a group"}},
-        {text="Kill the bosses. The Black Ledger ticks each one off.", opens={"During the run"}},
+        {text="Kill the bosses. The Black Ledger ticks each one off.", opens={"During the run", "Bone Deck and the Weekly Rite"}},
         {text="Offer the last boss to Myrkul.", opens={"The sacrifice"}},
         {text="Send the run as proof for your quest.", opens={"Proof and Favor"}},
         {text="Stuck at a door or a raid entrance?", opens={"Keys and attunements"}},
@@ -61,6 +61,7 @@ ns.pveGuide = {name="Into the Dark: the dungeon and raid guide", tip="Don't know
         {name="During the run", lines={"The Current run tracker lists the dungeon's bosses and ticks each one off as it falls.", "Boss kills come from the game. You do nothing.", "Rare bosses are left off the lists.", "A boss that did not appear? A Knight or Inner Council member can mark it Not needed.", "Scarlet Monastery, Dire Maul and Stratholme are run a wing at a time. Progress adds up across runs.", "Guild messages wait while you are inside. They arrive when you leave."}},
         {name="The sacrifice", lines={"The last boss counts only once you offer it to Myrkul.", "One click or one key does it. Your character says a line.", "It needs at least 2 other UDL members in your group. The tracker shows the count.", "The run's record is then complete: bosses, time and the UDL members with you."}},
         {name="Proof and Favor", lines={"The record of the run goes with your evidence for the quest.", "Inner Council verifies it and authorizes Favor. The addon never awards Favor.", "No evidence. No verification. No Favor.", "Dungeons and raids shows your runs, the guild's runs and the fastest clears."}},
+        {name="Bone Deck and the Weekly Rite", lines={"Want a harder run? The Bone Deck is a set of rule cards a party takes on by choice.", "The leader picks up to 5 cards on the Bone Deck screen and locks the hand inside, before the first boss.", "If messages are held inside dungeons, the hand locks at the door instead. Everyone accepts there, then goes in.", "Everyone in the party accepts. Type /bl rite accept.", "Each boss pays 2 Souls, times the cards kept.", "Breaking a card only loses that card's bonus. The run goes on.", "Your addon reports your own deaths and potions. The party reports No Rest.", "The finished hand is kept as a Rite Record.", "Weekly Rite: every Tuesday the whole guild gets the same dungeon and the same 3 cards.", "The best party of the week is Rite Champion, named on Home.", "Souls and marks only. Never Favor."}},
         {name="Keys and attunements", lines={}},
         {name="Before the pull", lines={}},
     },
