@@ -5710,6 +5710,456 @@
    "status": "Approved",
    "note": "War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.",
    "after": "UDL-IE-0328"
+  },
+  {
+   "id": "UDL-IE-0330",
+   "name": "The First Banner I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Be there when UDL captures an Overlord outpost.",
+    "Each capture counts once, and only one capture a day counts.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The first banner is planted in bone.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0331",
+   "name": "The First Banner II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The First Banner I, which must be verified first.",
+    "Be there for 3 UDL outpost captures, on different days.",
+    "Each capture counts once, and only one capture a day counts.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The first banner is planted in bone.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-IE-0330"
+  },
+  {
+   "id": "UDL-IE-0332",
+   "name": "The First Banner III",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The First Banner II, which must be verified first.",
+    "Be there for 6 UDL outpost captures, on different days.",
+    "Each capture counts once, and only one capture a day counts.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The first banner is planted in bone.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-IE-0331"
+  },
+  {
+   "id": "UDL-IE-0333",
+   "name": "The First Banner IV",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The First Banner III, which must be verified first.",
+    "Be there for 10 UDL outpost captures, on different days.",
+    "Each capture counts once, and only one capture a day counts.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The first banner is planted in bone.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-IE-0332"
+  },
+  {
+   "id": "UDL-IE-0334",
+   "name": "The Watch on the Wall I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Answer a Defend alert and fight at the UDL site under attack.",
+    "An answer is reaching the site while the attack goes on. Each alert counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The dead keep the walls they took.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0335",
+   "name": "The Watch on the Wall II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Watch on the Wall I, which must be verified first.",
+    "Answer 3 Defend alerts and fight at the site under attack.",
+    "An answer is reaching the site while the attack goes on. Each alert counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The dead keep the walls they took.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-IE-0334"
+  },
+  {
+   "id": "UDL-IE-0336",
+   "name": "The Watch on the Wall III",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Watch on the Wall II, which must be verified first.",
+    "Answer 6 Defend alerts and fight at the site under attack.",
+    "An answer is reaching the site while the attack goes on. Each alert counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The dead keep the walls they took.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-IE-0335"
+  },
+  {
+   "id": "UDL-IE-0337",
+   "name": "The Watch on the Wall IV",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Watch on the Wall III, which must be verified first.",
+    "Answer 10 Defend alerts and fight at the site under attack.",
+    "An answer is reaching the site while the attack goes on. Each alert counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The dead keep the walls they took.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-IE-0336"
+  },
+  {
+   "id": "UDL-SE-0359",
+   "name": "The Keep of the Dead I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Be there when UDL captures a guild keep.",
+    "Each capture counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "A keep of the living becomes a keep of the dead.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0360",
+   "name": "The Keep of the Dead II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Keep of the Dead I, which must be verified first.",
+    "Be there for 2 UDL keep captures.",
+    "Each capture counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "A keep of the living becomes a keep of the dead.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0359"
+  },
+  {
+   "id": "UDL-SE-0361",
+   "name": "The Keep of the Dead III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Keep of the Dead II, which must be verified first.",
+    "Be there for 4 UDL keep captures.",
+    "Each capture counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "A keep of the living becomes a keep of the dead.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0360"
+  },
+  {
+   "id": "UDL-SE-0362",
+   "name": "The Keep of the Dead IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Keep of the Dead III, which must be verified first.",
+    "Be there for 6 UDL keep captures.",
+    "Each capture counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "A keep of the living becomes a keep of the dead.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0361"
+  },
+  {
+   "id": "UDL-SE-0363",
+   "name": "The Keep of the Dead V",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Keep of the Dead IV, which must be verified first.",
+    "Be there for 10 UDL keep captures.",
+    "Each capture counts once.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each capture, which the Black Ledger takes when Overlord shows the site taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "A keep of the living becomes a keep of the dead.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0362"
+  },
+  {
+   "id": "UDL-SE-0364",
+   "name": "The Unbroken Walls I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Help hold a UDL keep or outpost through 2 attacks.",
+    "A hold is an attack that ends with UDL still holding the site, with you there.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The walls stand because the dead stand on them.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0365",
+   "name": "The Unbroken Walls II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Unbroken Walls I, which must be verified first.",
+    "Help hold a UDL keep or outpost through 4 attacks.",
+    "A hold is an attack that ends with UDL still holding the site, with you there.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The walls stand because the dead stand on them.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0364"
+  },
+  {
+   "id": "UDL-SE-0366",
+   "name": "The Unbroken Walls III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Unbroken Walls II, which must be verified first.",
+    "Help hold a UDL keep or outpost through 8 attacks.",
+    "A hold is an attack that ends with UDL still holding the site, with you there.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The walls stand because the dead stand on them.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0365"
+  },
+  {
+   "id": "UDL-SE-0367",
+   "name": "The Unbroken Walls IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Unbroken Walls III, which must be verified first.",
+    "Help hold a UDL keep or outpost through 12 attacks.",
+    "A hold is an attack that ends with UDL still holding the site, with you there.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The walls stand because the dead stand on them.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0366"
+  },
+  {
+   "id": "UDL-SE-0368",
+   "name": "The Unbroken Walls V",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Unbroken Walls IV, which must be verified first.",
+    "Help hold a UDL keep or outpost through 20 attacks.",
+    "A hold is an attack that ends with UDL still holding the site, with you there.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at the site during each attack, with the Defend alert in the Black Ledger. A Knight or Inner Council member present confirms.",
+   "lore": "The walls stand because the dead stand on them.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0367"
+  },
+  {
+   "id": "UDL-SE-0369",
+   "name": "The March of the Front I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Help capture 5 points of an Overlord war front, with guildmates.",
+    "Each point counts once per front.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each point, which the Black Ledger takes when Overlord shows the point taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The front moves where the dead march.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-SE-0370",
+   "name": "The March of the Front II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The March of the Front I, which must be verified first.",
+    "Help capture 10 war front points, with guildmates.",
+    "Each point counts once per front.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each point, which the Black Ledger takes when Overlord shows the point taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The front moves where the dead march.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0369"
+  },
+  {
+   "id": "UDL-SE-0371",
+   "name": "The March of the Front III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The March of the Front II, which must be verified first.",
+    "Help capture 20 war front points, with guildmates.",
+    "Each point counts once per front.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each point, which the Black Ledger takes when Overlord shows the point taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The front moves where the dead march.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0370"
+  },
+  {
+   "id": "UDL-SE-0372",
+   "name": "The March of the Front IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The March of the Front III, which must be verified first.",
+    "Help capture 35 war front points, with guildmates.",
+    "Each point counts once per front.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each point, which the Black Ledger takes when Overlord shows the point taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The front moves where the dead march.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0371"
+  },
+  {
+   "id": "UDL-SE-0373",
+   "name": "The March of the Front V",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The March of the Front IV, which must be verified first.",
+    "Help capture 50 war front points, with guildmates.",
+    "Each point counts once per front.",
+    "Counts only what you take part in, with the Black Ledger and Overlord Forever both running.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Proof Capture screenshot at each point, which the Black Ledger takes when Overlord shows the point taken with you there. Inner Council checks it against Overlord's record.",
+   "lore": "The front moves where the dead march.",
+   "status": "Approved",
+   "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
+   "after": "UDL-SE-0372"
   }
  ],
  "removed": [
