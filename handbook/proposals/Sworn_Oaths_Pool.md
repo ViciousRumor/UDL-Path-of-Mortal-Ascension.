@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 105 - Approved: 185 - Retired: 22
+Proposed: 4 - Approved: 286 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -178,7 +178,7 @@ Evidence: Attendance taken by a Knight or Inner Council member for each gatherin
 
 ### PvP (The Branch of War)
 
-**The Avenger I** - 5 Favor - Proposed - `UDL-IE-0294`
+**The Avenger I** - 5 Favor - Approved - `UDL-IE-0294`
 
 > No servant of Myrkul falls unanswered.
 
@@ -189,9 +189,9 @@ Evidence: Attendance taken by a Knight or Inner Council member for each gatherin
 
 Evidence: Game log: honorable kills with the Shield of the Fallen record for each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Blades I** - 5 Favor - Proposed - `UDL-IE-0290`
+**The Bane of Blades I** - 5 Favor - Approved - `UDL-IE-0290`
 
 > Steel breaks on bone.
 
@@ -202,9 +202,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Casters I** - 5 Favor - Proposed - `UDL-IE-0289`
+**The Bane of Casters I** - 5 Favor - Approved - `UDL-IE-0289`
 
 > Their words die in their throats.
 
@@ -215,9 +215,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Banner Raised I** - 5 Favor - Proposed - `UDL-IE-0286`
+**The Banner Raised I** - 5 Favor - Approved - `UDL-IE-0286`
 
 > The first banner raised against a named enemy.
 
@@ -228,7 +228,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the war scoreboard entries with your honorable kills, the war and the witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Call to Arathi Basin** - 5 Favor - Approved - `UDL-IE-0250`
 
@@ -254,7 +254,7 @@ Evidence: Game log: battlegrounds finished, with each result and the UDL members
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
-**The Giant's Fall I** - 5 Favor - Proposed - `UDL-IE-0293`
+**The Giant's Fall I** - 5 Favor - Approved - `UDL-IE-0293`
 
 > The taller they stand, the farther they fall.
 
@@ -265,9 +265,9 @@ Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
 Evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Held Ground I** - 5 Favor - Proposed - `UDL-IE-0287`
+**The Held Ground I** - 5 Favor - Approved - `UDL-IE-0287`
 
 > The dead hold what the living cannot.
 
@@ -278,9 +278,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the ground records with your honorable kills and time in each zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Killing Field I** - 5 Favor - Proposed - `UDL-IE-0295`
+**The Killing Field I** - 5 Favor - Approved - `UDL-IE-0295`
 
 > One field, ten graves.
 
@@ -291,9 +291,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Open Hunt I** - 5 Favor - Proposed - `UDL-IE-0291`
+**The Open Hunt I** - 5 Favor - Approved - `UDL-IE-0291`
 
 > Every race of the Alliance owes the Lord of Bones.
 
@@ -304,7 +304,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's race and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Reaping of the Dwarves I** - 5 Favor - Approved - `UDL-IE-0263`
 
@@ -366,7 +366,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Red Road I** - 5 Favor - Proposed - `UDL-IE-0292`
+**The Red Road I** - 5 Favor - Approved - `UDL-IE-0292`
 
 > The roads of the dead run red.
 
@@ -377,7 +377,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the zone of each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Safe Passage I** - 5 Favor - Proposed - `UDL-IE-0288`
 
@@ -444,7 +444,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Avenger II** - 10 Favor - Proposed - `UDL-IE-0320`
+**The Avenger II** - 10 Favor - Approved - `UDL-IE-0320`
 
 > No servant of Myrkul falls unanswered.
 
@@ -456,9 +456,9 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the Shield of the Fallen record for each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Blades II** - 10 Favor - Proposed - `UDL-IE-0308`
+**The Bane of Blades II** - 10 Favor - Approved - `UDL-IE-0308`
 
 > Steel breaks on bone.
 
@@ -470,9 +470,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Casters II** - 10 Favor - Proposed - `UDL-IE-0305`
+**The Bane of Casters II** - 10 Favor - Approved - `UDL-IE-0305`
 
 > Their words die in their throats.
 
@@ -484,9 +484,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Banner Raised II** - 10 Favor - Proposed - `UDL-IE-0296`
+**The Banner Raised II** - 10 Favor - Approved - `UDL-IE-0296`
 
 > The first banner raised against a named enemy.
 
@@ -498,7 +498,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the war scoreboard entries with your honorable kills, the war and the witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Base Taker** - 10 Favor - Retired - `UDL-IE-0207`
 
@@ -572,7 +572,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Giant's Fall II** - 10 Favor - Proposed - `UDL-IE-0317`
+**The Giant's Fall II** - 10 Favor - Approved - `UDL-IE-0317`
 
 > The taller they stand, the farther they fall.
 
@@ -584,9 +584,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Held Ground II** - 10 Favor - Proposed - `UDL-IE-0299`
+**The Held Ground II** - 10 Favor - Approved - `UDL-IE-0299`
 
 > The dead hold what the living cannot.
 
@@ -598,9 +598,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the ground records with your honorable kills and time in each zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Killing Field II** - 10 Favor - Proposed - `UDL-IE-0323`
+**The Killing Field II** - 10 Favor - Approved - `UDL-IE-0323`
 
 > One field, ten graves.
 
@@ -612,9 +612,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Open Hunt II** - 10 Favor - Proposed - `UDL-IE-0311`
+**The Open Hunt II** - 10 Favor - Approved - `UDL-IE-0311`
 
 > Every race of the Alliance owes the Lord of Bones.
 
@@ -626,7 +626,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's race and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Reaping of the Dwarves II** - 10 Favor - Approved - `UDL-IE-0264`
 
@@ -693,7 +693,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Red Road II** - 10 Favor - Proposed - `UDL-IE-0314`
+**The Red Road II** - 10 Favor - Approved - `UDL-IE-0314`
 
 > The roads of the dead run red.
 
@@ -705,7 +705,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the zone of each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Safe Passage II** - 10 Favor - Proposed - `UDL-IE-0302`
 
@@ -761,7 +761,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Avenger III** - 15 Favor - Proposed - `UDL-IE-0321`
+**The Avenger III** - 15 Favor - Approved - `UDL-IE-0321`
 
 > No servant of Myrkul falls unanswered.
 
@@ -773,9 +773,9 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the Shield of the Fallen record for each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Avenger IV** - 15 Favor - Proposed - `UDL-IE-0322`
+**The Avenger IV** - 15 Favor - Approved - `UDL-IE-0322`
 
 > No servant of Myrkul falls unanswered.
 
@@ -787,9 +787,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with the Shield of the Fallen record for each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Blades III** - 15 Favor - Proposed - `UDL-IE-0309`
+**The Bane of Blades III** - 15 Favor - Approved - `UDL-IE-0309`
 
 > Steel breaks on bone.
 
@@ -801,9 +801,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Blades IV** - 15 Favor - Proposed - `UDL-IE-0310`
+**The Bane of Blades IV** - 15 Favor - Approved - `UDL-IE-0310`
 
 > Steel breaks on bone.
 
@@ -815,9 +815,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Casters III** - 15 Favor - Proposed - `UDL-IE-0306`
+**The Bane of Casters III** - 15 Favor - Approved - `UDL-IE-0306`
 
 > Their words die in their throats.
 
@@ -829,9 +829,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Bane of Casters IV** - 15 Favor - Proposed - `UDL-IE-0307`
+**The Bane of Casters IV** - 15 Favor - Approved - `UDL-IE-0307`
 
 > Their words die in their throats.
 
@@ -843,9 +843,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Banner Raised III** - 15 Favor - Proposed - `UDL-IE-0297`
+**The Banner Raised III** - 15 Favor - Approved - `UDL-IE-0297`
 
 > The first banner raised against a named enemy.
 
@@ -857,9 +857,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the war scoreboard entries with your honorable kills, the war and the witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Banner Raised IV** - 15 Favor - Proposed - `UDL-IE-0298`
+**The Banner Raised IV** - 15 Favor - Approved - `UDL-IE-0298`
 
 > The first banner raised against a named enemy.
 
@@ -871,7 +871,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the war scoreboard entries with your honorable kills, the war and the witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Banner Won** - 15 Favor - Retired - `UDL-IE-0039`
 
@@ -885,7 +885,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Giant's Fall III** - 15 Favor - Proposed - `UDL-IE-0318`
+**The Giant's Fall III** - 15 Favor - Approved - `UDL-IE-0318`
 
 > The taller they stand, the farther they fall.
 
@@ -897,9 +897,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Giant's Fall IV** - 15 Favor - Proposed - `UDL-IE-0319`
+**The Giant's Fall IV** - 15 Favor - Approved - `UDL-IE-0319`
 
 > The taller they stand, the farther they fall.
 
@@ -911,9 +911,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills tagged Giant Slayer, with the levels shown.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Held Ground III** - 15 Favor - Proposed - `UDL-IE-0300`
+**The Held Ground III** - 15 Favor - Approved - `UDL-IE-0300`
 
 > The dead hold what the living cannot.
 
@@ -925,9 +925,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the ground records with your honorable kills and time in each zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Held Ground IV** - 15 Favor - Proposed - `UDL-IE-0301`
+**The Held Ground IV** - 15 Favor - Approved - `UDL-IE-0301`
 
 > The dead hold what the living cannot.
 
@@ -939,9 +939,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the ground records with your honorable kills and time in each zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Killing Field III** - 15 Favor - Proposed - `UDL-IE-0324`
+**The Killing Field III** - 15 Favor - Approved - `UDL-IE-0324`
 
 > One field, ten graves.
 
@@ -953,9 +953,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Killing Field IV** - 15 Favor - Proposed - `UDL-IE-0325`
+**The Killing Field IV** - 15 Favor - Approved - `UDL-IE-0325`
 
 > One field, ten graves.
 
@@ -967,9 +967,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Open Hunt III** - 15 Favor - Proposed - `UDL-IE-0312`
+**The Open Hunt III** - 15 Favor - Approved - `UDL-IE-0312`
 
 > Every race of the Alliance owes the Lord of Bones.
 
@@ -981,9 +981,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's race and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Open Hunt IV** - 15 Favor - Proposed - `UDL-IE-0313`
+**The Open Hunt IV** - 15 Favor - Approved - `UDL-IE-0313`
 
 > Every race of the Alliance owes the Lord of Bones.
 
@@ -995,7 +995,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's race and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Reaping of the Dwarves III** - 15 Favor - Approved - `UDL-IE-0265`
 
@@ -1062,7 +1062,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Red Road III** - 15 Favor - Proposed - `UDL-IE-0315`
+**The Red Road III** - 15 Favor - Approved - `UDL-IE-0315`
 
 > The roads of the dead run red.
 
@@ -1074,9 +1074,9 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the zone of each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Red Road IV** - 15 Favor - Proposed - `UDL-IE-0316`
+**The Red Road IV** - 15 Favor - Approved - `UDL-IE-0316`
 
 > The roads of the dead run red.
 
@@ -1088,7 +1088,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with the zone of each.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Safe Passage III** - 15 Favor - Proposed - `UDL-IE-0303`
 
@@ -1927,7 +1927,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
-**The Codex of the Dead I** - 10 Favor - Proposed - `UDL-SE-0301`
+**The Codex of the Dead I** - 10 Favor - Approved - `UDL-SE-0301`
 
 > Every kind of mortal, written in bone.
 
@@ -1937,9 +1937,9 @@ Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 
 
 Evidence: Game log: honorable kills with each enemy's race and class.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Field's First I** - 10 Favor - Proposed - `UDL-SE-0306`
+**The Field's First I** - 10 Favor - Approved - `UDL-SE-0306`
 
 > First among the harvesters.
 
@@ -1950,9 +1950,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your honorable kill place.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grave Harvest I** - 10 Favor - Proposed - `UDL-SE-0305`
+**The Grave Harvest I** - 10 Favor - Approved - `UDL-SE-0305`
 
 > Three fields, and the dead in rows.
 
@@ -1963,9 +1963,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with the win and your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grievance Answered I** - 10 Favor - Proposed - `UDL-SE-0294`
+**The Grievance Answered I** - 10 Favor - Approved - `UDL-SE-0294`
 
 > A grievance spoken is a debt. You collect it.
 
@@ -1976,9 +1976,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the Black List honorable kills with your group as witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Long Night I** - 10 Favor - Proposed - `UDL-SE-0302`
+**The Long Night I** - 10 Favor - Approved - `UDL-SE-0302`
 
 > Night falls on their roads, and stays.
 
@@ -1989,9 +1989,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Outnumbered I** - 10 Favor - Proposed - `UDL-SE-0304`
+**The Outnumbered I** - 10 Favor - Approved - `UDL-SE-0304`
 
 > Myrkul favors the few.
 
@@ -2002,9 +2002,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills marked Outnumbered, with the odds of each fight.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Ranked Dead I** - 10 Favor - Proposed - `UDL-SE-0303`
+**The Ranked Dead I** - 10 Favor - Approved - `UDL-SE-0303`
 
 > Their titles are carved on their headstones.
 
@@ -2015,9 +2015,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with each enemy's PvP rank.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Blades I** - 10 Favor - Proposed - `UDL-SE-0299`
+**The Scourge of Blades I** - 10 Favor - Approved - `UDL-SE-0299`
 
 > Their blades are tithes paid in iron.
 
@@ -2028,9 +2028,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Casters I** - 10 Favor - Proposed - `UDL-SE-0298`
+**The Scourge of Casters I** - 10 Favor - Approved - `UDL-SE-0298`
 
 > Silence the choir of the Alliance.
 
@@ -2041,9 +2041,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of the Faithful I** - 10 Favor - Proposed - `UDL-SE-0300`
+**The Scourge of the Faithful I** - 10 Favor - Approved - `UDL-SE-0300`
 
 > Their light and their earth fail them alike.
 
@@ -2054,9 +2054,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Season's Due I** - 10 Favor - Proposed - `UDL-SE-0296`
+**The Season's Due I** - 10 Favor - Approved - `UDL-SE-0296`
 
 > A season of glory, paid in full.
 
@@ -2067,9 +2067,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Your War Season record with the marks earned that season.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Shepherd of Blood I** - 10 Favor - Proposed - `UDL-SE-0295`
+**The Shepherd of Blood I** - 10 Favor - Approved - `UDL-SE-0295`
 
 > You were blooded once. Now you bring others to the knife.
 
@@ -2080,7 +2080,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Tithe of the Dwarves I** - 10 Favor - Approved - `UDL-SE-0265`
 
@@ -2142,7 +2142,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tournament Oath I** - 10 Favor - Proposed - `UDL-SE-0297`
+**The Tournament Oath I** - 10 Favor - Approved - `UDL-SE-0297`
 
 > Steel tested among the dead, before it is tested on the living.
 
@@ -2153,7 +2153,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: The tournament brackets with your matches and results.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Bones of the Field II** - 15 Favor - Approved - `UDL-SE-0291`
 
@@ -2169,7 +2169,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
-**The Codex of the Dead II** - 15 Favor - Proposed - `UDL-SE-0335`
+**The Codex of the Dead II** - 15 Favor - Approved - `UDL-SE-0335`
 
 > Every kind of mortal, written in bone.
 
@@ -2180,9 +2180,9 @@ Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 
 
 Evidence: Game log: honorable kills with each enemy's race and class.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Field's First II** - 15 Favor - Proposed - `UDL-SE-0355`
+**The Field's First II** - 15 Favor - Approved - `UDL-SE-0355`
 
 > First among the harvesters.
 
@@ -2194,9 +2194,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your honorable kill place.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grave Harvest II** - 15 Favor - Proposed - `UDL-SE-0351`
+**The Grave Harvest II** - 15 Favor - Approved - `UDL-SE-0351`
 
 > Three fields, and the dead in rows.
 
@@ -2208,9 +2208,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with the win and your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grievance Answered II** - 15 Favor - Proposed - `UDL-SE-0307`
+**The Grievance Answered II** - 15 Favor - Approved - `UDL-SE-0307`
 
 > A grievance spoken is a debt. You collect it.
 
@@ -2222,7 +2222,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the Black List honorable kills with your group as witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Gulch Strategist** - 15 Favor - Retired - `UDL-SE-0085`
 
@@ -2248,7 +2248,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Long Night II** - 15 Favor - Proposed - `UDL-SE-0339`
+**The Long Night II** - 15 Favor - Approved - `UDL-SE-0339`
 
 > Night falls on their roads, and stays.
 
@@ -2260,9 +2260,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Outnumbered II** - 15 Favor - Proposed - `UDL-SE-0347`
+**The Outnumbered II** - 15 Favor - Approved - `UDL-SE-0347`
 
 > Myrkul favors the few.
 
@@ -2274,9 +2274,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills marked Outnumbered, with the odds of each fight.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Ranked Dead II** - 15 Favor - Proposed - `UDL-SE-0343`
+**The Ranked Dead II** - 15 Favor - Approved - `UDL-SE-0343`
 
 > Their titles are carved on their headstones.
 
@@ -2288,9 +2288,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with each enemy's PvP rank.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Blades II** - 15 Favor - Proposed - `UDL-SE-0327`
+**The Scourge of Blades II** - 15 Favor - Approved - `UDL-SE-0327`
 
 > Their blades are tithes paid in iron.
 
@@ -2302,9 +2302,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Casters II** - 15 Favor - Proposed - `UDL-SE-0323`
+**The Scourge of Casters II** - 15 Favor - Approved - `UDL-SE-0323`
 
 > Silence the choir of the Alliance.
 
@@ -2316,9 +2316,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of the Faithful II** - 15 Favor - Proposed - `UDL-SE-0331`
+**The Scourge of the Faithful II** - 15 Favor - Approved - `UDL-SE-0331`
 
 > Their light and their earth fail them alike.
 
@@ -2330,9 +2330,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Season's Due II** - 15 Favor - Proposed - `UDL-SE-0315`
+**The Season's Due II** - 15 Favor - Approved - `UDL-SE-0315`
 
 > A season of glory, paid in full.
 
@@ -2344,9 +2344,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Your War Season record with the marks earned that season.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Shepherd of Blood II** - 15 Favor - Proposed - `UDL-SE-0311`
+**The Shepherd of Blood II** - 15 Favor - Approved - `UDL-SE-0311`
 
 > You were blooded once. Now you bring others to the knife.
 
@@ -2358,7 +2358,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Tithe of the Dwarves II** - 15 Favor - Approved - `UDL-SE-0266`
 
@@ -2425,7 +2425,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tournament Oath II** - 15 Favor - Proposed - `UDL-SE-0319`
+**The Tournament Oath II** - 15 Favor - Approved - `UDL-SE-0319`
 
 > Steel tested among the dead, before it is tested on the living.
 
@@ -2437,7 +2437,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: The tournament brackets with your matches and results.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Banner over Alterac Valley** - 20 Favor - Approved - `UDL-SE-0253`
 
@@ -2489,7 +2489,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
-**The Codex of the Dead III** - 20 Favor - Proposed - `UDL-SE-0336`
+**The Codex of the Dead III** - 20 Favor - Approved - `UDL-SE-0336`
 
 > Every kind of mortal, written in bone.
 
@@ -2500,7 +2500,7 @@ Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 
 
 Evidence: Game log: honorable kills with each enemy's race and class.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Conqueror of the Valley** - 20 Favor - Retired - `UDL-SE-0047`
 
@@ -2553,7 +2553,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Field's First III** - 20 Favor - Proposed - `UDL-SE-0356`
+**The Field's First III** - 20 Favor - Approved - `UDL-SE-0356`
 
 > First among the harvesters.
 
@@ -2565,9 +2565,9 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 Evidence: Game log: the battleground recaps with your honorable kill place.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grave Harvest III** - 20 Favor - Proposed - `UDL-SE-0352`
+**The Grave Harvest III** - 20 Favor - Approved - `UDL-SE-0352`
 
 > Three fields, and the dead in rows.
 
@@ -2579,9 +2579,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with the win and your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grievance Answered III** - 20 Favor - Proposed - `UDL-SE-0308`
+**The Grievance Answered III** - 20 Favor - Approved - `UDL-SE-0308`
 
 > A grievance spoken is a debt. You collect it.
 
@@ -2593,9 +2593,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the Black List honorable kills with your group as witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Long Night III** - 20 Favor - Proposed - `UDL-SE-0340`
+**The Long Night III** - 20 Favor - Approved - `UDL-SE-0340`
 
 > Night falls on their roads, and stays.
 
@@ -2607,9 +2607,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Outnumbered III** - 20 Favor - Proposed - `UDL-SE-0348`
+**The Outnumbered III** - 20 Favor - Approved - `UDL-SE-0348`
 
 > Myrkul favors the few.
 
@@ -2621,9 +2621,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills marked Outnumbered, with the odds of each fight.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Ranked Dead III** - 20 Favor - Proposed - `UDL-SE-0344`
+**The Ranked Dead III** - 20 Favor - Approved - `UDL-SE-0344`
 
 > Their titles are carved on their headstones.
 
@@ -2635,9 +2635,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with each enemy's PvP rank.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Blades III** - 20 Favor - Proposed - `UDL-SE-0328`
+**The Scourge of Blades III** - 20 Favor - Approved - `UDL-SE-0328`
 
 > Their blades are tithes paid in iron.
 
@@ -2649,9 +2649,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Casters III** - 20 Favor - Proposed - `UDL-SE-0324`
+**The Scourge of Casters III** - 20 Favor - Approved - `UDL-SE-0324`
 
 > Silence the choir of the Alliance.
 
@@ -2663,9 +2663,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of the Faithful III** - 20 Favor - Proposed - `UDL-SE-0332`
+**The Scourge of the Faithful III** - 20 Favor - Approved - `UDL-SE-0332`
 
 > Their light and their earth fail them alike.
 
@@ -2677,9 +2677,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Season's Due III** - 20 Favor - Proposed - `UDL-SE-0316`
+**The Season's Due III** - 20 Favor - Approved - `UDL-SE-0316`
 
 > A season of glory, paid in full.
 
@@ -2691,9 +2691,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Your War Season record with the marks earned that season.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Shepherd of Blood III** - 20 Favor - Proposed - `UDL-SE-0312`
+**The Shepherd of Blood III** - 20 Favor - Approved - `UDL-SE-0312`
 
 > You were blooded once. Now you bring others to the knife.
 
@@ -2705,7 +2705,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Tithe of the Dwarves III** - 20 Favor - Approved - `UDL-SE-0267`
 
@@ -2772,7 +2772,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tournament Oath III** - 20 Favor - Proposed - `UDL-SE-0320`
+**The Tournament Oath III** - 20 Favor - Approved - `UDL-SE-0320`
 
 > Steel tested among the dead, before it is tested on the living.
 
@@ -2784,7 +2784,7 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: The tournament brackets with your matches and results.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Valley Night** - 20 Favor - Retired - `UDL-SE-0209`
 
@@ -2836,7 +2836,7 @@ Evidence: Game log: each set piece obtained, recorded by the Black Ledger as it 
 
 Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 17, 2026.
 
-**The Codex of the Dead IV** - 25 Favor - Proposed - `UDL-SE-0337`
+**The Codex of the Dead IV** - 25 Favor - Approved - `UDL-SE-0337`
 
 > Every kind of mortal, written in bone.
 
@@ -2847,9 +2847,9 @@ Note: Tier set Oath, proposed December 17, 2026. Approved by the owner December 
 
 Evidence: Game log: honorable kills with each enemy's race and class.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Codex of the Dead V** - 25 Favor - Proposed - `UDL-SE-0338`
+**The Codex of the Dead V** - 25 Favor - Approved - `UDL-SE-0338`
 
 > Every kind of mortal, written in bone.
 
@@ -2860,7 +2860,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with each enemy's race and class.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Culling of the Dwarves** - 25 Favor - Approved - `UDL-SE-0257`
 
@@ -2888,7 +2888,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Field's First IV** - 25 Favor - Proposed - `UDL-SE-0357`
+**The Field's First IV** - 25 Favor - Approved - `UDL-SE-0357`
 
 > First among the harvesters.
 
@@ -2900,9 +2900,9 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 Evidence: Game log: the battleground recaps with your honorable kill place.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Field's First V** - 25 Favor - Proposed - `UDL-SE-0358`
+**The Field's First V** - 25 Favor - Approved - `UDL-SE-0358`
 
 > First among the harvesters.
 
@@ -2914,9 +2914,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with your honorable kill place.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grave Harvest IV** - 25 Favor - Proposed - `UDL-SE-0353`
+**The Grave Harvest IV** - 25 Favor - Approved - `UDL-SE-0353`
 
 > Three fields, and the dead in rows.
 
@@ -2928,9 +2928,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with the win and your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grave Harvest V** - 25 Favor - Proposed - `UDL-SE-0354`
+**The Grave Harvest V** - 25 Favor - Approved - `UDL-SE-0354`
 
 > Three fields, and the dead in rows.
 
@@ -2942,9 +2942,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the battleground recaps with the win and your killing blows.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grievance Answered IV** - 25 Favor - Proposed - `UDL-SE-0309`
+**The Grievance Answered IV** - 25 Favor - Approved - `UDL-SE-0309`
 
 > A grievance spoken is a debt. You collect it.
 
@@ -2956,9 +2956,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the Black List honorable kills with your group as witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Grievance Answered V** - 25 Favor - Proposed - `UDL-SE-0310`
+**The Grievance Answered V** - 25 Favor - Approved - `UDL-SE-0310`
 
 > A grievance spoken is a debt. You collect it.
 
@@ -2970,9 +2970,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the Black List honorable kills with your group as witnesses.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Long Night IV** - 25 Favor - Proposed - `UDL-SE-0341`
+**The Long Night IV** - 25 Favor - Approved - `UDL-SE-0341`
 
 > Night falls on their roads, and stays.
 
@@ -2984,9 +2984,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Long Night V** - 25 Favor - Proposed - `UDL-SE-0342`
+**The Long Night V** - 25 Favor - Approved - `UDL-SE-0342`
 
 > Night falls on their roads, and stays.
 
@@ -2998,9 +2998,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: the zone and the honorable kills of each outing, with the UDL members present.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Outnumbered IV** - 25 Favor - Proposed - `UDL-SE-0349`
+**The Outnumbered IV** - 25 Favor - Approved - `UDL-SE-0349`
 
 > Myrkul favors the few.
 
@@ -3012,9 +3012,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills marked Outnumbered, with the odds of each fight.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Outnumbered V** - 25 Favor - Proposed - `UDL-SE-0350`
+**The Outnumbered V** - 25 Favor - Approved - `UDL-SE-0350`
 
 > Myrkul favors the few.
 
@@ -3026,9 +3026,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills marked Outnumbered, with the odds of each fight.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Ranked Dead IV** - 25 Favor - Proposed - `UDL-SE-0345`
+**The Ranked Dead IV** - 25 Favor - Approved - `UDL-SE-0345`
 
 > Their titles are carved on their headstones.
 
@@ -3040,9 +3040,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with each enemy's PvP rank.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Ranked Dead V** - 25 Favor - Proposed - `UDL-SE-0346`
+**The Ranked Dead V** - 25 Favor - Approved - `UDL-SE-0346`
 
 > Their titles are carved on their headstones.
 
@@ -3054,9 +3054,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: honorable kills with each enemy's PvP rank.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Blades IV** - 25 Favor - Proposed - `UDL-SE-0329`
+**The Scourge of Blades IV** - 25 Favor - Approved - `UDL-SE-0329`
 
 > Their blades are tithes paid in iron.
 
@@ -3068,9 +3068,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Blades V** - 25 Favor - Proposed - `UDL-SE-0330`
+**The Scourge of Blades V** - 25 Favor - Approved - `UDL-SE-0330`
 
 > Their blades are tithes paid in iron.
 
@@ -3082,9 +3082,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Casters IV** - 25 Favor - Proposed - `UDL-SE-0325`
+**The Scourge of Casters IV** - 25 Favor - Approved - `UDL-SE-0325`
 
 > Silence the choir of the Alliance.
 
@@ -3096,9 +3096,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of Casters V** - 25 Favor - Proposed - `UDL-SE-0326`
+**The Scourge of Casters V** - 25 Favor - Approved - `UDL-SE-0326`
 
 > Silence the choir of the Alliance.
 
@@ -3110,9 +3110,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of the Faithful IV** - 25 Favor - Proposed - `UDL-SE-0333`
+**The Scourge of the Faithful IV** - 25 Favor - Approved - `UDL-SE-0333`
 
 > Their light and their earth fail them alike.
 
@@ -3124,9 +3124,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Scourge of the Faithful V** - 25 Favor - Proposed - `UDL-SE-0334`
+**The Scourge of the Faithful V** - 25 Favor - Approved - `UDL-SE-0334`
 
 > Their light and their earth fail them alike.
 
@@ -3138,9 +3138,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Game log: open world honorable kills with each enemy's class and zone.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Season's Due IV** - 25 Favor - Proposed - `UDL-SE-0317`
+**The Season's Due IV** - 25 Favor - Approved - `UDL-SE-0317`
 
 > A season of glory, paid in full.
 
@@ -3152,9 +3152,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Your War Season record with the marks earned that season.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Season's Due V** - 25 Favor - Proposed - `UDL-SE-0318`
+**The Season's Due V** - 25 Favor - Approved - `UDL-SE-0318`
 
 > A season of glory, paid in full.
 
@@ -3166,9 +3166,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Your War Season record with the marks earned that season.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Shepherd of Blood IV** - 25 Favor - Proposed - `UDL-SE-0313`
+**The Shepherd of Blood IV** - 25 Favor - Approved - `UDL-SE-0313`
 
 > You were blooded once. Now you bring others to the knife.
 
@@ -3180,9 +3180,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Shepherd of Blood V** - 25 Favor - Proposed - `UDL-SE-0314`
+**The Shepherd of Blood V** - 25 Favor - Approved - `UDL-SE-0314`
 
 > You were blooded once. Now you bring others to the knife.
 
@@ -3194,7 +3194,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Blooding records, signed by the Knight, naming you as Shepherd.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Tithe of the Dwarves IV** - 25 Favor - Approved - `UDL-SE-0268`
 
@@ -3261,7 +3261,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
-**The Tournament Oath IV** - 25 Favor - Proposed - `UDL-SE-0321`
+**The Tournament Oath IV** - 25 Favor - Approved - `UDL-SE-0321`
 
 > Steel tested among the dead, before it is tested on the living.
 
@@ -3273,9 +3273,9 @@ Note: Chained battleground kill Oath,, approved by the owner December 17, 2026.
 
 Evidence: The tournament brackets with your matches and results.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Tournament Oath V** - 25 Favor - Proposed - `UDL-SE-0322`
+**The Tournament Oath V** - 25 Favor - Approved - `UDL-SE-0322`
 
 > Steel tested among the dead, before it is tested on the living.
 
@@ -3287,7 +3287,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: The tournament brackets with your matches and results.
 
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 ### PvE (The Branch of Skulls)
 
