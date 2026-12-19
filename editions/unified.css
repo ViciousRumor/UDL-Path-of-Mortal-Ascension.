@@ -8,6 +8,7 @@ body{background:var(--udl-bg);color:var(--udl-text);font-family:var(--udl-body);
 .udl-masthead small,.udl-masthead p{color:var(--udl-muted);margin:6px 0}
 .udl-editions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:900px;margin:16px auto 0}
 .udl-editions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px solid var(--udl-border);border-radius:8px;background:var(--udl-control);color:var(--udl-text);font:600 14px/1.35 system-ui,sans-serif;text-decoration:none;overflow-wrap:anywhere}
+.udl-editions a{flex-direction:column}.udl-editions a small{display:block;font:400 12px/1.3 system-ui,sans-serif;opacity:.85}
 .udl-editions a[aria-current=page]{background:var(--udl-banner);border-color:var(--udl-gold)}
 .udl-editions a:hover{background:var(--udl-hover)}
 .udl-editions a[aria-current=page]:hover{background:var(--udl-crimson-hover)}
