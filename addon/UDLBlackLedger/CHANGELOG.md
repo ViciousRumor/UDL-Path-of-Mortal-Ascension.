@@ -6,6 +6,7 @@
 - **Rite Records**: when the leader leaves the dungeon, or closes the Rite, the hand is kept as a Rite Record for the whole party and told to the guild.
 - **Weekly Rite** (weekly guild dungeon challenge; Bone Deck screen, Home): each Tuesday every addon names the same dungeon and the same 3 cards. Every party that runs it lands on one board. Last week's best party is Rite Champion on Home until the next reset. Past weeks stay on the screen and can be replayed. Replays never rank.
 - **Forever checks**: /blackledger check reports boss kills seen and bag counts. Settings, Boss kills lets the leader mark each boss by hand; Empty Flasks can be witnessed.
+- **Review fix**: /blackledger check reports whispers inside instances. Settings, Hand locks can be set to At the door: the leader locks the hand outside, everyone accepts there, and the hand binds to the dungeon the party enters. Deaths and broken cards inside are kept by each addon and sent on leaving. The Rite Record is written once the whole party is out, or 5 minutes after the leader leaves. An addon that sees messaging locked inside an instance makes the change by itself and says so.
 - Two feature switches, six alerts, one tracker, Settings rows, /bl rite with accept, decline, lock, draw, weekly, close, boss and broke, /bl test rite and weeklyrite. Marks: Rite Champion, Unbroken Chain.
 - The dungeon guide gains a Bone Deck and the Weekly Rite section.
 

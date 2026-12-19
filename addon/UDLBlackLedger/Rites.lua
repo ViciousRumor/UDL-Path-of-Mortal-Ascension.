@@ -12,6 +12,7 @@ ns.RITE_ACCEPT = 300          -- seconds the party has to accept a hand
 ns.RITE_LASTS = 6 * 3600      -- a hand never outlives this
 ns.RITE_WEEKS_KEPT = 12       -- past Weekly Rites kept
 ns.RITE_CLEAR_BOSSES = 4      -- bosses that count as a clear where the final boss is not known
+ns.RITE_DOOR_WAIT = 300       -- seconds a door hand's leader waits for the party to leave and report
 ns.RITE_CHAIN_CARDS = 5       -- cards for the Unbroken Chain mark
 
 ns.RITE_CARDS = {
@@ -172,7 +173,7 @@ function ns.buildBoneRite(me, kind, fields, now)
     for _, k in ipairs({"id", "place", "cards", "kept", "party", "card", "why", "name", "leader"}) do
         if fields and fields[k] ~= nil then parts[#parts+1] = ',"' .. k .. '":' .. ns.quote(tostring(fields[k]):sub(1, 300)) end
     end
-    for _, k in ipairs({"week", "replay", "minutes", "bosses", "deaths", "start", "cleared"}) do
+    for _, k in ipairs({"week", "replay", "minutes", "bosses", "deaths", "start", "cleared", "door"}) do
         local v = fields and tonumber(fields[k])
         if v then parts[#parts+1] = ',"' .. k .. '":' .. math.floor(v + 0.5) end
     end
@@ -200,9 +201,10 @@ end
 function ns.riteLive(hand) return hand ~= nil and hand.live == true end
 
 -- A new hand, as its leader or as a member asked to accept it.
-function ns.riteNewHand(id, leader, cards, place, party, now, week, replay)
+-- door: locked at the dungeon door, before going in. The hand binds to the dungeon its members enter.
+function ns.riteNewHand(id, leader, cards, place, party, now, week, replay, door)
     local hand = {id = id, leader = leader, cards = {}, place = place, party = {}, accepted = {}, broken = {}, lockedAt = now,
-        week = week, replay = replay and true or nil}
+        week = week, replay = replay and true or nil, door = door and true or nil}
     for _, k in ipairs(cards) do if ns.riteCard(k) and #hand.cards < ns.RITE_HAND_MAX and not has(hand.cards, k) then hand.cards[#hand.cards+1] = k end end
     for _, n in ipairs(party) do hand.party[#hand.party+1] = ns.shortName(n) end
     hand.coin = ns.riteCoin(id, hand.cards)
@@ -319,7 +321,8 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         for _, n in ipairs(party) do if ns.sameName(n, me) then mine = true end end
         if not mine or ns.sameName(sender, me) then return "rite-none" end
         if hand and ns.riteLive(hand) and hand.id ~= id then return "rite-none" end
-        r.hand = ns.riteNewHand(id, by, split(record.cards), tostring(record.place or ""):sub(1, 60), party, now, tonumber(record.week), tonumber(record.replay) == 1)
+        r.hand = ns.riteNewHand(id, by, split(record.cards), tostring(record.place or ""):sub(1, 60), party, now, tonumber(record.week), tonumber(record.replay) == 1,
+            tonumber(record.door) == 1)
         return "rite-hand", r.hand
     end
     if kind == "record" then
@@ -359,12 +362,34 @@ function ns.receiveRite(db, record, sender, roster, now, me)
     elseif kind == "boss" then
         if not ns.sameName(hand.leader, sender) then return "rite-none" end
         return "rite-boss", {hand = hand, name = tostring(record.name or ""):sub(1, 60)}
+    elseif kind == "out" then
+        -- A door hand: this member left the dungeon, and their held reports came before this.
+        hand.out = hand.out or {}
+        hand.out[by] = true
+        return "rite-out", {hand = hand, by = by}
     elseif kind == "drop" then
         if not ns.sameName(hand.leader, sender) then return "rite-none" end
         r.hand = nil
         return "rite-drop", {hand = hand, by = by}
     end
     return "rite-none"
+end
+
+-- A door hand meets its dungeon. A Weekly Rite hand in another dungeon is a plain hand.
+function ns.riteBind(hand, place, listed)
+    hand.place, hand.bound = place, true
+    if hand.week then
+        local w = ns.weeklyRite(hand.week)
+        if not (w and w.place == listed) then hand.week, hand.replay = nil, nil end
+    end
+end
+-- Who the leader of a door hand still waits for after leaving.
+function ns.riteStillIn(hand)
+    local out = {}
+    for _, n in ipairs(hand.party) do
+        if not ns.sameName(n, hand.leader) and not (hand.out and hand.out[n]) then out[#out+1] = n end
+    end
+    return out
 end
 
 -- A hand that no one accepted in time, or that outlived its run, is dropped. Returns it when dropped.
@@ -415,7 +440,7 @@ end
 function ns.riteHandLine(hand)
     local names = {}
     for _, k in ipairs(hand.cards) do local c = ns.riteCard(k); names[#names+1] = c and c.name or k end
-    return ("%s: %s"):format(hand.place ~= "" and hand.place or "This run", table.concat(names, ", "))
+    return ("%s: %s"):format((hand.place or "") ~= "" and hand.place or (hand.door and "The next dungeon" or "This run"), table.concat(names, ", "))
 end
 function ns.weeklyLine(w)
     local names = {}

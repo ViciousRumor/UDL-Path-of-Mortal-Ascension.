@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 21, "the check names the game interface and twenty things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 22, "the check names the game interface and twenty one things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 21, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 22, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -5012,6 +5012,66 @@ do
     vns.setFeature(vdb.ui, "weeklyrite", true)
     VP.openView("bonedeck")
     check(VP.bdWeek.shown and VP.bdWeekly.shown and VP.bdMain.shown and VP.bdDraw.shown and not VP.bdReport.shown, "switched on, the Bone Deck buttons are back")
+    -- 0.90.0 review: where whispers are held inside instances, the hand locks at the door and the record follows after leaving.
+    do
+        local vg, mg = vigil.env.game, morth.env.game
+        for _, c in ipairs({vigil, morth}) do
+            c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName = false, nil, nil
+            c.event("ZONE_CHANGED_NEW_AREA")
+        end
+        network()
+        vns.rites(vdb).hand, mns.rites(mdb).hand = nil, nil
+        local lines = VP.checkLines()
+        check(table.concat(lines, "\n"):find("Whispers inside instances: %d+ heard this session"), "the game check counts whispers heard inside an instance")
+        vg.party, mg.party = {"Morth"}, {"Vigil"}
+        vns.rites(vdb).draft.cards, vns.rites(vdb).draft.week = {"chain", "reverse"}, nil
+        vdb.ui.riteAtDoor = true
+        check(slash(vigil, "rite lock") == "Hand sent. Wait at the door until the party accepts.", "with Hand locks set to At the door, the leader locks outside")
+        network()
+        local vh, mh = vns.rites(vdb).hand, mns.rites(mdb).hand
+        check(vh and vh.door and mh and mh.door and mh.place == "" and heard(malerts, "The next dungeon: The Unbroken Chain, Wrong Way Round"), "the party is asked at the door, before any dungeon is known")
+        slash(morth, "rite accept")
+        network()
+        check(vh.live and mh.live and not vh.bound, "everyone accepts at the door")
+        local records0 = #vns.rites(vdb).records
+        for _, c in ipairs({vigil, morth}) do
+            c.env.game.inInstance, c.env.game.kind, c.env.game.instanceName = true, "party", "Deadmines"
+            c.event("PLAYER_ENTERING_WORLD")
+        end
+        clock = clock + 3
+        VP.riteTick(); MP.riteTick()
+        check(vh.bound and vh.place == "Deadmines" and mh.bound and mh.place == "Deadmines", "going in binds the hand to the dungeon")
+        -- Inside, Morth's messages are held.
+        morth.env.InChatMessagingLockdown = function() return true end
+        clock = clock + 3
+        MP.riteTick()
+        check(MP.can.instLocked and mdb.ui.riteAtDoor == true and table.concat(MP.checkLines(), "\n"):find("Whispers inside instances: held.", 1, true),
+            "an addon that sees messaging locked inside says so and moves the lock to the door")
+        morth.event("PLAYER_DEAD")
+        network()
+        check(mh.broken.chain and not vh.broken.chain, "a death inside is known to the member's own addon first")
+        vigil.event("ENCOUNTER_END", 1, "Edwin VanCleef", 1, 5, 1)
+        clock = clock + 20 * 60
+        vg.inInstance, vg.kind, vg.instanceName = false, nil, nil
+        vigil.event("ZONE_CHANGED_NEW_AREA")
+        network()
+        clock = clock + 3
+        VP.riteTick()
+        check(vns.rites(vdb).hand == vh and vh.closing and #vns.rites(vdb).records == records0 and vns.riteStillIn(vh)[1] == "Morth", "the leader's Rite waits for the party to come out")
+        morth.env.InChatMessagingLockdown = nil
+        mg.inInstance, mg.kind, mg.instanceName = false, nil, nil
+        morth.event("ZONE_CHANGED_NEW_AREA")
+        network(); network()
+        clock = clock + 3
+        VP.riteTick()
+        network()
+        local rec = vns.rites(vdb).records[1]
+        check(#vns.rites(vdb).records == records0 + 1 and not vns.rites(vdb).hand and rec.place == "Deadmines" and rec.deaths == 1 and rec.bosses == 1 and #rec.kept == 1 and rec.kept[1] == "reverse",
+            "once everyone is out the held death arrives and the Rite Record is written")
+        check(mns.rites(mdb).records[1] and mns.rites(mdb).records[1].id == rec.id and not mns.rites(mdb).hand, "and the party gets the same record")
+        vdb.ui.riteAtDoor, mdb.ui.riteAtDoor, mdb.ui.riteDoorTold, MP.can.instLocked = nil, nil, nil, nil
+        vg.party, mg.party = {}, {}
+    end
     VP.alert, MP.alert = vAlert, mAlert
 end
 do

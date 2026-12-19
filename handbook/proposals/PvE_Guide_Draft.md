@@ -48,6 +48,7 @@ Don't know a word? Select it.
 
 - Want a harder run? The Bone Deck is a set of rule cards a party takes on by choice.
 - The leader picks up to 5 cards on the Bone Deck screen and locks the hand inside, before the first boss.
+- If messages are held inside dungeons, the hand locks at the door instead. Everyone accepts there, then goes in.
 - Everyone in the party accepts. Type /bl rite accept.
 - Each boss pays 2 Souls, times the cards kept.
 - Breaking a card only loses that card's bonus. The run goes on.

@@ -2529,7 +2529,15 @@ function G.finishRun()
     local hand = ns.rites(db).hand
     if hand and hand.mine then
         -- A visit too short to be a run drops the hand.
-        if recap and hand.live then pcall(G.riteClose, recap) else pcall(G.riteDecline) end
+        if recap and hand.live and hand.door and #ns.riteStillIn(hand) > 0 then
+            -- A door hand waits for the party's held reports before it becomes a Rite Record.
+            hand.closing = {minutes = recap.minutes, bosses = recap.bosses, start = recap.start, at = time()}
+            pcall(G.riteDraw)
+        elseif recap and hand.live then pcall(G.riteClose, recap) else pcall(G.riteDecline) end
+    elseif hand and hand.door and hand.bound then
+        -- Out of the dungeon: held deaths and broken cards go first, then this.
+        hand.left = true
+        pcall(G.riteSay, "out", {id = hand.id})
     end
     if not recap then return end
     local record = ns.beatsGuildRecord(db, recap)
@@ -9907,6 +9915,10 @@ function G.potionCount()
     G.can.bagCount = true
     return n
 end
+-- Forever fallback (0.90.0 review): where whispers are held inside instances, the hand locks at the door.
+function G.riteDoor() return db.ui.riteAtDoor == true end
+function G.riteInside() return IsInInstance and select(1, IsInInstance()) == true end
+G.RITE_PLACE_CARDS = {hourglass = true, bare = true, reverse = true}
 function G.riteFlasksWitnessed(hand) return db.ui.riteFlasksWitnessed == true or hand.potions == nil end
 function G.riteSay(kind, fields)
     local hand = ns.rites(db).hand
@@ -9947,29 +9959,41 @@ function G.riteLock()
     local r = ns.rites(db)
     assert(not r.hand, "A hand is already locked")
     local ctx, a = G.riteCtx()
-    assert(a, "Lock the hand inside the dungeon, at the entrance")
-    assert(#a.bosses == 0, "The hand locks before the first boss")
+    local door = G.riteDoor()
+    if door then
+        assert(not a and not G.riteInside(), "Lock the hand at the dungeon door, before you go in")
+    else
+        assert(a, "Lock the hand inside the dungeon, at the entrance")
+        assert(#a.bosses == 0, "The hand locks before the first boss")
+        assert(G.chatLocked() ~= true, "Messages are held in here. Leave, set Settings, Hand locks to At the door, and lock before you go in")
+    end
     assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"), "Only the party leader locks the hand")
     local mates = G.groupGuildmates()
     assert(ctx.size - 1 <= #mates, "Everyone in the party must be a guild member with the Black Ledger")
     local d = r.draft
     assert(#d.cards > 0, "Pick at least one card first")
     for _, k in ipairs(d.cards) do
-        local ok, why = ns.riteCanPick(k, d.cards, ctx)
-        assert(ok, ns.riteCard(k).name .. ": " .. tostring(why))
+        -- At the door the dungeon is not known yet: its cards are checked on the way in.
+        if not (door and G.RITE_PLACE_CARDS[k]) then
+            local ok, why = ns.riteCanPick(k, d.cards, ctx)
+            assert(ok, ns.riteCard(k).name .. ": " .. tostring(why))
+        end
     end
     local now = time()
     local week, replay
     local w = d.week and ns.weeklyRite(d.week)
-    if w and ns.sameCards(w.cards, d.cards) and ctx.place == w.place then week, replay = d.week, d.week ~= ns.riteWeek(now) end
+    if w and ns.sameCards(w.cards, d.cards) and (door or ctx.place == w.place) then week, replay = d.week, d.week ~= ns.riteWeek(now) end
     local party = {ns.shortName(me)}
     for _, n in ipairs(mates) do party[#party+1] = n end
     local id = ns.shortName(me) .. "-" .. now
-    r.hand = ns.riteNewHand(id, ns.shortName(me), d.cards, a.place, party, now, week, replay)
+    local place = a and a.place or ""
+    r.hand = ns.riteNewHand(id, ns.shortName(me), d.cards, place, party, now, week, replay, door)
     r.hand.mine = true
     r.hand.potions = G.potionCount()
-    G.riteSay("hand", {id = id, place = a.place, cards = table.concat(d.cards, ","), party = table.concat(party, ","), week = week, replay = replay and 1 or nil})
+    G.riteSay("hand", {id = id, place = place, cards = table.concat(d.cards, ","), party = table.concat(party, ","), week = week, replay = replay and 1 or nil,
+        door = door and 1 or nil})
     G.riteDraw()
+    if door then return r.hand.live and "Hand locked at the door. Go in." or "Hand sent. Wait at the door until the party accepts." end
     return r.hand.live and "Hand locked. The Rite has begun." or "Hand sent. Waiting for the party to accept."
 end
 function G.riteAccept()
@@ -10005,7 +10029,8 @@ function G.riteClose(recap)
     local hand = r.hand
     assert(hand and hand.mine, "Only the leader closes the Rite")
     local now = time()
-    if not hand.live then return G.riteDecline() end
+    if not hand.live or (hand.door and not hand.bound) then return G.riteDecline() end
+    recap = recap or hand.closing
     local a = ns.runs(db).active
     local run = recap and {minutes = recap.minutes, bosses = recap.bosses, start = recap.start}
         or a and {minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)), bosses = a.bosses, start = a.start}
@@ -10104,11 +10129,47 @@ function G.riteTick()
     local r = ns.rites(db)
     local dropped = ns.riteExpire(db, now)
     if dropped then
-        G.alert("ritehand", dropped.live and "The Rite ran out of time. No Rite Record" or "The hand was not accepted in time. No Rite this run", {subject = dropped.id .. "late"})
+        G.alert("ritehand", dropped.live and "The Rite ran out of time. No Rite Record" or (dropped.door or not G.riteInside()) and "The hand was not accepted in time. No Rite this run"
+            or "The hand was not accepted in time. If this keeps happening, set Settings, Hand locks to At the door", {subject = dropped.id .. "late"})
         G.riteDraw()
     end
     local hand = r.hand
-    if ns.riteLive(hand) then
+    -- Whispers inside an instance: the game says when messaging is locked there.
+    if G.riteInside() and G.chatLocked() == true and not G.can.instLocked then
+        G.can.instLocked = true
+        if not db.ui.riteAtDoor and db.ui.riteDoorTold ~= true then
+            db.ui.riteAtDoor, db.ui.riteDoorTold = true, true
+            G.notice("records", "Black Ledger: messages are held inside this instance. Bone Deck hands now lock at the door. Settings, Hand locks changes it back.")
+        end
+    end
+    -- A door hand meets its dungeon on the way in, and closes once the party is out.
+    if hand and hand.door then
+        local a = ns.runs(db).active
+        if a and not hand.bound then
+            if not hand.live or #a.bosses > 0 then
+                G.alert("ritehand", "The hand was not accepted before going in. No Rite this run", {subject = hand.id .. "late"})
+                if hand.mine then pcall(G.riteDecline) else r.hand = nil end
+                hand = nil
+            else
+                local ctx = G.riteCtx()
+                ns.riteBind(hand, a.place, ctx.place)
+                hand.potions = G.potionCount()
+                if hand.mine then
+                    for k in pairs(G.RITE_PLACE_CARDS) do
+                        if ns.riteHas(ns.riteCards(hand), k) and not hand.broken[k] then
+                            local ok, why = ns.riteCanPick(k, ns.riteCards(hand), ctx)
+                            if not ok then G.riteBroke(k, why) end
+                        end
+                    end
+                end
+            end
+            G.riteDraw()
+        elseif hand.mine and hand.closing and (#ns.riteStillIn(hand) == 0 or now - hand.closing.at > ns.RITE_DOOR_WAIT) then
+            pcall(G.riteClose, hand.closing)
+            hand = nil
+        end
+    end
+    if ns.riteLive(hand) and not (hand.door and (not hand.bound or hand.closing or hand.left)) then
         local cards = ns.riteCards(hand)
         local a = ns.runs(db).active
         if hand.coin and not hand.revealed and a and #a.bosses > 0 then
@@ -10173,6 +10234,8 @@ function G.riteHandLines(rdb, compact)
     local bosses = sample and 2 or (a and #a.bosses or 0)
     local revealed = sample or G.riteRevealed(hand)
     out[#out+1] = (hand.live and "Rite running: " or "Hand waits: ") .. ns.riteHandLine(hand)
+    if hand.door and not hand.bound then out[#out+1] = hand.live and "Locked at the door. It binds to the dungeon you enter" or "Stay at the door until everyone accepts" end
+    if hand.closing then out[#out+1] = "Waiting for the party to leave and report: " .. table.concat(ns.riteStillIn(hand), ", ") end
     local kept = {}
     for _, k in ipairs(hand.cards) do
         local b = hand.broken[k]
@@ -10332,6 +10395,8 @@ function G.buildRiteSettings(ui)
         function() return "How a Rite counts bosses. Leader marks if the game sends no boss kill here", ui().riteBossByHand and "Leader marks" or "Automatic" end)
     G.settingChoice("Empty Flasks", "Bag counts", function() ui().riteFlasksWitnessed = not ui().riteFlasksWitnessed or nil end,
         function() return "How Empty Flasks is checked. Witnessed if bag counts cannot be read", ui().riteFlasksWitnessed and "Witnessed" or "Bag counts" end)
+    G.settingChoice("Hand locks", "Inside the dungeon", function() ui().riteAtDoor = not ui().riteAtDoor or nil; ui().riteDoorTold = true end,
+        function() return "Where the leader locks the hand. At the door if messages are held inside", ui().riteAtDoor and "At the door" or "Inside the dungeon" end)
 end
 ns.addTest({key = "rite", about = "A sample Bone Deck hand with a broken card, and a Rite Record", run = function()
     G.bd.back = 0
@@ -15709,6 +15774,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
             if channel == "GUILD" and G.gm then G.gm.receive(text, sender, me, roster, time()) end
             return
         end
+        if channel == "WHISPER" and loaded == ns.PREFIX and G.riteInside() then G.can.instWhispers = (G.can.instWhispers or 0) + 1 end
         -- Records come by whisper; the calendar and bounty board by the guild channel.
         if courier and (channel == "WHISPER" or (channel == "GUILD" and type(text) == "string" and text:sub(1, 2) == "B:")) then
             courier.onMessage(loaded, text, sender)
@@ -16207,6 +16273,10 @@ function G.checkLines()
     local potions = G.potionCount()
     out[#out+1] = potions and ("  Bag counts: readable, %d potions and healthstones now. Empty Flasks checks itself."):format(potions)
         or "  Bag counts: not readable. Empty Flasks is witnessed by the party."
+    -- 0.90.0 review: the Bone Deck accepts a hand by whisper. If whispers are held inside, the hand locks at the door.
+    out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
+        or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
+        or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
     return out
 end
 
