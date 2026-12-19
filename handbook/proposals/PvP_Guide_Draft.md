@@ -1,14 +1,14 @@
 # War for the Dead: the PvP guide
 
-Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.87.0. Not yet part of the handbook or the websites.
+Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.89.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for. Any name with a Words entry can be selected for its one-line meaning.
 
 ## What do I do
 
 1. Target an enemy and kill them. You earn Souls. (Opens: What a kill gives you)
-2. Bank your Souls before you die. (Opens: Keeping your Souls)
-3. Help guildmates when they call. (Opens: Fighting together)
+2. Bank your Souls before you die. (Opens: Keeping your Souls, then Prizes you can lose)
+3. Help guildmates when they call. (Opens: Fighting together, then Bonds)
 4. Kill who the guild is hunting. (Opens: The guild's enemies, then Wars, grounds and seasons)
 5. Swear War Oaths on your Path to earn Favor. (Opens: Two kinds of reward, then War Oaths)
 
@@ -41,9 +41,24 @@ Don't know a word? Select it.
 
 - Most Wanted: the enemies who killed guild members most.
 - Kill on Sight: enemies any member names. You get an alert when one is near.
-- The Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
+- Hierarchy of the Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
+
+## Prizes you can lose
+
+- Crown of Bones: one Crown for the whole guild. A kill claims it when nobody holds it.
+- An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
+- Phylactery: carry your pot at risk for up to twice the Souls. Dying shatters it.
+- Bank a Phylactery in a town, at a graveyard or at the guild rally point.
+- Wraith Walk: while you are a ghost, the enemies you see are reported to the guild.
+
+## Bonds
+
+- Blood Pact: two members swear to fight as a pair. Kills side by side build a Pact streak.
+- Vow of Vengeance: when your partner dies, you have 60 seconds to kill their killer.
+- Wardens of the Veil: members who stand watches and answer Calls to Arms first.
+- The Lure: one member is the Bait, up to 9 hide as Snares, and the Snap is 90 seconds to kill whoever bites.
 
 ## Wars, grounds and seasons
 

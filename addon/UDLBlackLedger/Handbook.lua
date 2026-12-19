@@ -24,3 +24,52 @@ ns.handbook = {
     {id="path-21", title="XXI. Complete Questing System Overview", text="XXI. Complete Questing System Overview\n\n13 mandatory Initiate quests, 27 Initiate electives, 15 mandatory Squire quests, 35 Squire electives, 9 Epic frameworks. Total: 99. Seven Sacred Orders, six campaigns, fifteen Decree classifications. Favor calculation: traditional + Legacy + elective + Epic (Squire only). Initiate target 180. Squire target 500. All categories and time requirements must be satisfied separately."},
     {id="path-22", title="XXII. The Final Philosophy", text="XXII. The Final Philosophy\n\nRecruit: Does this mortal desire to serve The Undead Lords?\n\nInitiate: Can this mortal serve The Undead Lords?\n\nSquire: Can The Undead Lords depend upon this mortal?\n\nKnight: Can this mortal be entrusted with the future of The Undead Lords? Favor documents service. It is not a substitute for evaluating character. A mortal may harvest a thousand souls and acquire every Legacy Talent yet remain unworthy if they cannot be trusted to stand beside their fellow Undead Lords. Knighthood is earned, not unlocked. BLOOD AND SOULS! BLOOD AND SOULS FOR MYRKUL!\n\nImplementation note: Favor thresholds, Sacred Orders, numerical targets, Decree rewards and evaluation criteria\n\nare proposed policies for approval. Patch-dependent mechanics and talent names have not been independently verified."},
 }
+-- The member PvP guide, from handbook/proposals/PvP_Guide_Draft.md.
+ns.pvpGuide = {name="War for the Dead: the PvP guide", tip="Don't know a word? Select it.",
+    steps = {
+        {text="Target an enemy and kill them. You earn Souls.", opens={"What a kill gives you"}},
+        {text="Bank your Souls before you die.", opens={"Keeping your Souls", "Prizes you can lose"}},
+        {text="Help guildmates when they call.", opens={"Fighting together", "Bonds"}},
+        {text="Kill who the guild is hunting.", opens={"The guild's enemies", "Wars, grounds and seasons"}},
+        {text="Swear War Oaths on your Path to earn Favor.", opens={"Two kinds of reward", "War Oaths"}},
+    },
+    sections = {
+        {name="What a kill gives you", lines={"A kill counts when you have the enemy targeted.", "Each kill gives Souls into your pot. Rarer race and class pairs are worth more.", "Kills close together build a Bloodrush. Each step is worth more.", "Outnumbered kills are worth more."}},
+        {name="Keeping your Souls", lines={"Your pot is the Souls you are carrying. Dying loses it.", "Bank it and it is safe.", "Dying at 3 to 1 or worse keeps half your pot."}},
+        {name="Fighting together", lines={"Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.", "Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.", "Warbands: guild battleground groups with role slots and a waiting list.", "Duel Grounds: practice duels with guildmates, and tournaments a Knight runs.", "The Blooding: a Knight leads Recruits through their first world PvP.", "Escort duty: bring a lower-level guildmate somewhere safely.", "Death Review: ask your Mentor or a Knight how to avoid a death."}},
+        {name="The guild's enemies", lines={"Most Wanted: the enemies who killed guild members most.", "Kill on Sight: enemies any member names. You get an alert when one is near.", "Hierarchy of the Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.", "Black List: up to 10 players a season that Inner Council names as top targets.", "Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold."}},
+        {name="Prizes you can lose", lines={"Crown of Bones: one Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill that Crown-thief to win it back.", "Phylactery: carry your pot at risk for up to twice the Souls. Dying shatters it.", "Bank a Phylactery in a town, at a graveyard or at the guild rally point.", "Wraith Walk: while you are a ghost, the enemies you see are reported to the guild."}},
+        {name="Bonds", lines={"Blood Pact: two members swear to fight as a pair. Kills side by side build a Pact streak.", "Vow of Vengeance: when your partner dies, you have 60 seconds to kill their killer.", "Wardens of the Veil: members who stand watches and answer Calls to Arms first.", "The Lure: one member is the Bait, up to 9 hide as Snares, and the Snap is 90 seconds to kill whoever bites."}},
+        {name="Wars, grounds and seasons", lines={"War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.", "Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.", "Be on a ground flagged and active and you count as present. A ground held last week pays 25% more Souls.", "War Season: four game weeks with one guild goal. It ends with a ceremony and titles."}},
+        {name="Two kinds of reward", lines={"Favor moves you toward your next rank. It comes only from quests and Oaths that Inner Council verifies.", "Souls and prestige marks are glory. They never count as Favor.", "No evidence. No verification. No Favor."}},
+        {name="War Oaths", lines={"War Oaths are Sworn Oaths for PvP deeds. They sit in the Branch of War on your Path.", "Each comes in tiers. A tier opens when the one before it is verified.", "Initiate tiers give 5, 10, 15 and 15 Favor. Squire tiers give 10, 15, 20, 25 and 25.", "Counts are totals since your Path was approved.", "Conquest Oaths need Overlord Forever, for keeps, outposts and war fronts.", "Inner Council judges every Oath from the Black Ledger's records."}},
+        {name="Finding your way", lines={"Type /bl and open the PvP tab. It opens on the War Room, which shows everything at a glance.", "Type a word in Find a screen at the top of the side menu.", "Every name is on Guild, Words and names, in one line.", "Settings, Profiles sets trackers and alerts in one click. Feature switches turns any part off."}},
+        {name="Good to know", lines={"The game shows the addon only enemies you target, mouse over, focus or see as a nameplate.", "Guild messages wait while you are inside a dungeon, raid or battleground.", "Your K/D is private. Only you see it."}},
+    },
+}
+-- The dungeon and raid guide, from handbook/proposals/PvE_Guide_Draft.md.
+ns.pveGuide = {name="Into the Dark: the dungeon and raid guide", tip="Don't know a word? Select it.",
+    steps = {
+        {text="Find a group.", opens={"Finding a group"}},
+        {text="Kill the bosses. The Black Ledger ticks each one off.", opens={"During the run"}},
+        {text="Offer the last boss to Myrkul.", opens={"The sacrifice"}},
+        {text="Send the run as proof for your quest.", opens={"Proof and Favor"}},
+        {text="Stuck at a door or a raid entrance?", opens={"Keys and attunements"}},
+    },
+    sections = {
+        {name="Finding a group", lines={"Looking for group shows who is up for a run right now.", "The Calendar lists dungeon and raid events. Sign up there.", "Daily tasks gives three small tasks a day."}},
+        {name="During the run", lines={"The Current run tracker lists the dungeon's bosses and ticks each one off as it falls.", "Boss kills come from the game. You do nothing.", "Rare bosses are left off the lists.", "A boss that did not appear? A Knight or Inner Council member can mark it Not needed.", "Scarlet Monastery, Dire Maul and Stratholme are run a wing at a time. Progress adds up across runs.", "Guild messages wait while you are inside. They arrive when you leave."}},
+        {name="The sacrifice", lines={"The last boss counts only once you offer it to Myrkul.", "One click or one key does it. Your character says a line.", "It needs at least 2 other UDL members in your group. The tracker shows the count.", "The run's record is then complete: bosses, time and the UDL members with you."}},
+        {name="Proof and Favor", lines={"The record of the run goes with your evidence for the quest.", "Inner Council verifies it and authorizes Favor. The addon never awards Favor.", "No evidence. No verification. No Favor.", "Dungeons and raids shows your runs, the guild's runs and the fastest clears."}},
+        {name="Keys and attunements", lines={}},
+        {name="Before the pull", lines={}},
+    },
+}
+-- What do I do: five lines for each rank, from handbook/proposals/What_Do_I_Do_Draft.md.
+ns.whatDo = {
+    ["Recruit"] = {{text="Play alongside UDL. There is no minimum time and no Favor to earn.", opens="First Steps"}, {text="Sign up for a guild event.", opens="Calendar"}, {text="Find your guildmates.", opens="Guild Map"}, {text="Read what the guild expects.", opens="Handbook"}, {text="Ready to join? Ask a Knight about admission.", opens="Guild Roster"}},
+    ["Initiate"] = {{text="Plan your Path and send it to Inner Council.", opens="Plan my Path"}, {text="Do the quests on your approved Path.", opens="My Path"}, {text="Send proof for each deed.", opens="Deed evidence"}, {text="Read what Inner Council decided.", opens="Judgments"}, {text="Serve 30 days and earn 180 Favor to become a Squire.", opens="Readiness"}},
+    ["Squire"] = {{text="Plan your Path with your Knight Mentor.", opens="Plan my Path"}, {text="Do the quests on your approved Path and send proof.", opens="My Path"}, {text="Complete your Epic Quest.", opens="Epic Quest"}, {text="Publish your weekly Progress Report.", opens="Progress Report"}, {text="Serve 3 months and earn 500 Favor to be considered for Knighthood.", opens="Readiness"}},
+    ["Knight"] = {{text="Guide your Squires and read their Paths.", opens="Mentor"}, {text="Examine evidence and recommend.", opens="Examinations"}, {text="Read your members' weekly reports.", opens="Progress Reports"}, {text="Lead Recruits and Initiates in the field.", opens="The Blooding"}, {text="Inner Council verifies deeds and authorizes Favor. You advise.", opens="Service Record"}},
+    ["Inner Council"] = {{text="See what is waiting for a seal.", opens="Seals"}, {text="Approve or return Paths.", opens="Inner Council"}, {text="Judge deed evidence.", opens="Deeds"}, {text="Admit Recruits and promote members.", opens="Ranks"}, {text="No evidence. No verification. No Favor.", opens="Handbook"}},
+}

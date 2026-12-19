@@ -224,6 +224,9 @@ ns.HELP = {
     reviews = {"Ask your Mentor or a Knight about a death.", "Only the two of you see it.", "A review may add a matchup tip."},
     duels = {"Duels with guildmates count. Strangers never do.", "Your practice record is yours alone.", "Knights and Inner Council run tournaments."},
     hunted = {"Enemies climb by killing us and fall by dying to us.", "Only 3 Warlords and 1 Bane at a time.", "Earns Souls and Nemesis Breaker. Never Favor."},
+    pacts = {"Two members swear a Blood Pact. Both must accept. One pact at a time.", "Kills with your partner within 40 yards build the Pact streak. A death ends it.", "Earns Souls and Unbroken. Never Favor."},
+    wardens = {"Wardens stand watches. Calls to Arms reach those on watch first.", "A save is the attacker dead or gone within 3 minutes of a Warden arriving.", "The Arch Lich or an Officer approves who joins. Earns Souls and Keeper of the Veil."},
+    lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
     crown = {"One Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill them to win it back.", "Earns Souls and Crownbearer. Never Favor."},
     phylactery = {"Carry your pot for a multiplier, Grade 1 to 5.", "Bank in a town, at a graveyard or at the rally point.", "Dying shatters it. Guildmates have 10 minutes to avenge you."},
     wraith = {"Starts by itself when an enemy player kills you.", "Every enemy you see as a ghost is told to the guild.", "Kills they make within 5 minutes share Souls with you."},
@@ -277,6 +280,13 @@ ns.addAlert({key = "duelask", name = "Duel requests", feature = "duels", group =
 ns.addAlert({key = "tourney", name = "Tournament matches", feature = "duels", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "drill", name = "Drill reminders", feature = "duels", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "blooding", name = "Blooding rites", feature = "blooding", group = "Order", sound = "legendary", cooldown = 0})
+ns.addFeature({key = "pacts", name = "Blood Pacts", line = "Sworn pairs: a shared streak, and 60 seconds to avenge your partner", group = "PvP", trackers = {"pact"}})
+ns.addFeature({key = "wardens", name = "Wardens of the Veil", line = "Guild protectors who stand watches and hear Calls to Arms first", group = "PvP", trackers = {"wardens"}})
+ns.addFeature({key = "lure", name = "The Lure", line = "Bait and ambush: one member draws enemies in, the rest strike", group = "PvP", trackers = {"lure"}})
+ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
+ns.addFeature({key = "whatdo", name = "What do I do", line = "The five things to do at your rank, at the top of Home", group = "Getting around"})
+ns.addFeature({key = "pveguide", name = "Dungeon guide", line = "The five things to do in dungeons and raids, as a chapter of the Handbook", group = "Guild"})
+ns.addFeature({key = "guide", name = "PvP guide", line = "The five things to do in PvP, as a chapter of the Handbook", group = "PvP"})
 ns.addAlert({key = "huntedrise", name = "Hierarchy rises", feature = "hunted", group = "PvP", sound = "revenant", cooldown = 0})
 ns.addAlert({key = "huntedfall", name = "Warlords and Banes ended", feature = "hunted", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "skull", name = "Ossuary skulls", feature = "hunted", group = "PvP", sound = "legendary", cooldown = 0})
@@ -292,5 +302,19 @@ ns.addAlert({key = "wraithwalk", name = "Wraith Walk begins and ends", feature =
 ns.addAlert({key = "wraithword", name = "A Wraith's word", feature = "wraith", group = "PvP", sound = "rush", cooldown = 20})
 ns.addAlert({key = "wraithassist", name = "Wraith-assisted kills", feature = "wraith", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "wraithdebt", name = "Wraith's Debt", feature = "wraith", group = "PvP", sound = "revenant", cooldown = 120})
+ns.addAlert({key = "pactoffer", name = "Blood Pact offered, sworn or broken", feature = "pacts", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "pactstreak", name = "Pact streak steps", feature = "pacts", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "vow", name = "Vow of Vengeance", feature = "pacts", group = "PvP", sound = "horn", cooldown = 0})
+ns.addAlert({key = "vowkept", name = "Vow kept", feature = "pacts", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "wardenask", name = "Warden requests and approvals", feature = "wardens", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "wardenarrive", name = "Warden arrivals", feature = "wardens", group = "PvP", sound = "horn", cooldown = 0})
+ns.addAlert({key = "wardensave", name = "Warden saves", feature = "wardens", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "lureopen", name = "Lure opened", feature = "lure", group = "PvP", sound = "rush", cooldown = 60})
+ns.addAlert({key = "lurebite", name = "Lure bite", feature = "lure", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "lurecatch", name = "Lure catches", feature = "lure", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "lurereport", name = "Lure reports", feature = "lure", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "trapsprung", name = "Trap sprung on a ladder enemy", feature = "lure", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "callanswered", name = "Call to Arms answered", feature = "calls", group = "PvP", sound = "rush", cooldown = 0})
+ns.addAlert({key = "pvpguide", name = "PvP guide, shown once", feature = "guide", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "escort", name = "Escort requests", feature = "escorts", group = "Guild", sound = "rush", cooldown = 60})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})

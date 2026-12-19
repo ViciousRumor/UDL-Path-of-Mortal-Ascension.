@@ -1,6 +1,6 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.88.0. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.89.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 

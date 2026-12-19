@@ -84,17 +84,35 @@ ns.WORDS = {
     {"Grave Ledger", "Your deaths tonight, counted as Wraith minutes spent scouting", "Souls of the Slain"},
     {"Restless Dead", "The prestige mark for 100 Wraith sightings that led to kills", "War Season"},
     {"Nemesis Breaker", "The prestige mark for ending a Warlord or the Bane", "War Season"},
+    -- Bonds (0.89.0)
+    {"Call to Arms", "One key asks guildmates for help where you are", "World PvP"},
+    {"Blood Pact", "Sworn pairs: two members who fight side by side", "My record"},
+    {"Pact streak", "Kills by either partner with the other within 40 yards", "My record"},
+    {"Vow of Vengeance", "60 seconds to kill the enemy who killed your pact partner", "My record"},
+    {"Sworn, Blooded, Bonded, Unbroken", "A pact's levels at 0, 2, 4 and 8 weeks. Unbroken is also its prestige mark", "My record"},
+    {"Wardens of the Veil", "Guild protectors: members who stand watches and hear Calls to Arms first", "World PvP"},
+    {"Watch", "The hours a Warden has promised to answer calls", "World PvP"},
+    {"Save", "A Warden arrives and the attacker dies or flees within 3 minutes", "World PvP"},
+    {"Lantern, Sentinel, Veilguard, Keeper of the Veil", "Warden ranks at 0, 10, 30 and 75 saves. Keeper is also a prestige mark", "World PvP"},
+    {"The Lure", "Bait and ambush: one member draws enemies in and the rest strike", "War Room"},
+    {"Bait, Snares, Snap", "The lone member, the hidden ones, and the 90 seconds after the bite", "War Room"},
+    {"Clean, Messy, Eaten", "A Lure's grade: every biter died, some fled, or only the Bait died", "War Room"},
+    {"Spider of the Dead", "The prestige mark for 25 Clean Lures", "War Season"},
+    {"PvP guide", "The five things to do in PvP, with each part explained", "Handbook"},
+    {"Dungeon guide", "The five things to do in dungeons and raids, with each part explained", "Handbook"},
+    {"What do I do", "The five things to do at your rank. Each line opens its screen", "Home"},
 }
 ns.WORD_BY = {}
 for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
 
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief"},
-    worldpvp = {"Most Wanted", "Kill on Sight", "Fair-fight tags", "Private K/D"},
+    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide"},
+    worldpvp = {"Most Wanted", "Kill on Sight", "Fair-fight tags", "Private K/D", "Call to Arms", "Wardens of the Veil", "Watch", "Save",
+        "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},
-    season = {"War Season", "Prestige mark", "Bronze, Silver, Gold", "Ceremony", "Crownbearer", "Restless Dead"},
+    season = {"War Season", "Prestige mark", "Bronze, Silver, Gold", "Ceremony", "Crownbearer", "Restless Dead", "Spider of the Dead"},
     souls = {"Pot", "Bank", "Bloodrush", "Revenant", "Crown of Bones", "Crown glory", "Phylactery", "Grave Ledger", "Wraith Walk"},
     intel = {"Matchup notes", "Fair-fight tags", "Kill on Sight"},
     duels = {"Duel Grounds", "Tournament", "Battle drill"},
@@ -106,8 +124,15 @@ ns.SCREEN_WORDS = {
     bounties = {"Bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
     lfg = {"Escort duty"},
+    myrecord = {"Blood Pact", "Pact streak", "Vow of Vengeance", "Sworn, Blooded, Bonded, Unbroken"},
+    handbook = {"PvP guide", "Dungeon guide"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker"},
 }
+-- A name as the guide writes it: exact, without "The", or without a plural s.
+function ns.wordFind(term)
+    local t = tostring(term or ""):lower()
+    return ns.WORD_BY[t] or ns.WORD_BY[(t:gsub("^the ", ""))] or ns.WORD_BY[(t:gsub("s$", ""))] or ns.WORD_BY[(t:gsub("ies$", "y"))] or ns.WORD_BY["the " .. t]
+end
 function ns.wordLine(term)
     local w = ns.WORD_BY[tostring(term):lower()]
     return w and (w[1] .. ": " .. w[2]) or nil
