@@ -1,10 +1,9 @@
 {
  "schema": "udl.boss-briefings",
- "version": 1,
- "about": "Short tactics cards for dungeon bosses, written by Claude from Classic knowledge at the owner's request (Convenience tab, row 17, December 18, 2026). WoW: Forever may have changed a fight. Officers can change or add a card in game. Dungeons made by WoW: Forever start blank.",
+ "version": 2,
+ "about": "Short tactics cards for dungeon bosses, at the owner's request (Convenience tab, row 17, December 18, 2026). Classic dungeons: written by Claude from Classic knowledge. Dungeons made by WoW: Forever: written by Claude in its own words from the public guide named as each dungeon's source, read December 19, 2026. None is checked in game. Officers can change or add a card in game. A boss under unknown has no card yet.",
  "dungeons": {
   "Ragefire Chasm": {
-   "blank": false,
    "bosses": {
     "Oggleflint": [
      "Cleaves. Tank faces him away from the group.",
@@ -22,22 +21,43 @@
      "Poisons the tank. Cleanse it if you can.",
      "Sinister Strike hits hard. Keep the tank topped up."
     ]
-   }
+   },
+   "unknown": []
   },
   "Ruins of Lordaeron": {
-   "blank": true,
    "bosses": {
-    "Witherfang": [],
-    "The Abandoned": [],
+    "Witherfang": [
+     "Clear his patrol path first. Two adds come with him.",
+     "Leech Poison on the tank. Kill him, then the adds."
+    ],
+    "The Abandoned": [
+     "Starts at the Market Square statue. Three add waves, then him.",
+     "Frost Nova, and a chill on melee who hit him.",
+     "Stun him as Life Drain starts."
+    ],
     "The Butcher": [],
     "Lordaeron Captain": [],
-    "Viktor the Vile": [],
-    "Bjork": [],
-    "Rath'mael": []
-   }
+    "Viktor the Vile": [
+     "Starts at the chimney in the house southwest of Lordamere Overlook.",
+     "Five add waves with little rest, then him. Watch your mana.",
+     "Hits hard and poisons. Can be skipped."
+    ],
+    "Bjork": [
+     "Pull him away from the ghouls. They are the danger.",
+     "A short Anti-Magic Shield. Wait it out."
+    ],
+    "Rath'mael": [
+     "Move out of Flamestrike.",
+     "Stun him to stop his casts."
+    ]
+   },
+   "source": "https://www.method.gg/wow-forever/dungeons/ruins-of-lordaeron",
+   "unknown": [
+    "The Butcher",
+    "Lordaeron Captain"
+   ]
   },
   "Deadmines": {
-   "blank": false,
    "bosses": {
     "Rhahk'Zor": [
      "Two adds come with him. Kill or control them first.",
@@ -69,10 +89,10 @@
      "Kill adds first, or control them.",
      "Thrash gives him extra swings. Heal the tank hard."
     ]
-   }
+   },
+   "unknown": []
   },
   "Wailing Caverns": {
-   "blank": false,
    "bosses": {
     "Lady Anacondra": [
      "Casts Sleep and Lightning Bolt. Interrupt both.",
@@ -106,10 +126,10 @@
      "Naralex's Nightmare sleeps a member. Dispel it.",
      "Terrify fears one member. Thundercrack hits all in melee."
     ]
-   }
+   },
+   "unknown": []
   },
   "Shadowfang Keep": {
-   "blank": false,
    "bosses": {
     "Rethilgore": [
      "Soul Drain roots and drains one member. Simple fight."
@@ -141,10 +161,10 @@
      "Thundershock hits all near him.",
      "Turns one member into a worgen who attacks the group. Control them, do not kill."
     ]
-   }
+   },
+   "unknown": []
   },
   "Blackfathom Deeps": {
-   "blank": false,
    "bosses": {
     "Ghamoo-ra": [
      "A turtle. Trample hits all in melee. Tank and spank."
@@ -173,10 +193,10 @@
      "Poison Cloud on the ground. Move out of it.",
      "Frenzies at low health. Save cooldowns for the end."
     ]
-   }
+   },
+   "unknown": []
   },
   "Razorfen Kraul": {
-   "blank": false,
    "bosses": {
     "Roogug": [
      "Summons an earth elemental. Kill it or burn Roogug.",
@@ -203,10 +223,10 @@
      "Heals herself and drains mana. Interrupt the heal.",
      "Clear the room first. Her guards are linked."
     ]
-   }
+   },
+   "unknown": []
   },
   "Gnomeregan": {
-   "blank": false,
    "bosses": {
     "Grubbis": [
      "Starts from an escort event. Troggs come in waves first.",
@@ -230,33 +250,80 @@
      "One or two members press the buttons to shut the machines.",
      "Bombs explode on contact. Kill or kite them away from the group."
     ]
-   }
+   },
+   "unknown": []
   },
   "Excavation Site: Wetlands": {
-   "blank": true,
    "bosses": {
-    "Saltspine": [],
-    "Shadetooth": [],
-    "Highland Horror": [],
-    "Relic Guardian": []
-   }
+    "Saltspine": [
+     "Clear a dry spot before the pull.",
+     "Dust Storm hurts and makes attacks miss. Ranged and healer stay out.",
+     "Tendon Rip slows the tank."
+    ],
+    "Shadetooth": [
+     "Clear nearby raptors first. They call for help.",
+     "Two adds come with it. Kill them, then the boss.",
+     "Fears the group and enrages at low health. Save cooldowns for the end."
+    ],
+    "Highland Horror": [
+     "Roots the group for a long time. Spread away from each other.",
+     "Interrupt Wild Regeneration.",
+     "Drops only a quest item for the Alliance. Can be skipped."
+    ],
+    "Relic Guardian": [
+     "Wake it at the Archival Panel to its right.",
+     "Heavy hits, Thunderclap and a knockback. No adds.",
+     "Tank away from the platform edge."
+    ]
+   },
+   "source": "https://www.warcrafttavern.com/forever/guides/excavation-site-wetlands/",
+   "unknown": []
   },
   "City of Dalaran": {
-   "blank": true,
    "bosses": {
-    "Arcane Anomaly": [],
-    "Fel Ancient": [],
-    "Mana Devourer": [],
+    "Arcane Anomaly": [
+     "Focal Blast is a beam that sweeps round in front.",
+     "Everyone stands right behind the boss."
+    ],
+    "Fel Ancient": [
+     "Talk to Magus Fansy Goodbringer to lower the barrier.",
+     "Entangle roots two members. Fel Timbers leaves pools: move out.",
+     "Heal the rooted members first."
+    ],
+    "Mana Devourer": [
+     "Clear the Violet Hold first. Anything left alive joins.",
+     "Debilitate drains the group's mana. Drain Vitality hurts the tank.",
+     "A healing check. Burn it."
+    ],
     "Mana Elemental": [],
-    "Unstable Sentinel": [],
-    "Lyn the Ignored": [],
-    "Atrexis the Grave Knight": [],
+    "Unstable Sentinel": [
+     "Malfunction hits everyone near it hard.",
+     "Spread out. Melee other than the tank step away when it casts."
+    ],
+    "Lyn the Ignored": [
+     "Optional. Summoned with a Tome of Dalaran in the square room by the sewer exit.",
+     "Keeps summoning skeletons and hits the group.",
+     "Curse of Thorns hurts the tank when they attack. Remove the curse."
+    ],
+    "Atrexis the Grave Knight": [
+     "Clear the undead around him without pulling him.",
+     "Summons skeletons. The tank holds them.",
+     "Unholy Frenzy makes him hit faster. Purge it or heal through."
+    ],
     "Mana Wraith": [],
-    "Shade of the Archmage": []
-   }
+    "Shade of the Archmage": [
+     "Reached by a portal from Archmage Modera.",
+     "Bounding Mana bounces around the room. Stay out of its path.",
+     "Out of mana it casts Mass Polymorph, then Evocation. Break the sheep if you can."
+    ]
+   },
+   "source": "https://www.warcrafttavern.com/forever/guides/city-of-dalaran/",
+   "unknown": [
+    "Mana Elemental",
+    "Mana Wraith"
+   ]
   },
   "Scarlet Monastery": {
-   "blank": false,
    "bosses": {
     "Interrogator Vishas": [
      "Shadow Word: Pain on random members. Dispel it. Tank and spank."
@@ -288,10 +355,10 @@
      "At half health she sleeps everyone and revives Mograine at full health.",
      "Interrupt her heals. Kill Mograine again, or control him and burn her."
     ]
-   }
+   },
+   "unknown": []
   },
   "Razorfen Downs": {
-   "blank": false,
    "bosses": {
     "Tuten'kash": [
      "Ring the gong three times. Two waves of spiders come first.",
@@ -310,21 +377,45 @@
      "Summons Frost Spectres. Kill them or burn him.",
      "Amnennar's Wrath hits everyone near him."
     ]
-   }
+   },
+   "unknown": []
   },
   "The Drowned City": {
-   "blank": true,
    "bosses": {
-    "Zul'Alai": [],
-    "Var'Taka": [],
-    "Captain Dreadrise": [],
-    "Deathless Guardians": [],
-    "Primeval Elemental": [],
-    "Min'loth the Serpent": []
-   }
+    "Zul'Alai": [
+     "Monstrous Slam stuns all near him. Ranged stay back.",
+     "Rotted Strike slows. Dispel it.",
+     "At low health he heals and speeds up. Burn him."
+    ],
+    "Var'Taka": [
+     "Two priestess adds heal. Interrupt or control them, and kill them first.",
+     "Cleaves. Only the tank stands in front.",
+     "Harpoon pulls a member in. Run back out of the cleave."
+    ],
+    "Captain Dreadrise": [
+     "Traps a member in a bubble and drowns them. Kill the bubble at once.",
+     "Interrupt Waterbolt Volley."
+    ],
+    "Deathless Guardians": [
+     "Naga come three at a time. Each one killed makes the boss take more damage.",
+     "Kill Guardians first. They stun.",
+     "Kill several adds, then burn the boss. Bloodbolt hits everyone."
+    ],
+    "Primeval Elemental": [
+     "Fought underwater. Bring water breathing if you can.",
+     "Kill the Undying Offering trolls in the round room to call it.",
+     "Freeze Water slows everyone. Interrupt Waterbolt."
+    ],
+    "Min'loth the Serpent": [
+     "Two forms. As a troll: one heavy hit on the tank and one on everyone.",
+     "At no health he turns into a serpent and the fight goes on.",
+     "Serpent: Poison Bolt Volley and a fear. Cleanse the poison."
+    ]
+   },
+   "source": "https://www.warcrafttavern.com/forever/guides/the-drowned-city/",
+   "unknown": []
   },
   "Uldaman": {
-   "blank": false,
    "bosses": {
     "Revelosh": [
      "Chain Lightning and Lightning Bolt. Interrupt them.",
@@ -361,20 +452,41 @@
      "Burn the boss. Statues crumble when he dies.",
      "Off-tank or kite the Vault Warders. Ground Tremor stuns all."
     ]
-   }
+   },
+   "unknown": []
   },
   "Krol'dok Stronghold": {
-   "blank": true,
    "bosses": {
-    "Slavecrusher Grox": [],
-    "Twilight Commander Zarmok": [],
-    "Handler Ashka": [],
-    "Nar'gurk": [],
-    "Overseer Mugg": []
-   }
+    "Slavecrusher Grox": [
+     "Clear the prisoners from a spot before the pull.",
+     "He calls prisoners into the fight. Kill them fast.",
+     "Stuns the tank. Keep them healed through it."
+    ],
+    "Twilight Commander Zarmok": [
+     "He patrols the entrance. Time your trash pulls around him.",
+     "Heavy hits, and a blast on everyone in melee.",
+     "Enrages at low health. Fewer melee makes it easier."
+    ],
+    "Handler Ashka": [
+     "Two pets chase random members. Kill the pets first.",
+     "Use every stun on the pets.",
+     "Blessing of Protection frees a healer or caster they chase."
+    ],
+    "Nar'gurk": [
+     "Kill or control some of his adds before the pull.",
+     "Mind controls a member until they drop to half health. Go easy on them.",
+     "Kill the Shadow Bolt Volley caster first."
+    ],
+    "Overseer Mugg": [
+     "Two Centurions guard him. Kill them early.",
+     "Hits very hard. Use Demoralizing Shout and Thunder Clap from the start.",
+     "Leaps on a ranged member with Crushing Slam and knocks them back."
+    ]
+   },
+   "source": "https://www.method.gg/wow-forever/dungeons/kroldok-stronghold",
+   "unknown": []
   },
   "Maraudon": {
-   "blank": false,
    "bosses": {
     "Noxxion": [
      "Splits into small oozes for a while. Area damage them.",
@@ -407,10 +519,10 @@
      "Boulder hits random members. Repulsive Gaze fears those near her.",
      "Healer stays at range. Tank keeps her facing away."
     ]
-   }
+   },
+   "unknown": []
   },
   "Zul'Farrak": {
-   "blank": false,
    "bosses": {
     "Hydromancer Velratha": [
      "A caster. Interrupt Healing Wave. Tank and spank."
@@ -439,10 +551,10 @@
      "Wide Slash cleaves. Tank faces him away.",
      "Enrages at low health."
     ]
-   }
+   },
+   "unknown": []
   },
   "Sunken Temple": {
-   "blank": false,
    "bosses": {
     "Atal'ai Defenders": [
      "Six mini bosses on the balconies. Each must die to open Jammal'an.",
@@ -473,20 +585,41 @@
      "Deep Slumber sleeps a member. Dispel it.",
      "War Stomp stuns melee. Acid Breath in front. Healer stays at range."
     ]
-   }
+   },
+   "unknown": []
   },
   "Alcaz Prison": {
-   "blank": true,
    "bosses": {
-    "Overseer Wrex": [],
-    "Tidemistress Ca'zass": [],
-    "Katerina the Cleaner": [],
-    "The Questioner": [],
-    "Blazeroar": []
-   }
+    "Overseer Wrex": [
+     "Everything alive in his three side rooms joins the fight. Clear them all first.",
+     "Pull each room while he is in another one.",
+     "Mortal Strike cuts healing on the tank. Tank cooldowns."
+    ],
+    "Tidemistress Ca'zass": [
+     "Two Enchantresses come with her.",
+     "Interrupt Frostbolt Volley. Take turns so no interrupt is wasted.",
+     "Frost Nova roots members in Blizzard. Heal and free them first."
+    ],
+    "Katerina the Cleaner": [
+     "Two Chaplains heal her. Control or interrupt them, and kill them first.",
+     "Deadly Poison on the tank. Cleanse it.",
+     "Garrote bleeds a member until they are healed above 90%. Heal them first."
+    ],
+    "The Questioner": [
+     "On the prison quest chain? Leave him alive until after Blazeroar.",
+     "Clear a few adds in his room first.",
+     "Rend bleeds the tank. Interrupt or dispel Drain Life."
+    ],
+    "Blazeroar": [
+     "First as Zarla Ober: move her out of Flamestrike behind a torch pillar.",
+     "At low health she becomes Blazeroar. Burn her. Tank faces her away.",
+     "Flame Breath in front, a fear, and fire on everyone while she lives."
+    ]
+   },
+   "source": "https://www.method.gg/wow-forever/dungeons/alcaz-prison",
+   "unknown": []
   },
   "Blackrock Depths": {
-   "blank": false,
    "bosses": {
     "High Interrogator Gerstahn": [
      "Mana Burn and Psychic Scream. Interrupt Mana Burn.",
@@ -556,10 +689,10 @@
      "Hand of Thaurissan stuns a member. Avatar of Flame makes him hit harder.",
      "Burn him. Moira turns friendly when he dies."
     ]
-   }
+   },
+   "unknown": []
   },
   "Lower Blackrock Spire": {
-   "blank": false,
    "bosses": {
     "Highlord Omokk": [
      "Clear his ogres first, or pull him away alone.",
@@ -596,10 +729,10 @@
      "At half health he calls two more adds. Kill them.",
      "Sweeping Slam knocks back. Demoralizing Shout. Cleaves."
     ]
-   }
+   },
+   "unknown": []
   },
   "Dire Maul": {
-   "blank": false,
    "bosses": {
     "Pusillin": [
      "Chase the imp and talk to him five times. He fights at the end.",
@@ -675,10 +808,10 @@
      "Berserker Charge hits a ranged member.",
      "Tribute run: kill only the King. Control Cho'Rush."
     ]
-   }
+   },
+   "unknown": []
   },
   "Stratholme": {
-   "blank": false,
    "bosses": {
     "Timmy the Cruel": [
      "Appears when the courtyard is cleared. Enrages. Ravenous Claw hits hard.",
@@ -731,22 +864,50 @@
      "Raise Dead calls skeletons. Death Pact uses them to heal him: kill them fast.",
      "Mortal Strike and Cleave. Only the tank in front."
     ]
-   }
+   },
+   "unknown": []
   },
   "Blackmaw Hold": {
-   "blank": true,
    "bosses": {
-    "Withermaw": [],
-    "Impaan the Imprisoner": [],
-    "Elder Shaman Bloodmane": [],
-    "Bonesnout the Unbroken": [],
-    "Varrox Bleakhoof": [],
-    "Blackmaw Behemoth": [],
-    "Unbound Spirit": []
-   }
+    "Withermaw": [
+     "Intimidating Roar fears everyone for 8 seconds. Free the healer first.",
+     "Flesh Maggots keep coming. Area damage them.",
+     "Maul hits the tank hard. Tank cooldown."
+    ],
+    "Impaan the Imprisoner": [
+     "Summons 3 imps. He takes almost no damage while they live. Kill them first.",
+     "Interrupt his Shadowbolts on the tank."
+    ],
+    "Elder Shaman Bloodmane": [
+     "Clear the Blackmaw Devotees first.",
+     "Two Feral Spirits at the start. Hold area damage until the tank has them.",
+     "Interrupt Chain Lightning and spread out. Purge stuns a member."
+    ],
+    "Bonesnout the Unbroken": [
+     "Immune at first. Kill the four Legashi Ritualists around his patrol to break it.",
+     "Do not let him walk into the group before then.",
+     "Trample hits melee. Stomp stuns. Healer and ranged stay out."
+    ],
+    "Varrox Bleakhoof": [
+     "Marks a member, pulls them in, then they explode. Run out and away from others.",
+     "Tank near the room's edge. The blast leaves a pool.",
+     "Interrupt Shadow Bolt Volley. Fears a member."
+    ],
+    "Blackmaw Behemoth": [
+     "Kill Clawbert first. The Behemoth swings him as a weapon.",
+     "Then it eats him. Interrupt Thunder Roar, which stuns.",
+     "Melee step out of Whirlwind."
+    ],
+    "Unbound Spirit": [
+     "Speak to Elder Bramblesnap. Kill the totem he channels on, three times.",
+     "The tank picks up the adds that come for him.",
+     "Then the boss can be hurt. Interrupt Fireball and burn it."
+    ]
+   },
+   "source": "https://www.method.gg/wow-forever/dungeons/blackmaw-hold",
+   "unknown": []
   },
   "Scholomance": {
-   "blank": false,
    "bosses": {
     "Jandice Barov": [
      "Makes many copies of herself and vanishes among them.",
@@ -799,23 +960,59 @@
      "Shadow Portal sends a member to a side room with skeletons. Kill them to get out.",
      "Arcane Missiles and Curse of the Darkmaster. Remove the curse."
     ]
-   }
+   },
+   "unknown": []
   },
   "The Shaper's Terrace": {
-   "blank": true,
    "bosses": {
-    "Titanosaur": [],
+    "Titanosaur": [
+     "Appears as you near the far west of the Path of the Shaper. Clear a space first.",
+     "Terrifying Roar fears the group. Mighty Blow knocks back."
+    ],
     "Ravasaur Hunters": [],
-    "Thunderhoof": [],
-    "Venomridge": [],
-    "Direhorn Matriarch": [],
-    "Cinder": [],
+    "Thunderhoof": [
+     "Keep the tank above half health for Lightning Bolt and Shock.",
+     "Ranged and healer stay out of Chain Lightning's reach.",
+     "Move him out of Lightning Cloud."
+    ],
+    "Venomridge": [
+     "Poison Bolt Volley poisons everyone. Cleanse it fast."
+    ],
+    "Direhorn Matriarch": [
+     "Puncture stacks on the tank. Kill her before it gets too high.",
+     "Stay in melee reach to avoid Trihorn Charge.",
+     "Everyone but the tank stands at her side, away from the tail."
+    ],
+    "Cinder": [
+     "Summoned with 15 Red Power Crystals.",
+     "Conflagration disables the tank. She goes for second on threat.",
+     "Ranged stay at full range. Blessing of Protection saves that member."
+    ],
     "King Op": [],
-    "Snowtalon": [],
-    "Bolt": [],
-    "Vitrix": [],
-    "Nanaya": []
-   }
+    "Snowtalon": [
+     "Summoned with Blue Power Crystals at a Titan Control Panel.",
+     "Frost Nova and Howling Blast hit melee hard. Step out if it piles up."
+    ],
+    "Bolt": [
+     "Summoned with 15 Yellow Power Crystals.",
+     "Chain Lightning and Thunderclap. Dispel the slow."
+    ],
+    "Vitrix": [
+     "Summoned with 15 Green Power Crystals.",
+     "Poison Shock hits the tank hard. Keep them near full.",
+     "Leech Poison heals her from the tank."
+    ],
+    "Nanaya": [
+     "Her spells depend on the crystal colors she absorbs, usually two of four.",
+     "Sonic Screech hits all in front. Tank faces her away.",
+     "Powerful Slam stuns for 2 seconds."
+    ]
+   },
+   "source": "https://www.method.gg/wow-forever/dungeons/shapers-terrace",
+   "unknown": [
+    "Ravasaur Hunters",
+    "King Op"
+   ]
   }
  }
 }

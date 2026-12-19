@@ -12,11 +12,10 @@ test('Every dungeon boss the Black Ledger tracks has a briefing entry, and no ot
  for(const [name,bosses] of dungeons)assert.deepEqual(Object.keys(data.dungeons[name].bosses).sort(),[...bosses].sort(),name);
 });
 
-test('Cards are at most three short one-line facts, and blank only where the dungeon is marked blank',()=>{
+test('Cards are at most three short one-line facts, and empty only for a boss listed as unknown',()=>{
  for(const [name,d] of Object.entries(data.dungeons))for(const [boss,card] of Object.entries(d.bosses)){
   assert.ok(card.length<=3,boss+' has at most 3 lines');
-  if(!d.blank)assert.ok(card.length>=1,name+': '+boss+' has a card');
-  else assert.equal(card.length,0,name+' starts blank');
+  assert.equal(card.length===0,(d.unknown||[]).includes(boss),name+': '+boss+' has a card unless listed as unknown');
   for(const line of card){
    assert.ok(line.length<=100,boss+': line fits the tracker');
    assert.doesNotMatch(line,/[\u00B7\u2014\u2013\u2192\u2026]|\n/,boss+': plain punctuation');
