@@ -1,6 +1,6 @@
 # War for the Dead: the PvP guide
 
-Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.92.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
+Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.95.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for. Any name with a Words entry can be selected for its one-line meaning.
 
@@ -36,6 +36,8 @@ Don't know a word? Select it.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
 - Shield of the Fallen: kill an enemy within 2 minutes of them hurting a guildmate.
 - Warbands: guild battleground groups with role slots and a waiting list.
+- Premades: sign up for a battleground group on Looking for group. Its leader invites everyone signed.
+- Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
 - Duel Grounds: practice duels with guildmates, and tournaments a Knight runs.
 - The Blooding: a Knight leads Recruits through their first world PvP.
 - Escort duty: bring a lower-level guildmate somewhere safely.
@@ -45,6 +47,8 @@ Don't know a word? Select it.
 
 - Most Wanted: the enemies who killed guild members most.
 - Kill on Sight: enemies any member names. You get an alert when one is near.
+- An enemy's tooltip says if they are Kill on Sight or wanted, and how many of us they killed. A skull or a coin marks their nameplate.
+- Catch-up: at login you get the Kill on Sight names and gank marks made while you were away.
 - Hierarchy of the Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.

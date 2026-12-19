@@ -143,6 +143,12 @@ ns.WORDS = {
     {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
     {"Ready check plus", "At a ready check: your durability, bags, potions and food. Problems only", "Dungeons and raids"},
     {"Repair warning", "Low durability when you enter a dungeon or join a group", "Dungeons and raids"},
+    -- The muster (0.95.0)
+    {"Rare call", "A rare or world boss a guildmate saw in your zone. Zone only: layers are hidden", "Looking for group"},
+    {"Premade", "A sign-up list for a battleground group, led by the member who posted it", "Looking for group"},
+    {"Catch-up", "Kill on Sight names and gank marks you missed while offline, asked from guildmates at login", "Enemy intelligence"},
+    {"Blood Moon", "A 1 hour guild PvP event an Officer starts, at most once a day. Each kill pays 1 Soul more", "War Room"},
+    {"Nameplate mark", "A skull over a Kill on Sight or wanted enemy, a coin over a bounty", "Enemy intelligence"},
     -- Bone Games and the Bone Scribe (0.92.0)
     {"Bone Games", "The Oracle of Bones and Myrkul's Draft, on one screen", "Bone Games"},
     {"Oracle of Bones", "Guild prophecies: Yes or No questions members stake Souls on", "Bone Games"},
@@ -172,14 +178,14 @@ for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
 
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide"},
+    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon"},
     worldpvp = {"Most Wanted", "Kill on Sight", "Fair-fight tags", "Private K/D", "Call to Arms", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Black List", "Seals"},
     grounds = {"Claimed Ground", "Holding, Contested, Slipping", "Presence", "Myrkul's Tithe"},
     season = {"War Season", "Prestige mark", "Bronze, Silver, Gold", "Ceremony", "Crownbearer", "Restless Dead", "Spider of the Dead"},
     souls = {"Pot", "Bank", "Bloodrush", "Revenant", "Crown of Bones", "Crown glory", "Phylactery", "Grave Ledger", "Wraith Walk"},
-    intel = {"Myrkul's Omens", "Bloodtide", "Unclear omen", "Omen streak", "Calm before the storm", "Matchup notes", "Fair-fight tags", "Kill on Sight"},
+    intel = {"Myrkul's Omens", "Bloodtide", "Unclear omen", "Omen streak", "Calm before the storm", "Matchup notes", "Fair-fight tags", "Kill on Sight", "Catch-up", "Nameplate mark"},
     duels = {"Duel Grounds", "Tournament", "Battle drill"},
     battlegrounds = {"Warband"},
     blooding = {"The Blooding", "Shepherd", "Rites"},
@@ -188,7 +194,7 @@ ns.SCREEN_WORDS = {
     warchronicle = {"War Chronicle"},
     bounties = {"Bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
-    lfg = {"Escort duty"},
+    lfg = {"Escort duty", "Premade", "Rare call"},
     myrecord = {"Blood Pact", "Pact streak", "Vow of Vengeance", "Sworn, Blooded, Bonded, Unbroken"},
     handbook = {"PvP guide", "Dungeon guide"},
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},

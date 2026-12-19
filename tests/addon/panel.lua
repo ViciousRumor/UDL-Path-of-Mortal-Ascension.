@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 30, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 33, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 30, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 33, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -5957,6 +5957,215 @@ do
     VP.alert = vAlert
     VP.openView("runs")
 end
+do
+    -- The muster (0.95.0): rare calls, premades, catch-up, the Blood Moon, the enemy tooltip line, nameplate marks, pet kills, the welcome.
+    local vns, VP, MP, RP = vigil.ns, vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function watch(P)
+        local list, old = {}, P.alert
+        P.alert = function(key, text, opt) list[#list+1] = key .. ": " .. text; return old(key, text, opt) end
+        return function(needle) local n = 0; for _, t in ipairs(list) do if t:find(needle, 1, true) then n = n + 1 end end return n end, function() P.alert = old end
+    end
+    local function fire(c, event, ...)
+        for _, w in ipairs(c.env.frames) do
+            local e = rawget(w, "events")
+            if e and e[event] and w ~= c.env.UDLBlackLedgerFrame and w.scripts and w.scripts.OnEvent then w.scripts.OnEvent(w, event, ...) end
+        end
+    end
+    local heard, unV = watch(VP)
+    local mHeard, unM = watch(MP)
+    for _, w in ipairs({"Rare call", "Premade", "Catch-up", "Blood Moon", "Nameplate mark"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, k in ipairs({"rarecalls", "premades", "welcome", "enemytooltip", "platemarks", "petkills", "catchup", "bloodmoon"}) do
+        check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k)
+    end
+    for _, k in ipairs({"rare", "premade", "bloodmoon", "catchup", "welcome"}) do check(vns.ALERT_BY[k] ~= nil, "an alert for " .. k) end
+    local now = VP.serverNow()
+
+    -- Rare calls: zone only, once in ten minutes.
+    local saved = {}
+    for _, c in ipairs({vigil, morth, rumor}) do
+        saved[c] = {c.env.UnitClassification, c.env.UnitIsPlayer, c.env.UnitExists, c.env.UnitIsDead, c.env.UnitIsEnemy, c.env.UnitName, c.env.UnitIsDeadOrGhost, c.env.C_NamePlate}
+    end
+    vigil.env.game.zone, morth.env.game.zone, rumor.env.game.zone = "Arathi Highlands", "Arathi Highlands", "Tanaris"
+    morth.env.UnitClassification = function(unit) return unit == "target" and morth.env.game.rareKind or "normal" end
+    morth.env.UnitIsPlayer = function() return false end
+    morth.env.game.target, morth.env.game.rareKind = "Prince Nazjak", "rareelite"
+    fire(morth, "PLAYER_TARGET_CHANGED")
+    network()
+    check(vns.rares(vdb)["Prince Nazjak"] and vns.rares(vdb)["Prince Nazjak"].by == "Morth", "a rare a guildmate targets is told to the guild")
+    check(heard("rare: Rare elite: Prince Nazjak, seen by Morth in Arathi Highlands") == 1, "a member in the zone is alerted")
+    check(mHeard("rare: ") == 0, "the member who saw it is not alerted")
+    check(vns.rares(rdb)["Prince Nazjak"] ~= nil, "a member elsewhere keeps the call")
+    fire(morth, "PLAYER_TARGET_CHANGED")
+    network()
+    check(heard("rare: ") == 1, "the same rare is not called again inside ten minutes")
+    slash(vigil, "rare")
+    check(vigil.env.printed[#vigil.env.printed]:find("Prince Nazjak", 1, true), "/bl rare names the last rare in the zone")
+    morth.env.game.rareKind = "elite"
+    morth.env.game.target = "Stromgarde Defender"
+    fire(morth, "PLAYER_TARGET_CHANGED")
+    network()
+    check(vns.rares(vdb)["Stromgarde Defender"] == nil, "an ordinary elite is not called")
+    morth.env.game.inInstance = true; morth.env.game.kind = "party"
+    morth.env.game.rareKind, morth.env.game.target = "rare", "Dungeon Rare"
+    fire(morth, "PLAYER_TARGET_CHANGED")
+    network()
+    check(vns.rares(vdb)["Dungeon Rare"] == nil, "nothing is called inside an instance")
+    morth.env.game.inInstance, morth.env.game.kind, morth.env.game.target, morth.env.game.rareKind = false, nil, nil, nil
+    check(vns.receiveRare(vdb, {by = "Stranger", name = "X", kind = "rare", zone = "Z", at = now}, "Stranger", {}, now) == nil, "a stranger's rare call is refused")
+
+    -- The premade board.
+    slash(morth, "premade Warsong Gulch 20")
+    network()
+    local list = vns.premadeList(vdb, VP.serverNow())
+    check(#list == 1 and list[1].bg:lower() == "warsong gulch" and list[1].by == "Morth", "a posted premade reaches the guild")
+    check(heard("premade: ") == 1 and mHeard("premade: ") == 0, "the guild is alerted, the leader is not")
+    slash(vigil, "lfg")
+    VP.openView("lfg")
+    check(anyText(vigil, "1 premade") and anyText(vigil, "led by Morth"), "Looking for group lists the premade")
+    local row = VP.lfgRows[1]
+    row.scripts.OnClick(row)
+    network()
+    check(vns.premadeList(mdb, MP.serverNow())[1].signed.Vigil == true, "selecting a premade signs you up")
+    check(anyText(vigil, "Signed up for"), "and says so")
+    local invited = {}
+    local oldParty = morth.env.C_PartyInfo
+    morth.env.C_PartyInfo = {InviteUnit = function(name) invited[#invited+1] = name end}
+    slash(morth, "premade invite")
+    check(#invited == 1 and invited[1] == "Vigil", "the leader invites everyone signed up")
+    morth.env.C_PartyInfo = oldParty
+    row.scripts.OnClick(row)
+    network()
+    check(vns.premadeList(mdb, MP.serverNow())[1].signed.Vigil == nil, "selecting it again leaves")
+    slash(vigil, "premade join")
+    network()
+    check(vns.premadeList(mdb, MP.serverNow())[1].signed.Vigil == true, "/bl premade join signs up")
+    local forged = vns.buildPremade("cancel", "Vigil", {id = list[1].id}, now)
+    check(vns.receivePremade(mdb, forged, vns.decode(forged), "Vigil", {Vigil = {}}, now) == nil and #vns.premadeList(mdb, now) == 1, "only its leader cancels a premade")
+    slash(morth, "premade cancel")
+    network()
+    check(#vns.premadeList(vdb, VP.serverNow()) == 0 and heard("Premade cancelled") == 1, "a cancelled premade is gone and the signed are told")
+
+    -- Catch-up on login.
+    local mg = morth.ns.guildWar(mdb)
+    mg.kos["Catchme"] = {by = "Morth", note = "camped the flight master", at = now - 100}
+    morth.ns.noteGank(mdb, {kind = "gank", enemy = "Catchme", map = 1417, x = 0.4, y = 0.5, zone = "Arathi Highlands", at = now - 200}, "Morth", now)
+    check(vns.guildWar(vdb).kos["Catchme"] == nil, "the name is not known yet")
+    vdb.catchSeen = now - 7200
+    local hadHellos = vdb.hellos
+    vdb.hellos = {morth = {addon = "test", at = now}}       -- only Morth is asked
+    slash(vigil, "catchup")
+    network()
+    check(vns.guildWar(vdb).kos["Catchme"] ~= nil and vns.guildWar(vdb).kos["Catchme"].note == "camped the flight master", "a Kill on Sight name made while away arrives")
+    check(heard("catchup: While you were away") == 1, "the member is told what arrived")
+    local before = heard("catchup: ")
+    slash(vigil, "catchup"); network()
+    check(heard("catchup: ") == before, "nothing new is told twice")
+    local pushed = morth.ns.buildCatchup(mdb, "Morth", "Vigil", 0, now)
+    check(vns.receiveCatchup(vdb, vns.decode(pushed), "Morth", "Vigil", {Morth = {}}, now, {}) == nil, "a list nobody asked for is refused")
+    vdb.hellos = hadHellos
+
+    -- The Blood Moon: an Officer starts it, once a day, one hour.
+    local ok = pcall(MP.bloodMoonStart)
+    check(not ok and vns.bloodMoonNow(vdb, VP.serverNow()) == nil, "a Knight cannot start a Blood Moon")
+    slash(rumor, "bloodmoon start")
+    network()
+    check(vns.bloodMoonNow(vdb, VP.serverNow()) ~= nil and vns.bloodMoonNow(mdb, MP.serverNow()).by == "Rumor", "an Officer starts the Blood Moon for the guild")
+    check(heard("bloodmoon: The Blood Moon rises") == 1, "the guild is alerted once")
+    local ok2 = pcall(RP.bloodMoonStart)
+    check(not ok2, "a second Blood Moon the same day is refused")
+    morth.env.game.target = "Moonprey"
+    morth.env.UnitIsPlayer = saved[morth][2]
+    morth.event("PLAYER_TARGET_CHANGED")
+    morth.env.game.kills = (morth.env.game.kills or 0)
+    MP.lastHK = morth.env.game.kills
+    morth.env.game.targetDead = true
+    morth.env.game.kills = morth.env.game.kills + 1
+    morth.event("PLAYER_PVP_KILLS_CHANGED")
+    network()
+    local moon = vns.bloodMoonNow(vdb, VP.serverNow())
+    check(moon and moon.kills.Morth == 1 and vns.bloodMoonNow(mdb, MP.serverNow()).mine == 1, "a kill under the Blood Moon is counted and pays 1 Soul more")
+    VP.openView("warroom")
+    check(anyText(vigil, "Blood Moon"), "the War Room shows the Blood Moon")
+    morth.env.game.target, morth.env.game.targetDead = nil, nil
+
+    -- The enemy tooltip line and the nameplate marks.
+    local tip = vns.enemyTipLines(vdb, "Catchme", now, VP.today())
+    check(tip[1] == "Kill on Sight: camped the flight master", "the tooltip names a Kill on Sight enemy")
+    check(#vns.enemyTipLines(vdb, "Nobodyknown", now, VP.today()) == 0, "an unknown enemy gets no line")
+    check(vns.plateMark(vdb, "Catchme", now, VP.today()) == "skull" and vns.plateMark(vdb, "Nobodyknown", now, VP.today()) == nil, "a Kill on Sight enemy gets a skull")
+    local plate = {CreateTexture = function() local t = {}; t.SetSize = function() end; t.SetPoint = function() end; t.SetTexture = function(_, x) t.tex = x end
+        t.Show = function() t.shown = true end; t.Hide = function() t.shown = false end; return t end}
+    vigil.env.UnitExists = function(u) return u == "nameplate1" or saved[vigil][3](u) end
+    vigil.env.UnitIsPlayer = function(u) return u == "nameplate1" or saved[vigil][2](u) end
+    vigil.env.UnitIsEnemy = function(a, u) return u == "nameplate1" or saved[vigil][5](a, u) end
+    vigil.env.UnitName = function(u) if u == "nameplate1" then return "Catchme" end return saved[vigil][6](u) end
+    vigil.env.C_NamePlate = {GetNamePlateForUnit = function() return plate end}
+    fire(vigil, "NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check(plate.udlMark and plate.udlMark.shown and VP.can.plateMarks == "attached", "the skull sits on the enemy's nameplate")
+    fire(vigil, "NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    check(plate.udlMark.shown == false, "and leaves with the nameplate")
+    vigil.env.C_NamePlate = {GetNamePlateForUnit = function() error("blocked") end}
+    fire(vigil, "NAME_PLATE_UNIT_ADDED", "nameplate1")
+    check(VP.can.plateMarks == "blocked", "a blocked nameplate is noticed")
+    vigil.env.game.target = "Catchme"
+    fire(vigil, "PLAYER_TARGET_CHANGED")
+    check(VP.muTargetIcon and VP.muTargetIcon.shown, "the fallback shows the mark beside the target frame")
+    vigil.env.game.target = nil
+    fire(vigil, "PLAYER_TARGET_CHANGED")
+    check(not VP.muTargetIcon.shown, "and hides it with no marked target")
+    local lines = VP.checkLines()
+    local found = 0
+    for _, l in ipairs(lines) do if l:find("Nameplate marks: blocked here", 1, true) or l:find("Pet kills:", 1, true) or l:find("Rare calls:", 1, true) then found = found + 1 end end
+    check(found == 3, "the check reports nameplate marks, pet kills and rare calls")
+
+    -- Pet and Mind Control kills: credited only through the pet's target.
+    vigil.env.UnitExists = function(u) return u == "pettarget" or saved[vigil][3](u) end
+    vigil.env.UnitIsPlayer = function(u) return u == "pettarget" or saved[vigil][2](u) end
+    vigil.env.UnitIsEnemy = function(a, u) return u == "pettarget" or saved[vigil][5](a, u) end
+    vigil.env.UnitName = function(u) if u == "pettarget" then return "Petprey" end return saved[vigil][6](u) end
+    vigil.env.UnitIsDeadOrGhost = function(u) return u == "pettarget" or saved[vigil][7](u) end
+    local petBefore = VP.can.petKills or 0
+    vigil.env.game.kills = (vigil.env.game.kills or 0)
+    VP.lastHK = vigil.env.game.kills
+    vigil.env.game.kills = vigil.env.game.kills + 1
+    vigil.event("PLAYER_PVP_KILLS_CHANGED")
+    network()
+    check((VP.can.petKills or 0) == petBefore + 1 and VP.lastVictim == "Petprey", "a kill through the pet's target is credited")
+    vns.setFeature(vdb.ui, "petkills", false)
+    VP.lastVictim = nil
+    VP.lastHK = vigil.env.game.kills
+    vigil.env.game.kills = vigil.env.game.kills + 1
+    vigil.event("PLAYER_PVP_KILLS_CHANGED")
+    check(VP.lastVictim == nil and (VP.can.petKills or 0) == petBefore + 1, "with the switch off nothing is credited through the pet")
+    vns.setFeature(vdb.ui, "petkills", true)
+    for _, c in ipairs({vigil, morth, rumor}) do
+        local s = saved[c]
+        c.env.UnitClassification, c.env.UnitIsPlayer, c.env.UnitExists, c.env.UnitIsDead, c.env.UnitIsEnemy, c.env.UnitName, c.env.UnitIsDeadOrGhost, c.env.C_NamePlate = s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]
+    end
+
+    -- The welcome and the sample.
+    check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
+    VP.openView("firststeps")
+    check(anyText(vigil, "A short tour of the Black Ledger") and anyText(vigil, "Your first three Oaths"), "First Steps opens with the welcome")
+    vns.setFeature(vdb.ui, "welcome", false)
+    VP.openView("firststeps")
+    check(not anyText(vigil, "A short tour of the Black Ledger"), "the welcome hides with its switch")
+    vns.setFeature(vdb.ui, "welcome", true)
+    slash(vigil, "test muster")
+    check(anyText(vigil, "Warsong Gulch") and heard("Sample: ") >= 4, "/bl test muster shows a sample premade and alerts")
+    VP.openView("home")
+    check(VP.muSample == nil, "the sample is cleared on leaving")
+    vigil.env.game.zone, morth.env.game.zone, rumor.env.game.zone = nil, nil, nil
+    -- The Blood Moon is over before the later checks count Souls.
+    for _, c in ipairs({vigil, morth, rumor, hollow, grave, bone, ghoul}) do
+        local m = c.env.UDLBlackLedgerCharDB.bloodMoon
+        if type(m) == "table" and m.at then m.at = m.at - 7200; m.endTold = true end
+    end
+    unV(); unM()
+end
+
 do
     -- The sacrifice to Myrkul (December 17, 2026): a listed dungeon's bosses tick off as they fall, and the final
     -- boss is offered to Myrkul with one click, one hotkey or /blackledger sacrifice.
