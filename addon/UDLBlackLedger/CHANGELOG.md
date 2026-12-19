@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.98.0
+- **Proof that confirms itself** (match lines on evidence): Attach game log now adds a line under each kill or boss that guildmates' addons also recorded: Matched by 2 guildmates, with their names. A kill matches a guildmate's kill in the same zone inside 90 seconds. A boss matches the guildmates who reported that run. Inner Council sees a summary and the names on the Deeds screen. Matching never verifies. Inner Council still judges. /bl match lists your recent kills and bosses with their matches.
+- **Oaths that find you** (an Oath suggested for your week; Home and Plan my Path): once a day at most, the addon looks at your week of kills, battlegrounds, bosses, new zones, profession gains and guild groups and suggests one approved Oath at your rank that fits: You killed 12 Mages this week. Swear Bane of Casters? It shows as a line on Home and in Plan my Path, with one alert. You still swear it yourself. The same Oath is not suggested again for 7 days. /bl oath shows it and /bl oath hide hides it for the day.
+- **The last word** (a charge to avenge you; Souls of the Slain, a tracker and alerts): stake 5 to 50 of your banked Souls on the enemy who killed you with Last word on Souls of the Slain or /bl lastword 20. The guild gets an alert, a tracker line and a line on that enemy's tooltip. The first guildmate to kill them in the open world, with them targeted, takes the stake into their pot. It ends after 24 hours or when you next log in, and unclaimed Souls return to your bank. /bl lastword end takes it back. Souls only, never Favor or gold.
+- **The last word fallback**: when the game names no killer, type the name: /bl lastword 20 and a name. /blackledger check has a line for it.
+- **Switches**: Proof that confirms itself, Oaths that find you and The last word, each in Settings, Feature switches.
+- **/bl test proof** shows a sample matched log line, a sample Oath on Home and a sample last word.
+- The login line now names what is new in 0.97.0 and 0.98.0.
+
 ## 0.97.0
 - **The Banner** (a rally arrow; Guild Map button, tracker and alert): a Knight or Inner Council member raises it with Raise the Banner on the Guild Map or /bl banner raise. Every member gets an arrow near the top of the screen and a tracker with the distance and the way to them, and Waypoint. One Banner at a time. It lasts 30 minutes. Its bearer or Inner Council lowers it. Not inside instances. Raising it shares the bearer's place on the Guild Map. /bl banner arrow hides the arrow.
 - **Same layer?** (a guildmate you cannot see; tracker and alert): with friendly nameplates on, a guildmate who is within 40 yards on the Guild Map for 20 seconds but never in sight is flagged as likely on another layer. The tracker has I cannot see you, which asks them for an invite. They get an alert and Invite on their tracker. Joining their group puts you on their layer. Open world only.

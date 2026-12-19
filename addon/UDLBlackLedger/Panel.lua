@@ -3157,6 +3157,10 @@ local function describePetition(entry)
     end
     rows[#rows+1] = "\nEvidence: " .. (ok and safeText(p.evidence) or "unreadable")
     local logged = ok and ns.parseLogLines(p.evidence) or {}
+    -- 0.98.0: match lines the member's addon added from guildmates' shared records. Never verification.
+    local matches = ok and G.featureOn("proofmatch") and ns.parseMatches(p.evidence) or {}
+    local matchNote = ok and G.featureOn("proofmatch") and ns.matchSummary(p.evidence)
+    if matchNote then rows[#rows+1] = "|cffe8c27a" .. matchNote .. "|r" end
     if #logged > 0 then
         rows[#rows+1] = "\nWitnesses for the attached game log:"
         for _, item in ipairs(logged) do
@@ -3169,6 +3173,7 @@ local function describePetition(entry)
                 end
             end
             rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "no UDL witness")
+                .. (matches[item.id] and (". Matched by " .. safeText(table.concat(matches[item.id], ", "))) or "")
         end
     end
     local knights = {}
@@ -3909,6 +3914,8 @@ local function refreshPlan()
         if not ok then extra[#extra+1] = "|cffe8c27aStill needed:|r " .. why end
     end
     if latest then extra[#extra+1] = "Last sent: " .. deliveryText(latest.delivery) end
+    local oathHint = G.oathHintLine and G.oathHintLine()
+    if oathHint then extra[#extra+1] = oathHint end
     planSummary:ClearAllPoints()
     planSummary:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(26 + cellH + 2))
     planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(26 + cellH + 2))
@@ -5513,7 +5520,7 @@ action(views.evidence, 156, 150, "Attach game log", function()
     local block = (text ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n")
     assert(#text + #block <= 12000, "Too much to attach. Shorten your description first")
     evidenceInput:SetText(text .. block)
-    return #lines .. " log entries attached. Inner Council can ask the guild members named in them to confirm."
+    return #lines .. " log entries attached. Inner Council can ask the guild members named in them to confirm." .. (G.mtAttachNote and G.mtAttachNote(lines) or "")
 end)
 
 action(views.evidence, 0, 150, "Send evidence", function()
@@ -12817,6 +12824,284 @@ ns.addTest({key = "banner", about = "A sample Banner with its arrow and tracker,
     return "The War Room shows a sample War Camp. Three trackers and the arrow show a sample Banner and a Same layer? ask"
 end})
 
+-- 0.98.0 (Match.lua): Proof that confirms itself, Oaths that find you and The last word. --------------------
+-- Proof lives on the evidence a member attaches and on the Deeds screen. The Oath suggestion lives on Home and
+-- Plan my Path. The last word lives on Souls of the Slain, a tracker, the enemy tooltip and the alert center.
+function G.pfDb() return G.pfSample or db end
+
+-- Proof that confirms itself: what Attach game log says about its match lines.
+function G.mtAttachNote(lines)
+    local n = 0
+    for _, l in ipairs(lines or {}) do if l:find("^%[BL%-MATCH ") then n = n + 1 end end
+    if n == 0 then return "" end
+    return (" %d matched by guildmates' records. Matching is not verification."):format(n)
+end
+function G.mtRecent()
+    local out = {}
+    for i = #(db.log or {}), 1, -1 do
+        local e = db.log[i]
+        if (e.kind == "kills" or e.kind == "boss") and #out < 8 then
+            local names = ns.matchFor(db, e, me)
+            out[#out+1] = ("%s. %s"):format(e.detail, #names > 0 and ("Matched by " .. table.concat(names, ", ")) or "No match yet")
+        end
+    end
+    return out
+end
+
+-- Oaths that find you.
+function G.ofSkip()
+    local skip, done = {}, {}
+    for id, on in pairs(db.planChoices or {}) do if on then skip[id] = true end end
+    for _, id in ipairs(db.path and db.path.quests or {}) do skip[id] = true end
+    for id, j in pairs(db.judgments or {}) do if type(j) == "table" and j.status == "Verified" then skip[id] = true; done[id] = true end end
+    return skip, done
+end
+function G.oathFound()
+    if G.pfSample then return G.pfSample.oath end
+    if not (db and me and G.featureOn("oathfind")) then return nil end
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    if rank ~= "Initiate" and rank ~= "Squire" then return nil end
+    local skip, done = G.ofSkip()
+    return (ns.oathFindToday(db, rank, G.serverNow(), G.today(), skip, done))
+end
+function G.oathHintLine()
+    local f = G.oathFound()
+    if not f then return nil end
+    local pane = G.TREE_PANES[G.treePane(f.activity)]
+    return "|cffe8c27aOath for you:|r " .. safeText(ns.oathFindLine(f)) .. (pane and (" It is under " .. safeText(pane.title) .. ".") or "")
+end
+function G.oathAlert()
+    local f = G.oathFound()
+    if not f or G.pfSample or db.oathFind.alerted == db.oathFind.day then return end
+    db.oathFind.alerted = db.oathFind.day
+    G.alert("oathfind", ns.oathFindLine(f) .. " Plan my Path shows it", {subject = f.id .. tostring(db.oathFind.day)})
+end
+
+-- The last word.
+G.lwSession = time()
+function G.lwKiller()
+    local d = ns.warRecord(db).deaths[1]
+    if d and d.killer and d.killer ~= "" and d.pvp ~= false and time() - (d.at or 0) < ns.LASTWORD_SECONDS then return ns.shortName(d.killer) end
+end
+function G.lwDraw()
+    if G.drawTracker then pcall(G.drawTracker, "lastword") end
+    if G.nav and G.nav.view == "souls" and frame:IsShown() then pcall(refresh) end
+end
+function G.lwSend(kind, t)
+    assert(courier and not G.pfSample, "Not ready yet. Try again in a moment.")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildLastWord(kind, me, t, now)
+    local k, rec = ns.receiveLastWord(db, ns.decode(json), me, roster, now, me)
+    assert(k and k ~= "lastword-old", type(rec) == "string" and rec or "Nothing to do")
+    courier.broadcast(json)
+    return k, rec
+end
+-- Settle your own last word: an avenger took the stake, or the Souls return.
+function G.lwSettle(force)
+    local rec = ns.lastWordMine(db, me)
+    if not rec then return nil end
+    local now = G.serverNow()
+    local s = ns.souls(db)
+    if rec.claim then
+        rec.settled, rec.ended = true, true
+        G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
+        G.lwDraw()
+        return "paid"
+    end
+    local waited = rec.session == G.lwSession or (G.lwAskedAt and time() - G.lwAskedAt >= 60)
+    if force or now >= rec.at + ns.LASTWORD_SECONDS or (rec.session ~= G.lwSession and waited) then
+        rec.settled = true
+        if not rec.ended then
+            local ok = pcall(G.lwSend, "end", {id = rec.id})
+            rec.ended = true
+            if not ok then G.lwEndOwed = rec.id end
+        end
+        s.banked = s.banked + rec.stake
+        G.alert("lastword", ("No one avenged you on %s. Your %d Souls return to your bank"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
+        G.lwDraw()
+        return "back"
+    end
+end
+function G.lwLeave(text)
+    assert(G.featureOn("lastword"), "The last word is off in Settings, Feature switches.")
+    assert(G.soulsOn(), "Souls are off in Settings.")
+    assert(not G.instanceKind(), "The last word is for the open world")
+    local now = G.serverNow()
+    local stake, enemy = ns.lastWordArgs(text, db.ui.lastWordStake)
+    enemy = enemy or G.lwKiller()
+    assert(enemy, "The game named no killer. Type /bl lastword 20 and their name")
+    enemy = ns.shortName(enemy)
+    enemy = enemy:sub(1, 1):upper() .. enemy:sub(2)
+    assert(stake >= ns.LASTWORD_MIN and stake <= ns.LASTWORD_MAX, "Stake 5 to 50 Souls")
+    assert(not roster[enemy], "That is a guild member")
+    pcall(G.lwSettle)
+    local mine = ns.lastWordMine(db, me)
+    assert(not mine, mine and ("Your last word on " .. mine.enemy .. " still stands. /bl lastword end takes it back") or "")
+    local s = ns.souls(db)
+    assert(s.banked >= stake, ("You have %d banked Souls. Bank more first"):format(s.banked))
+    local _, rec = G.lwSend("stake", {enemy = enemy, stake = stake})
+    s.banked = s.banked - stake
+    rec.session = G.lwSession
+    db.ui.lastWordStake = stake
+    G.lwDraw()
+    return ("Your last word is left: %d Souls to whoever kills %s in the open world. It ends in 24 hours or when you next log in"):format(stake, enemy)
+end
+function G.lwClaim(rec)
+    pcall(G.lwSend, "claim", {id = rec.id})
+    if not (rec.claim and ns.sameName(rec.claim.by, me)) then return end
+    G.addSouls(rec.stake)
+    G.alert("lastword", ("You avenged %s on %s: %d Souls from their last word"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id .. "mine"})
+    G.lwDraw()
+end
+function G.onLastWordHeard(kind, rec, sender)
+    if type(rec) ~= "table" then return end
+    if kind == "lastword-ask" then
+        if courier and rec.claim then
+            courier.post(ns.buildLastWord("claim", me, {by = rec.claim.by, id = rec.id, at = rec.claim.at}), {[sender] = true}, "Last word")
+        end
+        return
+    end
+    if not G.featureOn("lastword") then return end
+    if kind == "lastword-stake" and not ns.sameName(rec.by, me) and ns.lastWordOpen(rec, G.serverNow()) then
+        G.alert("lastword", ("%s's last word: avenge me on %s. %d Souls to whoever kills them in the open world"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id})
+    elseif kind == "lastword-claim" then
+        if ns.sameName(rec.by, me) then pcall(G.lwSettle)
+        elseif not ns.sameName(rec.claim.by, me) then
+            G.alert("lastword", ("%s avenged %s on %s and took the %d Souls"):format(rec.claim.by, rec.by, rec.enemy, rec.stake), {subject = rec.id .. "claim"})
+        end
+    end
+    G.lwDraw()
+end
+-- A member who logs in later hears the open last words from whoever answers their catch-up.
+G.oldPfCatchAsk = G.onCatchAsk
+function G.onCatchAsk(info, sender)
+    pcall(G.oldPfCatchAsk, info, sender)
+    if not (courier and G.featureOn("lastword")) then return end
+    G.lwRelayed = G.lwRelayed or {}
+    if (G.lwRelayed[sender] or 0) > time() - 300 then return end
+    G.lwRelayed[sender] = time()
+    local n = 0
+    for _, r in ipairs(ns.lastWordList(db, G.serverNow(), sender, true)) do
+        if n < 5 then
+            n = n + 1
+            courier.post(ns.buildLastWord("stake", me, {by = r.by, id = r.id, enemy = r.enemy, stake = r.stake, at = r.at}), {[sender] = true}, "Last word")
+        end
+    end
+end
+-- The kill that avenges: the enemy in your target, in the open world.
+G.oldPfKill = G.onHonorKillGained
+function G.onHonorKillGained(gain)
+    local name, at = G.lastVictim, G.lastVictimAt
+    G.oldPfKill(gain)
+    if not (G.lastVictim and (G.lastVictim ~= name or G.lastVictimAt ~= at) and G.featureOn("lastword")) or G.instanceKind() then return end
+    local rec = ns.lastWordOn(db, G.lastVictim, G.serverNow(), me)
+    if rec then pcall(G.lwClaim, rec) end
+end
+G.oldPfTip = ns.enemyTipLines
+function ns.enemyTipLines(d, name, now, today)
+    local out = G.oldPfTip(d, name, now, today)
+    local rec = db and me and G.featureOn("lastword") and ns.lastWordOn(db, name, G.serverNow(), me)
+    if rec then out[#out+1] = ("Last word: %d Souls to avenge %s"):format(rec.stake, rec.by) end
+    return out
+end
+function G.lastWordLines()
+    if not G.featureOn("lastword") then return {} end
+    local d, now, out = G.pfDb(), G.serverNow(), {}
+    for _, r in ipairs(ns.lastWordList(d, now, me)) do
+        out[#out+1] = {ns.lastWordLine(r, now, me), ns.sameName(r.by, me) and "gold" or nil}
+    end
+    return out
+end
+G.oldPfRelics = G.relicSoulsLines
+function G.relicSoulsLines()
+    local rows = G.oldPfRelics and G.oldPfRelics() or {}
+    if not G.featureOn("lastword") then return rows end
+    local lines = G.lastWordLines()
+    if #lines == 0 then
+        rows[#rows+1] = "The last word (a charge to avenge you): stake 5 to 50 banked Souls on your killer with Last word."
+    else
+        for _, l in ipairs(lines) do rows[#rows+1] = "The last word: " .. l[1] end
+    end
+    return rows
+end
+G.lwButton = action(views.souls, 576, 110, "Last word", function() return G.lwLeave("") end)
+G.oldPfRefreshSouls = G.refreshSouls
+function G.refreshSouls()
+    G.oldPfRefreshSouls()
+    G.lwButton:SetShown(G.featureOn("lastword"))
+end
+
+function G.pfCheckLines(out)
+    local k = G.lwKiller()
+    out[#out+1] = k and ("  The last word: the game named your last killer, %s. /bl lastword 20 stakes on them."):format(k)
+        or "  The last word: the game has named no killer yet. Type the name: /bl lastword 20 and a name."
+end
+function G.pfTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.pfTickAt or 0) > now - 5 then return end
+    G.pfTickAt = now
+    G.pfLoadedAt = G.pfLoadedAt or now
+    if G.featureOn("lastword") then
+        local mine = ns.lastWordMine(db, me)
+        if G.lwEndOwed and courier and G.guildOK() then
+            pcall(courier.broadcast, ns.buildLastWord("end", me, {id = G.lwEndOwed}, G.serverNow()))
+            G.lwEndOwed = nil
+        end
+        if mine and mine.session ~= G.lwSession and not G.lwAskedAt and courier and G.guildOK() then
+            G.lwAskedAt = now
+            pcall(courier.broadcast, ns.buildLastWord("ask", me, {id = mine.id}, G.serverNow()))
+        end
+        if mine then pcall(G.lwSettle) end
+        if (G.pfDrawAt or 0) <= now - 60 then G.pfDrawAt = now; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
+    end
+    if now - G.pfLoadedAt >= 30 then pcall(G.oathAlert) end
+end
+function G.pfCmd(word, rest)
+    rest = tostring(rest or "")
+    local sub = rest:match("^%s*(%S*)")
+    if word == "lastword" then
+        if sub == "" then
+            local lines = G.lastWordLines()
+            for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l[1]) end
+            return (#lines == 0 and "No last word stands. " or "") .. "/bl lastword 20 stakes 20 banked Souls on your killer. Add a name to pick the enemy. /bl lastword end takes yours back"
+        end
+        if sub == "end" then
+            assert(ns.lastWordMine(db, me), "You have no last word standing")
+            return G.lwSettle(true) == "paid" and "Your last word was already avenged" or "Your last word is taken back"
+        end
+        return G.lwLeave(rest)
+    end
+    if word == "oath" then
+        assert(G.featureOn("oathfind"), "Oaths that find you is off in Settings, Feature switches.")
+        if sub == "hide" then
+            if db.oathFind then db.oathFind.hidden = true end
+            if frame:IsShown() then pcall(refresh) end
+            return "Today's Oath suggestion is hidden. Another may come tomorrow"
+        end
+        local f = G.oathFound()
+        return f and (ns.oathFindLine(f) .. " Swear it in Plan my Path. /bl oath hide hides it")
+            or "No Oath to suggest today. One comes when a week of kills, bosses or travel fits an Oath at your rank"
+    end
+    assert(G.featureOn("proofmatch"), "Proof that confirms itself is off in Settings, Feature switches.")
+    local lines = G.mtRecent()
+    for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+    return (#lines == 0 and "No kills or bosses in your game log yet. " or "") .. "Attach game log adds a match line under each entry guildmates' records bear out. Matching is not verification"
+end
+ns.addTest({key = "proof", about = "A sample matched log line, an Oath suggestion on Home and a last word on Souls of the Slain and its tracker", run = function()
+    local now = G.serverNow()
+    G.pfSample = {ui = db.ui, oath = {id = "sample", name = "Bane of Casters", favor = 10, activity = "PvP", reason = "You killed 12 Mages this week"},
+        lastWords = {all = {["Morth-1"] = {id = "Morth-1", by = "Morth", enemy = "Gankor", stake = 20, at = now - 3 * 3600}}}}
+    G.openView("souls")
+    print("|cffbb9a6eBlack Ledger:|r Sample: [BL-LOG 5f3a001] Boss defeated: Baron Rivendare - Stratholme - with UDL: Bone, Morth")
+    print("|cffbb9a6eBlack Ledger:|r Sample: " .. ns.matchLine("5f3a001", {"Bone", "Morth"}))
+    G.alert("oathfind", "Sample: " .. ns.oathFindLine(G.pfSample.oath) .. " Plan my Path shows it", {force = true})
+    G.alert("lastword", "Sample: Morth's last word: avenge me on Gankor. 20 Souls to whoever kills them in the open world", {force = true})
+    if G.drawTracker then pcall(G.drawTracker, "lastword") end
+    return "Souls of the Slain and the last word tracker show a sample charge. Home shows a sample Oath. Chat shows a matched log line"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -14589,7 +14874,7 @@ action(views.campaign, 124, 150, "Attach game log", function()
     assert(#lines > 0, "Your game log has nothing for this quest")
     local textValue = UDLBlackLedgerCampaignEvidence:GetText():gsub("%s+$", "")
     UDLBlackLedgerCampaignEvidence:SetText(textValue .. (textValue ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n"))
-    return #lines .. " log entries attached."
+    return #lines .. " log entries attached." .. (G.mtAttachNote and G.mtAttachNote(lines) or "")
 end)
 action(views.campaign, 278, 190, "Send campaign evidence", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -15695,6 +15980,7 @@ refresh = function()
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.pfSample and not (G.nav and (G.nav.view == "souls" or G.nav.view == "home" or G.nav.view == "plan")) then G.pfSample = nil; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
     if G.bfSample and not (G.nav and G.nav.view == "warroom") then G.bfSample = nil; pcall(G.bannerArrow); for _, k in ipairs({"banner", "samelayer", "warcamp"}) do if G.drawTracker then pcall(G.drawTracker, k) end end end
     if G.ezSample and G.nav and G.nav.view then G.ezSample = nil; if G.tour and G.tour.offer then G.tour = nil; pcall(G.tourDraw) end end
     if G.muSample and not (G.nav and (G.nav.view == "lfg" or G.nav.view == "warroom")) then G.muSample = nil; if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end end
@@ -17097,7 +17383,7 @@ function G.buildAlertCenter(ui)
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -17572,6 +17858,38 @@ function G.drawWhatDo(parent, top)
     G.ezNowRow.open = pick.view
     G.ezNowRow.text:SetText("What should I do now: " .. safeText(pick.text))
     local newTop, used = G.oldEzWhatDo(parent, top - 19)
+    return newTop, (used or 0) + 19
+end
+
+-- Oaths that find you: one line on Home, under What should I do now.
+G.oldPfWhatDo = G.drawWhatDo
+function G.drawWhatDo(parent, top)
+    local f = G.oathFound()
+    if f and not G.ofRow then
+        local r = CreateFrame("Button", nil, parent)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        r.text:SetPoint("LEFT", 4, 0)
+        r.text:SetPoint("RIGHT", -4, 0)
+        r.text:SetJustifyH("LEFT")
+        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .10)
+        r:SetScript("OnClick", function() if cards.plan and cards.plan:IsShown() then showView("plan") end end)
+        G.ofRow = r
+    end
+    if G.ofRow then G.ofRow:SetShown(f ~= nil) end
+    if not f then
+        if G.ofRow then G.ofRow.text:SetText("") end
+        return G.oldPfWhatDo(parent, top)
+    end
+    G.ofRow:ClearAllPoints()
+    G.ofRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
+    G.ofRow:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    G.ofRow:SetHeight(17)
+    G.ofRow.text:SetText("Oath for you: " .. safeText(ns.oathFindLine(f)))
+    local newTop, used = G.oldPfWhatDo(parent, top - 19)
     return newTop, (used or 0) + 19
 end
 
@@ -18406,6 +18724,10 @@ local function startCourier()
         if kind == "rare" then pcall(G.onRareHeard, reason) end
         if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end
         if kind == "layer-ask" then pcall(G.onLayerAsk, reason); return kind end
+        if type(kind) == "string" and kind:find("^lastword%-") then
+            pcall(G.onLastWordHeard, kind, reason, sender)
+            if kind == "lastword-ask" or kind == "lastword-old" then return kind end
+        end
         if type(kind) == "string" and kind:find("^camp%-") then pcall(G.onCampHeard, kind) end
         if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
         if kind == "catchup-ask" then pcall(G.onCatchAsk, reason, sender); return kind end
@@ -18445,7 +18767,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -19145,6 +19467,7 @@ function G.checkLines()
     pcall(G.muCheckLines, out)
     pcall(G.ezCheckLines, out)
     pcall(G.bfCheckLines, out)
+    pcall(G.pfCheckLines, out)
     return out
 end
 
@@ -19152,7 +19475,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
-    if G.slash and G.slash[word] and word ~= "note" and word ~= "shop" and word ~= "link" then rest = rest:lower() end
+    if G.slash and G.slash[word] and word ~= "note" and word ~= "shop" and word ~= "link" and word ~= "lastword" then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end
