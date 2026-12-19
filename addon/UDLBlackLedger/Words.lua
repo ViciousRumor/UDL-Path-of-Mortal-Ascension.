@@ -143,6 +143,10 @@ ns.WORDS = {
     {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
     {"Ready check plus", "At a ready check: your durability, bags, potions and food. Problems only", "Dungeons and raids"},
     {"Repair warning", "Low durability when you enter a dungeon or join a group", "Dungeons and raids"},
+    -- 0.97.0
+    {"Same layer?", "A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it", "Guild Map"},
+    {"The Banner", "A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes", "Guild Map"},
+    {"War Camp", "A plan for a guild campfire: who brings which profession piece. No reward", "War Room"},
     -- Ease (0.96.0)
     {"What should I do now", "One line on Home that picks your next Oath or task. Select it to go there", "Home"},
     {"Guided tour", "A bar above the window that walks each screen once. /bl tour starts it", "Home"},
@@ -185,7 +189,7 @@ for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
 
 -- The words each screen uses, shown under its ?.
 ns.SCREEN_WORDS = {
-    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon"},
+    warroom = {"War Room", "Zone pressure", "Tracker", "Crown of Bones", "Crown-thief", "The Lure", "Bait, Snares, Snap", "Clean, Messy, Eaten", "PvP guide", "Blood Moon", "War Camp"},
     worldpvp = {"Most Wanted", "Kill on Sight", "Fair-fight tags", "Private K/D", "Call to Arms", "Wardens of the Veil", "Watch", "Save",
         "Lantern, Sentinel, Veilguard, Keeper of the Veil"},
     wars = {"War", "Black List", "Seals"},

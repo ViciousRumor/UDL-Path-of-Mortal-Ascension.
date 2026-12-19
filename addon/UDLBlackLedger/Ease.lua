@@ -222,6 +222,8 @@ ns.BUTTON_HELP = {
     ["Thank"] = "Thanks a guildmate who helped you today.",
     ["For"] = "Chooses what you are up for.",
     ["I'm ready"] = "Puts you on the list for 30 minutes, or takes you off.",
+    ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",
+    ["Lower the Banner"] = "Ends your Banner. Inner Council may lower any Banner.",
     ["Post premade"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
     ["Escort needed"] = "Asks for an escort to the place in the box.",
     ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",

@@ -97,6 +97,34 @@ G.TRACKERS = {
         local last = r.list[1]
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
     end},
+    -- 0.97.0: the Banner, Same layer? and the War Camp. Each shows only while it has something to say.
+    {key = "banner", title = "The Banner", view = "guildmap", default = true,
+        only = function(db) return G.featureOn("banner") and not G.instanceKind() and ns.bannerNow(G.bfDb(), G.serverNow()) ~= nil end,
+        action = function(db) local b = ns.bannerNow(G.bfDb(), G.serverNow()); return b and not ns.sameName(b.by, ns.me) and select(4, G.bfWhere(b.by)) and "Waypoint" or nil end,
+        onAction = function() local b = ns.bannerNow(G.bfDb(), G.serverNow()); if b then G.waypointTo((select(4, G.bfWhere(b.by)))) end end,
+        lines = function(db)
+        local b = ns.bannerNow(G.bfDb(), G.serverNow())
+        local out = {}
+        for i, l in ipairs(ns.bannerLines(b, G.serverNow(), ns.me, G.bfWhere(b and b.by or ""))) do out[#out+1] = {l, i == 1 and "gold" or nil} end
+        return out
+    end},
+    {key = "samelayer", title = "Same layer?", view = "guildmap", default = true,
+        only = function() return G.featureOn("samelayer") and #G.layerLines() > 0 end,
+        action = function() return G.layerAction() end, onAction = function() G.layerOnAction() end,
+        lines = function() return G.layerLines() end},
+    {key = "warcamp", title = "War Camp", view = "warroom", default = true, lineAction = "Bring",
+        only = function(db) return G.featureOn("warcamp") and ns.campNow(G.bfSample or db, G.serverNow()) ~= nil end,
+        onLine = function(i) local ok, msg = pcall(G.campToggle, i); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        lines = function(db)
+        local c = ns.campNow(G.bfSample or db, G.serverNow())
+        if not c then return {} end
+        local out = {{("%s, %s. %d of %d covered"):format(c.place, ns.campWhen(c, G.serverNow()), ns.campCovered(c), #c.pieces), "gold"}}
+        for i, p in ipairs(c.pieces) do
+            local names = ns.campBringers(c, i)
+            if #out < LINES then out[#out+1] = {p .. ": " .. (#names > 0 and table.concat(names, ", ") or "nobody yet"), #names == 0 and "gold" or nil, i} end
+        end
+        return out
+    end},
     -- The Blood Moon (0.95.0): shown while one is up.
     {key = "bloodmoon", title = "Blood Moon", view = "warroom", default = true,
         only = function(db) return G.featureOn("bloodmoon") and ns.bloodMoonNow(G.muSample or db, G.serverNow()) ~= nil end,
@@ -1050,6 +1078,7 @@ G.slash = {
             "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
             "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
             "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
+            "/bl banner raise, lower - the Banner. /bl layer and a name - ask for an invite to their layer. /bl camp plan, bring, go, strike - the War Camp",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
@@ -1167,6 +1196,9 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.banner = function(rest) return say(G.bfCmd, "banner", rest) end
+G.slash.layer = function(rest) return say(G.bfCmd, "layer", rest) end
+G.slash.camp = function(rest) return say(G.bfCmd, "camp", rest) end
 G.slash.now = function(rest) return say(G.ezCmd, "now", rest) end
 G.slash.tour = function(rest) return say(G.ezCmd, "tour", rest) end
 G.slash.link = function(rest) return say(G.ezCmd, "link", rest) end

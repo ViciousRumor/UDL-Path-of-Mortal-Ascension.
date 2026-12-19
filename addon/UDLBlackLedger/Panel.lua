@@ -12462,6 +12462,361 @@ ns.addTest({key = "muster", about = "A rare call, a premade on Looking for group
     return "Looking for group shown with a sample premade. The War Room and the Blood Moon tracker show a sample Blood Moon"
 end})
 
+-- 0.97.0 (Banner.lua): Same layer?, the Banner and the War Camp.
+function G.bfDb() return G.bfSample or db end
+-- Where a guildmate is from the Guild Map: yards, a compass word, the angle and a pin. Nil when not on your map.
+function G.bfWhere(name)
+    local p
+    for who, q in pairs(G.gm and G.gm.members or {}) do if ns.sameName(who, name) and q.mapID and q.x and q.y then p = q end end
+    if G.bfSample and G.bfSample.where then return unpack(G.bfSample.where) end
+    local map, x, y = G.myMapSpot()
+    if not (p and map) then return nil end
+    local px, py = G.gm.onMap(p, map)
+    local w, h
+    if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(map) end
+    if not (px and w and h) then return nil end
+    local east, north = (px - x) * w, -(py - y) * h
+    local word, angle = ns.compassWord(east, north)
+    return math.sqrt(east * east + north * north), word, angle, {mapID = p.mapID, x = p.x, y = p.y, name = ns.shortName(name)}
+end
+
+-- The Banner.
+function G.bannerSend(kind)
+    assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("banner"), "The Banner is off in Settings, Feature switches.")
+    assert(not G.instanceKind(), "The Banner is for the open world")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildBanner(kind, me, now)
+    local k, why = ns.receiveBanner(db, json, ns.decode(json), me, roster, now)
+    assert(k and k ~= "banner-old", why or "Nothing to do")
+    courier.broadcast(json)
+    G.onBannerHeard(k)
+    return k
+end
+function G.bannerToggle()
+    local b = ns.bannerNow(db, G.serverNow())
+    if b and (ns.sameName(b.by, me) or myRank() == "Inner Council") then
+        G.bannerSend("lower")
+        return "The Banner is lowered"
+    end
+    assert(ns.bannerRank(roster, me), "Only Knights and Inner Council raise the Banner")
+    if db.shareLocation == false then db.shareLocation = true end
+    G.bannerSend("raise")
+    return "Your Banner is up for 30 minutes. Every member has an arrow to you. Your place is shared on the Guild Map"
+end
+function G.onBannerHeard(kind)
+    if G.drawTracker then pcall(G.drawTracker, "banner") end
+    pcall(G.bannerArrow)
+    if G.nav and G.nav.view == "guildmap" and frame:IsShown() then pcall(refresh) end
+    local b = db.banner
+    if not (b and G.featureOn("banner")) then return end
+    if kind == "banner-raise" and not ns.sameName(b.by, me) then
+        G.alert("banner", ("%s raised the Banner. An arrow and the Banner tracker lead to them for 30 minutes"):format(b.by), {subject = "banner" .. b.at})
+    elseif kind == "banner-lower" and not ns.sameName(b.by, me) then
+        G.alert("banner", ("%s's Banner is lowered"):format(b.by), {subject = "bannerdown" .. b.at})
+    end
+end
+-- The arrow: it turns toward the Banner as you turn. Hidden in instances and with no Banner.
+function G.bannerArrow()
+    local b = G.featureOn("banner") and not G.instanceKind() and ns.bannerNow(G.bfDb(), G.serverNow()) or nil
+    local yards, _, angle
+    if b and not ns.sameName(b.by, me) then yards, _, angle = G.bfWhere(b.by) end
+    if not (b and yards and angle) or (db.ui and db.ui.bannerArrowOff) then
+        if G.bfArrow then G.bfArrow:Hide() end
+        return nil
+    end
+    if not G.bfArrow then
+        local f = CreateFrame("Frame", "UDLBlackLedgerBannerArrow", UIParent)
+        f:SetSize(44, 44)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -150)
+        f.tex = f:CreateTexture(nil, "OVERLAY")
+        f.tex:SetAllPoints(f)
+        f.tex:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
+        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.text:SetPoint("TOP", f, "BOTTOM", 0, 2)
+        G.bfArrow = f
+    end
+    local facing = GetPlayerFacing and select(2, pcall(GetPlayerFacing)) or nil
+    if not (G.readable(facing) and type(facing) == "number") then facing = 0 end
+    if G.bfArrow.tex.SetRotation then G.bfArrow.tex:SetRotation(-angle - facing) end
+    G.bfArrow.turn = -angle - facing
+    G.bfArrow.text:SetText(("%s %d yd"):format(b.by, math.floor(yards + 0.5)))
+    G.bfArrow:Show()
+    return yards
+end
+G.oldBfGuildMap = G.refreshGuildMap
+function G.refreshGuildMap()
+    G.oldBfGuildMap()
+    local b = ns.bannerNow(db, G.serverNow())
+    local mine = b and (ns.sameName(b.by, me) or myRank() == "Inner Council")
+    G.bfButton:SetShown(G.featureOn("banner") and (mine or ns.bannerRank(roster, me)) and true or false)
+    G.bfButton:SetText(mine and "Lower the Banner" or "Raise the Banner")
+end
+G.bfButton = action(views.guildmap, 552, 140, "Raise the Banner", function() return G.bannerToggle() end)
+
+-- Same layer?: a guildmate beside you on the map but never in sight is likely on another layer.
+G.lySeen, G.lyNear, G.lyAsks, G.lyTold = {}, {}, {}, {}
+function G.lyNote(unit)
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local name = UnitName(unit)
+    if not (G.readable(name) and type(name) == "string") or not roster[ns.shortName(name)] then return end
+    G.lySeen[ns.shortName(name)] = time()
+    G.can.layerSeen = (G.can.layerSeen or 0) + 1
+end
+-- Can the addon tell? Only while friendly nameplates are on, so a guildmate in sight is noticed.
+function G.lyCanTell()
+    if db.ui.layerManual then return false end
+    local ok, v = pcall(GetCVar or error, "nameplateShowFriends")
+    return ok and G.readable(v) and tostring(v) == "1"
+end
+function G.lyScan()
+    local now = time()
+    local grouped = {}
+    for _, n in ipairs(G.groupNames()) do grouped[ns.shortName(n)] = true end
+    local near = {}
+    if not G.instanceKind() then
+        for who, p in pairs(G.gm and G.gm.members or {}) do
+            local name = ns.shortName(who)
+            if roster[name] and p.mapID and not grouped[name] and now - (p.at or 0) <= 60 then
+                local yards = G.bfWhere(name)
+                if yards and yards <= ns.LAYER_YARDS then near[name] = {since = G.lyNear[name] and G.lyNear[name].since or now, yards = yards} end
+            end
+        end
+    end
+    G.lyNear = near
+    return near
+end
+function G.lySuspects()
+    if G.bfSample then return G.bfSample.suspects or {} end
+    if not (db and G.featureOn("samelayer")) or not G.lyCanTell() then return {} end
+    return ns.layerSuspects(G.lyNear, G.lySeen, time())
+end
+function G.lyAsking()
+    if G.bfSample then return G.bfSample.asks or {} end
+    local out, now = {}, time()
+    for name, at in pairs(G.lyAsks) do if now - at <= ns.LAYER_ASK_KEEP then out[#out+1] = name else G.lyAsks[name] = nil end end
+    table.sort(out)
+    return out
+end
+-- I cannot see you: asks the guildmate for an invite. Joining their group puts you on their layer.
+function G.layerAsk(name)
+    assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("samelayer"), "Same layer? is off in Settings, Feature switches.")
+    assert(not G.instanceKind(), "Same layer? is for the open world")
+    name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then
+        local s = G.lySuspects()[1]
+        if s then name = s.name
+        else
+            local best
+            for n, v in pairs(G.lyNear) do if not best or v.yards < best.yards then best = {name = n, yards = v.yards} end end
+            name = best and best.name or ""
+        end
+    end
+    assert(name ~= "", "Name the guildmate, like /bl layer Morth")
+    local found
+    for n in pairs(roster) do if n:lower() == ns.shortName(name):lower() then found = n end end
+    assert(found and roster[found].online, "No guildmate by that name is online")
+    assert(not ns.sameName(found, me), "That is you")
+    courier.post(ns.buildLayerAsk(me, found, G.serverNow()), {[found] = true}, "Same layer")
+    return ("Asked %s for an invite. Joining their group puts you on their layer"):format(found)
+end
+function G.onLayerAsk(from)
+    if not G.featureOn("samelayer") then return end
+    G.lyAsks[from] = time()
+    if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    G.alert("samelayer", ("%s cannot see you: likely another layer. The Same layer tracker has Invite, or type /bl layer invite"):format(from), {subject = "ask" .. from})
+end
+function G.layerInvite(name)
+    name = name and name ~= "" and name or G.lyAsking()[1]
+    assert(name, "Nobody asked")
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite, "Invites are not available here")
+    invite(name)
+    G.lyAsks[name] = nil
+    if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    return "Invited " .. name .. ". In your group they join your layer"
+end
+function G.layerAction()
+    if not G.featureOn("samelayer") then return nil end
+    local asks = G.lyAsking()
+    if #asks > 0 then return "Invite " .. asks[1] end
+    if #G.lySuspects() > 0 then return "I cannot see you" end
+end
+function G.layerOnAction()
+    local ok, msg = pcall(function()
+        if #G.lyAsking() > 0 then return G.layerInvite() end
+        return G.layerAsk()
+    end)
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+end
+function G.layerLines()
+    local out = {}
+    for _, name in ipairs(G.lyAsking()) do out[#out+1] = {name .. " cannot see you", "gold"} end
+    for _, s in ipairs(G.lySuspects()) do out[#out+1] = {("%s is %d yards away but not in sight"):format(s.name, math.floor(s.yards + 0.5))} end
+    return out
+end
+
+-- The War Camp.
+function G.campSkills()
+    local skills = {}
+    pcall(function()
+        for i = 1, (GetNumSkillLines and GetNumSkillLines()) or 0 do
+            local name, header = GetSkillLineInfo(i)
+            if G.readable(name) and type(name) == "string" and not header then skills[name] = true; G.can.campSkills = true end
+        end
+    end)
+    return skills
+end
+function G.campMine(c)
+    return c and ns.campSuggest(c.pieces, G.campSkills()) or {}
+end
+function G.campSend(kind, t)
+    assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("warcamp"), "The War Camp is off in Settings, Feature switches.")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildCamp(kind, me, t, now)
+    local k, why = ns.receiveCamp(db, json, ns.decode(json), me, roster, now)
+    assert(k and k ~= "camp-old", why or "No War Camp is planned")
+    courier.broadcast(json)
+    G.onCampHeard(k)
+    return k
+end
+-- /bl camp plan 60 Cooking fire; Alchemy still. Minutes from now, then the pieces. No pieces means the standard list.
+function G.campPlan(text)
+    local mins, list = tostring(text or ""):match("^%s*(%d*)%s*(.-)%s*$")
+    mins = math.max(1, math.min(tonumber(mins) or 60, ns.CAMP_AHEAD / 60))
+    local pieces = ns.campPieces(list)
+    if #pieces == 0 then pieces = ns.CAMP_PIECES end
+    local now = G.serverNow()
+    local r = db.rally
+    local map, x, y = G.myMapSpot()
+    local t = {id = ns.shortName(me) .. "-" .. now, at = now + mins * 60, pieces = pieces,
+        place = r and (r.zone ~= "" and ("the rally point, " .. r.zone) or "the rally point") or G.zoneName(), map = r and r.map or map, x = r and r.x or x, y = r and r.y or y}
+    G.campSend("plan", t)
+    return ("War Camp planned at %s, in %d min, with %d pieces. The guild is told"):format(t.place, mins, #pieces)
+end
+function G.campToggle(piece)
+    local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned")
+    local i = tonumber(piece)
+    if not i then
+        local want = tostring(piece or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        assert(want ~= "", "Name the piece, like /bl camp bring cooking")
+        for n, p in ipairs(c.pieces) do if not i and p:lower():find(want, 1, true) then i = n end end
+    end
+    assert(i and c.pieces[i], "The camp has no such piece")
+    local mine = c.bring[i] and c.bring[i][ns.shortName(me)]
+    G.campSend(mine and "drop" or "bring", {id = c.id, piece = i})
+    return mine and ("You no longer bring the " .. c.pieces[i]) or ("You bring the " .. c.pieces[i])
+end
+function G.onCampHeard(kind)
+    if G.drawTracker then pcall(G.drawTracker, "warcamp") end
+    if G.nav and (G.nav.view == "warroom" or G.nav.view == "calendar") and frame:IsShown() then pcall(refresh) end
+    local c = db.camp
+    if not (c and G.featureOn("warcamp")) or ns.sameName(c.by, me) then return end
+    if kind == "camp-plan" then
+        G.alert("warcamp", ("%s planned a War Camp at %s, %s. Tick the piece you bring on the War Camp tracker"):format(c.by, c.place, ns.campWhen(c, G.serverNow())), {subject = c.id})
+    elseif kind == "camp-strike" then
+        G.alert("warcamp", ("The War Camp at %s is struck"):format(c.place), {subject = c.id .. "x"})
+    end
+end
+G.warPanel({key = "warcamp", title = "War Camp", feature = "warcamp", lines = function(c, compact)
+    local camp = ns.campNow(G.bfSample or c.db, G.serverNow())
+    return ns.campLines(camp, G.serverNow(), compact, G.campMine(camp))
+end})
+G.oldBfCalendar = G.refreshCalendar
+function G.refreshCalendar()
+    G.oldBfCalendar()
+    local c = G.featureOn("warcamp") and ns.campNow(db, G.serverNow())
+    if c and G.calHeading.GetText then G.calHeading:SetText((G.calHeading:GetText() or "") .. (". War Camp at %s, %s"):format(c.place, ns.campWhen(c, G.serverNow()))) end
+end
+
+function G.bfCheckLines(out)
+    out[#out+1] = (db.ui.layerManual and "  Same layer: set to ask by hand. /bl layer and a name asks for an invite.")
+        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %d guildmates seen this session. A guildmate beside you but never seen is flagged."):format(G.can.layerSeen or 0))
+        or "  Same layer: friendly nameplates are off, so the addon cannot tell. /bl layer and a name asks for an invite."
+    out[#out+1] = G.can.campSkills and "  War Camp: your professions are readable, so pieces you could bring are marked. The piece list itself is typed by hand."
+        or "  War Camp: the game lists no camp pieces to addons. The piece list is typed by hand."
+end
+function G.bfTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    pcall(G.bannerArrow)
+    if (G.bfTickAt or 0) > now - 5 then return end
+    G.bfTickAt = now
+    local snow = G.serverNow()
+    local b = db.banner
+    if b and not b.down and not b.endTold and snow >= b.at + ns.BANNER_SECONDS then
+        b.endTold = true
+        if G.drawTracker then pcall(G.drawTracker, "banner") end
+    end
+    if G.featureOn("samelayer") then
+        pcall(G.lyScan)
+        for _, s in ipairs(G.lySuspects()) do
+            if (G.lyTold[s.name] or 0) < now - ns.LAYER_GAP then
+                G.lyTold[s.name] = now
+                G.alert("samelayer", ("%s is %d yards away but not in sight: likely another layer. The Same layer tracker asks for an invite"):format(s.name, math.floor(s.yards + 0.5)), {subject = s.name})
+            end
+        end
+        if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    end
+    local c = G.featureOn("warcamp") and ns.campNow(db, snow)
+    if c and not c.soon and c.at - snow <= 600 and c.at > snow - 60 then
+        c.soon = true
+        G.alert("warcamp", ("The War Camp at %s starts %s. %d of %d pieces covered"):format(c.place, ns.campWhen(c, snow), ns.campCovered(c), #c.pieces), {subject = c.id .. "soon"})
+    end
+end
+G.once(function()
+    local f = CreateFrame("Frame")
+    for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED"}) do pcall(f.RegisterEvent, f, ev) end
+    f:SetScript("OnEvent", function(_, event, a)
+        pcall(G.lyNote, event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or a)
+    end)
+end)
+function G.bfCmd(word, rest)
+    rest = tostring(rest or "")
+    local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "banner" then
+        if sub == "" then
+            for _, l in ipairs(ns.bannerLines(ns.bannerNow(db, G.serverNow()), G.serverNow(), me, G.bfWhere(db.banner and db.banner.by or ""))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+            return "Knights and Inner Council: /bl banner raise, /bl banner lower. /bl banner arrow hides or shows the arrow"
+        end
+        if sub == "arrow" then db.ui.bannerArrowOff = not db.ui.bannerArrowOff or nil; pcall(G.bannerArrow); return db.ui.bannerArrowOff and "The Banner arrow is hidden" or "The Banner arrow shows" end
+        if sub == "raise" then assert(not ns.bannerNow(db, G.serverNow()) or not ns.sameName(db.banner.by, me), "Your Banner is already up") end
+        if sub == "lower" then assert(ns.bannerNow(db, G.serverNow()), "No Banner is up") end
+        assert(sub == "raise" or sub == "lower", "Type /bl banner raise or /bl banner lower")
+        return G.bannerToggle()
+    end
+    if word == "layer" then
+        if sub == "invite" then return G.layerInvite(arg ~= "" and arg or nil) end
+        if sub == "manual" then db.ui.layerManual = not db.ui.layerManual or nil; return db.ui.layerManual and "Same layer? only asks when you tell it to" or "Same layer? watches for guildmates you cannot see" end
+        return G.layerAsk(sub)
+    end
+    if sub == "plan" then return G.campPlan(arg) end
+    if sub == "bring" or sub == "drop" then return G.campToggle(arg) end
+    if sub == "strike" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); G.campSend("strike", {id = c.id}); return "The War Camp is struck" end
+    if sub == "go" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); assert(c.pin and G.waypointTo(c.pin), "The camp has no place on the map"); return "Waypoint set to the War Camp" end
+    local c = ns.campNow(db, G.serverNow())
+    for _, l in ipairs(ns.campLines(c, G.serverNow(), false, G.campMine(c))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+    return "/bl camp plan 60 and pieces split with ; plans one. /bl camp bring and a piece ticks it. /bl camp go, /bl camp strike"
+end
+ns.addTest({key = "banner", about = "A sample Banner with its arrow and tracker, a Same layer? ask and a War Camp on the War Room", run = function()
+    local now = G.serverNow()
+    G.bfSample = {ui = db.ui, banner = {by = "Morth", at = now - 300}, where = {212, "north-east", math.rad(45), {mapID = 1417, x = .5, y = .5, name = "Morth"}},
+        suspects = {{name = "Bone", yards = 14}}, asks = {"Hollow"},
+        camp = {id = "Morth-1", by = "Morth", at = now + 2700, place = "the rally point, Arathi Highlands", pieces = ns.CAMP_PIECES,
+            bring = {[3] = {Morth = true}, [1] = {Bone = true, Hollow = true}}}}
+    G.openView("warroom")
+    G.alert("banner", "Sample: Morth raised the Banner. An arrow and the Banner tracker lead to them for 30 minutes", {force = true})
+    G.alert("samelayer", "Sample: Bone is 14 yards away but not in sight: likely another layer. The Same layer tracker asks for an invite", {force = true})
+    G.alert("warcamp", "Sample: Morth planned a War Camp at the rally point, in 45 min. Tick the piece you bring on the War Camp tracker", {force = true})
+    pcall(G.bannerArrow)
+    for _, k in ipairs({"banner", "samelayer", "warcamp"}) do if G.drawTracker then pcall(G.drawTracker, k) end end
+    return "The War Room shows a sample War Camp. Three trackers and the arrow show a sample Banner and a Same layer? ask"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -15340,6 +15695,7 @@ refresh = function()
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.bfSample and not (G.nav and G.nav.view == "warroom") then G.bfSample = nil; pcall(G.bannerArrow); for _, k in ipairs({"banner", "samelayer", "warcamp"}) do if G.drawTracker then pcall(G.drawTracker, k) end end end
     if G.ezSample and G.nav and G.nav.view then G.ezSample = nil; if G.tour and G.tour.offer then G.tour = nil; pcall(G.tourDraw) end end
     if G.muSample and not (G.nav and (G.nav.view == "lfg" or G.nav.view == "warroom")) then G.muSample = nil; if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end end
     if G.kySample and not (G.nav and G.nav.view == "runs") then G.kySample = nil; G.kyCache = nil; if G.drawTracker then pcall(G.drawTracker, "keys"); pcall(G.drawTracker, "run") end end
@@ -16741,7 +17097,7 @@ function G.buildAlertCenter(ui)
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -17903,6 +18259,9 @@ afterReceive = function(kind, reason)
             if roster[me] and ns.MARKER_RANKS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
             if ns.huntedSeat(roster, me) then for _, json in ipairs(ns.myBriefings(db, me)) do courier.broadcast(json) end end
             pcall(G.kyTell, true)
+            local bfb = ns.bannerNow(db, G.serverNow())
+            if bfb and ns.sameName(bfb.by, me) and bfb.json then courier.broadcast(bfb.json) end
+            for _, json in ipairs(ns.myCampRecords(db, me, G.serverNow())) do courier.broadcast(json) end
             for _, json in ipairs(ns.myPremades(db, me, G.serverNow())) do courier.broadcast(json) end
             if ns.bloodMoonNow(db, G.serverNow()) and ns.sameName(ns.bloodMoon(db).by, me) then courier.broadcast(ns.bloodMoon(db).json) end
         end
@@ -18045,6 +18404,9 @@ local function startCourier()
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
         if kind == "rare" then pcall(G.onRareHeard, reason) end
+        if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end
+        if kind == "layer-ask" then pcall(G.onLayerAsk, reason); return kind end
+        if type(kind) == "string" and kind:find("^camp%-") then pcall(G.onCampHeard, kind) end
         if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
         if kind == "catchup-ask" then pcall(G.onCatchAsk, reason, sender); return kind end
         if kind == "catchup" then pcall(G.onCatchup, reason) end
@@ -18083,7 +18445,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -18782,6 +19144,7 @@ function G.checkLines()
     pcall(G.kyCheckLines, out)
     pcall(G.muCheckLines, out)
     pcall(G.ezCheckLines, out)
+    pcall(G.bfCheckLines, out)
     return out
 end
 

@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 37, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 39, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 37, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 39, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -6384,6 +6384,143 @@ do
     check(VP.ezSample == nil and VP.tour == nil and not VP.ezBar.shown, "the sample is cleared on leaving")
     VP.can.links, VP.can.auctionator, VP.can.atlas, VP.can.waSent = nil, nil, nil, nil
     for _, c in ipairs({vigil, morth, rumor, hollow, grave, bone, ghoul}) do c.env.UDLBlackLedgerCharDB.ui.tourOffered = true end
+end
+
+do
+    -- 0.97.0: Same layer?, the Banner and the War Camp.
+    local vns, VP, MP, RP = vigil.ns, vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local vdb, mdb, rdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function watch(P)
+        local list, old = {}, P.alert
+        P.alert = function(key, text, opt) list[#list+1] = key .. ": " .. text; return old(key, text, opt) end
+        return function(needle) local n = 0; for _, t in ipairs(list) do if t:find(needle, 1, true) then n = n + 1 end end return n end, function() P.alert = old end
+    end
+    local heard, unV = watch(VP)
+    local mHeard, unM = watch(MP)
+    for _, w in ipairs({"Same layer?", "The Banner", "War Camp"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, k in ipairs({"samelayer", "banner", "warcamp"}) do check(vns.FEATURE_BY[k] ~= nil and vns.ALERT_BY[k] ~= nil, "a switch and an alert for " .. k) end
+    local function tracker(key) for _, t in ipairs(VP.TRACKERS) do if t.key == key then return t end end end
+    local now = VP.serverNow()
+    local roster = {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Rumor = {rank = "Inner Council", seat = "Officer"}, Grave = {rank = "Inner Council", seat = "Arch Lich"}}
+
+    -- The Banner: Knights and Inner Council, one at a time, 30 minutes.
+    local d = {}
+    local function banner(kind, who, at) local j = vns.buildBanner(kind, who, at or now); return vns.receiveBanner(d, j, vns.decode(j), who, roster, now) end
+    check(banner("raise", "Vigil") == nil, "a Squire cannot raise the Banner")
+    check(banner("raise", "Morth") == "banner-raise" and vns.bannerNow(d, now).by == "Morth", "a Knight raises it")
+    check(banner("raise", "Rumor", now + 5) == nil and d.banner.by == "Morth", "one Banner at a time: the earlier one stands")
+    check(banner("lower", "Vigil") == nil and banner("lower", "Stranger") == nil, "only its bearer or Inner Council lowers it")
+    check(vns.bannerNow(d, now + vns.BANNER_SECONDS) == nil and vns.bannerNow(d, now + vns.BANNER_SECONDS - 1) ~= nil, "it lasts 30 minutes")
+    check(banner("lower", "Rumor") == "banner-lower" and vns.bannerNow(d, now) == nil, "Inner Council can lower any Banner")
+    check(banner("raise", "Rumor", now + 5) == "banner-raise", "and another may rise after")
+    check(vns.compassWord(0, 10) == "north" and vns.compassWord(10, 10) == "north-east" and vns.compassWord(-10, 0) == "west" and vns.compassWord(0, 0) == nil, "the way is one of eight compass words")
+    local bl = vns.bannerLines({by = "Morth", at = now - 600}, now, "Vigil", 212.4, "north-east")
+    check(bl[1] == "Morth's Banner. 20 min left." and bl[2] == "212 yards north-east.", "the tracker reads the bearer, the time left and the way")
+    check(vns.bannerLines({by = "Morth", at = now}, now, "Vigil")[2]:find("Not on your map", 1, true) and vns.bannerLines({by = "Vigil", at = now}, now, "Vigil")[1]:find("Your Banner is up", 1, true), "with no place shared it says so")
+
+    local ok = pcall(VP.bannerToggle)
+    check(not ok and vns.bannerNow(vdb, VP.serverNow()) == nil, "Vigil the Squire is refused")
+    slash(morth, "banner raise")
+    network()
+    check(vns.bannerNow(vdb, VP.serverNow()) and vdb.banner.by == "Morth" and heard("banner: Morth raised the Banner") == 1 and mHeard("banner: ") == 0, "Morth's Banner reaches the guild with one alert")
+    local def = tracker("banner")
+    check(def.only(vdb) and def.lines(vdb)[1][1]:find("Morth's Banner", 1, true), "the Banner tracker shows while it is up")
+    VP.bfSample = {ui = vdb.ui, banner = vdb.banner, where = {212, "north-east", math.rad(45), {mapID = 1417, x = .5, y = .5, name = "Morth"}}}
+    check(VP.bannerArrow() == 212 and VP.bfArrow.shown and anyText(vigil, "Morth 212 yd") and def.action(vdb) == "Waypoint", "with their place known the arrow shows the distance")
+    VP.bfSample = nil
+    local keptPlace = VP.gm and VP.gm.members and VP.gm.members.Morth
+    if keptPlace then VP.gm.members.Morth = nil end
+    VP.bannerArrow()
+    check(not VP.bfArrow.shown, "and hides when their place is unknown")
+    if keptPlace then VP.gm.members.Morth = keptPlace end
+    vigil.env.game.inInstance, vigil.env.game.kind = true, "party"
+    check(not def.only(vdb), "the Banner is not shown inside an instance")
+    vigil.env.game.inInstance, vigil.env.game.kind = false, nil
+    VP.openView("guildmap")
+    check(not VP.bfButton.shown, "a Squire has no Banner button")
+    MP.openView("guildmap")
+    check(MP.bfButton.shown and MP.bfButton.text == "Lower the Banner", "its bearer has Lower the Banner on the Guild Map")
+    MP.bfButton.scripts.OnClick(MP.bfButton)
+    network()
+    check(vns.bannerNow(vdb, VP.serverNow()) == nil and heard("Banner is lowered") == 1 and not def.only(vdb), "lowering it ends it for everyone")
+
+    -- Same layer?
+    local s = vns.layerSuspects({Morth = {since = 100, yards = 12}, Bone = {since = 115, yards = 5}, Hollow = {since = 90, yards = 30}}, {Hollow = 118}, 125)
+    check(#s == 1 and s[1].name == "Morth", "a guildmate beside you for 20 seconds and not seen is flagged")
+    local j = vns.buildLayerAsk("Vigil", "Morth", now)
+    check(vns.receiveLayerAsk(vns.decode(j), "Vigil", "Morth", roster, now) == "layer-ask" and vns.receiveLayerAsk(vns.decode(j), "Vigil", "Bone", roster, now) == nil
+        and vns.receiveLayerAsk(vns.decode(j), "Stranger", "Morth", roster, now) == nil, "an ask reaches only the member it names")
+    local oldCVar = vigil.env.GetCVar
+    vigil.env.GetCVar = function(name) if name == "nameplateShowFriends" then return "1" end return oldCVar and oldCVar(name) end
+    check(VP.lyCanTell() == true, "with friendly nameplates on the addon can tell")
+    VP.lyNear = {Morth = {since = vigil.env.time() - 60, yards = 12}}
+    VP.lySeen = {}
+    check(#VP.lySuspects() == 1 and tracker("samelayer").only(vdb) and VP.layerAction() == "I cannot see you", "the tracker offers I cannot see you")
+    VP.lySeen.Morth = vigil.env.time()
+    check(#VP.lySuspects() == 0, "a guildmate seen through a nameplate is not flagged")
+    VP.lySeen = {}
+    vigil.env.GetCVar = function() return "0" end
+    check(VP.lyCanTell() == false and #VP.lySuspects() == 0, "with them off nothing is flagged")
+    slash(vigil, "layer morth")
+    network()
+    check(mHeard("samelayer: Vigil cannot see you") == 1 and MP.layerAction() == "Invite Vigil", "the fallback asks by name, and the guildmate gets Invite")
+    local invited = {}
+    local oldParty = morth.env.C_PartyInfo
+    morth.env.C_PartyInfo = {InviteUnit = function(name) invited[#invited+1] = name end}
+    MP.layerOnAction()
+    check(invited[1] == "Vigil" and MP.layerAction() == nil, "one press invites them")
+    morth.env.C_PartyInfo = oldParty
+    vigil.env.GetCVar = oldCVar
+    VP.lyNear, VP.lySeen = {}, {}
+
+    -- The War Camp.
+    local c = {}
+    local function camp(kind, who, t) local js = vns.buildCamp(kind, who, t, now); return vns.receiveCamp(c, js, vns.decode(js), who, roster, now) end
+    check(#vns.campPieces("Cooking fire; Alchemy still;; cooking fire") == 2, "a typed piece list is split and cleaned")
+    check(camp("plan", "Morth", {id = "Vigil-1", at = now + 3600, place = "Arathi", pieces = {"A"}}) == nil, "a camp is planned under its planner's name")
+    check(camp("plan", "Morth", {id = "Morth-1", at = now + 3600, place = "the rally point", map = 1417, x = .4, y = .5, pieces = {"Cooking fire", "Alchemy still"}}) == "camp-plan"
+        and c.camp.pin.mapID == 1417, "a camp is planned with its pieces and its place")
+    check(camp("plan", "Vigil", {id = "Vigil-2", at = now + 3600, place = "x", pieces = {"A"}}) == nil, "one camp at a time")
+    check(camp("bring", "Vigil", {id = "Morth-1", piece = 1}) == "camp-bring" and camp("bring", "Rumor", {id = "Morth-1", piece = 1}) == "camp-bring"
+        and table.concat(vns.campBringers(c.camp, 1), ",") == "Rumor,Vigil" and vns.campCovered(c.camp) == 1, "members tick the piece they bring")
+    check(camp("bring", "Vigil", {id = "Morth-1", piece = 9}) == nil and camp("drop", "Vigil", {id = "Morth-1", piece = 1}) == "camp-drop" and #vns.campBringers(c.camp, 1) == 1, "and untick it")
+    local cl = vns.campLines(c.camp, now, false, {[2] = true})
+    check(cl[1] == "War Camp at the rally point, in 60 min. Planned by Morth. 1 of 2 pieces covered." and cl[2] == "Cooking fire: Rumor" and cl[3] == "Alchemy still: nobody yet. You could bring it",
+        "the War Room lists each piece and who brings it")
+    check(vns.campSuggest({"Cooking fire", "Alchemy still"}, {Cooking = true, Mining = true})[1] == true and vns.campSuggest({"Cooking fire"}, {Mining = true})[1] == nil, "a piece is matched to your professions")
+    check(camp("strike", "Vigil", {id = "Morth-1"}) == nil and camp("strike", "Morth", {id = "Morth-1"}) == "camp-strike" and vns.campNow(c, now) == nil, "its planner strikes the camp")
+    check(vns.campLines(nil, now)[1]:find("No War Camp is planned", 1, true), "with none planned it says how to plan one")
+
+    slash(morth, "camp plan 45 cooking fire; alchemy still")
+    network()
+    local vc = vns.campNow(vdb, VP.serverNow())
+    check(vc and vc.by == "Morth" and #vc.pieces == 2 and heard("warcamp: Morth planned a War Camp") == 1, "a planned camp reaches the guild")
+    local cdef = tracker("warcamp")
+    local tl = cdef.lines(vdb)
+    check(cdef.only(vdb) and #tl == 3 and tl[2][3] == 1 and cdef.lineAction == "Bring", "the War Camp tracker has a Bring line for each piece")
+    cdef.onLine(1)
+    network()
+    check(vns.campBringers(vns.campNow(mdb, MP.serverNow()), 1)[1] == "Vigil", "Bring ticks the piece for the guild")
+    slash(vigil, "camp bring alchemy")
+    network()
+    check(vns.campCovered(vns.campNow(mdb, MP.serverNow())) == 2, "/bl camp bring ticks by name")
+    VP.openView("warroom")
+    check(anyText(vigil, "2 of 2 pieces covered"), "the War Room shows the camp")
+    check(#vns.myCampRecords(vdb, "Vigil", VP.serverNow()) == 2 and #vns.myCampRecords(mdb, "Morth", MP.serverNow()) == 1, "each member re-sends their own part")
+    slash(morth, "camp strike")
+    network()
+    check(vns.campNow(vdb, VP.serverNow()) == nil and heard("is struck") == 1 and not cdef.only(vdb), "a struck camp is gone")
+
+    -- The check and the sample.
+    local lines, found = VP.checkLines(), 0
+    for _, l in ipairs(lines) do if l:find("Same layer:", 1, true) or l:find("War Camp:", 1, true) then found = found + 1 end end
+    check(found == 2, "the check reports Same layer and the War Camp")
+    slash(vigil, "test banner")
+    check(heard("Sample: ") == 3 and VP.bfArrow.shown and def.only(vdb) and cdef.only(vdb) and tracker("samelayer").only(vdb) and anyText(vigil, "Planned by Morth. 2 of 12 pieces covered"), "/bl test banner shows the sample")
+    VP.openView("home")
+    check(VP.bfSample == nil and not VP.bfArrow.shown and not cdef.only(vdb), "the sample is cleared on leaving")
+    unV(); unM()
 end
 
 do
