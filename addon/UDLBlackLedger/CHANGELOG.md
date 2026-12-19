@@ -1,5 +1,21 @@
 # The Black Ledger: changes
 
+## 0.96.0
+- **What should I do now** (Home): one line at the top of Home picks your next step: what is waiting for you, a Recruit's next first step, your next Oath, or an open daily task. Select it to go there. /bl now says it in chat.
+- **Search** (Find a screen): also finds dungeons and enemies. A dungeon opens Dungeons and raids on its boss cards. An enemy opens World PvP and says what is known.
+- **Guided tour**: a bar above the window walks each of your screens once with its three facts. Next screen moves on, Skip tour ends it. It is offered once. /bl tour starts it any time.
+- **Login line**: one chat line at login with the version, what is new the first time, and what is waiting.
+- **Hover help**: every bottom-row button says what it does in one line when you point at it.
+- **Key bindings**: Capture proof for your current Oath, and Bank your pot of Souls. Ten keys before, twelve now.
+- **WeakAuras events**: every alert that shows is also sent as the event UDL_BLACKLEDGER_ALERT with its key and its text. Only when WeakAuras is installed.
+- **Display bar**: Titan Panel, ElvUI and other data bars get a Black Ledger line: pot, Favor and what is waiting.
+- **AtlasLoot**: on the Bone Tree, an Oath that names a boss lists up to five of its items. Read from AtlasLoot only when it is installed. Nothing of it is copied.
+- **Shopping list**: /bl shop makes a list of raid supplies in Auctionator, or lists it in chat without Auctionator. /bl shop add, remove and reset change it. The Current run tracker names it until the first boss.
+- **Chat links**: /bl link oath, bounty or run puts a link in your chat box. Members with the Black Ledger see it as a link. Selecting an Oath says what it is, a bounty opens Bounties, a run asks its leader for an invite.
+- **Switches**: ten new ones in Settings, Feature switches. The other addons have their own group.
+- **/blackledger check** has four more lines: WeakAuras, AtlasLoot, Auctionator and chat links.
+- **/bl test ease** shows the Home line, the tour bar, a login line, a run link and the shopping list.
+
 ## 0.95.0
 - **Rare spawn calls** (alert): a rare, rare elite or world boss you target, hover or pass is told to the guild. Members in the same zone get an alert, and /bl rare sets a waypoint to it. Zone only: layers are hidden, so it may not be on yours. The same rare is called once in 10 minutes. Nothing is called inside instances.
 - **Guild premade board** (Looking for group): Post premade reads the box, a battleground then minutes, like Warsong Gulch 20. Select a premade to sign up or leave. Its leader selects it to invite everyone signed. Alerts when one is posted, cancelled, and 5 minutes before it starts. /bl premade, join, leave, invite, cancel.

@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 33, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 37, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 33, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 37, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -6164,6 +6164,226 @@ do
         if type(m) == "table" and m.at then m.at = m.at - 7200; m.endTold = true end
     end
     unV(); unM()
+end
+
+do
+    -- Ease (0.96.0): What should I do now, search, the tour, the login line, hover help, key bindings, WeakAuras, the display bar,
+    -- AtlasLoot, the shopping list and chat links.
+    local vns, VP, RP = vigil.ns, vigil.ns.panel, rumor.ns.panel
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    for _, w in ipairs({"What should I do now", "Guided tour", "Login line", "Display bar", "Shopping list", "Chat link"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, k in ipairs({"whatnow", "findmore", "tour", "loginline", "hoverhelp", "weakauras", "databar", "atlasloot", "shopping", "chatlinks"}) do
+        check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k)
+    end
+
+    -- What should I do now.
+    local pick = vns.whatNow({counts = {bounties = 2, seals = 1}, titles = {seals = "Seals"}})
+    check(pick.text == "1 waiting on Seals" and pick.view == "seals", "what is waiting comes first, most pressing first")
+    pick = vns.whatNow({counts = {seals = 1}, shown = function() return false end, rank = "Recruit", steps = {{text = "Read the handbook", done = true}, {text = "Open the Guild Map"}}})
+    check(pick.text == "First step: Open the Guild Map" and pick.view == nil, "a Recruit is given their next first step")
+    pick = vns.whatNow({counts = {}, rank = "Squire", oath = "The First Harvest", hasPath = true})
+    check(pick.text == "Your next Oath: The First Harvest" and pick.view == "quests", "then the next Oath on your Path")
+    pick = vns.whatNow({counts = {}, rank = "Initiate"})
+    check(pick.view == "plan", "with no Path yet, plan one")
+    pick = vns.whatNow({counts = {}, rank = "Knight", tasks = {{text = "Run a dungeon", done = true}, {text = "Earn 10 honorable kills"}}})
+    check(pick.text == "Daily task: Earn 10 honorable kills" and pick.view == "daily", "then an open daily task")
+    check(vns.whatNow({counts = {}}).view == "lfg", "and Looking for group when nothing is left")
+    VP.openTab("home")
+    local nowText = VP.whatNow().text
+    check(anyText(vigil, "What should I do now: " .. nowText), "Home has the line")
+    slash(vigil, "now")
+    check(vigil.env.printed[#vigil.env.printed]:find(nowText, 1, true), "/bl now says it")
+    vns.setFeature(vdb.ui, "whatnow", false)
+    VP.openTab("home")
+    check(not anyText(vigil, "What should I do now: " .. nowText), "the line hides with its switch")
+    vns.setFeature(vdb.ui, "whatnow", true)
+
+    -- Search finds dungeons and enemies.
+    vns.guildWar(vdb).kos["Searchfoe"] = {by = "Vigil", note = "test", at = 1}
+    local kinds = {}
+    for _, it in ipairs(VP.findSearch("deadm")) do kinds[it.kind] = it.key end
+    check(kinds.Dungeon == "Deadmines" or (kinds.Dungeon or ""):find("Deadmines", 1, true), "search finds a dungeon")
+    kinds = {}
+    for _, it in ipairs(VP.findSearch("searchf")) do kinds[it.kind] = it end
+    check(kinds.Enemy and kinds.Enemy.key == "Searchfoe" and kinds.Enemy.label == "Searchfoe: Kill on Sight", "search finds an enemy")
+    VP.findGo(kinds.Enemy)
+    check(vigil.env.printed[#vigil.env.printed]:find("Searchfoe. Kill on Sight: test", 1, true), "selecting an enemy says what is known")
+    vns.setFeature(vdb.ui, "findmore", false)
+    kinds = {}
+    for _, it in ipairs(VP.findSearch("searchf")) do kinds[it.kind] = it end
+    check(kinds.Enemy == nil, "the wider search hides with its switch")
+    vns.setFeature(vdb.ui, "findmore", true)
+    vns.guildWar(vdb).kos["Searchfoe"] = nil
+
+    -- The guided tour.
+    vdb.ui.tourOffered, vdb.ui.tourDone = nil, nil
+    VP.tour = nil
+    check(VP.tourOffer() == true and VP.ezBar.shown and anyText(vigil, "New here? The tour walks each of your screens once"), "the tour is offered once above the window")
+    check(VP.tourOffer() == nil, "and not offered again")
+    VP.ezBar.next.scripts.OnClick(VP.ezBar.next)
+    local keys = VP.tourList()
+    check(VP.tour and VP.tour.at == 1 and #VP.tour.keys == #keys and anyText(vigil, "Tour 1 of " .. #keys .. ": "), "Start tour opens the first screen with its facts")
+    VP.ezBar.next.scripts.OnClick(VP.ezBar.next)
+    check(VP.tour.at == 2 and anyText(vigil, "Tour 2 of " .. #keys .. ": "), "Next screen moves on")
+    VP.ezBar.skip.scripts.OnClick(VP.ezBar.skip)
+    check(VP.tour == nil and not VP.ezBar.shown and not vdb.ui.tourDone, "Skip tour ends it")
+    slash(vigil, "tour")
+    for _ = 1, #keys do VP.tourNext() end
+    check(VP.tour == nil and vdb.ui.tourDone == true, "walking every screen finishes the tour")
+
+    -- The login line.
+    check(vns.loginLine("0.96.0", "0.95.0", {{"Seals", 2}, {"Guild notices", 1}}) ==
+        "Black Ledger 0.96.0. New: " .. vns.WHATS_NEW["0.96.0"] .. ". Waiting for you: 3 (Seals 2, Guild notices 1).", "the login line names what is new and what is waiting")
+    check(vns.loginLine("0.96.0", "0.96.0", {}) == "Black Ledger 0.96.0. Nothing is waiting.", "the news shows once a version")
+    local before = #vigil.env.printed
+    check(type(VP.loginLine()) == "string" and #vigil.env.printed == before + 1 and vdb.ui.lastVersion == VP.myVersion, "it is one chat line")
+    vns.setFeature(vdb.ui, "loginline", false)
+    check(VP.loginLine() == nil and #vigil.env.printed == before + 1, "and silent with its switch off")
+    vns.setFeature(vdb.ui, "loginline", true)
+
+    -- Hover help: every bottom-row button has a line.
+    local missing, seen = {}, 0
+    for _, w in ipairs(vigil.env.frames) do
+        local name = rawget(w, "helpName")
+        if name then
+            seen = seen + 1
+            if not vns.buttonHelp("", name, name) then missing[#missing+1] = name end
+        end
+    end
+    check(seen > 250 and #missing == 0, "every bottom-row button explains itself: " .. table.concat(missing, "; "))
+    for label, line in pairs(vns.BUTTON_HELP) do check(#line <= 90 and not line:find("\n"), "a help line is one short line: " .. label) end
+    check(vns.buttonHelp("lfg", "For: Anything", "For: Dungeons") == vns.BUTTON_HELP["For"], "a button that changes its words keeps its line")
+    local tipOwner, tipLine
+    local oldTip = vigil.env.GameTooltip
+    vigil.env.GameTooltip = {SetOwner = function(_, o) tipOwner = o end, AddLine = function(_, l) tipLine = l end, Show = function() end, Hide = function() tipOwner = nil end}
+    local bank
+    for _, w in ipairs(vigil.env.frames) do if rawget(w, "helpName") == "Bank souls" then bank = w end end
+    bank.scripts.OnEnter(bank)
+    check(tipOwner == bank and tipLine == vns.BUTTON_HELP["Bank souls"], "pointing at a button shows its line")
+    bank.scripts.OnLeave(bank)
+    check(tipOwner == nil, "and leaving hides it")
+    vns.setFeature(vdb.ui, "hoverhelp", false)
+    tipLine = nil
+    bank.scripts.OnEnter(bank)
+    check(tipLine == nil, "hover help hides with its switch")
+    vns.setFeature(vdb.ui, "hoverhelp", true)
+    vigil.env.GameTooltip = oldTip
+
+    -- Key bindings.
+    check(type(vigil.env.UDLBlackLedger_CaptureProof) == "function" and vigil.env.BINDING_NAME_UDLBLACKLEDGER_PROOF
+        and type(vigil.env.UDLBlackLedger_BankSouls) == "function" and vigil.env.BINDING_NAME_UDLBLACKLEDGER_BANK, "keys can capture proof and bank Souls")
+
+    -- WeakAuras events.
+    local sent = {}
+    check(VP.ezFire("UDL_BLACKLEDGER_ALERT", "rare", "x") == false, "nothing is sent without WeakAuras")
+    vigil.env.WeakAuras = {ScanEvents = function(ev, key, text) sent[#sent+1] = ev .. "|" .. key .. "|" .. text end}
+    VP.alert("rare", "Sample for WeakAuras", {force = true})
+    check(#sent == 1 and sent[1] == "UDL_BLACKLEDGER_ALERT|rare|Sample for WeakAuras", "an alert is sent to WeakAuras as an event")
+    vns.setFeature(vdb.ui, "weakauras", false)
+    VP.alert("rare", "Second sample", {force = true})
+    check(#sent == 1, "and not with the switch off")
+    vns.setFeature(vdb.ui, "weakauras", true)
+    vigil.env.WeakAuras = nil
+
+    -- The display bar.
+    check(vns.barText(12, 40, 100, 3) == "Pot 12  Favor 40/100  3 waiting" and vns.barText(0, nil, nil, 0) == "Pot 0  0 waiting", "the bar reads pot, Favor and what is waiting")
+    local oldStub, made = vigil.env.LibStub, nil
+    vigil.env.LibStub = setmetatable({}, {__call = function(_, name)
+        if name == "LibDataBroker-1.1" then return {NewDataObject = function(_, n, o) made = n; return o end} end
+    end})
+    VP.ezData = nil
+    local text = VP.drawDataBar()
+    check(made == "UDLBlackLedgerBar" and type(text) == "string" and text:find("^Pot %d+") and text:find("waiting", 1, true), "a data bar gets the line")
+    vns.setFeature(vdb.ui, "databar", false)
+    VP.drawDataBar()
+    check(VP.ezData.text == "", "and it empties with its switch off")
+    vns.setFeature(vdb.ui, "databar", true)
+    vigil.env.LibStub = oldStub
+    VP.ezData = nil
+
+    -- AtlasLoot.
+    local al = {ItemDB = {Storage = {Mod = {Deadmines = {items = {{name = "Edwin VanCleef", [1] = {{1, 5191}, {2, 5193}, {3, "x"}}, [2] = {{1, 5191}, {2, 10399}}}}}}}}}
+    local ids = vns.atlasLoot(al, "Edwin VanCleef", 5)
+    check(#ids == 3 and ids[1] == 5191 and ids[3] == 10399, "a boss's items are read from AtlasLoot's lists, each once")
+    check(vns.atlasLoot({}, "Edwin VanCleef", 5) == nil and #vns.atlasLoot(al, "Nobody", 5) == 0, "unreadable lists and unknown bosses give nothing")
+    check(vns.oathBoss({name = "A test", objectives = {"Slay Edwin VanCleef in the Deadmines."}}) == "Edwin VanCleef"
+        and vns.oathBoss({name = "A test", objectives = {"Do nothing."}}) == nil, "the boss an Oath names is found")
+    vigil.env.AtlasLoot = al
+    local oldItem = vigil.env.GetItemInfo
+    vigil.env.GetItemInfo = function(id) return "Item " .. id end
+    local names = VP.bossLoot("Edwin VanCleef")
+    check(#names == 3 and names[1] == "Item 5191" and VP.can.atlas == "shared", "the loot is named when AtlasLoot shares it")
+    vigil.env.AtlasLoot, vigil.env.GetItemInfo = nil, oldItem
+
+    -- The shopping list.
+    local ui = {}
+    local list = vns.shoppingList(ui, false)
+    check(#list == #vns.SHOPPING_DEFAULT and #vns.shoppingList(ui, true) == #list + #vns.SHOPPING_MANA, "the list starts from raid supplies, with mana supplies for mana users")
+    check(vns.shoppingAdd(ui, "Elixir of the Mongoose") == "Elixir of the Mongoose" and #vns.shoppingList(ui, false) == #list + 1, "an item is added")
+    vns.shoppingAdd(ui, "elixir of the mongoose")
+    check(#vns.shoppingList(ui, false) == #list + 1, "once")
+    vns.shoppingRemove(ui, "Major Healing Potion"); vns.shoppingRemove(ui, "Elixir of the Mongoose")
+    check(#vns.shoppingList(ui, false) == #list - 1, "an item is taken off, a standard one too")
+    local lists = {}
+    vigil.env.Auctionator = {API = {v1 = {CreateShoppingList = function(who, name, items) lists[#lists+1] = {who, name, #items} end}}}
+    slash(vigil, "shop")
+    check(#lists == 1 and lists[1][1] == "UDLBlackLedger" and lists[1][2] == "Black Ledger raid" and lists[1][3] >= #vns.SHOPPING_DEFAULT
+        and VP.can.auctionator == "made", "Auctionator gets the list when it is installed")
+    vigil.env.Auctionator = nil
+    before = #vigil.env.printed
+    slash(vigil, "shop add Flask of the Titans")
+    check(vdb.ui.shopAdd[#vdb.ui.shopAdd] == "Flask of the Titans", "/bl shop add keeps the item's spelling")
+    slash(vigil, "shop")
+    check(#vigil.env.printed > before + #vns.SHOPPING_DEFAULT and VP.can.auctionator == "missing", "without Auctionator the list goes to chat")
+    slash(vigil, "shop reset")
+    check(vdb.ui.shopAdd == nil, "/bl shop reset brings back the standard list")
+
+    -- Chat links.
+    local t = vns.linkText("Oath", "UDL-I-0002", "The First Harvest")
+    check(t == "[UDL Oath UDL-I-0002: The First Harvest]", "a link travels as plain words")
+    local shown, n = vns.linkify("look " .. t .. " and [UDL Nonsense x: y]")
+    check(n == 1 and shown:find("|Haddon:UDLBlackLedger:Oath:UDL-I-0002|h[Oath: The First Harvest]|h", 1, true) and shown:find("[UDL Nonsense x: y]", 1, true), "and shows as a link")
+    check(select(1, vns.linkParse("addon:UDLBlackLedger:Oath:UDL-I-0002")) == "Oath" and vns.linkParse("item:123") == nil, "a selected link is read back")
+    check(vns.linkText("Oath", "a|b", "x]y") == "[UDL Oath a b: x y]" and vns.linkText("Spell", "1", "x") == nil, "a link cannot carry code")
+    check(select(1, vns.findOath("first harv")) == "UDL-I-0002", "an Oath is found by part of its name")
+    local _, msg = VP.chatFilter(nil, "CHAT_MSG_GUILD", "see " .. t, "Morth")
+    check(type(msg) == "string" and msg:find("|Haddon:UDLBlackLedger:Oath:UDL-I-0002|h", 1, true), "guild chat shows the link")
+    local _, plain = VP.chatFilter(nil, "CHAT_MSG_GUILD", "no link here", "Morth")
+    check(plain == nil, "other chat is left alone")
+    local opened
+    local oldOpen = vigil.env.ChatFrame_OpenChat
+    vigil.env.ChatFrame_OpenChat = function(x) opened = x end
+    slash(vigil, "link oath First Harv")
+    check(opened == t, "/bl link oath puts the link in your chat box")
+    slash(vigil, "link run Deadmines")
+    check(opened == "[UDL Run Vigil: Deadmines]", "/bl link run names you and the dungeon")
+    vigil.env.ChatFrame_OpenChat = oldOpen
+    local said = VP.linkClick("addon:UDLBlackLedger:Oath:UDL-I-0002")
+    check(said and said:find("The First Harvest: Initiate", 1, true) and VP.can.links >= 1, "selecting an Oath link says what it is")
+    local asked
+    local oldParty = vigil.env.C_PartyInfo
+    vigil.env.C_PartyInfo = {RequestInviteFromUnit = function(name) asked = name end}
+    VP.linkClick("addon:UDLBlackLedger:Run:Morth")
+    check(asked == "Morth", "selecting a run link asks its leader for an invite")
+    vigil.env.C_PartyInfo = oldParty
+    check(VP.linkClick("item:123") == nil, "other links are left alone")
+    vns.setFeature(vdb.ui, "chatlinks", false)
+    _, msg = VP.chatFilter(nil, "CHAT_MSG_GUILD", "see " .. t, "Morth")
+    check(msg == nil, "chat links hide with their switch")
+    vns.setFeature(vdb.ui, "chatlinks", true)
+
+    -- The check and the sample.
+    local lines, found = VP.checkLines(), 0
+    for _, l in ipairs(lines) do if l:find("WeakAuras:", 1, true) or l:find("AtlasLoot:", 1, true) or l:find("Auctionator:", 1, true) or l:find("Chat links:", 1, true) then found = found + 1 end end
+    check(found == 4, "the check reports WeakAuras, AtlasLoot, Auctionator and chat links")
+    before = #vigil.env.printed
+    slash(vigil, "test ease")
+    check(#vigil.env.printed > before + 3 and VP.ezBar.shown and anyText(vigil, "What should I do now: 2 waiting on"), "/bl test ease shows the sample")
+    VP.openView("lfg")
+    check(VP.ezSample == nil and VP.tour == nil and not VP.ezBar.shown, "the sample is cleared on leaving")
+    VP.can.links, VP.can.auctionator, VP.can.atlas, VP.can.waSent = nil, nil, nil, nil
+    for _, c in ipairs({vigil, morth, rumor, hollow, grave, bone, ghoul}) do c.env.UDLBlackLedgerCharDB.ui.tourOffered = true end
 end
 
 do

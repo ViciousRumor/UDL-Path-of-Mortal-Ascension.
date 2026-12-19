@@ -1,6 +1,6 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.95.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.96.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 
@@ -81,3 +81,5 @@ Don't know a word? Select it.
 - A DBM, BigWigs or game pull timer starts the same check.
 - A warning when you enter a dungeon or join a group with gear close to breaking.
 - The Current run tracker names who still needs a summon, with Ask a warlock.
+- /bl shop makes a shopping list of raid supplies, in Auctionator when you have it.
+- With AtlasLoot installed, an Oath that names a boss lists its loot on the Bone Tree.

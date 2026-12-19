@@ -1,0 +1,361 @@
+local _, ns = ...
+-- Ease (0.96.0): What should I do now, a wider search, the guided tour, the login line, hover help,
+-- the display bar, a boss's loot from AtlasLoot, the shopping list and chat links.
+-- Other addons are read only when installed. Nothing of theirs is copied.
+
+-- One headline a version, shown once in the login line.
+ns.WHATS_NEW = {
+    ["0.96.0"] = "What should I do now on Home, a guided tour, help on every button and chat links",
+}
+
+-- What should I do now -------------------------------------------------------------------------------
+-- Screens with something waiting, most pressing first.
+ns.NOW_ORDER = {"seals", "council", "deeds", "trials", "cdeeds", "examine", "witness", "mentor", "myactivities", "judgments",
+    "guildnotices", "mentornotes", "chronicles", "activities", "bounties"}
+-- ctx: counts {view = n}, titles {view = title}, shown(view), rank, steps {{text, done}}, oath (name), hasPath, tasks {{text, done}}.
+-- Returns {text, view}. The view is nil when there is nowhere to go.
+function ns.whatNow(ctx)
+    local shown = ctx.shown or function() return true end
+    for _, key in ipairs(ns.NOW_ORDER) do
+        local n = tonumber(ctx.counts and ctx.counts[key]) or 0
+        if n > 0 and shown(key) then
+            return {text = ("%d waiting on %s"):format(n, (ctx.titles and ctx.titles[key]) or key), view = key}
+        end
+    end
+    if ctx.rank == "Recruit" then
+        for _, s in ipairs(ctx.steps or {}) do
+            if not s.done then return {text = "First step: " .. s.text, view = shown("firststeps") and "firststeps" or nil} end
+        end
+    end
+    if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = shown("quests") and "quests" or nil} end
+    if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
+        return {text = "Plan your Path with your next Oaths", view = "plan"}
+    end
+    for _, t in ipairs(ctx.tasks or {}) do
+        if not t.done then return {text = "Daily task: " .. t.text, view = shown("daily") and "daily" or nil} end
+    end
+    return {text = "Nothing is waiting. See who is up for a group", view = shown("lfg") and "lfg" or nil}
+end
+
+-- The login line ---------------------------------------------------------------------------------------
+-- waiting: {{title, n}}, most pressing first. The headline shows once for each new version.
+function ns.loginLine(version, last, waiting)
+    local parts = {"Black Ledger " .. tostring(version) .. "."}
+    local news = ns.WHATS_NEW[tostring(version)]
+    if news and last ~= version then parts[#parts+1] = "New: " .. news .. "." end
+    local total, names = 0, {}
+    for _, w in ipairs(waiting or {}) do
+        total = total + w[2]
+        if #names < 3 then names[#names+1] = w[1] .. " " .. w[2] end
+    end
+    parts[#parts+1] = total > 0 and ("Waiting for you: %d (%s)."):format(total, table.concat(names, ", ")) or "Nothing is waiting."
+    return table.concat(parts, " ")
+end
+
+-- The display bar --------------------------------------------------------------------------------------
+function ns.barText(pot, favor, target, waiting)
+    local parts = {"Pot " .. (tonumber(pot) or 0)}
+    if tonumber(target) and target > 0 then parts[#parts+1] = ("Favor %d/%d"):format(tonumber(favor) or 0, target) end
+    parts[#parts+1] = (tonumber(waiting) or 0) .. " waiting"
+    return table.concat(parts, "  ")
+end
+
+-- Search: dungeons and enemies -------------------------------------------------------------------------
+function ns.findExtra(db)
+    local items = {}
+    for name in pairs(ns.DUNGEON_BOSSES or {}) do items[#items+1] = {text = name, label = name .. ": bosses and briefings", kind = "Dungeon", key = name} end
+    local g = ns.guildWar and ns.guildWar(db)
+    local seen, n = {}, 0
+    for _, list in ipairs(g and {g.kos, g.enemies} or {}) do
+        for name in pairs(list) do
+            if not seen[name] and n < 400 then
+                seen[name] = true; n = n + 1
+                items[#items+1] = {text = name, label = name .. (g.kos[name] and ": Kill on Sight" or ": enemy"), kind = "Enemy", key = name}
+            end
+        end
+    end
+    return items
+end
+
+-- Chat links -------------------------------------------------------------------------------------------
+-- A link travels as plain text, [UDL Oath UDL-I-0001: The Covenant of Bones]. Each Black Ledger turns it into a link on its own screen.
+ns.LINK_KINDS = {Oath = true, Bounty = true, Run = true}
+local function cleanLink(s) return (tostring(s or ""):gsub("[%[%]|:\n\r]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
+function ns.linkText(kind, id, label)
+    if not ns.LINK_KINDS[kind] then return nil end
+    id, label = cleanLink(id), cleanLink(label):sub(1, 60)
+    if id == "" or label == "" then return nil end
+    return ("[UDL %s %s: %s]"):format(kind, id, label)
+end
+function ns.linkify(msg)
+    local n = 0
+    local out = tostring(msg):gsub("%[UDL (%a+) ([^:%]|]+): ([^%]|]+)%]", function(kind, id, label)
+        if not ns.LINK_KINDS[kind] then return nil end
+        n = n + 1
+        return ("|cffbb9a6e|Haddon:UDLBlackLedger:%s:%s|h[%s: %s]|h|r"):format(kind, id, kind, label)
+    end)
+    return out, n
+end
+function ns.linkParse(link)
+    local kind, id = tostring(link or ""):match("^addon:UDLBlackLedger:(%a+):(.+)$")
+    if kind and ns.LINK_KINDS[kind] then return kind, id end
+end
+-- An Oath by a few letters of its name.
+function ns.findOath(text)
+    local want = tostring(text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if #want < 3 then return nil end
+    local best, bestId
+    for id, q in pairs(ns.catalog or {}) do
+        local name = q.name:lower()
+        if not q.retired and name:find(want, 1, true) then
+            if name == want then return id, q end
+            if not bestId or id < bestId then best, bestId = q, id end
+        end
+    end
+    return bestId, best
+end
+
+-- A boss's loot, read from AtlasLoot when it is installed ------------------------------------------------
+-- The boss an Oath names, by the dungeon boss list.
+function ns.oathBoss(q)
+    if not ns.bossNames then
+        ns.bossNames = {}
+        for _, d in pairs(ns.DUNGEON_BOSSES or {}) do
+            for _, b in ipairs(d.bosses or {}) do if #b >= 6 then ns.bossNames[#ns.bossNames+1] = b end end
+        end
+        table.sort(ns.bossNames, function(a, b) if #a ~= #b then return #a > #b end return a < b end)
+    end
+    local text = tostring(q.name) .. " " .. table.concat(q.objectives or {}, " ")
+    for _, b in ipairs(ns.bossNames) do if text:find(b, 1, true) then return b end end
+end
+-- al: the AtlasLoot table. Returns item numbers, at most max, or nil when its data cannot be read.
+function ns.atlasLoot(al, boss, max)
+    local store = type(al) == "table" and type(al.ItemDB) == "table" and al.ItemDB.Storage
+    if type(store) ~= "table" then return nil end
+    local want, out, seen = tostring(boss):lower(), {}, {}
+    for _, module in pairs(store) do
+        if type(module) == "table" then
+            for _, inst in pairs(module) do
+                if type(inst) == "table" and type(inst.items) == "table" then
+                    for _, b in ipairs(inst.items) do
+                        if type(b) == "table" and type(b.name) == "string" and b.name:lower() == want then
+                            for k, list in pairs(b) do
+                                if type(k) == "number" and type(list) == "table" then
+                                    for _, e in ipairs(list) do
+                                        local id = type(e) == "table" and e[2]
+                                        if type(id) == "number" and id > 0 and not seen[id] and #out < (max or 5) then seen[id] = true; out[#out+1] = id end
+                                    end
+                                end
+                            end
+                            return out
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- The shopping list --------------------------------------------------------------------------------------
+ns.SHOPPING_DEFAULT = {"Major Healing Potion", "Heavy Runecloth Bandage", "Greater Fire Protection Potion", "Greater Shadow Protection Potion",
+    "Elixir of Fortitude", "Limited Invulnerability Potion"}
+ns.SHOPPING_MANA = {"Major Mana Potion", "Mageblood Potion", "Dark Rune"}
+ns.SHOPPING_MAX = 30
+function ns.shoppingList(ui, usesMana)
+    local out, seen = {}, {}
+    local function add(name)
+        local k = name:lower()
+        if not seen[k] and not (ui.shopOff and ui.shopOff[k]) and #out < ns.SHOPPING_MAX then seen[k] = true; out[#out+1] = name end
+    end
+    for _, n in ipairs(ns.SHOPPING_DEFAULT) do add(n) end
+    if usesMana then for _, n in ipairs(ns.SHOPPING_MANA) do add(n) end end
+    for _, n in ipairs(type(ui.shopAdd) == "table" and ui.shopAdd or {}) do add(n) end
+    return out
+end
+function ns.shoppingAdd(ui, name)
+    name = cleanLink(name):sub(1, 60)
+    if name == "" then return nil end
+    ui.shopAdd = type(ui.shopAdd) == "table" and ui.shopAdd or {}
+    if ui.shopOff then ui.shopOff[name:lower()] = nil end
+    for _, n in ipairs(ui.shopAdd) do if n:lower() == name:lower() then return name end end
+    if #ui.shopAdd >= ns.SHOPPING_MAX then return nil end
+    ui.shopAdd[#ui.shopAdd+1] = name
+    return name
+end
+function ns.shoppingRemove(ui, name)
+    local k = cleanLink(name):lower()
+    if k == "" then return nil end
+    for i, n in ipairs(type(ui.shopAdd) == "table" and ui.shopAdd or {}) do if n:lower() == k then table.remove(ui.shopAdd, i); return n end end
+    ui.shopOff = type(ui.shopOff) == "table" and ui.shopOff or {}
+    ui.shopOff[k] = true
+    return name
+end
+
+-- Hover help: one line for every button ---------------------------------------------------------------------
+-- Keyed by the button's name, or the part before its colon. "screen|name" wins over the plain name.
+ns.BUTTON_HELP = {
+    ["Previous"] = "Shows the one before.", ["Next"] = "Shows the next one.",
+    ["Import approved Path"] = "Reads the approved Path pasted in the box and makes it yours.",
+    ["Read the rule"] = "Opens the handbook rule for this quest.",
+    ["Prepare evidence"] = "Opens Evidence with this quest chosen.",
+    ["Capture Proof"] = "Takes a stamped screenshot as proof for this quest.",
+    ["Track my Path"] = "Puts your Path on a tracker beside the screen.",
+    ["Attach game log"] = "Adds what the Black Ledger counted to your evidence.",
+    ["Send evidence"] = "Sends this evidence to Inner Council to judge.",
+    ["Say code"] = "Says the evidence code in chat so a screenshot shows it.",
+    ["Cite attendance"] = "Adds an event you attended to this evidence.",
+    ["Post notice"] = "Posts the notice in the box to the guild.",
+    ["Withdraw my latest"] = "Takes back the last notice you posted.",
+    ["< News"] = "Shows the news item before.", ["News >"] = "Shows the next news item.",
+    ["Say welcome"] = "Welcomes the new member in guild chat.",
+    ["Announce in guild chat"] = "Says this news item in guild chat.",
+    ["Contents"] = "Lists the handbook's sections.",
+    ["< Section"] = "Opens the section before.", ["Section >"] = "Opens the next section.",
+    ["Find"] = "Finds the words in the box in the handbook.",
+    ["< Poll"] = "Shows the poll before.", ["Poll >"] = "Shows the next poll.",
+    ["Choice >"] = "Moves to the next choice.", ["Cast vote"] = "Votes for the chosen choice. One vote a member.",
+    ["Post poll"] = "Posts the poll in the box to the guild.", ["Close poll"] = "Closes this poll. Its result stays.",
+    ["Appear on the Leaderboard"] = "Shows or hides your name on the Leaderboard.",
+    ["Goal"] = "Chooses what is counted toward the goal.",
+    ["Set the goal"] = "Sets this week's guild goal. Knights and Inner Council.",
+    ["Thank"] = "Thanks a guildmate who helped you today.",
+    ["For"] = "Chooses what you are up for.",
+    ["I'm ready"] = "Puts you on the list for 30 minutes, or takes you off.",
+    ["Post premade"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
+    ["Escort needed"] = "Asks for an escort to the place in the box.",
+    ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",
+    ["Ask"] = "Asks the guild the question in the box.", ["Answer it"] = "Answers the chosen question.",
+    ["Kill on sight"] = "Adds the named enemy to Kill on Sight with your reason.",
+    ["Take off list"] = "Takes the named enemy off Kill on Sight.",
+    ["Private note"] = "Keeps a note on this enemy that only you see.",
+    ["Show"] = "Changes which rows are listed.",
+    ["Call to arms"] = "Asks guildmates for help where you stand.", ["Call to Arms"] = "Asks guildmates for help where you stand.",
+    ["Place a bounty"] = "Opens Place a bounty with this enemy named.",
+    ["Kill announcements"] = "Turns your kill lines in guild chat on or off.",
+    ["Map"] = "Chooses how far back the map marks go.", ["Map marks"] = "Shows or hides gank marks on the world map.",
+    ["Bank souls"] = "Banks your pot of Souls. Works where a Phylactery allows.",
+    ["Heartbeat"] = "Chooses how loud the heartbeat is while you carry a pot.",
+    ["Phylactery"] = "Chooses where your pot may be banked.",
+    ["Open Overlord"] = "Opens the Overlord addon when it is installed.",
+    ["Size"] = "Chooses the size.", ["Layout"] = "Chooses which War Room panels show and in what order.",
+    ["Whole war"] = "Shows the war from its first day.", ["Declare war"] = "Declares war on the named guild. Inner Council.",
+    ["Truce"] = "Ends the chosen war with a truce. Inner Council.",
+    ["Black List"] = "Adds or removes a top target for the season. Inner Council.",
+    ["Post in General"] = "Says the war line in General chat.",
+    ["Map heat"] = "Shades the map by how much fighting each ground saw.",
+    ["Pick grounds"] = "Chooses the grounds the guild holds this season.",
+    ["Next title"] = "Shows the next season title.", ["Set season"] = "Sets the season's goal. Inner Council.",
+    ["Draft ceremony"] = "Starts the season's opening ceremony.",
+    ["Thank avenger"] = "Thanks the guildmate who avenged you with Souls.",
+    ["Next death"] = "Shows your next death.", ["Ask for review"] = "Asks your Mentor or a Knight how to avoid this death.",
+    ["Next request"] = "Shows the next review request.", ["Answer"] = "Sends your answer from the box.",
+    ["Tips for"] = "Chooses the enemy class the tips are for.", ["Post tip"] = "Shares the tip in the box with the guild.",
+    ["Pin mode"] = "Lets you place a mark by selecting the map.", ["Mark this zone"] = "Marks the zone you stand in.",
+    ["New warband"] = "Makes a battleground group with role slots.",
+    ["Any"] = "Chooses the battleground.", ["As"] = "Chooses the role you sign up as.",
+    ["Join"] = "Signs you up for this warband.", ["Leave"] = "Takes you off this warband.",
+    ["Invite all"] = "Invites every signed member. Its leader only.", ["Ready check"] = "Starts a ready check for the group.",
+    ["Save"] = "Saves the change.",
+    ["Single"] = "Chooses a single duel or a bracket.", ["Best of 1"] = "Chooses how many rounds decide a match.",
+    ["Won"] = "Records who won this match.", ["New tournament"] = "Starts a duel tournament. Knights and up.",
+    ["Start"] = "Starts it.", ["Send drill note"] = "Sends a practice note to the chosen member.",
+    ["Want"] = "Chooses who you want to duel.", ["Looking for a duel"] = "Tells the guild you want a practice duel.",
+    ["Sign up"] = "Signs you up.", ["Sign out"] = "Takes your name off.",
+    ["Begin the Blooding"] = "Starts a Recruit's first world PvP rite. Knights.",
+    ["Sign next rite"] = "Signs the next rite on this Recruit's sheet.",
+    ["Voice"] = "Chooses the voice the chronicle is written in.",
+    ["Copy for the board"] = "Shows the text in a box to copy out.",
+    ["Recruitment line"] = "Makes a short line for recruiting.", ["Send to guild"] = "Sends this week's chronicle to the guild.",
+    ["PvP guide"] = "Opens the PvP guide in the handbook.",
+    ["Dungeon"] = "Moves to the next dungeon.", ["Boss"] = "Moves to the next boss.",
+    ["Mark not needed"] = "Marks this boss as not needed for the sacrifice.",
+    ["Save card"] = "Saves the boss card from the box. The Arch Lich and Officers.",
+    ["Draw 3"] = "Draws three cards for this run.", ["Lock the hand"] = "Locks your hand for the run. It cannot change after.",
+    ["Take the Weekly Rite"] = "Takes this week's rite for your group.", ["Week"] = "Chooses which week is shown.",
+    ["Broken"] = "Marks the rite as broken.",
+    ["Refuse this whisper"] = "Turns down this whisper from Myrkul.",
+    ["Stake Yes"] = "Stakes your Souls on Yes.", ["Stake No"] = "Stakes your Souls on No.", ["Stake"] = "Chooses how many Souls you stake.",
+    ["Draft"] = "Opens the weekly Draft.", ["Post question"] = "Posts a prophecy from the box. Officers.",
+    ["Seal Yes"] = "Seals the prophecy as Yes.", ["Seal No"] = "Seals the prophecy as No.",
+    ["Chapter"] = "Chooses the chapter of the Saga Book.",
+    ["Earlier"] = "Shows earlier lines.", ["Later"] = "Shows later lines.",
+    ["Search"] = "Finds the words in the box in the Saga Book.",
+    ["Pin line"] = "Keeps the chosen line at the top of its chapter.", ["Copy chapter"] = "Shows the chapter in a box to copy out.",
+    ["Keys"] = "Lists everyone, or only members with a key or attunement.",
+    ["Add note"] = "Adds the note in the box to this member's record.",
+    ["Propose warning"] = "Proposes a warning. It needs three seals.",
+    ["Withdraw my last note"] = "Takes back the last note you wrote.",
+    ["Log"] = "Shows the Roster Book's log.", ["Inactive"] = "Lists members away the longest.",
+    ["Bans"] = "Lists banned players.", ["Birthdays"] = "Lists members' birthdays.",
+    ["Ban"] = "Bans the named player with your reason.", ["Unban"] = "Lifts the named player's ban.",
+    ["Export"] = "Shows the Roster Book as text to copy out.",
+    ["Save birthday"] = "Saves the day and month in the box.", ["Clear birthday"] = "Removes your birthday.",
+    ["Import judgment"] = "Reads the judgment pasted in the box.", ["Update evidence"] = "Opens Evidence to send more for this quest.",
+    ["Send to Inner Council"] = "Sends your planned Path to Inner Council to approve.",
+    ["< Epic"] = "Shows the Epic Quest before.", ["Epic >"] = "Shows the next Epic Quest.",
+    ["Show my Path"] = "Shows your approved Path on the tree.", ["What do these mean?"] = "Explains each part of the planner.",
+    ["Decision"] = "Chooses your decision.", ["Send decision"] = "Sends the decision to the member. A human decides.",
+    ["Judgment"] = "Chooses your judgment.", ["Send judgment"] = "Sends the judgment to the member. A human decides.",
+    ["Ask witnesses"] = "Asks the named witnesses for testimony.",
+    ["Authorize Favor"] = "Authorizes the Favor for this verified quest. Inner Council.",
+    ["Confirmed"] = "Says whether you confirmed this with the member.",
+    ["Admit as Initiate"] = "Records the Recruit's admission. Change the guild rank by hand.",
+    ["Record promotion"] = "Records the promotion. Change the guild rank by hand.",
+    ["Send chapters to Inner Council"] = "Sends your Epic Quest chapters to Inner Council.",
+    ["Mark next chapter done"] = "Marks your next chapter as done.", ["Send offering"] = "Sends your offering for the Epic Quest.",
+    ["Send to Squire"] = "Sends the trial to the Squire.", ["Authorize 100 Favor"] = "Authorizes the Epic Quest's Favor. Inner Council.",
+    ["Add week's log"] = "Adds what the Black Ledger counted this week.",
+    ["Publish"] = "Publishes your chronicle to the guild.", ["Save draft"] = "Keeps the chronicle as a draft.",
+    ["Copy for"] = "Shows the text in a box to copy out.",
+    ["Add comment"] = "Adds your comment to this chronicle.", ["Share feedback"] = "Sends your feedback to its writer.",
+    ["Campaign"] = "Moves to the next campaign.", ["Prepare campaign"] = "Sets up the chosen campaign.",
+    ["Quest"] = "Moves to the next quest.", ["Advance"] = "Moves the campaign to its next stage.",
+    ["Assign"] = "Gives the stage to the named member.",
+    ["Send campaign judgment"] = "Sends the campaign judgment. A human decides.",
+    ["Authorize Campaign Favor"] = "Authorizes the campaign's Favor. Inner Council.",
+    ["Testimony"] = "Chooses what you saw.", ["Send testimony"] = "Sends your testimony to Inner Council.",
+    ["Send campaign evidence"] = "Sends this campaign evidence to Inner Council.",
+    ["Recommend approval"] = "Says whether you recommend approval.", ["Path confirmed"] = "Ticks that the Path is as approved.",
+    ["Objectives met"] = "Ticks that every objective is met.", ["No duplicate"] = "Ticks that this deed was not used before.",
+    ["Send examination"] = "Sends your examination to Inner Council.",
+    ["Share my location"] = "Shows or hides you on the Guild Map.", ["Show guild on maps"] = "Shows or hides guildmates on your maps.",
+    ["< Event"] = "Shows the event before.", ["Event >"] = "Shows the next event.",
+    ["Role"] = "Chooses the role you sign up as.", ["Coming"] = "Signs you up as coming.",
+    ["Tentative"] = "Signs you up as maybe.", ["Decline"] = "Says you are not coming.",
+    ["Cancel event"] = "Cancels the event. Its poster or Inner Council.",
+    ["Take attendance"] = "Records who is here now.", ["Invite those coming"] = "Invites everyone signed as coming.",
+    ["New event"] = "Opens Post an event.", ["Ask the guild"] = "Asks the guild when they can play.",
+    ["Kind"] = "Chooses the kind of event.", ["Cancel"] = "Leaves without saving.",
+    ["Group size"] = "Chooses the group size.", ["Post event"] = "Posts the event to the guild calendar.",
+    ["< Bounty"] = "Shows the bounty before.", ["Bounty >"] = "Shows the next bounty.",
+    ["Withdraw"] = "Takes back your bounty.", ["Remove"] = "Removes this bounty. Inner Council.",
+    ["Mark paid"] = "Records that you paid the hunter by mail. The addon moves no gold.",
+    ["Placing"] = "Chooses which ranks may place bounties. Inner Council.",
+    ["Lasts"] = "Chooses how long the bounty stays open.", ["Place bounty"] = "Places the bounty. You pay the hunter by mail.",
+    ["Grouped by rank"] = "Groups the roster by rank, or lists it flat.",
+    ["Template"] = "Chooses a ready-made activity.", ["Give activity"] = "Gives the activity to the named Recruit.",
+    ["Acknowledge"] = "Acknowledges the report.", ["Send report"] = "Sends your report on this activity.",
+    ["Seal"] = "Adds your seal. Three seals approve: the Arch Lich and two Officers.",
+    ["Propose seat list"] = "Proposes who holds the seats. It needs three seals.",
+    ["Share Mentor note"] = "Lets the Squire read their Mentor's note.",
+    ["Send note to Inner Council"] = "Sends your Mentor note to Inner Council.",
+    ["Let Squire read note"] = "Lets your Squire read this note.",
+    ["- Hide"] = "Hides or shows this part of the screen.", ["Verdict"] = "Chooses your verdict.",
+    ["Propose exam review"] = "Proposes a review of this examination. It needs three seals.",
+    ["Propose Mentor review"] = "Proposes a review of this Mentor. It needs three seals.",
+    ["Next part"] = "Shows the next part of the export.", ["Select all"] = "Selects the text so you can copy it.",
+    ["Restore this part"] = "Reads this part back in.", ["Close"] = "Closes this box.",
+}
+-- The line for a button: by its first name, then by what it reads now.
+function ns.buttonHelp(view, first, now)
+    for _, label in ipairs({first, now}) do
+        if type(label) == "string" and label ~= "" then
+            local head = label:match("^(.-):") or label
+            local line = ns.BUTTON_HELP[tostring(view) .. "|" .. label] or ns.BUTTON_HELP[label]
+                or ns.BUTTON_HELP[tostring(view) .. "|" .. head] or ns.BUTTON_HELP[head]
+            line = line or (label:find("^Copy for ") and ns.BUTTON_HELP["Copy for"]) or nil
+            if line then return line end
+        end
+    end
+end
