@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 23, "the check names the game interface and twenty two things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 26, "the check names the game interface and twenty five things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 23, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 26, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -5519,6 +5519,161 @@ do
         d.games, d.saga, d.whispers, d.omens = nil, nil, nil, nil
         c.ns.panel.gamesTickAt, c.ns.panel.gamesTrimAt, c.ns.panel.myrkulTickAt = nil, nil, nil
     end
+    VP.alert = vAlert
+    VP.openView("runs")
+end
+do
+    -- Group quests, quest starters, Before you go and the Turn-in reminder (0.93.0).
+    local vns, VP, MP, BP = vigil.ns, vigil.ns.panel, morth.ns.panel, bone.ns.panel
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local alerts = {}
+    local vAlert = VP.alert
+    VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
+    local function heard(needle) local n = 0; for _, t in ipairs(alerts) do if t:find(needle, 1, true) then n = n + 1 end end return n end
+    for _, w in ipairs({"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, k in ipairs({"groupquests", "questshare", "questmatches", "queststarters", "beforeyougo", "turnin", "questie"}) do check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k) end
+    check(vns.ALERT_BY.queststarter and vns.ALERT_BY.beforeyougo and vns.ALERT_BY.turnin, "the quest features have alerts")
+
+    -- One record carries a member's quest log.
+    local b = {}
+    local roster = {Vigil = {}, Morth = {}, Bone = {}}
+    local function tell(who, list, at) return vns.receiveQuestLog(b, vns.decode(vns.buildQuestLog(who, list, at)), who, roster, at) end
+    check(tell("Morth", {{id = 101, title = "Elixir: of; Suffering", have = 3, need = 8}, {id = 102, title = "Battle of Hillsbrad", done = true}}, clock) == "questlog"
+        and vns.questLogOf(b, "Morth", clock).list[101].title == "Elixir  of  Suffering" and vns.questLogOf(b, "Morth", clock).list[102].done, "a quest log is told in one record")
+    check(vns.receiveQuestLog(b, vns.decode(vns.buildQuestLog("Morth", {}, clock)), "Bone", roster, clock) == nil
+        and vns.receiveQuestLog(b, vns.decode(vns.buildQuestLog("Stranger", {}, clock)), "Stranger", roster, clock) == nil, "only your own, and only from the guild")
+    tell("Morth", {{id = 101, title = "Elixir of Suffering", have = 3, need = 8}, {id = 102, title = "Battle of Hillsbrad", done = true}}, clock)
+    local mine = {{id = 101, title = "Elixir of Suffering", have = 5, need = 8, pushable = true}, {id = 103, title = "Souvenirs of Death", have = 4, need = 30}}
+    local list, unknown = vns.groupQuests(b, "Vigil", {"Vigil", "Morth", "Bone"}, mine, clock)
+    check(#list == 3 and list[1].id == 101 and list[1].count == 2 and #unknown == 1 and unknown[1] == "Bone", "the group's quests, the most shared first")
+    check(vns.groupQuestLine(list[1], "Vigil") == "Elixir of Suffering: you 5/8, Morth 3/8", "a line says who has it and how far: " .. vns.groupQuestLine(list[1], "Vigil"))
+    local l2, l3
+    for _, g in ipairs(list) do if g.id == 102 then l2 = vns.groupQuestLine(g, "Vigil") elseif g.id == 103 then l3 = vns.groupQuestLine(g, "Vigil") end end
+    check(l2 == "Battle of Hillsbrad: you lack it, Morth done" and l3 == "Souvenirs of Death: you 4/30. Lacks: Morth", "and who lacks it: " .. tostring(l2) .. " / " .. tostring(l3))
+    tell("Bone", {{id = 103, title = "Souvenirs of Death", have = 1, need = 30}}, clock)
+    local m = vns.questMatches(b, "Vigil", {"Vigil", "Morth"}, mine, clock)
+    check(#m == 1 and m[1].id == 103 and m[1].names[1] == "Bone" and #vns.questMatches(b, "Vigil", {"Vigil", "Morth", "Bone"}, mine, clock) == 0,
+        "a guildmate outside the group on your quest is a match")
+    check(vns.questLogOf(b, "Morth", clock + vns.QUESTLOG_KEEP + 1) == nil, "a quest log is trusted for 2 hours")
+
+    -- In the game.
+    local function logOf(quests, flagged)
+        local function q(id) for _, x in ipairs(quests) do if x.id == id then return x end end return {} end
+        return {GetNumQuestLogEntries = function() return #quests + 1 end,
+            GetInfo = function(i) if i == 1 then return {isHeader = true, title = "Zone"} end local x = quests[i - 1]; return x and {title = x.title, questID = x.id} end,
+            GetQuestObjectives = function(id) return {{numFulfilled = q(id).have or 0, numRequired = q(id).need or 0}} end,
+            IsComplete = function(id) return q(id).done == true end, IsPushableQuest = function(id) return q(id).pushable == true end,
+            SetSelectedQuest = function(id) quests.selected = id end, IsQuestFlaggedCompleted = function(id) return (flagged or {})[id] == true end}
+    end
+    local vq = {{id = 101, title = "Elixir of Suffering", have = 5, need = 8, pushable = true}, {id = 103, title = "Souvenirs of Death", have = 4, need = 30, pushable = true}}
+    vigil.env.C_QuestLog = logOf(vq, {[205] = true})
+    morth.env.C_QuestLog = logOf({{id = 101, title = "Elixir of Suffering", have = 3, need = 8}, {id = 102, title = "Battle of Hillsbrad", done = true}})
+    bone.env.C_QuestLog = logOf({{id = 103, title = "Souvenirs of Death", have = 1, need = 30}})
+    vdb.questBook = nil
+    check(#VP.questLog() == 2 and VP.questLog()[1].have == 5 and VP.questLog()[1].pushable, "your quest log is read from the game")
+    MP.questTell(true); BP.questTell(true); network()
+    check(vns.questLogOf(vdb, "Morth", clock) and vns.questLogOf(vdb, "Bone", clock), "each addon tells the guild its quest log")
+    local lines, matches, n = VP.questLines()
+    check(#lines == 0 and #matches == 2 and matches[1].names[1] == "Morth" and matches[2].names[1] == "Bone" and n == 0, "alone, only guild matches show")
+    vigil.env.game.party = {"Morth"}
+    lines, matches, n = VP.questLines()
+    check(lines[1] == "Elixir of Suffering: you 5/8, Morth 3/8" and #lines == 3 and n == 2, "in a group the tracker lists the group's quests: " .. tostring(lines[1]))
+    local def
+    for _, t in ipairs(VP.TRACKERS) do if t.key == "groupquests" then def = t end end
+    local tl = def.lines(vdb)
+    check(def.only(vdb) and tl[1][1] == lines[1] and tl[#tl][1] == "Souvenirs of Death: Bone also on it" and tl[#tl][3] == "Bone" and def.action(vdb) == "Share all (2)",
+        "the Group quests tracker shows them, the guild matches and Share all")
+    local invited = {}
+    vigil.env.C_PartyInfo = {InviteUnit = function(name) invited[#invited+1] = name end}
+    def.onLine("Bone")
+    check(invited[1] == "Bone", "Invite on a match invites that guildmate")
+    vigil.env.C_PartyInfo = nil
+    local pushed = {}
+    vigil.env.QuestLogPushQuest = function() pushed[#pushed+1] = vq.selected end
+    check(tostring(slash(vigil, "groupquests share")) and pushed[1] == 101 and #pushed == 1, "Share all shares the first quest at once")
+    VP.questTick()
+    check(pushed[2] == 103 and VP.questShareQueue ~= nil, "and the next a second later")
+    VP.questTick()
+    check(#pushed == 2 and VP.questShareQueue == nil, "then it is done")
+    VP.openView("runs")
+    check(anyText(vigil, "Group quests (who has each, who lacks it)") and anyText(vigil, "Elixir of Suffering: you 5/8, Morth 3/8") and anyText(vigil, "Guildmates on your quests (select to invite)")
+        and anyText(vigil, "Souvenirs of Death: Bone"), "Dungeons and raids lists the group quests and the matches")
+    vns.setFeature(vdb.ui, "groupquests", false); vns.setFeature(vdb.ui, "questmatches", false)
+    lines, matches = VP.questLines()
+    check(#lines == 0 and #matches == 0 and not def.only(vdb), "switched off, both go")
+    vns.setFeature(vdb.ui, "groupquests", true); vns.setFeature(vdb.ui, "questmatches", true)
+
+    -- Quest starters in bags.
+    local oldBags = vigil.env.C_Container
+    vigil.env.C_Container = {GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
+        GetContainerItemQuestInfo = function(_, slot) return slot == 1 and {questID = 555, isActive = false} or {} end,
+        GetContainerItemInfo = function(_, slot) return slot == 1 and {itemID = 777, itemName = "Crumpled Note", stackCount = 1} or nil end}
+    VP.questStarterScan(); VP.questStarterScan()
+    check(heard("queststarter: Crumpled Note starts a quest. Use it before you sell it") == 1, "an item that starts a quest is flagged once")
+    local tip
+    VP.questItemTooltip({AddLine = function(_, t) tip = t end}, 777)
+    check(tip == "Black Ledger: starts a quest. Do not sell.", "and its tooltip says so")
+    tip = nil
+    VP.questItemTooltip({AddLine = function(_, t) tip = t end}, 778)
+    check(tip == nil, "other items are left alone")
+
+    -- Questie, when it shares its data.
+    check(VP.questsLacking("Deadmines") == nil and VP.turnInReminder(true) == nil, "without Questie, Before you go and the Turn-in reminder stay hidden")
+    check(table.concat(VP.checkLines(), "\n"):find("Questie: not installed. Before you go and the Turn-in reminder stay hidden.", 1, true)
+        and table.concat(VP.checkLines(), "\n"):find("Quest log: readable, 2 quests.", 1, true) and table.concat(VP.checkLines(), "\n"):find("Quest items in bags: readable.", 1, true),
+        "the game check reports the quest log, the bags and Questie")
+    local quests = {[201] = {zoneOrSort = 1581, name = "Red Silk Bandanas", requiredLevel = 17, requiredRaces = 0, startedBy = {{9001}}},
+        [202] = {zoneOrSort = 1581, name = "Alliance Only", requiredLevel = 10, requiredRaces = 77, startedBy = {{9001}}},
+        [203] = {zoneOrSort = 1581, name = "Too High", requiredLevel = 61, requiredRaces = 0, startedBy = {{9001}}},
+        [205] = {zoneOrSort = 1581, name = "Done Before", requiredLevel = 10, requiredRaces = 0, startedBy = {{9001}}},
+        [101] = {zoneOrSort = 1581, name = "Elixir of Suffering", requiredLevel = 10, requiredRaces = 178, startedBy = {{9001}}, finishedBy = {{9001}}},
+        [300] = {zoneOrSort = -22, name = "Seasonal"}}
+    local npcs = {[9001] = {name = "Scout Riell", spawns = {[40] = {{56.6, 47.4}}}}}
+    local mods = {QuestieDB = {QuestPointers = {[201] = 1, [202] = 1, [203] = 1, [205] = 1, [101] = 1, [300] = 1},
+        QueryQuestSingle = function(id, field) return quests[id] and quests[id][field] end, QueryNPCSingle = function(id, field) return npcs[id] and npcs[id][field] end},
+        ZoneDB = {GetUiMapIdByAreaId = function(_, area) return 1400 + area end}}
+    vigil.env.QuestieLoader = {ImportModule = function(_, name) return mods[name] end}
+    vigil.env.C_Map.GetAreaInfo = function(id) return ({[1581] = "The Deadmines", [40] = "Westfall"})[id] end
+    local lack = VP.questsLacking("Deadmines")
+    check(lack and #lack == 1 and lack[1].title == "Red Silk Bandanas" and lack[1].giver.name == "Scout Riell" and lack[1].giver.zone == "Westfall"
+        and lack[1].giver.pin.mapID == 1440 and math.abs(lack[1].giver.pin.x - 0.566) < 0.001,
+        "Before you go lists the dungeon quests you lack: not yours, not done, not the Alliance's, not above your level")
+    check(table.concat(VP.checkLines(), "\n"):find("Questie: shares its data. 5 quests with a place are known.", 1, true), "the game check says Questie shares its data")
+    check(tostring(slash(vigil, "groupquests before deadmines")) and VP.nav.view == "runs"
+        and heard("beforeyougo: Before you go: 1 quest for Deadmines you do not have. First: Red Silk Bandanas from Scout Riell, Westfall. Dungeons and raids lists them") == 1,
+        "/bl groupquests before Dungeon is the alert")
+    check(anyText(vigil, "Before you go, Deadmines (quests you lack; select one for a waypoint)") and anyText(vigil, "Red Silk Bandanas (level 17): from Scout Riell, Westfall"),
+        "and Dungeons and raids lists them with who gives each")
+    -- A group forming for a dungeon named in a looking for group note.
+    VP.questPlace, VP.questGroupSize = nil, 1
+    vdb.lfg = vdb.lfg or {}
+    vdb.lfg.Morth = {kind = "Dungeon", note = "the deadmines, need a tank", expires = clock + 600, at = clock}
+    vigil.env.game.party = {"Morth", "Bone"}
+    VP.questGroupChanged()
+    check(VP.questPlace == "Deadmines", "a group of 3 forming for a dungeon named in a looking for group note brings Before you go")
+    vdb.lfg.Morth = nil
+    -- The Turn-in reminder.
+    vq[1].done = true
+    VP.finishRun()
+    check(heard("turnin: Turn in 1 quest: Elixir of Suffering at Scout Riell, Westfall") == 1, "after a run the Turn-in reminder names finished quests and who takes them")
+    VP.openView("runs")
+    check(anyText(vigil, "Quests to turn in (select one for a waypoint)") and anyText(vigil, "Elixir of Suffering: to Scout Riell, Westfall"), "and Dungeons and raids lists them")
+    vns.setFeature(vdb.ui, "questie", false)
+    VP.questieMods = nil
+    check(VP.questsLacking("Deadmines") == nil, "with the Questie switch off nothing is read")
+    vns.setFeature(vdb.ui, "questie", true)
+    -- Sample.
+    slash(vigil, "test groupquests")
+    check(VP.nav.view == "runs" and VP.questSample ~= nil and anyText(vigil, "Dungeons and raids: sample") and anyText(vigil, "Elixir of Suffering: you 5/8, Bone done, Morth 3/8"),
+        "/bl test groupquests shows a sample group")
+    VP.openView("whispers")
+    check(VP.questSample == nil, "leaving drops the sample")
+    vigil.env.QuestieLoader, vigil.env.C_Map.GetAreaInfo, vigil.env.C_Container, vigil.env.QuestLogPushQuest = nil, nil, oldBags, nil
+    vigil.env.C_QuestLog, morth.env.C_QuestLog, bone.env.C_QuestLog = nil, nil, nil
+    vigil.env.game.party = {}
+    VP.questieMods, VP.questieIndex, VP.questPlace, VP.questGroupSize, VP.questStarterNow = nil, nil, nil, nil, nil
+    for _, c in ipairs({vigil, morth, bone}) do c.env.UDLBlackLedgerCharDB.questBook = nil end
     VP.alert = vAlert
     VP.openView("runs")
 end

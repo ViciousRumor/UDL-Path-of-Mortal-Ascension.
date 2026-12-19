@@ -127,6 +127,13 @@ ns.WORDS = {
     {"Devotion streak", "Days in a row you kept at least one whisper", "Whispers of Myrkul"},
     {"The Seventh Whisper", "A larger contract every 7 streak days. It pays 25 Souls", "Whispers of Myrkul"},
     {"Myrkul's Devoted", "Prestige mark for a Devotion streak of 30 days", "Whispers of Myrkul"},
+    -- Group quests (0.93.0)
+    {"Group quests", "Every quest in your group: who has it, who lacks it, and progress", "Dungeons and raids"},
+    {"Share all", "One button that shares every quest the game lets you share", "Dungeons and raids"},
+    {"Guild quest matches", "Guildmates outside your group on one of your quests", "Dungeons and raids"},
+    {"Quest starter", "An item in your bags that begins a quest you have not taken", "Dungeons and raids"},
+    {"Before you go", "The dungeon quests you lack, with who gives them. Needs Questie", "Dungeons and raids"},
+    {"Turn-in reminder", "After a run: finished quests and who takes them. Needs Questie", "Dungeons and raids"},
     -- Bone Games and the Bone Scribe (0.92.0)
     {"Bone Games", "The Oracle of Bones and Myrkul's Draft, on one screen", "Bone Games"},
     {"Oracle of Bones", "Guild prophecies: Yes or No questions members stake Souls on", "Bone Games"},
@@ -178,6 +185,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker"},
 }

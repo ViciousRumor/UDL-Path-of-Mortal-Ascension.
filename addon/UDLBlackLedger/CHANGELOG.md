@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.93.0
+- **Group quest sync** (a new Group quests tracker; Dungeons and raids screen): every quest in your group, who has it, who lacks it and how far each member is. Each addon tells the guild its quest log in one small record when it changes.
+- **Share all**: one button on the tracker, or /bl groupquests share, shares every quest the game lets you share, one each second.
+- **Guild quest matches**: guildmates outside your group who are on one of your quests show on the tracker with Invite.
+- **Quest starters in bags**: an item that starts a quest you have not taken gets an alert once and a tooltip line: starts a quest, do not sell.
+- **Before you go** (needs Questie): when a group of 3 forms for a dungeon named in a looking for group note, or with /bl groupquests before Dungeon, you are told the dungeon quests you lack. Dungeons and raids lists them with who gives each.
+- **Turn-in reminder** (needs Questie): after a run, an alert names the finished quests in your log and who takes them.
+- **Waypoints**: select a quest giver line on Dungeons and raids for a waypoint, a TomTom arrow when TomTom is installed.
+- **Questie**: quest giver names and places are read from Questie while the game runs, only when it is installed and shares its data. Nothing of Questie is copied. Without it, Before you go and the Turn-in reminder stay hidden.
+- **Forever checks**: /blackledger check reports the quest log, quest items in bags, and whether Questie shares its data.
+- Seven feature switches, three alerts, one tracker, /bl groupquests with share, before and turnin, /bl test groupquests.
+- The dungeon guide names the new help.
+
 ## 0.92.0
 - **Oracle of Bones** (prophecies staked with Souls; the new Bone Games screen on the Guild tab): Inner Council posts a prophecy with a Yes or No answer. /bl oracle bane Name asks if an enemy falls this week, souls Name if a member tops the Souls board, boss Name if a boss dies, and ask with any question. Members stake 5, 10, 25 or 50 Souls from their pot on Yes or No in the first 24 hours. The quieter side pays more, between x1.2 and x5, fixed when you stake.
 - **Answers**: an Inner Council addon seals a prophecy the Ledger can answer by itself, such as a kill or a boss. Inner Council seals a question by hand with Seal Yes or Seal No. A prophecy nobody seals gives its stake back 3 days after it closes. The best record is the Seer; 10 right answers earn Seer of Bones.

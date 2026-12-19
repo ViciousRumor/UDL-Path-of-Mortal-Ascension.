@@ -454,6 +454,26 @@ G.TRACKERS = {
         for i, l in ipairs(G.riteHandLines(G.riteDb(), true)) do out[#out+1] = {l, (i == 1 and "gold") or (l:find(": broken", 1, true) and "red") or nil} end
         return out
     end},
+    -- Group quests (0.93.0): who in the group has each quest, Share all, and guildmates on your quests.
+    {key = "groupquests", title = "Group quests", view = "runs", default = true, lineAction = "Invite",
+        lineTip = "Invite this guildmate: they are on the same quest",
+        onLine = function(name) local ok, msg = pcall(G.questInvite, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        action = function() local _, _, n = G.questLines(); return G.featureOn("questshare") and not G.questSample and n > 0 and ("Share all (" .. n .. ")") or nil end,
+        onAction = function() local ok, msg = pcall(G.questShareAll); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        only = function() local lines, matches = G.questLines(); return #lines + #matches > 0 end,
+        lines = function()
+        local out = {}
+        local lines, matches = G.questLines()
+        for _, l in ipairs(lines) do
+            if #out >= LINES - math.min(#matches, 2) then break end
+            out[#out+1] = {l, l:find("you lack it", 1, true) and "gold" or nil}
+        end
+        for i, m in ipairs(matches) do
+            if #out >= LINES or i > ns.QUEST_MATCH_LINES then break end
+            out[#out+1] = {("%s: %s also on it"):format(m.title, table.concat(m.names, ", ")), nil, m.names[1]}
+        end
+        return out
+    end},
     -- Bone Games (0.92.0): open prophecies and your Draft team.
     {key = "games", title = "Bone Games", view = "bonegames", default = false,
         lines = function(db)
@@ -997,6 +1017,7 @@ G.slash = {
             "/bl rite, accept, decline, lock, draw, weekly, close, boss, broke - the Bone Deck",
             "/bl whispers, refuse 1 to 3 - the Whispers of Myrkul. /bl omens, mark, unmark - Myrkul's Omens",
             "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
+            "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
@@ -1110,6 +1131,8 @@ G.slash.oracle = function(rest) return say(G.oracleCmd, rest) end
 G.slash.draft = function(rest) return say(G.draftCmd, rest) end
 G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
+G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
+G.slash.gq = G.slash.groupquests
 G.slash.bonedeck = G.slash.rite
 G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"
