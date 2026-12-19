@@ -67,7 +67,7 @@ Proposed: 4 - Approved: 286 - Retired: 22
 ## Left out
 
 - Rejected by the owner: 149
-- Left out when the pool was cut: 156
+- Left out when the pool was cut: 160
 - The review sheet keeps every one of them.
 
 ## Initiate
@@ -177,6 +177,19 @@ Evidence: Screenshots along the road and your written account.
 Evidence: Attendance taken by a Knight or Inner Council member for each gathering and your record.
 
 ### PvP (The Branch of War)
+
+**The Answered Call I** - 5 Favor - Proposed - `UDL-IE-0326`
+
+> When the dead call, the dead come.
+
+- Answer 2 Calls to Arms from guildmates.
+- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.
+- Each call counts once, and your own calls never count.
+- Counts are totals since your Path was approved.
+
+Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
+
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
 
 **The Avenger I** - 5 Favor - Approved - `UDL-IE-0294`
 
@@ -379,19 +392,6 @@ Evidence: Game log: honorable kills with the zone of each.
 
 Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Safe Passage I** - 5 Favor - Proposed - `UDL-IE-0288`
-
-> Myrkul's servants do not leave their own to the road.
-
-- Travel as escort for 3 lower-level guildmates, each to a place they name.
-- Each escort is confirmed by the member you escorted.
-- Each pair counts once a day.
-- Counts are totals since your Path was approved.
-
-Evidence: Game log: the zones you travelled through, with escort records confirmed by each escorted member.
-
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
-
 **The Splinters of the Field I** - 5 Favor - Approved - `UDL-IE-0282`
 
 > Armor bought with the blood of the Alliance.
@@ -443,6 +443,20 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
+
+**The Answered Call II** - 10 Favor - Proposed - `UDL-IE-0327`
+
+> When the dead call, the dead come.
+
+- Follows The Answered Call I, which must be verified first.
+- Answer 5 Calls to Arms from guildmates.
+- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.
+- Each call counts once, and your own calls never count.
+- Counts are totals since your Path was approved.
+
+Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
+
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
 
 **The Avenger II** - 10 Favor - Approved - `UDL-IE-0320`
 
@@ -707,20 +721,6 @@ Evidence: Game log: honorable kills with the zone of each.
 
 Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Safe Passage II** - 10 Favor - Proposed - `UDL-IE-0302`
-
-> Myrkul's servants do not leave their own to the road.
-
-- Follows The Safe Passage I, which must be verified first.
-- Travel as escort for 6 lower-level guildmates, each to a place they name.
-- Each escort is confirmed by the member you escorted.
-- Each pair counts once a day.
-- Counts are totals since your Path was approved.
-
-Evidence: Game log: the zones you travelled through, with escort records confirmed by each escorted member.
-
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
-
 **The Splinters of the Field II** - 10 Favor - Approved - `UDL-IE-0283`
 
 > Armor bought with the blood of the Alliance.
@@ -760,6 +760,34 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, class and the UDL members present, a Knight or Inner Council member among them.
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
+
+**The Answered Call III** - 15 Favor - Proposed - `UDL-IE-0328`
+
+> When the dead call, the dead come.
+
+- Follows The Answered Call II, which must be verified first.
+- Answer 10 Calls to Arms from guildmates.
+- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.
+- Each call counts once, and your own calls never count.
+- Counts are totals since your Path was approved.
+
+Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
+
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
+
+**The Answered Call IV** - 15 Favor - Proposed - `UDL-IE-0329`
+
+> When the dead call, the dead come.
+
+- Follows The Answered Call III, which must be verified first.
+- Answer 20 Calls to Arms from guildmates.
+- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.
+- Each call counts once, and your own calls never count.
+- Counts are totals since your Path was approved.
+
+Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
+
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
 
 **The Avenger III** - 15 Favor - Approved - `UDL-IE-0321`
 
@@ -1089,34 +1117,6 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 Evidence: Game log: honorable kills with the zone of each.
 
 Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
-
-**The Safe Passage III** - 15 Favor - Proposed - `UDL-IE-0303`
-
-> Myrkul's servants do not leave their own to the road.
-
-- Follows The Safe Passage II, which must be verified first.
-- Travel as escort for 12 lower-level guildmates, each to a place they name.
-- Each escort is confirmed by the member you escorted.
-- Each pair counts once a day.
-- Counts are totals since your Path was approved.
-
-Evidence: Game log: the zones you travelled through, with escort records confirmed by each escorted member.
-
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
-
-**The Safe Passage IV** - 15 Favor - Proposed - `UDL-IE-0304`
-
-> Myrkul's servants do not leave their own to the road.
-
-- Follows The Safe Passage III, which must be verified first.
-- Travel as escort for 20 lower-level guildmates, each to a place they name.
-- Each escort is confirmed by the member you escorted.
-- Each pair counts once a day.
-- Counts are totals since your Path was approved.
-
-Evidence: Game log: the zones you travelled through, with escort records confirmed by each escorted member.
-
-Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.
 
 ### PvE (The Branch of Skulls)
 

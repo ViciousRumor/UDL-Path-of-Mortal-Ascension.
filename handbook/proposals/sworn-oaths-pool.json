@@ -3819,84 +3819,6 @@
    "after": "UDL-IE-0300"
   },
   {
-   "id": "UDL-IE-0288",
-   "name": "The Safe Passage I",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 5,
-   "activity": "PvP",
-   "objectives": [
-    "Travel as escort for 3 lower-level guildmates, each to a place they name.",
-    "Each escort is confirmed by the member you escorted.",
-    "Each pair counts once a day.",
-    "Counts are totals since your Path was approved."
-   ],
-   "evidenceGuidance": "Game log: the zones you travelled through, with escort records confirmed by each escorted member.",
-   "lore": "Myrkul's servants do not leave their own to the road.",
-   "status": "Proposed",
-   "note": "War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal."
-  },
-  {
-   "id": "UDL-IE-0302",
-   "name": "The Safe Passage II",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 10,
-   "activity": "PvP",
-   "objectives": [
-    "Follows The Safe Passage I, which must be verified first.",
-    "Travel as escort for 6 lower-level guildmates, each to a place they name.",
-    "Each escort is confirmed by the member you escorted.",
-    "Each pair counts once a day.",
-    "Counts are totals since your Path was approved."
-   ],
-   "evidenceGuidance": "Game log: the zones you travelled through, with escort records confirmed by each escorted member.",
-   "lore": "Myrkul's servants do not leave their own to the road.",
-   "status": "Proposed",
-   "note": "War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.",
-   "after": "UDL-IE-0288"
-  },
-  {
-   "id": "UDL-IE-0303",
-   "name": "The Safe Passage III",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "PvP",
-   "objectives": [
-    "Follows The Safe Passage II, which must be verified first.",
-    "Travel as escort for 12 lower-level guildmates, each to a place they name.",
-    "Each escort is confirmed by the member you escorted.",
-    "Each pair counts once a day.",
-    "Counts are totals since your Path was approved."
-   ],
-   "evidenceGuidance": "Game log: the zones you travelled through, with escort records confirmed by each escorted member.",
-   "lore": "Myrkul's servants do not leave their own to the road.",
-   "status": "Proposed",
-   "note": "War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.",
-   "after": "UDL-IE-0302"
-  },
-  {
-   "id": "UDL-IE-0304",
-   "name": "The Safe Passage IV",
-   "rank": "Initiate",
-   "type": "Elective",
-   "favor": 15,
-   "activity": "PvP",
-   "objectives": [
-    "Follows The Safe Passage III, which must be verified first.",
-    "Travel as escort for 20 lower-level guildmates, each to a place they name.",
-    "Each escort is confirmed by the member you escorted.",
-    "Each pair counts once a day.",
-    "Counts are totals since your Path was approved."
-   ],
-   "evidenceGuidance": "Game log: the zones you travelled through, with escort records confirmed by each escorted member.",
-   "lore": "Myrkul's servants do not leave their own to the road.",
-   "status": "Proposed",
-   "note": "War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Waiting for the owner. Favor is Claude's proposal.",
-   "after": "UDL-IE-0303"
-  },
-  {
    "id": "UDL-IE-0289",
    "name": "The Bane of Casters I",
    "rank": "Initiate",
@@ -5710,6 +5632,84 @@
    "status": "Approved",
    "note": "War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.",
    "after": "UDL-SE-0357"
+  },
+  {
+   "id": "UDL-IE-0326",
+   "name": "The Answered Call I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Answer 2 Calls to Arms from guildmates.",
+    "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+    "Each call counts once, and your own calls never count.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+   "lore": "When the dead call, the dead come.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal."
+  },
+  {
+   "id": "UDL-IE-0327",
+   "name": "The Answered Call II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Answered Call I, which must be verified first.",
+    "Answer 5 Calls to Arms from guildmates.",
+    "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+    "Each call counts once, and your own calls never count.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+   "lore": "When the dead call, the dead come.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.",
+   "after": "UDL-IE-0326"
+  },
+  {
+   "id": "UDL-IE-0328",
+   "name": "The Answered Call III",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Answered Call II, which must be verified first.",
+    "Answer 10 Calls to Arms from guildmates.",
+    "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+    "Each call counts once, and your own calls never count.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+   "lore": "When the dead call, the dead come.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.",
+   "after": "UDL-IE-0327"
+  },
+  {
+   "id": "UDL-IE-0329",
+   "name": "The Answered Call IV",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Answered Call III, which must be verified first.",
+    "Answer 20 Calls to Arms from guildmates.",
+    "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+    "Each call counts once, and your own calls never count.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+   "lore": "When the dead call, the dead come.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.",
+   "after": "UDL-IE-0328"
   }
  ],
  "removed": [
@@ -7542,6 +7542,30 @@
    "name": "The Profession Partner",
    "rank": "Squire",
    "why": "Rejected by the owner"
+  },
+  {
+   "id": "UDL-IE-0288",
+   "name": "The Safe Passage I",
+   "rank": "Initiate",
+   "why": "Cut by the owner, December 18, 2026"
+  },
+  {
+   "id": "UDL-IE-0302",
+   "name": "The Safe Passage II",
+   "rank": "Initiate",
+   "why": "Cut by the owner, December 18, 2026"
+  },
+  {
+   "id": "UDL-IE-0303",
+   "name": "The Safe Passage III",
+   "rank": "Initiate",
+   "why": "Cut by the owner, December 18, 2026"
+  },
+  {
+   "id": "UDL-IE-0304",
+   "name": "The Safe Passage IV",
+   "rank": "Initiate",
+   "why": "Cut by the owner, December 18, 2026"
   }
  ],
  "handbookRejected": [
