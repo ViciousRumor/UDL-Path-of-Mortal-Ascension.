@@ -34,7 +34,7 @@ Don't know a word? Select it.
 
 - The last boss counts only once you offer it to Myrkul.
 - One click or one key does it. Your character says a line.
-- It needs 2 UDL members in the group. The tracker shows the count.
+- It needs at least 2 other UDL members in your group. The tracker shows the count.
 - The run's record is then complete: bosses, time and the UDL members with you.
 
 ## Proof and Favor
