@@ -404,6 +404,14 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, time(), me) end
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.keys" then return ns.receiveKeys(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.rare" then return ns.receiveRare(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.premade" then return ns.receivePremade(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.catchup-ask" then
+        if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "not a guild member" end
+        return "catchup-ask", {since = tonumber(record.since) or 0}
+    end
+    if record.schema == "udl.catchup" then return ns.receiveCatchup(db, record, sender, me, roster, GetServerTime and GetServerTime() or time(), ns.catchAsked) end
+    if record.schema == "udl.bloodmoon" then return ns.receiveBloodMoon(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.briefing" then return ns.receiveBriefing(db, json, record, sender, roster) end
     if record.schema == "udl.bonegame" then return ns.receiveGame(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.blooding" or record.schema == "udl.rite" then return ns.receiveBlooding(db, record, sender, roster, time()) end

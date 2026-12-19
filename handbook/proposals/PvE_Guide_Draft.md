@@ -1,6 +1,6 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.94.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.95.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 
@@ -19,6 +19,7 @@ Don't know a word? Select it.
 - Looking for group shows who is up for a run right now.
 - The Calendar lists dungeon and raid events. Sign up there.
 - Daily tasks gives three small tasks a day.
+- Rare calls: a rare or world boss a guildmate sees in your zone comes as an alert. /bl rare sets a waypoint.
 - Group quests: in a group, a tracker lists every quest, who has it and who lacks it. Share all shares yours in one press.
 - A guildmate on one of your quests shows on the same tracker, with Invite.
 - Before you go: with Questie installed, you are told which quests for the dungeon you lack and who gives them.

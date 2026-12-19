@@ -97,6 +97,14 @@ G.TRACKERS = {
         local last = r.list[1]
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
     end},
+    -- The Blood Moon (0.95.0): shown while one is up.
+    {key = "bloodmoon", title = "Blood Moon", view = "warroom", default = true,
+        only = function(db) return G.featureOn("bloodmoon") and ns.bloodMoonNow(G.muSample or db, G.serverNow()) ~= nil end,
+        lines = function(db)
+        local out = {}
+        for i, l in ipairs(ns.bloodMoonLines(G.muSample or db, G.serverNow(), true)) do out[#out+1] = {l, i == 1 and "gold" or nil} end
+        return out
+    end},
     -- Keys and attunements (0.94.0): the walkthroughs you have started, each with its next step.
     {key = "keys", title = "Keys and attunements", view = "runs", default = false,
         only = function() if not G.featureOn("attunements") then return false end
@@ -1042,6 +1050,7 @@ G.slash = {
             "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
             "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
             "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
+            "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
@@ -1157,6 +1166,10 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.rare = function(rest) return say(G.muCmd, "rare", rest) end
+G.slash.premade = function(rest) return say(G.muCmd, "premade", rest) end
+G.slash.bloodmoon = function(rest) return say(G.muCmd, "bloodmoon", rest) end
+G.slash.catchup = function(rest) return say(G.muCmd, "catchup", rest) end
 G.slash.keys = function(rest) return say(G.kyCmd, rest) end
 G.slash.attunements = G.slash.keys
 G.slash.briefing = function(rest) return say(G.kyCmd, "briefing " .. tostring(rest or "")) end

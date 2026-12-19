@@ -1979,14 +1979,14 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     courier.broadcast(json)
 end
 function G.onHonorKillGained(gain)
-    local name, class, guild = G.enemyIn("target")
-    local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target") and name or nil
+    local name, class, guild = G.enemyIn((G.killUnit or "target"))
+    local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost((G.killUnit or "target")) and name or nil
     -- The same dead target counts once; a second kill credited soon after is someone else.
     if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
     local zone = G.zoneName()
     -- Giant slayer: the dead enemy in your target was 5 or more levels above you, by the levels the game shows.
-    local tags = victim and ns.killTags(UnitLevel and UnitLevel("player"), G.intelLevel("target")) or {}
+    local tags = victim and ns.killTags(UnitLevel and UnitLevel("player"), G.intelLevel((G.killUnit or "target"))) or {}
     local streak, named
     for i = 1, math.max(1, gain or 1) do
         streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
@@ -1995,7 +1995,7 @@ function G.onHonorKillGained(gain)
     -- The Hierarchy of the Hunted: the victim's tier before this kill sets the bonus Souls.
     local huTier = victim and G.featureOn("hunted") and G.huntedCounts() and ns.huntedTier(db, victim) or 0
     if victim then
-        local extra = {pack = G.huntedPack(), level = G.intelLevel("target"), mine = UnitLevel and UnitLevel("player")}
+        local extra = {pack = G.huntedPack(), level = G.intelLevel((G.killUnit or "target")), mine = UnitLevel and UnitLevel("player")}
         pcall(G.bondKillExtra, victim, extra)
         G.shareWar("kill", victim, class, zone, guild, nil, extra)
         pcall(G.bondOnKill, victim, zone)
@@ -12079,6 +12079,385 @@ ns.addTest({key = "keys", about = "Keys and attunements, the lockout board, a bo
     return "Keys, attunements and boss briefings shown with samples"
 end})
 
+-- The muster (0.95.0, Muster.lua): rare calls, premades, catch-up, the Blood Moon, the enemy tooltip line,
+-- nameplate marks, pet kills and the welcome.
+ns.catchAsked = ns.catchAsked or {}
+-- A rare or a world boss in front of you, outside instances: told to the guild once in 10 minutes.
+function G.muRareUnit(unit)
+    if not (db and me and G.featureOn("rarecalls")) or G.instanceKind() then return end
+    if not (UnitExists and UnitExists(unit) and UnitClassification) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local ok, class = pcall(UnitClassification, unit)
+    if not ok or not G.readable(class) then return end
+    G.can.rareClass = true
+    if not ns.RARE_KINDS[class] or (UnitIsDead and UnitIsDead(unit)) then return end
+    local name = UnitName(unit)
+    if not (G.readable(name) and type(name) == "string") then return end
+    local now = G.serverNow()
+    if ns.rareFresh(db, name, now) then return end
+    local map, x, y = G.myMapSpot()
+    local json = ns.buildRare(me, name, class, G.zoneName(), map, x, y, now)
+    if ns.receiveRare(db, ns.decode(json), me, roster, now) ~= "rare" then return end
+    if courier and G.guildOK() then courier.broadcast(json) end
+    return name
+end
+function G.onRareHeard(name)
+    local r = ns.rares(db)[name]
+    if not r or ns.sameName(r.by, me) or not G.featureOn("rarecalls") then return end
+    if r.zone ~= G.zoneName() then return end
+    G.alert("rare", ("%s: %s, seen by %s in %s. Type /bl rare for a waypoint"):format(ns.RARE_KINDS[r.kind], name, r.by, r.zone), {subject = name})
+end
+function G.rareCmd()
+    local best, bestName
+    for name, r in pairs(ns.rares(db)) do if r.zone == G.zoneName() and (not best or r.at > best.at) then best, bestName = r, name end end
+    assert(best, "No rare has been called in this zone")
+    if best.pin then G.waypointTo(best.pin) end
+    return ("%s: %s, seen by %s %d min ago%s"):format(ns.RARE_KINDS[best.kind], bestName, best.by, math.floor((G.serverNow() - best.at) / 60), best.pin and ". Waypoint set" or "")
+end
+
+-- The guild premade board, on Looking for group.
+function G.muDb() return G.muSample or db end
+function G.premadeSend(kind, t)
+    assert(courier and not G.muSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("premades"), "The premade board is off in Settings, Feature switches.")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildPremade(kind, me, t, now)
+    local k, why = ns.receivePremade(db, json, ns.decode(json), me, roster, now)
+    assert(k and k ~= "premade-old", why or "Not saved")
+    courier.broadcast(json)
+    if G.nav and G.nav.view == "lfg" then pcall(refresh) end
+    return k
+end
+function G.premadePost(text)
+    local bg, mins = tostring(text or ""):match("^%s*(.-)%s*(%d*)%s*$")
+    assert(bg and bg ~= "", "Name the battleground, like Warsong Gulch 20 for one in 20 minutes")
+    mins = math.max(1, math.min(tonumber(mins) or 15, ns.PREMADE_AHEAD / 60))
+    local now = G.serverNow()
+    G.premadeSend("post", {id = ns.shortName(me) .. "-" .. now, bg = bg, start = now + mins * 60})
+    return ("Premade posted: %s in %d min. The guild is told"):format(bg, mins)
+end
+function G.premadeMine()
+    for _, p in ipairs(ns.premadeList(db, G.serverNow())) do if ns.sameName(p.by, me) then return p end end
+end
+function G.premadeToggle(p)
+    local mine = ns.shortName(me)
+    if p.by == mine then return G.premadeInvite(p) end
+    if p.signed[mine] then G.premadeSend("leave", {id = p.id}); return "You left the premade for " .. p.bg end
+    G.premadeSend("join", {id = p.id})
+    return "Signed up for " .. p.bg .. ". " .. p.by .. " invites when it starts"
+end
+function G.premadeInvite(p)
+    p = assert(p or G.premadeMine(), "You lead no premade")
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite, "Invites are not available here")
+    local n = 0
+    for _, name in ipairs(ns.premadeNames(p)) do
+        if not ns.sameName(name, me) then
+            for rname, m in pairs(roster) do if ns.shortName(rname) == name and m.online then invite(name); n = n + 1 end end
+        end
+    end
+    return n == 0 and "Nobody else signed up is online" or ("Invited %d signed member%s"):format(n, n == 1 and "" or "s")
+end
+function G.onPremadeHeard(kind, id)
+    if G.nav and G.nav.view == "lfg" and frame:IsShown() then pcall(refresh) end
+    local p = ns.premades(db)[id]
+    if not p or not G.featureOn("premades") then return end
+    if kind == "premade-post" and not ns.sameName(p.by, me) then
+        G.alert("premade", ns.premadeLine(p, G.serverNow(), me) .. ". Looking for group has Sign up", {subject = id})
+    elseif kind == "premade-cancel" and p.signed[ns.shortName(me)] and not ns.sameName(p.by, me) then
+        G.alert("premade", ("Premade cancelled: %s, led by %s"):format(p.bg, p.by), {subject = id .. "x"})
+    end
+end
+G.oldMuRefreshLfg = G.refreshLfg
+function G.refreshLfg()
+    G.oldMuRefreshLfg()
+    local on = G.featureOn("premades")
+    G.muPost:SetShown(on and not G.muSample)
+    if not on then return end
+    local mdb, now = G.muDb(), G.serverNow()
+    local pre = ns.premadeList(mdb, now)
+    if #pre == 0 then return end
+    local list = ns.lfgList(db, time(), me)
+    for i, b in ipairs(G.lfgRows) do
+        local p, e = pre[i], list[i - #pre]
+        if p then
+            b.text:SetText(safeText(ns.premadeLine(p, now, me)) .. ". " .. safeText(table.concat(ns.premadeNames(p), ", ", 1, math.min(6, #ns.premadeNames(p)))))
+            b:SetScript("OnClick", function()
+                local ok, msg = pcall(G.premadeToggle, p)
+                status:SetText(safeText(tostring(msg):gsub("^.-:%d+: ", "")))
+            end)
+            b:Show()
+        elseif e then
+            local m = roster[e.name] or {}
+            b.text:SetText(("%s - %s%s - %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and (" - " .. safeText(e.note)) or "",
+                math.max(1, math.floor((e.expires - time()) / 60))))
+            b.name = e.name
+            b:SetScript("OnClick", function(self)
+                if ChatFrame_OpenChat then ChatFrame_OpenChat("/w " .. self.name .. " ") end
+                status:SetText("Whisper " .. self.name .. " in the chat box.")
+            end)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    G.lfgHeading:SetText(("Looking for group - %d ready, %d premade%s"):format(#list, #pre, #pre == 1 and "" or "s"))
+    G.lfgHelp:SetText("Select a premade to sign up or leave. Its leader selects it to invite everyone signed.\nSelect a member to whisper them. Post premade reads the box: a battleground, then minutes.")
+end
+G.muPost = action(views.lfg, 536, 120, "Post premade", function()
+    local msg = G.premadePost(G.lfgNote:GetText())
+    G.lfgNote:SetText("")
+    return msg
+end)
+
+-- Catch-up on login: Kill on Sight names and gank marks from one or two guildmates who were online.
+function G.catchAsk(force)
+    if not (db and me and courier and roster[me] and G.featureOn("catchup")) then return 0 end
+    local now = G.serverNow()
+    local last = tonumber(db.catchSeen)
+    if not force and last and now - last < ns.CATCHUP_AWAY then return 0 end
+    local n = 0
+    for name, m in pairs(roster) do
+        if n < 2 and m.online and not ns.sameName(name, me) and ns.addonStatus(db, name, G.myVersion) then
+            ns.catchAsked[ns.shortName(name)] = true
+            courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
+            n = n + 1
+        end
+    end
+    return n
+end
+function G.onCatchAsk(info, sender)
+    if not (courier and G.featureOn("catchup") and type(info) == "table") then return end
+    G.muReplied = G.muReplied or {}
+    local now = time()
+    if (G.muReplied[sender] or 0) > now - 300 then return end
+    G.muReplied[sender] = now
+    courier.post(ns.buildCatchup(db, me, sender, tonumber(info.since) or 0, G.serverNow()), {[sender] = true}, "Catch-up")
+end
+function G.onCatchup(counts)
+    if type(counts) ~= "table" or counts.kos + counts.marks == 0 then return end
+    G.alert("catchup", ("While you were away: %d new Kill on Sight name%s, %d gank mark%s. Enemy intelligence shows them"):format(
+        counts.kos, counts.kos == 1 and "" or "s", counts.marks, counts.marks == 1 and "" or "s"), {subject = "catchup" .. time()})
+end
+
+-- The Blood Moon.
+function G.bloodMoonStart()
+    assert(courier and not G.muSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("bloodmoon"), "The Blood Moon is off in Settings, Feature switches.")
+    assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers start a Blood Moon")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildBloodMoon(me, now)
+    local kind, why = ns.receiveBloodMoon(db, json, ns.decode(json), me, roster, now)
+    assert(kind == "bloodmoon", why or "Not started")
+    courier.broadcast(json)
+    G.onBloodMoon()
+    return "The Blood Moon rises for 1 hour. The guild is told"
+end
+function G.onBloodMoon()
+    local m = ns.bloodMoonNow(db, G.serverNow())
+    if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
+    if G.nav and G.nav.view == "warroom" and frame:IsShown() then pcall(refresh) end
+    if not (m and G.featureOn("bloodmoon")) or m.told then return end
+    m.told = true
+    G.alert("bloodmoon", ("The Blood Moon rises. 1 hour of war in the open world, started by %s. Each kill pays %d Soul more"):format(m.by, ns.BLOODMOON_SOULS), {subject = "moon" .. m.at})
+end
+G.warPanel({key = "bloodmoon", title = "Blood Moon", feature = "bloodmoon", lines = function(c, compact)
+    return ns.bloodMoonLines(G.muSample or c.db, G.serverNow(), compact)
+end})
+-- A kill: through your own target, or your pet's when the game shows it. Under the Blood Moon it pays more.
+G.oldMuKill = G.onHonorKillGained
+function G.onHonorKillGained(gain)
+    G.killUnit = nil
+    if G.featureOn("petkills") and not (G.enemyIn("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then
+        if UnitExists and UnitExists("pettarget") then G.can.petTarget = true end
+        if G.enemyIn("pettarget") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("pettarget") then
+            G.killUnit = "pettarget"
+            G.can.petKills = (G.can.petKills or 0) + 1
+        end
+    end
+    local ok, err = pcall(G.oldMuKill, gain)
+    G.killUnit = nil
+    if not ok then error(err, 0) end
+    local m = G.featureOn("bloodmoon") and not G.instanceKind() and ns.bloodMoonNow(db, G.serverNow())
+    if m and (m.mine or 0) < ns.BLOODMOON_SOULS_MAX then
+        m.mine = (m.mine or 0) + ns.BLOODMOON_SOULS
+        G.addSouls(ns.BLOODMOON_SOULS)
+    end
+    if m and G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
+end
+
+-- The enemy tooltip line and the nameplate marks.
+function G.enemyTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name = G.enemyIn(unit)
+    if not name then return end
+    for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today())) do
+        if i == 1 then tt:AddLine(line, 1, .25, .25, true) else tt:AddLine(line, .85, .65, .45, true) end
+    end
+end
+G.MARK_ICONS = {skull = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", coin = "Interface\\Icons\\INV_Misc_Coin_01"}
+function G.muMarkFor(unit)
+    if not (db and G.featureOn("platemarks")) then return nil end
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return nil end
+    local name = UnitName(unit)
+    if not G.readable(name) then return nil end
+    return ns.plateMark(db, name, time(), G.today())
+end
+function G.muPlate(unit, gone)
+    local get = C_NamePlate and C_NamePlate.GetNamePlateForUnit
+    local ok, plate = pcall(get or error, unit)
+    if not ok or not plate or (plate.IsForbidden and plate:IsForbidden()) then
+        if not gone and G.muMarkFor(unit) then G.can.plateMarks = "blocked" end
+        return
+    end
+    local mark = not gone and G.muMarkFor(unit) or nil
+    local tex = plate.udlMark
+    if not mark then if tex then tex:Hide() end return end
+    local okTex = pcall(function()
+        if not tex then
+            tex = plate:CreateTexture(nil, "OVERLAY")
+            tex:SetSize(22, 22)
+            tex:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+            plate.udlMark = tex
+        end
+        tex:SetTexture(G.MARK_ICONS[mark])
+        tex:Show()
+    end)
+    G.can.plateMarks = okTex and "attached" or "blocked"
+    return okTex and mark or nil
+end
+-- The fallback: the same mark beside the target frame, when nameplates cannot carry one.
+function G.muTargetMark()
+    local mark = (G.can.plateMarks == "blocked" or (db and db.ui and db.ui.markOnTarget)) and G.muMarkFor("target") or nil
+    if not mark then if G.muTargetIcon then G.muTargetIcon:Hide() end return nil end
+    if not G.muTargetIcon then
+        local f = CreateFrame("Frame", "UDLBlackLedgerTargetMark", UIParent)
+        f:SetSize(26, 26)
+        if TargetFrame then f:SetPoint("BOTTOMLEFT", TargetFrame, "TOPLEFT", 4, -6) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 180) end
+        f.tex = f:CreateTexture(nil, "OVERLAY")
+        f.tex:SetAllPoints(f)
+        G.muTargetIcon = f
+    end
+    G.muTargetIcon.tex:SetTexture(G.MARK_ICONS[mark])
+    G.muTargetIcon:Show()
+    return mark
+end
+
+-- The welcome: a Recruit's tour, Mentor and first three Oaths at the top of First Steps.
+function G.welcomeRows(lines)
+    if not G.featureOn("welcome") then return end
+    lines[#lines+1] = "Welcome. A short tour of the Black Ledger."
+    for _, l in ipairs(ns.WELCOME_TOUR) do lines[#lines+1] = "  " .. l end
+    local mentor = db.mentor
+    local knights = {}
+    for name, m in pairs(roster) do if m.rank == "Knight" and m.online and #knights < 3 then knights[#knights+1] = ns.shortName(name) end end
+    table.sort(knights)
+    lines[#lines+1] = type(mentor) == "string" and mentor ~= "" and ("Your Mentor: " .. safeText(mentor) .. ".")
+        or ("Your Mentor: named when you plan your Path." .. (#knights > 0 and (" Knights online now: " .. table.concat(knights, ", ") .. ".") or " Any Knight will help until then."))
+    local oaths = ns.firstOaths(3)
+    if #oaths > 0 then lines[#lines+1] = "Your first three Oaths as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
+    lines[#lines+1] = ""
+end
+function G.welcomeAlert(force)
+    if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
+    db.welcomeTold = true
+    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three Oaths", {force = force})
+    return true
+end
+
+function G.muCheckLines(out)
+    local marks = G.can.plateMarks
+    out[#out+1] = marks == "attached" and "  Nameplate marks: the skull and coin sit on enemy nameplates."
+        or marks == "blocked" and "  Nameplate marks: blocked here. The mark shows beside your target frame instead."
+        or "  Nameplate marks: not checked yet. Stand near a Kill on Sight or bounty enemy and check again."
+    out[#out+1] = (G.can.petKills or 0) > 0 and ("  Pet kills: %d credited through your pet's target this session."):format(G.can.petKills)
+        or G.can.petTarget and "  Pet kills: your pet's target is readable. None credited yet."
+        or "  Pet kills: nothing seen yet. If a kill by your pet or a mind controlled enemy never shows here, the game gives nothing and none is credited."
+    out[#out+1] = G.can.rareClass and "  Rare calls: the game tells rares apart. They are called to guildmates in the zone."
+        or "  Rare calls: not checked yet. Target any creature outside a dungeon and check again."
+end
+function G.muTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.muTickAt or 0) > now - 10 then return end
+    G.muTickAt = now
+    G.muStart = G.muStart or now
+    if roster[me] and not G.muAsked and now - G.muStart >= 30 then G.muAsked = true; pcall(G.catchAsk) end
+    if G.muAsked then db.catchSeen = G.serverNow() end
+    pcall(G.welcomeAlert)
+    local snow = G.serverNow()
+    local m = ns.bloodMoon(db)
+    if m and not m.endTold and snow >= m.at + ns.BLOODMOON_SECONDS then
+        m.endTold = true
+        if G.featureOn("bloodmoon") and snow < m.at + ns.BLOODMOON_SECONDS + 3600 then
+            local board, total = ns.bloodMoonBoard(db)
+            G.alert("bloodmoon", ("The Blood Moon sets: %d guild kill%s.%s"):format(total, total == 1 and "" or "s",
+                board[1] and (" Most: %s, %d"):format(board[1].name, board[1].kills) or ""), {subject = "moonend" .. m.at})
+        end
+        if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
+    elseif ns.bloodMoonNow(db, snow) then pcall(G.onBloodMoon) end
+    if G.featureOn("premades") then
+        for _, p in ipairs(ns.premadeList(db, snow)) do
+            if p.signed[ns.shortName(me)] and not p.soon and p.start - snow <= 300 and p.start > snow - 60 then
+                p.soon = true
+                G.alert("premade", ("Premade starts in %d min: %s, led by %s"):format(math.max(0, math.ceil((p.start - snow) / 60)), p.bg, p.by), {subject = p.id .. "soon"})
+            end
+        end
+    end
+end
+G.once(function()
+    local f = CreateFrame("Frame")
+    for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED"}) do pcall(f.RegisterEvent, f, ev) end
+    f:SetScript("OnEvent", function(_, event, a)
+        if event == "PLAYER_TARGET_CHANGED" then pcall(G.muRareUnit, "target"); pcall(G.muTargetMark)
+        elseif event == "UPDATE_MOUSEOVER_UNIT" then pcall(G.muRareUnit, "mouseover")
+        elseif event == "NAME_PLATE_UNIT_ADDED" then pcall(G.muRareUnit, a); pcall(G.muPlate, a)
+        else pcall(G.muPlate, a, true) end
+    end)
+end)
+function G.muCmd(word, rest)
+    if word == "rare" then return G.rareCmd() end
+    if word == "bloodmoon" then
+        if tostring(rest or ""):match("^%s*start") then return G.bloodMoonStart() end
+        for _, l in ipairs(ns.bloodMoonLines(db, G.serverNow())) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+        return "Officers start one with /bl bloodmoon start"
+    end
+    if word == "catchup" then
+        local n = G.catchAsk(true)
+        return n == 0 and "No guildmate with the Black Ledger is online to ask" or ("Asked %d guildmate%s for what you missed"):format(n, n == 1 and "" or "s")
+    end
+    local sub, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if sub == "invite" then return G.premadeInvite() end
+    if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no premade"); G.premadeSend("cancel", {id = p.id}); return "Premade cancelled" end
+    if sub == "join" or sub == "leave" then
+        local list = ns.premadeList(db, G.serverNow())
+        for _, p in ipairs(list) do
+            if not ns.sameName(p.by, me) and (p.signed[ns.shortName(me)] ~= nil) == (sub == "leave") then return G.premadeToggle(p) end
+        end
+        error(sub == "join" and "No premade to sign up for" or "You are signed up for no premade", 0)
+    end
+    if sub ~= "" then return G.premadePost(rest) end
+    local list = ns.premadeList(db, G.serverNow())
+    for _, p in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.premadeLine(p, G.serverNow(), me)) end
+    G.openView("lfg")
+    return #list == 0 and "No premades. Post one with /bl premade Warsong Gulch 20" or (#list .. " premade" .. (#list == 1 and "" or "s"))
+end
+ns.addTest({key = "muster", about = "A rare call, a premade on Looking for group, the Blood Moon on the War Room, catch-up and the welcome with sample data", run = function()
+    local sdb, now = {ui = db.ui}, G.serverNow()
+    sdb.premades = {["Morth-1"] = {id = "Morth-1", by = "Morth", bg = "Warsong Gulch", start = now + 1200, signed = {Morth = true, Bone = true, Hollow = true}}}
+    sdb.bloodMoon = {by = "Rumor", at = now - 1500, kills = {Morth = 4, Bone = 2, Vigil = 1}, seen = {}}
+    G.muSample = sdb
+    G.openView("lfg")
+    G.alert("rare", "Sample: Rare elite: Prince Nazjak, seen by Morth in Arathi Highlands. Type /bl rare for a waypoint", {force = true})
+    G.alert("premade", "Sample: " .. ns.premadeLine(sdb.premades["Morth-1"], now, me) .. ". Looking for group has Sign up", {force = true})
+    G.alert("bloodmoon", "Sample: The Blood Moon rises. 1 hour of war in the open world, started by Rumor. Each kill pays 1 Soul more", {force = true})
+    G.alert("catchup", "Sample: While you were away: 2 new Kill on Sight names, 5 gank marks. Enemy intelligence shows them", {force = true})
+    G.welcomeAlert(true)
+    if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
+    return "Looking for group shown with a sample premade. The War Room and the Blood Moon tracker show a sample Blood Moon"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -12086,6 +12465,7 @@ function G.refreshSteps()
     local rows, done, all = ns.firstSteps(db, me)
     G.stepsHeading:SetText(("Welcome to <Undead Lords> - %d of %d first steps"):format(done, all))
     local lines = {"Recruits earn no Favor. These steps help you find your way. Each ticks itself when the Black Ledger sees it done.", ""}
+    pcall(G.welcomeRows, lines)
     for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
     lines[#lines+1] = "\nWhen you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
     G.stepsDetails(table.concat(lines, "\n"))
@@ -14956,6 +15336,7 @@ refresh = function()
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.muSample and not (G.nav and (G.nav.view == "lfg" or G.nav.view == "warroom")) then G.muSample = nil; if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end end
     if G.kySample and not (G.nav and G.nav.view == "runs") then G.kySample = nil; G.kyCache = nil; if G.drawTracker then pcall(G.drawTracker, "keys"); pcall(G.drawTracker, "run") end end
     if G.sagaSampleDb and not (G.nav and G.nav.view == "saga") then G.sagaSampleDb = nil end
     if G.myrkulSampleDb and not (G.nav and (G.nav.view == "whispers" or G.nav.view == "intel")) then G.myrkulSampleDb = nil end
@@ -16355,7 +16736,7 @@ function G.buildAlertCenter(ui)
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -17106,6 +17487,8 @@ afterReceive = function(kind, reason)
             if roster[me] and ns.MARKER_RANKS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
             if ns.huntedSeat(roster, me) then for _, json in ipairs(ns.myBriefings(db, me)) do courier.broadcast(json) end end
             pcall(G.kyTell, true)
+            for _, json in ipairs(ns.myPremades(db, me, G.serverNow())) do courier.broadcast(json) end
+            if ns.bloodMoonNow(db, G.serverNow()) and ns.sameName(ns.bloodMoon(db).by, me) then courier.broadcast(ns.bloodMoon(db).json) end
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -17245,6 +17628,11 @@ local function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "rare" then pcall(G.onRareHeard, reason) end
+        if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
+        if kind == "catchup-ask" then pcall(G.onCatchAsk, reason, sender); return kind end
+        if kind == "catchup" then pcall(G.onCatchup, reason) end
+        if kind == "bloodmoon" then pcall(G.onBloodMoon) end
         if kind == "keys" or kind == "briefing" then G.kyCache = nil; pcall(G.kyDraw) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
@@ -17279,7 +17667,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -17850,6 +18238,7 @@ function G.tooltipLines(tt, unit)
     if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
     if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
     if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
+    if G.featureOn("enemytooltip") then pcall(G.enemyTooltip, tt, unit) end
     if G.featureOn("hunted") then pcall(G.huntedTooltip, tt, unit) end
     if G.featureOn("crown") then pcall(G.crownTooltip, tt, unit) end
     if G.featureOn("pacts") then pcall(G.pactTooltip, tt, unit) end
@@ -17975,6 +18364,7 @@ function G.checkLines()
         or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
     pcall(G.questCheckLines, out)
     pcall(G.kyCheckLines, out)
+    pcall(G.muCheckLines, out)
     return out
 end
 

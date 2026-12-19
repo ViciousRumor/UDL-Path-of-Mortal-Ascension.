@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.95.0
+- **Rare spawn calls** (alert): a rare, rare elite or world boss you target, hover or pass is told to the guild. Members in the same zone get an alert, and /bl rare sets a waypoint to it. Zone only: layers are hidden, so it may not be on yours. The same rare is called once in 10 minutes. Nothing is called inside instances.
+- **Guild premade board** (Looking for group): Post premade reads the box, a battleground then minutes, like Warsong Gulch 20. Select a premade to sign up or leave. Its leader selects it to invite everyone signed. Alerts when one is posted, cancelled, and 5 minutes before it starts. /bl premade, join, leave, invite, cancel.
+- **Welcome for new members** (First Steps): a Recruit's first login brings one alert. First Steps opens with a short tour, their Mentor or the Knights online, and their first three Oaths as an Initiate.
+- **Enemy tooltip line**: an enemy's tooltip says Kill on Sight or WANTED with the reason, how many of us they killed, and a guild bounty.
+- **Nameplate marks**: a skull over Kill on Sight and wanted enemies, a coin over an enemy with a guild bounty. Where the game blocks nameplates, the same mark shows beside your target frame.
+- **Pet and Mind Control kills**: when the game credits a kill and your own target is not the dead enemy, the kill is named through your pet's target. If the game shows nothing there, nothing is credited.
+- **Catch-up on login**: after 30 minutes or more offline, the addon asks up to two online guildmates for the Kill on Sight names and gank marks you missed. Names are added, never removed. One alert says what arrived. /bl catchup asks again.
+- **Blood Moon** (a 1 hour guild PvP event; War Room panel, tracker and alerts): the Arch Lich or an Officer starts it with /bl bloodmoon start, at most once a day. Open world kills by the guild are counted, and each of your own kills pays 1 Soul more, up to 10. It awards no Favor. Both rules are placeholders in the Policy Register.
+- **Switches**: Rare spawn calls, Guild premade board, Welcome for new members, Enemy tooltip line, Nameplate marks, Pet and Mind Control kills, Catch-up on login and Blood Moon, each in Settings, Feature switches.
+- **/blackledger check** has three more lines: nameplate marks, pet kills and rare calls.
+- **/bl test muster** shows a sample premade, a sample Blood Moon and the new alerts.
+
 ## 0.94.0
 - **Attunement walkthroughs** (Dungeons and raids screen; a new Keys and attunements tracker): Molten Core, Blackwing Lair, Onyxia's Lair and nine dungeon keys, step by step. Steps tick themselves from your quest log and your bags. Select a step to tick it yourself. An alert names the next step.
 - **Guild attunement roster**: each attunement lists who is attuned and who is close. A member's row on the Guild roster names their attunements and keys, and a new roster button shows only the members who have one.
