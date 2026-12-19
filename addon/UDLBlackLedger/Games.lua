@@ -18,6 +18,7 @@ ns.SEER_MIN = 5               -- right answers before anyone is the Seer
 ns.SEER_MARK = 10             -- right answers for Seer of Bones
 ns.DRAFT_TEAM = 5
 ns.DRAFT_TEAMS_MAX = 3        -- teams one member can be on
+ns.DRAFT_FINAL_TOP = 3        -- a Draft Champion must stand this high on each addon's own board
 ns.DRAFT_PICK_DAYS = 2        -- Monday and Tuesday, server time
 ns.DRAFT_CHAMPION_SOULS = 25
 ns.DRAFT_PICKED_SOULS = 2     -- for each team that drafted you
@@ -105,6 +106,19 @@ function ns.oracleAnswer(db, p, now)
         end
     end
     return nil
+end
+-- May `by` seal this prophecy as `side` now? A prophecy the Ledger can answer is sealed only as this addon's own
+-- answer, and not while there is none. A question is sealed only after stakes close, never by a member who staked.
+function ns.oracleCanSeal(db, p, side, by, now)
+    if p.type ~= "ask" then
+        local answer = ns.oracleAnswer(db, p, now)
+        if answer == nil then return false, "The Ledger has no answer for this prophecy yet" end
+        if answer ~= side then return false, "The Ledger's own answer is " .. (answer == "yes" and "Yes" or "No") end
+        return true
+    end
+    if now <= ns.oracleStakeBy(p) then return false, "Stakes are still open on this prophecy" end
+    if p.stakes[short(by)] then return false, "You staked on this prophecy. Another Inner Council member seals it" end
+    return true
 end
 -- A kill of a prophecy's subject, heard as it happens.
 function ns.oracleNoteKill(db, enemy, at)
@@ -273,6 +287,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local p = g.oracle[tostring(record.id or "")]
         local side = tostring(record.side or "")
         if not p or p.result or not (side == "yes" or side == "no") then return "game-none" end
+        if not ns.oracleCanSeal(db, p, side, by, now) then return "game-none" end
         return "game-seal", seal(db, p, side, by, now, me)
     elseif kind == "pick" then
         local week = tonumber(record.week) or -1
@@ -288,6 +303,13 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local d = ns.draftOf(db, week)
         local champion = short(record.champion)
         if d.final or champion == "" or now < ns.mondayStart(week + 1) then return "game-none" end
+        -- The champion must own a team and stand in this addon's own top 3: no seat can crown a stranger.
+        local placed = false
+        for i, t in ipairs(ns.draftBoard(db, week)) do
+            if i > ns.DRAFT_FINAL_TOP then break end
+            if ns.sameName(t.owner, champion) then placed = true end
+        end
+        if not placed then return "game-none" end
         d.final = {champion = champion, points = math.max(0, math.floor(tonumber(record.points) or 0)), by = by, at = now}
         if ns.sagaDraft then ns.sagaDraft(db, week, champion, d.final.points, now) end
         return "game-final", {week = week, final = d.final}

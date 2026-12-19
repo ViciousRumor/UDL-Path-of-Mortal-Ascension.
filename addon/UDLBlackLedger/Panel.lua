@@ -10747,6 +10747,7 @@ end
 function G.oracleSeal(p, side)
     assert(G.council(), "Only Inner Council seals a prophecy")
     assert(p and not p.result, "Select an open prophecy first")
+    assert(ns.oracleCanSeal(db, p, side, me, G.serverNow()))
     G.gameSend("seal", {id = p.id, side = side})
     return "Sealed: " .. p.text .. " " .. (side == "yes" and "Yes" or "No")
 end
@@ -10941,7 +10942,9 @@ function G.refreshBoneGames()
     G.bnYes:SetShown(canStake); G.bnNo:SetShown(canStake); G.bnSouls:SetShown(canStake)
     G.bnSouls:SetText("Stake: " .. ns.ORACLE_STAKES[G.bnState.stake])
     local council = not sample and G.featureOn("oracle") and G.council()
-    G.bnSealYes:SetShown(council and sel ~= nil); G.bnSealNo:SetShown(council and sel ~= nil); G.bnPost:SetShown(council)
+    -- Seals are for questions, once stakes close, and not for a member who staked. The Ledger seals the rest.
+    local canSeal = council and sel ~= nil and sel.type == "ask" and now > ns.oracleStakeBy(sel) and not sel.stakes[mine]
+    G.bnSealYes:SetShown(canSeal); G.bnSealNo:SetShown(canSeal); G.bnPost:SetShown(council)
     local picking = not sample and G.featureOn("draft") and ns.draftPicking(ns.mondayWeek(now), now)
     G.bnDraft:SetShown(picking)
     G.bnField:SetShown(council or picking); G.bnField.label:SetShown(council or picking)

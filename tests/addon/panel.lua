@@ -5344,7 +5344,7 @@ do
 
     -- The Draft: points come from the week's deeds.
     check(vns.draftPoints(s, "Vigil", week) == 1 * 4 + 2 * 3 + 3 and vns.draftPoints(s, "Morth", week) == 4 + 2 * 4 + 3 + 3, "kills 1, outnumbered kills 2 more, a save 3, a clear 3")
-    local roster = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Squire"}}
+    local roster = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Squire"}, Grave = {rank = "Inner Council"}}
     local function send(db, who, kind, f, now) return vns.receiveGame(db, vns.decode(vns.buildGame(who, kind, f, now)), who, roster, now, "Vigil") end
     check(send(s, "Vigil", "pick", {week = week, pick = "Vigil"}, mon + 500) == "game-none" and send(s, "Vigil", "pick", {week = week, pick = "Nobody"}, mon + 500) == "game-none",
         "you cannot draft yourself or a stranger")
@@ -5353,6 +5353,8 @@ do
     check(send(s, "Bone", "pick", {week = week, pick = "Morth"}, mon + 2 * 86400 + 1) == "game-none", "picks close after Tuesday")
     check(send(s, "Vigil", "final", {week = week, champion = "Vigil", points = 1}, mon + 8 * 86400) == nil, "only Inner Council closes the Draft")
     check(send(s, "Rumor", "final", {week = week, champion = "Vigil", points = 13}, mon + 3 * 86400) == "game-none", "and not before the week ends")
+    check(send(s, "Rumor", "final", {week = week, champion = "Bone", points = 99}, mon + 7 * 86400 + 5) == "game-none" and vns.draftChampion(s, week) == nil,
+        "a champion who owns no team, or stands outside this addon's own top 3, is refused")
     check(send(s, "Rumor", "final", {week = week, champion = "Vigil", points = 13}, mon + 7 * 86400 + 5) == "game-final" and vns.draftChampion(s, week) == "Vigil", "then it names the champion")
     local pay = vns.draftPay(s, week, "Vigil")
     check(pay.champion and pay.souls == vns.DRAFT_CHAMPION_SOULS and vns.draftPay(s, week, "Vigil") == nil, "the champion is paid 25 Souls once")
@@ -5372,6 +5374,7 @@ do
     vns.oracleNoteKill(s, "Kethrak", mon + 200)
     check(vns.oracleAnswer(s, p, mon + 300) == "yes", "the kill answers it")
     check(send(s, "Morth", "seal", {id = "p1", side = "yes"}, mon + 300) == nil, "only Inner Council seals")
+    check(send(s, "Rumor", "seal", {id = "p1", side = "no"}, mon + 300) == "game-none" and not p.result, "a seal against the Ledger's own answer is ignored")
     local k2, r = send(s, "Rumor", "seal", {id = "p1", side = "yes"}, mon + 300)
     check(k2 == "game-seal" and r.won == false and r.souls == 0 and r.staked == 10 and vns.games(s).seer.Morth.right == 1 and vns.games(s).seer.Vigil.right == 0
         and vns.games(s).seer.Vigil.total == 1, "the seal settles every stake and the Seer board")
@@ -5379,7 +5382,13 @@ do
     vns.games(s).seer.Morth.right, vns.games(s).seer.Morth.total = 5, 6
     check(vns.seerOf(s) == "Morth", "then the best record is the Seer")
     local k3, p2 = send(s, "Rumor", "prophecy", {id = "p2", type = "bane", subject = "Ghost", closes = mon + 86400}, mon)
+    check(send(s, "Rumor", "seal", {id = "p2", side = "no"}, mon + 10) == "game-none" and not p2.result, "a seal is ignored while the Ledger has no answer")
     check(vns.oracleAnswer(s, p2, mon + 86400) == "no", "a Bane who lived answers No at the close")
+    local _, p3 = send(s, "Rumor", "prophecy", {id = "p3", type = "ask", subject = "Will we hold the mill?", closes = mon + 3 * 86400}, mon)
+    send(s, "Rumor", "stake", {id = "p3", side = "yes", souls = 5, mult = 200}, mon + 5)
+    check(send(s, "Grave", "seal", {id = "p3", side = "yes"}, mon + 100) == "game-none" and not p3.result, "a question is not sealed while stakes are open")
+    check(send(s, "Rumor", "seal", {id = "p3", side = "yes"}, mon + 86400 + 10) == "game-none" and not p3.result, "nor by a member with a stake on it")
+    check(send(s, "Grave", "seal", {id = "p3", side = "yes"}, mon + 86400 + 10) == "game-seal" and p3.result == "yes", "another Inner Council member seals it after stakes close")
 
     -- In the game: Monday, by the server's clock.
     local gnow = mon + 7 * 86400 + 3600
@@ -5406,10 +5415,12 @@ do
     check(not VP.bnYes.shown and anyText(vigil, "Your stake: 25 Souls on Yes. A right answer pays 50."), "one stake each, shown under the prophecy")
     check(tostring(slash(morth, "oracle stake no 50")):find("", 1, true) and vns.oracleOpen(mdb, gnow)[1].stakes.Morth == nil, "you cannot stake more Souls than your pot holds")
     RP.openView("bonegames")
-    check(RP.bnPost.shown and RP.bnSealYes.shown and RP.bnSealNo.shown, "Inner Council sees Post question and the seals")
+    check(RP.bnPost.shown and not RP.bnSealYes.shown and not RP.bnSealNo.shown, "Inner Council sees Post question; the Ledger seals a Bane prophecy itself")
+    check(tostring(slash(rumor, "oracle seal yes")) and vns.oracleOpen(rdb, gnow)[1] ~= nil, "a seal by hand before the Ledger has an answer is refused")
     -- The kill answers it: an Inner Council addon seals it by itself.
-    vns.noteWarEvent(rdb, {kind = "kill", enemy = "Kethrak", zone = "Hillsbrad Foothills", at = gnow + 5}, "Morth", gnow + 5)
+    for _, d in ipairs({rdb, vdb}) do vns.noteWarEvent(d, {kind = "kill", enemy = "Kethrak", zone = "Hillsbrad Foothills", at = gnow + 5}, "Morth", gnow + 5) end
     RP.gamesTickAt = nil; RP.gamesTick(); network()
+    check(#vns.oracleOpen(mdb, gnow) == 1, "an addon that did not hear the kill ignores the seal; its stake would come back later")
     check(#vns.oracleOpen(vdb, gnow) == 0 and vns.souls(vdb).pot == 65 and heard("oraclepaid: The bones said Yes. Your 25 Souls return as 50") and vns.games(vdb).seer.Vigil.right == 1,
         "when the Bane falls an Inner Council addon seals it and the right side is paid")
     check(#vns.sagaSearch(vdb, "Kethrak") >= 1, "the Scribe writes the answer")
@@ -5420,6 +5431,11 @@ do
     check(vns.oracleOpen(vdb, gnow)[1] and vns.oracleOpen(vdb, gnow)[1].text == "will the guild hold tarren mill tonight?", "a question in Inner Council's own words is a prophecy too")
     slash(vigil, "oracle stake no 5"); network()
     check(vns.souls(vdb).pot == 60, "/bl oracle stake no 5 stakes it")
+    slash(rumor, "oracle seal no"); network()
+    check(vns.oracleOpen(vdb, gnow)[1] ~= nil and vns.souls(vdb).pot == 60, "a question cannot be sealed while stakes are open")
+    gnow = gnow + 86400 + 60
+    RP.openView("bonegames")
+    check(RP.bnSealYes.shown and RP.bnSealNo.shown, "once stakes close, Seal Yes and Seal No show for a question")
     slash(rumor, "oracle seal no"); network()
     check(vns.souls(vdb).pot == 60 + 10 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
     -- A prophecy nobody seals gives the stake back.
@@ -5444,7 +5460,7 @@ do
     check(#vns.draftOf(mdb, week2).teams.Vigil.picks == 2, "the Draft button drafts the name typed")
     vns.noteWarEvent(vdb, {kind = "kill", enemy = "Lone", zone = "Ashenvale", pack = 2, at = gnow + 50}, "Morth", gnow + 50)
     VP.openView("bonegames")
-    check(anyText(vigil, "Your team, 2 of 5: Morth 3, Rumor 0") and anyText(vigil, "1. Vigil, 3 points, 2 picks") and anyText(vigil, "Drafted 2 times this week. Each pays you 2 Souls when the week locks."),
+    check(anyText(vigil, "Your team, 2 of 5: Morth 4, Rumor 0") and anyText(vigil, "1. Vigil, 4 points, 2 picks") and anyText(vigil, "Drafted 2 times this week. Each pays you 2 Souls when the week locks."),
         "the screen shows your team, the standings and how many drafted you")
     check(heard("saga: ") == false and #vns.saga(vdb).lines >= 1, "the Scribe wrote Morth's kill")
     VP.openView("saga")

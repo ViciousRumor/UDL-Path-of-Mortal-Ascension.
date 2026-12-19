@@ -9,6 +9,7 @@
 - The War Chronicle carries the three newest saga lines.
 - Four feature switches, six alerts, one tracker, /bl oracle, /bl draft, /bl saga, /bl test oracle and saga. Marks: Seer of Bones, Draft Champion.
 - The PvP guide names all four.
+- **Review fix**: no single seat decides a payout. A prophecy the Ledger can answer is sealed only as each addon's own answer, and a seal sent before there is one is ignored. A question is sealed only after stakes close, and never by a member who staked on it; Seal Yes and Seal No show only then. A Draft Champion is accepted only if they own a team that week and stand in the top 3 of each addon's own board.
 
 ## 0.91.0
 - **Myrkul's Omens** (zone forecast; top of Enemy intelligence, a Home tile): every enemy the guild sees, kills or dies to in the open world is kept by zone and hour of the week. Once a zone and hour has 20 sightings the addon forecasts it: Quiet, Restless, Stirring or Bloodtide, with the enemies to expect and the class seen most. Sightings fade over 6 weeks. Too few shows Unclear.
