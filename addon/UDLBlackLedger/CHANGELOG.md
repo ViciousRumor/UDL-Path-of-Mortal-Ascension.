@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.97.0
+- **The Banner** (a rally arrow; Guild Map button, tracker and alert): a Knight or Inner Council member raises it with Raise the Banner on the Guild Map or /bl banner raise. Every member gets an arrow near the top of the screen and a tracker with the distance and the way to them, and Waypoint. One Banner at a time. It lasts 30 minutes. Its bearer or Inner Council lowers it. Not inside instances. Raising it shares the bearer's place on the Guild Map. /bl banner arrow hides the arrow.
+- **Same layer?** (a guildmate you cannot see; tracker and alert): with friendly nameplates on, a guildmate who is within 40 yards on the Guild Map for 20 seconds but never in sight is flagged as likely on another layer. The tracker has I cannot see you, which asks them for an invite. They get an alert and Invite on their tracker. Joining their group puts you on their layer. Open world only.
+- **Same layer? fallback**: with friendly nameplates off the addon cannot tell, so nothing is flagged. /bl layer and a name asks that guildmate for an invite. /bl layer manual keeps it that way.
+- **War Camp** (a campfire plan; War Room panel, tracker and alerts): /bl camp plan 60 plans a guild campfire an hour from now at the rally point, with one piece for each profession. Add your own pieces after the minutes, split with ;. Members tick the piece they bring with Bring on the tracker or /bl camp bring. The War Room lists each piece and who brings it, and marks the ones your professions match. The Calendar heading names the camp. One camp at a time. No reward.
+- **Switches**: Same layer?, The Banner and War Camp, each in Settings, Feature switches.
+- **/blackledger check** has two more lines: Same layer and War Camp.
+- **/bl test banner** shows a sample Banner with its arrow, a Same layer? ask and a War Camp.
+
 ## 0.96.0
 - **What should I do now** (Home): one line at the top of Home picks your next step: what is waiting for you, a Recruit's next first step, your next Oath, or an open daily task. Select it to go there. /bl now says it in chat.
 - **Search** (Find a screen): also finds dungeons and enemies. A dungeon opens Dungeons and raids on its boss cards. An enemy opens World PvP and says what is known.
