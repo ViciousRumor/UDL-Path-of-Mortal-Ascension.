@@ -271,7 +271,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 > The dead hold what the living cannot.
 
-- Fight on a Claimed Ground UDL holds at week's end, in 1 different week.
+- Fight on a Claimed Ground UDL holds at week's end.
 - Kill there or spend presence there while flagged for PvP.
 - The Black Ledger records each ground and your part in it.
 - Counts are totals since your Path was approved.
@@ -284,7 +284,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 > One field, ten graves.
 
-- Earn 10 killing blows in one battleground match, in 1 match.
+- Earn 10 killing blows in one battleground match.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
@@ -605,7 +605,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field I, which must be verified first.
-- Earn 10 killing blows in one battleground match, in 3 matches.
+- Earn 10 killing blows in one match, in each of 3 matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
@@ -946,7 +946,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field II, which must be verified first.
-- Earn 10 killing blows in one battleground match, in 6 matches.
+- Earn 10 killing blows in one match, in each of 6 matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
@@ -960,7 +960,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field III, which must be verified first.
-- Earn 10 killing blows in one battleground match, in 10 matches.
+- Earn 10 killing blows in one match, in each of 10 matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
