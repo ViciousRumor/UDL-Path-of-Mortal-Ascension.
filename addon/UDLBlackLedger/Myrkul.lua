@@ -174,7 +174,8 @@ end
 -- Tonight's forecast, kept so the morning can grade it. day is the local day number.
 function ns.omenSnapshot(db, day, from, to)
     local o = ns.omens(db)
-    if o.night and o.night.day == day then return o.night, false end
+    -- A night is kept once, and never one before the last.
+    if o.night and day <= o.night.day then return o.night, false end
     -- A night with a Bloodtide you did not attend ends the streak.
     if o.night then
         local had = false
@@ -214,7 +215,7 @@ end
 -- Standing in a zone during its forecast Bloodtide counts the night. Returns the new streak, once a night.
 function ns.omenAttend(db, zone, now, day)
     local o = ns.omens(db)
-    if o.attended == day or ns.omenAt(db, zone, now).level < 4 then return nil end
+    if (o.attended or day - 1) >= day or ns.omenAt(db, zone, now).level < 4 then return nil end
     o.attended = day
     o.streak = o.streak + 1
     o.bestStreak = math.max(o.bestStreak or 0, o.streak)
@@ -249,6 +250,7 @@ ns.WHISPER_STREAK_BONUS = 5      -- one more Soul for each streak day, up to thi
 ns.WHISPER_SEVENTH = 7           -- streak days between Seventh Whispers
 ns.WHISPER_MARK = 30             -- streak days for Myrkul's Devoted
 ns.WHISPER_CHAIN = 900           -- seconds between the boss and the kill for a chain whisper
+ns.WHISPER_DAY_MIN = 79200      -- seconds between the starts of two dealt days: a day, less 2 hours for clock changes
 ns.WHISPER_REFUSE_RUN = 3        -- days of refusing before Myrkul whispers something harder
 local ALL_CLASSES = {"Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"}
 
@@ -369,9 +371,13 @@ function ns.whisperMood(gaps)
     return nil
 end
 -- Deal the day's whispers. day is the local day number. Returns true when new ones were dealt.
-function ns.whisperDeal(db, day, now, roll)
+-- dayStart: the server time that day began. A day is never dealt before the last one, nor less than
+-- 22 hours after the last one began, so no clock or time zone change deals twice.
+function ns.whisperDeal(db, day, now, roll, dayStart)
     local w = ns.whispers(db)
-    if w.day == day then return false end
+    if w.day and day <= w.day then return false end
+    if dayStart and w.dayStart and dayStart < w.dayStart + ns.WHISPER_DAY_MIN then return false end
+    w.dayStart = dayStart or w.dayStart
     -- A day missed ends the streak. Refusing days in a row hardens the easy whisper.
     if w.lastDone and w.lastDone < day - 1 then w.streak = 0 end
     w.refuseRun = (w.refusedOn == (w.day or -1) and w.day == day - 1) and w.refuseRun + 1 or 0

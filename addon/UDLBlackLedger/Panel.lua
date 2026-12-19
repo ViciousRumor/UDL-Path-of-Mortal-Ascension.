@@ -10456,6 +10456,8 @@ function G.localOffset(now)
     if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
     return diff * 60
 end
+-- Days and nights are counted on the game server's clock, so moving the computer's clock deals nothing new.
+function G.dayStart(now) return now - (now + G.localOffset(now)) % 86400 end
 function G.localDay(now) return math.floor((now + G.localOffset(now)) / 86400) end
 function G.toMidnight(now) return 86400 - (now + G.localOffset(now)) % 86400 end
 function G.spanText(seconds)
@@ -10475,7 +10477,7 @@ function G.omenWindow(now)
     return math.max(now, midnight + 17 * 3600), midnight + 26 * 3600, G.localDay(now)
 end
 function G.omenRows()
-    local odb, now = G.myrkulDb(), time()
+    local odb, now = G.myrkulDb(), G.serverNow()
     local o = ns.omens(odb)
     local rows = {G.myrkulSampleDb and "Myrkul's Omens (forecast), sample:" or "Myrkul's Omens (forecast):"}
     local zone = G.zoneName()
@@ -10531,14 +10533,14 @@ function G.whisperPaid(list)
             x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, x.souls, w.streak), {subject = tostring(w.day) .. x.whisper.text})
     end
     if #list > 0 then
-        if w.streak >= ns.WHISPER_MARK then G.markEarned(ns.earnMark(db, "devoted", time())) end
+        if w.streak >= ns.WHISPER_MARK then G.markEarned(ns.earnMark(db, "devoted", G.serverNow())) end
         if G.drawTracker then pcall(G.drawTracker, "whispers") end
         if G.nav and (G.nav.view == "whispers" or not G.nav.view) and frame:IsShown() then pcall(refresh) end
     end
 end
 function G.whisperEvent(kind, info)
-    if not (db and G.featureOn("whispers")) or ns.whispers(db).day ~= G.localDay(time()) then return end
-    G.whisperPaid(ns.whisperEvent(db, kind, info, time()))
+    if not (db and G.featureOn("whispers")) or ns.whispers(db).day ~= G.localDay(G.serverNow()) then return end
+    G.whisperPaid(ns.whisperEvent(db, kind, info, G.serverNow()))
 end
 function G.inInstance()
     local ikind = G.instanceKind()
@@ -10548,7 +10550,7 @@ end
 function G.myrkulKill(victim, class, zone, pack)
     if G.inInstance() then return nil end
     pcall(G.whisperEvent, "kill", {enemy = victim, class = class, zone = zone, pack = pack})
-    if G.featureOn("omens") and zone ~= "" and ns.omenAt(db, zone, time()).level >= 4 then
+    if G.featureOn("omens") and zone ~= "" and ns.omenAt(db, zone, G.serverNow()).level >= 4 then
         G.addSouls(ns.OMEN_KILL_SOULS)
         return ("Bloodtide kill: %d bonus Souls"):format(ns.OMEN_KILL_SOULS)
     end
@@ -10556,16 +10558,16 @@ end
 function G.myrkulSeen(name, class)
     if G.inInstance() then return end
     local zone = G.zoneName()
-    if G.featureOn("omens") then ns.omenNote(db, {kind = "seen", enemy = name, class = class, zone = zone}, time()) end
+    if G.featureOn("omens") then ns.omenNote(db, {kind = "seen", enemy = name, class = class, zone = zone}, G.serverNow()) end
     pcall(G.whisperEvent, "seen", {enemy = name, class = class, zone = zone})
 end
 function G.myrkulTick()
     if not (db and db.ui and me) then return end
-    local now = time()
+    local now = G.serverNow()
     if (G.myrkulTickAt or 0) > now - 10 then return end
     G.myrkulTickAt = now
     if G.featureOn("whispers") then
-        if ns.whisperDeal(db, G.localDay(now), now, math.random) then
+        if ns.whisperDeal(db, G.localDay(now), now, math.random, G.dayStart(now)) then
             local w = ns.whispers(db)
             local seventh = w.list[4] ~= nil
             G.alert("whispers", seventh and "Myrkul whispers. The Seventh Whisper is among them. All end at midnight"
@@ -10607,7 +10609,7 @@ G.whHeading = label(views.whispers, 0, "GameFontNormalLarge")
 G.whDetails = scrollText(views.whispers, "UDLBlackLedgerWhispersScroll", -26, 40)
 G.wh = {sel = 1}
 function G.whisperRows(wdb, brief)
-    local w, now = ns.whispers(wdb), time()
+    local w, now = ns.whispers(wdb), G.serverNow()
     local rows = {}
     for i, wsp in ipairs(w.list) do
         rows[#rows+1] = ns.whisperLine(wsp) .. ((brief or wsp.done) and "" or (" %d Souls"):format(ns.whisperPay(wdb, wsp)))
@@ -10615,7 +10617,7 @@ function G.whisperRows(wdb, brief)
     return rows
 end
 function G.refreshWhispers()
-    local wdb, now = G.myrkulDb(), time()
+    local wdb, now = G.myrkulDb(), G.serverNow()
     local w = ns.whispers(wdb)
     G.whHeading:SetText(G.myrkulSampleDb and "Whispers of Myrkul (daily contracts): sample" or "Whispers of Myrkul (daily contracts)")
     local rows, go = {}, {}
@@ -10646,7 +10648,7 @@ function G.refreshWhispers()
 end
 function G.whisperRefuse(index)
     assert(G.featureOn("whispers"), "The Whispers of Myrkul are off in Settings, Feature switches.")
-    local wsp = ns.whisperRefuse(db, index, math.random, time())
+    local wsp = ns.whisperRefuse(db, index, math.random, G.serverNow())
     if G.drawTracker then pcall(G.drawTracker, "whispers") end
     refresh()
     return "Refused. Myrkul whispers instead: " .. wsp.text
@@ -10672,7 +10674,7 @@ end
 ns.addTest({key = "omens", about = "Myrkul's Omens with sample sightings, on the Enemy intelligence screen", run = function()
     G.openView("intel")
     G.myrkulSampleDb = {}
-    ns.omenSample(G.myrkulSampleDb, time())
+    ns.omenSample(G.myrkulSampleDb, G.serverNow())
     refresh()
     G.alert("omens", "Sample: Tonight's Omens: Hillsbrad Foothills Bloodtide at 8 pm", {force = true})
     G.alert("omencalm", "Sample: Calm before the storm: a Bloodtide is forecast in Hillsbrad Foothills in 15 min", {force = true})
@@ -10681,7 +10683,7 @@ end})
 ns.addTest({key = "whispers", about = "Three sample Whispers of Myrkul, one kept", run = function()
     G.openView("whispers")
     G.myrkulSampleDb = {}
-    ns.whisperSample(G.myrkulSampleDb, G.localDay(time()), time())
+    ns.whisperSample(G.myrkulSampleDb, G.localDay(G.serverNow()), G.serverNow())
     refresh()
     G.alert("whispers", "Sample: Myrkul whispers 3 contracts. They end at midnight", {force = true})
     G.alert("whisperdone", "Sample: Whisper kept: Send one enemy to me before midnight. 8 Souls. Devotion streak 6", {force = true})
@@ -13975,18 +13977,19 @@ function G.homeTileData()
     for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
     d.week = {value = ("%d kill%s - %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
         label = ("this week - %d / %d guildmates online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
+    local snow = G.serverNow()
     if G.featureOn("whispers") then
         local kept, all = ns.whisperCount(db)
         local w = ns.whispers(db)
         d.whispers = {value = all == 0 and "Myrkul is silent" or ("%d of %d whispers kept"):format(kept, all),
-            label = ("streak %d day%s - ends in %s"):format(w.streak, w.streak == 1 and "" or "s", G.spanText(G.toMidnight(now))),
+            label = ("streak %d day%s - ends in %s"):format(w.streak, w.streak == 1 and "" or "s", G.spanText(G.toMidnight(snow))),
             open = cards.whispers and cards.whispers:IsShown() and "whispers" or nil}
     end
     if G.featureOn("omens") then
-        local from, to = G.omenWindow(now)
+        local from, to = G.omenWindow(snow)
         local om = ns.omensBetween(db, from, to, 1)[1]
         d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "Omens unclear",
-            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, now), ns.omens(db).streak) or "the guild needs more sightings",
+            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "the guild needs more sightings",
             open = cards.intel and cards.intel:IsShown() and "intel" or nil}
     end
     return d

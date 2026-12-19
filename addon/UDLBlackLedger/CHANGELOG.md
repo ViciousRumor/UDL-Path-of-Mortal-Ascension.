@@ -10,6 +10,7 @@
 - **Forever check**: /blackledger check counts the omen sightings kept. Settings, Omen forecasts lets a small guild forecast from 10.
 - Two feature switches, four alerts, one tracker, /bl whispers, /bl whispers refuse, /bl omens, /bl omen mark, /bl test omens and whispers. Marks: Reader of Omens, Myrkul's Devoted. Home shows six tiles, three to a row.
 - The PvP guide names both.
+- **Review fix**: the Whisper day and the Omens night are counted on the game server's clock with your time zone, not the computer's clock. A day is never dealt before the last one, nor within a day of it, so moving the clock cannot farm the streak, the Seventh Whisper or Myrkul's Devoted.
 - **Fix**: the addon read the kind of instance wrongly in seven places, so it never knew a battleground from the open world. Battleground kills are now marked, the Hierarchy leaves them out unless you turn them on, enemy scans stop inside instances, and the Wraith Walk no longer starts in a dungeon.
 
 ## 0.90.0

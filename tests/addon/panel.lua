@@ -5222,6 +5222,21 @@ do
     check(not VP.homeTiles[5].shown and VP.homeTiles[6].shown and vns.souls(vdb).pot == pot, "switched off, the Whispers tile goes and nothing is paid")
     vns.setFeature(vdb.ui, "whispers", true)
 
+    -- Review of 0.91.0: the day is the game server's, and a new one never comes early.
+    local dealt = vw.day
+    vigil.env.GetServerTime = function() return clock + 3 * 86400 end
+    VP.myrkulTickAt = nil
+    VP.myrkulTick()
+    check(vns.whispers(vdb).day == dealt + 3, "the Whisper day follows the game server's clock, not the computer's")
+    vigil.env.GetServerTime = function() return clock + 86400 end
+    VP.myrkulTickAt = nil
+    VP.myrkulTick()
+    check(vns.whispers(vdb).day == dealt + 3, "a day before the last one dealt is never dealt")
+    vigil.env.GetServerTime = nil
+    local hop = {}
+    check(vns.whisperDeal(hop, 10, clock, first, 1000) and not vns.whisperDeal(hop, 11, clock, first, 1000 + 3600) and vns.whisperDeal(hop, 11, clock, first, 1000 + 86400),
+        "nor one that starts within a day of it, whatever the time zone says")
+    vdb.whispers = nil
     -- Omens in the game.
     vdb.omens = nil
     game.zone = zone
