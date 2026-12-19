@@ -48,6 +48,7 @@ ns.addFeature({key = "reviews", name = "Death Review", line = "Ask your Mentor o
 ns.addFeature({key = "matchups", name = "Class matchups", line = "Guild stats and tips against each enemy class", group = "PvP"})
 ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground premades with roles, a waiting list and a record", group = "PvP", trackers = {"warband"}})
 ns.addFeature({key = "duels", name = "Duel Grounds", line = "Practice duels, tournaments and battle drills", group = "PvP", cards = {"duels"}, trackers = {"tourney"}})
+ns.addFeature({key = "hunted", name = "Hierarchy of the Hunted", line = "The guild's ladder of its most dangerous enemies, and the Ossuary", group = "PvP", cards = {"hunted"}, trackers = {"hunted"}})
 ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three rites", group = "Order", cards = {"blooding"}})
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
 ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's fighting as a story to share", group = "Guild", cards = {"warchronicle"}})
@@ -219,6 +220,7 @@ ns.HELP = {
     season = {"Four game weeks with one guild goal.", "Your record and marks are seen only by you.", "Marks are glory. Never Favor."},
     reviews = {"Ask your Mentor or a Knight about a death.", "Only the two of you see it.", "A review may add a matchup tip."},
     duels = {"Duels with guildmates count. Strangers never do.", "Your practice record is yours alone.", "Knights and Inner Council run tournaments."},
+    hunted = {"Enemies climb by killing us and fall by dying to us.", "Only 3 Warlords and 1 Bane at a time.", "Earns Souls and Nemesis Breaker. Never Favor."},
     blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each rite. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
     words = {"Every name the Black Ledger uses, in one line.", "Type a name in Find a screen to jump here.", "The ? on each screen lists its names."},
@@ -269,5 +271,9 @@ ns.addAlert({key = "duelask", name = "Duel requests", feature = "duels", group =
 ns.addAlert({key = "tourney", name = "Tournament matches", feature = "duels", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "drill", name = "Drill reminders", feature = "duels", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "blooding", name = "Blooding rites", feature = "blooding", group = "Order", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "huntedrise", name = "Hierarchy rises", feature = "hunted", group = "PvP", sound = "revenant", cooldown = 0})
+ns.addAlert({key = "huntedfall", name = "Warlords and Banes ended", feature = "hunted", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "skull", name = "Ossuary skulls", feature = "hunted", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "huntednear", name = "Ladder enemy near you", feature = "hunted", group = "PvP", sound = "revenant", cooldown = 120})
 ns.addAlert({key = "escort", name = "Escort requests", feature = "escorts", group = "Guild", sound = "rush", cooldown = 60})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})
