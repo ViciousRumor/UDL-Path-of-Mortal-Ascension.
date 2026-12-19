@@ -396,6 +396,25 @@ G.TRACKERS = {
         end
         return out
     end},
+    -- Warband (0.86.0): slots, roles and who is in.
+    {key = "warband", title = "Warband", view = "battlegrounds", default = true,
+        only = function(db) return ns.warbandOf(db, G.me()) ~= nil end,
+        lines = function(db)
+        local w = ns.warbandOf(db, G.me())
+        if not w then return {} end
+        local out = {{w.name .. ", " .. w.bg, "gold"}}
+        for _, l in ipairs(ns.warbandCheck(w)) do out[#out+1] = {l} end
+        for _, m in ipairs(w.members) do if #out >= LINES then break end; out[#out+1] = {m.name .. ", " .. m.role} end
+        return out
+    end},
+    -- Tournament (0.86.0): your next match.
+    {key = "tourney", title = "Tournament", view = "duels", default = true,
+        only = function(db) return ns.nextMatch(db, G.me()) ~= nil end,
+        lines = function(db)
+        local t, m = ns.nextMatch(db, G.me())
+        if not t then return {} end
+        return {{t.name, "gold"}, {("Next: %s vs %s"):format(m.a, m.b)}, {t.place ~= "" and ("At " .. t.place) or ("Best of " .. t.bestOf)}}
+    end},
     {key = "waiting", title = "Waiting for you", view = nil, lines = function(db)
         local out = {}
         local counts = G.counts or {}
@@ -907,6 +926,8 @@ G.slash.warroom = function() G.openView("warroom"); return "warroom" end
 G.slash.wars = function() G.openView("wars"); return "wars" end
 G.slash.grounds = function() G.openView("grounds"); return "grounds" end
 G.slash.season = function() G.openView("season"); return "season" end
+G.slash.duels = function() G.openView("duels"); return "duels" end
+G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle" end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
 function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
 

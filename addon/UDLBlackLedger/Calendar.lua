@@ -4,7 +4,7 @@
 -- a member coming online asks the guild, and each online member re-sends only what they made.
 local _, ns = ...
 
-ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Other"}
+ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Duel night", "Drill", "Other"}
 ns.EVENT_SIZES = {5, 10, 15, 20, 40}
 ns.SIGNUP_ROLES = {"Tank", "Healer", "Damage"}
 ns.SIGNUP_STATUS = {"Coming", "Tentative", "Declined"}
