@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.86.1
+- **Words and names** (Guild tab): every name the Black Ledger uses, explained in one line, grouped by where it lives.
+- **Find a screen** finds names too. Typing "blooding" opens Words and names on The Blooding.
+- **The ?** on each screen now lists the names that screen uses, one line each.
+
 ## 0.86.0
 - **Warbands** (Battlegrounds): name, battleground and size (5, 10, 15 or 40). Members take a role slot. Extras wait. The check shows the healer count and what is missing. The leader has Invite all (out of combat), Ready check and Save, and presses the game's own join button. Recaps add to the warband's record. Saved warbands are called again from Settings, Fights.
 - **Duel Grounds** (PvP tab): duels read from the game's own result line. Only duels between guildmates count. Your practice record by class, with streaks, private by default. Looking for a duel, shown for 30 minutes.
