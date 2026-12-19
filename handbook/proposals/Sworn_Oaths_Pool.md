@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 4 - Approved: 286 - Retired: 22
+Proposed: 0 - Approved: 290 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -178,7 +178,7 @@ Evidence: Attendance taken by a Knight or Inner Council member for each gatherin
 
 ### PvP (The Branch of War)
 
-**The Answered Call I** - 5 Favor - Proposed - `UDL-IE-0326`
+**The Answered Call I** - 5 Favor - Approved - `UDL-IE-0326`
 
 > When the dead call, the dead come.
 
@@ -189,7 +189,7 @@ Evidence: Attendance taken by a Knight or Inner Council member for each gatherin
 
 Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
 
-Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Avenger I** - 5 Favor - Approved - `UDL-IE-0294`
 
@@ -444,7 +444,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Answered Call II** - 10 Favor - Proposed - `UDL-IE-0327`
+**The Answered Call II** - 10 Favor - Approved - `UDL-IE-0327`
 
 > When the dead call, the dead come.
 
@@ -456,7 +456,7 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
 
-Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Avenger II** - 10 Favor - Approved - `UDL-IE-0320`
 
@@ -761,7 +761,7 @@ Evidence: Game log: battleground kills and each sacrifice to Myrkul, with race, 
 
 Note: Battleground hunt,, approved by the owner December 17, 2026.
 
-**The Answered Call III** - 15 Favor - Proposed - `UDL-IE-0328`
+**The Answered Call III** - 15 Favor - Approved - `UDL-IE-0328`
 
 > When the dead call, the dead come.
 
@@ -773,9 +773,9 @@ Note: Battleground hunt,, approved by the owner December 17, 2026.
 
 Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
 
-Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Answered Call IV** - 15 Favor - Proposed - `UDL-IE-0329`
+**The Answered Call IV** - 15 Favor - Approved - `UDL-IE-0329`
 
 > When the dead call, the dead come.
 
@@ -787,7 +787,7 @@ Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, wh
 
 Evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.
 
-Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Waiting for the owner. Favor is Claude's proposal.
+Note: War Oath chain, proposed December 18, 2026 to replace The Safe Passage, which the owner cut. Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
 **The Avenger III** - 15 Favor - Approved - `UDL-IE-0321`
 

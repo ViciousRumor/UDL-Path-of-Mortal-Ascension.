@@ -13612,6 +13612,131 @@
       "after": "UDL-SE-0357"
     },
     {
+      "id": "UDL-IE-0326",
+      "name": "The Answered Call I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “When the dead call, the dead come.”\n\nObjectives:\n\n- Answer 2 Calls to Arms from guildmates.\n- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.\n- Each call counts once, and your own calls never count.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Answer 2 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Answer 2 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0327",
+      "name": "The Answered Call II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “When the dead call, the dead come.”\n\nObjectives:\n\n- Follows The Answered Call I, which must be verified first.\n- Answer 5 Calls to Arms from guildmates.\n- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.\n- Each call counts once, and your own calls never count.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Answered Call I, which must be verified first.",
+        "Answer 5 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Answered Call I, which must be verified first.",
+        "Answer 5 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "pool": true,
+      "after": "UDL-IE-0326"
+    },
+    {
+      "id": "UDL-IE-0328",
+      "name": "The Answered Call III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “When the dead call, the dead come.”\n\nObjectives:\n\n- Follows The Answered Call II, which must be verified first.\n- Answer 10 Calls to Arms from guildmates.\n- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.\n- Each call counts once, and your own calls never count.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Answered Call II, which must be verified first.",
+        "Answer 10 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Answered Call II, which must be verified first.",
+        "Answer 10 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "pool": true,
+      "after": "UDL-IE-0327"
+    },
+    {
+      "id": "UDL-IE-0329",
+      "name": "The Answered Call IV",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “When the dead call, the dead come.”\n\nObjectives:\n\n- Follows The Answered Call III, which must be verified first.\n- Answer 20 Calls to Arms from guildmates.\n- An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.\n- Each call counts once, and your own calls never count.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Answered Call III, which must be verified first.",
+        "Answer 20 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Answered Call III, which must be verified first.",
+        "Answer 20 Calls to Arms from guildmates.",
+        "An answer is an honorable kill in the caller's zone within 15 minutes of the call, with the enemy targeted.",
+        "Each call counts once, and your own calls never count.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Game log: honorable kills with the zone and time of each, beside the Call to Arms that the guildmate sent.",
+      "pool": true,
+      "after": "UDL-IE-0328"
+    },
+    {
       "id": "UDL-I-0016",
       "name": "The Dungeon Path",
       "rank": "Initiate",
