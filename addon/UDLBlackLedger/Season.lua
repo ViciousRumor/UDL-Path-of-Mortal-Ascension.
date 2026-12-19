@@ -25,6 +25,8 @@ ns.MARKS = {
     {key = "unbroken", name = "Unbroken", how = "Keep a Blood Pact for 8 weeks", kind = "once"},
     {key = "keeper", name = "Keeper of the Veil", how = "75 saves as a Warden of the Veil", kind = "once"},
     {key = "spider", name = "Spider of the Dead", how = "Take part in 25 Clean Lures", kind = "once"},
+    {key = "ritechampion", name = "Rite Champion", how = "Be in the best party of a Weekly Rite", kind = "each"},
+    {key = "chain", name = "Unbroken Chain", how = "Clear a dungeon with 5 Bone Cards kept and no deaths", kind = "once"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}

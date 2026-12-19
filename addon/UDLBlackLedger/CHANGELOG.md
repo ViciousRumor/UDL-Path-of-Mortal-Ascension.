@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.90.0
+- **Bone Deck** (dungeon rule cards; a new screen on the PvE tab, its own tracker): the party leader picks up to 5 Bone Cards, or draws 3, and locks the hand inside the dungeon before the first boss. Every party member accepts with /bl rite accept. Each boss pays 2 Souls, times the cards kept. A broken card only loses its own bonus and the run goes on.
+- **The nine cards**: The Unbroken Chain (no deaths), Empty Flasks (no potions), The Hourglass (beat the guild record), Bloodline (one race), Bare Bones (level cap), Four Who Fight (4 players), No Rest (no food or drink), Wrong Way Round (bosses in reverse) and Myrkul's Coin (a hidden card shown at the first boss). Each addon reports its own deaths and potions. The leader's addon checks size, races, levels, boss order and time. No Rest is reported by the party with /bl rite broke.
+- **Rite Records**: when the leader leaves the dungeon, or closes the Rite, the hand is kept as a Rite Record for the whole party and told to the guild.
+- **Weekly Rite** (weekly guild dungeon challenge; Bone Deck screen, Home): each Tuesday every addon names the same dungeon and the same 3 cards. Every party that runs it lands on one board. Last week's best party is Rite Champion on Home until the next reset. Past weeks stay on the screen and can be replayed. Replays never rank.
+- **Forever checks**: /blackledger check reports boss kills seen and bag counts. Settings, Boss kills lets the leader mark each boss by hand; Empty Flasks can be witnessed.
+- Two feature switches, six alerts, one tracker, Settings rows, /bl rite with accept, decline, lock, draw, weekly, close, boss and broke, /bl test rite and weeklyrite. Marks: Rite Champion, Unbroken Chain.
+- The dungeon guide gains a Bone Deck and the Weekly Rite section.
+
 ## 0.89.0
 - **Blood Pacts** (sworn pairs; My guild record, its own tracker): two members swear with /bl pact Name and /bl pact accept. One pact at a time. A kill by either partner with the other within 40 yards grows the Pact streak; a death ends it. When your partner dies you get a Vow of Vengeance: 60 seconds to kill that enemy for 10 Souls. Levels by weeks: Sworn, Blooded, Bonded, Unbroken. The level shows on both partners' tooltips. /bl pact break waits 7 days. The pact board lists the longest unbroken pacts.
 - **Wardens of the Veil** (guild protectors; World PvP, War Room, its own tracker): members ask with /bl warden join and the Arch Lich or an Officer approves. Wardens set watches with /bl watch weekdays evening, or /bl watch now for 2 hours. A Call to Arms reaches the Wardens on watch first and everyone else 30 seconds later if no Warden arrived. The addon times the arrival and counts a save when the attacker dies or flees within 3 minutes. Ranks: Lantern, Sentinel, Veilguard, Keeper of the Veil.

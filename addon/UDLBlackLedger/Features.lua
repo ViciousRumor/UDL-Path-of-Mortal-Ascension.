@@ -226,6 +226,8 @@ ns.HELP = {
     hunted = {"Enemies climb by killing us and fall by dying to us.", "Only 3 Warlords and 1 Bane at a time.", "Earns Souls and Nemesis Breaker. Never Favor."},
     pacts = {"Two members swear a Blood Pact. Both must accept. One pact at a time.", "Kills with your partner within 40 yards build the Pact streak. A death ends it.", "Earns Souls and Unbroken. Never Favor."},
     wardens = {"Wardens stand watches. Calls to Arms reach those on watch first.", "A save is the attacker dead or gone within 3 minutes of a Warden arriving. A fled save needs you within 40 yards.", "The Arch Lich or an Officer approves who joins. Earns Souls and Keeper of the Veil."},
+    bonedeck = {"The leader picks up to 5 Bone Cards and locks the hand inside, before the first boss.", "Everyone accepts. A broken card only loses its own bonus. The run goes on.", "Each boss pays 2 Souls, times the cards kept. Never Favor."},
+    weeklyrite = {"Each Tuesday the guild shares one dungeon and three cards.", "Every party that runs it lands on one board. The best is Rite Champion.", "Past weeks can be replayed. Replays never rank."},
     lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
     crown = {"One Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill them to win it back.", "Earns Souls and Crownbearer. Never Favor."},
     phylactery = {"Carry your pot for a multiplier, Grade 1 to 5.", "Bank in a town, at a graveyard or at the rally point.", "Dying shatters it. Guildmates have 10 minutes to avenge you."},
@@ -283,6 +285,8 @@ ns.addAlert({key = "blooding", name = "Blooding rites", feature = "blooding", gr
 ns.addFeature({key = "pacts", name = "Blood Pacts", line = "Sworn pairs: a shared streak, and 60 seconds to avenge your partner", group = "PvP", trackers = {"pact"}})
 ns.addFeature({key = "wardens", name = "Wardens of the Veil", line = "Guild protectors who stand watches and hear Calls to Arms first", group = "PvP", trackers = {"wardens"}})
 ns.addFeature({key = "lure", name = "The Lure", line = "Bait and ambush: one member draws enemies in, the rest strike", group = "PvP", trackers = {"lure"}})
+ns.addFeature({key = "bonedeck", name = "Bone Deck", line = "Dungeon rule cards: harder runs by choice, for more Souls", group = "PvE", trackers = {"rite"}})
+ns.addFeature({key = "weeklyrite", name = "Weekly Rite", line = "One dungeon and three cards for the whole guild each week, on one board", group = "PvE"})
 ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
 ns.addFeature({key = "whatdo", name = "What do I do", line = "The five things to do at your rank, at the top of Home", group = "Getting around"})
 ns.addFeature({key = "pveguide", name = "Dungeon guide", line = "The five things to do in dungeons and raids, as a chapter of the Handbook", group = "Guild"})
@@ -309,6 +313,12 @@ ns.addAlert({key = "vowkept", name = "Vow kept", feature = "pacts", group = "PvP
 ns.addAlert({key = "wardenask", name = "Warden requests and approvals", feature = "wardens", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "wardenarrive", name = "Warden arrivals", feature = "wardens", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "wardensave", name = "Warden saves", feature = "wardens", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "ritehand", name = "Bone Deck hands offered, locked or dropped", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "ritebroken", name = "Bone Cards broken", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "ritecoin", name = "Myrkul's Coin revealed", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "riterecord", name = "Rite Records", feature = "bonedeck", group = "PvE", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "weeklyrite", name = "Weekly Rite news", feature = "weeklyrite", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "ritechampion", name = "Rite Champion", feature = "weeklyrite", group = "PvE", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "lureopen", name = "Lure opened", feature = "lure", group = "PvP", sound = "rush", cooldown = 60})
 ns.addAlert({key = "lurebite", name = "Lure bite", feature = "lure", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "lurecatch", name = "Lure catches", feature = "lure", group = "PvP", sound = "rush", cooldown = 0})

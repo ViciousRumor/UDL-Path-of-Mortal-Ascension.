@@ -446,6 +446,14 @@ G.TRACKERS = {
         for _, l in ipairs(ns.crownWeek(db, time())) do if #out < LINES then out[#out+1] = {l} end end
         return out
     end},
+    -- Bone Deck (0.90.0): while a hand waits or a Rite runs.
+    {key = "rite", title = "Bone Deck", view = "bonedeck", default = true,
+        only = function(db) return G.riteSampleDb ~= nil or ns.rites(db).hand ~= nil end,
+        lines = function(db)
+        local out = {}
+        for i, l in ipairs(G.riteHandLines(G.riteDb(), true)) do out[#out+1] = {l, (i == 1 and "gold") or (l:find(": broken", 1, true) and "red") or nil} end
+        return out
+    end},
     -- Blood Pact (0.89.0): while you have one, an offer waits or a vow runs.
     {key = "pact", title = "Blood Pact", view = "myrecord", default = true,
         only = function(db)
@@ -965,6 +973,7 @@ G.slash = {
             "/bl pact Name, accept, break - Blood Pacts",
             "/bl warden join, leave - Wardens of the Veil. /bl watch weekdays evening, now, off",
             "/bl lure open, join, bait, leave, bite, close - the Lure",
+            "/bl rite, accept, decline, lock, draw, weekly, close, boss, broke - the Bone Deck",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
@@ -1068,6 +1077,9 @@ G.slash.warden = function(rest) return say(G.wardenCmd, rest) end
 G.slash.wardens = G.slash.warden
 G.slash.watch = function(rest) return say(G.watchCmd, rest) end
 G.slash.lure = function(rest) return say(G.lureCmd, rest) end
+G.slash.rite = function(rest) return say(G.riteCmd, rest) end
+G.slash.rites = G.slash.rite
+G.slash.bonedeck = G.slash.rite
 G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"
 function UDLBlackLedger_LureBite() G.slash.lure("bite") end
