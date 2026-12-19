@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1284,7 +1284,7 @@ check(G2.homeEmblem.shown and G2.homeEmblem.width <= 150, "on Home the emblem si
 local hint = rawget(G2.homeHint, "point")
 check(G2.homeEmblem.width >= 80, "and is large enough to see")
 check(G2.homeButtons[1] and G2.homeButtons[1].key == "roster" and G2.homeButtons[1].shown, "the Guild Roster is on Home for everyone")
-check(#G2.homeTiles == 4 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
+check(#G2.homeTiles == 6 and G2.homeTiles[1].label.text == "guild goal this week" and G2.homeTiles[1].barBg.shown
     and G2.homeTiles[2].value.text:find("^%d of 3 done$") and G2.homeTiles[4].label.text:find("guildmates online", 1, true),
     "Home shows tiles for the guild goal (with its bar), daily tasks, your Path and your week")
 check(G2.homeTiles[1].open == "standings" and G2.homeTiles[2].open == "daily", "the tiles open their screens")
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 22, "the check names the game interface and twenty one things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 23, "the check names the game interface and twenty two things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 22, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 23, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -5073,6 +5073,202 @@ do
         vg.party, mg.party = {}, {}
     end
     VP.alert, MP.alert = vAlert, mAlert
+end
+do
+    -- Myrkul's Omens and the Whispers of Myrkul (0.91.0).
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local alerts = {}
+    local vAlert = VP.alert
+    VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
+    local function heard(needle) for _, t in ipairs(alerts) do if t:find(needle, 1, true) then return true end end return false end
+    local game = vigil.env.game
+    local wasIn, wasKind, wasZone = game.inInstance, game.kind, game.zone
+    game.inInstance, game.kind = false, nil
+    for _, w in ipairs({"Myrkul's Omens", "Bloodtide", "Unclear omen", "Prophecy check", "Omen streak", "Reader of Omens", "Calm before the storm",
+        "Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    check(vns.FEATURE_BY.omens and vns.FEATURE_BY.whispers and vns.ALERT_BY.omencalm and vns.ALERT_BY.whisperdone and vns.MARK_BY.omenreader and vns.MARK_BY.devoted,
+        "Omens and Whispers have switches, alerts and marks")
+
+    -- Omens: sightings by zone and hour of the week.
+    local t0 = clock - clock % 3600
+    local zone = "Hillsbrad Foothills"
+    local o = {}
+    check(vns.omenAt(o, zone, t0).level == 0 and vns.omenName(0) == "Unclear", "with no sightings the omen is Unclear")
+    for wk = 1, 3 do
+        for i = 1, 8 do vns.omenNote(o, {kind = i % 2 == 0 and "seen" or "kill", enemy = "Foe" .. i, class = i <= 5 and "ROGUE" or "MAGE", zone = zone}, t0 - wk * 604800 + i) end
+    end
+    check(not vns.omenNote(o, {kind = "seen", enemy = "Foe1", zone = zone}, t0 - 604800 + 100), "an enemy counts once for a zone and hour")
+    check(not vns.omenNote(o, {kind = "kill", enemy = "Flagrunner", zone = "Warsong Gulch", bg = 1}, t0) and not vns.omenNote(o, {kind = "kos", enemy = "X", zone = zone}, t0),
+        "battlegrounds and other records are left out")
+    local om = vns.omenAt(o, zone, t0)
+    check(om.level == 4 and om.lo == 4 and om.hi == 8 and om.class == "ROGUE", "8 enemies in the hour for three weeks is a Bloodtide: " .. tostring(om.expect))
+    check(vns.omenText(om, "this hour") == "Hillsbrad Foothills, this hour: Bloodtide. Expect 4 to 8 enemies, mostly Rogues", "the omen reads as one line: " .. vns.omenText(om, "this hour"))
+    check(vns.omenAt(o, zone, t0 + 3600).level == 0, "another hour of the day has no forecast")
+    check(vns.omenAt(o, zone, t0 + 86400).level == 1, "the same hour on another day leans on the week: Quiet")
+    for i = 1, 10 do vns.omenNote(o, {kind = "seen", enemy = "Ash" .. i, zone = "Ashenvale"}, t0 - 604800 + i) end
+    check(vns.omenAt(o, "Ashenvale", t0).level == 0, "10 sightings are too few")
+    o.ui = {omenLow = true}
+    check(vns.omenAt(o, "Ashenvale", t0).level > 0, "unless Settings lets a small guild forecast from 10")
+    o.ui = nil
+    local list = vns.omensBetween(o, t0, t0 + 7200, 3)
+    check(#list == 1 and list[1].zone == zone and list[1].t == t0, "Tonight's Omens name the hottest zone and hour")
+    -- The night's forecast is kept, attended and graded.
+    local night, fresh = vns.omenSnapshot(o, 100, t0, t0 + 3600)
+    check(fresh and #night.list == 1 and night.list[1].level == 4 and not select(2, vns.omenSnapshot(o, 100, t0, t0 + 3600)), "tonight's forecast is kept once")
+    check(vns.omenAttend(o, "Ashenvale", t0 + 5, 100) == nil and vns.omenAttend(o, zone, t0 + 10, 100) == 1 and vns.omenAttend(o, zone, t0 + 20, 100) == nil,
+        "standing in a forecast Bloodtide counts the night once")
+    for i = 1, 8 do vns.omenNote(o, {kind = "seen", enemy = "Now" .. i, zone = zone}, t0 + i) end
+    check(vns.omenGrade(o, t0 + 86400) == nil, "nothing is graded until the next day")
+    vns.omenSnapshot(o, 101, t0 + 86400, t0 + 90000)
+    local g = vns.omenGrade(o, t0 + 86400)
+    check(g and g.right == 1 and g.total == 1 and vns.omenGrade(o, t0 + 86400) == nil and o.omens.streak == 1, "the Prophecy check grades last night once")
+    vns.omenSnapshot(o, 102, t0 + 604800, t0 + 604800 + 3600)
+    check(o.omens.streak == 1, "a night with no Bloodtide keeps the streak")
+    vns.omenSnapshot(o, 103, t0 + 604800 + 86400, t0 + 604800 + 90000)
+    check(o.omens.streak == 0, "a Bloodtide night you missed ends it")
+    o.omens.foes.Skarlok = {n = 6, at = {["Arathi Highlands|20"] = 5, ["Ashenvale|3"] = 1}}
+    local fz, fh = vns.omenFoe(o, "Skarlok")
+    check(fz == "Arathi Highlands" and fh == 20 and vns.omenFoe(o, "Nobody") == nil and vns.hour12(20) == "8 pm" and vns.hour12(0) == "12 am", "a ladder enemy gets a place and an hour")
+    vns.omenTrim(o, t0 + 8 * 604800)
+    check(next(o.omens.cells) == nil, "sightings fade after six weeks")
+
+    -- Whispers: dealt from your own record, kept by your own events.
+    local function first() return 1 end
+    local w = {}
+    check(vns.whisperDeal(w, 500, clock, first) and not vns.whisperDeal(w, 500, clock, first) and #w.whispers.list == 3, "three whispers are dealt once a day")
+    local l = w.whispers.list
+    check(l[1].slot == "easy" and l[2].slot == "hard" and l[3].slot == "strange" and l[2].text == "You have never slain a Druid. Do it before midnight." and l[3].on == "chain",
+        "easy, hard and strange, the hard one from a gap in your record: " .. l[2].text)
+    local out = vns.whisperEvent(w, "kill", {class = "MAGE", zone = "Duskwood", enemy = "Foe"}, clock)
+    check(#out == 1 and out[1].whisper == l[1] and out[1].souls == 4 and w.whispers.streak == 1, "a kill keeps the easy whisper: 3 Souls and 1 for the streak")
+    vns.whisperEvent(w, "left", nil, clock)
+    out = vns.whisperEvent(w, "kill", {class = "Druid", zone = "Duskwood", enemy = "Bear"}, clock + 600)
+    check(#out == 2 and l[2].done and l[3].done and out[1].souls == 9 and w.whispers.streak == 1 and w.whispers.done == 3, "a Druid slain 10 minutes after a boss keeps the hard and the strange one")
+    check(select(1, vns.whisperCount(w)) == 3 and vns.whisperLine(l[1]):find("^%[x%] Easy: "), "kept whispers are ticked")
+    vns.whisperDeal(w, 501, clock + 86400, first)
+    check(w.whispers.streak == 1 and #vns.whisperEvent(w, "kill", {class = "MAGE", zone = "Duskwood", enemy = "Foe"}, clock + 86400) >= 1 and w.whispers.streak == 2, "the next day's first whisper makes the streak 2")
+    vns.whisperDeal(w, 503, clock + 3 * 86400, first)
+    check(w.whispers.streak == 0, "a day missed ends the Devotion streak")
+    -- Refusing: one a day, and three days of it hardens the easy whisper.
+    local old = w.whispers.list[1].text
+    local fresh1 = vns.whisperRefuse(w, 1, first, clock)
+    check(fresh1.text ~= old and fresh1.slot == "easy" and not pcall(vns.whisperRefuse, w, 2, first, clock), "one whisper a day may be refused, and another takes its place")
+    for d = 504, 505 do vns.whisperDeal(w, d, clock, first); vns.whisperRefuse(w, 1, first, clock) end
+    vns.whisperDeal(w, 506, clock, first)
+    check(w.whispers.refuseRun == 3 and w.whispers.list[1].slot == "easy" and w.whispers.list[1].text:find("never slain", 1, true), "after three days of refusing, the easy whisper is a hard one")
+    -- The Seventh Whisper.
+    w.whispers.streak, w.whispers.lastDone = 7, 506
+    vns.whisperDeal(w, 507, clock, first)
+    local seventh = w.whispers.list[4]
+    check(seventh and seventh.slot == "seventh" and not pcall(vns.whisperRefuse, w, 4, first, clock) and vns.whisperPay(w, seventh) == 30, "a 7 day streak brings the Seventh Whisper: 25 Souls and the streak bonus")
+    for i = 1, 4 do vns.whisperEvent(w, "kill", {class = "MAGE", zone = "Duskwood", enemy = "A" .. i}, clock) end
+    check(not seventh.done, "five kills in one zone do not keep it")
+    vns.whisperEvent(w, "kill", {class = "MAGE", zone = "Westfall", enemy = "A5"}, clock)
+    check(seventh.done and w.whispers.streak == 8, "five kills across two zones do")
+    -- The week bends the hard whisper.
+    local sad = {}
+    for i = 1, 3 do table.insert(vns.warRecord(sad).deaths, {at = clock - i * 100, killer = "Gank", zone = "Duskwood", pvp = true}) end
+    vns.whisperDeal(sad, 500, clock, first)
+    check(sad.whispers.mood == "revenge" and sad.whispers.list[2].text == "Gank killed you 3 times this week. End them." and sad.whispers.list[2].enemy == "Gank", "losing to one enemy all week makes the hard whisper revenge")
+    check(#vns.whisperEvent(sad, "kill", {enemy = "Other", class = "MAGE", zone = "Duskwood"}, clock) <= 2 and not sad.whispers.list[2].done
+        and vns.whisperEvent(sad, "kill", {enemy = "Gank-Realm", class = "MAGE", zone = "Duskwood"}, clock) and sad.whispers.list[2].done, "and only that enemy's death keeps it")
+
+    -- In the game: the tick deals, events pay, the screen and tiles show it.
+    vns.setFeature(vdb.ui, "whispers", true); vns.setFeature(vdb.ui, "omens", true)
+    vdb.whispers = nil
+    clock = clock + 11
+    VP.myrkulTickAt = nil
+    VP.myrkulTick()
+    local vw = vns.whispers(vdb)
+    check(#vw.list == 3 and vw.day == VP.localDay(clock) and heard("whispers: Myrkul whispers 3 contracts. They end at midnight"), "Myrkul whispers within a moment of logging in")
+    vw.list = {{slot = "easy", on = "kill", text = "Send one enemy to me before midnight.", have = 0},
+        {slot = "hard", on = "kill", class = "Druid", text = "You have never slain a Druid. Do it before midnight.", have = 0},
+        {slot = "strange", on = "boss", text = "Fell one dungeon boss today.", have = 0}}
+    vdb.ui.soulsOff = nil
+    local pot = vns.souls(vdb).pot
+    check(VP.myrkulKill("Foe", "MAGE", "Duskwood", 0) == nil and vns.souls(vdb).pot == pot + 4 and heard("whisperdone: Whisper kept: Send one enemy to me before midnight. 4 Souls. Devotion streak 1"),
+        "a kill keeps a whisper and pays its Souls")
+    game.inInstance, game.kind = true, "pvp"
+    VP.myrkulKill("Bear", "DRUID", "Warsong Gulch", 0)
+    check(not vw.list[2].done, "battleground kills keep no whisper")
+    game.inInstance, game.kind = false, nil
+    VP.drawTracker("whispers")
+    check(VP.trackerFrames.whispers and VP.trackerFrames.whispers.shown, "the Whispers tracker shows while any is left")
+    if not vigil.env.UDLBlackLedgerFrame.shown then slash(vigil, "") end
+    VP.openTab("mypath")
+    vigil.click("Whispers of Myrkul")
+    check(anyText(vigil, "Whispers of Myrkul (daily contracts)") and anyText(vigil, "Devotion streak: 1 day. Best 1. Whispers kept: 1.")
+        and anyText(vigil, "Hard: You have never slain a Druid. Do it before midnight. 9 Souls") and anyText(vigil, "You may refuse one whisper a day. Another takes its place."),
+        "the Whispers screen shows the streak and today's three")
+    VP.wh.sel = 2
+    VP.openView("whispers")
+    check(VP.whRefuse.shown, "an open whisper can be refused")
+    check(tostring(slash(vigil, "whispers refuse 2")) and vw.refusedOn == vw.day and vw.list[2].text ~= "You have never slain a Druid. Do it before midnight." and not VP.whRefuse.shown,
+        "/bl whispers refuse 2 swaps it, once a day")
+    slash(vigil, "test whispers")
+    check(anyText(vigil, "Whispers of Myrkul (daily contracts): sample") and anyText(vigil, "You have never slain a Druid in Ashenvale") and #vw.list == 3 and vw.streak == 1,
+        "/bl test whispers shows sample contracts and leaves yours alone")
+    VP.openView("runs")
+    check(VP.myrkulSampleDb == nil, "leaving the screen drops the sample")
+    VP.openTab("home")
+    check(#VP.homeTiles == 6 and VP.homeTiles[5].shown and VP.homeTiles[5].value.text == "1 of 3 whispers kept" and VP.homeTiles[5].open == "whispers"
+        and VP.homeTiles[6].shown and VP.homeTiles[6].value.text == "Omens unclear", "Home has a Whispers tile and an Omens tile")
+    vns.setFeature(vdb.ui, "whispers", false)
+    VP.openTab("home")
+    pot = vns.souls(vdb).pot
+    VP.myrkulKill("Foe", "MAGE", "Duskwood", 0)
+    check(not VP.homeTiles[5].shown and VP.homeTiles[6].shown and vns.souls(vdb).pot == pot, "switched off, the Whispers tile goes and nothing is paid")
+    vns.setFeature(vdb.ui, "whispers", true)
+
+    -- Omens in the game.
+    vdb.omens = nil
+    game.zone = zone
+    game.target = nil
+    VP.myrkulSeen("Lurker", "ROGUE")
+    check(vns.omens(vdb).total == 1 and vns.omens(vdb).cells[zone] ~= nil, "an enemy seen in the open world is one sighting")
+    vns.noteWarEvent(vdb, {kind = "seen", enemy = "Stalker", class = "ROGUE", zone = zone, at = clock}, "Morth", clock)
+    check(vns.omens(vdb).total == 2, "a guildmate's sighting is another")
+    vns.setFeature(vdb.ui, "omens", false)
+    vns.noteWarEvent(vdb, {kind = "seen", enemy = "Shade", class = "ROGUE", zone = zone, at = clock}, "Morth", clock)
+    VP.myrkulSeen("Shade2", "ROGUE")
+    check(vns.omens(vdb).total == 2, "switched off, nothing is kept")
+    vns.setFeature(vdb.ui, "omens", true)
+    local lines = VP.checkLines()
+    check(table.concat(lines, "\n"):find("Omen sightings: 2 kept in 1 zone. A forecast needs 20 for a zone and hour.", 1, true), "the game check counts omen sightings")
+    vns.omenSample(vdb, clock)
+    vns.omens(vdb).marked = {}
+    pot = vns.souls(vdb).pot
+    check(VP.myrkulKill("Foe2", "ROGUE", zone, 0) == "Bloodtide kill: 2 bonus Souls" and vns.souls(vdb).pot >= pot + 2, "a kill inside a forecast Bloodtide pays 2 more Souls")
+    check(tostring(slash(vigil, "omen mark hillsbrad foothills")):find("Hillsbrad Foothills is marked", 1, true) and vns.omens(vdb).marked[zone], "/bl omen mark marks a zone by name")
+    VP.openView("intel")
+    check(anyText(vigil, "Myrkul's Omens (forecast)") and anyText(vigil, "Now: Hillsbrad Foothills, this hour: Bloodtide. Expect 6 to 10 enemies, mostly Rogues")
+        and anyText(vigil, "Best hour to fight: ") and anyText(vigil, "Warned 15 minutes before a Bloodtide in: Hillsbrad Foothills.") and VP.omenMarkButton.shown
+        and VP.omenMarkButton.text == "Unmark this zone", "Enemy intelligence opens on the Omens")
+    -- Tonight's Omens, the night attended, and the Calm before the storm.
+    local nextHour = clock - clock % 3600 + 3600
+    if nextHour - clock > 900 then clock = nextHour - 600 end
+    local wk, hr = vns.omenWeek(nextHour), vns.omenHour(nextHour)
+    vns.omens(vdb).cells.Calmzone = {[hr] = {[wk - 1] = 8, [wk - 2] = 8, [wk - 3] = 8}}
+    vns.omens(vdb).marked.Calmzone = true
+    vns.omens(vdb).night, vns.omens(vdb).attended, vns.omens(vdb).streak = nil, nil, 9
+    local marks0 = vns.marks(vdb).counts.omenreader or 0
+    VP.myrkulTickAt = nil
+    VP.myrkulTick()
+    check(heard("omens: Tonight's Omens: ") and heard("omens: You stand in a Bloodtide. Omen streak 10") and (vns.marks(vdb).counts.omenreader or 0) == marks0 + 1,
+        "the tick names tonight's omens and counts the night: 10 nights earn Reader of Omens")
+    check(heard(("omencalm: Calm before the storm: a Bloodtide is forecast in Calmzone in %d min"):format(math.ceil((nextHour - clock) / 60))), "a marked zone is warned before its Bloodtide")
+    slash(vigil, "test omens")
+    check(anyText(vigil, "Myrkul's Omens (forecast), sample") and VP.myrkulSampleDb ~= nil, "/bl test omens shows sample Omens")
+    VP.openView("runs")
+    vns.setFeature(vdb.ui, "omens", false)
+    VP.openView("intel")
+    check(not VP.omenMarkButton.shown, "switched off, the Omens leave Enemy intelligence")
+    vns.setFeature(vdb.ui, "omens", true)
+    vdb.omens = nil
+    game.inInstance, game.kind, game.zone = wasIn, wasKind, wasZone
+    VP.alert = vAlert
 end
 do
     -- The sacrifice to Myrkul (December 17, 2026): a listed dungeon's bosses tick off as they fall, and the final

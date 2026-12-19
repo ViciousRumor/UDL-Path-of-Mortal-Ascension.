@@ -454,6 +454,20 @@ G.TRACKERS = {
         for i, l in ipairs(G.riteHandLines(G.riteDb(), true)) do out[#out+1] = {l, (i == 1 and "gold") or (l:find(": broken", 1, true) and "red") or nil} end
         return out
     end},
+    -- Whispers of Myrkul (0.91.0): today's contracts, while any is left.
+    {key = "whispers", title = "Whispers of Myrkul", view = "whispers", default = true,
+        only = function(db)
+            if G.myrkulSampleDb and G.myrkulSampleDb.whispers then return true end
+            local kept, all = ns.whisperCount(db)
+            return kept < all
+        end,
+        lines = function(db)
+        local out = {}
+        for _, l in ipairs(G.whisperRows(G.myrkulSampleDb and G.myrkulSampleDb.whispers and G.myrkulSampleDb or db, true)) do
+            out[#out+1] = {l, l:find("^%[x%]") and "gold" or nil}
+        end
+        return out
+    end},
     -- Blood Pact (0.89.0): while you have one, an offer waits or a vow runs.
     {key = "pact", title = "Blood Pact", view = "myrecord", default = true,
         only = function(db)
@@ -974,6 +988,7 @@ G.slash = {
             "/bl warden join, leave - Wardens of the Veil. /bl watch weekdays evening, now, off",
             "/bl lure open, join, bait, leave, bite, close - the Lure",
             "/bl rite, accept, decline, lock, draw, weekly, close, boss, broke - the Bone Deck",
+            "/bl whispers, refuse 1 to 3 - the Whispers of Myrkul. /bl omens, mark, unmark - Myrkul's Omens",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
@@ -1079,6 +1094,10 @@ G.slash.watch = function(rest) return say(G.watchCmd, rest) end
 G.slash.lure = function(rest) return say(G.lureCmd, rest) end
 G.slash.rite = function(rest) return say(G.riteCmd, rest) end
 G.slash.rites = G.slash.rite
+G.slash.whispers = function(rest) return say(G.whisperCmd, rest) end
+G.slash.whisper = G.slash.whispers
+G.slash.omens = function(rest) return say(G.omenCmd, rest) end
+G.slash.omen = G.slash.omens
 G.slash.bonedeck = G.slash.rite
 G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"

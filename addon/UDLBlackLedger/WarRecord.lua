@@ -188,6 +188,8 @@ function ns.noteWarEvent(db, record, sender, now)
         local ok, changes = pcall(ns.bondNoteEvent, db, record, sender, now, ns.me)
         if ok and ns.bondHook then for _, c in ipairs(changes) do pcall(ns.bondHook, c, sender) end end
     end
+    -- Myrkul's Omens (Myrkul.lua) keep every sighting by zone and hour.
+    if ns.omenNote and ns.featureOn and ns.featureOn(db.ui, "omens") then pcall(ns.omenNote, db, record, now) end
     if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)
         if ok and ns.warHitHook then for _, h in ipairs(hits) do pcall(ns.warHitHook, h) end end
