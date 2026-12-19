@@ -6160,6 +6160,177 @@
    "status": "Approved",
    "note": "Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.",
    "after": "UDL-SE-0372"
+  },
+  {
+   "id": "UDL-IE-0338",
+   "name": "The Crown Kept I",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 5,
+   "activity": "PvP",
+   "objectives": [
+    "Earn 30 minutes of Crown glory while you hold the Crown of Bones.",
+    "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+    "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers."
+  },
+  {
+   "id": "UDL-IE-0339",
+   "name": "The Crown Kept II",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Kept I, which must be verified first.",
+    "Earn 60 minutes of Crown glory while you hold the Crown of Bones.",
+    "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+    "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-IE-0338"
+  },
+  {
+   "id": "UDL-IE-0340",
+   "name": "The Crown Kept III",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Kept II, which must be verified first.",
+    "Earn 120 minutes of Crown glory while you hold the Crown of Bones.",
+    "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+    "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-IE-0339"
+  },
+  {
+   "id": "UDL-IE-0341",
+   "name": "The Crown Kept IV",
+   "rank": "Initiate",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Kept III, which must be verified first.",
+    "Earn 240 minutes of Crown glory while you hold the Crown of Bones.",
+    "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+    "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-IE-0340"
+  },
+  {
+   "id": "UDL-SE-0374",
+   "name": "The Crown Reclaimed I",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 10,
+   "activity": "PvP",
+   "objectives": [
+    "Reclaim the Crown of Bones from a Crown-thief 1 time, by killing the enemy who holds it.",
+    "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers."
+  },
+  {
+   "id": "UDL-SE-0375",
+   "name": "The Crown Reclaimed II",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 15,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Reclaimed I, which must be verified first.",
+    "Reclaim the Crown of Bones from a Crown-thief 3 times, by killing the enemy who holds it.",
+    "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-SE-0374"
+  },
+  {
+   "id": "UDL-SE-0376",
+   "name": "The Crown Reclaimed III",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 20,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Reclaimed II, which must be verified first.",
+    "Reclaim the Crown of Bones from a Crown-thief 6 times, by killing the enemy who holds it.",
+    "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-SE-0375"
+  },
+  {
+   "id": "UDL-SE-0377",
+   "name": "The Crown Reclaimed IV",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Reclaimed III, which must be verified first.",
+    "Reclaim the Crown of Bones from a Crown-thief 10 times, by killing the enemy who holds it.",
+    "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-SE-0376"
+  },
+  {
+   "id": "UDL-SE-0378",
+   "name": "The Crown Reclaimed V",
+   "rank": "Squire",
+   "type": "Elective",
+   "favor": 25,
+   "activity": "PvP",
+   "objectives": [
+    "Follows The Crown Reclaimed IV, which must be verified first.",
+    "Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.",
+    "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+    "Counts are totals since your Path was approved."
+   ],
+   "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+   "lore": "The Crown is ours. Whoever takes it answers to the dead.",
+   "status": "Proposed",
+   "note": "War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.",
+   "after": "UDL-SE-0377"
   }
  ],
  "removed": [

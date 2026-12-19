@@ -23,4 +23,7 @@
     <Binding name="UDLBLACKLEDGER_WARROOM" category="ADDONS">
         UDLBlackLedger_OpenWarRoom()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_WRAITH" category="ADDONS">
+        UDLBlackLedger_WraithWord()
+    </Binding>
 </Bindings>

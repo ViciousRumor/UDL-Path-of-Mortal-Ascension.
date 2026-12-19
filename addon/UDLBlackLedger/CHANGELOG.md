@@ -1,5 +1,26 @@
 # The Black Ledger: changes
 
+## 0.88.0
+- **Crown of Bones** (War Room banner, Souls of the Slain): one Crown for the whole guild. When nobody holds it, the next kill by a member claims it. An enemy who kills the holder steals it and is marked Crown-thief on their nameplate, tooltip, the alerts and the Hunted ladder. Killing the Crown-thief reclaims it. Kept 48 hours, it is lost and the thief climbs two tiers on the Hierarchy.
+- **Crown glory**: each minute the holder spends flagged outside towns, sanctuaries, rest and instances is a minute of glory and a Soul, but only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour, so an idle holder earns nothing. The weekly record names the longest reign, most reclaims, most glory and the thief who kept it longest. Crownbearer for 24 hours with the Crown in all.
+- **Phylactery** (Souls of the Slain, its own tracker): carry your pot in a Phylactery for a session. It grows in grades 1 to 5, up to twice the Souls, and banks only in a town, at a graveyard (target the Spirit Healer) or at the guild rally point, or by logging off rested. Dying shatters it. Guildmates have 10 minutes to avenge you: half the shards come back to your bank and the avenger earns a quarter. Grade 5 carriers are announced for an escort.
+- **Guild rally point**: the Arch Lich or an Officer sets it with /bl rally where they stand. Shown on the map.
+- **Wraith Walk** (starts by itself on an open world death): every enemy your ghost sees is told to the guild, with a pale mark on the gank map. /bl wraith, or its key binding, sends the Wraith's word: how many, which classes, where. A guildmate's kill within 5 minutes on an enemy you reported shares 3 Souls. Wraith's Debt warns when an enemy who killed you 3 times tonight is near your corpse. The Grave Ledger sums the night's Wraith minutes. Restless Dead for 100 Wraith sightings that led to kills. A Wraith who scouted their killer gets 15 minutes for the avenging instead of 10.
+- **Forever checks**: /blackledger check reports ghost nameplates and shared positions. Settings, Wraith eyes can use target and mouseover only; Crown place can show the zone only.
+- Three feature switches, eleven alerts, three trackers, Settings rows, /bl crown, /bl phylactery, /bl bank, /bl wraith, /bl rally, /bl test crown, phylactery and wraith. The Hunted catch-up carries the Crown too.
+- New War Oaths, Proposed for Inner Council: The Crown Kept I to IV (Initiate) and The Crown Reclaimed I to V (Squire).
+
+## 0.87.0
+- **The Hunted** (PvP tab): the Hierarchy of the Hunted, one guild ladder of the enemies who killed us most. Marked, Hunted, Captain, Warlord (top 3 only) and Bane of the Dead (only 1). An enemy climbs by killing members and falls by dying to UDL; every rise is told to the guild.
+- **Scars and epithets**: each death to UDL leaves a scar (who, where, when). Scars earn the Twice-Fallen, the Humbled and Bane No More. A Bane killed 3 times in a week is cast down to Marked, and the ladder says so in plain words.
+- **The Ossuary**: enemies cast off the ladder from Hunted or higher become skulls with their rise, scars and the final blow. Bane skulls glow.
+- **Traits**: Pack hunter, Lone wolf, Night stalker, Dawn raider, Haunts a zone, Relentless, Preys on the young and Breaker of a class, worked out from what members saw. Shown on The Hunted, the enemy's tooltip and the alert.
+- **Rewards**: bonus Souls for killing a ladder enemy (2, 5, 10, 25 or 60 by tier) and the Nemesis Breaker mark for ending a Warlord or the Bane. Never Favor.
+- **Catch-up**: on login a member asks the online Arch Lich and Officers for the ladder and adopts it when it is newer, so members who were offline agree again. Skulls are added, never lost.
+- **Open world only** by default. Settings, Battlegrounds counts battleground kills and deaths too.
+- /bl test hunted shows its sample apart from the real ladder, which keeps counting meanwhile.
+- War Room panel, The Hunted tracker, four alerts, a feature switch, Settings rows, /bl hunted, /bl test hunted, and an Enemy levels line in /blackledger check.
+
 ## 0.86.1
 - **Words and names** (Guild tab): every name the Black Ledger uses, explained in one line, grouped by where it lives.
 - **Find a screen** finds names too. Typing "blooding" opens Words and names on The Blooding.

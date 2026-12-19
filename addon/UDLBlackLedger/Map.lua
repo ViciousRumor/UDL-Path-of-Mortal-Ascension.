@@ -256,7 +256,8 @@ function ns.newMapPainter(gm, api)
                 d:SetSize(size, size)
                 paint(d, nil)
                 if m.color then d.texture:SetVertexColor(m.color[1], m.color[2], m.color[3])
-                elseif m.kind == "killed" then d.texture:SetVertexColor(0.85, 0.08, 0.06) else d.texture:SetVertexColor(1, 0.55, 0.1) end
+                elseif m.kind == "killed" then d.texture:SetVertexColor(0.85, 0.08, 0.06)
+                elseif m.kind == "wraith" then d.texture:SetVertexColor(0.72, 0.84, 1) else d.texture:SetVertexColor(1, 0.55, 0.1) end
                 d.pin = m.color and {name = m.label, mapID = m.mapID, x = m.x, y = m.y} or nil
                 d.label = m.label or (ns.gankLabel and ns.gankLabel(m)) or ""
                 d.nameText:SetText("")

@@ -407,6 +407,76 @@ G.TRACKERS = {
         for _, m in ipairs(w.members) do if #out >= LINES then break end; out[#out+1] = {m.name .. ", " .. m.role} end
         return out
     end},
+    -- The Hunted (0.87.0): ladder enemies seen near you in the last 15 minutes, then the top of the ladder.
+    {key = "hunted", title = "The Hunted", view = "hunted", default = true,
+        only = function(db)
+            if G.huntedSampleDb then return true end
+            for _, at in pairs(G.huSeen or {}) do if time() - at < 900 then return true end end
+            return false
+        end,
+        lines = function(db)
+        db = G.huntedSampleDb or db
+        local out = {}
+        for name, at in pairs(G.huSeen or {}) do
+            local tier = ns.huntedTier(db, name)
+            if tier > 0 and time() - at < 900 then out[#out+1] = {("Near: %s %s"):format(ns.tierName(tier), name), "red"} end
+        end
+        for i, f in ipairs(ns.huntedLadder(db)) do
+            if #out >= LINES or i > 3 then break end
+            out[#out+1] = {ns.huntedLine(f), i == 1 and "gold" or nil}
+        end
+        return out
+    end},
+    -- Crown of Bones (0.88.0): shown while you hold it or a Crown-thief has it.
+    {key = "crown", title = "Crown of Bones", view = "warroom", default = true,
+        only = function(db)
+            local c = ns.crown(G.crownSampleDb or db)
+            return G.crownSampleDb ~= nil or ns.sameName(c.holder or "", G.me()) or c.thief ~= nil
+        end,
+        lines = function(db)
+        db = G.crownSampleDb or db
+        local c = ns.crown(db)
+        local out = {{ns.crownLine(db, time()), c.thief and "red" or "gold"}}
+        if ns.sameName(c.holder or "", G.me()) then
+            local wk = c.glory[ns.weekKey(time())] or {}
+            out[#out+1] = {("Your Crown glory this week: %d minutes"):format(wk[ns.shortName(G.me())] or 0)}
+            out[#out+1] = {"Glory counts flagged, outside towns and rest"}
+            out[#out+1] = {"Needs an enemy seen in 5 minutes, a Claimed Ground or zone pressure"}
+        end
+        for _, l in ipairs(ns.crownWeek(db, time())) do if #out < LINES then out[#out+1] = {l} end end
+        return out
+    end},
+    -- Phylactery (0.88.0): while you carry one.
+    {key = "phylactery", title = "Phylactery", view = "souls", default = true,
+        only = function(db) return ns.phylactery(db).on == true end,
+        lines = function(db)
+        local s = ns.souls(db)
+        local g, mult = ns.phylGrade(s.pot)
+        local out = {{("Grade %d, x%s: %d Souls carried"):format(g, tostring(mult), s.pot), g >= 5 and "gold" or nil}}
+        local nextG = ns.PHYL_GRADES[g + 1]
+        if nextG then out[#out+1] = {("Grade %d at %d Souls"):format(g + 1, nextG.at)} end
+        out[#out+1] = {"Bank in a town, at a graveyard or at the rally point"}
+        out[#out+1] = {"Dying shatters it"}
+        return out
+    end},
+    -- Wraith Walk (0.88.0): while you walk as a ghost.
+    {key = "wraith", title = "Wraith Walk", view = "souls", default = true,
+        only = function(db) return G.wraithWalk ~= nil or (G.wraithSampleAt or 0) > time() - 60 end,
+        lines = function(db)
+        local walk = G.wraithWalk or G.wraithSample
+        if not walk then return {} end
+        local out = {{("Walking %d min. Killed by %s"):format(math.floor((time() - walk.start) / 60), walk.killer or "?"), "gold"}}
+        local names = {}
+        for name, s in pairs(walk.seen) do names[#names+1] = {name = name, s = s} end
+        table.sort(names, function(a, b) return a.s.at > b.s.at end)
+        for _, n in ipairs(names) do
+            if #out >= LINES - 2 then break end
+            out[#out+1] = {n.name .. (n.s.class and (", " .. n.s.class) or "") .. (ns.wraithDebt(db, n.name, time()) and ", Wraith's Debt" or ""), ns.wraithDebt(db, n.name, time()) and "red" or nil}
+        end
+        out[#out+1] = {ns.graveLine(db, time())}
+        out[#out+1] = {"/bl wraith sends what you see to the guild"}
+        return out
+    end},
     -- Tournament (0.86.0): your next match.
     {key = "tourney", title = "Tournament", view = "duels", default = true,
         only = function(db) return ns.nextMatch(db, G.me()) ~= nil end,
@@ -847,6 +917,10 @@ G.slash = {
             "/bl warroom - open the War Room",
             "/bl wars - open Wars and the Black List",
             "/bl grounds, /bl season - Claimed Grounds and War Season",
+            "/bl hunted - the Hierarchy of the Hunted and the Ossuary",
+            "/bl phylactery - carry or set down a Phylactery. /bl bank banks it",
+            "/bl wraith [words] - send what your ghost sees. /bl wraith rejoin or hold",
+            "/bl rally - the Arch Lich or an Officer sets the guild rally point here",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
@@ -926,6 +1000,20 @@ G.slash.warroom = function() G.openView("warroom"); return "warroom" end
 G.slash.wars = function() G.openView("wars"); return "wars" end
 G.slash.grounds = function() G.openView("grounds"); return "grounds" end
 G.slash.season = function() G.openView("season"); return "season" end
+G.slash.hunted = function() G.openView("hunted"); return "hunted" end
+-- 0.88.0: the Crown of Bones, the Phylactery and the Wraith Walk.
+local function say(fn, ...)
+    local ok, msg = pcall(fn, ...)
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+    return ok and msg or nil
+end
+G.slash.crown = function() G.openView("warroom"); return "crown" end
+G.slash.phylactery = function() return say(G.phylToggle) end
+G.slash.bank = function() return say(G.bankSouls) end
+G.slash.wraith = function(rest) return say(G.wraithSay, rest) end
+G.slash.rally = function() return say(G.setRally) end
+BINDING_NAME_UDLBLACKLEDGER_WRAITH = "Send what your Wraith sees to the guild"
+function UDLBlackLedger_WraithWord() G.slash.wraith("") end
 G.slash.duels = function() G.openView("duels"); return "duels" end
 G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle" end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
