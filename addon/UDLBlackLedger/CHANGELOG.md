@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.91.0
+- **Myrkul's Omens** (zone forecast; top of Enemy intelligence, a Home tile): every enemy the guild sees, kills or dies to in the open world is kept by zone and hour of the week. Once a zone and hour has 20 sightings the addon forecasts it: Quiet, Restless, Stirring or Bloodtide, with the enemies to expect and the class seen most. Sightings fade over 6 weeks. Too few shows Unclear.
+- **Tonight's Omens**: the three hottest zones between 5 pm and 2 am by your clock, and the best hour to fight. An enemy on the Hierarchy of the Hunted gets a line of their own once seen 5 times.
+- **Omen streak and Prophecy check**: standing in a forecast Bloodtide counts the night. 10 nights in a row earn Reader of Omens. Each morning the addon says how many of last night's omens came true.
+- **Calm before the storm**: Mark this zone on Enemy intelligence, or /bl omen mark, warns you 15 minutes before a Bloodtide there. A kill inside a forecast Bloodtide pays 2 more Souls.
+- **Whispers of Myrkul** (daily contracts; a new screen on the Path tab, a Home tile, its own tracker): three whispers a day, easy, hard and strange, written from the gaps in your own record: classes you never killed, zones the guild fights in without you, the enemy who killed you most, dungeons you never ran with a Bone Card. They complete themselves from your own events and end at midnight by your clock.
+- **Devotion streak**: each whisper pays Souls, plus 1 for each streak day up to 5. Every 7 streak days brings the Seventh Whisper for 25 Souls. A 30 day streak earns Myrkul's Devoted. Refuse one whisper a day; three days of refusing in a row makes the easy whisper a hard one. Losing all week turns the hard whisper to revenge, winning all week to a pride test.
+- **Forever check**: /blackledger check counts the omen sightings kept. Settings, Omen forecasts lets a small guild forecast from 10.
+- Two feature switches, four alerts, one tracker, /bl whispers, /bl whispers refuse, /bl omens, /bl omen mark, /bl test omens and whispers. Marks: Reader of Omens, Myrkul's Devoted. Home shows six tiles, three to a row.
+- The PvP guide names both.
+- **Fix**: the addon read the kind of instance wrongly in seven places, so it never knew a battleground from the open world. Battleground kills are now marked, the Hierarchy leaves them out unless you turn them on, enemy scans stop inside instances, and the Wraith Walk no longer starts in a dungeon.
+
 ## 0.90.0
 - **Bone Deck** (dungeon rule cards; a new screen on the PvE tab, its own tracker): the party leader picks up to 5 Bone Cards, or draws 3, and locks the hand inside the dungeon before the first boss. Every party member accepts with /bl rite accept. Each boss pays 2 Souls, times the cards kept. A broken card only loses its own bonus and the run goes on.
 - **The nine cards**: The Unbroken Chain (no deaths), Empty Flasks (no potions), The Hourglass (beat the guild record), Bloodline (one race), Bare Bones (level cap), Four Who Fight (4 players), No Rest (no food or drink), Wrong Way Round (bosses in reverse) and Myrkul's Coin (a hidden card shown at the first boss). Each addon reports its own deaths and potions. The leader's addon checks size, races, levels, boss order and time. No Rest is reported by the party with /bl rite broke.
