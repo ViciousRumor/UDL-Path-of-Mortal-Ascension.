@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted", "bonedeck"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted", "bonedeck", "whispers"}
 local inset = 16
 local gap = 8
 
@@ -1943,6 +1943,14 @@ end
 
 -- World PvP: what the game shows about kills, deaths and enemies nearby (WarRecord.lua keeps the record).
 function G.zoneName() return GetRealZoneText and GetRealZoneText() or "" end
+-- The kind of instance you are in: party, raid, pvp or arena. nil in the open world.
+-- (Written out because "IsInInstance and IsInInstance()" keeps only the first of the two answers.)
+function G.instanceKind()
+    if not IsInInstance then return nil end
+    local inside, kind = IsInInstance()
+    if not inside or kind == "none" then return nil end
+    return kind
+end
 -- An enemy player in a unit slot, if the game shows the name: name, class, guild.
 function G.enemyIn(unit)
     if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy and UnitIsEnemy("player", unit)) then return nil end
@@ -1955,7 +1963,7 @@ end
 function G.shareWar(kind, name, class, zone, guild, tags, extra)
     if not (courier and G.guildOK()) then return end
     -- 0.87.0: battleground events are marked, so the Hierarchy can leave them out.
-    local _, ikind = IsInInstance and IsInInstance()
+    local ikind = G.instanceKind()
     if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
@@ -1998,6 +2006,10 @@ function G.onHonorKillGained(gain)
     end
     if G.fight then ns.fightKill(G.fight, victim) end
     local soulLines = {huLine}
+    if victim then
+        local ok, line = pcall(G.myrkulKill, victim, class, zone, G.huntedPack())
+        if ok and line then soulLines[#soulLines+1] = line end
+    end
     for i = 1, math.max(1, gain or 1) do
         local ok, _, _, lines = pcall(G.soulKill, i == 1 and victim or nil)
         if ok and lines then for _, l in ipairs(lines) do soulLines[#soulLines+1] = l end end
@@ -2080,7 +2092,7 @@ function G.recordDeath(death, recap)
     if name then
         G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel, shards = G.phylShardsNow()})
         -- 0.88.0: a death in the open world starts the Wraith Walk.
-        local _, ikind = IsInInstance and IsInInstance()
+        local ikind = G.instanceKind()
         if not inBg and ikind ~= "party" and ikind ~= "raid" and ikind ~= "arena" then pcall(G.wraithBegin, name) end
         local lvl = tonumber(level) and (tonumber(level) < 0 and " ??" or (" " .. level)) or ""
         local tagLine = ns.tagText(tags)
@@ -2118,6 +2130,7 @@ function G.intelSee(unit, source)
     if fresh and e.level then G.can.enemyLevels = (G.can.enemyLevels or 0) + 1 end
     if fresh and G.featureOn("blacklist") then pcall(G.blacklistSeen, name) end
     if fresh and G.featureOn("pressure") then pcall(ns.notePressure, db, G.zoneName(), "seen", time()) end
+    if fresh then pcall(G.myrkulSeen, name, class) end
     -- 0.88.0: a Wraith's eyes, and the Crown-thief.
     if G.wraithWalk then pcall(G.wraithSee, unit, name, class, guild, source) end
     pcall(G.crownThiefSeen, unit, name)
@@ -2128,7 +2141,7 @@ end
 function G.intelScan()
     if not (db and db.ui) or db.ui.intelOff then return end
     -- World PvP only: battlegrounds have the hunt, and every nameplate there is an enemy.
-    local _, kind = IsInInstance and IsInInstance()
+    local kind = G.instanceKind()
     if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then
         if G.intelList then G.intelList = nil; if G.drawTracker then pcall(G.drawTracker, "nearby") end end
         return
@@ -2449,7 +2462,7 @@ end
 -- After-action reports: a fight begins when combat starts with enemy players about, outside instances.
 function G.intelCombat(starting)
     if not db then return end
-    local _, kind = IsInInstance and IsInInstance()
+    local kind = G.instanceKind()
     if starting then
         if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then return end
         -- A fight with players: an enemy player in your target, or one who had you targeted in the last 10 seconds.
@@ -2542,6 +2555,7 @@ function G.finishRun()
         pcall(G.riteSay, "out", {id = hand.id})
     end
     if not recap then return end
+    if #recap.bosses > 0 then pcall(G.whisperEvent, "left") end
     local record = ns.beatsGuildRecord(db, recap)
     local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
     G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. "." .. extra)
@@ -2556,7 +2570,7 @@ function G.onRunEvent(event, a, b, c, d, e)
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
         G.can.bossEvents = (G.can.bossEvents or 0) + 1
-        if ns.runBoss(db, tostring(b), time()) then pcall(G.onDungeonBoss, tostring(b)) end
+        if ns.runBoss(db, tostring(b), time()) then pcall(G.onDungeonBoss, tostring(b)); pcall(G.whisperEvent, "boss", {}) end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
         if item then ns.runLoot(db, item, quality) end
@@ -5143,7 +5157,7 @@ G.ICON = "Interface\\Icons\\"
 G.TABS = {
     {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
-        "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "mentornotes", "myactivities", "myrecord"}},
+        "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the Guild Map and recruitment",
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "warchronicle", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
@@ -5171,7 +5185,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01", bonedeck = "INV_Misc_Bone_01"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01", bonedeck = "INV_Misc_Bone_01", whispers = "Spell_Shadow_Possession"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5397,6 +5411,7 @@ card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who h
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("bonedeck", "Bone Deck", "Dungeon rule cards for more Souls, and the Weekly Rite")
+card("whispers", "Whispers of Myrkul", "Three daily contracts written from your own record")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
@@ -6744,6 +6759,10 @@ G.intelDetails = scrollText(views.intel, "UDLBlackLedgerIntelScroll", -26, 40)
 function G.refreshIntel()
     G.intelHeading:SetText("Enemy intelligence")
     local rows = {"Seen only as far as the game shows: nameplates, your target, mouseover, focus and your group's targets.", ""}
+    if G.featureOn("omens") and G.omenRows then
+        for _, l in ipairs(G.omenRows()) do rows[#rows+1] = l end
+        rows[#rows+1] = ""
+    end
     local list = ns.intelNearby(G.nearby, db, time(), G.intelLevel("player"))
     rows[#rows+1] = "Nearby now:"
     if #list == 0 then rows[#rows+1] = "  No enemy players in sight." end
@@ -7850,6 +7869,8 @@ function G.refreshIntel()
     G.mClassButton:SetText("Tips for: " .. ns.ENEMY_CLASSES[G.mClass])
     G.pinButton:SetText(G.pinMode and "Pin mode: on" or "Pin mode")
     G.pinButton:SetShown(on and G.reviewer())
+    G.omenMarkButton:SetShown(G.featureOn("omens"))
+    G.omenMarkButton:SetText(ns.omens(db).marked[G.zoneName()] and "Unmark this zone" or "Mark this zone")
     G.mClassButton:SetShown(on); G.tipField:SetShown(on); G.tipField.label:SetShown(on)
     local area = _G.UDLBlackLedgerIntelScroll
     if area then
@@ -8638,7 +8659,7 @@ function G.huntedCatchUp()
 end
 -- Battlegrounds count only when this member turns them on.
 function G.huntedCounts()
-    local _, kind = IsInInstance and IsInInstance()
+    local kind = G.instanceKind()
     return not (kind == "pvp" or kind == "arena") or db.ui.huntedBg == true
 end
 
@@ -9145,11 +9166,12 @@ end
 -- A kill may answer a Call to Arms.
 function G.bondOnKill(victim, zone)
     if not G.featureOn("calls") then return end
-    local _, ikind = IsInInstance and IsInInstance()
+    local ikind = G.instanceKind()
     if ikind == "pvp" or ikind == "arena" or ikind == "party" or ikind == "raid" then return end
     local call = ns.answerCall(db, me, zone, victim, time())
     if not call then return end
     G.addSouls(ns.CALL_SOULS)
+    pcall(G.whisperEvent, "call", {zone = zone, enemy = victim})
     G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead. %d Souls"):format(call.by, victim, ns.CALL_SOULS), {subject = call.by .. call.at})
 end
 
@@ -9575,7 +9597,7 @@ ns.addTest({key = "calls", about = "An answered Call to Arms", run = function()
 end})
 
 -- The PvP guide: a chapter of the Handbook screen (handbook/proposals/PvP_Guide_Draft.md, built into Handbook.lua).
-G.GUIDE_AT = {warroom = "Finding your way", souls = "Keeping your Souls", worldpvp = "Fighting together", intel = "Good to know", hunted = "The guild's enemies",
+G.GUIDE_AT = {whispers = "What a kill gives you", warroom = "Finding your way", souls = "Keeping your Souls", worldpvp = "Fighting together", intel = "Good to know", hunted = "The guild's enemies",
     bounties = "The guild's enemies", placebounty = "The guild's enemies", wars = "Wars, grounds and seasons", grounds = "Wars, grounds and seasons",
     season = "Wars, grounds and seasons", warchronicle = "Wars, grounds and seasons", duels = "Fighting together", battlegrounds = "Fighting together",
     blooding = "Fighting together", reviews = "Fighting together", guildmap = "Fighting together"}
@@ -10021,6 +10043,7 @@ function G.riteDecline()
 end
 function G.riteReward(rec)
     G.addSouls(rec.souls)
+    pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
     G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec), {subject = rec.id})
     if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
     G.riteDraw()
@@ -10424,6 +10447,250 @@ ns.addTest({key = "weeklyrite", about = "The Weekly Rite with a sample board and
     G.alert("weeklyrite", "Sample: This week's Rite: " .. (w and ns.weeklyLine(w) or "Scarlet Monastery"), {force = true})
     G.alert("ritechampion", "Sample: Your party is Rite Champion", {force = true})
     return "Bone Deck shown with a sample Weekly Rite board"
+end})
+
+-- Myrkul's Omens and the Whispers of Myrkul (0.91.0, Myrkul.lua).
+function G.myrkulDb() return G.myrkulSampleDb or db end
+-- Seconds your clock is ahead of UTC, and your local day number.
+function G.localOffset(now)
+    local l, u = date("*t", now), date("!*t", now)
+    local diff = (l.hour * 60 + l.min) - (u.hour * 60 + u.min)
+    if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
+    return diff * 60
+end
+-- Days and nights are counted on the game server's clock, so moving the computer's clock deals nothing new.
+function G.dayStart(now) return now - (now + G.localOffset(now)) % 86400 end
+function G.localDay(now) return math.floor((now + G.localOffset(now)) / 86400) end
+function G.toMidnight(now) return 86400 - (now + G.localOffset(now)) % 86400 end
+function G.spanText(seconds)
+    local m = math.max(1, math.ceil(seconds / 60))
+    return m >= 60 and ("%d h %d min"):format(math.floor(m / 60), m % 60) or (m .. " min")
+end
+function G.omenWhen(t, now)
+    local l = date("*t", t)
+    return (G.localDay(t) == G.localDay(now) and "" or (date("%a", t) .. " ")) .. ns.hour12(l.hour)
+end
+-- Tonight: 5 pm to 2 am by your clock. Before 2 am it is still last night.
+function G.omenWindow(now)
+    local off = G.localOffset(now)
+    local secs = (now + off) % 86400
+    local midnight = now - secs
+    if secs < 7200 then return now, midnight + 7200, G.localDay(now) - 1 end
+    return math.max(now, midnight + 17 * 3600), midnight + 26 * 3600, G.localDay(now)
+end
+function G.omenRows()
+    local odb, now = G.myrkulDb(), G.serverNow()
+    local o = ns.omens(odb)
+    local rows = {G.myrkulSampleDb and "Myrkul's Omens (forecast), sample:" or "Myrkul's Omens (forecast):"}
+    local zone = G.zoneName()
+    if zone ~= "" then rows[#rows+1] = "  Now: " .. safeText(ns.omenText(ns.omenAt(odb, zone, now), "this hour")) end
+    local from, to = G.omenWindow(now)
+    local list = ns.omensBetween(odb, from, to, 3)
+    if #list == 0 then
+        rows[#rows+1] = ("  Tonight: unclear. A zone and hour needs %d sightings. The guild has %d in all."):format(ns.omenNeed(odb), o.total or 0)
+    end
+    for _, om in ipairs(list) do rows[#rows+1] = "  Tonight: " .. safeText(ns.omenText(om, G.omenWhen(om.t, now))) end
+    if list[1] then rows[#rows+1] = ("  Best hour to fight: %s in %s."):format(G.omenWhen(list[1].t, now), safeText(list[1].zone)) end
+    if ns.huntedLadder then
+        local n = 0
+        for _, f in ipairs(ns.huntedLadder(odb)) do
+            local fz, hod = ns.omenFoe(odb, f.name)
+            if fz and n < 3 then
+                n = n + 1
+                rows[#rows+1] = ("  %s %s is most often seen in %s around %s."):format(ns.tierName(f.tier), safeText(f.name), safeText(fz),
+                    ns.hour12(hod + math.floor(G.localOffset(now) / 3600)))
+            end
+        end
+    end
+    local g = o.grade
+    rows[#rows+1] = ("  Omen streak: %d night%s in a Bloodtide. Reader of Omens at %d.%s"):format(o.streak, o.streak == 1 and "" or "s", ns.OMEN_STREAK_MARK,
+        g and (" Prophecy check: %d of %d right last night."):format(g.right, g.total) or "")
+    local marked = {}
+    for z in pairs(o.marked) do marked[#marked+1] = safeText(z) end
+    table.sort(marked)
+    rows[#rows+1] = #marked > 0 and ("  Warned 15 minutes before a Bloodtide in: " .. table.concat(marked, ", ") .. ".")
+        or "  Mark a zone to be warned 15 minutes before its Bloodtide."
+    return rows
+end
+function G.omenMark(zone)
+    assert(G.featureOn("omens"), "Myrkul's Omens are off in Settings, Feature switches.")
+    zone = tostring(zone or "")
+    if zone == "" then zone = G.zoneName() end
+    assert(zone ~= "", "No zone to mark here")
+    local o = ns.omens(db)
+    -- Typed names match the zones the Omens know, whatever the capitals.
+    for z in pairs(o.cells) do if z:lower() == zone:lower() then zone = z end end
+    for z in pairs(o.marked) do if z:lower() == zone:lower() then zone = z end end
+    o.marked[zone] = not o.marked[zone] or nil
+    refresh()
+    return o.marked[zone] and (zone .. " is marked. You are warned 15 minutes before a Bloodtide there.") or (zone .. " is no longer marked.")
+end
+G.omenMarkButton = action(views.intel, 362, 118, "Mark this zone", function() return G.omenMark() end)
+
+function G.whisperPaid(list)
+    local w = ns.whispers(db)
+    for _, x in ipairs(list) do
+        G.addSouls(x.souls)
+        G.alert(x.whisper.slot == "seventh" and "whispers" or "whisperdone", ("%s kept: %s %d Souls. Devotion streak %d"):format(
+            x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, x.souls, w.streak), {subject = tostring(w.day) .. x.whisper.text})
+    end
+    if #list > 0 then
+        if w.streak >= ns.WHISPER_MARK then G.markEarned(ns.earnMark(db, "devoted", G.serverNow())) end
+        if G.drawTracker then pcall(G.drawTracker, "whispers") end
+        if G.nav and (G.nav.view == "whispers" or not G.nav.view) and frame:IsShown() then pcall(refresh) end
+    end
+end
+function G.whisperEvent(kind, info)
+    if not (db and G.featureOn("whispers")) or ns.whispers(db).day ~= G.localDay(G.serverNow()) then return end
+    G.whisperPaid(ns.whisperEvent(db, kind, info, G.serverNow()))
+end
+function G.inInstance()
+    local ikind = G.instanceKind()
+    return ikind == "pvp" or ikind == "arena" or ikind == "party" or ikind == "raid"
+end
+-- An honorable kill with the enemy targeted. Returns a line when a Bloodtide paid for it.
+function G.myrkulKill(victim, class, zone, pack)
+    if G.inInstance() then return nil end
+    pcall(G.whisperEvent, "kill", {enemy = victim, class = class, zone = zone, pack = pack})
+    if G.featureOn("omens") and zone ~= "" and ns.omenAt(db, zone, G.serverNow()).level >= 4 then
+        G.addSouls(ns.OMEN_KILL_SOULS)
+        return ("Bloodtide kill: %d bonus Souls"):format(ns.OMEN_KILL_SOULS)
+    end
+end
+function G.myrkulSeen(name, class)
+    if G.inInstance() then return end
+    local zone = G.zoneName()
+    if G.featureOn("omens") then ns.omenNote(db, {kind = "seen", enemy = name, class = class, zone = zone}, G.serverNow()) end
+    pcall(G.whisperEvent, "seen", {enemy = name, class = class, zone = zone})
+end
+function G.myrkulTick()
+    if not (db and db.ui and me) then return end
+    local now = G.serverNow()
+    if (G.myrkulTickAt or 0) > now - 10 then return end
+    G.myrkulTickAt = now
+    if G.featureOn("whispers") then
+        if ns.whisperDeal(db, G.localDay(now), now, math.random, G.dayStart(now)) then
+            local w = ns.whispers(db)
+            local seventh = w.list[4] ~= nil
+            G.alert("whispers", seventh and "Myrkul whispers. The Seventh Whisper is among them. All end at midnight"
+                or ("Myrkul whispers %d contracts. They end at midnight"):format(#w.list), {subject = "day" .. w.day})
+            if G.drawTracker then pcall(G.drawTracker, "whispers") end
+        end
+    end
+    if not G.featureOn("omens") then return end
+    if (G.omenTrimAt or 0) < now - 3600 then G.omenTrimAt = now; ns.omenTrim(db, now) end
+    local from, to, day = G.omenWindow(now)
+    local night, fresh = ns.omenSnapshot(db, day, from, to)
+    if fresh then
+        local f = night.list[1]
+        if f then G.alert("omens", ("Tonight's Omens: %s %s at %s"):format(f.zone, ns.omenName(f.level), G.omenWhen(f.t, now)), {subject = "night" .. day}) end
+    end
+    local g = ns.omenGrade(db, now)
+    if g then G.alert("omens", ("Prophecy check: %d of %d of last night's omens came true"):format(g.right, g.total), {subject = "grade" .. g.day}) end
+    local o = ns.omens(db)
+    local nextHour = now - now % 3600 + 3600
+    if nextHour - now <= ns.OMEN_CALM then
+        for zone in pairs(o.marked) do
+            if ns.omenAt(db, zone, nextHour).level >= 4 and ns.omenAt(db, zone, now).level < 4 then
+                G.alert("omencalm", ("Calm before the storm: a Bloodtide is forecast in %s in %s"):format(zone, G.spanText(nextHour - now)), {subject = zone .. nextHour})
+            end
+        end
+    end
+    local zone = G.zoneName()
+    if zone ~= "" and not G.inInstance() then
+        local streak = ns.omenAttend(db, zone, now, day)
+        if streak then
+            G.alert("omens", ("You stand in a Bloodtide. Omen streak %d"):format(streak), {subject = "attend" .. day})
+            if streak >= ns.OMEN_STREAK_MARK then G.markEarned(ns.earnMark(db, "omenreader", now)) end
+            pcall(G.whisperEvent, "omen", {zone = zone})
+        end
+    end
+end
+
+G.whHeading = label(views.whispers, 0, "GameFontNormalLarge")
+G.whDetails = scrollText(views.whispers, "UDLBlackLedgerWhispersScroll", -26, 40)
+G.wh = {sel = 1}
+function G.whisperRows(wdb, brief)
+    local w, now = ns.whispers(wdb), G.serverNow()
+    local rows = {}
+    for i, wsp in ipairs(w.list) do
+        rows[#rows+1] = ns.whisperLine(wsp) .. ((brief or wsp.done) and "" or (" %d Souls"):format(ns.whisperPay(wdb, wsp)))
+    end
+    return rows
+end
+function G.refreshWhispers()
+    local wdb, now = G.myrkulDb(), G.serverNow()
+    local w = ns.whispers(wdb)
+    G.whHeading:SetText(G.myrkulSampleDb and "Whispers of Myrkul (daily contracts): sample" or "Whispers of Myrkul (daily contracts)")
+    local rows, go = {}, {}
+    if not G.featureOn("whispers") then rows[#rows+1] = "The Whispers of Myrkul are switched off. Settings, Feature switches turns them on."; rows[#rows+1] = "" end
+    rows[#rows+1] = ("Devotion streak: %d day%s. Best %d. Whispers kept: %d."):format(w.streak, w.streak == 1 and "" or "s", math.max(w.bestStreak or 0, w.streak), w.done)
+    rows[#rows+1] = ("They end at midnight, in %s. Each pays Souls, plus 1 for each streak day, up to %d. Never Favor."):format(G.spanText(G.toMidnight(now)), ns.WHISPER_STREAK_BONUS)
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Today:"
+    if #w.list == 0 then rows[#rows+1] = "  Myrkul is silent. Whispers come within a minute of logging in." end
+    G.wh.sel = math.max(1, math.min(G.wh.sel, math.max(1, #w.list)))
+    for i, line in ipairs(G.whisperRows(wdb)) do
+        line = safeText(line)
+        rows[#rows+1] = (i == G.wh.sel and "> " or "  ") .. line
+        go[line] = function() G.wh.sel = i; refresh() end
+    end
+    rows[#rows+1] = ""
+    if w.mood == "revenge" then rows[#rows+1] = "Myrkul sees you losing this week. The hard whisper is revenge."
+    elseif w.mood == "pride" then rows[#rows+1] = "Myrkul sees you winning this week. The hard whisper tests your pride." end
+    rows[#rows+1] = w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place."
+    if w.refuseRun >= ns.WHISPER_REFUSE_RUN then rows[#rows+1] = ("You refused %d days in a row. The easy whisper is hard today."):format(w.refuseRun) end
+    local left = ns.WHISPER_SEVENTH - w.streak % ns.WHISPER_SEVENTH
+    rows[#rows+1] = w.list[4] and ("The Seventh Whisper is here. It pays %d Souls and cannot be refused."):format(ns.WHISPER_SOULS.seventh)
+        or ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next in %d day%s."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh, left, left == 1 and "" or "s")
+    rows[#rows+1] = ("Myrkul's Devoted (prestige mark): a %d day streak."):format(ns.WHISPER_MARK)
+    G.whDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    local sel = w.list[G.wh.sel]
+    G.whRefuse:SetShown(not G.myrkulSampleDb and sel ~= nil and not sel.done and sel.slot ~= "seventh" and w.refusedOn ~= w.day)
+end
+function G.whisperRefuse(index)
+    assert(G.featureOn("whispers"), "The Whispers of Myrkul are off in Settings, Feature switches.")
+    local wsp = ns.whisperRefuse(db, index, math.random, G.serverNow())
+    if G.drawTracker then pcall(G.drawTracker, "whispers") end
+    refresh()
+    return "Refused. Myrkul whispers instead: " .. wsp.text
+end
+G.whRefuse = action(views.whispers, 0, 150, "Refuse this whisper", function() return G.whisperRefuse(G.wh.sel) end)
+function G.whisperCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "refuse" then return G.whisperRefuse(tonumber(arg) or G.wh.sel) end
+    G.openView("whispers")
+    return "Whispers of Myrkul opened"
+end
+function G.omenCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "mark" or word == "unmark" then return G.omenMark(arg) end
+    G.openView("intel")
+    return "Myrkul's Omens are on the Enemy intelligence screen"
+end
+function G.buildMyrkulSettings(ui)
+    G.settingRow("Myrkul's Omens", true)
+    G.settingChoice("Omen forecasts", "20 sightings", function() ui().omenLow = not ui().omenLow or nil end,
+        function() return "Sightings a zone and hour needs before a forecast. 10 for a small guild", ui().omenLow and "10 sightings" or "20 sightings" end)
+end
+ns.addTest({key = "omens", about = "Myrkul's Omens with sample sightings, on the Enemy intelligence screen", run = function()
+    G.openView("intel")
+    G.myrkulSampleDb = {}
+    ns.omenSample(G.myrkulSampleDb, G.serverNow())
+    refresh()
+    G.alert("omens", "Sample: Tonight's Omens: Hillsbrad Foothills Bloodtide at 8 pm", {force = true})
+    G.alert("omencalm", "Sample: Calm before the storm: a Bloodtide is forecast in Hillsbrad Foothills in 15 min", {force = true})
+    return "Enemy intelligence shown with sample Omens"
+end})
+ns.addTest({key = "whispers", about = "Three sample Whispers of Myrkul, one kept", run = function()
+    G.openView("whispers")
+    G.myrkulSampleDb = {}
+    ns.whisperSample(G.myrkulSampleDb, G.localDay(G.serverNow()), G.serverNow())
+    refresh()
+    G.alert("whispers", "Sample: Myrkul whispers 3 contracts. They end at midnight", {force = true})
+    G.alert("whisperdone", "Sample: Whisper kept: Send one enemy to me before midnight. 8 Souls. Devotion streak 6", {force = true})
+    if G.drawTracker then pcall(G.drawTracker, "whispers") end
+    return "Whispers of Myrkul shown with sample contracts"
 end})
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -13299,9 +13566,10 @@ refresh = function()
     if G.crownSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "souls")) then G.crownSampleDb = nil end
     if G.bondSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "worldpvp" or G.nav.view == "myrecord")) then G.bondSampleDb = nil end
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
+    if G.myrkulSampleDb and not (G.nav and (G.nav.view == "whispers" or G.nav.view == "intel")) then G.myrkulSampleDb = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns, bonedeck = G.refreshBoneDeck,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns, bonedeck = G.refreshBoneDeck, whispers = G.refreshWhispers,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -13673,6 +13941,9 @@ G.HOME_TILES = {
     {key = "daily", icon = "INV_Misc_PocketWatch_01"},
     {key = "you", icon = "INV_Shield_06"},
     {key = "week", icon = "Ability_DualWield"},
+    -- 0.91.0: shown only while their features are on.
+    {key = "whispers", icon = "Spell_Shadow_Possession", feature = "whispers"},
+    {key = "omens", icon = "Spell_Shadow_AuraOfDarkness", feature = "omens"},
 }
 function G.homeTileData()
     local m = roster[me] or {}
@@ -13708,6 +13979,21 @@ function G.homeTileData()
     for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
     d.week = {value = ("%d kill%s - %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
         label = ("this week - %d / %d guildmates online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
+    local snow = G.serverNow()
+    if G.featureOn("whispers") then
+        local kept, all = ns.whisperCount(db)
+        local w = ns.whispers(db)
+        d.whispers = {value = all == 0 and "Myrkul is silent" or ("%d of %d whispers kept"):format(kept, all),
+            label = ("streak %d day%s - ends in %s"):format(w.streak, w.streak == 1 and "" or "s", G.spanText(G.toMidnight(snow))),
+            open = cards.whispers and cards.whispers:IsShown() and "whispers" or nil}
+    end
+    if G.featureOn("omens") then
+        local from, to = G.omenWindow(snow)
+        local om = ns.omensBetween(db, from, to, 1)[1]
+        d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "Omens unclear",
+            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "the guild needs more sightings",
+            open = cards.intel and cards.intel:IsShown() and "intel" or nil}
+    end
     return d
 end
 -- What do I do (0.89.0): the five lines for your rank at the top of Home. Each opens the screen it names.
@@ -13822,10 +14108,15 @@ function G.drawHomeTiles(parent, rowsTop)
     local data = G.homeTileData()
     local width = tonumber(parent:GetWidth()) or 600
     if width < 200 then width = 600 end
-    local cols = width < 520 and 2 or 4
+    local shown = {}
+    for _, t in ipairs(G.homeTiles) do
+        if data[t.key] then shown[#shown+1] = t else t:Hide() end
+    end
+    -- Five or six tiles sit three to a row.
+    local cols = width < 520 and 2 or (#shown > 4 and 3 or 4)
     local tileW = math.floor((width - (cols - 1) * 8) / cols)
     local rowsUsed = 0
-    for i, t in ipairs(G.homeTiles) do
+    for i, t in ipairs(shown) do
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
         rowsUsed = math.max(rowsUsed, row + 1)
         t:ClearAllPoints()
@@ -14677,7 +14968,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
-    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}}
+    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -14800,6 +15091,7 @@ function G.buildSettings()
     G.buildCrownSettings(ui)
     G.buildBondSettings(ui)
     G.buildRiteSettings(ui)
+    G.buildMyrkulSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -15590,7 +15882,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -16279,6 +16571,11 @@ function G.checkLines()
     out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
         or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
         or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
+    -- 0.91.0: Omens need guild sightings. A small guild can forecast from 10 (Settings, Myrkul's Omens).
+    local om, zones = ns.omens(db), 0
+    for _ in pairs(om.cells) do zones = zones + 1 end
+    out[#out+1] = (om.total or 0) == 0 and "  Omen sightings: none kept yet. See enemy players in the open world and check again."
+        or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
     return out
 end
 
