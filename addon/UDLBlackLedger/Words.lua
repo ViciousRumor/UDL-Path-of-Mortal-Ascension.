@@ -143,6 +143,13 @@ ns.WORDS = {
     {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
     {"Ready check plus", "At a ready check: your durability, bags, potions and food. Problems only", "Dungeons and raids"},
     {"Repair warning", "Low durability when you enter a dungeon or join a group", "Dungeons and raids"},
+    -- Ease (0.96.0)
+    {"What should I do now", "One line on Home that picks your next Oath or task. Select it to go there", "Home"},
+    {"Guided tour", "A bar above the window that walks each screen once. /bl tour starts it", "Home"},
+    {"Login line", "One chat line at login: what is new and what is waiting", "Home"},
+    {"Display bar", "Pot, Favor and what is waiting, shown by Titan Panel, ElvUI and other data bars", "Settings"},
+    {"Shopping list", "Raid supplies sent to Auctionator, or listed in chat. /bl shop", "Dungeons and raids"},
+    {"Chat link", "An Oath, a bounty or a run as a link in chat. /bl link", "Home"},
     -- The muster (0.95.0)
     {"Rare call", "A rare or world boss a guildmate saw in your zone. Zone only: layers are hidden", "Looking for group"},
     {"Premade", "A sign-up list for a battleground group, led by the member who posted it", "Looking for group"},

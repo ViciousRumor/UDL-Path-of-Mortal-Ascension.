@@ -5449,6 +5449,10 @@ local function action(parent, x, width, name, callback, raise)
         end
         status:SetText(safeText(message or ""))
     end)
+    -- Hover help (0.96.0): one line on what the button does.
+    item.helpName, item.helpParent = name, parent
+    item:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+    item:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     return item
 end
 
@@ -15336,6 +15340,7 @@ refresh = function()
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.ezSample and G.nav and G.nav.view then G.ezSample = nil; if G.tour and G.tour.offer then G.tour = nil; pcall(G.tourDraw) end end
     if G.muSample and not (G.nav and (G.nav.view == "lfg" or G.nav.view == "warroom")) then G.muSample = nil; if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end end
     if G.kySample and not (G.nav and G.nav.view == "runs") then G.kySample = nil; G.kyCache = nil; if G.drawTracker then pcall(G.drawTracker, "keys"); pcall(G.drawTracker, "run") end end
     if G.sagaSampleDb and not (G.nav and G.nav.view == "saga") then G.sagaSampleDb = nil end
@@ -17166,6 +17171,417 @@ function G.bigAlert(text)
 end
 
 -- The minimap button: click to open or close, right-click for Settings, drag it around the minimap's edge.
+-- Ease (0.96.0, Ease.lua): What should I do now, a wider search, the guided tour, the login line, hover help,
+-- two more key bindings, WeakAuras events, the display bar, AtlasLoot, the shopping list and chat links.
+function G.whatNow()
+    if not (db and me and G.featureOn("whatnow")) then return nil end
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil,
+        shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
+    if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
+    for _, id in ipairs(db.path and db.path.quests or {}) do
+        local j = db.judgments and db.judgments[id]
+        if not ctx.oath and ns.catalog[id] and not (j and j.status == "Verified") and not (db.credits and db.credits[id]) then ctx.oath = ns.catalog[id].name end
+    end
+    local ok, daily = pcall(ns.dailyStatus, db, time())
+    ctx.tasks = ok and type(daily) == "table" and daily.tasks or nil
+    return ns.whatNow(ctx)
+end
+G.oldEzWhatDo = G.drawWhatDo
+function G.drawWhatDo(parent, top)
+    local pick = G.whatNow()
+    if pick and not G.ezNowRow then
+        local r = CreateFrame("Button", nil, parent)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        r.text:SetPoint("LEFT", 4, 0)
+        r.text:SetPoint("RIGHT", -4, 0)
+        r.text:SetJustifyH("LEFT")
+        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .10)
+        r:SetScript("OnClick", function(self) if self.open and cards[self.open] and cards[self.open]:IsShown() then showView(self.open) end end)
+        G.ezNowRow = r
+    end
+    if G.ezNowRow then G.ezNowRow:SetShown(pick ~= nil) end
+    if not pick then
+        if G.ezNowRow then G.ezNowRow.text:SetText("") end
+        return G.oldEzWhatDo(parent, top)
+    end
+    G.ezNowRow:ClearAllPoints()
+    G.ezNowRow:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, top)
+    G.ezNowRow:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    G.ezNowRow:SetHeight(17)
+    G.ezNowRow.open = pick.view
+    G.ezNowRow.text:SetText("What should I do now: " .. safeText(pick.text))
+    local newTop, used = G.oldEzWhatDo(parent, top - 19)
+    return newTop, (used or 0) + 19
+end
+
+-- Search also finds dungeons and enemies.
+G.oldEzFindIndex = G.findIndex
+function G.findIndex()
+    local items = G.oldEzFindIndex()
+    if G.featureOn("findmore") then for _, it in ipairs(ns.findExtra(db)) do items[#items+1] = it end end
+    return items
+end
+G.oldEzFindGo = G.findGo
+function G.findGo(it)
+    if it.kind ~= "Dungeon" and it.kind ~= "Enemy" then return G.oldEzFindGo(it) end
+    G.find:SetText("")
+    G.find:ClearFocus()
+    G.findPanel:Hide()
+    if it.kind == "Dungeon" then
+        G.kyPlace, G.kyCard, G.kyCardSet = ns.briefingDungeon(it.key) or it.key, nil, nil
+        if cards.runs and cards.runs:IsShown() then showView("runs") end
+        return
+    end
+    if cards.worldpvp and cards.worldpvp:IsShown() then showView("worldpvp") end
+    if G.kosName and G.kosName.SetText then G.kosName:SetText(it.key) end
+    local lines = ns.enemyTipLines(db, it.key, time(), G.today())
+    print("|cffbb9a6eBlack Ledger:|r " .. it.key .. ". " .. (#lines > 0 and table.concat(lines, ". ") or "Nothing recorded yet") .. ".")
+end
+
+-- The guided tour: each screen once, with its three facts, Next and Skip.
+function G.tourList()
+    local keys = {}
+    for _, key in ipairs(order) do
+        local c = cards[key]
+        if c and c:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) then keys[#keys+1] = key end
+    end
+    return keys
+end
+function G.tourBar()
+    if G.ezBar then return G.ezBar end
+    local bar = CreateFrame("Frame", nil, frame)
+    bar:SetHeight(24)
+    local bg = bar:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(.10, .08, .07, .95)
+    bar.skip = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+    bar.skip:SetSize(84, 20)
+    bar.skip:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+    bar.skip:SetText("Skip tour")
+    bar.skip:SetScript("OnClick", function() status:SetText(G.tourEnd(false)) end)
+    bar.next = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+    bar.next:SetSize(100, 20)
+    bar.next:SetPoint("RIGHT", bar.skip, "LEFT", -4, 0)
+    bar.next:SetScript("OnClick", function() local ok, msg = pcall(G.tourNext); status:SetText(safeText(tostring(msg or ""))) end)
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)
+    bar.text:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
+    bar.text:SetJustifyH("LEFT")
+    if bar.text.SetWordWrap then bar.text:SetWordWrap(false) end
+    G.ezBar = bar
+    return bar
+end
+function G.tourDraw()
+    local t = G.tour
+    if not t then if G.ezBar then G.ezBar:Hide() end return end
+    local bar = G.tourBar()
+    local lift = (G.practiceBar and G.practiceBar:IsShown()) and 28 or 2
+    bar:ClearAllPoints()
+    bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, lift)
+    bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, lift)
+    if t.offer then
+        bar.text:SetText("New here? The tour walks each of your screens once, with three facts on each.")
+        bar.next:SetText("Start tour")
+    else
+        local key = t.keys[t.at]
+        bar.text:SetText(("Tour %d of %d: %s. %s"):format(t.at, #t.keys, safeText(G.titles[key] or key), safeText(table.concat(G.helpLines(key) or {}, " "))))
+        bar.next:SetText(t.at >= #t.keys and "Finish" or "Next screen")
+    end
+    bar:Show()
+end
+function G.tourStart()
+    assert(G.featureOn("tour"), "The guided tour is off in Settings, Feature switches.")
+    local keys = G.tourList()
+    assert(#keys > 0, "No screens to walk")
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    G.tour = {keys = keys, at = 1}
+    db.ui.tourOffered = true
+    showView(keys[1])
+    G.tourDraw()
+    return ("The tour walks %d screens. Next screen moves on, Skip tour ends it"):format(#keys)
+end
+function G.tourNext()
+    local t = assert(G.tour, "No tour is running")
+    if t.offer then return G.tourStart() end
+    if t.at >= #t.keys then return G.tourEnd(true) end
+    t.at = t.at + 1
+    showView(t.keys[t.at])
+    G.tourDraw()
+    return ""
+end
+function G.tourEnd(done)
+    G.tour = nil
+    db.ui.tourOffered = true
+    if done then db.ui.tourDone = true end
+    G.tourDraw()
+    return done and "The tour is done. /bl tour walks it again" or "Tour skipped. /bl tour starts it any time"
+end
+function G.tourOffer()
+    if G.tour or not (db and db.ui) or db.ui.tourOffered or db.ui.tourDone or not G.featureOn("tour") or not frame:IsShown() then return end
+    db.ui.tourOffered = true
+    G.tour = {offer = true}
+    G.tourDraw()
+    return true
+end
+
+-- The login line: one chat line with what is new and what is waiting.
+function G.loginLine(force)
+    if not (db and db.ui) or not (force or G.featureOn("loginline")) then return nil end
+    local counts, waiting = G.ezSample and G.ezSample.counts or G.badgeCounts(), {}
+    for _, key in ipairs(ns.NOW_ORDER) do
+        if (counts[key] or 0) > 0 then waiting[#waiting+1] = {G.titles[key] or key, counts[key]} end
+    end
+    local line = ns.loginLine(G.myVersion or "?", db.ui.lastVersion, waiting)
+    db.ui.lastVersion = G.myVersion
+    print("|cffbb9a6e" .. line .. "|r")
+    return line
+end
+
+-- Hover help: every bottom-row button says what it does in one line.
+function G.buttonTip(b)
+    if not (GameTooltip and db and db.ui and G.featureOn("hoverhelp")) then return end
+    if not G.ezViewOf then
+        G.ezViewOf = {}
+        for key, v in pairs(views) do G.ezViewOf[v] = key end
+    end
+    local now = b.GetText and b:GetText() or nil
+    local line = ns.buttonHelp(G.ezViewOf[b.helpParent] or "", b.helpName, now)
+    if not line then return end
+    GameTooltip:SetOwner(b, "ANCHOR_TOP")
+    GameTooltip:AddLine(line, .95, .90, .82, true)
+    GameTooltip:Show()
+    return line
+end
+
+-- Key bindings: Capture proof and Bank Souls.
+BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
+BINDING_NAME_UDLBLACKLEDGER_BANK = "Bank your pot of Souls"
+function UDLBlackLedger_CaptureProof()
+    local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
+    if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or (msg:match(":%d+: (.*)$") or msg))) end
+end
+function UDLBlackLedger_BankSouls() G.slash.bank() end
+
+-- WeakAuras: every alert is also sent as an event members can build on. Only when WeakAuras is installed.
+function G.ezFire(event, ...)
+    if not (WeakAuras and type(WeakAuras.ScanEvents) == "function") then return false end
+    local ok = pcall(WeakAuras.ScanEvents, event, ...)
+    if ok then G.can.waSent = (G.can.waSent or 0) + 1 end
+    return ok
+end
+G.oldEzAlert = G.alert
+function G.alert(key, text, opt)
+    local a, b = G.oldEzAlert(key, text, opt)
+    if a and G.featureOn("weakauras") then pcall(G.ezFire, "UDL_BLACKLEDGER_ALERT", key, text) end
+    return a, b
+end
+
+-- The display bar: pot, Favor and what is waiting, for Titan Panel, ElvUI and other data bars.
+function G.barText()
+    local s = ns.souls(db)
+    local f = ns.favorSummary(db)
+    local waiting = 0
+    for _, n in pairs(G.counts or G.badgeCounts()) do waiting = waiting + n end
+    return ns.barText(s.pot, f and f.total, f and f.target and f.target.total, waiting)
+end
+function G.makeDataBar()
+    if G.ezData then return true end
+    local libs = G.libs()
+    if not libs.ldb then return false end
+    G.ezData = libs.ldb:NewDataObject("UDLBlackLedgerBar", {type = "data source", label = "Black Ledger", text = "",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
+        OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
+    return G.ezData ~= nil
+end
+function G.drawDataBar()
+    if not (db and db.ui and me) then return end
+    if not G.featureOn("databar") then if G.ezData then G.ezData.text = "" end return end
+    if not G.makeDataBar() then return end
+    local ok, text = pcall(G.barText)
+    if ok then G.ezData.text = text end
+    return G.ezData.text
+end
+
+-- A boss's loot from AtlasLoot, on the Bone Tree tooltip of an Oath that names the boss.
+function G.bossLoot(boss)
+    if not AtlasLoot then G.can.atlas = "missing"; return nil end
+    local ok, ids = pcall(ns.atlasLoot, AtlasLoot, boss, 5)
+    if not ok or not ids then G.can.atlas = "closed"; return nil end
+    G.can.atlas = "shared"
+    local names = {}
+    for _, id in ipairs(ids) do
+        local got, name = pcall(GetItemInfo or error, id)
+        if got and G.readable(name) and type(name) == "string" then names[#names+1] = name end
+    end
+    return names
+end
+G.oldEzTreeLines = G.treeTooltipLines
+function G.treeTooltipLines(n)
+    local lines = G.oldEzTreeLines(n)
+    if G.featureOn("atlasloot") and AtlasLoot then
+        local q = ns.catalog[n.questId]
+        local boss = q and ns.oathBoss(q)
+        local names = boss and G.bossLoot(boss)
+        if names and #names > 0 then lines[#lines+1] = {"Loot from " .. boss .. ": " .. table.concat(names, ", "), .64, .21, .93, true} end
+    end
+    return lines
+end
+
+-- The shopping list for the next raid. Auctionator gets it when installed. Chat gets it otherwise.
+function G.shopList()
+    local mana = UnitPowerType and select(2, pcall(UnitPowerType, "player")) == 0
+    return ns.shoppingList(db.ui, mana)
+end
+function G.shopSend()
+    assert(G.featureOn("shopping"), "The shopping list is off in Settings, Feature switches.")
+    local list = G.shopList()
+    assert(#list > 0, "Your shopping list is empty. Add to it with /bl shop add and an item's name")
+    local make = Auctionator and Auctionator.API and Auctionator.API.v1 and Auctionator.API.v1.CreateShoppingList
+    if make and pcall(make, "UDLBlackLedger", "Black Ledger raid", list) then
+        G.can.auctionator = "made"
+        return ("Shopping list made in Auctionator: Black Ledger raid, %d items"):format(#list)
+    end
+    G.can.auctionator = Auctionator and "closed" or "missing"
+    for _, name in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
+    return ("%d items for the next raid. With Auctionator installed this becomes a shopping list there"):format(#list)
+end
+G.oldEzRunExtra = G.runExtra
+function G.runExtra(out, max)
+    if G.featureOn("shopping") and not G.kyBoss and not G.kySample and #out < max - 1 then out[#out+1] = {"Shopping list for the next raid: /bl shop"} end
+    G.oldEzRunExtra(out, max)
+end
+
+-- Chat links: Oaths, bounties and runs. Sent as plain words, shown as a link by each Black Ledger.
+function G.linkMake(kind, rest)
+    assert(G.featureOn("chatlinks"), "Chat links are off in Settings, Feature switches.")
+    rest = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local text
+    if kind == "oath" then
+        local id, q = ns.findOath(rest)
+        assert(id, "No Oath by that name. Type three letters or more of its name")
+        text = ns.linkText("Oath", id, q.name)
+    elseif kind == "bounty" then
+        local found
+        for _, b in ipairs(ns.bountyBoard(db, G.today())) do
+            local target = b.target or (b.bounty and b.bounty.target)
+            if type(target) == "string" and (rest == "" or target:lower() == rest:lower()) then found = found or target end
+        end
+        text = ns.linkText("Bounty", assert(found, "No open bounty" .. (rest ~= "" and " on that name" or "")), "bounty on " .. found)
+    elseif kind == "run" then
+        local a = ns.runs(db).active
+        local place = rest ~= "" and rest or (a and a.place) or G.zoneName()
+        text = ns.linkText("Run", ns.shortName(me), assert(place, "Name the dungeon"))
+    end
+    assert(text, "Links: /bl link oath and a name, /bl link bounty, /bl link run and a dungeon")
+    if ChatFrame_OpenChat then ChatFrame_OpenChat(text) else print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    return "The link is in your chat box. Send it to the guild, your group or a whisper"
+end
+function G.linkClick(link)
+    local kind, id = ns.linkParse(link)
+    if not kind or not (db and G.featureOn("chatlinks")) then return nil end
+    G.can.links = (G.can.links or 0) + 1
+    local msg
+    if kind == "Oath" then
+        local q = ns.catalog[id]
+        if not q then msg = "This Oath is not in your catalog. Update the Black Ledger"
+        else
+            msg = ("%s: %s, %s, %d Favor. %s"):format(q.name, q.rank, q.category == "Elective" and "Sworn Oath" or tostring(q.category), q.favor, q.objectives[1] or "")
+            if db.path then
+                for i, pid in ipairs(db.path.quests) do if pid == id and cards.quests and cards.quests:IsShown() then selected = i; if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end; showView("quests") end end
+            end
+        end
+    elseif kind == "Bounty" then
+        if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+        if cards.bounties and cards.bounties:IsShown() then showView("bounties") end
+        msg = "Bounties shows the bounty on " .. id
+    else
+        if ns.sameName(id, me) then msg = "That is your own run"
+        elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit then pcall(C_PartyInfo.RequestInviteFromUnit, id); msg = "Asked " .. id .. " for an invite"
+        elseif SendChatMessage then pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, id); msg = "Whispered " .. id .. " for an invite" end
+    end
+    if msg then print("|cffbb9a6eBlack Ledger:|r " .. safeText(msg)) end
+    return msg
+end
+G.oldEzChatFilter = G.chatFilter
+function G.chatFilter(self, event, msg, author, ...)
+    local changed
+    if db and db.ui and G.readable(msg) and type(msg) == "string" and msg:find("[UDL ", 1, true) and G.featureOn("chatlinks") then
+        local ok, new, n = pcall(ns.linkify, msg)
+        if ok and n > 0 then msg, changed = new, true end
+    end
+    local block, m2 = G.oldEzChatFilter(self, event, msg, author, ...)
+    if m2 ~= nil then return false, m2, author, ... end
+    if changed then return false, msg, author, ... end
+    return block
+end
+G.once(function()
+    if hooksecurefunc and SetItemRef then pcall(hooksecurefunc, "SetItemRef", function(link) pcall(G.linkClick, link) end) end
+end)
+
+function G.ezCheckLines(out)
+    out[#out+1] = not WeakAuras and "  WeakAuras: not installed. No events are sent."
+        or ("  WeakAuras: installed. %d alert events sent this session as UDL_BLACKLEDGER_ALERT."):format(G.can.waSent or 0)
+    out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
+        or G.can.atlas == "shared" and "  AtlasLoot: installed and its loot lists are readable."
+        or G.can.atlas == "closed" and "  AtlasLoot: installed, but its loot lists are not readable here. Oaths show no boss loot."
+        or "  AtlasLoot: installed. Point at an Oath that names a boss on the Bone Tree, then check again."
+    out[#out+1] = G.can.auctionator == "made" and "  Auctionator: the shopping list was made there."
+        or not Auctionator and "  Auctionator: not installed. /bl shop lists the items in chat."
+        or G.can.auctionator == "closed" and "  Auctionator: installed, but it did not take the list. /bl shop lists the items in chat."
+        or "  Auctionator: installed. Type /bl shop, then check again."
+    out[#out+1] = (G.can.links or 0) > 0 and ("  Chat links: %d selected this session. They work."):format(G.can.links)
+        or "  Chat links: none selected yet. Type /bl link run, send it, select the link, then check again."
+end
+function G.ezTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.ezTickAt or 0) > now - 5 then return end
+    G.ezTickAt = now
+    G.ezStart = G.ezStart or now
+    if not G.ezLogin and roster[me] and now - G.ezStart >= 15 then G.ezLogin = true; pcall(G.loginLine) end
+    pcall(G.drawDataBar)
+    pcall(G.tourOffer)
+    if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
+end
+function G.ezCmd(word, rest)
+    rest = tostring(rest or "")
+    if word == "now" then
+        local pick = assert(G.whatNow(), "What should I do now is off in Settings, Feature switches.")
+        if pick.view then G.openView(pick.view) end
+        return pick.text
+    end
+    if word == "tour" then
+        if rest:match("^%s*skip") or rest:match("^%s*stop") then return G.tourEnd(false) end
+        return G.tourStart()
+    end
+    if word == "link" then
+        local kind, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+        return G.linkMake(kind:lower(), arg)
+    end
+    local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+    sub = sub:lower()
+    if sub == "add" then return "Added to your shopping list: " .. assert(ns.shoppingAdd(db.ui, arg), "Name the item to add") end
+    if sub == "remove" then return "Taken off your shopping list: " .. assert(ns.shoppingRemove(db.ui, arg), "Name the item to remove") end
+    if sub == "reset" then db.ui.shopAdd, db.ui.shopOff = nil, nil; return "Your shopping list is the standard one again" end
+    return G.shopSend()
+end
+ns.addTest({key = "ease", about = "What should I do now, the login line, the tour bar, a chat link and the shopping list with sample data", run = function()
+    G.ezSample = {counts = {guildnotices = 2, bounties = 1}}
+    G.openTab("home")
+    G.loginLine(true)
+    print("|cffbb9a6eBlack Ledger:|r " .. (ns.linkify(ns.linkText("Run", "Morth", "Deadmines"))))
+    for _, name in ipairs(G.shopList()) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
+    G.tour = {offer = true}
+    G.tourDraw()
+    return "Home shows What should I do now. The tour bar is above the window. Chat has a login line, a run link and the shopping list"
+end})
+
 -- Minimap button collectors and full UI replacements gather buttons through LibDBIcon and LibDataBroker.
 -- When another addon has loaded them, the Black Ledger joins in; otherwise it draws its own button.
 function G.onLauncherClick(mouse)
@@ -17667,7 +18083,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -18365,6 +18781,7 @@ function G.checkLines()
     pcall(G.questCheckLines, out)
     pcall(G.kyCheckLines, out)
     pcall(G.muCheckLines, out)
+    pcall(G.ezCheckLines, out)
     return out
 end
 
@@ -18372,7 +18789,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
-    if G.slash and G.slash[word] and word ~= "note" then rest = rest:lower() end
+    if G.slash and G.slash[word] and word ~= "note" and word ~= "shop" and word ~= "link" then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end

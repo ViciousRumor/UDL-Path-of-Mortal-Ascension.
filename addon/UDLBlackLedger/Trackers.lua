@@ -1050,6 +1050,7 @@ G.slash = {
             "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
             "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
             "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
+            "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
@@ -1166,6 +1167,10 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.now = function(rest) return say(G.ezCmd, "now", rest) end
+G.slash.tour = function(rest) return say(G.ezCmd, "tour", rest) end
+G.slash.link = function(rest) return say(G.ezCmd, "link", rest) end
+G.slash.shop = function(rest) return say(G.ezCmd, "shop", rest) end
 G.slash.rare = function(rest) return say(G.muCmd, "rare", rest) end
 G.slash.premade = function(rest) return say(G.muCmd, "premade", rest) end
 G.slash.bloodmoon = function(rest) return say(G.muCmd, "bloodmoon", rest) end

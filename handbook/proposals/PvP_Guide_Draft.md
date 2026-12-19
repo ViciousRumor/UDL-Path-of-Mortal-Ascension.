@@ -1,6 +1,6 @@
 # War for the Dead: the PvP guide
 
-Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.95.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
+Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.96.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for. Any name with a Words entry can be selected for its one-line meaning.
 
@@ -94,7 +94,10 @@ Don't know a word? Select it.
 ## Finding your way
 
 - Type /bl and open the PvP tab. It opens on the War Room, which shows everything at a glance.
-- Type a word in Find a screen at the top of the side menu.
+- Type a word in Find a screen at the top of the side menu. It finds enemies and dungeons too.
+- Home's first line says what to do now. /bl tour walks each screen once.
+- Point at any bottom-row button for one line on what it does.
+- /bl link puts an Oath, a bounty or your run in chat as a link.
 - Every name is on Guild, Words and names, in one line.
 - Settings, Profiles sets trackers and alerts in one click. Feature switches turns any part off.
 

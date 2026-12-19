@@ -29,4 +29,10 @@
     <Binding name="UDLBLACKLEDGER_LUREBITE" category="ADDONS">
         UDLBlackLedger_LureBite()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_PROOF" category="ADDONS">
+        UDLBlackLedger_CaptureProof()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_BANK" category="ADDONS">
+        UDLBlackLedger_BankSouls()
+    </Binding>
 </Bindings>
