@@ -400,6 +400,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.tourney" or record.schema == "udl.tourney-move" then return ns.receiveTourney(db, record, sender, roster, time()) end
     if record.schema == "udl.hunted-ask" or record.schema == "udl.hunted-ladder" then return ns.receiveHunted(db, record, sender, me, roster, time()) end
     if record.schema == "udl.crown" then return ns.receiveCrown(db, record, sender, roster, time()) end
+    if record.schema == "udl.bond" then return ns.receiveBond(db, record, sender, roster, time(), me) end
     if record.schema == "udl.blooding" or record.schema == "udl.rite" then return ns.receiveBlooding(db, record, sender, roster, time()) end
     if record.schema == "udl.escort" or record.schema == "udl.escort-move" then return ns.receiveEscort(db, record, sender, roster, me, time()) end
     if record.schema == "udl.war-chronicle" then return ns.receiveWarChronicle(db, record, sender, roster) end

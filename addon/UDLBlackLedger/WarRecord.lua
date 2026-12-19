@@ -107,7 +107,7 @@ function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, ex
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
     local more = ""
     -- 0.88.0: shards (a shattered Phylactery's souls) and wraith (1 for a Wraith sighting).
-    for _, k in ipairs({"pack", "level", "mine", "bg", "shards", "wraith"}) do
+    for _, k in ipairs({"pack", "level", "mine", "bg", "shards", "wraith", "pact", "vow"}) do
         local v = type(extra) == "table" and tonumber(extra[k])
         if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, k == "shards" and 99999 or 999))) end
     end
@@ -182,6 +182,11 @@ function ns.noteWarEvent(db, record, sender, now)
     if ns.crownNoteEvent then
         local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me)
         if ok and ns.crownHook then for _, c in ipairs(changes) do pcall(ns.crownHook, c, sender) end end
+    end
+    -- Blood Pacts, Wardens' saves and Lure catches (Bonds.lua).
+    if ns.bondNoteEvent then
+        local ok, changes = pcall(ns.bondNoteEvent, db, record, sender, now, ns.me)
+        if ok and ns.bondHook then for _, c in ipairs(changes) do pcall(ns.bondHook, c, sender) end end
     end
     if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)

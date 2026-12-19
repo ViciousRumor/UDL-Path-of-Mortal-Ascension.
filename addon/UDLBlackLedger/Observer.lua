@@ -161,6 +161,10 @@ function ns.logLines(db, questId, since)
     if ns.sacrificeLogLines then
         for i, l in ipairs(ns.sacrificeLogLines(db, questId, since)) do table.insert(lines, i, l) end
     end
+    -- Answered Calls to Arms and Warden saves (Bonds.lua): the call and the kill behind each.
+    if ns.bondLogLines then
+        for i, l in ipairs(ns.bondLogLines(db, questId, since)) do table.insert(lines, i, l) end
+    end
     if #lines > 60 then
         local trimmed = {}
         for i = #lines - 59, #lines do trimmed[#trimmed+1] = lines[i] end

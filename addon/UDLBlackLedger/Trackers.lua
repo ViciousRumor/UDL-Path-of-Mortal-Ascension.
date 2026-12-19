@@ -446,6 +446,47 @@ G.TRACKERS = {
         for _, l in ipairs(ns.crownWeek(db, time())) do if #out < LINES then out[#out+1] = {l} end end
         return out
     end},
+    -- Blood Pact (0.89.0): while you have one, an offer waits or a vow runs.
+    {key = "pact", title = "Blood Pact", view = "myrecord", default = true,
+        only = function(db)
+            if G.bondSampleDb then return true end
+            return ns.pactOf(db, G.me()) ~= nil or #ns.pactOffers(db, G.me(), time()) > 0 or G.vow ~= nil
+        end,
+        lines = function(db)
+        local out = {}
+        for i, l in ipairs(G.pactLines(true)) do out[#out+1] = {l, (i == 1 and "gold") or (l:find("^Vow") and "red") or nil} end
+        return out
+    end},
+    -- Wardens of the Veil (0.89.0): who is on watch.
+    {key = "wardens", title = "Wardens of the Veil", view = "worldpvp", default = false,
+        lines = function(db)
+        local out = {}
+        for i, l in ipairs(G.wardenLines(true)) do out[#out+1] = {l, i == 1 and "gold" or nil} end
+        local mine = not G.bondSampleDb and G.wardenMine()
+        if mine then out[#out+1] = {ns.wardenLine(mine)} end
+        return out
+    end},
+    -- The Lure (0.89.0): while you are in one.
+    {key = "lure", title = "The Lure", view = "warroom", default = true,
+        only = function(db) return G.bondSampleDb ~= nil or ns.lureOf(db, G.me(), time()) ~= nil end,
+        lines = function(db)
+        local b = G.bondDb()
+        local l, role = ns.lureOf(b, G.bondSampleDb and "You" or G.me(), time())
+        if not l then return {} end
+        local out = {{ns.lureLine(l, time()), l.bite and "red" or "gold"}}
+        out[#out+1] = {role == "bait" and ("You are the Bait: " .. ns.lureBait(l.baitType).tip) or "You are a Snare. Wait for the bite"}
+        if l.bite then
+            local bit, fell = 0, 0
+            for _ in pairs(l.bite.biters) do bit = bit + 1 end
+            for _ in pairs(l.bite.fell) do fell = fell + 1 end
+            out[#out+1] = {("%d bit, %d fell"):format(bit, fell)}
+        elseif l.reports and l.reports[1] then
+            out[#out+1] = {"Last: " .. ns.lureReportLine(l.reports[1])}
+        end
+        local s = ns.lureSpot(b, l.zone, l.spot)
+        if s then out[#out+1] = {ns.lureSpotLine(s)} end
+        return out
+    end},
     -- Phylactery (0.88.0): while you carry one.
     {key = "phylactery", title = "Phylactery", view = "souls", default = true,
         only = function(db) return ns.phylactery(db).on == true end,
@@ -921,6 +962,10 @@ G.slash = {
             "/bl phylactery - carry or set down a Phylactery. /bl bank banks it",
             "/bl wraith [words] - send what your ghost sees. /bl wraith rejoin or hold",
             "/bl rally - the Arch Lich or an Officer sets the guild rally point here",
+            "/bl pact Name, accept, break - Blood Pacts",
+            "/bl warden join, leave - Wardens of the Veil. /bl watch weekdays evening, now, off",
+            "/bl lure open, join, bait, leave, bite, close - the Lure",
+            "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
@@ -1012,6 +1057,20 @@ G.slash.phylactery = function() return say(G.phylToggle) end
 G.slash.bank = function() return say(G.bankSouls) end
 G.slash.wraith = function(rest) return say(G.wraithSay, rest) end
 G.slash.rally = function() return say(G.setRally) end
+G.slash.pact = function(rest)
+    local word, name = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word:lower() == "accept" then return say(G.pactAccept, name) end
+    if word:lower() == "break" then return say(G.pactBreak) end
+    if word == "" then G.openView("myrecord"); return "pact" end
+    return say(G.pactOffer, word)
+end
+G.slash.warden = function(rest) return say(G.wardenCmd, rest) end
+G.slash.wardens = G.slash.warden
+G.slash.watch = function(rest) return say(G.watchCmd, rest) end
+G.slash.lure = function(rest) return say(G.lureCmd, rest) end
+G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
+BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"
+function UDLBlackLedger_LureBite() G.slash.lure("bite") end
 BINDING_NAME_UDLBLACKLEDGER_WRAITH = "Send what your Wraith sees to the guild"
 function UDLBlackLedger_WraithWord() G.slash.wraith("") end
 G.slash.duels = function() G.openView("duels"); return "duels" end

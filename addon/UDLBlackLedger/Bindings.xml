@@ -26,4 +26,7 @@
     <Binding name="UDLBLACKLEDGER_WRAITH" category="ADDONS">
         UDLBlackLedger_WraithWord()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_LUREBITE" category="ADDONS">
+        UDLBlackLedger_LureBite()
+    </Binding>
 </Bindings>

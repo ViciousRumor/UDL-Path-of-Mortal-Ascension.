@@ -22,6 +22,9 @@ ns.MARKS = {
     {key = "nemesis", name = "Nemesis Breaker", how = "End a Warlord or the Bane of the Dead", kind = "each"},
     {key = "crownbearer", name = "Crownbearer", how = "Hold the Crown of Bones for 24 hours in all", kind = "once"},
     {key = "restless", name = "Restless Dead", how = "100 Wraith sightings that led to kills", kind = "once"},
+    {key = "unbroken", name = "Unbroken", how = "Keep a Blood Pact for 8 weeks", kind = "once"},
+    {key = "keeper", name = "Keeper of the Veil", how = "75 saves as a Warden of the Veil", kind = "once"},
+    {key = "spider", name = "Spider of the Dead", how = "Take part in 25 Clean Lures", kind = "once"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}

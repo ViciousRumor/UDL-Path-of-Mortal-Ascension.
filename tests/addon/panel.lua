@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1415,11 +1415,12 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 17, "the check names the game interface and sixteen things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 19, "the check names the game interface and eighteen things")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
 check(checkLines[13]:find("Enemy levels", 1, true), "0.87.0: enemy levels, for Preys on the young, are in the check")
 check(checkLines[16]:find("Ghost nameplates: not seen yet", 1, true) and checkLines[17]:find("Shared positions", 1, true), "0.88.0: ghost nameplates and shared positions are in the check")
+check(checkLines[18]:find("Combat start: not seen yet", 1, true) and checkLines[19]:find("Group range", 1, true), "0.89.0: combat start and group range are in the check")
 check(checkLines[2]:find("never read", 1, true), "the check says the combat log is never read")
 check(checkLines[7]:find("You are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
 check(checkLines[8]:find("Account: full account", 1, true) and checkLines[8]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
@@ -1428,7 +1429,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 17, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 19, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -4462,6 +4463,280 @@ do
     vigil.env.UnitIsDeadOrGhost = aliveCheck
     check(VP.runTest("phylactery") and VP.runTest("wraith"), "/bl test phylactery and wraith run")
     vdb.crown, vdb.wraith, vdb.phylactery, vdb.rally = savedCrown, savedWraith, savedPhyl, savedRally
+end
+do
+    -- Bonds (0.89.0): Blood Pacts, Wardens of the Veil, the Lure, answered Calls to Arms and the PvP guide.
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local bdb, t0 = {}, clock
+    local ros = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Bone = {rank = "Initiate"}, Ghoul = {rank = "Initiate"},
+        Grave = {rank = "Inner Council", seat = "Arch Lich"}, Rumor = {rank = "Inner Council", seat = "Officer"}}
+    local function send(by, kind, fields, at)
+        return vns.receiveBond(bdb, vns.decode(vns.buildBond(by, kind, fields, at)), by, ros, at, "Vigil")
+    end
+    local function ev(kind, enemy, by, at, extra)
+        local r = {kind = kind, enemy = enemy, zone = "Hillsbrad Foothills", at = tostring(at)}
+        for k, v in pairs(extra or {}) do r[k] = v end
+        return vns.bondNoteEvent(bdb, r, by, at, "Vigil")
+    end
+    -- Blood Pacts: both must swear.
+    local k, info = send("Morth", "pact", {to = "Vigil", since = t0}, t0)
+    check(k == "bond-offer" and vns.pactOffers(bdb, "Vigil", t0 + 1)[1] == "Morth" and not vns.pactOf(bdb, "Morth"), "a Blood Pact is an offer until the partner swears too")
+    k, info = send("Vigil", "pact", {to = "Morth", since = t0 + 10}, t0 + 10)
+    local pact, partner = vns.pactOf(bdb, "Vigil")
+    check(k == "bond-pact" and info.new and pact and partner == "Morth" and pact.since == t0 + 10, "when both swear, the pact stands from the later oath")
+    check(not send("Vigil", "pact", {to = "Bone"}, t0 + 20) and not send("Bone", "pact", {to = "Bone"}, t0 + 20), "one pact at a time, and never with yourself")
+    check(not send("Stranger", "pact", {to = "Bone"}, t0 + 20), "only guild members swear pacts")
+    local out = ev("kill", "Ozzen", "Morth", t0 + 100, {pact = 1})
+    check(out[1].kind == "pactkill" and pact.streak == 1 and #ev("kill", "Ozzen", "Morth", t0 + 101) == 0, "a kill with the partner within 40 yards grows the Pact streak")
+    check(#ev("kill", "Arenafoe", "Morth", t0 + 102, {pact = 1, bg = 1}) == 0 and pact.streak == 1, "battleground kills never count for a pact")
+    ev("kill", "Ozzen", "Vigil", t0 + 110, {pact = 1})
+    out = ev("death", "Skarlok", "Morth", t0 + 200)
+    check(pact.streak == 0 and pact.best == 2 and out[1].kind == "vowopen" and out[1].partner == "Vigil" and out[1].till == t0 + 260,
+        "a partner's death ends the streak and opens a 60 second Vow of Vengeance")
+    out = ev("kill", "Skarlok", "Vigil", t0 + 230, {vow = 1})
+    check(out[1].kind == "vow" and pact.vows == 1 and vns.bondText(out[1]):find("kept the Vow of Vengeance", 1, true), "killing that enemy in time keeps the vow")
+    pact.since = t0 - 30 * 86400
+    check(select(2, vns.pactLevel(pact, t0)) == "Bonded" and select(2, vns.pactLevel({since = t0 - 60 * 86400}, t0)) == "Unbroken"
+        and select(2, vns.pactLevel({since = t0}, t0)) == "Sworn", "a pact levels up over weeks: Sworn, Blooded, Bonded, Unbroken")
+    send("Morth", "pact", {to = "Vigil", since = 1, vows = 4, best = 9}, t0 + 300)
+    check(pact.vows == 4 and pact.best == 9 and pact.since == t0 - 30 * 86400, "a partner's report only raises the counts and never moves the oath")
+    check(vns.pactLine(pact, t0):find("Morth and Vigil: Bonded, 4 weeks, 4 vows kept, best streak 9", 1, true), "the pact board line: " .. vns.pactLine(pact, t0))
+    k, info = send("Morth", "unpact", {}, t0 + 400)
+    check(k == "bond-unpact" and info.partner == "Vigil" and not vns.pactOf(bdb, "Vigil") and vns.pactWait(bdb, "Morth", t0 + 500) and not vns.pactWait(bdb, "Vigil", t0 + 500),
+        "breaking a pact frees both, and the one who broke it waits 7 days")
+    check(not send("Morth", "pact", {to = "Bone"}, t0 + 500) and send("Morth", "pact", {to = "Bone"}, t0 + 400 + 7 * 86400 + 1) == "bond-offer", "after 7 days they may swear again")
+    -- Wardens of the Veil: officers approve, watches, calls first, arrivals and saves.
+    check(send("Bone", "warden-ask", {}, t0) == "bond-warden-ask" and vns.wardenAsks(bdb)[1] == "Bone" and not vns.isWarden(bdb, "Bone"), "a member asks to join the Wardens")
+    check(not send("Morth", "warden-seal", {member = "Bone", ok = 1}, t0) and send("Rumor", "warden-seal", {member = "Bone", ok = 1}, t0) == "bond-warden-seal"
+        and vns.isWarden(bdb, "Bone") and #vns.wardenAsks(bdb) == 0, "only the Arch Lich and Officers approve Wardens")
+    check(not send("Ghoul", "watch", {hours = vns.watchHex({})}, t0), "only Wardens stand watches")
+    local hours = vns.watchPick({2, 3}, "evening", 5)
+    local hex = vns.watchHex(hours)
+    check(#hex == 42 and vns.watchText(hex, 5) == "Mon Evening, Tue Evening" and vns.watchHours(hex)[(24 + 18 + 5) % 168], "a watch is days and a time of day, kept as hours of the week: " .. vns.watchText(hex, 5))
+    local nowHour = {}
+    nowHour[vns.weekHour(t0)] = true
+    send("Bone", "watch", {hours = vns.watchHex(nowHour)}, t0)
+    check(vns.onWatch(bdb, "Bone", t0) and not vns.onWatch(bdb, "Bone", t0 + 7200) and vns.wardensOnWatch(bdb, t0)[1] == "Bone", "a Warden is on watch in their hours")
+    send("Bone", "watch", {hours = vns.watchHex({}), till = t0 + 99999}, t0)
+    check(vns.onWatch(bdb, "Bone", t0 + 7000) and not vns.onWatch(bdb, "Bone", t0 + 7300), "on watch now lasts 2 hours")
+    check(vns.wardenFirst(bdb, "Ghoul", "Bone", t0) == "watch" and vns.wardenFirst(bdb, "Ghoul", "Vigil", t0) == "wait" and vns.wardenFirst(bdb, "Bone", "Vigil", t0) == nil
+        and vns.wardenFirst(bdb, "Ghoul", "Vigil", t0 + 8000) == nil, "Wardens on watch hear a call first, others wait, and with nobody on watch everyone hears it")
+    -- Review of 0.89.0: a call is held only for Wardens who can hear it.
+    local hear = {Bone = {online = true, zone = "Hillsbrad Foothills"}, Vigil = {online = true}, Ghoul = {online = true}}
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == "wait" and #vns.wardensOnWatch(bdb, t0, nil, hear) == 1, "a Warden online in the open world holds the call")
+    hear.Bone.online = false
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == nil, "a Warden on watch but offline holds nobody")
+    hear.Bone.online, hear.Bone.zone = true, "Stratholme"
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == nil and vns.instanceZone("Molten Core") and vns.instanceZone("Warsong Gulch") and not vns.instanceZone("Orgrimmar"),
+        "a Warden on watch inside a dungeon, raid or battleground holds nobody")
+    hear.Bone = nil
+    check(vns.wardenFirst(bdb, "Ghoul", "Vigil", t0, hear) == nil and #vns.wardensOnWatch(bdb, t0) == 1, "a Warden missing from the roster holds nobody, and the watch list still shows the schedule")
+    check(not send("Bone", "arrive", {to = "Ghoul"}, t0 + 5), "a Warden cannot arrive at a call nobody made")
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 10, {mapID = 1413, x = .5, y = .5})
+    k, info = send("Bone", "arrive", {to = "Ghoul"}, t0 + 50)
+    check(k == "bond-arrive" and info.secs == 40 and info.fast and bdb.bonds.wardens.bone.answers == 1 and bdb.bonds.wardens.bone.best == 40 and not send("Bone", "arrive", {to = "Ghoul"}, t0 + 55),
+        "the arrival is timed from the call, once a call")
+    out = ev("kill", "Thrask", "Ghoul", t0 + 100)
+    check(out[1] and out[1].kind == "save" and out[1].warden == "Bone" and bdb.bonds.wardens.bone.saves == 1 and #bdb.bonds.saves == 0, "the attacker dying within 3 minutes of the arrival is a save")
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 1000)
+    send("Bone", "arrive", {to = "Ghoul"}, t0 + 1100)
+    ev("death", "Thrask", "Ghoul", t0 + 1150)
+    check(#bdb.bonds.saves == 0 and bdb.bonds.wardens.bone.saves == 1 and not send("Bone", "saved", {to = "Ghoul"}, t0 + 1300), "the caller dying means no save")
+    -- Review of 0.89.0: a fled save needs the 40 yard arrival, and counts once for each caller an hour.
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 2000)
+    send("Bone", "arrive", {to = "Ghoul"}, t0 + 2100)
+    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 2100 + 180) and bdb.bonds.wardens.bone.saves == 1 and #bdb.bonds.saves == 0, "an arrival by zone alone never makes a fled save")
+    bdb.bonds.savedAt, bdb.bonds.calls = nil, {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 4000)
+    send("Bone", "arrive", {to = "Ghoul", ok = 1}, t0 + 4100)
+    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 4150), "a fled attacker is not claimed before the 3 minutes pass")
+    k, info = send("Bone", "saved", {to = "Ghoul"}, t0 + 4100 + 180)
+    check(k == "bond-save" and info.how == "fled" and bdb.bonds.wardens.bone.saves == 2, "after 3 minutes with the caller alive, the attacker fled and it is a save")
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 6000)
+    send("Bone", "arrive", {to = "Ghoul", ok = 1}, t0 + 6050)
+    check(not send("Bone", "saved", {to = "Ghoul"}, t0 + 6050 + 180) and bdb.bonds.wardens.bone.saves == 2, "a second fled save for the same caller inside an hour does not count")
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 7000)
+    send("Bone", "arrive", {to = "Ghoul"}, t0 + 7050)
+    out = ev("kill", "Thrask", "Ghoul", t0 + 7100)
+    check(out[1] and out[1].kind == "save" and out[1].how == "kill" and bdb.bonds.wardens.bone.saves == 3, "a kill save still counts by zone arrival and inside the hour")
+    bdb.bonds.calls = {}
+    vns.bondCallHeard(bdb, "Ghoul", "Hillsbrad Foothills", t0 + 12000)
+    send("Bone", "arrive", {to = "Ghoul", ok = 1}, t0 + 12050)
+    k = send("Bone", "saved", {to = "Ghoul"}, t0 + 12050 + 180)
+    check(k == "bond-save" and bdb.bonds.wardens.bone.saves == 4, "after the hour a fled save counts again")
+    bdb.bonds.wardens.bone.saves, bdb.bonds.wardens.bone.answers, bdb.bonds.calls = 2, 3, {}
+    check(vns.wardenRank(0) == 1 and select(2, vns.wardenRank(10)) == "Sentinel" and select(2, vns.wardenRank(30)) == "Veilguard" and select(2, vns.wardenRank(75)) == "Keeper of the Veil",
+        "Warden ranks: Lantern, Sentinel, Veilguard, Keeper of the Veil")
+    check(vns.wardenLine(bdb.bonds.wardens.bone) == "Bone, Lantern: 2 saves, 3 answers, fastest 40 s", "the Warden line: " .. vns.wardenLine(bdb.bonds.wardens.bone))
+    send("Grave", "warden-roll", {text = "Bone,Morth,Stranger"}, t0 + 2500)
+    check(vns.isWarden(bdb, "Morth") and not vns.isWarden(bdb, "Stranger") and bdb.bonds.wardens.bone.saves == 2, "a seat holder's roll call adds missing Wardens and changes nothing else")
+    check(send("Bone", "warden-leave", {}, t0 + 2600) == "bond-warden-leave" and not vns.isWarden(bdb, "Bone"), "a Warden may leave")
+    -- Answered Calls to Arms.
+    local adb = {}
+    vns.bondCallHeard(adb, "Bone", "Ashenvale", t0)
+    vns.bondCallHeard(adb, "Bone", "Ashenvale", t0 + 120)
+    vns.bondCallHeard(adb, "Vigil", "Ashenvale", t0 + 130)
+    check(not vns.answerCall(adb, "Vigil", "The Barrens", "Ozzen", t0 + 200), "a kill in another zone answers nothing")
+    local call = vns.answerCall(adb, "Vigil", "Ashenvale", "Ozzen", t0 + 300)
+    check(call and call.by == "Bone" and adb.bonds.answered.total == 1 and not vns.answerCall(adb, "Vigil", "Ashenvale", "Thrask", t0 + 310),
+        "a kill in the caller's zone answers the call once, a second call inside the 15 minutes is the same call, and your own calls never count")
+    vns.bondCallHeard(adb, "Ghoul", "Ashenvale", t0 + 2000)
+    check(not vns.answerCall(adb, "Vigil", "Ashenvale", "Ozzen", t0 + 2000 + 901) and vns.answerCall(adb, "Vigil", "Ashenvale", "Ozzen", t0 + 2000 + 900), "an answer comes within 15 minutes")
+    check(vns.answeredSince(adb, t0 + 1000) == 1 and vns.answeredSince(adb, 0) == 2, "answers are counted since the Path was approved")
+    local callQuest
+    for id, q in pairs(vns.catalog) do if q.name == "The Answered Call II" then callQuest = id end end
+    check(callQuest and vns.oathProgress(adb, callQuest, 0) == "Calls to Arms answered since your Path was approved: 2 of 5", "War Oath progress for The Answered Call: " .. tostring(callQuest and vns.oathProgress(adb, callQuest, 0)))
+    local logLines = vns.bondLogLines(adb, callQuest, 0)
+    check(#logLines == 3 and logLines[1]:find("[BL-CALLS]", 1, true) and logLines[2]:find("Bone called", 1, true) and logLines[2]:find("Kill: Ozzen", 1, true), "the evidence carries each call and its kill")
+    -- The Lure.
+    local ldb = {}
+    local function lsend(by, kind, fields, at) return vns.receiveBond(ldb, vns.decode(vns.buildBond(by, kind, fields, at)), by, ros, at, "Vigil") end
+    local function lev(kind, enemy, by, at) return vns.bondNoteEvent(ldb, {kind = kind, enemy = enemy, zone = "Hillsbrad Foothills", at = tostring(at)}, by, at, "Vigil") end
+    local _, lure = lsend("Morth", "lure-open", {zone = "Hillsbrad Foothills", spot = "Tarren Mill", bait = "fisher", map = 1413, x = 5000, y = 5000}, t0)
+    check(lure and lure.baitType == "fisher" and vns.lureRole(lure, "Morth") == "snare" and vns.luresOpen(ldb, t0 + 1)[1] == lure, "a leader opens a Lure where they stand and is its first Snare")
+    lsend("Vigil", "lure-join", {id = lure.id, role = "bait"}, t0 + 5)
+    check(lure.bait == "Vigil" and not lsend("Bone", "lure-join", {id = lure.id, role = "bait"}, t0 + 6) and lsend("Bone", "lure-join", {id = lure.id, role = "snare"}, t0 + 7), "one Bait, the rest are Snares")
+    check(not lsend("Bone", "lure-bite", {id = lure.id, enemy = "Skarlok"}, t0 + 10), "only the Bait is bitten")
+    k, info = lsend("Vigil", "lure-bite", {id = lure.id, enemy = "Skarlok", map = 1413, x = 5000, y = 5000}, t0 + 20)
+    check(k == "bond-lure-bite" and info.fresh and lure.bite.at == t0 + 20, "the bite starts the Snap")
+    lsend("Vigil", "lure-bite", {id = lure.id, enemy = "Venmira"}, t0 + 25)
+    check(vns.lureLine(lure, t0 + 30) == "Tarren Mill, Fisher: Bait Vigil, 2 Snares. Snap: 80 s left", "the Lure line: " .. vns.lureLine(lure, t0 + 30))
+    out = lev("kill", "Skarlok", "Morth", t0 + 31)
+    check(out[1] and out[1].kind == "catch" and out[1].bait == "Vigil" and #lev("kill", "Skarlok", "Ghoul", t0 + 32) == 0, "a kill by a Lure member inside the Snap is a catch")
+    check(#vns.lureTick(ldb, t0 + 100) == 0, "the Snap lasts 90 seconds")
+    local reports = vns.lureTick(ldb, t0 + 110)
+    check(reports[1] and reports[1].grade == "Messy" and reports[1].bit == 2 and reports[1].fell == 1 and reports[1].close == 11 and not lure.bite, "some fled: a Messy Lure, and the Lure is set again")
+    check(vns.lureReportLine(reports[1]) == "Messy Lure at Tarren Mill: 2 bit, 1 fell, first in 11 s. Bait lived", "the Lure report: " .. vns.lureReportLine(reports[1]))
+    lsend("Vigil", "lure-bite", {id = lure.id, enemy = "Thrask"}, t0 + 200)
+    lev("kill", "Thrask", "Bone", t0 + 210)
+    check(vns.lureTick(ldb, t0 + 300)[1].grade == "Clean", "every biter died: a Clean Lure")
+    lsend("Vigil", "lure-bite", {id = lure.id, enemy = "Thrask"}, t0 + 400)
+    lev("death", "Thrask", "Vigil", t0 + 410)
+    check(vns.lureTick(ldb, t0 + 500)[1].grade == "Eaten", "the Bait died and nobody fell: Eaten")
+    check(vns.lureSpotLine(vns.lureSpot(ldb, "Hillsbrad Foothills", "Tarren Mill")) == "Tarren Mill: 3 Lures, 2 caught", "Lure spots remember their history")
+    check(vns.lurePulse(30.2, vns.bearing(0, -10), "") == "Bitten. 30 yards north." and vns.bearing(10, 0) == "east" and vns.bearing(-7, 7) == "south-west"
+        and vns.lurePulse(nil, nil, "Ashenvale") == "Bitten in Ashenvale.", "the bite pulse gives yards and a direction, or the zone")
+    check(not lsend("Bone", "lure-close", {id = lure.id}, t0 + 600) and lsend("Morth", "lure-close", {id = lure.id}, t0 + 600) and #vns.luresOpen(ldb, t0 + 601) == 0, "only the leader closes the Lure")
+    -- In the panel: a pact offered and sworn over the guild, a vow kept, and the screens.
+    local vdb, mdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local saved = {}
+    for _, c in ipairs({vigil, morth, rumor, hollow, grave, bone, ghoul}) do saved[c] = c.env.UDLBlackLedgerCharDB.bonds; c.env.UDLBlackLedgerCharDB.bonds = nil end
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("pact Morth")
+    network()
+    check(vns.pactOffers(mdb, "Morth", clock)[1] == "Vigil", "/bl pact Name offers a Blood Pact over the guild")
+    morth.env.SlashCmdList.UDLBLACKLEDGER("pact accept")
+    network()
+    check(vns.pactOf(vdb, "Vigil") and vns.pactOf(mdb, "Morth") and vns.pactOf(bone.env.UDLBlackLedgerCharDB, "Vigil"), "/bl pact accept swears it, and the whole guild knows the pair")
+    local souls = vns.souls(vdb)
+    local potBefore = souls.pot
+    for _, x in ipairs(vns.bondNoteEvent(vdb, {kind = "death", enemy = "Pactfoe", zone = "The Barrens"}, "Morth", clock, "Vigil")) do VP.bondHook(x, "Morth") end
+    check(VP.vow and VP.vow.enemy == "Pactfoe", "the partner's death gives you a Vow of Vengeance")
+    local extra = {}
+    VP.bondKillExtra("Pactfoe", extra)
+    check(extra.vow == 1 and not VP.vow, "your kill of that enemy carries the vow")
+    for _, x in ipairs(vns.bondNoteEvent(vdb, {kind = "kill", enemy = "Pactfoe", zone = "The Barrens", vow = 1}, "Vigil", clock, "Vigil")) do VP.bondHook(x, "Vigil") end
+    check(souls.pot == potBefore + vns.PACT_VOW_SOULS and vns.bonds(vdb).mine.vows == 1, "a vow kept pays Souls")
+    VP.openView("myrecord")
+    check(anyText(vigil, "Blood Pact with Morth: Sworn, 0 weeks") and anyText(vigil, "Vows kept 1"), "My record shows the Blood Pact")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("pact break")
+    network()
+    check(not vns.pactOf(vdb, "Vigil") and not vns.pactOf(mdb, "Morth"), "/bl pact break ends it for both")
+    -- Wardens over the guild: asked, approved by an Officer, on watch, and the call held for others.
+    bone.env.SlashCmdList.UDLBLACKLEDGER("warden join")
+    network()
+    rumor.env.SlashCmdList.UDLBLACKLEDGER("warden approve Bone")
+    network()
+    check(vns.isWarden(vdb, "Bone") and vns.isWarden(bone.env.UDLBlackLedgerCharDB, "Bone"), "an Officer approves a Warden over the guild")
+    bone.env.SlashCmdList.UDLBLACKLEDGER("watch now")
+    network()
+    check(vns.onWatch(vdb, "Bone", clock), "/bl watch now puts a Warden on watch")
+    vigil.env.alerts = {}
+    ghoul.ns.panel.callToArms()
+    network()
+    check(#VP.heldCalls == 1, "with a Warden on watch, a Call to Arms is held 30 seconds for everyone else")
+    clock = clock + 31
+    VP.bondTick()
+    check(#VP.heldCalls == 0, "and then heard if no Warden arrived")
+    vigil.click("World PvP")
+    check(anyText(vigil, "On watch now: Bone") and anyText(vigil, "Calls to Arms you answered: 0"), "World PvP shows who is on watch and your answered calls")
+    for _, c in ipairs({vigil, morth, rumor, hollow, grave, bone, ghoul}) do c.env.UDLBlackLedgerCharDB.bonds = saved[c]; c.ns.panel.heldCalls = {} end
+    check(VP.runTest("pact") and anyText(vigil, "Blood Pact with Morth: Bonded, 4 weeks"), "/bl test pact shows a sample pact")
+    check(VP.runTest("wardens") and anyText(vigil, "On watch now: Morth"), "/bl test wardens shows sample Wardens")
+    check(VP.runTest("lure") and VP.runTest("calls"), "/bl test lure and calls run")
+    -- The PvP guide: a chapter of the Handbook screen.
+    local g = vns.pvpGuide
+    check(g and #g.steps == 5 and #g.sections >= 10, "the PvP guide is built from the draft: five lines and its sections")
+    local names = {}
+    for _, s in ipairs(g.sections) do
+        names[s.name] = true
+        for _, line in ipairs(s.lines) do
+            check(not line:find("%(Opens:"), "no line shows its Opens note")
+            local lead = line:match("^(%u[^:%.]-):%s")
+            if lead then check(vns.wordFind(lead), "the guide's name has a Words entry: " .. lead) end
+        end
+    end
+    for _, st in ipairs(g.steps) do for _, o in ipairs(st.opens) do check(names[o], "a guide line opens a real section: " .. o) end end
+    for screen, section in pairs(VP.GUIDE_AT) do check(names[section], "the ? on " .. screen .. " opens a real guide section") end
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("guide")
+    check(anyText(vigil, "1. Target an enemy and kill them. You earn Souls.") and anyText(vigil, "Don't know a word? Select it.") and not anyText(vigil, "A kill counts when you have the enemy targeted."),
+        "/bl guide opens on the five lines, with every section folded")
+    local text, go = VP.guideText()
+    check(not text:find("Opens:", 1, true), "the Opens notes are never shown")
+    go["2. Bank your Souls before you die."]()
+    check(anyText(vigil, "Bank it and it is safe.") and anyText(vigil, "Dying shatters it") and not anyText(vigil, "A kill counts when you have the enemy targeted."),
+        "selecting a line opens the sections it names")
+    text, go = VP.guideText()
+    go["Bank it and it is safe."]()
+    check(anyText(vigil, "Bank: Saves your pot so dying cannot take it"), "selecting a line shows its Words entries in place")
+    VP.guideAll = true
+    vigil.ns.panel.refreshGuide()
+    check(anyText(vigil, "A kill counts when you have the enemy targeted.") and anyText(vigil, "Your K/D is private. Only you see it."), "Open all shows the full guide")
+    VP.openGuide("Fighting together")
+    check(anyText(vigil, "Warbands: guild battleground groups with role slots and a waiting list.") and not anyText(vigil, "Bank it and it is safe."), "the ? on a PvP screen opens the guide at its section")
+    local found = false
+    for _, it in ipairs(VP.findSearch("pvp guide")) do if it.kind == "Guide" then found = true end end
+    check(found, "Find a screen finds the PvP guide")
+    check(VP.runTest("guide"), "/bl test guide runs")
+    -- The dungeon and raid guide: a second chapter. Lines marked (coming) stay hidden.
+    local pg = vns.pveGuide
+    check(pg and #pg.steps == 5, "the dungeon guide is built from its draft")
+    local pnames = {}
+    for _, s in ipairs(pg.sections) do
+        pnames[s.name] = true
+        for _, line in ipairs(s.lines) do check(not line:find("coming", 1, true) and not line:find("%(Opens:"), "no dungeon guide line shows a coming mark or an Opens note") end
+    end
+    for _, st in ipairs(pg.steps) do for _, o in ipairs(st.opens) do check(pnames[o], "a dungeon guide line opens a real section: " .. o) end end
+    for screen, section in pairs(VP.GUIDE_PVE_AT) do check(pnames[section], "the ? on " .. screen .. " opens a real dungeon guide section") end
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("guide pve")
+    check(VP.guideKind == "pve" and anyText(vigil, "3. Offer the last boss to Myrkul.") and not anyText(vigil, "Boss kills come from the game. You do nothing."),
+        "/bl guide pve opens the dungeon guide on its five lines")
+    text, go = VP.guideText()
+    go["2. Kill the bosses. The Black Ledger ticks each one off."]()
+    check(anyText(vigil, "Boss kills come from the game. You do nothing.") and not anyText(vigil, "tactics card"), "its sections open, without the lines still to come")
+    check(select(1, VP.guideFor("runs")) == "pve" and select(1, VP.guideFor("worldpvp")) == "pvp", "the ? opens the dungeon guide on PvE screens and the PvP guide on PvP screens")
+    found = false
+    for _, it in ipairs(VP.findSearch("dungeon guide")) do if it.kind == "Guide" and it.key == "pve" then found = true end end
+    check(found and VP.runTest("pveguide"), "Find a screen finds the dungeon guide, and /bl test pveguide runs")
+    -- What do I do: the five lines for the member's own rank, at the top of Home.
+    check(vns.whatDo and #vns.whatDo.Recruit == 5 and #vns.whatDo.Initiate == 5 and #vns.whatDo.Squire == 5 and #vns.whatDo.Knight == 5 and #vns.whatDo["Inner Council"] == 5,
+        "What do I do has five lines for each rank")
+    for rank, lines in pairs(vns.whatDo) do
+        for _, l in ipairs(lines) do check(VP.whatDoKey(l.opens), "What do I do for " .. rank .. " opens a real screen: " .. l.opens) end
+    end
+    local mine = VP.whatDoLines()
+    check(#mine == 5 and mine[1].text == vns.whatDo.Squire[1].text, "Vigil, a Squire, sees the Squire's five lines")
+    check(#morth.ns.panel.whatDoLines() == 5 and morth.ns.panel.whatDoLines()[1].text == vns.whatDo.Knight[1].text, "Morth, a Knight, sees the Knight's")
+    VP.openTab("home")
+    check(VP.whatDoRows and VP.whatDoRows[1].text.text == "1. " .. vns.whatDo.Squire[1].text and not VP.whatDoRows[1].text.text:find("Opens", 1, true), "the lines sit at the top of Home without their Opens notes")
+    VP.whatDoRows[2].scripts.OnClick(VP.whatDoRows[2])
+    check(VP.nav.view == VP.whatDoKey("My Path"), "selecting a line opens its screen")
+    vdb.ui.guideShown = nil
+    vigil.env.alerts = {}
+    VP.guideOnce(); VP.guideOnce()
+    check(vdb.ui.guideShown == true, "the guide is offered once, the first time the PvP tab opens")
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.
