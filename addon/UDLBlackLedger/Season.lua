@@ -20,6 +20,8 @@ ns.MARKS = {
     {key = "duelist", name = "Duelist", how = "Fight practice duels with guildmates", kind = "tiers", tiers = {25, 100, 250}},
     {key = "champion", name = "Champion", how = "Win a guild tournament", kind = "each"},
     {key = "nemesis", name = "Nemesis Breaker", how = "End a Warlord or the Bane of the Dead", kind = "each"},
+    {key = "crownbearer", name = "Crownbearer", how = "Hold the Crown of Bones for 24 hours in all", kind = "once"},
+    {key = "restless", name = "Restless Dead", how = "100 Wraith sightings that led to kills", kind = "once"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}

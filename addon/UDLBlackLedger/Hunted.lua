@@ -39,6 +39,13 @@ local function newFoe(name, now)
         classes = {}, young = 0, leveled = 0, relentless = 0, baneFalls = {}}
 end
 
+-- A foe on the ladder, added when new (the Crown of Bones lifts a thief who kept it).
+function ns.huntedFoe(db, name, now)
+    local h, key = ns.hunted(db), short(name)
+    h.foes[key] = h.foes[key] or newFoe(key, now)
+    return h.foes[key]
+end
+
 function ns.tierName(t) local x = ns.HUNTED_TIERS[t or 0]; return x and x.name or "Off the ladder" end
 function ns.huntedSouls(t) local x = ns.HUNTED_TIERS[t or 0]; return x and x.souls or 0 end
 
@@ -110,11 +117,12 @@ function ns.huntedTraits(f)
     return out
 end
 
--- One line for a foe: tier, name, epithet and record.
-function ns.huntedLine(f)
+-- One line for a foe: tier, name, epithet and record. thief: who holds the stolen Crown of Bones (0.88.0).
+function ns.huntedLine(f, thief)
     local ep = ns.huntedEpithet(f)
-    return ("%s %s%s%s, %d kills, %d scars%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
-        f.class and (" (" .. f.class .. ")") or "", f.kills, f.falls, f.broken and ", cast down from Bane" or "")
+    return ("%s %s%s%s, %d kills, %d scars%s%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
+        f.class and (" (" .. f.class .. ")") or "", f.kills, f.falls, f.broken and ", cast down from Bane" or "",
+        thief and short(thief):lower() == f.name:lower() and ", Crown-thief" or "")
 end
 
 -- A war event from a member. Returns what changed, for the screen to announce:
@@ -295,6 +303,12 @@ function ns.buildHuntedAsk(me, latest, now)
     return '{"schema":"udl.hunted-ask","version":1,"by":' .. ns.quote(me) .. ',"latest":' .. math.floor(tonumber(latest) or 0)
         .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
+-- 0.88.0: the Crown of Bones rides the same catch-up, so a member back from offline knows who holds it.
+local function crownPart(db)
+    local c = ns.crown and ns.crown(db)
+    if not c then return "" end
+    return ',"crown":' .. enc({holder = c.holder, since = c.since, thief = c.thief, stolen = c.stolen})
+end
 function ns.huntedSnapshot(db, me, to, now)
     local h = ns.hunted(db)
     local foes = {}
@@ -308,7 +322,7 @@ function ns.huntedSnapshot(db, me, to, now)
     local skulls = {}
     for i, s in ipairs(h.skulls) do if i <= ns.HUNTED_SNAP_SKULLS then skulls[#skulls+1] = s end end
     return '{"schema":"udl.hunted-ladder","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
-        .. ',"latest":' .. math.floor(h.latest or 0) .. ',"foes":' .. enc(foes) .. ',"skulls":' .. enc(skulls) .. "}"
+        .. ',"latest":' .. math.floor(h.latest or 0) .. ',"foes":' .. enc(foes) .. ',"skulls":' .. enc(skulls) .. crownPart(db) .. "}"
 end
 -- Only plain numbers and short names are taken from a snapshot.
 local function num(v) v = tonumber(v); return v and math.floor(v) or 0 end
@@ -387,5 +401,12 @@ function ns.receiveHunted(db, record, sender, me, roster, now)
     table.sort(h.skulls, function(a, b) return (a.at or 0) > (b.at or 0) end)
     while #h.skulls > 100 do table.remove(h.skulls) end
     relevel(db)
+    local cr = type(record.crown) == "table" and record.crown
+    if cr and ns.crown then
+        local c = ns.crown(db)
+        c.holder, c.thief = str(cr.holder) and short(str(cr.holder)) or nil, str(cr.thief) and short(str(cr.thief)) or nil
+        c.since, c.stolen = c.holder and num(cr.since) or nil, c.thief and num(cr.stolen) or nil
+        if c.holder then c.thief, c.stolen = nil, nil end
+    end
     return "hunted-ladder", short(sender)
 end

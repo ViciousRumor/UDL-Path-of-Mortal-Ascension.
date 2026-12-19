@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1415,10 +1415,11 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 15, "the check names the game interface and fourteen things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 17, "the check names the game interface and sixteen things")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
 check(checkLines[13]:find("Enemy levels", 1, true), "0.87.0: enemy levels, for Preys on the young, are in the check")
+check(checkLines[16]:find("Ghost nameplates: not seen yet", 1, true) and checkLines[17]:find("Shared positions", 1, true), "0.88.0: ghost nameplates and shared positions are in the check")
 check(checkLines[2]:find("never read", 1, true), "the check says the combat log is never read")
 check(checkLines[7]:find("You are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
 check(checkLines[8]:find("Account: full account", 1, true) and checkLines[8]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
@@ -1427,7 +1428,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 15, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 17, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -1489,6 +1490,7 @@ do
     ghoul.click("Big alerts: off")
     ghoul.click("Quiet in instances: off")
     ghoul.env.game.inInstance = true
+    ghoul.env.alerts = {}  -- 0.88.0: the Crown of Bones may have raised alerts from earlier kills
     local printed = #ghoul.env.printed
     G3.notice("seals", "Black Ledger: test inside")
     check(#ghoul.env.printed == printed and #ghoul.env.alerts == 0, "quiet in a dungeon: no notice")
@@ -4208,7 +4210,7 @@ do
         seen[w[1]] = true
     end
     for key, list in pairs(vns.SCREEN_WORDS) do for _, t in ipairs(list) do check(vns.WORD_BY[t:lower()], key .. " lists a name that is explained: " .. t) end end
-    check(#vns.wordsFor("souls") == 4 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
+    check(#vns.wordsFor("souls") == 9 and vns.wordsFor("souls")[1]:find("^Pot: "), "a screen's ? lists its names")
     local hits = VP.findSearch("blooding")
     local word
     for _, h in ipairs(hits) do if h.kind == "Word" then word = h end end
@@ -4317,6 +4319,138 @@ do
     VP.openView("warroom")
     check(not VP.huntedSampleDb and vns.huntedTier(vdb, "Freshfoe") == 1 and vns.huntedTier(vdb, "Venmira") == 4, "a real event during the sample is kept")
     vdb.hunted = savedHunted
+end
+do
+    -- Prizes you can lose (0.88.0): the Crown of Bones, the Phylactery and the Wraith Walk.
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local cdb, t0 = {}, clock
+    local function ev(kind, enemy, by, at, extra)
+        local r = {kind = kind, enemy = enemy, zone = "Hillsbrad Foothills", at = tostring(at), week = "2026-W50"}
+        for k, v in pairs(extra or {}) do r[k] = v end
+        return vns.crownNoteEvent(cdb, r, by, at, "Vigil")
+    end
+    local out = ev("kill", "Ozzen", "Bone", t0)
+    check(out[1] and out[1].kind == "claim" and vns.crown(cdb).holder == "Bone", "the first kill by a member claims an unclaimed Crown")
+    check(#ev("kill", "Ozzen", "Morth", t0 + 1) == 0 and vns.crown(cdb).holder == "Bone", "while it is held, other kills do not move it")
+    check(#ev("death", "Arenafoe", "Bone", t0 + 2, {bg = 1}) == 0 and vns.crown(cdb).holder == "Bone", "battleground deaths never move the Crown")
+    out = ev("death", "Skarlok", "Bone", t0 + 3600)
+    check(out[1].kind == "stolen" and vns.crown(cdb).thief == "Skarlok" and vns.crownText(out[1]):find("^Skarlok stole the Crown of Bones from Bone"),
+        "an enemy who kills the holder steals the Crown and becomes the Crown-thief")
+    check(vns.huntedLine({tier = 1, name = "Skarlok", kills = 1, falls = 0}, vns.crown(cdb).thief):find(", Crown%-thief$"), "the Hunted ladder marks the Crown-thief")
+    check(#ev("kill", "Ozzen", "Morth", t0 + 3601) == 0, "a kill on anyone else does not reclaim it")
+    out = ev("kill", "Skarlok", "Morth", t0 + 7200)
+    check(out[1].kind == "reclaim" and vns.crown(cdb).holder == "Morth" and vns.crown(cdb).reclaims["2026-W50"].Morth == 1,
+        "killing the Crown-thief reclaims it for the killer")
+    ev("death", "Venmira", "Morth", t0 + 9000)
+    check(vns.crownTick(cdb, t0 + 9000 + 47 * 3600) == nil, "the thief has 48 hours")
+    local lost = vns.crownTick(cdb, t0 + 9000 + 48 * 3600)
+    check(lost and lost.kind == "lost" and lost.to == 2 and vns.huntedTier(cdb, "Venmira") == 2 and vns.crown(cdb).lost.thief == "Venmira",
+        "after 48 hours the Crown is lost and the thief climbs two tiers on the Hierarchy")
+    check(vns.crownLine(cdb, t0 + 9000 + 48 * 3600):find("^Lost to Venmira"), "the Crown line says it is lost")
+    out = ev("kill", "Ozzen", "Ghoul", t0 + 9000 + 49 * 3600)
+    check(out[1] and out[1].kind == "claim" and vns.crown(cdb).holder == "Ghoul", "and the next kill claims it again")
+    -- Crown glory: only flagged, outside towns, sanctuaries and instances.
+    check(vns.crownRisk(true, false, "contested", false) and not vns.crownRisk(true, true, "contested", false)
+        and not vns.crownRisk(true, false, "sanctuary", false) and not vns.crownRisk(false, false, "contested", false), "Crown glory needs risk")
+    local wdb = {}
+    vns.crownSample(wdb, clock)
+    check(vns.crownMinute(wdb, "Morth", clock, true) == "glory" and vns.crownMinute(wdb, "Bone", clock, true) == nil, "only the holder earns glory")
+    local week = table.concat(vns.crownWeek(wdb, clock), "|")
+    check(week:find("Longest reign: Bone, 5h 0m", 1, true) and week:find("Most reclaims: Morth, 1", 1, true) and week:find("Most Crown glory: Bone, 140", 1, true)
+        and week:find("Thief who kept it longest: Skarlok, 1h 0m", 1, true), "the weekly record: reign, reclaims, glory and the thief")
+    -- The Phylactery: grades, the bank points, shattering and avenging.
+    check(vns.phylGrade(0) == 1 and vns.phylGrade(600) == 5 and vns.phylBonus(600) == 600 and vns.phylBonus(10) == 0, "grades 1 to 5, up to twice the Souls")
+    local pdb = {rally = {map = 1413, x = 0.5, y = 0.5, zone = "The Barrens"}}
+    check(vns.phylBankPoint(pdb, {resting = true}) == "town" and vns.phylBankPoint(pdb, {healer = true}) == "graveyard"
+        and vns.phylBankPoint(pdb, {map = 1413, x = 0.51, y = 0.5, w = 2000, h = 2000}) == "rally point"
+        and vns.phylBankPoint(pdb, {map = 1413, x = 0.6, y = 0.5, w = 2000, h = 2000}) == nil
+        and vns.phylBankPoint(pdb, {zone = "The Barrens", zoneOnly = true}) == "rally point", "banked only in a town, at a graveyard or at the rally point")
+    ev("death", "Thrask", "Bone", t0 + 20000, {shards = 120})
+    out = ev("kill", "Thrask", "Morth", t0 + 20300)
+    local av
+    for _, x in ipairs(out) do if x.kind == "avenged" then av = x end end
+    check(av and av.victim == "Bone" and av.back == 60 and av.share == 30, "avenged in 10 minutes: half the shards back, a quarter to the avenger")
+    ev("death", "Thrask", "Bone", t0 + 30000, {shards = 80})
+    ev("seen", "Thrask", "Bone", t0 + 30010, {wraith = 1})
+    av = nil
+    for _, x in ipairs(ev("kill", "Thrask", "Ghoul", t0 + 30800)) do if x.kind == "avenged" then av = x end end
+    check(av and av.back == 40, "a Wraith who scouted the killer gets 15 minutes instead of 10")
+    check(vns.buildWarEvent("Bone", "death", "Thrask", "", "", clock, "", nil, {shards = 1500}):find('"shards":1500', 1, true), "the death report carries the shards")
+    -- The Wraith Walk: sightings, Wraith's Debt, the word and the Grave Ledger.
+    local walk = {start = t0, seen = {}, count = 0}
+    check(vns.wraithSaw(cdb, walk, "Skarlok", "Rogue", t0) and not vns.wraithSaw(cdb, walk, "Skarlok", "Rogue", t0 + 5), "each enemy is one Wraith sighting a walk")
+    vns.wraithSaw(cdb, walk, "Venmira", "Mage", t0)
+    check(vns.wraithWords(walk, "Hillsbrad Foothills", t0 + 10, "heading to the inn") == "2 enemies near my corpse: Mage, Rogue in Hillsbrad Foothills. heading to the inn",
+        "the Wraith's word counts them, names their classes and the zone")
+    for i = 1, 3 do vns.wraithDeath(cdb, "Skarlok", t0 + i) end
+    check(vns.wraithDebt(cdb, "Skarlok", t0 + 10) and not vns.wraithDebt(cdb, "Venmira", t0 + 10), "3 deaths to one enemy in a night is Wraith's Debt")
+    check(vns.wraithEnd(cdb, walk, t0 + 600) == 10 and vns.graveLine(cdb, t0 + 600):find("10 Wraith minutes, 3 deaths", 1, true), "the Grave Ledger sums the night")
+    out = ev("kill", "Venmira", "Morth", t0 + 200)
+    local assist
+    for _, x in ipairs(out) do if x.kind == "assist" then assist = x end end
+    check(assist and assist.enemy == "Venmira", "a guildmate's kill on an enemy you saw as a Wraith is shared")
+    -- On the screens and through the guild.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local savedCrown, savedWraith, savedPhyl, savedRally = vdb.crown, vdb.wraith, vdb.phylactery, vdb.rally
+    vdb.crown, vdb.wraith, vdb.phylactery = nil, nil, nil
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    check(VP.runTest("crown") and anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in The Barrens, "), "the War Room banner shows the Crown and how far it is")
+    vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = true
+    VP.openView("souls"); VP.runTest("crown")
+    check(anyText(vigil, "Crown of Bones: Held by Morth for 3h 0m, in Hillsbrad Foothills"), "with Crown place on zone only, it shows the holder's zone")
+    vigil.env.UDLBlackLedgerCharDB.ui.crownZoneOnly = nil
+    VP.openView("souls")
+    check(anyText(vigil, "Longest reign: Bone") and anyText(vigil, "Phylactery: not carried"), "Souls of the Slain shows the Crown and the Phylactery")
+    VP.openView("hunted")
+    check(not VP.crownSampleDb, "the Crown sample clears on another screen")
+    local s = vns.souls(vdb)
+    local pot0, banked0 = s.pot, s.banked
+    check(VP.phylToggle():find("^You carry a Phylactery") and vdb.phylactery.on, "a member opts in to carry a Phylactery")
+    s.pot = 600
+    local ok, why = pcall(VP.bankSouls)
+    check(not ok and tostring(why):find("town, at a graveyard", 1, true) and s.pot == 600, "it banks only at a bank point")
+    vigil.env.IsResting = function() return true end
+    local msg = VP.bankSouls()
+    vigil.env.IsResting = nil
+    check(s.banked == banked0 + 1200 and msg:find("Grade 5 Phylactery banked at a town: 600 bonus Souls", 1, true), "a Grade 5 Phylactery banks twice the Souls")
+    s.pot = 100
+    VP.phylShatter(100)
+    check(not vdb.phylactery.on and vdb.phylactery.shattered == 100 and VP.phylShardsNow() == 100, "death shatters it and the shards ride the death report")
+    s.pot = pot0
+    -- The rally point: set by an Officer, refused to a Squire.
+    check(not pcall(VP.setRally), "a Squire cannot set the rally point")
+    check(rumor.ns.panel.setRally():find("^Guild rally point set", 1, false), "an Officer sets the rally point where they stand")
+    network()
+    check(vdb.rally and vdb.rally.by == "Rumor" and vdb.rally.map == 1413, "and the guild learns it")
+    -- A Wraith Walk through the guild: Vigil scouts, Morth kills, Vigil shares the Souls.
+    local aliveCheck = vigil.env.UnitIsDeadOrGhost
+    vigil.env.UnitIsDeadOrGhost = function(unit) if unit == "player" then return true end return aliveCheck(unit) end
+    VP.wraithBegin("Skarlok")
+    check(VP.wraithWalk and VP.wraithWalk.killer == "Skarlok", "a death to an enemy player starts the Wraith Walk")
+    VP.wraithSee("nameplate1", "Wraithfoe", "Rogue", nil, "nameplate")
+    check(vns.wraith(vdb).sightings == 1 and VP.can.ghostPlates and vdb.ui.ghostPlatesSeen, "a Wraith sighting is counted, and ghost nameplates are noted for the check")
+    check(VP.wraithSay("heading north"):find("1 enemy near my corpse: Rogue", 1, true), "/bl wraith sends the Wraith's word")
+    network()
+    local mdb = morth.env.UDLBlackLedgerCharDB
+    local pale = false
+    for _, g in ipairs(morth.ns.intel(mdb).ganks) do if g.kind == "wraith" and g.enemy == "Wraithfoe" then pale = true end end
+    check(pale, "guildmates get a pale Wraith mark on the gank map")
+    local soulsBefore = s.pot
+    morth.ns.panel.shareWar("kill", "Wraithfoe", "Rogue", "The Barrens", "")
+    network()
+    check(vns.wraith(vdb).assists == 1 and s.pot == soulsBefore + vns.WRAITH_SOULS, "Morth's kill on Vigil's Wraith sighting shares Souls with Vigil")
+    vigil.env.UnitIsDeadOrGhost = aliveCheck
+    VP.crownTick()
+    check(not VP.wraithWalk, "the walk ends on revival")
+    vigil.env.UnitIsDeadOrGhost = function(unit) if unit == "player" then return true end return aliveCheck(unit) end
+    vdb.ui.wraithPlates = false
+    VP.wraithBegin("Skarlok")
+    VP.wraithSee("nameplate2", "Plateonly", "Mage", nil, "nameplate")
+    check(vns.wraith(vdb).sightings == 1, "with Wraith eyes on target and mouseover only, nameplates are left out")
+    VP.wraithWalk, vdb.ui.wraithPlates = nil, nil
+    vigil.env.UnitIsDeadOrGhost = aliveCheck
+    check(VP.runTest("phylactery") and VP.runTest("wraith"), "/bl test phylactery and wraith run")
+    vdb.crown, vdb.wraith, vdb.phylactery, vdb.rally = savedCrown, savedWraith, savedPhyl, savedRally
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

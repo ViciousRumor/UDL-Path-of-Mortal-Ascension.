@@ -106,9 +106,10 @@ end
 function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, extra)
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
     local more = ""
-    for _, k in ipairs({"pack", "level", "mine", "bg"}) do
+    -- 0.88.0: shards (a shattered Phylactery's souls) and wraith (1 for a Wraith sighting).
+    for _, k in ipairs({"pack", "level", "mine", "bg", "shards", "wraith"}) do
         local v = type(extra) == "table" and tonumber(extra[k])
-        if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, 999))) end
+        if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, k == "shards" and 99999 or 999))) end
     end
     return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
         .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "") .. more
@@ -176,6 +177,11 @@ function ns.noteWarEvent(db, record, sender, now)
     if ns.huntedNoteEvent then
         local ok, changes = pcall(ns.huntedNoteEvent, db, record, sender, now)
         if ok and ns.huntedHook then for _, c in ipairs(changes) do pcall(ns.huntedHook, c, sender) end end
+    end
+    -- The Crown of Bones, avenged Phylacteries and Wraith assists (Crown.lua).
+    if ns.crownNoteEvent then
+        local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me)
+        if ok and ns.crownHook then for _, c in ipairs(changes) do pcall(ns.crownHook, c, sender) end end
     end
     if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)

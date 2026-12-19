@@ -624,6 +624,7 @@ local judgmentInput = editor(views.judgments, "UDLBlackLedgerJudgmentInput", -18
 -- Plan my Path ----------------------------------------------------------------------------------
 local roster, courier = {}, nil
 local me = UnitName("player")
+ns.me = me
 local planRank, epicIndex, councilIndex, mentorIndex = nil, 0, 1, 1
 local outcomes = {"Approved", "Revision required", "Rejected"}
 local outcomeIndex = 1
@@ -2071,7 +2072,10 @@ function G.recordDeath(death, recap)
     if death.fight then ns.fightKiller(death.fight, name, tags) end
     if name and not inBg then pcall(G.markGank, "killed", name) end
     if name then
-        G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel})
+        G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel, shards = G.phylShardsNow()})
+        -- 0.88.0: a death in the open world starts the Wraith Walk.
+        local _, ikind = IsInInstance and IsInInstance()
+        if not inBg and ikind ~= "party" and ikind ~= "raid" and ikind ~= "arena" then pcall(G.wraithBegin, name) end
         local lvl = tonumber(level) and (tonumber(level) < 0 and " ??" or (" " .. level)) or ""
         local tagLine = ns.tagText(tags)
         G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s%s%s"):format(name, (class or lvl ~= "") and (" (" .. (class or "?") .. lvl .. ")") or "", zone,
@@ -2108,6 +2112,9 @@ function G.intelSee(unit, source)
     if fresh and e.level then G.can.enemyLevels = (G.can.enemyLevels or 0) + 1 end
     if fresh and G.featureOn("blacklist") then pcall(G.blacklistSeen, name) end
     if fresh and G.featureOn("pressure") then pcall(ns.notePressure, db, G.zoneName(), "seen", time()) end
+    -- 0.88.0: a Wraith's eyes, and the Crown-thief.
+    if G.wraithWalk then pcall(G.wraithSee, unit, name, class, guild, source) end
+    pcall(G.crownThiefSeen, unit, name)
     return e, fresh
 end
 -- Scan what the game shows, score the list and raise the alerts. Runs every second.
@@ -2132,6 +2139,7 @@ function G.intelScan()
     end
     G.intelList = list
     pcall(G.revenantCheck, list)
+    pcall(G.crownPlates)
     if G.drawTracker then pcall(G.drawTracker, "nearby"); pcall(G.drawTracker, "intelalert") end
 end
 -- A stealth spell cast by an enemy the game shows: the loudest alert.
@@ -2323,6 +2331,7 @@ function G.soulDeath()
         G.notice("sightings", ("Black Ledger: LAST STAND. %s. You keep %d souls of your pot."):format(ns.oddsText(o.e, o.a), keepHalf))
     end
     s.potLegend = nil
+    if G.phylCarried and G.phylCarried() then pcall(G.phylShatter, lost) end
     if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %d souls is lost to Myrkul. Bank sooner next time."):format(lost)) end
     if G.drawTracker then pcall(G.drawTracker, "souls") end
 end
@@ -2330,6 +2339,8 @@ function G.bankSouls()
     assert(G.soulsOn(), "Souls are off in Settings.")
     local s = ns.souls(db)
     local legend = s.potLegend
+    -- 0.88.0: a carried Phylactery banks only in a town, at a graveyard or at the rally point, with its bonus.
+    local phyl = G.phylBank and G.phylBank(s)
     local amount = ns.bankPot(s, time())
     assert(amount > 0, "Your pot is empty. Kill to fill it.")
     s.potLegend = nil
@@ -2337,7 +2348,7 @@ function G.bankSouls()
     G.shareSoul("bank", {amount = amount})
     if G.drawTracker then pcall(G.drawTracker, "souls") end
     if refresh then pcall(refresh) end
-    return ("%d souls banked. %d banked all told."):format(amount, s.banked)
+    return ("%d souls banked. %d banked all told."):format(amount, s.banked) .. (phyl and (" " .. phyl) or "")
 end
 -- Revenants: an enemy who has killed a member, seen again.
 function G.revenantCheck(list)
@@ -2852,6 +2863,10 @@ function G.mapTick()
     local marks = db.ui.gankMap ~= false and ns.gankMarks(db, now, win.seconds) or {}
     pcall(G.painter.marks, "gank-world", WorldMapFrame, marks, size + 2)
     pcall(G.painter.marks, "gank-zone", BattlefieldMapFrame, marks, size)
+    -- 0.88.0: the Crown of Bones on its holder, and the guild rally point.
+    local relics = G.crownMarks and G.crownMarks() or {}
+    pcall(G.painter.marks, "crown-world", WorldMapFrame, relics, size + 6)
+    pcall(G.painter.marks, "crown-zone", BattlefieldMapFrame, relics, size + 4)
     -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
     local sites = db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or {}
     pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
@@ -6693,7 +6708,7 @@ function G.refreshIntel()
     local marks = ns.gankMarks(db, time(), win.seconds)
     local killed = 0
     for _, m in ipairs(marks) do if m.kind == "killed" then killed = killed + 1 end end
-    rows[#rows+1] = ("Gank map, %s: %d marks, %d deaths. Red marks deaths, orange attacks, on the world and zone maps."):format(win.label, #marks, killed)
+    rows[#rows+1] = ("Gank map, %s: %d marks, %d deaths. Red marks deaths, orange attacks, pale Wraith sightings, on the world and zone maps."):format(win.label, #marks, killed)
     for i, m in ipairs(marks) do
         if i > 5 then break end
         rows[#rows+1] = "  " .. safeText(ns.gankLabel(m)) .. (m.zone and m.zone ~= "" and (", " .. safeText(m.zone)) or "")
@@ -6752,6 +6767,9 @@ function G.refreshSouls()
     local rows = {"Every kill takes a soul. The addon's own tally, never Favor.", ""}
     rows[#rows+1] = ("Pot: %d souls, run of %d. Bank it before you die, or Myrkul takes it."):format(s.pot, s.run)
     rows[#rows+1] = ("Banked: %d this week, %d all told. Lost to death: %d. Best pot: %d."):format(ns.bankedSince(s, now - 7 * 86400), s.banked, s.lost, s.bestPot)
+    -- 0.88.0: the Crown of Bones, the Phylactery and the Grave Ledger.
+    local relics = G.relicSoulsLines and G.relicSoulsLines() or {}
+    if #relics > 0 then rows[#rows+1] = ""; for _, l in ipairs(relics) do rows[#rows+1] = l end end
     rows[#rows+1] = ("Best Bloodrush: %s. Cheated Death: %d. Revenants slain: %d. Hungers fed: %d."):format(
         s.bestRush >= 2 and (ns.rushName(s.bestRush) .. " (" .. s.bestRush .. ")") or "none yet", s.cheated, s.revenants, s.hungerWins)
     local tiers = {}
@@ -6826,6 +6844,10 @@ function G.refreshSouls()
     rows[#rows+1] = "  Revenant: an enemy who killed one of us. Seen again, the guild hears it."
     G.soulsDetails(table.concat(rows, "\n"))
     G.heartButton:SetText("Heartbeat: " .. G.heartName())
+    if G.phylButton then
+        G.phylButton:SetShown(G.featureOn("phylactery"))
+        G.phylButton:SetText(ns.phylactery(db).on and "Phylactery: carried" or "Phylactery: off")
+    end
 end
 function G.heartName()
     local v = db.ui.heartbeat or "soft"
@@ -6839,6 +6861,7 @@ function G.cycleHeart()
 end
 action(views.souls, 0, 130, "Bank souls", function() return G.bankSouls() end)
 G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() return G.cycleHeart() end)
+G.phylButton = action(views.souls, 422, 150, "Phylactery: off", function() return G.phylToggle() end)
 
 -- War fronts screen: Overlord's front, keeps and outposts, when Overlord is installed.
 G.wfHeading = label(views.warfront, 0, "GameFontNormalLarge")
@@ -6906,7 +6929,9 @@ function G.warCtx() return {db = db, now = time(), me = me, zone = G.zoneName(),
 function G.refreshWarRoom()
     local l = ns.warLayout(db.ui)
     G.wrHeading:SetText("War Room")
-    G.wrDetails(ns.warRoomText(db.ui, G.warCtx()), function(text)
+    -- 0.88.0: the Crown of Bones on the banner, above every panel.
+    local banner = G.crownBanner and G.crownBanner()
+    G.wrDetails((banner and (safeText(banner) .. "\n\n") or "") .. ns.warRoomText(db.ui, G.warCtx()), function(text)
         local key = G.warLinks[text]
         return key and function() G.openView(key) end or nil
     end)
@@ -8431,7 +8456,7 @@ function G.refreshHunted()
         for i, f in ipairs(list) do
             if i > 40 then break end
             if f.tier ~= tier then tier = f.tier; rows[#rows+1] = ns.tierName(tier) .. ":" end
-            local line = "  " .. safeText(ns.huntedLine(f))
+            local line = "  " .. safeText(ns.huntedLine(f, ns.crown(db).thief))
             rows[#rows+1] = line
             links[line] = f.name
             if G.hu.focus == f.name then
@@ -8509,7 +8534,7 @@ G.warPanel({key = "hunted", title = "Hierarchy of the Hunted", feature = "hunted
     local out = {}
     for i, f in ipairs(ns.huntedLadder(c.db)) do
         if i > (compact and 2 or 4) then break end
-        out[#out+1] = ns.huntedLine(f)
+        out[#out+1] = ns.huntedLine(f, ns.crown(c.db).thief)
     end
     if #out == 0 then out[1] = "No enemy on the ladder yet." end
     local s = ns.hunted(c.db).skulls[1]
@@ -8530,10 +8555,11 @@ function G.buildHuntedSettings(ui)
 end
 ns.addTest({key = "hunted", about = "The Hunted with a sample ladder, a rise alert and a skull", run = function()
     -- The sample lives in its own table until another screen opens. db.hunted is never touched.
-    G.huntedSampleDb = {}
-    ns.huntedSample(G.huntedSampleDb, time())
     G.hu.show = "ladder"
     G.openView("hunted")
+    G.huntedSampleDb = {}
+    ns.huntedSample(G.huntedSampleDb, time())
+    refresh()
     G.alert("huntedrise", "Sample: Thrask rises to Captain after killing Bone. Breaker of Priests", {force = true})
     G.alert("skull", "Sample: Grimhal joins the Ossuary. Final blow: Morth", {force = true})
     return "The Hunted shown with a sample ladder"
@@ -8558,6 +8584,375 @@ function G.huntedCounts()
     local _, kind = IsInInstance and IsInInstance()
     return not (kind == "pvp" or kind == "arena") or db.ui.huntedBg == true
 end
+
+-- Prizes you can lose (0.88.0): the Crown of Bones, the Phylactery and the Wraith Walk (Crown.lua).
+-- The Crown lives on the War Room banner and Souls of the Slain; the Phylactery on Souls of the Slain and its
+-- tracker; the Wraith Walk starts by itself on a death and speaks through the alert center. No new screen.
+function G.crownDb() return G.crownSampleDb or db end
+-- What the guild is told when the Crown moves, a Phylactery is avenged or a Wraith sighting pays.
+function G.crownHook(x, sender)
+    local s, now = ns.souls(db), time()
+    if x.kind == "avenged" then
+        if not G.featureOn("phylactery") then return end
+        if ns.sameName(x.victim, me) then
+            s.banked = s.banked + x.back
+            table.insert(s.banks, 1, {at = now, amount = x.back, run = 0})
+            ns.phylactery(db).banked = ns.phylactery(db).banked + x.back
+            G.alert("phylavenged", ("%s avenged your Phylactery: %d Souls back in your bank"):format(x.by, x.back), {subject = x.enemy .. now})
+        elseif ns.sameName(x.by, me) then
+            s.pot = s.pot + x.share
+            s.bestPot = math.max(s.bestPot, s.pot)
+            G.alert("phylavenged", ("You avenged %s's Phylactery: %d Souls"):format(x.victim, x.share), {subject = x.enemy .. now})
+        end
+        if G.drawTracker then pcall(G.drawTracker, "souls") end
+        return
+    end
+    if x.kind == "assist" then
+        if not G.featureOn("wraith") then return end
+        local w = ns.wraith(db)
+        w.assists = w.assists + 1
+        if G.soulsOn() then s.pot = s.pot + ns.WRAITH_SOULS; s.bestPot = math.max(s.bestPot, s.pot) end
+        G.alert("wraithassist", ("%s: %d Souls"):format(ns.crownText(x), ns.WRAITH_SOULS), {subject = x.enemy})
+        if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
+        return
+    end
+    if not G.featureOn("crown") then return end
+    local text = ns.crownText(x)
+    if x.kind == "stolen" then G.alert("crownstolen", text, {subject = x.thief .. now})
+    elseif x.kind == "lost" then G.alert("crownlost", text, {subject = x.thief .. now})
+    else
+        G.alert("crownheld", text, {subject = x.name .. x.kind .. now})
+        if ns.sameName(x.name, me) then G.crownStatusAt = nil; pcall(G.crownStatus) end
+    end
+    if G.drawTracker then pcall(G.drawTracker, "crown"); pcall(G.drawTracker, "hunted") end
+end
+ns.crownHook = G.crownHook
+-- Where the holder is: their shared map position, or the zone from their status when positions are not shared.
+function G.crownWhere(c)
+    if not c.holder then return nil end
+    if db.ui.crownZoneOnly ~= true then
+        for name, p in pairs(G.gm and G.gm.members or {}) do
+            if ns.sameName(name, c.holder) and p.mapID and p.x and p.y then
+                local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
+                local map, x, y = G.myMapSpot()
+                local w, h
+                if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(p.mapID) end
+                local d = map == p.mapID and ns.yardsApart(w, h, x, y, p.x, p.y)
+                return (info and info.name or "") .. (d and (", %d yards away"):format(math.floor(d + 0.5)) or ""), p
+            end
+        end
+    end
+    if ns.sameName(c.holder, me) then return G.zoneName() end
+    return c.status and c.status.zone and c.status.zone ~= "" and c.status.zone or nil
+end
+-- Map marks: gold on the holder where they share a position, bronze on the rally point.
+function G.crownMarks()
+    local out = {}
+    if G.featureOn("crown") and db.ui.crownZoneOnly ~= true then
+        local _, p = G.crownWhere(ns.crown(db))
+        if type(p) == "table" then out[#out+1] = {mapID = p.mapID, x = p.x, y = p.y, color = {1, .82, .2}, label = "Crown of Bones: " .. tostring(ns.crown(db).holder)} end
+    end
+    local r = db.rally
+    if r and G.featureOn("phylactery") then out[#out+1] = {mapID = r.map, x = r.x, y = r.y, color = {.85, .71, .42}, label = "Guild rally point"} end
+    return out
+end
+-- The War Room banner: the Crown first, above every panel.
+function G.crownBanner()
+    if not G.featureOn("crown") then return nil end
+    local c = ns.crown(G.crownDb())
+    local where = G.crownWhere(c)
+    return "Crown of Bones: " .. ns.crownLine(G.crownDb(), time()) .. (where and (", in " .. where) or "")
+end
+-- The lines on Souls of the Slain: the Crown, the Phylactery, the rally point and the Grave Ledger.
+function G.relicSoulsLines()
+    local out, now = {}, time()
+    if G.featureOn("crown") then
+        out[#out+1] = G.crownBanner()
+        local c = ns.crown(G.crownDb())
+        for _, l in ipairs(ns.crownWeek(G.crownDb(), now)) do out[#out+1] = "  " .. safeText(l) end
+        out[#out+1] = ("  Your reign: %s, %d minutes of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), c.mine.glory or 0)
+    end
+    if G.featureOn("phylactery") then
+        local p, s = ns.phylactery(db), ns.souls(db)
+        if p.on then
+            local g, mult = ns.phylGrade(s.pot)
+            out[#out+1] = ("Phylactery: carried, Grade %d, x%s on your pot of %d. Bank it in a town, at a graveyard or at the rally point."):format(g, tostring(mult), s.pot)
+        else
+            out[#out+1] = "Phylactery: not carried. Carry one to grow your pot in grades, up to twice the Souls."
+        end
+        out[#out+1] = ("  Banked through it: %d. Shattered: %d."):format(p.banked, p.shattered)
+        local r = db.rally
+        out[#out+1] = r and ("  Guild rally point: %s, set by %s"):format(safeText(r.zone ~= "" and r.zone or "map " .. r.map), safeText(r.by))
+            or "  Guild rally point: not set. The Arch Lich or an Officer sets it with /bl rally."
+    end
+    if G.featureOn("wraith") then
+        local w = ns.wraith(db)
+        out[#out+1] = ns.graveLine(db, now) .. (". Wraith assists: %d of %d for Restless Dead"):format(w.assists, ns.RESTLESS)
+    end
+    return out
+end
+-- The holder's status: zone and glory, every five minutes, so members without positions still see where it is.
+function G.crownStatus()
+    if (G.crownStatusAt or 0) > time() - ns.CROWN_STATUS or db.ui.crownShare == false then return end
+    if not (courier and G.guildOK()) then return end
+    G.crownStatusAt = time()
+    local c = ns.crown(db)
+    local wk = ns.weekKey(time())
+    courier.broadcast(ns.buildCrown(me, "status", {zone = G.zoneName(), glory = c.glory[wk] and c.glory[wk][ns.shortName(me)] or 0}, time()))
+end
+-- Every second: the Wraith Walk ends on revival and the Phylactery's Grade 5 call. Every minute: the Crown.
+function G.crownTick()
+    if not (db and db.ui) then return end
+    local now = time()
+    if G.wraithWalk and not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then pcall(G.wraithFinish) end
+    pcall(G.phylCheck)
+    if (G.crownAt or 0) > now - 60 then return end
+    G.crownAt = now
+    if not G.featureOn("crown") then return end
+    local lost = ns.crownTick(db, now)
+    if lost then pcall(G.crownHook, lost) end
+    local c = ns.crown(db)
+    if not ns.sameName(c.holder, me) then return end
+    local inside = IsInInstance and select(1, IsInInstance())
+    local pvpType = GetZonePVPInfo and select(1, GetZonePVPInfo())
+    local risky = ns.crownRisk(UnitIsPVP and UnitIsPVP("player") == true, IsResting and IsResting() or false, pvpType, inside)
+    if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
+        local s = ns.souls(db)
+        s.pot = s.pot + ns.CROWN_SOULS
+        s.bestPot = math.max(s.bestPot, s.pot)
+    end
+    if (c.mine.reign or 0) >= ns.CROWN_MARK then G.markEarned(ns.earnMark(db, "crownbearer", now)) end
+    pcall(G.crownStatus)
+    if G.drawTracker then pcall(G.drawTracker, "crown") end
+end
+-- A guildmate's word on the Crown record: the holder's status, a Grade 5 Phylactery, a Wraith's word, the rally point.
+function G.onCrownHeard(kind, r)
+    if kind == "crown-grade" and G.featureOn("phylactery") and not ns.sameName(r.by, me) then
+        G.alert("phylgrade", ("%s carries a Grade 5 Phylactery%s. Escort them"):format(r.by, r.zone ~= "" and (" in " .. r.zone) or ""), {subject = r.by})
+    elseif kind == "crown-wraith" and G.featureOn("wraith") and not ns.sameName(r.by, me) then
+        G.alert("wraithword", ("Wraith %s: %s"):format(r.by, r.text), {subject = r.by})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "crown") end
+end
+-- The Crown-thief: an alert when seen, a line on their tooltip, and a mark over their nameplate.
+function G.crownThiefSeen(unit, name)
+    if not G.featureOn("crown") then return end
+    local c = ns.crown(db)
+    if not (c.thief and ns.sameName(c.thief, name)) then return end
+    G.alert("crownthief", ("Crown-thief %s is near you. Kill them to reclaim the Crown of Bones"):format(ns.shortName(name)), {subject = ns.shortName(name)})
+end
+function G.crownPlates()
+    if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
+    local c = ns.crown(db)
+    local thief = G.featureOn("crown") and c.thief
+    for i = 1, 40 do
+        local unit = "nameplate" .. i
+        local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+        if ok and plate then
+            local name = UnitExists and UnitExists(unit) and G.enemyIn(unit)
+            local mark = thief and name and ns.sameName(name, thief)
+            if mark and not plate.udlCrown then
+                plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+                plate.udlCrown:SetText("Crown-thief")
+                plate.udlCrown:SetTextColor(1, .82, .2)
+            end
+            if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
+        end
+    end
+end
+function G.crownTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name = G.enemyIn(unit)
+    local c = ns.crown(db)
+    if name and c.thief and ns.sameName(c.thief, name) then tt:AddLine("Crown-thief: kill them to reclaim the Crown of Bones", 1, .82, .2, true) end
+end
+
+-- The Phylactery: your pot, carried for a multiplier, banked only in a town, at a graveyard or at the rally point.
+function G.phylCarried() return G.featureOn("phylactery") and ns.phylactery(db).on == true end
+function G.phylToggle()
+    assert(G.featureOn("phylactery"), "The Phylactery is off in Settings, Feature switches.")
+    assert(G.soulsOn(), "Souls are off in Settings.")
+    local p = ns.phylactery(db)
+    p.on = not p.on or nil
+    p.called = nil
+    if refresh then pcall(refresh) end
+    if G.drawTracker then pcall(G.drawTracker, "phylactery") end
+    return p.on and "You carry a Phylactery. Your pot grows in grades. Bank it in a town, at a graveyard or at the rally point."
+        or "You set the Phylactery down. Your pot is an ordinary pot again."
+end
+-- Where you stand, for banking: rested, the Spirit Healer in your target, or the rally point.
+function G.phylPlace()
+    local map, x, y = G.myMapSpot()
+    local w, h
+    if map and C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(map) end
+    local healer = false
+    if UnitName and UnitExists and UnitExists("target") then
+        local n = UnitName("target")
+        healer = G.readable(n) and n == "Spirit Healer" and not (UnitIsPlayer and UnitIsPlayer("target"))
+    end
+    return ns.phylBankPoint(db, {resting = IsResting and IsResting() or false, healer = healer, map = map, x = x, y = y, w = w, h = h,
+        zone = G.zoneName(), zoneOnly = db.ui.crownZoneOnly == true or map == nil})
+end
+-- Banking a carried Phylactery adds its grade's bonus. Called by Bank souls.
+function G.phylBank(s)
+    if not G.phylCarried() or s.pot <= 0 then return nil end
+    local place = G.phylPlace()
+    assert(place, "Bank your Phylactery in a town, at a graveyard (target the Spirit Healer) or at the guild rally point.")
+    local g = ns.phylGrade(s.pot)
+    local bonus = ns.phylBonus(s.pot)
+    s.pot = s.pot + bonus
+    s.bestPot = math.max(s.bestPot, s.pot)
+    local p = ns.phylactery(db)
+    p.banked, p.best, p.called = p.banked + s.pot, math.max(p.best, g), nil
+    return ("Grade %d Phylactery banked at a %s: %d bonus Souls."):format(g, place, bonus)
+end
+-- Grade 5 is told to the guild, so others can escort the carrier.
+function G.phylCheck()
+    if not G.phylCarried() then return end
+    local p, s = ns.phylactery(db), ns.souls(db)
+    local g = ns.phylGrade(s.pot)
+    if g < #ns.PHYL_GRADES then p.called = nil; return end
+    if p.called then return end
+    p.called = true
+    G.alert("phylgrade", ("Your Phylactery reached Grade %d. Bank it soon"):format(g), {subject = "me"})
+    if db.ui.phylCall ~= false and courier and G.guildOK() then courier.broadcast(ns.buildCrown(me, "grade", {zone = G.zoneName(), grade = g}, time())) end
+end
+-- On death the Phylactery shatters. The shards ride the death report, so the guild can avenge it.
+function G.phylShatter(lost)
+    if not G.phylCarried() then return end
+    local p = ns.phylactery(db)
+    p.on, p.called = nil, nil
+    if lost <= 0 then return end
+    p.shattered = p.shattered + lost
+    G.phylShards = {amount = lost, at = time()}
+    G.alert("phylshatter", ("Your Phylactery shattered: %d Souls lost. Guildmates have 10 minutes to avenge you"):format(lost), {subject = tostring(time())})
+end
+function G.phylShardsNow()
+    local sh = G.phylShards
+    G.phylShards = nil
+    return sh and time() - sh.at <= 60 and sh.amount or nil
+end
+-- Logging off rested banks it. A new session starts without one unless a pot is still carried.
+function G.phylLogout()
+    if G.phylCarried() and IsResting and IsResting() and ns.souls(db).pot > 0 then pcall(G.bankSouls) end
+end
+function G.phylLogin()
+    local p = ns.phylactery(db)
+    if p.on and ns.souls(db).pot <= 0 then p.on = nil end
+end
+-- The guild rally point: set by the Arch Lich or an Officer where they stand.
+function G.setRally()
+    assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers set the rally point.")
+    local map, x, y = G.myMapSpot()
+    assert(map, "Your position cannot be read here. Stand in the open world.")
+    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, time())
+    ns.receiveCrown(db, ns.decode(json), me, roster, time())
+    if courier and G.guildOK() then courier.broadcast(json) end
+    return "Guild rally point set in " .. G.zoneName() .. "."
+end
+
+-- The Wraith Walk: from your death to your revival, every enemy you see is told to the guild as a Wraith sighting.
+function G.wraithBegin(killer)
+    if not G.featureOn("wraith") then return end
+    local now = time()
+    if ns.wraithDeath(db, killer, now) then
+        G.notice("sightings", ("Black Ledger: Wraith's Debt. %s has killed you %d times tonight. You will hear when they are near your corpse."):format(killer, ns.WRAITH_DEBT))
+    end
+    G.wraithWalk = {start = now, killer = ns.shortName(killer), zone = G.zoneName(), seen = {}, count = 0, assists = ns.wraith(db).assists}
+    G.alert("wraithwalk", "You walk as a Wraith. Every enemy you see is told to the guild", {subject = tostring(now)})
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+end
+function G.wraithSee(unit, name, class, guild, source)
+    local walk = G.wraithWalk
+    if not walk then return end
+    -- Only the dead see as a Wraith: alive again, the walk is over.
+    if not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return G.wraithFinish() end
+    if source == "nameplate" then
+        G.can.ghostPlates = true
+        db.ui.ghostPlatesSeen = time()
+        if db.ui.wraithPlates == false then return end
+    end
+    local now = time()
+    if not ns.wraithSaw(db, walk, name, class, now) then return end
+    if db.ui.wraithShare ~= false then
+        G.shareWar("seen", name, class, G.zoneName(), guild, nil, {wraith = 1})
+        pcall(G.markGank, "wraith", name)
+    end
+    if ns.wraithDebt(db, name, now) then
+        G.alert("wraithdebt", ("Wraith's Debt: %s is near your corpse"):format(ns.shortName(name)), {subject = ns.shortName(name)})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+end
+function G.wraithFinish()
+    local walk = G.wraithWalk
+    if not walk then return end
+    G.wraithWalk = nil
+    local now = time()
+    local mins = ns.wraithEnd(db, walk, now)
+    local led = ns.wraith(db).assists - (walk.assists or 0)
+    G.alert("wraithwalk", ("Your Wraith Walk ends: %d min, %d seen, %d led to a kill. Rejoin the fight or hold back"):format(mins, walk.count or 0, led),
+        {subject = tostring(now)})
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+end
+-- One key sends the Wraith's word: how many, which classes, where. /bl wraith adds your own words.
+function G.wraithSay(extra)
+    assert(G.featureOn("wraith"), "The Wraith Walk is off in Settings, Feature switches.")
+    local walk = G.wraithWalk
+    if extra == "rejoin" or extra == "hold" then
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now.")
+        local text = extra == "rejoin" and "Rejoining the fight" or "Holding back"
+        courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+        return text .. ", told to the guild."
+    end
+    assert(walk, "You are not walking as a Wraith.")
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now.")
+    local text = ns.wraithWords(walk, G.zoneName(), time(), extra)
+    courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+    return "Wraith word sent: " .. text
+end
+
+function G.buildCrownSettings(ui)
+    G.settingRow("Crown, Phylactery and Wraith Walk", true)
+    G.settingChoice("Crown place", "Map and distance", function() ui().crownZoneOnly = not ui().crownZoneOnly or nil end,
+        function() return "Where the Crown is shown. Zone only if positions are not shared", ui().crownZoneOnly and "Zone only" or "Map and distance" end)
+    G.settingChoice("Crown status", "Share: on", function() ui().crownShare = ui().crownShare == false end,
+        function() return "While you hold the Crown, tell the guild your zone every 5 minutes", "Share: " .. G.onOff(ui().crownShare ~= false) end)
+    G.settingChoice("Grade 5 call", "Call: on", function() ui().phylCall = ui().phylCall == false end,
+        function() return "Tell the guild when your Phylactery reaches Grade 5, for an escort", "Call: " .. G.onOff(ui().phylCall ~= false) end)
+    G.settingChoice("Wraith eyes", "Nameplates too", function() ui().wraithPlates = ui().wraithPlates ~= false and false or nil end,
+        function() return "What a Wraith sees. Target and mouseover only if ghosts see no nameplates", ui().wraithPlates == false and "Target and mouseover" or "Nameplates too" end)
+    G.settingChoice("Wraith sightings", "Share: on", function() ui().wraithShare = ui().wraithShare == false end,
+        function() return "Tell the guild every enemy you see as a Wraith, with a pale map mark", "Share: " .. G.onOff(ui().wraithShare ~= false) end)
+end
+ns.addTest({key = "crown", about = "The Crown of Bones on the War Room banner, with a sample reign and a theft", run = function()
+    -- The screen opens first: leaving the old screen clears any sample.
+    G.openView("warroom")
+    G.crownSampleDb = {}
+    ns.crownSample(G.crownSampleDb, time())
+    refresh()
+    G.alert("crownstolen", "Sample: Skarlok stole the Crown of Bones from Bone. Kill the Crown-thief to reclaim it", {force = true})
+    G.alert("crownheld", "Sample: Morth reclaims the Crown of Bones from Skarlok", {force = true})
+    return "War Room shown with a sample Crown"
+end})
+ns.addTest({key = "phylactery", about = "A Grade 5 Phylactery call, a shattering and an avenging", run = function()
+    G.alert("phylgrade", "Sample: Bone carries a Grade 5 Phylactery in Hillsbrad Foothills. Escort them", {force = true})
+    G.alert("phylshatter", "Sample: your Phylactery shattered: 320 Souls lost. Guildmates have 10 minutes to avenge you", {force = true})
+    G.alert("phylavenged", "Sample: Morth avenged your Phylactery: 160 Souls back in your bank", {force = true})
+    G.openView("souls")
+    return "Phylactery alerts shown"
+end})
+ns.addTest({key = "wraith", about = "A sample Wraith Walk with three sightings and a Wraith's word", run = function()
+    local now = time()
+    G.wraithSample = {start = now - 240, killer = "Skarlok", zone = "Hillsbrad Foothills", count = 3,
+        seen = {Skarlok = {at = now, class = "Rogue"}, Venmira = {at = now, class = "Mage"}, Thrask = {at = now, class = "Warrior"}}}
+    G.alert("wraithwalk", "Sample: you walk as a Wraith. Every enemy you see is told to the guild", {force = true})
+    G.alert("wraithword", "Sample: Wraith Bone: " .. ns.wraithWords(G.wraithSample, "Hillsbrad Foothills", now, "heading to the inn"), {force = true})
+    G.alert("wraithdebt", "Sample: Wraith's Debt: Skarlok is near your corpse", {force = true})
+    G.wraithSampleAt = now
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+    return "Wraith Walk sample shown on its tracker"
+end})
 
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
@@ -11595,6 +11990,7 @@ refresh = function()
     if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
     if G.huntedSampleDb and not (G.nav and G.nav.view == "hunted") then G.huntedSampleDb = nil end
+    if G.crownSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "souls")) then G.crownSampleDb = nil end
     if db and G.nav then
         local v = G.nav.view
         local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
@@ -12898,7 +13294,8 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
-    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"}}
+    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
+    {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -13018,6 +13415,7 @@ function G.buildSettings()
     G.buildValorSettings(ui)
     G.buildFightSettings(ui)
     G.buildHuntedSettings(ui)
+    G.buildCrownSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -13772,6 +14170,7 @@ local function startCourier()
             return kind
         end
         if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end
+        if kind == "crown-grade" or kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
@@ -13805,7 +14204,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -14002,7 +14401,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if G.guildOK() then refreshRoster(); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
         return
     end
-    if event == "PLAYER_LOGOUT" then pcall(G.endSession); return end
+    if event == "PLAYER_LOGOUT" then pcall(G.phylLogout); pcall(G.endSession); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
@@ -14032,6 +14431,8 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     end
     if event == "PLAYER_LOGIN" then
         me = UnitName("player")
+        ns.me = me
+        pcall(G.phylLogin)
         startCourier()
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
@@ -14374,6 +14775,7 @@ function G.tooltipLines(tt, unit)
     if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
     if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
     if G.featureOn("hunted") then pcall(G.huntedTooltip, tt, unit) end
+    if G.featureOn("crown") then pcall(G.crownTooltip, tt, unit) end
     local name = UnitName(unit)
     if not (G.readable(name) and name) then return end
     local m = roster[name]
@@ -14466,6 +14868,14 @@ function G.checkLines()
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     out[#out+1] = invite and "  Group invites: the addon can ask the game to invite. Test with a warband out of combat."
         or "  Group invites: not available. Whisper links invite one at a time."
+    -- 0.88.0: the Wraith Walk needs enemy nameplates while a ghost; the Crown needs shared positions.
+    local ghost = can.ghostPlates or (db and db.ui and db.ui.ghostPlatesSeen)
+    out[#out+1] = ghost and "  Ghost nameplates: seen while a ghost. A Wraith sees nameplates, target and mouseover."
+        or "  Ghost nameplates: not seen yet. Die in the open world, release, look near your corpse, and check again."
+    local shared = 0
+    for _ in pairs(G.gm and G.gm.members or {}) do shared = shared + 1 end
+    out[#out+1] = shared > 0 and ("  Shared positions: %d guildmates on the map. The Crown shows distance."):format(shared)
+        or "  Shared positions: none heard yet. The Crown shows the zone only until one is heard."
     return out
 end
 
