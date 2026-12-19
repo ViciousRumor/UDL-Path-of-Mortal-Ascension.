@@ -4926,10 +4926,29 @@ do
     network()
     check(not vns.rites(vdb).hand and heard(valerts, "Morth declined the hand"), "and the leader's hand is dropped")
     -- The leader marks bosses by hand when the game sends no boss kill (Forever fallback).
+    -- A new second: hand ids carry the lock time, and guild messages held inside the dungeon go out on leaving.
+    clock = clock + 1
     slash(vigil, "rite lock")
     network()
     slash(morth, "rite accept")
     network()
+    -- Only the hand's leader closes it: a record from anyone else neither closes nor pays the hand.
+    local mlive = mns.rites(mdb).hand
+    local fpot = mns.souls(mdb).pot
+    local fake, fout = mns.receiveRite(mdb, {kind = "record", by = "Rumor", id = mlive.id, leader = "Rumor", bosses = 50, cards = "chain", kept = "chain", minutes = 10},
+        "Rumor", {Rumor = true}, clock, "Morth")
+    check(fake == "rite-record" and not fout.mine and mns.rites(mdb).hand == mlive and mns.souls(mdb).pot == fpot, "a Rite Record not sent by the hand's leader does not close or pay the hand")
+    -- A leader who releases after a wipe is still on the run: the Rite waits for the corpse run.
+    local aliveNow = vigil.env.UnitIsDeadOrGhost
+    vigil.env.UnitIsDeadOrGhost = function(unit) if unit == "player" then return true end return aliveNow(unit) end
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = false, nil, nil
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    network()
+    check(vns.rites(vdb).hand and vns.rites(vdb).hand.live and vns.runs(vdb).active and mns.rites(mdb).hand, "releasing spirit outside the dungeon does not end the run or its Rite")
+    vigil.env.UnitIsDeadOrGhost = aliveNow
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Deadmines"
+    vigil.event("ZONE_CHANGED_NEW_AREA")
+    check(vns.rites(vdb).hand and vns.rites(vdb).hand.live and vns.runs(vdb).active, "back inside after the corpse run, the Rite goes on")
     check(not slash(vigil, "rite boss"), "marking bosses by hand needs the setting")
     vdb.ui.riteBossByHand = true
     vigil.env.game.target = "Rhahk'Zor"

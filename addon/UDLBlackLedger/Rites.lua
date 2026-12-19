@@ -337,7 +337,7 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         rec.souls = ns.riteSouls(rec)
         local new = ns.riteKeep(db, rec, now)
         -- The hand you were in: it is done, and the record is yours too.
-        local wasMine = hand ~= nil and hand.id == id
+        local wasMine = hand ~= nil and hand.id == id and ns.sameName(hand.leader, sender)
         if wasMine then r.hand = nil; ns.riteMine(db, rec) end
         return "rite-record", {rec = rec, new = new, mine = wasMine}
     end

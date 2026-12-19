@@ -2519,7 +2519,9 @@ function G.trackRun()
     local place = GetInstanceInfo and GetInstanceInfo() or G.zoneName()
     local active = ns.runs(db).active
     local inRun = inside and (kind == "party" or kind == "raid")
-    if active and (not inRun or active.place ~= place) then G.finishRun() end
+    -- A released ghost at the graveyard is still on the run: the run and its Rite wait for the corpse run.
+    local released = not inside and UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+    if active and not released and (not inRun or active.place ~= place) then G.finishRun() end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
 end

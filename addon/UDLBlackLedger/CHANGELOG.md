@@ -9,6 +9,7 @@
 - **Review fix**: /blackledger check reports whispers inside instances. Settings, Hand locks can be set to At the door: the leader locks the hand outside, everyone accepts there, and the hand binds to the dungeon the party enters. Deaths and broken cards inside are kept by each addon and sent on leaving. The Rite Record is written once the whole party is out, or 5 minutes after the leader leaves. An addon that sees messaging locked inside an instance makes the change by itself and says so.
 - Two feature switches, six alerts, one tracker, Settings rows, /bl rite with accept, decline, lock, draw, weekly, close, boss and broke, /bl test rite and weeklyrite. Marks: Rite Champion, Unbroken Chain.
 - The dungeon guide gains a Bone Deck and the Weekly Rite section.
+- Review fixes: only the hand's leader can close a hand with a Rite Record and pay its Souls. A leader who releases after a wipe stays on the run, so the Rite waits for the corpse run.
 
 ## 0.89.0
 - **Blood Pacts** (sworn pairs; My guild record, its own tracker): two members swear with /bl pact Name and /bl pact accept. One pact at a time. A kill by either partner with the other within 40 yards grows the Pact streak; a death ends it. When your partner dies you get a Vow of Vengeance: 60 seconds to kill that enemy for 10 Souls. Levels by weeks: Sworn, Blooded, Bonded, Unbroken. The level shows on both partners' tooltips. /bl pact break waits 7 days. The pact board lists the longest unbroken pacts.
