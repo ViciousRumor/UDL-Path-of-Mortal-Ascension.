@@ -605,7 +605,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field I, which must be verified first.
-- Earn 10 killing blows in one match, in each of 3 matches.
+- Earn 10 or more killing blows in each of 3 battleground matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
@@ -946,7 +946,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field II, which must be verified first.
-- Earn 10 killing blows in one match, in each of 6 matches.
+- Earn 10 or more killing blows in each of 6 battleground matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
@@ -960,7 +960,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 > One field, ten graves.
 
 - Follows The Killing Field III, which must be verified first.
-- Earn 10 killing blows in one match, in each of 10 matches.
+- Earn 10 or more killing blows in each of 10 battleground matches.
 - Play each match to the end.
 - The Black Ledger reads it from the scoreboard recap.
 - Counts are totals since your Path was approved.
