@@ -1,0 +1,376 @@
+{
+ "schema": "udl.attunements",
+ "version": 1,
+ "about": "Attunement and key walkthroughs for convenience item 10, written by Claude from Classic knowledge (Horde side) at the owner's request, December 18, 2026. Not checked in WoW: Forever. A step with a quest name ticks itself when that quest is done or, for a shared name, as its objectives fill. A walkthrough with an item is done when the item is in bags or the keyring. Item ids are Classic's.",
+ "walkthroughs": [
+  {
+   "key": "mc",
+   "name": "Molten Core",
+   "kind": "Attunement",
+   "opens": "Enter Molten Core from the window in Blackrock Mountain.",
+   "level": 55,
+   "steps": [
+    {
+     "text": "Take the quest from Lothos Riftwaker.",
+     "quest": "Attunement to the Core",
+     "where": "Blackrock Mountain, by the chained window"
+    },
+    {
+     "text": "In Blackrock Depths, loot the Core Fragment beside the Molten Core portal.",
+     "where": "Blackrock Depths, past the Lyceum and the bridge"
+    },
+    {
+     "text": "Return to Lothos Riftwaker.",
+     "quest": "Attunement to the Core",
+     "where": "Blackrock Mountain"
+    }
+   ]
+  },
+  {
+   "key": "bwl",
+   "name": "Blackwing Lair",
+   "kind": "Attunement",
+   "opens": "Enter Blackwing Lair from the orb in Blackrock Mountain.",
+   "level": 60,
+   "steps": [
+    {
+     "text": "Kill the Scarshield Quartermaster and read Blackhand's Command.",
+     "quest": "Blackhand's Command",
+     "where": "Blackrock Mountain, outside the Blackrock Spire door"
+    },
+    {
+     "text": "In Upper Blackrock Spire, kill General Drakkisath.",
+     "where": "Upper Blackrock Spire"
+    },
+    {
+     "text": "Touch the Orb of Command behind him.",
+     "quest": "Blackhand's Command",
+     "where": "Upper Blackrock Spire"
+    }
+   ]
+  },
+  {
+   "key": "ony",
+   "name": "Onyxia's Lair",
+   "kind": "Attunement",
+   "opens": "Enter Onyxia's Lair in Dustwallow Marsh.",
+   "level": 55,
+   "steps": [
+    {
+     "text": "Take the quest from Warlord Goretooth.",
+     "quest": "Warlord's Command",
+     "where": "Kargath, Badlands"
+    },
+    {
+     "text": "In Lower Blackrock Spire, kill Highlord Omokk, War Master Voone and Overlord Wyrmthalak.",
+     "quest": "Warlord's Command",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Loot the Important Blackrock Documents. They appear beside one of those three bosses.",
+     "quest": "Warlord's Command",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Return to Goretooth, then go to Eitrigg in Thrall's chamber.",
+     "quest": "Eitrigg's Wisdom",
+     "where": "Orgrimmar"
+    },
+    {
+     "text": "Take Thrall's quest. In Upper Blackrock Spire, kill Warchief Rend Blackhand.",
+     "quest": "For The Horde!",
+     "where": "Upper Blackrock Spire"
+    },
+    {
+     "text": "Return to Thrall and hear him out.",
+     "quest": "What the Wind Carries",
+     "where": "Orgrimmar"
+    },
+    {
+     "text": "Find Rexxar. He walks the road through Desolace.",
+     "quest": "The Champion of the Horde",
+     "where": "Desolace"
+    },
+    {
+     "text": "Take his testament to Myranda the Hag.",
+     "quest": "The Testament of Rexxar",
+     "where": "Western Plaguelands, by Uther's Tomb"
+    },
+    {
+     "text": "Loot 20 Black Dragonspawn Eyes in Upper Blackrock Spire. Return to Myranda.",
+     "quest": "Oculus Illusions",
+     "where": "Upper Blackrock Spire"
+    },
+    {
+     "text": "Wearing the Amulet of Draconic Subversion, speak with Emberstrand.",
+     "quest": "Emberstrand",
+     "where": "Blackrock Spire, in Rend's arena room"
+    },
+    {
+     "text": "Kill Scryer and bring his skull.",
+     "quest": "The Test of Skulls, Scryer",
+     "where": "Winterspring, the blue dragon cave"
+    },
+    {
+     "text": "Kill Somnus and bring his skull.",
+     "quest": "The Test of Skulls, Somnus",
+     "where": "Swamp of Sorrows, near the Temple"
+    },
+    {
+     "text": "Kill Chronalis and bring his skull.",
+     "quest": "The Test of Skulls, Chronalis",
+     "where": "Tanaris, by the Caverns of Time"
+    },
+    {
+     "text": "Kill Axtroz and bring his skull.",
+     "quest": "The Test of Skulls, Axtroz",
+     "where": "Wetlands, Grim Batol"
+    },
+    {
+     "text": "Take the Dull Drakefire Amulet to Rexxar.",
+     "quest": "Ascension",
+     "where": "Desolace"
+    },
+    {
+     "text": "Kill General Drakkisath and loot his blood. Return to Rexxar.",
+     "quest": "Blood of the Black Dragon Champion",
+     "where": "Upper Blackrock Spire"
+    }
+   ],
+   "item": "Drakefire Amulet",
+   "itemId": 16309,
+   "note": "Horde chain. The dragon kills need a group."
+  },
+  {
+   "key": "ubrs",
+   "name": "Upper Blackrock Spire",
+   "kind": "Key",
+   "opens": "Opens the Upper Blackrock Spire door. One holder opens it for the group.",
+   "level": 57,
+   "steps": [
+    {
+     "text": "Loot an Unadorned Seal of Ascension from any enemy in Lower Blackrock Spire.",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Show it to Vaelan. He stands on a ledge reached from the first bridge.",
+     "quest": "Seal of Ascension",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Loot the Gemstone of Spirestone from Highlord Omokk.",
+     "quest": "Seal of Ascension",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Loot the Gemstone of Smolderthorn from War Master Voone.",
+     "quest": "Seal of Ascension",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Loot the Gemstone of Bloodaxe from Overlord Wyrmthalak. Return to Vaelan.",
+     "quest": "Seal of Ascension",
+     "where": "Lower Blackrock Spire"
+    },
+    {
+     "text": "Bring Emberstrasz low, use the Orb of Draconic Energy on him, and have him forge the seal.",
+     "quest": "Seal of Ascension",
+     "where": "Dustwallow Marsh, Wyrmbog"
+    },
+    {
+     "text": "Return to Vaelan with the Forged Seal of Ascension.",
+     "quest": "Seal of Ascension",
+     "where": "Lower Blackrock Spire"
+    }
+   ],
+   "item": "Seal of Ascension",
+   "itemId": 12344,
+   "note": "The quest steps after the first all carry the name Seal of Ascension."
+  },
+  {
+   "key": "brd",
+   "name": "Blackrock Depths",
+   "kind": "Key",
+   "opens": "Opens the locked doors of Blackrock Depths, and the shortcut to the Lyceum.",
+   "level": 48,
+   "steps": [
+    {
+     "text": "As a ghost, speak with Franclorn Forgewright by his tomb above the lava.",
+     "quest": "Dark Iron Legacy",
+     "where": "Blackrock Mountain, the hanging tomb"
+    },
+    {
+     "text": "In Blackrock Depths, kill Fineous Darkvire and loot Ironfel.",
+     "quest": "Dark Iron Legacy",
+     "where": "Blackrock Depths"
+    },
+    {
+     "text": "Place Ironfel at the Monument of Franclorn Forgewright and take the key.",
+     "quest": "Dark Iron Legacy",
+     "where": "Blackrock Depths, by the Ring of Law"
+    }
+   ],
+   "item": "Shadowforge Key",
+   "itemId": 11000
+  },
+  {
+   "key": "scholo",
+   "name": "Scholomance",
+   "kind": "Key",
+   "opens": "Opens the Scholomance door. One holder opens it for the group.",
+   "level": 55,
+   "steps": [
+    {
+     "text": "Take the quest from Apothecary Dithers.",
+     "quest": "Scholomance",
+     "where": "The Bulwark, Tirisfal Glades"
+    },
+    {
+     "text": "Loot 15 Skeletal Fragments from skeletons in Andorhal.",
+     "quest": "Skeletal Fragments",
+     "where": "Andorhal, Western Plaguelands"
+    },
+    {
+     "text": "Take the fragments and the gold he asks for to Krinkle Goodsteel.",
+     "quest": "Mold Rhymes With...",
+     "where": "Gadgetzan, Tanaris"
+    },
+    {
+     "text": "With 2 Thorium Bars, forge the key at the lava pool on top of Fire Plume Ridge.",
+     "quest": "Fire Plume Forged",
+     "where": "Un'Goro Crater"
+    },
+    {
+     "text": "Kill Araj the Summoner in the middle of Andorhal and loot his scarab.",
+     "quest": "Araj's Scarab",
+     "where": "Andorhal, Western Plaguelands"
+    },
+    {
+     "text": "Return to Apothecary Dithers for the Skeleton Key.",
+     "quest": "The Key to Scholomance",
+     "where": "The Bulwark"
+    }
+   ],
+   "item": "Skeleton Key",
+   "itemId": 13704,
+   "note": "Horde chain. The game's quest asks for gold and Thorium Bars. Araj needs a group."
+  },
+  {
+   "key": "strat",
+   "name": "Stratholme",
+   "kind": "Key",
+   "opens": "Opens the Service Gate and the inner doors of Stratholme.",
+   "level": 55,
+   "steps": [
+    {
+     "text": "Kill Magistrate Barthilas and loot the key. He is in the Service Gate side.",
+     "where": "Stratholme"
+    }
+   ],
+   "item": "Key to the City",
+   "itemId": 12382,
+   "note": "Without the key, enter by the Main Gate and work through to Barthilas."
+  },
+  {
+   "key": "dm",
+   "name": "Dire Maul",
+   "kind": "Key",
+   "opens": "Opens Dire Maul North and West.",
+   "level": 55,
+   "steps": [
+    {
+     "text": "In Dire Maul East, chase Pusillin and speak with him five times.",
+     "where": "Dire Maul East"
+    },
+    {
+     "text": "Kill him at the last stop and loot the key.",
+     "where": "Dire Maul East"
+    }
+   ],
+   "item": "Crescent Key",
+   "itemId": 18249
+  },
+  {
+   "key": "sm",
+   "name": "Scarlet Monastery",
+   "kind": "Key",
+   "opens": "Opens the Armory and the Cathedral.",
+   "level": 30,
+   "steps": [
+    {
+     "text": "In the Library, kill Arcanist Doan.",
+     "where": "Scarlet Monastery Library"
+    },
+    {
+     "text": "Loot the key from Doan's Strongbox behind him.",
+     "where": "Scarlet Monastery Library"
+    }
+   ],
+   "item": "The Scarlet Key",
+   "itemId": 7146
+  },
+  {
+   "key": "gnomer",
+   "name": "Gnomeregan",
+   "kind": "Key",
+   "opens": "Opens the back door of Gnomeregan.",
+   "level": 28,
+   "steps": [
+    {
+     "text": "Kill Electrocutioner 6000 and loot the key.",
+     "where": "Gnomeregan"
+    }
+   ],
+   "item": "Workshop Key",
+   "itemId": 6893
+  },
+  {
+   "key": "zf",
+   "name": "Zul'Farrak",
+   "kind": "Summon",
+   "opens": "Rings the gong that calls Gahz'rilla.",
+   "level": 44,
+   "steps": [
+    {
+     "text": "Kill Qiaga the Keeper and loot the Sacred Mallet.",
+     "where": "The Hinterlands, the Altar of Zul"
+    },
+    {
+     "text": "Use the Sacred Mallet at the altar on top of Jintha'Alor.",
+     "where": "The Hinterlands, Jintha'Alor"
+    },
+    {
+     "text": "In Zul'Farrak, strike the gong by the pool.",
+     "where": "Zul'Farrak"
+    }
+   ],
+   "item": "Mallet of Zul'Farrak",
+   "itemId": 9240,
+   "note": "Jintha'Alor is full of elite trolls. Bring a group."
+  },
+  {
+   "key": "mara",
+   "name": "Maraudon",
+   "kind": "Key",
+   "opens": "Opens the portal straight to the inner part of Maraudon.",
+   "level": 45,
+   "steps": [
+    {
+     "text": "Kill Celebras the Cursed.",
+     "where": "Maraudon"
+    },
+    {
+     "text": "Speak with Celebras the Redeemed and follow him through the ritual.",
+     "quest": "The Scepter of Celebras",
+     "where": "Maraudon"
+    },
+    {
+     "text": "Take the scepter. Use it at the portal near the Maraudon entrances.",
+     "where": "Maraudon"
+    }
+   ],
+   "item": "Scepter of Celebras",
+   "itemId": 17191
+  }
+ ]
+}
