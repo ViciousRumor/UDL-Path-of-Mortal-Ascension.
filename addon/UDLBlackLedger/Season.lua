@@ -19,6 +19,7 @@ ns.MARKS = {
     {key = "passage", name = "Safe Passage", how = "Escort guildmates to safety", kind = "tiers", tiers = {3, 10, 30}},
     {key = "duelist", name = "Duelist", how = "Fight practice duels with guildmates", kind = "tiers", tiers = {25, 100, 250}},
     {key = "champion", name = "Champion", how = "Win a guild tournament", kind = "each"},
+    {key = "nemesis", name = "Nemesis Breaker", how = "End a Warlord or the Bane of the Dead", kind = "each"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}

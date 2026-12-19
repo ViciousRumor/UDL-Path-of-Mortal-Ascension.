@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.87.0
+- **The Hunted** (PvP tab): the Hierarchy of the Hunted, one guild ladder of the enemies who killed us most. Marked, Hunted, Captain, Warlord (top 3 only) and Bane of the Dead (only 1). An enemy climbs by killing members and falls by dying to UDL; every rise is told to the guild.
+- **Scars and epithets**: each death to UDL leaves a scar (who, where, when). Scars earn the Twice-Fallen, the Humbled and Bane No More. A Bane killed 3 times in a week is cast down to Marked and shown as Broken.
+- **The Ossuary**: enemies cast off the ladder from Hunted or higher become skulls with their rise, scars and the final blow. Bane skulls glow.
+- **Traits**: Pack hunter, Lone wolf, Night stalker, Dawn raider, Haunts a zone, Relentless, Preys on the young and Breaker of a class, worked out from what members saw. Shown on The Hunted, the enemy's tooltip and the alert.
+- **Rewards**: bonus Souls for killing a ladder enemy (2, 5, 10, 25 or 60 by tier) and the Nemesis Breaker mark for ending a Warlord or the Bane. Never Favor.
+- War Room panel, The Hunted tracker, four alerts, a feature switch, Settings rows, /bl hunted, /bl test hunted, and an Enemy levels line in /blackledger check.
+
 ## 0.86.1
 - **Words and names** (Guild tab): every name the Black Ledger uses, explained in one line, grouped by where it lives.
 - **Find a screen** finds names too. Typing "blooding" opens Words and names on The Blooding.

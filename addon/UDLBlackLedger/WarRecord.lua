@@ -101,10 +101,16 @@ end
 
 -- The guild's war: shared deaths and kills, Most Wanted and kill on sight -----------------------------
 
-function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags)
+-- extra (0.87.0, optional): pack (other enemies seen near), level (the enemy's), mine (the member's level). For traits.
+function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, extra)
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
+    local more = ""
+    for _, k in ipairs({"pack", "level", "mine"}) do
+        local v = type(extra) == "table" and tonumber(extra[k])
+        if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, 999))) end
+    end
     return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
-        .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "")
+        .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "") .. more
         .. ',"enemy":' .. ns.quote(enemyName) .. ',"class":' .. ns.quote(class or "") .. ',"guild":' .. ns.quote(guild or "")
         .. ',"zone":' .. ns.quote(zone or "") .. ',"week":' .. ns.quote(ns.weekKey(now)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
@@ -164,6 +170,11 @@ function ns.noteWarEvent(db, record, sender, now)
             local ok, hit = pcall(ns.groundNoteEvent, db, record, sender, now)
             if ok and hit and ns.groundHitHook then pcall(ns.groundHitHook, hit) end
         end
+    end
+    -- The Hierarchy of the Hunted (Hunted.lua) climbs, scars and learns traits from every event.
+    if ns.huntedNoteEvent then
+        local ok, changes = pcall(ns.huntedNoteEvent, db, record, sender, now)
+        if ok and ns.huntedHook then for _, c in ipairs(changes) do pcall(ns.huntedHook, c, sender) end end
     end
     if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)

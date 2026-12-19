@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1355,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1415,9 +1415,10 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 14, "the check names the game interface and thirteen things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 15, "the check names the game interface and fourteen things")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
-    and checkLines[13]:find("Duel results: not checked yet", 1, true) and checkLines[14]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
+    and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
+check(checkLines[13]:find("Enemy levels", 1, true), "0.87.0: enemy levels, for Preys on the young, are in the check")
 check(checkLines[2]:find("never read", 1, true), "the check says the combat log is never read")
 check(checkLines[7]:find("You are 'Knight', which the Black Ledger reads as Knight", 1, true), "it says which guild rank it read for you")
 check(checkLines[8]:find("Account: full account", 1, true) and checkLines[8]:find("Messages: allowed", 1, true), "it reports the account and whether messages can go")
@@ -1426,7 +1427,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 14, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 15, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -4214,6 +4215,76 @@ do
     check(word and word.key == "The Blooding", "Find a screen finds a name")
     VP.findGo(word)
     check(VP.nav.view == "words" and anyText(vigil, "The Blooding: A Knight leads 1 to 3 Recruits"), "and opens Words and names on it")
+end
+do
+    -- The Hierarchy of the Hunted (0.87.0): climb, seats, scars, Broken, the Ossuary, traits and Souls.
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local hdb, t0 = {}, clock
+    local savedClass = vns.memberClass
+    vns.memberClass = function() return "Priest" end
+    local function ev(kind, enemy, at, extra)
+        local r = {kind = kind, enemy = enemy, zone = "Hillsbrad Foothills", at = tostring(at), week = "2026-W50"}
+        for k, v in pairs(extra or {}) do r[k] = v end
+        return vns.huntedNoteEvent(hdb, r, "Bone", at)
+    end
+    local out = ev("death", "Skarlok", t0, {level = 60, mine = 40, pack = 3})
+    check(vns.huntedTier(hdb, "Skarlok") == 1, "a kill on a member puts the enemy on the ladder as Marked")
+    for i = 2, 3 do out = ev("death", "Skarlok", t0 + i, {level = 60, mine = 40, pack = 3}) end
+    check(vns.huntedTier(hdb, "Skarlok") == 2 and out[1].kind == "rise" and vns.huntedText(out[1]) == "Skarlok rises to Hunted after killing Bone",
+        "3 kills make them Hunted, and the guild is told")
+    for _, n in ipairs({"Wa", "Wb", "Wc", "Wd"}) do for i = 1, 10 do ev("death", n, t0 + 10 + i) end end
+    local warlords = 0
+    for _, n in ipairs({"Wa", "Wb", "Wc", "Wd"}) do if vns.huntedTier(hdb, n) == 4 then warlords = warlords + 1 end end
+    check(warlords == 3 and vns.huntedTier(hdb, "Wd") == 3, "only the top 3 can be Warlords")
+    for i = 1, 20 do ev("death", "Banehold", t0 + 40 + i) end
+    for i = 1, 5 do ev("death", "Wa", t0 + 70 + i) end
+    check(vns.huntedTier(hdb, "Banehold") == 5 and vns.huntedTier(hdb, "Wa") == 4, "only 1 can be the Bane of the Dead")
+    local broken
+    for i = 1, 3 do for _, c in ipairs(ev("kill", "Banehold", t0 + 100 + i)) do if c.kind == "broken" then broken = c end end end
+    local _, bf = vns.huntedTier(hdb, "Banehold")
+    check(broken and bf.tier == 1 and bf.broken and vns.huntedEpithet(bf) == "Bane No More", "a Bane killed 3 times in a week is Broken and cast down to Marked")
+    check(vns.huntedLine(bf):find("^Broken Marked Banehold Bane No More"), "Broken shows on the board")
+    -- Traits from what members saw.
+    for i = 1, 2 do ev("seen", "Skarlok", t0 + 200 + i, {pack = 2}) end
+    ev("kill", "Skarlok", t0 + 300)
+    ev("seen", "Skarlok", t0 + 360)
+    ev("death", "Skarlok", t0 + 400, {level = 60, mine = 40})
+    ev("kill", "Skarlok", t0 + 500)
+    ev("seen", "Skarlok", t0 + 560)
+    local _, sk = vns.huntedTier(hdb, "Skarlok")
+    local traits = table.concat(vns.huntedTraits(sk), ", ")
+    for _, t in ipairs({"Pack hunter", "Haunts Hillsbrad Foothills", "Relentless", "Preys on the young", "Breaker of Priests"}) do
+        check(traits:find(t, 1, true), "the trait engine finds " .. t)
+    end
+    check(vns.huntedEpithet(sk) == "the Twice-Fallen" and #sk.scars == 2 and sk.scars[1].by == "Bone", "each death leaves a scar and scars earn epithets")
+    ev("kill", "Skarlok", t0 + 600)
+    ev("kill", "Skarlok", t0 + 700)
+    local skull = vns.hunted(hdb).skulls[1]
+    check(vns.huntedTier(hdb, "Skarlok") == 0 and skull and skull.name == "Skarlok" and skull.final == "Bone" and vns.skullLines(skull)[3] == "Rise: Marked, Hunted",
+        "an enemy cast off the ladder becomes a skull with the rise and the final blow")
+    vns.memberClass = savedClass
+    -- On the screen, with Souls and the Nemesis Breaker mark for the member who ends a Warlord.
+    local vdb = vigil.env.UDLBlackLedgerCharDB
+    local savedHunted = vdb.hunted
+    vdb.hunted = nil
+    vns.huntedSample(vdb, clock)
+    check(vns.huntedTier(vdb, "Skarlok") == 5 and vns.huntedTier(vdb, "Venmira") == 4, "the sample ladder has a Bane and a Warlord")
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Venmira", zone = "Ashenvale", at = tostring(clock + 900)}, "Vigil", clock + 900)
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Venmira", zone = "Ashenvale", at = tostring(clock + 901)}, "Vigil", clock + 901)
+    check(vns.huntedTier(vdb, "Venmira") == 3 and (vns.marks(vdb).counts.nemesis or 0) == 1, "ending a Warlord earns Nemesis Breaker")
+    local pot = vns.souls(vdb).pot
+    check(VP.huntedBonus("Skarlok", 5) and vns.souls(vdb).pot == pot + vns.huntedSouls(5) and vns.huntedSouls(2) < vns.huntedSouls(5),
+        "killing a ladder enemy earns bonus Souls by tier, small for Hunted, huge for the Bane")
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openView("hunted")
+    check(anyText(vigil, "Bane of the Dead:") and anyText(vigil, "Bane of the Dead Skarlok"), "The Hunted shows the ladder by tier")
+    vigil.click("Show: Ossuary")
+    check(anyText(vigil, "Glowing skull: Grimhal"), "the Ossuary shows skulls, and Bane skulls glow")
+    vigil.click("Show: ladder")
+    check(VP.runTest("hunted") and vns.huntedTier(vdb, "Thrask") == 3, "/bl test hunted shows a sample ladder")
+    VP.openView("warroom")
+    check(vns.hunted(vdb).foes.Venmira and vns.huntedTier(vdb, "Thrask") == 3, "the real ladder comes back after the sample")
+    vdb.hunted = savedHunted
 end
 do
     -- Dungeon and raid runs: started on entering, recapped on leaving, shared with the guild.

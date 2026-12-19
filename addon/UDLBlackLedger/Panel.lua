@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted"}
 local inset = 16
 local gap = 8
 
@@ -1951,9 +1951,9 @@ function G.enemyIn(unit)
     local guild = GetGuildInfo and select(2, pcall(GetGuildInfo, unit))
     return name, G.readable(class) and class or nil, G.readable(guild) and guild or nil
 end
-function G.shareWar(kind, name, class, zone, guild, tags)
+function G.shareWar(kind, name, class, zone, guild, tags, extra)
     if not (courier and G.guildOK()) then return end
-    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags)
+    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
         G.untagged = G.untagged or {}
@@ -1977,7 +1977,10 @@ function G.onHonorKillGained(gain)
         streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
             i == 1 and tags or nil)
     end
-    if victim then G.shareWar("kill", victim, class, zone, guild) end
+    -- The Hierarchy of the Hunted: the victim's tier before this kill sets the bonus Souls.
+    local huTier = victim and G.featureOn("hunted") and ns.huntedTier(db, victim) or 0
+    if victim then G.shareWar("kill", victim, class, zone, guild, nil, {pack = G.huntedPack(), level = G.intelLevel("target"), mine = UnitLevel and UnitLevel("player")}) end
+    local huLine = huTier > 0 and G.huntedBonus(victim, huTier) or nil
     if victim and G.featureOn("shield") then pcall(G.shieldCheck, victim) end
     if victim then pcall(G.riteOnKill, victim) end
     if victim then
@@ -1985,7 +1988,7 @@ function G.onHonorKillGained(gain)
         for _, t in ipairs(tags) do if t == "giant" then G.markEarned(ns.earnMark(db, "giant", time())) end end
     end
     if G.fight then ns.fightKill(G.fight, victim) end
-    local soulLines = {}
+    local soulLines = {huLine}
     for i = 1, math.max(1, gain or 1) do
         local ok, _, _, lines = pcall(G.soulKill, i == 1 and victim or nil)
         if ok and lines then for _, l in ipairs(lines) do soulLines[#soulLines+1] = l end end
@@ -2065,7 +2068,7 @@ function G.recordDeath(death, recap)
     if death.fight then ns.fightKiller(death.fight, name, tags) end
     if name and not inBg then pcall(G.markGank, "killed", name) end
     if name then
-        G.shareWar("death", name, class, zone, guild, tags)
+        G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel})
         local lvl = tonumber(level) and (tonumber(level) < 0 and " ??" or (" " .. level)) or ""
         local tagLine = ns.tagText(tags)
         G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s%s%s"):format(name, (class or lvl ~= "") and (" (" .. (class or "?") .. lvl .. ")") or "", zone,
@@ -2099,6 +2102,7 @@ function G.intelSee(unit, source)
     if UnitIsUnit and select(2, pcall(UnitIsUnit, unit .. "target", "player")) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
     if fresh then G.can.enemiesSeen = (G.can.enemiesSeen or 0) + 1; if guild and guild ~= "" then G.can.enemyGuilds = (G.can.enemyGuilds or 0) + 1 end end
+    if fresh and e.level then G.can.enemyLevels = (G.can.enemyLevels or 0) + 1 end
     if fresh and G.featureOn("blacklist") then pcall(G.blacklistSeen, name) end
     if fresh and G.featureOn("pressure") then pcall(ns.notePressure, db, G.zoneName(), "seen", time()) end
     return e, fresh
@@ -2768,6 +2772,7 @@ function G.onBountyEvent(event, unitArg)
         if db.ui.notices.sightings ~= false and db.ui.wantedAlerts ~= false then pcall(G.bigAlert, text) end
         G.shareWar("seen", name, class, G.zoneName(), guild)
     end
+    if G.featureOn("hunted") then pcall(G.huntedSighted, name, class, guild, reason ~= nil) end
     -- Revenge, and your own note, when the enemy is not wanted by the guild.
     G.mineSeen = G.mineSeen or {}
     if not reason and (G.mineSeen[wkey] or 0) < time() - 120 then
@@ -5089,7 +5094,7 @@ G.TABS = {
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "warchronicle", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
-        cards = {"warroom", "worldpvp", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
+        cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs"}},
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
@@ -5112,7 +5117,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5330,6 +5335,7 @@ card("warchronicle", "War Chronicle", "The week's fighting as a story to share")
 card("words", "Words and names", "What every name in the Black Ledger means, in one line")
 card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
 card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
+card("hunted", "The Hunted", "The guild's most dangerous enemies, and the Ossuary")
 card("season", "War Season", "The season's goal, the guild's record, your marks")
 card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-action reports")
 card("souls", "Souls of the Slain", "Soul rarity, the Codex, your pot, Myrkul's Hunger and guild fights")
@@ -8393,6 +8399,141 @@ function G.refreshWords()
     G.wdDetails(table.concat(rows, "\n"))
 end
 
+-- The Hierarchy of the Hunted (0.87.0): the guild's ladder of its most dangerous enemies, and the Ossuary.
+G.huHeading = label(views.hunted, 0, "GameFontNormalLarge")
+G.huDetails = scrollText(views.hunted, "UDLBlackLedgerHuntedScroll", -26, 40)
+G.hu = {show = "ladder"}
+function G.huntedTraitText(f)
+    local t = ns.huntedTraits(f)
+    return #t > 0 and table.concat(t, ", ") or nil
+end
+function G.refreshHunted()
+    local h = ns.hunted(db)
+    local rows, links = {}, {}
+    if G.hu.show == "ossuary" then
+        G.huHeading:SetText("The Ossuary")
+        rows[#rows+1] = "Enemies UDL cast off the ladder. Bane skulls glow."
+        if #h.skulls == 0 then rows[#rows+1] = "No skulls yet." end
+        for i, s in ipairs(h.skulls) do
+            if i > 30 then break end
+            for k, l in ipairs(ns.skullLines(s)) do rows[#rows+1] = (k == 1 and "" or "  ") .. safeText(l) end
+        end
+    else
+        G.huHeading:SetText("Hierarchy of the Hunted")
+        local list = ns.huntedLadder(db)
+        if #list == 0 then rows[#rows+1] = "No enemy has killed a member yet. Kills on us put them on the ladder." end
+        local tier
+        for i, f in ipairs(list) do
+            if i > 40 then break end
+            if f.tier ~= tier then tier = f.tier; rows[#rows+1] = ns.tierName(tier) .. ":" end
+            local line = "  " .. safeText(ns.huntedLine(f))
+            rows[#rows+1] = line
+            links[line] = f.name
+            if G.hu.focus == f.name then
+                local tr = G.huntedTraitText(f)
+                if tr then rows[#rows+1] = "    Traits: " .. tr end
+                if f.guild then rows[#rows+1] = "    Guild: <" .. safeText(f.guild) .. ">" end
+                if f.lastKill then rows[#rows+1] = ("    Last kill: %s%s, %s"):format(safeText(f.lastKill.member), (f.lastKill.zone or "") ~= "" and (" in " .. safeText(f.lastKill.zone)) or "", date("%d %b %H:%M", f.lastKill.at)) end
+                for k, sc in ipairs(f.scars) do if k <= 5 then rows[#rows+1] = "    " .. safeText(ns.scarLine(sc)) end end
+                rows[#rows+1] = ("    Killing them earns %d bonus Souls"):format(ns.huntedSouls(f.tier))
+            end
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Select a name for traits and scars. Only 3 Warlords and 1 Bane at a time."
+    end
+    G.huDetails(table.concat(rows, "\n"), function(text) local n = links[text]; return n and function() G.hu.focus = G.hu.focus ~= n and n or nil; refresh() end or nil end)
+    G.huToggle:SetText(G.hu.show == "ossuary" and "Show: ladder" or "Show: Ossuary")
+end
+G.huToggle = action(views.hunted, 0, 130, "Show: Ossuary", function() G.hu.show = G.hu.show == "ossuary" and "ladder" or "ossuary"; refresh() end)
+-- What the guild is told when the ladder moves. Every member's addon works it out from the same events.
+function G.huntedHook(c, sender)
+    if not G.featureOn("hunted") then return end
+    local text = ns.huntedText(c)
+    if c.kind == "rise" then
+        local f = ns.hunted(db).foes[c.name]
+        local tr = f and G.huntedTraitText(f)
+        if c.to >= (db.ui.huntedRiseFrom or 2) then G.alert("huntedrise", text .. (tr and (". " .. tr) or ""), {subject = c.name .. c.to}) end
+    elseif c.kind == "ended" or c.kind == "broken" then
+        G.alert("huntedfall", text, {subject = c.name .. c.kind})
+        if c.kind == "ended" and ns.sameName(sender, me) then G.markEarned(ns.earnMark(db, "nemesis", time(), c.name .. "|" .. ns.weekKey(time()))) end
+    elseif c.kind == "skull" then
+        G.alert("skull", text, {subject = c.name})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "hunted") end
+end
+ns.huntedHook = G.huntedHook
+-- Bonus Souls for killing a ladder enemy: by their tier before the kill.
+function G.huntedBonus(victim, tier)
+    if not (tier and tier > 0 and G.soulsOn()) then return nil end
+    local bonus = ns.huntedSouls(tier)
+    local s = ns.souls(db)
+    s.pot = s.pot + bonus
+    s.bestPot = math.max(s.bestPot, s.pot)
+    return ("%s %s slain: %d bonus Souls"):format(ns.tierName(tier), victim, bonus)
+end
+-- Other enemies the game showed near you just now: for Pack hunter and Lone wolf.
+function G.huntedPack() return math.max(0, G.nearCount(ns.ODDS_WINDOW) - 1) end
+-- A ladder enemy in sight: shared with the guild for traits, and an alert with what they do.
+function G.huntedSighted(name, class, guild, wanted)
+    local tier, f = ns.huntedTier(db, name)
+    if tier == 0 then return end
+    G.huSeen = G.huSeen or {}
+    local key = ns.shortName(name)
+    if (G.huSeen[key] or 0) > time() - 120 then return end
+    G.huSeen[key] = time()
+    if db.ui.huntedShare ~= false and not wanted then G.shareWar("seen", name, class, G.zoneName(), guild, nil, {pack = G.huntedPack()}) end
+    if tier >= (db.ui.huntedNearFrom or 2) then
+        local tr = G.huntedTraitText(f)
+        G.alert("huntednear", ("%s %s near you%s"):format(ns.tierName(tier), ns.shortName(name), tr and (". " .. tr) or ""), {subject = key})
+    end
+end
+-- The ladder on an enemy's tooltip: tier and traits.
+function G.huntedTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name = G.enemyIn(unit)
+    if not name then return end
+    local tier, f = ns.huntedTier(db, name)
+    if tier == 0 then return end
+    local ep = ns.huntedEpithet(f)
+    tt:AddLine(ns.tierName(tier) .. (ep and (", " .. ep) or "") .. (f.broken and ", Broken" or ""), .85, .3, .3)
+    local tr = G.huntedTraitText(f)
+    if tr then tt:AddLine(tr, .75, .65, .55, true) end
+end
+G.warPanel({key = "hunted", title = "Hierarchy of the Hunted", feature = "hunted", open = "hunted", lines = function(c, compact)
+    local out = {}
+    for i, f in ipairs(ns.huntedLadder(c.db)) do
+        if i > (compact and 2 or 4) then break end
+        out[#out+1] = ns.huntedLine(f)
+    end
+    if #out == 0 then out[1] = "No enemy on the ladder yet." end
+    local s = ns.hunted(c.db).skulls[1]
+    if s and not compact then out[#out+1] = "Latest skull: " .. s.name .. ", final blow " .. (s.final or "?") end
+    return out
+end})
+function G.buildHuntedSettings(ui)
+    G.settingRow("Hierarchy of the Hunted", true)
+    local function step(k) return function() local v = (ui()[k] or 2) % 5 + 1; ui()[k] = v ~= 2 and v or nil end end
+    G.settingChoice("Rise alerts", "From: Hunted", step("huntedRiseFrom"),
+        function() return "Tell me when an enemy rises to this tier or higher", "From: " .. ns.tierName(ui().huntedRiseFrom or 2) end)
+    G.settingChoice("Near alerts", "Near: Hunted", step("huntedNearFrom"),
+        function() return "Warn me when a ladder enemy of this tier is near", "Near: " .. ns.tierName(ui().huntedNearFrom or 2) end)
+    G.settingChoice("Ladder sightings", "Share: on", function() ui().huntedShare = ui().huntedShare == false end,
+        function() return "Tell the guild where you saw a ladder enemy, for traits", "Share: " .. G.onOff(ui().huntedShare ~= false) end)
+end
+ns.addTest({key = "hunted", about = "The Hunted with a sample ladder, a rise alert and a skull", run = function()
+    local saved = G.huntedRestore and G.huntedSaved or db.hunted
+    db.hunted = nil
+    ns.huntedSample(db, time())
+    G.hu.show = "ladder"
+    G.openView("hunted")
+    G.alert("huntedrise", "Sample: Thrask rises to Captain after killing Bone. Breaker of Priests", {force = true})
+    G.alert("skull", "Sample: Grimhal joins the Ossuary. Final blow: Morth", {force = true})
+    -- The sample stays until another screen opens; the real ladder comes back then.
+    G.huntedSaved = saved
+    G.huntedRestore = function() db.hunted, G.huntedSaved, G.huntedRestore = G.huntedSaved, nil, nil end
+    return "The Hunted shown with a sample ladder"
+end})
+
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
 G.runsDetails = scrollText(views.runs, "UDLBlackLedgerRunsScroll", -26, 40)
@@ -11428,9 +11569,10 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
+    if G.huntedRestore and not (G.nav and G.nav.view == "hunted") then G.huntedRestore() end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -12731,7 +12873,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
-    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}}
+    {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -12850,6 +12992,7 @@ function G.buildSettings()
     G.buildGroundSettings(ui)
     G.buildValorSettings(ui)
     G.buildFightSettings(ui)
+    G.buildHuntedSettings(ui)
     G.settingRow("Enemy intelligence", true)
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
@@ -14200,6 +14343,7 @@ function G.tooltipLines(tt, unit)
     if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
     if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
     if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
+    if G.featureOn("hunted") then pcall(G.huntedTooltip, tt, unit) end
     local name = UnitName(unit)
     if not (G.readable(name) and name) then return end
     local m = roster[name]
@@ -14283,6 +14427,9 @@ function G.checkLines()
     local seen, guilded = can.enemiesSeen or 0, can.enemyGuilds or 0
     out[#out+1] = seen == 0 and "  Enemy guild names: not checked yet. Target enemy players and check again."
         or ("  Enemy guild names: read on %d of %d enemies seen."):format(guilded, seen)
+    -- 0.87.0: Preys on the young needs enemy levels. Without them that trait is left off.
+    out[#out+1] = seen == 0 and "  Enemy levels: not checked yet. Target enemy players and check again."
+        or ("  Enemy levels: read on %d of %d enemies seen.%s"):format(can.enemyLevels or 0, seen, (can.enemyLevels or 0) == 0 and " Preys on the young is left off." or "")
     out[#out+1] = can.duelLine == true and "  Duel results: read from chat."
         or can.duelLine == false and "  Duel results: not read from chat. Results are entered by hand."
         or "  Duel results: not checked yet. Fight a duel and check again."

@@ -63,6 +63,19 @@ ns.WORDS = {
     {"Rites", "The Blooding's 3 steps: First Blood, The Watch, The Answer", "Order"},
     {"Escort duty", "Guildmates bring a lower-level member safely somewhere", "Looking for group"},
     {"War Chronicle", "The week's fighting, written up to share", "Guild"},
+    -- The Hierarchy of the Hunted
+    {"Hierarchy of the Hunted", "One guild ladder of the enemies who killed us most", "The Hunted"},
+    {"Marked", "The first tier: an enemy who killed a member", "The Hunted"},
+    {"Hunted", "The second tier: 3 more kills on us than deaths to us", "The Hunted"},
+    {"Captain", "The third tier: 6 more kills on us than deaths to us", "The Hunted"},
+    {"Warlord", "The fourth tier: 10 or more, and only the top 3 enemies", "The Hunted"},
+    {"Bane of the Dead", "The top tier: 15 or more, and only 1 enemy at a time", "The Hunted"},
+    {"Scar", "A death to UDL on an enemy's record: who, where and when", "The Hunted"},
+    {"Epithet", "A mocking name from scars: the Twice-Fallen, the Humbled, Bane No More", "The Hunted"},
+    {"Broken", "A Bane killed 3 times in one week, cast down to Marked", "The Hunted"},
+    {"Traits", "How an enemy plays, worked out from what members saw", "The Hunted"},
+    {"Ossuary", "Skulls of enemies UDL cast off the ladder. Bane skulls glow", "The Hunted"},
+    {"Nemesis Breaker", "The prestige mark for ending a Warlord or the Bane", "War Season"},
 }
 ns.WORD_BY = {}
 for _, w in ipairs(ns.WORDS) do ns.WORD_BY[w[1]:lower()] = w end
@@ -79,6 +92,7 @@ ns.SCREEN_WORDS = {
     duels = {"Duel Grounds", "Tournament", "Battle drill"},
     battlegrounds = {"Warband"},
     blooding = {"The Blooding", "Shepherd", "Rites"},
+    hunted = {"Hierarchy of the Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Scar", "Epithet", "Broken", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},
     warchronicle = {"War Chronicle"},
     bounties = {"Bounty", "Revenge bounty"},

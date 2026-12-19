@@ -407,6 +407,25 @@ G.TRACKERS = {
         for _, m in ipairs(w.members) do if #out >= LINES then break end; out[#out+1] = {m.name .. ", " .. m.role} end
         return out
     end},
+    -- The Hunted (0.87.0): ladder enemies seen near you in the last 15 minutes, then the top of the ladder.
+    {key = "hunted", title = "The Hunted", view = "hunted", default = true,
+        only = function(db)
+            if G.huntedRestore then return true end
+            for _, at in pairs(G.huSeen or {}) do if time() - at < 900 then return true end end
+            return false
+        end,
+        lines = function(db)
+        local out = {}
+        for name, at in pairs(G.huSeen or {}) do
+            local tier = ns.huntedTier(db, name)
+            if tier > 0 and time() - at < 900 then out[#out+1] = {("Near: %s %s"):format(ns.tierName(tier), name), "red"} end
+        end
+        for i, f in ipairs(ns.huntedLadder(db)) do
+            if #out >= LINES or i > 3 then break end
+            out[#out+1] = {ns.huntedLine(f), i == 1 and "gold" or nil}
+        end
+        return out
+    end},
     -- Tournament (0.86.0): your next match.
     {key = "tourney", title = "Tournament", view = "duels", default = true,
         only = function(db) return ns.nextMatch(db, G.me()) ~= nil end,
@@ -847,6 +866,7 @@ G.slash = {
             "/bl warroom - open the War Room",
             "/bl wars - open Wars and the Black List",
             "/bl grounds, /bl season - Claimed Grounds and War Season",
+            "/bl hunted - the Hierarchy of the Hunted and the Ossuary",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
         }) do print("|cffbb9a6eBlack Ledger:|r " .. line) end
@@ -926,6 +946,7 @@ G.slash.warroom = function() G.openView("warroom"); return "warroom" end
 G.slash.wars = function() G.openView("wars"); return "wars" end
 G.slash.grounds = function() G.openView("grounds"); return "grounds" end
 G.slash.season = function() G.openView("season"); return "season" end
+G.slash.hunted = function() G.openView("hunted"); return "hunted" end
 G.slash.duels = function() G.openView("duels"); return "duels" end
 G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle" end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
