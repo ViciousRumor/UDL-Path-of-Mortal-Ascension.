@@ -1315,7 +1315,10 @@ function G.drawRoster(rows, viewerRank)
                 c.class:SetTextColor(cc[1], cc[2], cc[3])
                 c.rank:SetText(safeText(r.seat or r.guildRank or r.rank))
                 c.rank:SetTextColor(.92, .88, .82)
-                if r.online then
+                if r.keyNote then
+                    c.status:SetText(r.keyNote)
+                    c.status:SetTextColor(1, .82, 0)
+                elseif r.online then
                     c.status:SetText("Online" .. (r.zone and r.zone ~= "" and (" - " .. safeText(r.zone)) or ""))
                     c.status:SetTextColor(.45, .85, .45)
                 else
@@ -4428,6 +4431,7 @@ function G.refresh()
     views.roster.filter:SetText("Show: " .. filter)
     views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
     local rows = ns.rosterRows(db, roster, rank, filter, me)
+    if G.kyRosterFilter then rows = G.kyRosterFilter(rows) end
     local have, older = 0, 0
     for name in pairs(roster) do
         local st, cmp = ns.addonStatus(db, name, G.myVersion)
@@ -11533,6 +11537,548 @@ ns.addTest({key = "groupquests", about = "The Group quests tracker and the Dunge
     return "Group quests shown with samples"
 end})
 
+-- Keys, attunements, lockouts, boss briefings and the checks before a pull (0.94.0, Keys.lua).
+function G.kyDb() return G.kySample and G.kySample.db or db end
+function G.kyDraw()
+    if G.drawTracker then pcall(G.drawTracker, "keys"); pcall(G.drawTracker, "run") end
+    if G.nav and G.nav.view == "runs" and frame:IsShown() then pcall(refresh) end
+end
+function G.kyHasItem(w)
+    if G.kySample then return G.kySample.items[w.key] == true end
+    if not w.item then return false end
+    local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if not count then return false end
+    for _, id in ipairs({w.itemId or false, w.item}) do
+        local ok, n = pcall(count, id)
+        if id and ok and G.readable(n) and (tonumber(n) or 0) > 0 then return true end
+    end
+    return false
+end
+-- Your own walkthroughs: {[key] = state}. Kept for a few seconds.
+function G.kyStates(fresh)
+    local now = time()
+    if not fresh and G.kyCache and G.kyCacheAt == now and G.kyCacheSample == G.kySample then return G.kyCache end
+    local log = G.kySample and G.kySample.log or G.questLog() or {}
+    local out = {}
+    for _, w in ipairs(ns.ATTUNEMENTS) do out[w.key] = ns.attuneState(G.kyDb(), w, log, G.kyHasItem(w)) end
+    G.kyCache, G.kyCacheAt, G.kyCacheSample = out, now, G.kySample
+    return out
+end
+-- What you are saved to: {{place, reset}}. nil when the game does not tell.
+function G.kyLocks()
+    if G.kySample then return G.kySample.locks end
+    if not (GetNumSavedInstances and GetSavedInstanceInfo) then return nil end
+    local ok, n = pcall(GetNumSavedInstances)
+    if not ok then return nil end
+    local out, now = {}, G.serverNow()
+    for i = 1, tonumber(n) or 0 do
+        local okInfo, name, _, reset, _, locked = pcall(GetSavedInstanceInfo, i)
+        if okInfo and type(name) == "string" and locked and (tonumber(reset) or 0) > 0 then
+            -- Rounded to the hour, so the record only changes when a lock does.
+            out[#out+1] = {place = name, reset = math.floor((now + reset) / 3600 + 0.5) * 3600}
+        end
+    end
+    G.can.savedInstances = true
+    return out
+end
+function G.kyGone(name)
+    if G.kySample then return false end
+    for rname in pairs(roster) do if ns.shortName(rname) == name then return false end end
+    return true
+end
+-- Tell the guild your keys, attunements and lockouts when they changed. Held inside instances.
+function G.kyTell(force)
+    if not (db and me and courier and roster[me]) or G.kySample then return end
+    if not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then return end
+    local now = time()
+    local json = ns.buildKeys(me, G.kyStates(), G.featureOn("lockouts") and G.kyLocks() or {}, G.serverNow())
+    local key = json:gsub('"at":%d+', "")
+    local book = ns.keyBook(db)
+    if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
+    if now - (G.kyToldAt or 0) < (force and 60 or ns.KEYS_GAP) then return end
+    if not G.guildOK() or G.holdGuild() then return end
+    G.kyToldAt, book.toldKey = now, key
+    ns.receiveKeys(db, ns.decode(json), me, roster, G.serverNow())
+    courier.broadcast(json)
+end
+-- A step ticked itself: say so once.
+function G.kySteps()
+    if G.kySample or not (db and G.featureOn("attunements")) then return end
+    local b = ns.keyBook(db)
+    b.seen = type(b.seen) == "table" and b.seen or {}
+    for _, w in ipairs(ns.ATTUNEMENTS) do
+        local s = G.kyStates()[w.key]
+        local old = b.seen[w.key]
+        if old and s.count > old then
+            local nxt = s.nextStep and w.steps[s.nextStep]
+            G.alert("attunestep", s.done and ("%s: done. %s"):format(w.name, w.opens)
+                or ("%s: step %d of %d done. Next: %s"):format(w.name, s.count, s.total, nxt and nxt.text or ""), {subject = w.key .. s.count})
+        end
+        b.seen[w.key] = s.count
+    end
+end
+function G.kyTickStep(key, step)
+    assert(not G.kySample, "This is sample data")
+    local on = ns.attuneTick(db, key, step)
+    G.kyCache = nil
+    G.kyDirty = true
+    return on and "Step ticked" or "Step unticked"
+end
+
+-- Boss briefings.
+function G.kyPlaceNow()
+    if G.kySample then return G.kySample.place end
+    local a = db and ns.runs(db).active
+    return (a and ns.briefingDungeon(a.place)) or G.kyPlace or (G.questPlace and ns.briefingDungeon(G.questPlace)) or nil
+end
+function G.briefingSave(dungeon, boss, text)
+    assert(courier and not G.kySample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("briefings"), "Boss briefings are off in Settings, Feature switches.")
+    assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers change a boss card")
+    local lines = ns.briefingLines(text)
+    local old = (ns.keyBook(db).cards[dungeon] or {})[boss]
+    local json = ns.buildBriefing(dungeon, boss, lines, me, math.max(G.serverNow(), (old and old.at or 0) + 1))
+    local kind, why = ns.receiveBriefing(db, json, ns.decode(json), me, roster)
+    assert(kind == "briefing", why or "Not saved")
+    courier.broadcast(json)
+    -- Guild messages wait inside an instance: guildmates in the group get the card by whisper at once.
+    local group = {}
+    for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
+    if next(group) then courier.post(json, group, "Boss card") end
+    G.kyDraw()
+    return #lines == 0 and (boss .. ": back to the built-in card. The guild is told.") or (boss .. ": card saved. The guild is told.")
+end
+-- A boss is in front of you: show its card once.
+function G.kyReach(name)
+    if not (db and G.featureOn("briefings")) or not G.readable(name) or type(name) ~= "string" then return end
+    local a = ns.runs(db).active
+    local dungeon = a and ns.briefingDungeon(a.place)
+    if not dungeon then return end
+    local boss = ns.briefingMatch(db, dungeon, name)
+    if not boss or boss == G.kyBoss then return end
+    for _, b in ipairs(a.bosses) do if b.name == boss then return end end
+    local lines = ns.briefing(db, dungeon, boss)
+    if #lines == 0 then return end
+    G.kyBoss = boss
+    G.alert("briefing", boss .. ": " .. lines[1], {subject = dungeon .. boss})
+    G.kyDraw()
+    return boss
+end
+function G.kyUnit(unit)
+    if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local ok, name = pcall(UnitName, unit)
+    if ok then return G.kyReach(name) end
+end
+
+-- Summon line: who in the group is not here, and the warlocks who are.
+function G.kyMapKind(unit)
+    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
+    local ok, id = pcall(C_Map.GetBestMapForUnit, unit)
+    if not ok or not G.readable(id) or not id then return nil end
+    local okInfo, info = pcall(C_Map.GetMapInfo, id)
+    return id, okInfo and type(info) == "table" and tonumber(info.mapType) or nil
+end
+function G.summonState()
+    if G.kySample then return G.kySample.need, G.kySample.warlocks end
+    if not (db and G.featureOn("summonline") and ns.runs(db).active) then return {}, {} end
+    local now = time()
+    if G.kySummonAt == now then return G.kySummonNeed, G.kySummonLocks end
+    local units = {}
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    local raid = IsInRaid and IsInRaid()
+    local mine = G.kyMapKind("player")
+    for i = 1, raid and n or math.max(0, n - 1) do
+        local unit = (raid and "raid" or "party") .. i
+        if UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player")) then
+            local name = UnitName(unit)
+            local id, kind = G.kyMapKind(unit)
+            if id then G.can.groupMaps = true end
+            -- Here: in sight, on your map, or on another floor of a dungeon. Unknown counts as here.
+            local here = (UnitIsVisible and UnitIsVisible(unit)) or id == nil or id == mine or (kind or 0) >= 4
+            if G.readable(name) and name then
+                units[#units+1] = {name = name, here = here and true or false, online = not UnitIsConnected or UnitIsConnected(unit),
+                    class = UnitClass and select(2, UnitClass(unit)) or nil}
+            end
+        end
+    end
+    G.kySummonNeed, G.kySummonLocks = ns.summonNeed(units)
+    G.kySummonAt = now
+    return G.kySummonNeed, G.kySummonLocks
+end
+function G.summonAsk()
+    assert(not G.kySample, "This is sample data")
+    local need, locks = G.summonState()
+    assert(#need > 0, "Everyone is here")
+    assert(#locks > 0, "No warlock in the group is here")
+    SendChatMessage(("%s, please summon %s."):format(locks[1], table.concat(need, ", ")), (IsInRaid and IsInRaid()) and "RAID" or "PARTY")
+    return "Asked " .. locks[1]
+end
+-- Lines the Current run tracker adds: the boss card in front of you and who needs a summon.
+function G.runExtra(out, max)
+    local a = db and ns.runs(db).active
+    local dungeon = G.kySample and G.kySample.place or (a and ns.briefingDungeon(a.place))
+    local boss = G.kySample and G.kySample.boss or G.kyBoss
+    if dungeon and boss and G.featureOn("briefings") then
+        out[#out+1] = {boss .. ":", "gold"}
+        for _, l in ipairs(ns.briefing(G.kyDb(), dungeon, boss)) do if #out < max - 1 then out[#out+1] = {l} end end
+    end
+    local need = G.summonState()
+    if #need > 0 and #out < max then out[#out+1] = {"Needs a summon: " .. table.concat(need, ", "), "gold"} end
+end
+function G.summonAction()
+    local need, locks = G.summonState()
+    return #need > 0 and #locks > 0 and "Ask a warlock" or nil
+end
+
+-- Ready check plus and the Repair warning.
+function G.kyDurability()
+    if G.kySample then return G.kySample.durability end
+    if not GetInventoryItemDurability then return nil end
+    local low
+    for slot = 1, 18 do
+        pcall(function()
+            local cur, max = GetInventoryItemDurability(slot)
+            if G.readable(cur) and G.readable(max) and tonumber(cur) and tonumber(max) and max > 0 then
+                local p = math.floor(cur / max * 100)
+                if not low or p < low then low = p end
+            end
+        end)
+    end
+    if low then G.can.durability = true end
+    return low
+end
+function G.kyBags()
+    if G.kySample then return G.kySample.free, G.kySample.potions end
+    local c = C_Container
+    if not (c and c.GetContainerNumFreeSlots and c.GetContainerNumSlots) then return nil end
+    local free, potions = 0, 0
+    for bag = 0, 4 do
+        local ok, n, family = pcall(c.GetContainerNumFreeSlots, bag)
+        if ok and tonumber(n) and (family == nil or family == 0) then free = free + n end
+        local okSlots, slots = pcall(c.GetContainerNumSlots, bag)
+        for slot = 1, okSlots and tonumber(slots) or 0 do
+            local okInfo, info = pcall(c.GetContainerItemInfo, bag, slot)
+            local link = okInfo and type(info) == "table" and info.hyperlink
+            local name = type(link) == "string" and link:match("%[(.-)%]")
+            if name and (name:find("Healing Potion", 1, true) or name:find("Healthstone", 1, true)) then potions = potions + (tonumber(info.stackCount) or 1) end
+        end
+    end
+    return free, potions
+end
+-- true, false, or nil when auras cannot be read (in combat they are secret).
+function G.kyFood()
+    if G.kySample then return G.kySample.food end
+    if (InCombatLockdown and InCombatLockdown()) or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+    local found, readable = false, true
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok then readable = false; break end
+        if not aura then break end
+        if not G.readable(aura.name) then readable = false; break end
+        if type(aura.name) == "string" and (aura.name:find("Well Fed", 1, true) or aura.name == "Food") then found = true end
+    end
+    if not readable then return nil end
+    G.can.aurasOut = true
+    return found
+end
+function G.readyCheck(force, why)
+    if not (db and db.ui) or not (force or G.featureOn("readycheck")) then return nil end
+    local free, potions = G.kyBags()
+    local problems = ns.readyProblems({durability = G.kyDurability(), free = free, potions = potions, food = G.kyFood()},
+        {potions = db.ui.readyPotions ~= false, food = db.ui.readyFood ~= false})
+    if #problems == 0 and not force then return problems end
+    G.alert("readycheck", #problems == 0 and "Ready check: no problems" or ((why or "Ready check") .. ": " .. table.concat(problems, ". ")),
+        {force = force, subject = "ready" .. math.floor(time() / 20)})
+    return problems
+end
+-- A pull timer started: DBM, BigWigs or the game's own countdown.
+function G.kyPull(source, seconds)
+    if not (db and G.featureOn("pulltimer")) then return end
+    if tonumber(seconds) and tonumber(seconds) <= 0 then return end
+    G.can.pullTimer = source
+    if time() - (G.kyPullAt or 0) < 5 then return end
+    G.kyPullAt = time()
+    return G.readyCheck(false, "Pull timer")
+end
+function G.kyHookTimers()
+    if not G.kyDbm and type(DBM) == "table" and type(DBM.RegisterCallback) == "function" then
+        G.kyDbm = pcall(DBM.RegisterCallback, DBM, "DBM_TimerStart", function(_, id, msg, duration)
+            if tostring(id):lower():find("pull", 1, true) or tostring(msg):lower():find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
+        end)
+    end
+    if not G.kyBigWigs and type(BigWigsLoader) == "table" and type(BigWigsLoader.RegisterMessage) == "function" then
+        G.kyBigWigsOwner = G.kyBigWigsOwner or {}
+        G.kyBigWigs = pcall(BigWigsLoader.RegisterMessage, G.kyBigWigsOwner, "BigWigs_StartPull", function(_, _, seconds) pcall(G.kyPull, "BigWigs", seconds) end)
+    end
+end
+function G.repairWarn(why, force)
+    if not (db and db.ui) or not (force or G.featureOn("repairwarn")) then return nil end
+    local d = G.kyDurability()
+    if not d or (d >= ns.REPAIR_AT and not force) then return d end
+    G.alert("repair", d >= ns.REPAIR_AT and ("Repair: nothing is worn. Lowest piece %d%%"):format(d)
+        or ("Repair before you go: your most worn piece is at %d%%"):format(d), {force = force, subject = tostring(why or "")})
+    return d
+end
+G.oldKyTrackRun = G.trackRun
+function G.trackRun()
+    local was = db and ns.runs(db).active
+    G.oldKyTrackRun()
+    local a = db and ns.runs(db).active
+    if a and a ~= was then G.kyBoss = nil; pcall(G.repairWarn, "door") end
+    if was and not a then G.kyBoss = nil end
+end
+G.oldKyDungeonBoss = G.onDungeonBoss
+function G.onDungeonBoss(name)
+    if G.kyBoss and name == G.kyBoss then G.kyBoss = nil end
+    return G.oldKyDungeonBoss(name)
+end
+
+-- Rows for the Dungeons and raids screen.
+function G.kyRunRows(rows, go)
+    local kdb, now = G.kyDb(), G.serverNow()
+    local place = G.kyPlaceNow()
+    if place and G.featureOn("briefings") then
+        rows[#rows+1] = ("Boss briefings, %s (select a boss for its card):"):format(safeText(place))
+        local bosses = ns.briefingBosses(kdb, place)
+        local any = false
+        for _, boss in ipairs(bosses) do
+            local lines, by = ns.briefing(kdb, place, boss)
+            if #lines > 0 then any = true end
+            local line = safeText(boss) .. (#lines == 0 and " (no card yet)" or "")
+            local open = G.kyCard == boss
+            rows[#rows+1] = (open and "> " or "• ") .. line
+            go[line] = function() G.kyCard = (not open) and boss or nil; G.kyCardSet = nil; refresh() end
+            if open then
+                for _, l in ipairs(lines) do rows[#rows+1] = "      " .. safeText(l) end
+                if by then rows[#rows+1] = "      Changed by " .. safeText(by) .. "." end
+            end
+        end
+        if not any then rows[#rows+1] = "  No cards yet for this dungeon. The Arch Lich and Officers can write them here." end
+        rows[#rows+1] = ""
+    end
+    local showWalk, showRoster, showKeys = G.featureOn("attunements"), G.featureOn("attuneroster"), G.featureOn("keyholders")
+    if showWalk or showRoster or showKeys then
+        local states = G.kyStates()
+        rows[#rows+1] = showWalk and "Keys and attunements (select one for its steps):" or "Keys and attunements:"
+        for _, w in ipairs(ns.ATTUNEMENTS) do
+            local s = states[w.key]
+            local holders, near = ns.keyHolders(kdb, w.key, me, s, G.kyGone)
+            local isAtt = w.kind == "Attunement"
+            local parts = {("%s, %s: %s"):format(w.name, isAtt and "attunement" or (w.item or w.kind), s.done and "done" or (showWalk and ("%d of %d"):format(s.count, s.total) or "not yet"))}
+            if (isAtt and showRoster) or (not isAtt and showKeys) then
+                if #holders > 0 then parts[#parts+1] = (isAtt and "Attuned: " or "Holders: ") .. table.concat(holders, ", ", 1, math.min(#holders, 6)) .. (#holders > 6 and (" and %d more"):format(#holders - 6) or "") end
+                local close = {}
+                for i, c in ipairs(near) do if i <= 3 and not ns.sameName(c.name, me) then close[#close+1] = ("%s %d of %d"):format(c.name, c.have, c.need) end end
+                if #close > 0 then parts[#parts+1] = "Close: " .. table.concat(close, ", ") end
+            end
+            local line = safeText(table.concat(parts, ". "))
+            local open = G.kyOpen == w.key
+            if showWalk then
+                rows[#rows+1] = (open and "> " or "• ") .. line
+                go[line] = function() G.kyOpen = (not open) and w.key or nil; refresh() end
+            else
+                rows[#rows+1] = "  " .. line
+            end
+            if open and showWalk then
+                rows[#rows+1] = "      " .. safeText(w.opens) .. (" Level %d."):format(w.level)
+                if w.note then rows[#rows+1] = "      " .. safeText(w.note) end
+                for i, st in ipairs(w.steps) do
+                    local stepLine = safeText(("%s %d. %s%s"):format(s.steps[i] and "[x]" or "[  ]", i, st.text, st.where and (" (" .. st.where .. ")") or ""))
+                    rows[#rows+1] = "• " .. stepLine
+                    go[stepLine] = function() status:SetText(G.kyTickStep(w.key, i)); refresh() end
+                end
+                rows[#rows+1] = "      Steps tick themselves from your quest log and bags. Select a step to tick it yourself."
+            end
+        end
+        rows[#rows+1] = ""
+    end
+    if G.featureOn("lockouts") then
+        local board = ns.lockBoard(kdb, me, G.kyLocks() or {}, now, G.kyGone)
+        if #board > 0 then
+            rows[#rows+1] = "Saved this week (lockout board):"
+            for _, p in ipairs(board) do
+                rows[#rows+1] = ("  %s: %s. Resets in %s"):format(safeText(p.place), safeText(table.concat(p.names, ", ")), ns.spanDays(p.reset - now))
+            end
+            rows[#rows+1] = ""
+        end
+    end
+end
+G.oldKyRunRows = G.questRunRows
+function G.questRunRows(rows, go)
+    pcall(G.kyRunRows, rows, go)
+    return G.oldKyRunRows(rows, go)
+end
+-- A seat holder changes the selected card in the bottom row.
+G.kyField = G.bottomField(views.runs, "UDLBlackLedgerCardField", 132, 9, 400, "Card lines, split with ;")
+G.kySave = action(views.runs, 540, 110, "Save card", function()
+    local place = assert(G.kyPlaceNow(), "Pick a dungeon first")
+    local msg = G.briefingSave(place, assert(G.kyCard, "Select a boss first"), G.kyField:GetText())
+    G.kyCardSet = nil
+    return msg
+end)
+G.oldKyRefreshRuns = G.refreshRuns
+function G.refreshRuns()
+    G.oldKyRefreshRuns()
+    local place = G.kyPlaceNow()
+    local edit = not G.kySample and place ~= nil and G.kyCard ~= nil and G.featureOn("briefings") and ns.huntedSeat(roster, me)
+    G.kyField:SetShown(edit); G.kyField.label:SetShown(edit); G.kySave:SetShown(edit)
+    if edit then
+        for _, b in ipairs({G.bossPlaceButton, G.bossNameButton, G.bossMarkButton}) do b:SetShown(false) end
+        if G.kyCardSet ~= G.kyCard then
+            G.kyCardSet = G.kyCard
+            G.kyField:SetText(table.concat(ns.briefing(db, place, G.kyCard), "; "))
+        end
+    end
+    if G.kySample then G.runsHeading:SetText("Dungeons and raids: sample") end
+end
+
+-- The roster: a member's attunements and keys, and a filter for one of them.
+G.oldKyRosterDetail = ns.rosterDetail
+function ns.rosterDetail(row)
+    local more = G.oldKyRosterDetail(row)
+    if db and G.featureOn("attuneroster") then for _, l in ipairs(ns.keysAbout(db, row.name)) do more[#more+1] = l end end
+    return more
+end
+function G.kyRosterFilter(rows)
+    local w = G.featureOn("attuneroster") and ns.ATTUNEMENTS[G.kyFilter or 0]
+    views.roster.keys:SetShown(G.featureOn("attuneroster"))
+    views.roster.keys:SetText(w and ("Has: " .. w.name) or "Keys: everyone")
+    if not w then return rows end
+    local out = {}
+    local members = ns.keyBook(db).members
+    for _, r in ipairs(rows) do
+        local m = members[ns.shortName(r.name)]
+        if m and m.done[w.key] then r.keyNote = w.kind == "Attunement" and "Attuned" or "Has the key"; out[#out+1] = r
+        elseif m and m.near[w.key] then r.keyNote = ("Step %d of %d"):format(m.near[w.key][1], m.near[w.key][2]); out[#out+1] = r end
+    end
+    return out
+end
+views.roster.keys = action(views.roster, 338, 210, "Keys: everyone", function()
+    G.kyFilter = ((G.kyFilter or 0) + 1) % (#ns.ATTUNEMENTS + 1)
+    refresh()
+end)
+
+function G.kyCheckLines(out)
+    local locks = G.kyLocks()
+    out[#out+1] = locks and ("  Saved instances: readable, %d lock%s. The Lockout board uses it."):format(#locks, #locks == 1 and "" or "s")
+        or "  Saved instances: not readable here. The Lockout board shows only what guildmates tell."
+    local d = G.kyDurability()
+    out[#out+1] = d and ("  Durability: readable, lowest piece %d%%. The Repair warning and Ready check plus use it."):format(d)
+        or "  Durability: not readable here. The Repair warning stays quiet and Ready check plus skips it."
+    local hooks = {}
+    if G.kyDbm then hooks[#hooks+1] = "DBM" end
+    if G.kyBigWigs then hooks[#hooks+1] = "BigWigs" end
+    if G.kyCountdown then hooks[#hooks+1] = "the game's countdown" end
+    out[#out+1] = #hooks == 0 and "  Pull timers: none to listen to. Ready check plus runs on the ready check only."
+        or ("  Pull timers: listening to %s. %s"):format(table.concat(hooks, ", "), G.can.pullTimer and ("Last seen from " .. G.can.pullTimer .. ".") or "None seen yet: start one in a group and check again.")
+    out[#out+1] = G.can.groupMaps and "  Group positions: readable. The Summon line names who is not here."
+        or "  Group positions: not seen yet. Enter a dungeon with a group and check again. Unknown counts as here."
+end
+function G.kyTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.kyTickAt or 0) > now - 5 then return end
+    G.kyTickAt = now
+    if not G.kyHooked or now - G.kyHooked > 60 then G.kyHooked = now; pcall(G.kyHookTimers) end
+    if not G.kyAsked then G.kyAsked = true; if RequestRaidInfo then pcall(RequestRaidInfo) end end
+    if G.kyDirty then
+        G.kyDirty = nil
+        G.kyCache = nil
+        pcall(G.kySteps)
+        pcall(G.kyTell)
+        G.kyDraw()
+    end
+    if (G.kyTrimAt or 0) < now - 600 then G.kyTrimAt = now; ns.keysTrim(db, G.serverNow()); G.kyDirty = true end
+end
+G.once(function()
+    local f = CreateFrame("Frame")
+    for _, ev in ipairs({"QUEST_LOG_UPDATE", "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "UPDATE_INSTANCE_INFO", "READY_CHECK", "GROUP_ROSTER_UPDATE",
+        "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "ENCOUNTER_START", "PLAYER_ENTERING_WORLD"}) do pcall(f.RegisterEvent, f, ev) end
+    for _, ev in ipairs({"START_PLAYER_COUNTDOWN", "START_TIMER"}) do
+        if pcall(f.RegisterEvent, f, ev) then G.kyCountdown = true end
+    end
+    f:SetScript("OnEvent", function(_, event, a, b, c)
+        if event == "QUEST_TURNED_IN" then
+            local title = G.kyTitles and G.kyTitles[a]
+            if not title and C_QuestLog and C_QuestLog.GetTitleForQuestID then local ok, t = pcall(C_QuestLog.GetTitleForQuestID, a); title = ok and t or nil end
+            if db and type(title) == "string" and ns.attuneTurnedIn(db, title) then G.kyDirty = true end
+        elseif event == "QUEST_LOG_UPDATE" then
+            -- Titles by id, kept for the turn-in: the quest has left the log by then.
+            G.kyTitles = G.kyTitles or {}
+            for _, q in ipairs(G.questLog() or {}) do G.kyTitles[q.id] = q.title end
+            G.kyDirty = true
+        elseif event == "READY_CHECK" then pcall(G.readyCheck)
+        elseif event == "START_PLAYER_COUNTDOWN" then pcall(G.kyPull, "the game's countdown", b)
+        elseif event == "START_TIMER" then pcall(G.kyPull, "the game's countdown", b)
+        elseif event == "GROUP_ROSTER_UPDATE" then
+            local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+            if n > 0 and (G.kyGroupSize or 0) == 0 then pcall(G.repairWarn, "group") end
+            G.kyGroupSize = n
+            G.kySummonAt = nil
+            if G.drawTracker then pcall(G.drawTracker, "run") end
+        elseif event == "PLAYER_TARGET_CHANGED" then pcall(G.kyUnit, "target")
+        elseif event == "UPDATE_MOUSEOVER_UNIT" then pcall(G.kyUnit, "mouseover")
+        elseif event == "NAME_PLATE_UNIT_ADDED" then pcall(G.kyUnit, a)
+        elseif event == "ENCOUNTER_START" then pcall(G.kyReach, b)
+        else G.kyDirty = true end
+    end)
+end)
+function G.kyCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "ready" then
+        local problems = G.readyCheck(true)
+        return #problems == 0 and "Ready check: no problems" or ("Ready check: %d problem%s"):format(#problems, #problems == 1 and "" or "s")
+    end
+    if word == "repair" then
+        local d = G.repairWarn("asked", true)
+        return d and ("Lowest piece %d%%"):format(d) or "Durability cannot be read here"
+    end
+    if word == "summon" then return G.summonAsk() end
+    if word == "briefing" or word == "card" then
+        assert(G.featureOn("briefings"), "Boss briefings are off in Settings, Feature switches.")
+        local want = G.placeKey(arg)
+        assert(want ~= "", "Name a dungeon or a boss, like /bl keys briefing deadmines")
+        local found, boss
+        for place in pairs(ns.BRIEFINGS) do if G.placeKey(place):find(want, 1, true) then found = found or place end end
+        if not found then
+            for place in pairs(ns.BRIEFINGS) do
+                for _, b in ipairs(ns.briefingBosses(db, place)) do if not found and G.placeKey(b):find(want, 1, true) then found, boss = place, b end end
+            end
+        end
+        assert(found, "No dungeon or boss by that name")
+        G.kyPlace, G.kyCard, G.kyCardSet = found, boss, nil
+        G.openView("runs")
+        return boss and (boss .. ", " .. found) or ("Boss briefings: " .. found)
+    end
+    if word == "tell" then G.kyCache = nil; G.kyTell(true); return "Your keys, attunements and lockouts are told to the guild" end
+    local states, n = G.kyStates(true), 0
+    for _, w in ipairs(ns.ATTUNEMENTS) do
+        local s = states[w.key]
+        if s.done or s.count > 0 then
+            n = n + 1
+            print(("|cffbb9a6eBlack Ledger:|r %s: %s"):format(w.name, s.done and "done" or ("%d of %d. Next: %s"):format(s.count, s.total, w.steps[s.nextStep].text)))
+        end
+    end
+    G.openView("runs")
+    return n == 0 and "No key or attunement started. Dungeons and raids lists them all" or ("%d started or done. Dungeons and raids lists them all"):format(n)
+end
+ns.addTest({key = "keys", about = "Keys and attunements, the lockout board, a boss card, the Summon line, Ready check plus and the Repair warning with sample data", run = function()
+    local sdb = {}
+    ns.keysSample(sdb, G.serverNow(), me)
+    G.kySample = {db = sdb, place = "Deadmines", boss = "Mr. Smite", items = {brd = true}, durability = 18, free = 1, potions = 0, food = false,
+        log = {{title = "Attunement to the Core", have = 0, need = 1, done = false}}, locks = {{place = "Molten Core", reset = G.serverNow() + 3 * 86400}},
+        need = {"Vigil", "Hollow"}, warlocks = {"Bone"}}
+    G.kyCard, G.kyOpen = "Mr. Smite", "ony"
+    G.kyCache = nil
+    G.openView("runs")
+    G.kyDraw()
+    G.alert("briefing", "Sample: Mr. Smite: Stuns the whole group twice, as he changes weapons.", {force = true})
+    G.readyCheck(true)
+    G.repairWarn("sample", true)
+    G.alert("attunestep", "Sample: Molten Core: step 1 of 3 done. Next: In Blackrock Depths, loot the Core Fragment beside the Molten Core portal.", {force = true})
+    return "Keys, attunements and boss briefings shown with samples"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -14410,6 +14956,7 @@ refresh = function()
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.kySample and not (G.nav and G.nav.view == "runs") then G.kySample = nil; G.kyCache = nil; if G.drawTracker then pcall(G.drawTracker, "keys"); pcall(G.drawTracker, "run") end end
     if G.sagaSampleDb and not (G.nav and G.nav.view == "saga") then G.sagaSampleDb = nil end
     if G.myrkulSampleDb and not (G.nav and (G.nav.view == "whispers" or G.nav.view == "intel")) then G.myrkulSampleDb = nil end
     if db and G.nav then
@@ -15808,7 +16355,7 @@ function G.buildAlertCenter(ui)
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -16557,6 +17104,8 @@ afterReceive = function(kind, reason)
             if db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
             if db.bountyRule and db.bountyRule.json and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(db.bountyRule.json) end
             if roster[me] and ns.MARKER_RANKS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
+            if ns.huntedSeat(roster, me) then for _, json in ipairs(ns.myBriefings(db, me)) do courier.broadcast(json) end end
+            pcall(G.kyTell, true)
         end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
@@ -16696,6 +17245,7 @@ local function startCourier()
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
         if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "keys" or kind == "briefing" then G.kyCache = nil; pcall(G.kyDraw) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
@@ -16729,7 +17279,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -17424,6 +17974,7 @@ function G.checkLines()
     out[#out+1] = (om.total or 0) == 0 and "  Omen sightings: none kept yet. See enemy players in the open world and check again."
         or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
     pcall(G.questCheckLines, out)
+    pcall(G.kyCheckLines, out)
     return out
 end
 

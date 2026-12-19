@@ -1,6 +1,6 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.93.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Lines marked (coming) describe features planned for 0.93.0 and 0.94.0. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.94.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 
@@ -33,7 +33,9 @@ Don't know a word? Select it.
 - Guild messages wait while you are inside. They arrive when you leave.
 - An item in your bags that starts a quest is flagged, so you do not sell it.
 - After the run, with Questie installed, a reminder names the quests to turn in and who takes them.
-- (coming) Reaching a boss shows a short tactics card: what to interrupt, where to stand, what to kill first.
+- Reaching a boss shows a short tactics card: what to interrupt, where to stand, what to kill first.
+- Dungeons and raids lists every card. Type /bl keys briefing and a boss or dungeon name to read one early.
+- The Arch Lich and Officers can change a card or add one. The guild gets it at once.
 
 ## The sacrifice
 
@@ -65,13 +67,16 @@ Don't know a word? Select it.
 
 ## Keys and attunements
 
-- (coming) Step by step walkthroughs for Molten Core, Blackwing Lair and Onyxia's Lair.
-- (coming) The same for each dungeon key: Upper Blackrock Spire, Blackrock Depths, Scholomance, Stratholme, Dire Maul and more.
-- (coming) Steps tick themselves off as you finish them.
-- (coming) A list of who in the guild holds each key, so a group always has a way in.
+- Dungeons and raids has step by step walkthroughs for Molten Core, Blackwing Lair and Onyxia's Lair.
+- The same for each dungeon key: Upper Blackrock Spire, Blackrock Depths, Scholomance, Stratholme, Dire Maul and more.
+- Steps tick themselves off as you finish them. Select a step to tick it yourself.
+- Each key lists who in the guild holds it, so a group always has a way in.
+- Each attunement lists who is attuned and who is close. The Guild roster can show only them.
+- The lockout board shows who is saved to what this week.
 
 ## Before the pull
 
-- (coming) A check before a pull shows only problems: low durability, full bags, missing buffs.
-- (coming) A warning when you enter a dungeon with gear close to breaking.
-- (coming) Who still needs a summon.
+- A ready check shows only your problems: low durability, full bags, no healing potion, no food buff.
+- A DBM, BigWigs or game pull timer starts the same check.
+- A warning when you enter a dungeon or join a group with gear close to breaking.
+- The Current run tracker names who still needs a summon, with Ask a warlock.

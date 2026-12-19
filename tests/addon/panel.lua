@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 26, "the check names the game interface and twenty five things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 30, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 26, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 30, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -4716,7 +4716,7 @@ do
         "/bl guide pve opens the dungeon guide on its five lines")
     text, go = VP.guideText()
     go["2. Kill the bosses. The Black Ledger ticks each one off."]()
-    check(anyText(vigil, "Boss kills come from the game. You do nothing.") and not anyText(vigil, "tactics card"), "its sections open, without the lines still to come")
+    check(anyText(vigil, "Boss kills come from the game. You do nothing.") and anyText(vigil, "tactics card"), "its sections open, with the boss card line now that the feature is in")
     check(select(1, VP.guideFor("runs")) == "pve" and select(1, VP.guideFor("worldpvp")) == "pvp", "the ? opens the dungeon guide on PvE screens and the PvP guide on PvP screens")
     found = false
     for _, it in ipairs(VP.findSearch("dungeon guide")) do if it.kind == "Guide" and it.key == "pve" then found = true end end
@@ -5674,6 +5674,286 @@ do
     vigil.env.game.party = {}
     VP.questieMods, VP.questieIndex, VP.questPlace, VP.questGroupSize, VP.questStarterNow = nil, nil, nil, nil, nil
     for _, c in ipairs({vigil, morth, bone}) do c.env.UDLBlackLedgerCharDB.questBook = nil end
+    VP.alert = vAlert
+    VP.openView("runs")
+end
+do
+    -- Keys, attunements, lockouts, boss briefings and the checks before a pull (0.94.0).
+    local vns, VP, MP, RP = vigil.ns, vigil.ns.panel, morth.ns.panel, rumor.ns.panel
+    local vdb, mdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local alerts = {}
+    local vAlert = VP.alert
+    VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
+    local function heard(needle) local n = 0; for _, t in ipairs(alerts) do if t:find(needle, 1, true) then n = n + 1 end end return n end
+    for _, w in ipairs({"Walkthrough", "Attunement roster", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning"}) do
+        check(vns.wordFind(w) ~= nil, "Words explains " .. w)
+    end
+    for _, k in ipairs({"attunements", "attuneroster", "keyholders", "lockouts", "briefings", "summonline", "readycheck", "pulltimer", "repairwarn"}) do
+        check(vns.FEATURE_BY[k] ~= nil, "a switch for " .. k)
+    end
+    check(vns.ALERT_BY.briefing and vns.ALERT_BY.readycheck and vns.ALERT_BY.repair and vns.ALERT_BY.attunestep, "the dungeon features have alerts")
+
+    -- The data comes from handbook/proposals.
+    local bosses, dungeons = 0, 0
+    for name, d in pairs(vns.BRIEFINGS) do
+        dungeons = dungeons + 1
+        check(vns.DUNGEON_BOSSES[name] ~= nil, "a briefing dungeon is on the dungeon list: " .. name)
+        for _, boss in ipairs(d.order) do bosses = bosses + 1; check(type(d.cards[boss]) == "table" and #d.cards[boss] <= vns.BRIEFING_LINES, "a card of at most 5 lines: " .. boss) end
+    end
+    check(dungeons == 26 and bosses > 190 and #vns.ATTUNEMENTS == 12, "26 dungeons of boss cards and 12 walkthroughs are loaded")
+    check(#vns.briefing({}, "Deadmines", "Mr. Smite") == 3 and vns.briefingMatch({}, "Deadmines", "mr smite") == "Mr. Smite"
+        and vns.briefingMatch({}, "Deadmines", "Defias Miner") == nil and vns.briefingDungeon("The Deadmines") == "Deadmines", "a boss is matched to its card by name")
+
+    -- Steps tick themselves.
+    local b = {}
+    local ony, mc, brd = vns.walkthrough("ony"), vns.walkthrough("mc"), vns.walkthrough("brd")
+    local s = vns.attuneState(b, mc, {}, false)
+    check(s.count == 0 and s.total == 3 and not s.done and s.nextStep == 1, "a walkthrough starts with no step ticked")
+    s = vns.attuneState(b, mc, {{title = "Attunement to the Core", have = 0, need = 1}}, false)
+    check(s.count == 1 and s.steps[1] and not s.steps[2] and s.nextStep == 2, "taking the quest ticks the first step")
+    s = vns.attuneState(b, mc, {{title = "Attunement to the Core", have = 1, need = 1, done = true}}, false)
+    check(s.count == 2 and s.steps[2] and not s.steps[3], "a step with no quest name is ticked once a later one is")
+    check(vns.attuneTurnedIn(b, "Attunement to the Core") and not vns.attuneTurnedIn(b, "Some Other Quest"), "a turned in quest is remembered when a walkthrough names it")
+    s = vns.attuneState(b, mc, {}, false)
+    check(s.done and s.count == 3 and s.nextStep == nil, "turning it in finishes the attunement")
+    s = vns.attuneState(b, brd, {}, true)
+    check(s.done and s.count == s.total, "a key in your bags finishes its walkthrough")
+    s = vns.attuneState(b, ony, {{title = "Warlord's Command", have = 2, need = 4}}, false)
+    local shared = 0
+    for _, st in ipairs(ony.steps) do if st.quest == "Warlord's Command" then shared = shared + 1 end end
+    check(shared >= 3 and s.steps[1] and s.count >= 2 and s.count < shared, "steps that share a quest name tick as its objectives fill: " .. s.count)
+    check(vns.attuneTick(b, "ony", 6) == true and vns.attuneState(b, ony, {}, false).count == 6 and vns.attuneTick(b, "ony", 6) == false, "a step can be ticked and unticked by hand")
+    check(not pcall(vns.attuneTick, b, "ony", 99) and not pcall(vns.attuneTick, b, "nothing", 1), "only a real step")
+
+    -- One record tells the guild.
+    local roster = {Vigil = {}, Morth = {}, Bone = {}, Rumor = {rank = "Inner Council", seat = "Officer"}, Grave = {rank = "Inner Council", seat = "Arch Lich"}}
+    local function state(count, total, done) return {count = count, total = total, done = done} end
+    local function tell(who, states, locks) return vns.receiveKeys(b, vns.decode(vns.buildKeys(who, states, locks, clock)), who, roster, clock) end
+    check(tell("Morth", {mc = state(3, 3, true), ubrs = state(7, 7, true), ony = state(12, 16)}, {{place = "Molten Core", reset = clock + 3 * 86400}}) == "keys", "a member tells their keys in one record")
+    check(vns.receiveKeys(b, vns.decode(vns.buildKeys("Morth", {}, {}, clock)), "Bone", roster, clock) == nil
+        and vns.receiveKeys(b, vns.decode(vns.buildKeys("Stranger", {}, {}, clock)), "Stranger", roster, clock) == nil, "only your own, and only from the guild")
+    tell("Bone", {mc = state(2, 3), ony = state(16, 16, true)}, {{place = "Molten Core", reset = clock + 3 * 86400}, {place = "Old Lock", reset = clock - 10}})
+    local holders, near = vns.keyHolders(b, "mc", "Vigil", state(1, 3), nil)
+    check(#holders == 1 and holders[1] == "Morth" and near[1].name == "Bone" and near[1].have == 2 and near[2].name == "Vigil", "who is attuned, and who is close, the closest first")
+    holders = vns.keyHolders(b, "ubrs", "Vigil", state(7, 7, true), function(name) return name == "Morth" end)
+    check(#holders == 1 and holders[1] == "Vigil", "a member who left the guild is not listed")
+    local about = vns.keysAbout(b, "Morth")
+    check(about[1] == "Attuned: Molten Core." and about[2] == "Keys: Seal of Ascension." and about[3] == "Working on: Onyxia's Lair 12 of 16.", "the roster line: " .. table.concat(about, " "))
+    local board = vns.lockBoard(b, "Vigil", {{place = "Onyxia's Lair", reset = clock + 86400}}, clock)
+    check(#board == 2 and board[1].place == "Molten Core" and table.concat(board[1].names, ", ") == "Bone, Morth" and board[2].names[1] == "Vigil",
+        "the lockout board lists who is saved, without locks already reset")
+    check(vns.spanDays(3 * 86400) == "3 days" and vns.spanDays(5 * 3600) == "5 hours" and vns.spanDays(600) == "10 min", "a reset reads as days, hours or minutes")
+    vns.keysTrim(b, clock + vns.KEYS_KEEP + 1)
+    check(next(b.keyBook.members) == nil, "a member's record is dropped after 30 days")
+
+    -- A seat holder changes a card.
+    local function card(by, boss, lines, at)
+        local json = vns.buildBriefing("Deadmines", boss, lines, by, at)
+        return vns.receiveBriefing(b, json, vns.decode(json), by, roster)
+    end
+    check(card("Morth", "Mr. Smite", {"Run"}, clock) == nil, "a Knight cannot change a boss card")
+    check(card("Rumor", "Mr. Smite", {"Stand behind him.", "Kill the adds."}, clock) == "briefing" and #vns.briefing(b, "Deadmines", "Mr. Smite") == 2
+        and select(2, vns.briefing(b, "Deadmines", "Mr. Smite")) == "Rumor", "an Officer changes a card")
+    check(card("Grave", "Mr. Smite", {"Older"}, clock - 5) == "briefing-old" and vns.briefing(b, "Deadmines", "Mr. Smite")[1] == "Stand behind him.", "the newest card wins")
+    check(card("Grave", "Foreman Thistlenettle", {"A new boss card."}, clock) == "briefing" and vns.briefingBosses(b, "Deadmines")[#vns.briefingBosses(b, "Deadmines")] == "Foreman Thistlenettle",
+        "a card can be added for a boss not on the list")
+    check(card("Rumor", "Mr. Smite", {}, clock + 5) == "briefing" and #vns.briefing(b, "Deadmines", "Mr. Smite") == 3 and select(2, vns.briefing(b, "Deadmines", "Mr. Smite")) == nil,
+        "an empty card brings back the built-in one")
+    check(not pcall(vns.briefingLines, ("x"):rep(vns.BRIEFING_CHARS + 1)) and not pcall(vns.briefingLines, "a;b;c;d;e;f") and #vns.briefingLines(" one ; two;; ") == 2,
+        "a card holds at most 5 lines of 110 characters")
+    check(not pcall(vns.buildBriefing, "Nowhere", "Boss", {}, "Rumor", clock), "only for a dungeon on the list")
+    check(#vns.myBriefings(b, "Rumor") == 1 and #vns.myBriefings(b, "Grave") == 1, "a seat holder's own cards are sent again to members who come online")
+
+    -- Problems only.
+    check(#vns.readyProblems({durability = 80, free = 10, potions = 2, food = true}) == 0, "a ready member has no problems")
+    local problems = vns.readyProblems({durability = 18, free = 0, potions = 0, food = false})
+    check(table.concat(problems, ". ") == "Durability 18%. Bags full. No healing potion. No food buff", "the problems, shortest first: " .. table.concat(problems, ". "))
+    check(table.concat(vns.readyProblems({durability = 18, free = 2, potions = 0, food = false}, {potions = false, food = false}), ". ") == "Durability 18%. 2 bag slots left"
+        and #vns.readyProblems({}) == 0, "what cannot be read is not a problem")
+    local need, locks = vns.summonNeed({{name = "Morth", here = true, class = "WARLOCK"}, {name = "Bone", here = false}, {name = "Hollow", here = false, online = false}})
+    check(#need == 1 and need[1] == "Bone" and locks[1] == "Morth", "the Summon line names who is not here and the warlocks who are")
+
+    -- In the game.
+    local function logOf(quests)
+        local function q(id) for _, x in ipairs(quests) do if x.id == id then return x end end return {} end
+        return {GetNumQuestLogEntries = function() return #quests end,
+            GetInfo = function(i) local x = quests[i]; return x and {title = x.title, questID = x.id} end,
+            GetQuestObjectives = function(id) return {{numFulfilled = q(id).have or 0, numRequired = q(id).need or 0}} end,
+            IsComplete = function(id) return q(id).done == true end, IsPushableQuest = function() return false end,
+            GetTitleForQuestID = function(id) return q(id).title end}
+    end
+    vdb.keyBook, mdb.keyBook = nil, nil
+    local vq = {{id = 7848, title = "Attunement to the Core", have = 0, need = 1}}
+    vigil.env.C_QuestLog = logOf(vq)
+    local items = {}
+    vigil.env.C_Item = {GetItemCount = function(id) return items[id] or 0 end}
+    morth.env.C_Item = {GetItemCount = function(id) return (id == 12344 or id == "Seal of Ascension") and 1 or 0 end}
+    vigil.env.GetNumSavedInstances = function() return 1 end
+    vigil.env.GetSavedInstanceInfo = function() return "Molten Core", 1, 3 * 86400, 1, true end
+    VP.kyCache = nil
+    check(VP.kyStates(true).mc.count == 1 and not VP.kyStates().brd.done, "your steps are read from your quest log")
+    VP.kyDirty = true; VP.kyTickAt = nil; VP.kyTick()
+    vq[1].have, vq[1].done = 1, true
+    VP.kyCache = nil; VP.kyDirty = true; VP.kyTickAt = nil; VP.kyTick()
+    check(heard("attunestep: Molten Core: step 2 of 3 done. Next: Return to Lothos Riftwaker.") == 1, "a step that ticks itself is an alert, once")
+    VP.kyDirty = true; VP.kyTickAt = nil; VP.kyTick()
+    check(heard("attunestep: Molten Core") == 1, "and not again")
+    items["Shadowforge Key"] = 1
+    VP.kyCache = nil
+    check(VP.kyStates(true).brd.done, "a key in your bags is found by its name when the item number differs")
+    check(#VP.kyLocks() == 1 and VP.kyLocks()[1].place == "Molten Core", "your lockouts are read from the game")
+    MP.kyCache = nil; MP.kyToldAt = nil; MP.kyTell(true); VP.kyToldAt = nil; VP.kyTell(true); network()
+    check(vdb.keyBook.members.Morth and vdb.keyBook.members.Morth.done.ubrs and mdb.keyBook.members.Vigil and mdb.keyBook.members.Vigil.done.brd
+        and mdb.keyBook.members.Vigil.near.mc[1] == 2 and mdb.keyBook.members.Vigil.locks[1].place == "Molten Core", "each addon tells the guild its keys, attunements and lockouts")
+    VP.openView("runs")
+    check(anyText(vigil, "Keys and attunements (select one for its steps)") and anyText(vigil, "Molten Core, attunement: 2 of 3")
+        and anyText(vigil, "Upper Blackrock Spire, Seal of Ascension: 0 of 7. Holders: Morth") and anyText(vigil, "Blackrock Depths, Shadowforge Key: done. Holders: Vigil"),
+        "Dungeons and raids lists every walkthrough with the key holders")
+    MP.openView("runs")
+    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "Saved this week (lockout board)") and anyText(morth, "Molten Core: Vigil. Resets in"),
+        "a guildmate sees who is close and the lockout board")
+    VP.kyOpen = "mc"; VP.openView("runs")
+    check(anyText(vigil, "[x] 1. Take the quest from Lothos Riftwaker. (Blackrock Mountain, by the chained window)") and anyText(vigil, "[  ] 3. Return to Lothos Riftwaker. (Blackrock Mountain)"),
+        "a selected walkthrough shows its steps, ticked or not")
+    check(VP.kyTickStep("mc", 3) == "Step ticked" and VP.kyStates(true).mc.done, "a step can be ticked by hand on the screen")
+    VP.kyTickStep("mc", 3)
+    local def, runDef
+    for _, t in ipairs(VP.TRACKERS) do if t.key == "keys" then def = t elseif t.key == "run" then runDef = t end end
+    VP.kyCache = nil
+    local tl = def.lines(vdb)
+    check(def.only(vdb) and tl[1][1] == "Molten Core: 2 of 3" and tl[2][1] == "Next: Return to Lothos Riftwaker.", "the Keys and attunements tracker shows what you started and the next step")
+    -- The roster.
+    local rows = VP.kyRosterFilter({{name = "Morth-Forever"}, {name = "Vigil-Forever"}, {name = "Bone-Forever"}})
+    check(#rows == 3, "the roster shows everyone until a key is picked")
+    for i, w in ipairs(vns.ATTUNEMENTS) do if w.key == "ubrs" then VP.kyFilter = i end end
+    rows = VP.kyRosterFilter({{name = "Morth-Forever"}, {name = "Vigil-Forever"}, {name = "Bone-Forever"}})
+    check(#rows == 1 and rows[1].name == "Morth-Forever" and rows[1].keyNote == "Has the key", "the roster can show only who holds a key")
+    VP.kyFilter = nil
+    check(table.concat(vns.rosterDetail({name = "Morth-Forever", rank = "Knight"}), " "):find("Keys: Seal of Ascension.", 1, true), "a member's roster row names their keys")
+    vns.setFeature(vdb.ui, "attuneroster", false)
+    check(not table.concat(vns.rosterDetail({name = "Morth-Forever", rank = "Knight"}), " "):find("Keys:", 1, true), "switched off, it does not")
+    vns.setFeature(vdb.ui, "attuneroster", true)
+
+    -- Boss briefings in a run.
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName = true, "party", "Deadmines"
+    vigil.env.game.party = {"Morth", "Rumor"}
+    vigil.env.GetInventoryItemDurability = function(slot) if slot == 5 then return 12, 100 end if slot == 1 then return 60, 60 end end
+    VP.trackRun()
+    check(vdb.runs.active ~= nil and heard("repair: Repair before you go: your most worn piece is at 12%") == 1, "entering a dungeon with worn gear is a Repair warning")
+    check(VP.kyReach("Defias Miner") == nil and VP.kyReach("Mr. Smite") == "Mr. Smite" and heard("briefing: Mr. Smite: Stuns the whole group twice, as he changes weapons.") == 1,
+        "reaching a boss shows its card")
+    VP.kyReach("Mr. Smite")
+    check(heard("briefing: Mr. Smite") == 1, "once")
+    tl = runDef.lines(vdb, clock)
+    local joined = {}
+    for _, l in ipairs(tl) do joined[#joined+1] = l[1] end
+    check(table.concat(joined, "|"):find("Mr. Smite:|Stuns the whole group twice, as he changes weapons.|Kill his two adds first.", 1, true), "the Current run tracker carries the card: " .. table.concat(joined, "|"))
+    VP.openView("runs")
+    check(anyText(vigil, "Boss briefings, Deadmines (select a boss for its card)") and anyText(vigil, "Edwin VanCleef") and not VP.kySave.shown, "Dungeons and raids lists the dungeon's cards, and a Squire has no Save card")
+    VP.onDungeonBoss("Mr. Smite")
+    check(VP.kyBoss == nil, "the card goes when the boss falls")
+    -- An Officer changes a card in the dungeon: the group gets it by whisper.
+    rumor.env.game.inInstance, rumor.env.game.kind, rumor.env.game.instanceName = true, "party", "Deadmines"
+    rumor.env.game.party = {"Vigil", "Morth"}
+    RP.trackRun()
+    RP.kyCard = "Cookie"; RP.openView("runs")
+    check(RP.kySave.shown and RP.kyField:GetText() == "Throws food at random members and heals himself.; Interrupt Cookie's Cooking. Burn him down.", "an Officer sees the card's lines ready to change")
+    check(not pcall(VP.briefingSave, "Deadmines", "Cookie", "No"), "a Squire cannot save a card")
+    RP.kyField:SetText("Interrupt the heal.; Burn him down.")
+    RP.kySave.scripts.OnClick(RP.kySave)
+    network()
+    check(#vns.briefing(vdb, "Deadmines", "Cookie") == 2 and vns.briefing(vdb, "Deadmines", "Cookie")[1] == "Interrupt the heal." and vns.briefing(mdb, "Deadmines", "Cookie")[1] == "Interrupt the heal.",
+        "the Officer's card reaches the guild")
+    VP.kyCard = "Cookie"; VP.openView("runs")
+    check(anyText(vigil, "Interrupt the heal.") and anyText(vigil, "Changed by Rumor."), "and the screen says who changed it")
+    rumor.env.game.inInstance, rumor.env.game.kind, rumor.env.game.instanceName, rumor.env.game.party = false, "none", nil, {}
+    RP.trackRun()
+
+    -- The Summon line.
+    local sent = {}
+    local oldSend, oldExists, oldVisible, oldConnected = vigil.env.SendChatMessage, vigil.env.UnitExists, vigil.env.UnitIsVisible, vigil.env.UnitIsConnected
+    vigil.env.SendChatMessage = function(text, channel) sent[#sent+1] = channel .. ": " .. text end
+    vigil.env.UnitExists = function(unit) return unit == "party1" or unit == "party2" end
+    vigil.env.UnitIsVisible = function(unit) return unit == "party1" end
+    vigil.env.UnitIsConnected = function() return true end
+    local oldClass, oldMap = vigil.env.UnitClass, vigil.env.C_Map.GetBestMapForUnit
+    vigil.env.UnitClass = function(unit) return "x", unit == "party1" and "WARLOCK" or "PRIEST" end
+    vigil.env.C_Map.GetBestMapForUnit = function(unit) return unit == "party2" and 1413 or 291 end
+    vigil.env.C_Map.GetMapInfo = function(id) return {mapType = id == 291 and 4 or 3} end
+    VP.kySummonAt = nil
+    need, locks = VP.summonState()
+    check(#need == 1 and need[1] == "Rumor" and locks[1] == "Morth", "in a run the group member outside is named")
+    tl = runDef.lines(vdb, clock)
+    check(tl[#tl][1] == "Needs a summon: Rumor" and runDef.action(vdb) == "Ask a warlock", "the Current run tracker shows the Summon line and Ask a warlock")
+    runDef.onAction()
+    check(sent[1] == "PARTY: Morth, please summon Rumor.", "Ask a warlock asks in group chat: " .. tostring(sent[1]))
+    vns.setFeature(vdb.ui, "summonline", false); VP.kySummonAt = nil
+    check(#VP.summonState() == 0 and runDef.action(vdb) == nil, "switched off, the Summon line goes")
+    vns.setFeature(vdb.ui, "summonline", true)
+    vigil.env.UnitClass, vigil.env.C_Map.GetBestMapForUnit, vigil.env.C_Map.GetMapInfo = oldClass, oldMap, nil
+    vigil.env.SendChatMessage, vigil.env.UnitExists, vigil.env.UnitIsVisible, vigil.env.UnitIsConnected = oldSend, oldExists, oldVisible, oldConnected
+
+    -- Ready check plus, and the pull timers.
+    local oldBags = vigil.env.C_Container
+    vigil.env.C_Container = {GetContainerNumFreeSlots = function(bag) return bag == 0 and 1 or 0, 0 end, GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
+        GetContainerItemInfo = function(_, slot) return slot == 1 and {hyperlink = "|cffffffff|Hitem:1|h[Linen Cloth]|h|r", stackCount = 20} or nil end}
+    vigil.env.C_UnitAuras = {GetAuraDataByIndex = function(_, i) return i == 1 and {name = "Power Word: Fortitude"} or nil end}
+    problems = VP.readyCheck()
+    check(table.concat(problems, ". ") == "Durability 12%. 1 bag slot left. No healing potion. No food buff"
+        and heard("readycheck: Ready check: Durability 12%. 1 bag slot left. No healing potion. No food buff") == 1, "a ready check shows your problems only: " .. table.concat(problems, ". "))
+    vigil.env.InCombatLockdown = function() return true end
+    check(#VP.readyCheck() == 3, "in combat the food buff cannot be read and is left out")
+    vigil.env.InCombatLockdown = nil
+    local dbmHook, bwHook
+    vigil.env.DBM = {RegisterCallback = function(_, event, fn) if event == "DBM_TimerStart" then dbmHook = fn end end}
+    vigil.env.BigWigsLoader = {RegisterMessage = function(_, event, fn) if event == "BigWigs_StartPull" then bwHook = fn end end}
+    VP.kyHookTimers()
+    check(dbmHook and bwHook, "DBM and BigWigs are listened to when they are installed")
+    VP.kyPullAt = nil
+    dbmHook("DBM_TimerStart", "pull", "Pull in", 10)
+    check(heard("readycheck: Pull timer: Durability 12%") == 1 and VP.can.pullTimer == "DBM", "a DBM pull timer starts Ready check plus")
+    bwHook("BigWigs_StartPull", {}, 10)
+    check(heard("readycheck: Pull timer") == 1, "two timers for the same pull are one check")
+    VP.kyPullAt = nil
+    bwHook("BigWigs_StartPull", {}, 0)
+    check(heard("readycheck: Pull timer") == 1, "a cancelled timer is not a pull")
+    bwHook("BigWigs_StartPull", {}, 8)
+    check(heard("readycheck: Pull timer") == 2 and VP.can.pullTimer == "BigWigs", "a BigWigs pull timer starts it too")
+    vns.setFeature(vdb.ui, "pulltimer", false); VP.kyPullAt = nil
+    dbmHook("DBM_TimerStart", "pull", "Pull in", 10)
+    check(heard("readycheck: Pull timer") == 2, "switched off, pull timers are ignored")
+    vns.setFeature(vdb.ui, "pulltimer", true)
+    local text = table.concat(VP.checkLines(), "\n")
+    check(text:find("Saved instances: readable, 1 lock.", 1, true) and text:find("Durability: readable, lowest piece 12%.", 1, true)
+        and text:find("Pull timers: listening to DBM, BigWigs", 1, true) and text:find("Last seen from BigWigs.", 1, true) and text:find("Group positions: readable.", 1, true),
+        "the game check reports saved instances, durability, pull timers and group positions")
+    vigil.env.GetInventoryItemDurability = function() return 90, 100 end
+    vigil.env.C_Container.GetContainerNumFreeSlots = function(bag) return bag == 0 and 8 or 0, 0 end
+    vigil.env.C_Container.GetContainerItemInfo = function() return {hyperlink = "|cffffffff|Hitem:2|h[Major Healing Potion]|h|r", stackCount = 5} end
+    vigil.env.C_UnitAuras = {GetAuraDataByIndex = function(_, i) return i == 1 and {name = "Well Fed"} or nil end}
+    local before = #alerts
+    check(#VP.readyCheck() == 0 and #alerts == before, "with no problems a ready check says nothing")
+    check(VP.repairWarn("group") == 90 and #alerts == before, "and sound gear is no Repair warning")
+    check(tostring(slash(vigil, "ready")) and heard("readycheck: Ready check: no problems") == 1, "/bl ready shows it even then")
+    check(tostring(slash(vigil, "keys briefing smite")) and VP.kyCard == "Mr. Smite" and VP.nav.view == "runs" and anyText(vigil, "Kill his two adds first."), "/bl keys briefing Boss opens that card")
+    -- Sample.
+    vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName, vigil.env.game.party = false, "none", nil, {}
+    VP.trackRun()
+    slash(vigil, "test keys")
+    check(VP.nav.view == "runs" and VP.kySample ~= nil and anyText(vigil, "Dungeons and raids: sample") and anyText(vigil, "Molten Core, attunement: 1 of 3. Attuned: Bone, Morth. Close: Hollow 2 of 3")
+        and anyText(vigil, "Molten Core: Bone, Morth, Vigil. Resets in 3 days") and anyText(vigil, "Stuns the whole group twice, as he changes weapons."), "/bl test keys shows sample keys, lockouts and a card")
+    tl = runDef.lines(vdb, clock)
+    check(tl[#tl][1] == "Needs a summon: Vigil, Hollow" and runDef.action(vdb) == "Ask a warlock", "and a sample Summon line")
+    VP.openView("whispers")
+    check(VP.kySample == nil, "leaving drops the sample")
+    vigil.env.C_QuestLog, vigil.env.C_Item, morth.env.C_Item, vigil.env.GetNumSavedInstances, vigil.env.GetSavedInstanceInfo = nil, nil, nil, nil, nil
+    vigil.env.GetInventoryItemDurability, vigil.env.C_Container, vigil.env.C_UnitAuras, vigil.env.DBM, vigil.env.BigWigsLoader = nil, oldBags, nil, nil, nil
+    VP.kyDbm, VP.kyBigWigs, VP.kyCard, VP.kyOpen, VP.kyPlace, VP.kyBoss, VP.kyCache, VP.kyTitles = nil, nil, nil, nil, nil, nil, nil, nil
+    VP.can.pullTimer, VP.can.groupMaps, VP.can.durability, VP.can.savedInstances = nil, nil, nil, nil
+    RP.kyCard = nil
+    for _, c in ipairs({vigil, morth, rumor, bone, hollow, grave, ghoul}) do c.env.UDLBlackLedgerCharDB.keyBook = nil end
+    vdb.runs.active = nil
     VP.alert = vAlert
     VP.openView("runs")
 end
