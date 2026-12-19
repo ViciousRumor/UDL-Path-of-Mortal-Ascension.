@@ -29,6 +29,8 @@ ns.MARKS = {
     {key = "chain", name = "Unbroken Chain", how = "Clear a dungeon with 5 Bone Cards kept and no deaths", kind = "once"},
     {key = "omenreader", name = "Reader of Omens", how = "Stand in a forecast Bloodtide on 10 nights in a row", kind = "once"},
     {key = "devoted", name = "Myrkul's Devoted", how = "Keep a whisper every day for 30 days", kind = "once"},
+    {key = "seer", name = "Seer of Bones", how = "Answer 10 prophecies of the Oracle rightly", kind = "once"},
+    {key = "draftchampion", name = "Draft Champion", how = "Win a week of Myrkul's Draft", kind = "each"},
     {key = "veteran", name = "Season Veteran", how = "Fight in all 4 weeks of a season", kind = "season"},
 }
 ns.MARK_BY = {}

@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -5284,6 +5284,227 @@ do
     vdb.omens = nil
     game.inInstance, game.kind, game.zone = wasIn, wasKind, wasZone
     VP.alert = vAlert
+end
+do
+    -- Oracle of Bones, Myrkul's Draft, the Bone Scribe and epithets (0.92.0).
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local RP, MP = rumor.ns.panel, morth.ns.panel
+    local vdb, rdb, mdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local function press(b) return b.scripts.OnClick(b) end
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local alerts = {}
+    local vAlert = VP.alert
+    VP.alert = function(key, text, opt) alerts[#alerts+1] = key .. ": " .. text; return vAlert(key, text, opt) end
+    local function heard(needle) for _, t in ipairs(alerts) do if t:find(needle, 1, true) then return true end end return false end
+    for _, w in ipairs({"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Seer of Bones", "Myrkul's Draft", "Draft Champion", "Bone Scribe", "Saga Book",
+        "Saga line", "Chapter", "Epithets", "the Undaunted", "the Patient", "the Lantern", "Breaker of Packs", "the Restless", "the Unbowed"}) do
+        check(vns.wordFind(w) ~= nil, "Words explains " .. w)
+    end
+    check(vns.FEATURE_BY.oracle and vns.FEATURE_BY.draft and vns.FEATURE_BY.scribe and vns.FEATURE_BY.epithets and vns.ALERT_BY.oracle and vns.ALERT_BY.oraclepaid
+        and vns.ALERT_BY.draft and vns.ALERT_BY.draftchampion and vns.ALERT_BY.saga and vns.ALERT_BY.epithet and vns.MARK_BY.seer and vns.MARK_BY.draftchampion,
+        "the Bone Games and the Scribe have switches, alerts and marks")
+
+    -- The Scribe: a line for a notable moment, and deeds counted for the week.
+    local week = vns.mondayWeek(clock) + 1
+    local mon = vns.mondayStart(week)
+    check(vns.mondayWeek(mon) == week and vns.mondayWeek(mon - 1) == week - 1 and os.date("!%A", mon) == "Monday", "weeks start on Monday, server time")
+    local s = {}
+    check(vns.scribeNote(s, "war", {kind = "kill", enemy = "Grub", zone = "Ashenvale", at = mon + 10}, "Vigil", mon + 10) == nil and vns.deedsOf(s, "Vigil", week).kills == 1,
+        "a plain kill is counted and not written")
+    local line = vns.scribeNote(s, "war", {kind = "kill", enemy = "Kethrak", zone = "Hillsbrad Foothills", pack = 2, at = mon + 20}, "Vigil", mon + 20)
+    check(line and line.text:find("Vigil", 1, true) and line.text:find("Kethrak", 1, true) and line.text:find("3", 1, true) and line.who[1] == "Vigil" and line.zone == "Hillsbrad Foothills",
+        "a kill while outnumbered is written: " .. tostring(line and line.text))
+    check(not line.text:find("[\194\183\226]") and #vns.saga(s).lines == 1, "in plain characters")
+    check(vns.sagaAdd(s, line.id, mon + 20, "again", {"Vigil"}) == nil, "the same moment is written once")
+    check(vns.scribeNote(s, "war", {kind = "kill", enemy = "Flagger", pack = 4, bg = 1, at = mon + 30}, "Vigil", mon + 30) == nil and vns.deedsOf(s, "Vigil", week).kills == 2,
+        "battlegrounds are left out")
+    local save = vns.scribeNote(s, "bond", {kind = "save", warden = "Morth", caller = "Vigil", secs = 41, enemy = "Kethrak"}, "Morth", mon + 40)
+    check(save and save.text:find("41 seconds", 1, true) and vns.deedsOf(s, "Morth", week).saves == 1, "a Warden save is written with its seconds: " .. tostring(save and save.text))
+    check(vns.scribeNote(s, "crown", {kind = "reclaim", name = "Morth", thief = "Skarlok"}, "Morth", mon + 50).text:find("Skarlok", 1, true), "a Crown reclaimed is written")
+    vns.scribeNote(s, "run", {with = {"Vigil", "Morth"}}, "Vigil", mon + 60)
+    check(vns.deedsOf(s, "Morth", week).clears == 1, "a dungeon clear is counted for each who was there")
+    check(#vns.sagaNight(s, vns.sagaDay(mon)) == 3 and #vns.sagaMember(s, "Morth", week) == 2 and #vns.sagaMember(s, "Vigil", week) == 2 and #vns.sagaSearch(s, "skarlok") == 1
+        and #vns.sagaSearch(s, "hillsbrad") == 1, "chapters: a night for the guild, a week for a member, and search by member, zone or enemy")
+    check(vns.sagaText("Title", vns.sagaNight(s, vns.sagaDay(mon))):find("^Title\n\n") ~= nil, "a chapter copies as plain text")
+    check(vns.sagaPin(s, line.id) == true and #vns.saga(s).pins == 1 and vns.sagaPin(s, line.id) == false and #vns.saga(s).pins == 0, "a line pins and unpins")
+    -- Epithets: earned from play, and lost to whoever overtakes.
+    check(#vns.epithetChanges(s, mon + 70) == 0, "one outnumbered kill earns no name")
+    for i = 1, 2 do vns.scribeNote(s, "war", {kind = "kill", enemy = "Pack" .. i, pack = 3, at = mon + 100 + i}, "Vigil", mon + 100 + i) end
+    local ch = vns.epithetChanges(s, mon + 200)
+    check(#ch == 1 and ch[1].name == "Vigil" and ch[1].epithet == "the Undaunted" and vns.nameWith(s, "Vigil") == "Vigil the Undaunted" and #vns.epithetChanges(s, mon + 201) == 0,
+        "3 kills while outnumbered earn the Undaunted, told once")
+    for i = 1, 4 do vns.scribeNote(s, "war", {kind = "kill", enemy = "Mob" .. i, pack = 3, at = mon + 300 + i}, "Morth", mon + 300 + i) end
+    ch = vns.epithetChanges(s, mon + 400)
+    local took
+    for _, c in ipairs(ch) do if c.key == "undaunted" then took = c end end
+    check(took and took.name == "Morth" and took.was == "Vigil" and vns.nameWith(s, "Vigil") == "Vigil" and vns.epithetsOf(s, "Morth")[1] == "the Undaunted",
+        "a member with more takes the name")
+    check(vns.saga(s).epithets.breaker == "Morth", "and Breaker of Packs is earned from groups of 3 or more")
+    check(vns.epithetHolders(s, mon + (vns.EPITHET_WEEKS + 1) * 604800).undaunted == nil, "old deeds stop counting after 4 weeks")
+
+    -- The Draft: points come from the week's deeds.
+    check(vns.draftPoints(s, "Vigil", week) == 1 * 4 + 2 * 3 + 3 and vns.draftPoints(s, "Morth", week) == 4 + 2 * 4 + 3 + 3, "kills 1, outnumbered kills 2 more, a save 3, a clear 3")
+    local roster = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Squire"}}
+    local function send(db, who, kind, f, now) return vns.receiveGame(db, vns.decode(vns.buildGame(who, kind, f, now)), who, roster, now, "Vigil") end
+    check(send(s, "Vigil", "pick", {week = week, pick = "Vigil"}, mon + 500) == "game-none" and send(s, "Vigil", "pick", {week = week, pick = "Nobody"}, mon + 500) == "game-none",
+        "you cannot draft yourself or a stranger")
+    check(send(s, "Vigil", "pick", {week = week, pick = "morth"}, mon + 500) == "game-pick" and vns.draftOf(s, week).teams.Vigil.picks[1] == "Morth", "a guildmate is drafted by name")
+    check(send(s, "Vigil", "pick", {week = week, pick = "Morth"}, mon + 501) == "game-none", "once")
+    check(send(s, "Bone", "pick", {week = week, pick = "Morth"}, mon + 2 * 86400 + 1) == "game-none", "picks close after Tuesday")
+    check(send(s, "Vigil", "final", {week = week, champion = "Vigil", points = 1}, mon + 8 * 86400) == nil, "only Inner Council closes the Draft")
+    check(send(s, "Rumor", "final", {week = week, champion = "Vigil", points = 13}, mon + 3 * 86400) == "game-none", "and not before the week ends")
+    check(send(s, "Rumor", "final", {week = week, champion = "Vigil", points = 13}, mon + 7 * 86400 + 5) == "game-final" and vns.draftChampion(s, week) == "Vigil", "then it names the champion")
+    local pay = vns.draftPay(s, week, "Vigil")
+    check(pay.champion and pay.souls == vns.DRAFT_CHAMPION_SOULS and vns.draftPay(s, week, "Vigil") == nil, "the champion is paid 25 Souls once")
+    check(#vns.sagaSearch(s, "Draft") == 1, "and the Scribe writes it")
+
+    -- The Oracle: Inner Council asks, members stake Souls, the quieter side pays more.
+    check(send(s, "Vigil", "prophecy", {id = "p1", type = "bane", subject = "Kethrak", closes = mon + 86400}, mon) == nil, "only Inner Council posts a prophecy")
+    local k, p = send(s, "Rumor", "prophecy", {id = "p1", type = "bane", subject = "Kethrak", closes = mon + 5 * 86400}, mon)
+    check(k == "game-prophecy" and p.text == "Will Kethrak fall this week?" and vns.oracleMult(p, "yes") == 200, "a prophecy opens at even odds: " .. tostring(p and p.text))
+    check(send(s, "Morth", "stake", {id = "p1", side = "yes", souls = 500, mult = 200}, mon + 5) == nil and send(s, "Morth", "stake", {id = "p1", side = "yes", souls = 50, mult = 200}, mon + 5) == "game-stake",
+        "a stake is 5 to 50 Souls")
+    check(vns.oracleMult(p, "no") == 500 and vns.oracleMult(p, "yes") == 120, "the quieter side pays more, between x1.2 and x5")
+    check(send(s, "Vigil", "stake", {id = "p1", side = "no", souls = 10, mult = 9999}, mon + 6) == "game-stake" and p.stakes.Vigil.mult == 500, "odds are fixed when you stake and never above x5")
+    check(send(s, "Vigil", "stake", {id = "p1", side = "yes", souls = 10, mult = 200}, mon + 7) == "game-none", "one stake each")
+    check(send(s, "Bone", "stake", {id = "p1", side = "yes", souls = 10, mult = 200}, mon + 86400 + 1) == nil, "stakes close after a day")
+    check(vns.oracleAnswer(s, p, mon + 100) == nil, "an open prophecy has no answer yet")
+    vns.oracleNoteKill(s, "Kethrak", mon + 200)
+    check(vns.oracleAnswer(s, p, mon + 300) == "yes", "the kill answers it")
+    check(send(s, "Morth", "seal", {id = "p1", side = "yes"}, mon + 300) == nil, "only Inner Council seals")
+    local k2, r = send(s, "Rumor", "seal", {id = "p1", side = "yes"}, mon + 300)
+    check(k2 == "game-seal" and r.won == false and r.souls == 0 and r.staked == 10 and vns.games(s).seer.Morth.right == 1 and vns.games(s).seer.Vigil.right == 0
+        and vns.games(s).seer.Vigil.total == 1, "the seal settles every stake and the Seer board")
+    check(vns.seerOf(s) == nil, "no Seer before 5 right answers")
+    vns.games(s).seer.Morth.right, vns.games(s).seer.Morth.total = 5, 6
+    check(vns.seerOf(s) == "Morth", "then the best record is the Seer")
+    local k3, p2 = send(s, "Rumor", "prophecy", {id = "p2", type = "bane", subject = "Ghost", closes = mon + 86400}, mon)
+    check(vns.oracleAnswer(s, p2, mon + 86400) == "no", "a Bane who lived answers No at the close")
+
+    -- In the game: Monday, by the server's clock.
+    local gnow = mon + 7 * 86400 + 3600
+    local week2 = week + 1
+    for _, c in ipairs({vigil, morth, rumor}) do c.env.GetServerTime = function() return gnow end end
+    vdb.games, rdb.games, mdb.games = nil, nil, nil
+    vdb.saga, rdb.saga, mdb.saga = nil, nil, nil
+    vns.souls(vdb).pot = 40
+    check(slash(vigil, "oracle bane kethrak") == nil or true, "a Squire's post is refused")
+    check(next(vns.games(vdb).oracle) == nil, "a Squire cannot post a prophecy")
+    slash(rumor, "oracle bane kethrak"); network()
+    local open = vns.oracleOpen(vdb, gnow)
+    check(#open == 1 and open[1].text == "Will Kethrak fall this week?" and open[1].closes == vns.mondayStart(week2 + 1) and heard("oracle: The Oracle of Bones asks: Will Kethrak fall this week?"),
+        "Inner Council posts a prophecy with /bl oracle bane Name and the guild is told")
+    VP.openView("bonegames")
+    check(VP.nav.view == "bonegames" and anyText(vigil, "Oracle of Bones (prophecies staked with Souls)") and anyText(vigil, "Will Kethrak fall this week? Yes 0, No 0 Souls. Yes pays x2.0, No x2.0. Stakes close in 24 h")
+        and anyText(vigil, "Myrkul's Draft (weekly league of guildmates)") and VP.bnYes.shown and VP.bnNo.shown and VP.bnSouls.shown and VP.bnSouls.text == "Stake: 10"
+        and VP.bnDraft.shown and not VP.bnPost.shown and not VP.bnSealYes.shown, "the Bone Games screen shows the prophecy, the stakes and the Draft")
+    press(VP.bnSouls)
+    check(VP.bnSouls.text == "Stake: 25", "the stake button steps through 5, 10, 25 and 50")
+    press(VP.bnYes); network()
+    check(vns.souls(vdb).pot == 15 and open[1].stakes.Vigil and open[1].stakes.Vigil.souls == 25 and vns.oracleOpen(rdb, gnow)[1].stakes.Vigil.mult == 200,
+        "a stake leaves your pot at once and the guild hears it")
+    check(not VP.bnYes.shown and anyText(vigil, "Your stake: 25 Souls on Yes. A right answer pays 50."), "one stake each, shown under the prophecy")
+    check(tostring(slash(morth, "oracle stake no 50")):find("", 1, true) and vns.oracleOpen(mdb, gnow)[1].stakes.Morth == nil, "you cannot stake more Souls than your pot holds")
+    RP.openView("bonegames")
+    check(RP.bnPost.shown and RP.bnSealYes.shown and RP.bnSealNo.shown, "Inner Council sees Post question and the seals")
+    -- The kill answers it: an Inner Council addon seals it by itself.
+    vns.noteWarEvent(rdb, {kind = "kill", enemy = "Kethrak", zone = "Hillsbrad Foothills", at = gnow + 5}, "Morth", gnow + 5)
+    RP.gamesTickAt = nil; RP.gamesTick(); network()
+    check(#vns.oracleOpen(vdb, gnow) == 0 and vns.souls(vdb).pot == 65 and heard("oraclepaid: The bones said Yes. Your 25 Souls return as 50") and vns.games(vdb).seer.Vigil.right == 1,
+        "when the Bane falls an Inner Council addon seals it and the right side is paid")
+    check(#vns.sagaSearch(vdb, "Kethrak") >= 1, "the Scribe writes the answer")
+    vns.games(vdb).seer.Vigil.right = vns.SEER_MARK - 1
+    local seers = vns.marks(vdb).counts.seer or 0
+    gnow = gnow + 60
+    slash(rumor, "oracle ask will the guild hold tarren mill tonight"); network()
+    check(vns.oracleOpen(vdb, gnow)[1] and vns.oracleOpen(vdb, gnow)[1].text == "will the guild hold tarren mill tonight?", "a question in Inner Council's own words is a prophecy too")
+    slash(vigil, "oracle stake no 5"); network()
+    check(vns.souls(vdb).pot == 60, "/bl oracle stake no 5 stakes it")
+    slash(rumor, "oracle seal no"); network()
+    check(vns.souls(vdb).pot == 60 + 10 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
+    -- A prophecy nobody seals gives the stake back.
+    gnow = gnow + 60
+    slash(rumor, "oracle ask will it rain"); network()
+    slash(vigil, "oracle stake yes 5"); network()
+    local pot = vns.souls(vdb).pot
+    gnow = gnow + 12 * 86400
+    VP.gamesTickAt = nil; VP.gamesTick()
+    check(vns.souls(vdb).pot == pot + 5 and heard("oraclepaid: No answer came for: will it rain? Your 5 Souls return"), "an unsealed prophecy returns its stake 3 days after it closes")
+    gnow = gnow - 12 * 86400
+    vdb.games.oracle, rdb.games.oracle, mdb.games.oracle = {}, {}, {}
+
+    -- The Draft in the game.
+    check(tostring(slash(vigil, "draft vigil")) and vns.draftOf(vdb, week2).teams.Vigil == nil, "you cannot draft yourself")
+    slash(vigil, "draft morth"); network()
+    slash(morth, "draft vigil"); network()
+    slash(rumor, "draft vigil"); network()
+    check(vns.draftOf(rdb, week2).teams.Vigil.picks[1] == "Morth" and vns.draftedCount(vdb, week2, "Vigil") == 2 and heard("draft: Morth drafted you. Drafted 1 time this week")
+        and heard("draft: Rumor drafted you. Drafted 2 times this week"), "/bl draft Name drafts a guildmate, and they are told")
+    VP.bnField:SetText("Rumor"); press(VP.bnDraft); network()
+    check(#vns.draftOf(mdb, week2).teams.Vigil.picks == 2, "the Draft button drafts the name typed")
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Lone", zone = "Ashenvale", pack = 2, at = gnow + 50}, "Morth", gnow + 50)
+    VP.openView("bonegames")
+    check(anyText(vigil, "Your team, 2 of 5: Morth 3, Rumor 0") and anyText(vigil, "1. Vigil, 3 points, 2 picks") and anyText(vigil, "Drafted 2 times this week. Each pays you 2 Souls when the week locks."),
+        "the screen shows your team, the standings and how many drafted you")
+    check(heard("saga: ") == false and #vns.saga(vdb).lines >= 1, "the Scribe wrote Morth's kill")
+    VP.openView("saga")
+    check(VP.nav.view == "saga" and anyText(vigil, "The saga of <Undead Lords>, ") and anyText(vigil, "Epithets (names earned by how you play)")
+        and anyText(vigil, "the Undaunted: no one yet. Most kills while outnumbered") and VP.sgMode.text == "Chapter: Guild night" and VP.sgPin.shown and VP.sgCopy.shown,
+        "the Saga Book shows tonight's chapter and the epithets")
+    press(VP.sgPin)
+    check(#vns.saga(vdb).pins == 1 and VP.sgPin.text == "Unpin line" and anyText(vigil, "Your pinned lines, 1 of 5"), "Pin line keeps a line")
+    VP.openView("myrecord")
+    check(anyText(vigil, "Drafted 2 times this week in Myrkul's Draft.") and anyText(vigil, "Saga: "), "My guild record shows the Draft and your pinned lines")
+    check(tostring(slash(vigil, "saga ashenvale")):find("1 lines found", 1, true) and VP.nav.view == "saga" and VP.sgMode.text == "Chapter: Search" and anyText(vigil, "Lines that speak of ashenvale"),
+        "/bl saga word searches the book")
+    press(VP.sgCopy)
+    check(VP.exportParts[1]:find("^Lines that speak of ashenvale\n\n") ~= nil, "Copy chapter gives plain text to share")
+    VP.openView("warchronicle")
+    check(anyText(vigil, "From the Saga Book"), "the War Chronicle carries the newest saga lines")
+    -- A line about you is an alert.
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Trio", zone = "Ashenvale", pack = 3, at = gnow + 60}, "Vigil", gnow + 60)
+    check(heard("saga: The Bone Scribe writes of you: "), "a saga line about you is an alert")
+    for i = 1, 2 do vns.noteWarEvent(vdb, {kind = "kill", enemy = "Duo" .. i, zone = "Ashenvale", pack = 2, at = gnow + 70 + i}, "Vigil", gnow + 70 + i) end
+    VP.gamesTickAt = nil; VP.gamesTick()
+    check(heard("epithet: The Bone Scribe names you the Undaunted") and vns.nameWith(vdb, "Vigil") == "Vigil the Undaunted", "the tick hands out epithets")
+    VP.openView("rosterbook")
+    -- The week ends: an Inner Council addon closes the Draft.
+    vns.noteWarEvent(rdb, {kind = "kill", enemy = "Lone", zone = "Ashenvale", pack = 2, at = gnow + 50}, "Morth", gnow + 50)
+    gnow = gnow + 7 * 86400
+    local champs = vns.marks(vdb).counts.draftchampion or 0
+    pot = vns.souls(vdb).pot
+    RP.gamesTickAt = nil; RP.gamesTick(); network()
+    local champ, cp = vns.draftChampion(vdb, week2)
+    check(champ == "Vigil" and vns.souls(vdb).pot == pot + vns.DRAFT_CHAMPION_SOULS + 2 * vns.DRAFT_PICKED_SOULS
+        and (vns.marks(vdb).counts.draftchampion or 0) == champs + 1 and heard(("draftchampion: You are Draft Champion with %d points. 29 Souls"):format(cp or -1)),
+        "after Sunday an Inner Council addon closes the Draft: 25 Souls and the mark for the champion, 2 Souls for each team that drafted you: "
+        .. table.concat({tostring(champ), tostring(cp), vns.souls(vdb).pot - pot, (vns.marks(vdb).counts.draftchampion or 0) - champs, tostring(alerts[#alerts])}, " | "))
+    check(tostring(VP.riteBannerLine()):find(("Draft Champion: Vigil the Undaunted, %d points"):format(cp or -1), 1, true), "Home names last week's Draft Champion: " .. tostring(VP.riteBannerLine()))
+    VP.gamesTickAt = nil; VP.gamesTick()
+    check(vns.souls(vdb).pot == pot + 29, "paid once")
+    -- Samples and switches.
+    slash(vigil, "test oracle")
+    check(VP.nav.view == "bonegames" and anyText(vigil, "Bone Games: sample") and VP.gamesSampleDb ~= nil and anyText(vigil, "Last week's Draft Champion: Morth, 87 points.") and not VP.bnYes.shown,
+        "/bl test oracle shows sample Bone Games")
+    slash(vigil, "test saga")
+    check(VP.nav.view == "saga" and VP.gamesSampleDb == nil and VP.sagaSampleDb ~= nil and anyText(vigil, "Saga Book: sample") and anyText(vigil, "the Undaunted: You."), "/bl test saga shows a sample Saga Book")
+    VP.openView("runs")
+    check(VP.sagaSampleDb == nil, "leaving drops the sample")
+    vns.setFeature(vdb.ui, "oracle", false); vns.setFeature(vdb.ui, "draft", false)
+    VP.openView("bonegames")
+    check(anyText(vigil, "The Bone Games are switched off.") and not VP.bnYes.shown and not VP.bnDraft.shown, "switched off, the Bone Games say so")
+    vns.setFeature(vdb.ui, "oracle", true); vns.setFeature(vdb.ui, "draft", true)
+    local found = false
+    for _, t in ipairs(VP.TRACKERS) do if t.key == "games" then found = #t.lines(vdb) == 2 end end
+    check(found, "the Bone Games tracker has a line for the Oracle and one for the Draft")
+    for _, c in ipairs({vigil, morth, rumor}) do
+        c.env.GetServerTime = nil
+        local d = c.env.UDLBlackLedgerCharDB
+        d.games, d.saga, d.whispers, d.omens = nil, nil, nil, nil
+        c.ns.panel.gamesTickAt, c.ns.panel.gamesTrimAt, c.ns.panel.myrkulTickAt = nil, nil, nil
+    end
+    VP.alert = vAlert
+    VP.openView("runs")
 end
 do
     -- The sacrifice to Myrkul (December 17, 2026): a listed dungeon's bosses tick off as they fall, and the final

@@ -1,6 +1,6 @@
 # War for the Dead: the PvP guide
 
-Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.91.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
+Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.92.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for. Any name with a Words entry can be selected for its one-line meaning.
 
@@ -21,6 +21,9 @@ Don't know a word? Select it.
 - Kills close together build a Bloodrush. Each step is worth more.
 - Outnumbered kills are worth more.
 - Whispers of Myrkul: three daily contracts written from your own record, on the Path tab. Each gives Souls.
+- Oracle of Bones: stake Souls on a Yes or No prophecy, on the Bone Games screen. A right answer pays them back and more.
+- Myrkul's Draft: on Monday and Tuesday pick 5 guildmates. What they do all week scores for you.
+- Bone Scribe: your best moments are written into the Saga Book. Lead a kind of play and you earn an epithet, like the Undaunted.
 
 ## Keeping your Souls
 

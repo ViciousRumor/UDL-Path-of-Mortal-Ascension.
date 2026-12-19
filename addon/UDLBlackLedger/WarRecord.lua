@@ -182,12 +182,17 @@ function ns.noteWarEvent(db, record, sender, now)
     if ns.crownNoteEvent then
         local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me)
         if ok and ns.crownHook then for _, c in ipairs(changes) do pcall(ns.crownHook, c, sender) end end
+        if ok and ns.scribeNote then for _, c in ipairs(changes) do pcall(ns.scribeLine, db, "crown", c, sender, now) end end
     end
     -- Blood Pacts, Wardens' saves and Lure catches (Bonds.lua).
     if ns.bondNoteEvent then
         local ok, changes = pcall(ns.bondNoteEvent, db, record, sender, now, ns.me)
         if ok and ns.bondHook then for _, c in ipairs(changes) do pcall(ns.bondHook, c, sender) end end
+        if ok and ns.scribeNote then for _, c in ipairs(changes) do pcall(ns.scribeLine, db, "bond", c, sender, now) end end
     end
+    -- The Bone Scribe (Scribe.lua) counts the deed and writes the notable ones. The Oracle hears a subject fall.
+    if ns.scribeNote then pcall(ns.scribeLine, db, "war", record, sender, now) end
+    if ns.oracleNoteKill and record.kind == "kill" and tonumber(record.bg) ~= 1 then pcall(ns.oracleNoteKill, db, record.enemy, now) end
     -- Myrkul's Omens (Myrkul.lua) keep every sighting by zone and hour.
     if ns.omenNote and ns.featureOn and ns.featureOn(db.ui, "omens") then pcall(ns.omenNote, db, record, now) end
     if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then

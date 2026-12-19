@@ -7,7 +7,7 @@ local evidenceDrafts = {}
 local editors = {}
 local detailTexts = {headings = {}}
 local cards = {}
-local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted", "bonedeck", "whispers"}
+local order = {"plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "council", "deeds", "ranks", "trials", "chronicles", "operations", "cdeeds", "witness", "examine", "orderexams", "service", "seals", "guildmap", "calendar", "postevent", "bounties", "placebounty", "roster", "activities", "myactivities", "recruitment", "mentor", "ordermentor", "mentornotes", "guildnotices", "postnotice", "news", "handbook", "polls", "standings", "firststeps", "watch", "membernotes", "decree", "memberrecord", "evaluation", "daily", "lfg", "ask", "worldpvp", "battlegrounds", "runs", "intel", "souls", "rosterbook", "myrecord", "warfront", "warroom", "wars", "grounds", "season", "reviews", "duels", "blooding", "warchronicle", "words", "hunted", "bonedeck", "whispers", "bonegames", "saga"}
 local inset = 16
 local gap = 8
 
@@ -5157,7 +5157,7 @@ G.TABS = {
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the Guild Map and recruitment",
-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "warchronicle", "words"}},
+        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
         cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
@@ -5183,7 +5183,7 @@ G.ICONS = {plan = "INV_Misc_Note_01", path = "INV_Scroll_03", quests = "INV_Misc
     settings = "INV_Misc_Gear_01", guildnotices = "INV_Letter_02", postnotice = "INV_Scroll_05",
     news = "INV_Scroll_03", handbook = "INV_Misc_Book_09", polls = "INV_Misc_Note_01", standings = "INV_Banner_02", daily = "INV_Misc_PocketWatch_01", lfg = "Ability_Warrior_BattleShout", worldpvp = "Ability_Rogue_Eviscerate", battlegrounds = "INV_BannerPVP_02", runs = "INV_Misc_Key_10", ask = "INV_Letter_15",
     firststeps = "INV_Misc_Book_08", watch = "INV_Misc_Spyglass_02", membernotes = "INV_Misc_Note_02", decree = "INV_Scroll_05",
-    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01", bonedeck = "INV_Misc_Bone_01", whispers = "Spell_Shadow_Possession"}
+    memberrecord = "INV_Misc_Book_06", evaluation = "Spell_Holy_SealOfWisdom", warroom = "INV_BannerPVP_01", wars = "INV_Sword_48", grounds = "INV_BannerPVP_02", season = "INV_Misc_Bone_HumanSkull_01", reviews = "INV_Misc_Book_11", duels = "INV_Sword_27", blooding = "Spell_Shadow_RaiseDead", warchronicle = "INV_Scroll_05", words = "INV_Misc_Book_09", hunted = "INV_Misc_Bone_Skull_01", bonedeck = "INV_Misc_Bone_01", whispers = "Spell_Shadow_Possession", bonegames = "INV_Misc_Bone_02", saga = "INV_Misc_Book_11"}
 G.tabOf, G.titles, G.tabFrames, G.tabButtons, G.history, G.homeButtons = {}, {}, {}, {}, {}, {}
 G.sideFrames, G.rows, G.overview = {}, {}, {}
 -- The list of screens on the left; each tab has its own.
@@ -5410,6 +5410,8 @@ card("battlegrounds", "Battlegrounds", "Your recap after every match")
 card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
 card("bonedeck", "Bone Deck", "Dungeon rule cards for more Souls, and the Weekly Rite")
 card("whispers", "Whispers of Myrkul", "Three daily contracts written from your own record")
+card("bonegames", "Bone Games", "Prophecies staked with Souls, and the weekly Draft of guildmates")
+card("saga", "Saga Book", "The guild's story as the Bone Scribe writes it, and earned epithets")
 card("ask", "Guild questions", "Ask the guild anything. Answer others")
 card("firststeps", "First Steps", "Your first week in the guild")
 card("watch", "Watch", "Members to look after")
@@ -8376,7 +8378,7 @@ end
 function G.refreshWarChronicle()
     local text, _, voice = G.chronicleNow()
     G.wcHeading:SetText("War Chronicle")
-    G.wcDetails(text .. "\n\nEveryone reads it. Inner Council can change the headline before it goes out.")
+    G.wcDetails(text .. G.sagaLatest() .. "\n\nEveryone reads it. Inner Council can change the headline before it goes out.")
     G.wcVoiceBtn:SetText(voice == "plain" and "Voice: Plain" or "Voice: Proclamation")
     local council = myRank() == "Inner Council"
     G.wcHeadline:SetShown(council); G.wcHeadline.label:SetShown(council); G.wcSend:SetShown(council)
@@ -10691,6 +10693,426 @@ ns.addTest({key = "whispers", about = "Three sample Whispers of Myrkul, one kept
     return "Whispers of Myrkul shown with sample contracts"
 end})
 
+-- The Bone Games and the Bone Scribe (0.92.0, Games.lua and Scribe.lua).
+function G.gamesDb() return G.gamesSampleDb or db end
+function G.council() return myRank() == "Inner Council" end
+function G.gameSend(kind, fields)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildGame(me, kind, fields, G.serverNow())
+    local k, r = ns.receiveGame(db, ns.decode(json), me, roster, G.serverNow(), me)
+    assert(k and k ~= "game-none", r or "Not saved")
+    courier.broadcast(json)
+    pcall(G.onGameHeard, k, r, true)
+    return k, r
+end
+function G.gamesDraw()
+    if G.drawTracker then pcall(G.drawTracker, "games") end
+    if G.nav and (G.nav.view == "bonegames" or G.nav.view == "saga") and frame:IsShown() then pcall(refresh) end
+end
+function G.oraclePost(kind, subject, days)
+    assert(G.featureOn("oracle"), "The Oracle of Bones is off in Settings, Feature switches.")
+    assert(G.council(), "Only Inner Council posts a prophecy")
+    assert(ns.ORACLE_KINDS[kind], "Type bane, souls, boss or ask")
+    subject = tostring(subject or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(subject ~= "", kind == "ask" and "Type the question" or "Type a name")
+    local now = G.serverNow()
+    local closes
+    if kind == "ask" then
+        closes = now + math.max(1, math.min(7, tonumber(days) or ns.ORACLE_DAYS)) * 86400
+        if not subject:find("%?$") then subject = subject .. "?" end
+    else
+        closes = ns.mondayStart(ns.mondayWeek(now) + 1)
+        if closes - now < 12 * 3600 then closes = closes + 7 * 86400 end
+    end
+    local _, p = G.gameSend("prophecy", {id = ns.shortName(me) .. "-" .. now, type = kind, subject = subject, closes = closes})
+    return "The Oracle asks: " .. p.text
+end
+function G.oracleStake(p, side, souls)
+    assert(G.featureOn("oracle"), "The Oracle of Bones is off in Settings, Feature switches.")
+    assert(p and not p.result, "Select an open prophecy first")
+    local mine, now = ns.shortName(me), G.serverNow()
+    assert(not p.stakes[mine], "You already staked on this prophecy")
+    assert(now <= ns.oracleStakeBy(p), "Stakes are closed on this prophecy")
+    souls = math.floor(tonumber(souls) or 0)
+    assert(souls >= ns.ORACLE_MIN and souls <= ns.ORACLE_MAX, ("Stake %d to %d Souls"):format(ns.ORACLE_MIN, ns.ORACLE_MAX))
+    local s = ns.souls(db)
+    assert(G.soulsOn() and s.pot >= souls, ("You need %d Souls in your pot"):format(souls))
+    local mult = ns.oracleMult(p, side)
+    s.pot = s.pot - souls
+    local ok, err = pcall(G.gameSend, "stake", {id = p.id, side = side, souls = souls, mult = mult})
+    if not ok then s.pot = s.pot + souls; error(err, 0) end
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+    return ("%d Souls staked on %s. A right answer pays %d"):format(souls, side == "yes" and "Yes" or "No", math.floor(souls * mult / 100 + 0.5))
+end
+function G.oracleSeal(p, side)
+    assert(G.council(), "Only Inner Council seals a prophecy")
+    assert(p and not p.result, "Select an open prophecy first")
+    G.gameSend("seal", {id = p.id, side = side})
+    return "Sealed: " .. p.text .. " " .. (side == "yes" and "Yes" or "No")
+end
+function G.draftPick(name)
+    assert(G.featureOn("draft"), "Myrkul's Draft is off in Settings, Feature switches.")
+    local now = G.serverNow()
+    local week = ns.mondayWeek(now)
+    local ok, found = ns.draftCanPick(db, week, me, name, roster, now)
+    assert(ok, found)
+    G.gameSend("pick", {week = week, pick = found})
+    local team = ns.draftOf(db, week).teams[ns.shortName(me)]
+    return ("%s is on your team. %d of %d picked"):format(found, #team.picks, ns.DRAFT_TEAM)
+end
+function G.draftPayout(week)
+    local pay = ns.draftPay(db, week, me)
+    if not pay then return end
+    local champion, points = ns.draftChampion(db, week)
+    if pay.champion then
+        G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
+        G.alert("draftchampion", ("You are Draft Champion with %d points. %d Souls"):format(points, pay.souls), {subject = "champ" .. week})
+    else
+        G.alert("draftchampion", ("Draft Champion: %s with %d points%s"):format(champion, points,
+            pay.drafted > 0 and (". You were drafted %d time%s: %d Souls"):format(pay.drafted, pay.drafted == 1 and "" or "s", pay.souls) or ""), {subject = "champ" .. week})
+    end
+    if pay.souls > 0 then G.addSouls(pay.souls) end
+end
+function G.onGameHeard(kind, r, own)
+    local mine = ns.shortName(me)
+    if kind == "game-prophecy" then
+        if G.featureOn("oracle") and not own then G.alert("oracle", "The Oracle of Bones asks: " .. r.text .. " Stake Souls on the Bone Games screen", {subject = r.id}) end
+    elseif kind == "game-seal" then
+        if r.souls ~= nil and G.featureOn("oracle") then
+            if r.won then
+                G.addSouls(r.souls)
+                G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id})
+                local rec = ns.games(db).seer[mine]
+                if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
+            else
+                G.alert("oraclepaid", ("The bones said %s. Your %d Souls are gone"):format(r.p.result == "yes" and "Yes" or "No", r.staked), {subject = r.p.id})
+            end
+        end
+    elseif kind == "game-pick" then
+        if G.featureOn("draft") and ns.sameName(r.pick, mine) and not own then
+            local n = ns.draftedCount(db, r.week, mine)
+            G.alert("draft", ("%s drafted you. Drafted %d time%s this week"):format(r.by, n, n == 1 and "" or "s"), {subject = r.by .. r.week})
+        end
+    elseif kind == "game-final" then
+        pcall(G.draftPayout, r.week)
+    end
+    G.gamesDraw()
+end
+-- A saga line was written (Scribe.lua).
+ns.scribeHook = function(line)
+    if not (db and G.featureOn("scribe")) then return end
+    for _, n in ipairs(line.who) do
+        if ns.sameName(n, ns.shortName(me)) then G.alert("saga", "The Bone Scribe writes of you: " .. line.text, {subject = line.id}); break end
+    end
+    if G.nav and G.nav.view == "saga" and frame:IsShown() then pcall(refresh) end
+end
+function G.gamesTick()
+    if not (db and db.ui and me) then return end
+    local now = G.serverNow()
+    if (G.gamesTickAt or 0) > now - 30 then return end
+    G.gamesTickAt = now
+    local week = ns.mondayWeek(now)
+    local g = ns.games(db)
+    if (G.gamesTrimAt or 0) < now - 3600 then G.gamesTrimAt = now; ns.draftTrim(db, now); ns.sagaTrim(db, now) end
+    -- Inner Council's addons answer what the Ledger can answer by itself, and close last week's Draft.
+    if G.council() and courier and G.guildOK() and not G.holdGuild() then
+        if G.featureOn("oracle") then
+            for _, p in ipairs(ns.oracleOpen(db, now)) do
+                local answer = ns.oracleAnswer(db, p, now)
+                if answer then pcall(G.gameSend, "seal", {id = p.id, side = answer}) end
+            end
+        end
+        local last = ns.draftOf(db, week - 1)
+        if G.featureOn("draft") and not last.final and next(last.teams) then
+            local top = ns.draftBoard(db, week - 1)[1]
+            if top then pcall(G.gameSend, "final", {week = week - 1, champion = top.owner, points = top.points}) end
+        end
+    end
+    pcall(G.draftPayout, week - 1)
+    -- A prophecy nobody sealed gives its stake back.
+    for _, p in pairs(g.oracle) do
+        local s = p.stakes[ns.shortName(me)]
+        if s and not s.paid and not p.result and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
+            s.paid = true
+            G.addSouls(s.souls)
+            G.alert("oraclepaid", ("No answer came for: %s Your %d Souls return"):format(p.text, s.souls), {subject = p.id})
+        end
+    end
+    if G.featureOn("draft") and ns.draftPicking(week, now) and g.draftTold ~= week then
+        g.draftTold = week
+        G.alert("draft", ("Myrkul's Draft is open. Pick %d guildmates on the Bone Games screen by Tuesday night"):format(ns.DRAFT_TEAM), {subject = "open" .. week})
+    end
+    if G.featureOn("epithets") then
+        for _, c in ipairs(ns.epithetChanges(db, now)) do
+            if ns.sameName(c.name, ns.shortName(me)) then G.alert("epithet", ("The Bone Scribe names you %s"):format(c.epithet), {subject = c.key .. week})
+            elseif c.was and ns.sameName(c.was, ns.shortName(me)) then G.alert("epithet", ("%s is called %s now. The name has left you"):format(c.name, c.epithet), {subject = c.key .. week})
+            else G.alert("epithet", ("%s is now called %s"):format(c.name, c.epithet), {subject = c.key .. c.name}) end
+        end
+    end
+end
+-- Home: last week's Draft Champion beside the Rite Champion.
+G.oldRiteBannerLine = G.riteBannerLine
+function G.riteBannerLine()
+    local line = G.oldRiteBannerLine()
+    if db and G.featureOn("draft") then
+        local champion, points = ns.draftChampion(db, ns.mondayWeek(G.serverNow()) - 1)
+        if champion then line = (line and (line .. ". ") or "") .. ("Draft Champion: %s, %d points"):format(ns.nameWith(db, champion), points) end
+    end
+    return line
+end
+
+G.bnHeading = label(views.bonegames, 0, "GameFontNormalLarge")
+G.bnDetails = scrollText(views.bonegames, "UDLBlackLedgerBoneGamesScroll", -26, 70)
+G.bnField = G.bottomField(views.bonegames, "UDLBlackLedgerBoneGamesField", 110, 42, 330, "Name or question")
+G.bnState = {sel = 1, stake = 2}
+function G.gamesLines(gdb, brief)
+    local now, mine = G.serverNow(), ns.shortName(me)
+    local out = {}
+    if G.featureOn("oracle") then
+        local open = ns.oracleOpen(gdb, now)
+        local waiting = 0
+        for _, p in ipairs(open) do if not p.stakes[mine] and now <= ns.oracleStakeBy(p) then waiting = waiting + 1 end end
+        out[#out+1] = ("Oracle: %d open, %d await your stake"):format(#open, waiting)
+    end
+    if G.featureOn("draft") then
+        local week = ns.mondayWeek(now)
+        local team = ns.draftOf(gdb, week).teams[mine]
+        local points = 0
+        for _, p in ipairs(team and team.picks or {}) do points = points + ns.draftPoints(gdb, p, week) end
+        out[#out+1] = team and ("Draft: your %d picks have %d points"):format(#team.picks, points)
+            or (ns.draftPicking(week, now) and "Draft: picks are open. You have no team" or "Draft: you have no team this week")
+    end
+    return out
+end
+function G.refreshBoneGames()
+    local gdb, now, mine = G.gamesDb(), G.serverNow(), ns.shortName(me)
+    local sample = G.gamesSampleDb ~= nil
+    G.bnHeading:SetText(sample and "Bone Games: sample" or "Bone Games")
+    local rows, go = {}, {}
+    local open = ns.oracleOpen(gdb, now)
+    G.bnState.sel = math.max(1, math.min(G.bnState.sel, math.max(1, #open)))
+    local sel = open[G.bnState.sel]
+    if G.featureOn("oracle") then
+        rows[#rows+1] = "Oracle of Bones (prophecies staked with Souls):"
+        rows[#rows+1] = ("  Stake %d to %d Souls from your pot on Yes or No. The quieter side pays more. Never gold, never Favor."):format(ns.ORACLE_MIN, ns.ORACLE_MAX)
+        if #open == 0 then rows[#rows+1] = "  No prophecy is open. Inner Council posts them." end
+        for i, p in ipairs(open) do
+            local line = safeText(ns.oracleLine(p, now))
+            rows[#rows+1] = (i == G.bnState.sel and "> " or "  ") .. line
+            go[line] = function() G.bnState.sel = i; refresh() end
+            local s = p.stakes[mine]
+            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * s.mult / 100 + 0.5)) end
+        end
+        for _, p in ipairs(ns.oracleDone(gdb, 4)) do rows[#rows+1] = "  Answered: " .. safeText(ns.oracleLine(p, now)) end
+        local seer = ns.seerOf(gdb)
+        local rec = ns.games(gdb).seer[mine]
+        rows[#rows+1] = ("  Seer (best record): %s. Yours: %d right of %d. Seer of Bones at %d right."):format(seer and safeText(ns.nameWith(gdb, seer)) or "no one yet",
+            rec and rec.right or 0, rec and rec.total or 0, ns.SEER_MARK)
+        rows[#rows+1] = ""
+    end
+    if G.featureOn("draft") then
+        local week = ns.mondayWeek(now)
+        local picking = ns.draftPicking(week, now)
+        rows[#rows+1] = "Myrkul's Draft (weekly league of guildmates):"
+        rows[#rows+1] = picking and ("  Picks are open for %s. Type a guildmate's name and select Draft. 5 picks, never yourself, a member sits on at most %d teams."):format(
+            ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now), ns.DRAFT_TEAMS_MAX)
+            or "  Picks are closed. They open on Monday, server time. The week's scores lock on Sunday night."
+        local team = ns.draftOf(gdb, week).teams[mine]
+        if team then
+            local parts = {}
+            for _, p in ipairs(team.picks) do parts[#parts+1] = ("%s %d"):format(safeText(ns.nameWith(gdb, p)), ns.draftPoints(gdb, p, week)) end
+            rows[#rows+1] = ("  Your team, %d of %d: %s"):format(#team.picks, ns.DRAFT_TEAM, table.concat(parts, ", "))
+        else
+            rows[#rows+1] = "  You have no team this week."
+        end
+        for i, t in ipairs(ns.draftBoard(gdb, week)) do
+            if i > 5 then break end
+            rows[#rows+1] = ("  %d. %s, %d points, %d picks"):format(i, safeText(ns.nameWith(gdb, t.owner)), t.points, #t.picks)
+        end
+        local n = ns.draftedCount(gdb, week, mine)
+        if n > 0 then rows[#rows+1] = ("  Drafted %d time%s this week. Each pays you %d Souls when the week locks."):format(n, n == 1 and "" or "s", ns.DRAFT_PICKED_SOULS) end
+        local champion, points = ns.draftChampion(gdb, week - 1)
+        if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %d points."):format(safeText(ns.nameWith(gdb, champion)), points) end
+        rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls banked 1."
+    end
+    if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
+    G.bnDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and now <= ns.oracleStakeBy(sel)
+    G.bnYes:SetShown(canStake); G.bnNo:SetShown(canStake); G.bnSouls:SetShown(canStake)
+    G.bnSouls:SetText("Stake: " .. ns.ORACLE_STAKES[G.bnState.stake])
+    local council = not sample and G.featureOn("oracle") and G.council()
+    G.bnSealYes:SetShown(council and sel ~= nil); G.bnSealNo:SetShown(council and sel ~= nil); G.bnPost:SetShown(council)
+    local picking = not sample and G.featureOn("draft") and ns.draftPicking(ns.mondayWeek(now), now)
+    G.bnDraft:SetShown(picking)
+    G.bnField:SetShown(council or picking); G.bnField.label:SetShown(council or picking)
+end
+function G.bnSelected() return ns.oracleOpen(db, G.serverNow())[G.bnState.sel] end
+G.bnYes = action(views.bonegames, 0, 86, "Stake Yes", function() return G.oracleStake(G.bnSelected(), "yes", ns.ORACLE_STAKES[G.bnState.stake]) end)
+G.bnNo = action(views.bonegames, 90, 86, "Stake No", function() return G.oracleStake(G.bnSelected(), "no", ns.ORACLE_STAKES[G.bnState.stake]) end)
+G.bnSouls = action(views.bonegames, 180, 86, "Stake: 10", function() G.bnState.stake = G.bnState.stake % #ns.ORACLE_STAKES + 1; refresh() end)
+G.bnDraft = action(views.bonegames, 270, 86, "Draft", function() local msg = G.draftPick(G.bnField:GetText()); G.bnField:SetText(""); return msg end)
+G.bnPost = action(views.bonegames, 360, 110, "Post question", function() local msg = G.oraclePost("ask", G.bnField:GetText()); G.bnField:SetText(""); return msg end)
+G.bnSealYes = action(views.bonegames, 474, 86, "Seal Yes", function() return G.oracleSeal(G.bnSelected(), "yes") end)
+G.bnSealNo = action(views.bonegames, 564, 86, "Seal No", function() return G.oracleSeal(G.bnSelected(), "no") end)
+function G.oracleCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "" then G.openView("bonegames"); return "Bone Games opened" end
+    if word == "stake" then
+        local side, souls = arg:match("^(%a+)%s*(%d*)$")
+        assert(side == "yes" or side == "no", "Type /bl oracle stake yes 10")
+        return G.oracleStake(G.bnSelected(), side, tonumber(souls) or ns.ORACLE_STAKES[G.bnState.stake])
+    elseif word == "seal" then
+        assert(arg == "yes" or arg == "no", "Type /bl oracle seal yes or no")
+        return G.oracleSeal(G.bnSelected(), arg)
+    end
+    -- Names come lowercased from the command line: give them back their capital.
+    if word ~= "ask" then arg = arg:gsub("^%l", string.upper) end
+    return G.oraclePost(word, arg)
+end
+function G.draftCmd(rest)
+    local name = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if name == "" then G.openView("bonegames"); return "Bone Games opened" end
+    return G.draftPick(name)
+end
+
+-- The Saga Book.
+-- Lines for a member's page: epithets, Draft picks, and your own pinned lines.
+function G.sagaAbout(name, own)
+    local out = {}
+    if G.featureOn("epithets") then
+        local e = ns.epithetsOf(db, name)
+        if #e > 0 then out[#out+1] = "Called " .. table.concat(e, ", ") .. "." end
+    end
+    if G.featureOn("draft") then
+        local n = ns.draftedCount(db, ns.mondayWeek(G.serverNow()), name)
+        if n > 0 then out[#out+1] = ("Drafted %d time%s this week in Myrkul's Draft."):format(n, n == 1 and "" or "s") end
+    end
+    if own and G.featureOn("scribe") then
+        for _, p in ipairs(ns.saga(db).pins) do out[#out+1] = "Saga: " .. safeText(p.text) end
+    end
+    return out
+end
+-- The newest saga lines, for the War Chronicle.
+function G.sagaLatest()
+    if not G.featureOn("scribe") then return "" end
+    local lines = ns.saga(db).lines
+    if #lines == 0 then return "" end
+    local out = {"", "", "From the Saga Book:"}
+    for i = 1, math.min(3, #lines) do out[#out+1] = "  " .. safeText(lines[i].text) end
+    return table.concat(out, "\n")
+end
+G.sgHeading = label(views.saga, 0, "GameFontNormalLarge")
+G.sgDetails = scrollText(views.saga, "UDLBlackLedgerSagaScroll", -26, 70)
+G.sgField = G.bottomField(views.saga, "UDLBlackLedgerSagaField", 34, 42, 330, "Find")
+G.sg = {mode = 1, night = 1, sel = 1}
+G.SAGA_MODES = {"Guild night", "My week", "Search"}
+function G.sagaDb() return G.sagaSampleDb or db end
+-- The chapter on screen: its title and its lines.
+function G.sagaChapter()
+    local sdb, now = G.sagaDb(), G.serverNow()
+    if G.sg.mode == 2 then
+        return ("The week of %s, as it was written"):format(ns.shortName(me)), ns.sagaMember(sdb, G.sagaSampleDb and "You" or me, ns.mondayWeek(now))
+    elseif G.sg.mode == 3 then
+        local q = G.sg.query or ""
+        return ("Lines that speak of %s"):format(q ~= "" and q or "nothing yet"), ns.sagaSearch(sdb, q)
+    end
+    local nights = ns.sagaNights(sdb)
+    G.sg.night = math.max(1, math.min(G.sg.night, math.max(1, #nights)))
+    local day = nights[G.sg.night]
+    if not day then return "The saga of <Undead Lords>", {} end
+    return ("The saga of <Undead Lords>, %s"):format(date("!%B %d", day * 86400)), ns.sagaNight(sdb, day)
+end
+function G.refreshSaga()
+    local sdb = G.sagaDb()
+    local s = ns.saga(sdb)
+    G.sgHeading:SetText(G.sagaSampleDb and "Saga Book: sample" or "Saga Book")
+    local rows, go = {}, {}
+    if not G.featureOn("scribe") then rows[#rows+1] = "The Bone Scribe is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
+    local title, lines = G.sagaChapter()
+    G.sg.sel = math.max(1, math.min(G.sg.sel, math.max(1, #lines)))
+    rows[#rows+1] = title .. ":"
+    if #lines == 0 then
+        rows[#rows+1] = G.sg.mode == 3 and "  Type a member, a zone or an enemy in Find, then select Search." or "  Nothing is written yet. The Scribe writes when something notable happens."
+    end
+    local pinned = {}
+    for _, p in ipairs(s.pins) do pinned[p.id] = true end
+    for i, l in ipairs(lines) do
+        local line = safeText(l.text) .. (pinned[l.id] and " (pinned)" or "")
+        rows[#rows+1] = (i == G.sg.sel and "> " or "  ") .. line
+        go[line] = function() G.sg.sel = i; refresh() end
+    end
+    rows[#rows+1] = ""
+    if G.featureOn("epithets") then
+        rows[#rows+1] = "Epithets (names earned by how you play):"
+        for _, e in ipairs(ns.EPITHETS) do
+            local holder = s.epithets[e.key]
+            rows[#rows+1] = ("  %s: %s. %s"):format(e.name, holder and safeText(holder) or "no one yet", e.how)
+        end
+        rows[#rows+1] = ("  A name needs %d deeds in %d weeks. Someone who overtakes you takes it."):format(ns.EPITHET_MIN, ns.EPITHET_WEEKS)
+        rows[#rows+1] = ""
+    end
+    rows[#rows+1] = ("Your pinned lines, %d of %d:"):format(#s.pins, ns.SAGA_PINS)
+    if #s.pins == 0 then rows[#rows+1] = "  Select a line and select Pin line to keep it here." end
+    for _, p in ipairs(s.pins) do rows[#rows+1] = "  " .. safeText(p.text) end
+    G.sgDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    G.sgMode:SetText("Chapter: " .. G.SAGA_MODES[G.sg.mode])
+    local nights = #ns.sagaNights(sdb)
+    G.sgEarlier:SetShown(G.sg.mode == 1 and G.sg.night < nights)
+    G.sgLater:SetShown(G.sg.mode == 1 and G.sg.night > 1)
+    G.sgPin:SetShown(not G.sagaSampleDb and lines[G.sg.sel] ~= nil)
+    G.sgPin:SetText(lines[G.sg.sel] and pinned[lines[G.sg.sel].id] and "Unpin line" or "Pin line")
+    G.sgCopy:SetShown(#lines > 0)
+end
+G.sgMode = action(views.saga, 0, 150, "Chapter: Guild night", function() G.sg.mode = G.sg.mode % #G.SAGA_MODES + 1; G.sg.sel = 1; refresh() end)
+G.sgEarlier = action(views.saga, 154, 70, "Earlier", function() G.sg.night = G.sg.night + 1; G.sg.sel = 1; refresh() end)
+G.sgLater = action(views.saga, 228, 70, "Later", function() G.sg.night = G.sg.night - 1; G.sg.sel = 1; refresh() end)
+G.sgSearch = action(views.saga, 302, 80, "Search", function() return G.sagaFind(G.sgField:GetText()) end)
+G.sgPin = action(views.saga, 386, 90, "Pin line", function()
+    local _, lines = G.sagaChapter()
+    local l = assert(lines[G.sg.sel], "Select a line first")
+    local on = ns.sagaPin(db, l.id)
+    refresh()
+    return on and "Pinned to your lines" or "Unpinned"
+end)
+G.sgCopy = action(views.saga, 480, 110, "Copy chapter", function()
+    local title, lines = G.sagaChapter()
+    G.exportParts = {ns.sagaText(title, lines)}
+    G.showExport(1, {title = function() return "Saga Book chapter" end,
+        help = function() return "The text is selected: press Ctrl+C, then paste it where the guild talks." end})
+end)
+function G.sagaFind(text)
+    G.sg.query = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    G.sg.mode, G.sg.sel = 3, 1
+    G.openView("saga")
+    return ("%d lines found"):format(#ns.sagaSearch(G.sagaDb(), G.sg.query))
+end
+function G.sagaCmd(rest)
+    local text = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if text == "" then G.openView("saga"); return "Saga Book opened" end
+    return G.sagaFind(text)
+end
+ns.addTest({key = "oracle", about = "The Bone Games with a sample prophecy, a sample Draft and sample alerts", run = function()
+    G.openView("bonegames")
+    G.gamesSampleDb = {}
+    ns.gamesSample(G.gamesSampleDb, G.serverNow(), me)
+    refresh()
+    G.alert("oracle", "Sample: The Oracle of Bones asks: Will Kethrak fall this week? Stake Souls on the Bone Games screen", {force = true})
+    G.alert("oraclepaid", "Sample: The bones said Yes. Your 10 Souls return as 20", {force = true})
+    G.alert("draft", "Sample: Morth drafted you. Drafted 2 times this week", {force = true})
+    G.alert("draftchampion", "Sample: Draft Champion: Morth with 87 points", {force = true})
+    return "Bone Games shown with samples"
+end})
+ns.addTest({key = "saga", about = "The Saga Book with sample lines and epithets", run = function()
+    G.sg.mode, G.sg.night, G.sg.sel = 1, 1, 1
+    G.openView("saga")
+    G.sagaSampleDb = {}
+    ns.sagaSample(G.sagaSampleDb, G.serverNow())
+    refresh()
+    G.alert("saga", "Sample: The Bone Scribe writes of you: You stood alone against 3 in Hillsbrad Foothills and sent Kethrak to the grave.", {force = true})
+    G.alert("epithet", "Sample: The Bone Scribe names you the Undaunted", {force = true})
+    return "Saga Book shown with sample lines"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -11250,6 +11672,7 @@ function G.refreshRosterBook()
         G.bookHeading:SetText(safeText(exact))
         rows[#rows+1] = ("%s, level %s.%s"):format(safeText(tostring(m.rankName or m.rank or "no rank")), tostring(m.level or "?"),
             m.online and " Online now." or (tonumber(m.daysAway) and (" " .. m.daysAway .. " days away.") or ""))
+        for _, l in ipairs(G.sagaAbout(exact)) do rows[#rows+1] = l end
         rows[#rows+1] = "Joined: " .. (b.joined and date("%d %b %Y", b.joined) or "not seen by a Council addon")
             .. (b.firstSeen and (". In the book since " .. date("%d %b %Y", b.firstSeen)) or "") .. "."
         rows[#rows+1] = "Last rank change: " .. (b.rankAt and date("%d %b %Y", b.rankAt) or "none recorded") .. "."
@@ -11358,6 +11781,7 @@ function G.refreshMyRecord()
     local mine = roster[me] or {}
     G.recordHeading:SetText("My guild record")
     local rows = {("%s, %s."):format(safeText(me or "?"), safeText(tostring(mine.rankName or mine.rank or "no guild rank")))}
+    for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = l end
     rows[#rows+1] = "In the guild, as your Black Ledger first saw you: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet") .. "."
     local alts = ns.altsOf(db, me or "")
     local main = ns.mainOf(db, me or "")
@@ -13564,10 +13988,12 @@ refresh = function()
     if G.crownSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "souls")) then G.crownSampleDb = nil end
     if G.bondSampleDb and not (G.nav and (G.nav.view == "warroom" or G.nav.view == "worldpvp" or G.nav.view == "myrecord")) then G.bondSampleDb = nil end
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
+    if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.sagaSampleDb and not (G.nav and G.nav.view == "saga") then G.sagaSampleDb = nil end
     if G.myrkulSampleDb and not (G.nav and (G.nav.view == "whispers" or G.nav.view == "intel")) then G.myrkulSampleDb = nil end
     if db and G.nav then
         local v = G.nav.view
-        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns, bonedeck = G.refreshBoneDeck, whispers = G.refreshWhispers,
+        local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns, bonedeck = G.refreshBoneDeck, whispers = G.refreshWhispers, bonegames = G.refreshBoneGames, saga = G.refreshSaga,
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
@@ -14966,7 +15392,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
-    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}}
+    {"pact", "Blood Pact"}, {"wardens", "Wardens of the Veil"}, {"lure", "The Lure"}, {"rite", "Bone Deck"}, {"whispers", "Whispers of Myrkul"}, {"games", "Bone Games"}}
 function G.buildSettings()
     local ui = function() return db.ui end
     G.settingRow("This character", true)
@@ -15847,6 +16273,7 @@ local function startCourier()
         if kind == "crown-grade" or kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
         if type(kind) == "string" and kind:find("^bond%-") then pcall(G.onBondHeard, kind, reason) end
         if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
+        if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
@@ -15880,7 +16307,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
