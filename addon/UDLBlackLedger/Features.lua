@@ -246,7 +246,7 @@ ns.HELP = {
     souls = {"Every honorable kill takes a soul.", "Bank your pot or lose it on death.", "Souls never count as Favor."},
     warfront = {"Overlord's fronts, keeps and outposts.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
     battlegrounds = {"Your recap after every match.", "Warbands build premades.", "Guild group wins feed the guild group Oaths."},
-    runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game."},
+    runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},
     ask = {"Ask the guild anything.", "Answer others.", "Good answers get thanks."},
     firststeps = {"Your first week in the guild.", "A few steps to get started.", "Your Blooding shows here."},
     watch = {"Members to look after.", "Add a note on why.", "Inner Council only."},
@@ -304,6 +304,15 @@ ns.addFeature({key = "queststarters", name = "Quest starters in bags", line = "F
 ns.addFeature({key = "beforeyougo", name = "Before you go", line = "Dungeon quests you lack and where to get them. Needs Questie", group = "PvE"})
 ns.addFeature({key = "turnin", name = "Turn-in reminder", line = "After a run: quests to turn in, and where. Needs Questie", group = "PvE"})
 ns.addFeature({key = "questie", name = "Questie quest givers", line = "Read quest giver places from Questie when it is installed", group = "PvE"})
+ns.addFeature({key = "attunements", name = "Attunement walkthroughs", line = "Raid attunements and dungeon keys, step by step. Steps tick themselves", group = "PvE", trackers = {"keys"}})
+ns.addFeature({key = "attuneroster", name = "Guild attunement roster", line = "Who is attuned to what, and who is close", group = "PvE"})
+ns.addFeature({key = "keyholders", name = "Key holder list", line = "Who carries each dungeon key", group = "PvE"})
+ns.addFeature({key = "lockouts", name = "Lockout board", line = "Who is saved to what this week", group = "PvE"})
+ns.addFeature({key = "briefings", name = "Boss briefings", line = "A short tactics card when you reach a boss", group = "PvE"})
+ns.addFeature({key = "summonline", name = "Summon line", line = "Who still needs a summon, with Ask a warlock", group = "PvE"})
+ns.addFeature({key = "readycheck", name = "Ready check plus", line = "At a ready check: durability, bags, potions, food. Problems only", group = "PvE"})
+ns.addFeature({key = "pulltimer", name = "Pull timers", line = "A DBM, BigWigs or game pull timer starts Ready check plus", group = "PvE"})
+ns.addFeature({key = "repairwarn", name = "Repair warning", line = "Low durability when you enter a dungeon or join a group", group = "PvE"})
 ns.addFeature({key = "calls", name = "Answered calls", line = "Counts your kills that answer a guildmate's Call to Arms", group = "PvP"})
 ns.addFeature({key = "whatdo", name = "What do I do", line = "The five things to do at your rank, at the top of Home", group = "Getting around"})
 ns.addFeature({key = "pveguide", name = "Dungeon guide", line = "The five things to do in dungeons and raids, as a chapter of the Handbook", group = "Guild"})
@@ -343,6 +352,10 @@ ns.addAlert({key = "epithet", name = "Epithets earned or lost", feature = "epith
 ns.addAlert({key = "queststarter", name = "Quest starters in bags", feature = "queststarters", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "beforeyougo", name = "Before you go", feature = "beforeyougo", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "turnin", name = "Turn-in reminder", feature = "turnin", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "briefing", name = "Boss briefings", feature = "briefings", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "readycheck", name = "Ready check plus", feature = "readycheck", group = "PvE", sound = "rush", cooldown = 0})
+ns.addAlert({key = "repair", name = "Repair warning", feature = "repairwarn", group = "PvE", sound = "rush", cooldown = 300})
+ns.addAlert({key = "attunestep", name = "Attunement and key steps", feature = "attunements", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritehand", name = "Bone Deck hands offered, locked or dropped", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritebroken", name = "Bone Cards broken", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "ritecoin", name = "Myrkul's Coin revealed", feature = "bonedeck", group = "PvE", sound = "rush", cooldown = 0})

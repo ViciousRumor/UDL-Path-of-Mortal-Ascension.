@@ -134,6 +134,15 @@ ns.WORDS = {
     {"Quest starter", "An item in your bags that begins a quest you have not taken", "Dungeons and raids"},
     {"Before you go", "The dungeon quests you lack, with who gives them. Needs Questie", "Dungeons and raids"},
     {"Turn-in reminder", "After a run: finished quests and who takes them. Needs Questie", "Dungeons and raids"},
+    -- Keys, attunements and boss briefings (0.94.0)
+    {"Walkthrough", "The steps to a raid attunement or a dungeon key. Steps tick themselves", "Dungeons and raids"},
+    {"Attunement roster", "Who in the guild is attuned to each raid, and who is close", "Guild roster"},
+    {"Key holders", "Who in the guild carries each dungeon key", "Dungeons and raids"},
+    {"Lockout board", "Who is saved to which raid or dungeon this week", "Dungeons and raids"},
+    {"Boss briefing", "A short tactics card shown when you reach a boss", "Dungeons and raids"},
+    {"Summon line", "Group members who are not at the dungeon yet", "Dungeons and raids"},
+    {"Ready check plus", "At a ready check: your durability, bags, potions and food. Problems only", "Dungeons and raids"},
+    {"Repair warning", "Low durability when you enter a dungeon or join a group", "Dungeons and raids"},
     -- Bone Games and the Bone Scribe (0.92.0)
     {"Bone Games", "The Oracle of Bones and Myrkul's Draft, on one screen", "Bone Games"},
     {"Oracle of Bones", "Guild prophecies: Yes or No questions members stake Souls on", "Bone Games"},
@@ -185,7 +194,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
-    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker"},
 }

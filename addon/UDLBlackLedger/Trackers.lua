@@ -80,17 +80,40 @@ G.TRACKERS = {
         if #out == 0 then out[1] = {"Nobody is looking right now."} end
         return out
     end},
-    {key = "run", title = "Current run", view = "runs", lines = function(db, now)
+    {key = "run", title = "Current run", view = "runs",
+        -- 0.94.0: the boss card in front of you, who needs a summon, and Ask a warlock.
+        action = function() return G.summonAction and G.summonAction() or nil end,
+        onAction = function() local ok, msg = pcall(G.summonAsk); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        lines = function(db, now)
         local r = ns.runs(db)
         local a = r.active
-        if a then
-            local out = {{("%s - %d min"):format(a.place, math.floor((now - a.start) / 60)), "gold"},
-                {plural(#a.bosses, "boss"):gsub("bosss", "bosses") .. ", " .. plural(a.deaths, "death")}}
-            if a.bosses[#a.bosses] then out[#out+1] = {"Last: " .. a.bosses[#a.bosses].name} end
+        if a or (G.kySample and G.runExtra) then
+            local out = a and {{("%s - %d min"):format(a.place, math.floor((now - a.start) / 60)), "gold"},
+                {plural(#a.bosses, "boss"):gsub("bosss", "bosses") .. ", " .. plural(a.deaths, "death")}} or {{"Sample run", "gold"}}
+            if a and a.bosses[#a.bosses] then out[#out+1] = {"Last: " .. a.bosses[#a.bosses].name} end
+            if G.runExtra then pcall(G.runExtra, out, LINES) end
             return out
         end
         local last = r.list[1]
         return {{"Not in a run."}, last and {"Last: " .. ns.runText(last)} or nil}
+    end},
+    -- Keys and attunements (0.94.0): the walkthroughs you have started, each with its next step.
+    {key = "keys", title = "Keys and attunements", view = "runs", default = false,
+        only = function() if not G.featureOn("attunements") then return false end
+            for _, s in pairs(G.kyStates()) do if s.count > 0 and not s.done then return true end end
+            return false end,
+        lines = function()
+        local out = {}
+        local states = G.kyStates()
+        for _, w in ipairs(ns.ATTUNEMENTS) do
+            local s = states[w.key]
+            if s.count > 0 and not s.done and #out < LINES - 1 then
+                out[#out+1] = {("%s: %d of %d"):format(w.name, s.count, s.total), "gold"}
+                out[#out+1] = {"Next: " .. w.steps[s.nextStep].text}
+            end
+        end
+        if #out == 0 then out[1] = {"No key or attunement started."} end
+        return out
     end},
     -- In a dungeon on the list: its bosses as they fall, and the sacrifice to Myrkul once the final boss is down.
     {key = "dungeon", title = "Dungeon bosses", view = "runs", default = true,
@@ -1018,6 +1041,7 @@ G.slash = {
             "/bl whispers, refuse 1 to 3 - the Whispers of Myrkul. /bl omens, mark, unmark - Myrkul's Omens",
             "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
             "/bl groupquests, share, before Dungeon, turnin - group quests, Share all, Before you go, the Turn-in reminder",
+            "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank> | end | reset - Inner Council: play every rank alone",
@@ -1133,6 +1157,10 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.keys = function(rest) return say(G.kyCmd, rest) end
+G.slash.attunements = G.slash.keys
+G.slash.briefing = function(rest) return say(G.kyCmd, "briefing " .. tostring(rest or "")) end
+G.slash.ready = function() return say(G.kyCmd, "ready") end
 G.slash.bonedeck = G.slash.rite
 G.slash.guide = function(rest) G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"

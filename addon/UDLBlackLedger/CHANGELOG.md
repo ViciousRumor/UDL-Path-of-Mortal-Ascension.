@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.94.0
+- **Attunement walkthroughs** (Dungeons and raids screen; a new Keys and attunements tracker): Molten Core, Blackwing Lair, Onyxia's Lair and nine dungeon keys, step by step. Steps tick themselves from your quest log and your bags. Select a step to tick it yourself. An alert names the next step.
+- **Guild attunement roster**: each attunement lists who is attuned and who is close. A member's row on the Guild roster names their attunements and keys, and a new roster button shows only the members who have one.
+- **Key holder list**: each dungeon key lists who in the guild carries it.
+- **Lockout board**: Dungeons and raids shows who is saved to what this week and when it resets.
+- **Boss briefings** (short tactics cards): reaching a boss in a dungeon shows its card as an alert and on the Current run tracker. Dungeons and raids lists every card of the dungeon. 26 dungeons are loaded; the dungeons made by WoW: Forever start blank. The Arch Lich and Officers can change a card or add one in the bottom row; the guild gets it at once and the newest wins. An empty card brings back the built-in one.
+- **Summon line**: in a run, the Current run tracker names the group members who are not there, with Ask a warlock.
+- **Ready check plus**: at a ready check you see only your own problems: low durability, few bag slots, no healing potion, no food buff.
+- **DBM and BigWigs**: their pull timer, or the game's own countdown, starts Ready check plus. They are listened to only when installed. Nothing of theirs is copied.
+- **Repair warning**: an alert when you enter a dungeon or join a group with a piece under 30 percent.
+- Each addon tells the guild its keys, attunements and lockouts in one small record when they change.
+- **Forever checks**: /blackledger check reports saved instances, durability, pull timers and group positions.
+- Nine feature switches, four alerts, one tracker, /bl keys with briefing, ready, repair, summon and tell, /bl test keys.
+- The dungeon guide shows the lines that were waiting for these features.
+
 ## 0.93.0
 - **Group quest sync** (a new Group quests tracker; Dungeons and raids screen): every quest in your group, who has it, who lacks it and how far each member is. Each addon tells the guild its quest log in one small record when it changes.
 - **Share all**: one button on the tracker, or /bl groupquests share, shares every quest the game lets you share, one each second.
