@@ -2,10 +2,13 @@
 
 ## 0.87.0
 - **The Hunted** (PvP tab): the Hierarchy of the Hunted, one guild ladder of the enemies who killed us most. Marked, Hunted, Captain, Warlord (top 3 only) and Bane of the Dead (only 1). An enemy climbs by killing members and falls by dying to UDL; every rise is told to the guild.
-- **Scars and epithets**: each death to UDL leaves a scar (who, where, when). Scars earn the Twice-Fallen, the Humbled and Bane No More. A Bane killed 3 times in a week is cast down to Marked and shown as Broken.
+- **Scars and epithets**: each death to UDL leaves a scar (who, where, when). Scars earn the Twice-Fallen, the Humbled and Bane No More. A Bane killed 3 times in a week is cast down to Marked, and the ladder says so in plain words.
 - **The Ossuary**: enemies cast off the ladder from Hunted or higher become skulls with their rise, scars and the final blow. Bane skulls glow.
 - **Traits**: Pack hunter, Lone wolf, Night stalker, Dawn raider, Haunts a zone, Relentless, Preys on the young and Breaker of a class, worked out from what members saw. Shown on The Hunted, the enemy's tooltip and the alert.
 - **Rewards**: bonus Souls for killing a ladder enemy (2, 5, 10, 25 or 60 by tier) and the Nemesis Breaker mark for ending a Warlord or the Bane. Never Favor.
+- **Catch-up**: on login a member asks the online Arch Lich and Officers for the ladder and adopts it when it is newer, so members who were offline agree again. Skulls are added, never lost.
+- **Open world only** by default. Settings, Battlegrounds counts battleground kills and deaths too.
+- /bl test hunted shows its sample apart from the real ladder, which keeps counting meanwhile.
 - War Room panel, The Hunted tracker, four alerts, a feature switch, Settings rows, /bl hunted, /bl test hunted, and an Enemy levels line in /blackledger check.
 
 ## 0.86.1

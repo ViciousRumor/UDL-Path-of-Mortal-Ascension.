@@ -4243,7 +4243,8 @@ do
     for i = 1, 3 do for _, c in ipairs(ev("kill", "Banehold", t0 + 100 + i)) do if c.kind == "broken" then broken = c end end end
     local _, bf = vns.huntedTier(hdb, "Banehold")
     check(broken and bf.tier == 1 and bf.broken and vns.huntedEpithet(bf) == "Bane No More", "a Bane killed 3 times in a week is Broken and cast down to Marked")
-    check(vns.huntedLine(bf):find("^Broken Marked Banehold Bane No More"), "Broken shows on the board")
+    check(vns.huntedLine(bf):find("^Marked Banehold Bane No More") and vns.huntedLine(bf):find(", cast down from Bane$"), "the board says it in plain words")
+    check(not vns.WORD_BY["epithet"] and not vns.WORD_BY["broken"] and vns.WORD_BY["scar"] and vns.WORD_BY["ossuary"], "Words keeps the tiers, Scar, Traits, Ossuary and Nemesis Breaker only")
     -- Traits from what members saw.
     for i = 1, 2 do ev("seen", "Skarlok", t0 + 200 + i, {pack = 2}) end
     ev("kill", "Skarlok", t0 + 300)
@@ -4281,9 +4282,40 @@ do
     vigil.click("Show: Ossuary")
     check(anyText(vigil, "Glowing skull: Grimhal"), "the Ossuary shows skulls, and Bane skulls glow")
     vigil.click("Show: ladder")
-    check(VP.runTest("hunted") and vns.huntedTier(vdb, "Thrask") == 3, "/bl test hunted shows a sample ladder")
+    -- Open world only by default; battlegrounds count when the member turns them on.
+    local bgEvent = {kind = "death", enemy = "Arenafoe", zone = "Warsong Gulch", bg = 1, at = tostring(clock + 950)}
+    vns.noteWarEvent(vdb, bgEvent, "Bone", clock + 950)
+    check(vns.huntedTier(vdb, "Arenafoe") == 0, "a battleground death does not feed the ladder by default")
+    vdb.ui.huntedBg = true
+    vns.huntedNoteEvent(vdb, bgEvent, "Bone", clock + 951)
+    vdb.ui.huntedBg = nil
+    check(vns.huntedTier(vdb, "Arenafoe") == 1, "with Battlegrounds counted, it does")
+    vns.hunted(vdb).foes.Arenafoe = nil
+    -- Catch-up: on login a member asks the online seat holders, and adopts a newer ladder.
+    local rdb = rumor.env.UDLBlackLedgerCharDB
+    local rSaved = rdb.hunted
+    rdb.hunted = nil
+    rumor.ns.huntedSample(rdb, clock)
+    rumor.ns.hunted(rdb).latest = clock + 2000
+    VP.huntedAsked = nil
+    check(VP.huntedCatchUp() and vns.hunted(vdb).asked, "a member asks the online Arch Lich and Officers for the ladder")
+    network(); network()
+    check(vns.huntedTier(vdb, "Venmira") == 4 and vns.hunted(vdb).latest == clock + 2000, "and adopts the newer ladder a seat holder sends")
+    local grim = 0
+    for _, sk in ipairs(vns.hunted(vdb).skulls) do if sk.name == "Grimhal" then grim = grim + 1 end end
+    check(grim == 1, "skulls are added once, never twice")
+    local snap = vns.huntedSnapshot(morth.env.UDLBlackLedgerCharDB, "Morth", "Vigil", clock)
+    local mroster = {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}}
+    vns.hunted(vdb).asked = clock + 2000
+    local hk, hwhy = vns.receiveHunted(vdb, vns.decode(snap), "Morth", "Vigil", mroster, clock + 2001)
+    check(not hk and tostring(hwhy):find("Arch Lich", 1, true), "only the Arch Lich and Officers send the ladder")
+    rdb.hunted = rSaved
+    -- The sample lives apart: real events during it are kept.
+    check(VP.runTest("hunted") and VP.huntedSampleDb and vns.huntedTier(VP.huntedSampleDb, "Thrask") == 3, "/bl test hunted shows a sample ladder")
+    check(anyText(vigil, "Hierarchy of the Hunted: sample"), "the screen says it is a sample")
+    vns.noteWarEvent(vdb, {kind = "death", enemy = "Freshfoe", zone = "Ashenvale", at = tostring(clock + 2100)}, "Bone", clock + 2100)
     VP.openView("warroom")
-    check(vns.hunted(vdb).foes.Venmira and vns.huntedTier(vdb, "Thrask") == 3, "the real ladder comes back after the sample")
+    check(not VP.huntedSampleDb and vns.huntedTier(vdb, "Freshfoe") == 1 and vns.huntedTier(vdb, "Venmira") == 4, "a real event during the sample is kept")
     vdb.hunted = savedHunted
 end
 do

@@ -101,11 +101,12 @@ end
 
 -- The guild's war: shared deaths and kills, Most Wanted and kill on sight -----------------------------
 
--- extra (0.87.0, optional): pack (other enemies seen near), level (the enemy's), mine (the member's level). For traits.
+-- extra (0.87.0, optional): pack (other enemies seen near), level (the enemy's), mine (the member's level), for traits,
+-- and bg (1 in a battleground or arena), so the Hierarchy counts the open world only by default.
 function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, extra)
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
     local more = ""
-    for _, k in ipairs({"pack", "level", "mine"}) do
+    for _, k in ipairs({"pack", "level", "mine", "bg"}) do
         local v = type(extra) == "table" and tonumber(extra[k])
         if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, 999))) end
     end

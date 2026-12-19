@@ -410,11 +410,12 @@ G.TRACKERS = {
     -- The Hunted (0.87.0): ladder enemies seen near you in the last 15 minutes, then the top of the ladder.
     {key = "hunted", title = "The Hunted", view = "hunted", default = true,
         only = function(db)
-            if G.huntedRestore then return true end
+            if G.huntedSampleDb then return true end
             for _, at in pairs(G.huSeen or {}) do if time() - at < 900 then return true end end
             return false
         end,
         lines = function(db)
+        db = G.huntedSampleDb or db
         local out = {}
         for name, at in pairs(G.huSeen or {}) do
             local tier = ns.huntedTier(db, name)

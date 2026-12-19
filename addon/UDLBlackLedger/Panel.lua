@@ -1953,6 +1953,9 @@ function G.enemyIn(unit)
 end
 function G.shareWar(kind, name, class, zone, guild, tags, extra)
     if not (courier and G.guildOK()) then return end
+    -- 0.87.0: battleground events are marked, so the Hierarchy can leave them out.
+    local _, ikind = IsInInstance and IsInInstance()
+    if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
     local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
@@ -1978,7 +1981,7 @@ function G.onHonorKillGained(gain)
             i == 1 and tags or nil)
     end
     -- The Hierarchy of the Hunted: the victim's tier before this kill sets the bonus Souls.
-    local huTier = victim and G.featureOn("hunted") and ns.huntedTier(db, victim) or 0
+    local huTier = victim and G.featureOn("hunted") and G.huntedCounts() and ns.huntedTier(db, victim) or 0
     if victim then G.shareWar("kill", victim, class, zone, guild, nil, {pack = G.huntedPack(), level = G.intelLevel("target"), mine = UnitLevel and UnitLevel("player")}) end
     local huLine = huTier > 0 and G.huntedBonus(victim, huTier) or nil
     if victim and G.featureOn("shield") then pcall(G.shieldCheck, victim) end
@@ -8408,7 +8411,9 @@ function G.huntedTraitText(f)
     return #t > 0 and table.concat(t, ", ") or nil
 end
 function G.refreshHunted()
-    local h = ns.hunted(db)
+    -- /bl test hunted shows a sample kept apart from the real ladder, which goes on counting meanwhile.
+    local hdb = G.huntedSampleDb or db
+    local h = ns.hunted(hdb)
     local rows, links = {}, {}
     if G.hu.show == "ossuary" then
         G.huHeading:SetText("The Ossuary")
@@ -8419,8 +8424,8 @@ function G.refreshHunted()
             for k, l in ipairs(ns.skullLines(s)) do rows[#rows+1] = (k == 1 and "" or "  ") .. safeText(l) end
         end
     else
-        G.huHeading:SetText("Hierarchy of the Hunted")
-        local list = ns.huntedLadder(db)
+        G.huHeading:SetText(G.huntedSampleDb and "Hierarchy of the Hunted: sample" or "Hierarchy of the Hunted")
+        local list = ns.huntedLadder(hdb)
         if #list == 0 then rows[#rows+1] = "No enemy has killed a member yet. Kills on us put them on the ladder." end
         local tier
         for i, f in ipairs(list) do
@@ -8475,6 +8480,7 @@ end
 function G.huntedPack() return math.max(0, G.nearCount(ns.ODDS_WINDOW) - 1) end
 -- A ladder enemy in sight: shared with the guild for traits, and an alert with what they do.
 function G.huntedSighted(name, class, guild, wanted)
+    if not G.huntedCounts() then return end
     local tier, f = ns.huntedTier(db, name)
     if tier == 0 then return end
     G.huSeen = G.huSeen or {}
@@ -8495,7 +8501,7 @@ function G.huntedTooltip(tt, unit)
     local tier, f = ns.huntedTier(db, name)
     if tier == 0 then return end
     local ep = ns.huntedEpithet(f)
-    tt:AddLine(ns.tierName(tier) .. (ep and (", " .. ep) or "") .. (f.broken and ", Broken" or ""), .85, .3, .3)
+    tt:AddLine(ns.tierName(tier) .. (ep and (", " .. ep) or "") .. (f.broken and ", cast down from Bane" or ""), .85, .3, .3)
     local tr = G.huntedTraitText(f)
     if tr then tt:AddLine(tr, .75, .65, .55, true) end
 end
@@ -8519,20 +8525,39 @@ function G.buildHuntedSettings(ui)
         function() return "Warn me when a ladder enemy of this tier is near", "Near: " .. ns.tierName(ui().huntedNearFrom or 2) end)
     G.settingChoice("Ladder sightings", "Share: on", function() ui().huntedShare = ui().huntedShare == false end,
         function() return "Tell the guild where you saw a ladder enemy, for traits", "Share: " .. G.onOff(ui().huntedShare ~= false) end)
+    G.settingChoice("Battlegrounds", "Count: off", function() ui().huntedBg = not ui().huntedBg or nil end,
+        function() return "Count battleground kills and deaths on the ladder", "Count: " .. G.onOff(ui().huntedBg == true) end)
 end
 ns.addTest({key = "hunted", about = "The Hunted with a sample ladder, a rise alert and a skull", run = function()
-    local saved = G.huntedRestore and G.huntedSaved or db.hunted
-    db.hunted = nil
-    ns.huntedSample(db, time())
+    -- The sample lives in its own table until another screen opens. db.hunted is never touched.
+    G.huntedSampleDb = {}
+    ns.huntedSample(G.huntedSampleDb, time())
     G.hu.show = "ladder"
     G.openView("hunted")
     G.alert("huntedrise", "Sample: Thrask rises to Captain after killing Bone. Breaker of Priests", {force = true})
     G.alert("skull", "Sample: Grimhal joins the Ossuary. Final blow: Morth", {force = true})
-    -- The sample stays until another screen opens; the real ladder comes back then.
-    G.huntedSaved = saved
-    G.huntedRestore = function() db.hunted, G.huntedSaved, G.huntedRestore = G.huntedSaved, nil, nil end
     return "The Hunted shown with a sample ladder"
 end})
+-- Catch-up on login: ask the online Arch Lich and Officers for their ladder, once a session.
+function G.huntedCatchUp()
+    if G.huntedAsked or not (G.featureOn("hunted") and courier and G.guildOK()) then return end
+    if IsInInstance and select(1, IsInInstance()) then return end
+    local to, n = {}, 0
+    for name, m in pairs(roster) do
+        if m.online and not ns.sameName(name, me) and ns.huntedSeat(roster, name) then to[name] = true; n = n + 1 end
+    end
+    if n == 0 then return end
+    G.huntedAsked = true
+    local h = ns.hunted(db)
+    h.asked = time()
+    courier.post(ns.buildHuntedAsk(me, h.latest, time()), to, "Hierarchy catch-up")
+    return n
+end
+-- Battlegrounds count only when this member turns them on.
+function G.huntedCounts()
+    local _, kind = IsInInstance and IsInInstance()
+    return not (kind == "pvp" or kind == "arena") or db.ui.huntedBg == true
+end
 
 -- Dungeons and raids screen.
 G.runsHeading = label(views.runs, 0, "GameFontNormalLarge")
@@ -11569,7 +11594,7 @@ refresh = function()
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
     if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
-    if G.huntedRestore and not (G.nav and G.nav.view == "hunted") then G.huntedRestore() end
+    if G.huntedSampleDb and not (G.nav and G.nav.view == "hunted") then G.huntedSampleDb = nil end
     if db and G.nav then
         local v = G.nav.view
         local fn = ({news = G.refreshNews, handbook = G.refreshHandbook, polls = G.refreshPolls, standings = G.refreshStandings, daily = G.refreshDaily, lfg = G.refreshLfg, ask = G.refreshAsk, worldpvp = G.refreshWorldPvp, intel = G.refreshIntel, souls = G.refreshSouls, rosterbook = G.refreshRosterBook, myrecord = G.refreshMyRecord, warfront = G.refreshWarfront, warroom = G.refreshWarRoom, wars = G.refreshWars, grounds = G.refreshGrounds, season = G.refreshSeason, reviews = G.refreshReviews, duels = G.refreshDuels, blooding = G.refreshBlooding, warchronicle = G.refreshWarChronicle, words = G.refreshWords, hunted = G.refreshHunted, battlegrounds = G.refreshBattlegrounds, runs = G.refreshRuns,
@@ -13742,6 +13767,11 @@ local function startCourier()
             courier.post(reason, {[sender] = true}, "Recovered records")
             return kind
         end
+        if kind == "hunted-ask" then
+            courier.post(reason, {[sender] = true}, "Hierarchy catch-up")
+            return kind
+        end
+        if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
         if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
         if kind == "soul" then pcall(G.onSoulHeard, reason) end
@@ -13969,7 +13999,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     end
     if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
         G.applyGuildLock()
-        if G.guildOK() then refreshRoster(); pcall(G.checkReturns) end
+        if G.guildOK() then refreshRoster(); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
         return
     end
     if event == "PLAYER_LOGOUT" then pcall(G.endSession); return end

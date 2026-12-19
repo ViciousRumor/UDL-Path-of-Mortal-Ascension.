@@ -113,8 +113,8 @@ end
 -- One line for a foe: tier, name, epithet and record.
 function ns.huntedLine(f)
     local ep = ns.huntedEpithet(f)
-    return ("%s%s %s%s%s, %d kills, %d scars"):format(f.broken and "Broken " or "", ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
-        f.class and (" (" .. f.class .. ")") or "", f.kills, f.falls)
+    return ("%s %s%s%s, %d kills, %d scars%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
+        f.class and (" (" .. f.class .. ")") or "", f.kills, f.falls, f.broken and ", cast down from Bane" or "")
 end
 
 -- A war event from a member. Returns what changed, for the screen to announce:
@@ -123,6 +123,8 @@ function ns.huntedNoteEvent(db, record, sender, now)
     local h = ns.hunted(db)
     local name = short(record.enemy)
     if name == "" then return {} end
+    -- Open world only, unless this member counts battlegrounds too (Settings).
+    if tonumber(record.bg) == 1 and not (db.ui and db.ui.huntedBg) then return {} end
     local f = h.foes[name]
     local kind, by = record.kind, short(sender)
     local out = {}
@@ -141,6 +143,7 @@ function ns.huntedNoteEvent(db, record, sender, now)
     elseif not f then
         return out
     end
+    h.latest = math.max(h.latest or 0, now)
     if record.class and record.class ~= "" then f.class = record.class end
     if record.guild and record.guild ~= "" then f.guild = record.guild end
     -- Relentless: back within 5 minutes of dying to UDL.
@@ -168,7 +171,7 @@ function ns.huntedNoteEvent(db, record, sender, now)
         f.falls, f.might, f.lastFall = f.falls + 1, math.max(0, f.might - 1), now
         table.insert(f.scars, 1, {by = by, zone = zone, at = now})
         while #f.scars > 10 do table.remove(f.scars) end
-        -- A Bane killed 3 times in one week is cast down to Marked, and shown as Broken.
+        -- A Bane killed 3 times in one week is cast down to Marked.
         if wasTier == 5 then
             local week = type(record.week) == "string" and record.week or ns.weekKey(now)
             f.baneFalls[week] = (f.baneFalls[week] or 0) + 1
@@ -219,7 +222,7 @@ function ns.huntedText(c)
     elseif c.kind == "ended" then
         return ("%s ended %s the %s"):format(c.by, c.name, ns.tierName(c.from))
     elseif c.kind == "broken" then
-        return ("%s is Broken: killed %d times this week, cast down to Marked"):format(c.name, ns.HUNTED_BROKEN)
+        return ("%s is cast down from Bane to Marked: killed %d times this week"):format(c.name, ns.HUNTED_BROKEN)
     elseif c.kind == "skull" then
         return ("%s joins the Ossuary. Final blow: %s"):format(c.name, c.by)
     end
@@ -259,4 +262,130 @@ function ns.huntedSample(db, now)
     table.insert(h.skulls, 1, {name = "Grimhal", class = "Warlock", peak = 5, kills = 21, falls = 9, final = "Morth",
         rise = {{tier = 5}, {tier = 4}, {tier = 3}}, scars = {}, at = now, glow = true})
     return h
+end
+
+-- Catch-up: a member who missed events while offline asks the online seat holders (the Arch Lich and Officers)
+-- for their ladder on login, and adopts the newest answer that is newer than their own.
+ns.HUNTED_SNAP_FOES, ns.HUNTED_SNAP_SKULLS, ns.HUNTED_ASK_WAIT = 40, 20, 600
+local function enc(v)
+    local t = type(v)
+    if t == "number" then return tostring(math.floor(v + 0.5)) end
+    if t == "boolean" then return v and "true" or "false" end
+    if t == "string" then return ns.quote(v) end
+    if t ~= "table" then return "null" end
+    local parts = {}
+    if v[1] ~= nil then
+        for _, x in ipairs(v) do parts[#parts+1] = enc(x) end
+        return "[" .. table.concat(parts, ",") .. "]"
+    end
+    local keys = {}
+    for k in pairs(v) do if type(k) == "string" then keys[#keys+1] = k end end
+    table.sort(keys)
+    for _, k in ipairs(keys) do parts[#parts+1] = ns.quote(k) .. ":" .. enc(v[k]) end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+ns.huntedEncode = enc
+local function isSeat(roster, name)
+    local m = roster and roster[short(name)]
+    return m and m.rank == "Inner Council" and (m.seat == "Arch Lich" or m.seat == "Officer") or false
+end
+ns.huntedSeat = isSeat
+local FOE_NUMS = {"might", "kills", "falls", "tier", "peak", "since", "seen", "pack", "alone", "packSeen", "young", "leveled", "relentless", "lastFall"}
+function ns.buildHuntedAsk(me, latest, now)
+    return '{"schema":"udl.hunted-ask","version":1,"by":' .. ns.quote(me) .. ',"latest":' .. math.floor(tonumber(latest) or 0)
+        .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+end
+function ns.huntedSnapshot(db, me, to, now)
+    local h = ns.hunted(db)
+    local foes = {}
+    for i, f in ipairs(ns.huntedLadder(db)) do
+        if i > ns.HUNTED_SNAP_FOES then break end
+        local o = {name = f.name, class = f.class, guild = f.guild, broken = f.broken or nil, zones = f.zones, hours = f.hours,
+            classes = f.classes, scars = f.scars, rise = f.rise, baneFalls = f.baneFalls}
+        for _, k in ipairs(FOE_NUMS) do o[k] = f[k] end
+        foes[#foes+1] = o
+    end
+    local skulls = {}
+    for i, s in ipairs(h.skulls) do if i <= ns.HUNTED_SNAP_SKULLS then skulls[#skulls+1] = s end end
+    return '{"schema":"udl.hunted-ladder","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
+        .. ',"latest":' .. math.floor(h.latest or 0) .. ',"foes":' .. enc(foes) .. ',"skulls":' .. enc(skulls) .. "}"
+end
+-- Only plain numbers and short names are taken from a snapshot.
+local function num(v) v = tonumber(v); return v and math.floor(v) or 0 end
+local function str(v) return type(v) == "string" and v ~= "" and v:sub(1, 60) or nil end
+local function counts(t, limit)
+    local out, n = {}, 0
+    for k, v in pairs(type(t) == "table" and t or {}) do
+        if type(k) == "string" and n < limit then out[k:sub(1, 60)] = num(v); n = n + 1 end
+    end
+    return out
+end
+local function lines(t, fields)
+    local out = {}
+    for i, x in ipairs(type(t) == "table" and t or {}) do
+        if i > 10 then break end
+        if type(x) == "table" then
+            local o = {}
+            for k, kind in pairs(fields) do o[k] = kind == "n" and num(x[k]) or str(x[k]) end
+            out[#out+1] = o
+        end
+    end
+    return out
+end
+local function cleanFoe(o, now)
+    local name = str(o.name)
+    if not name then return nil end
+    local f = newFoe(short(name), now)
+    for _, k in ipairs(FOE_NUMS) do f[k] = num(o[k]) end
+    if f.lastFall == 0 then f.lastFall = nil end
+    f.class, f.guild, f.broken = str(o.class), str(o.guild), o.broken == true or nil
+    f.zones, f.classes, f.baneFalls = counts(o.zones, 20), counts(o.classes, 12), counts(o.baneFalls, 4)
+    local hr = counts(o.hours, 3)
+    f.hours = {night = hr.night or 0, dawn = hr.dawn or 0, other = hr.other or 0}
+    f.scars = lines(o.scars, {by = "s", zone = "s", at = "n"})
+    f.rise = lines(o.rise, {tier = "n", at = "n", member = "s"})
+    return f
+end
+function ns.receiveHunted(db, record, sender, me, roster, now)
+    now = now or time()
+    if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    local h = ns.hunted(db)
+    if record.schema == "udl.hunted-ask" then
+        if ns.sameName(sender, me) or not isSeat(roster, me) then return nil, "not for this character" end
+        if not roster[short(sender)] then return nil, "not a guild member" end
+        h.answered = type(h.answered) == "table" and h.answered or {}
+        local key = short(sender):lower()
+        if (h.answered[key] or 0) > now - ns.HUNTED_ASK_WAIT then return nil, "answered within the last ten minutes" end
+        if num(record.latest) >= (h.latest or 0) then return nil, "their ladder is as new as ours" end
+        h.answered[key] = now
+        return "hunted-ask", ns.huntedSnapshot(db, me, short(sender), now)
+    end
+    if record.schema ~= "udl.hunted-ladder" then return nil, "unknown record" end
+    if not isSeat(roster, sender) then return nil, "only the Arch Lich and Officers send the ladder" end
+    if not ns.sameName(record.to, me) then return nil, "not for this character" end
+    if not h.asked or now - h.asked > ns.HUNTED_ASK_WAIT then return nil, "this character did not ask" end
+    if num(record.latest) <= (h.latest or 0) then return nil, "our ladder is newer" end
+    local foes = {}
+    for i, o in ipairs(type(record.foes) == "table" and record.foes or {}) do
+        if i > ns.HUNTED_SNAP_FOES then break end
+        local f = type(o) == "table" and cleanFoe(o, now)
+        if f and f.might > 0 then foes[f.name] = f end
+    end
+    h.foes, h.latest = foes, num(record.latest)
+    -- Skulls are kept: theirs are added to ours.
+    local have = {}
+    for _, s in ipairs(h.skulls) do have[tostring(s.name) .. "|" .. tostring(s.at)] = true end
+    for i, s in ipairs(type(record.skulls) == "table" and record.skulls or {}) do
+        if i > ns.HUNTED_SNAP_SKULLS then break end
+        local name = type(s) == "table" and str(s.name)
+        if name and not have[name .. "|" .. tostring(num(s.at))] then
+            h.skulls[#h.skulls+1] = {name = short(name), class = str(s.class), guild = str(s.guild), peak = num(s.peak), kills = num(s.kills),
+                falls = num(s.falls), final = str(s.final), zone = str(s.zone), at = num(s.at), glow = s.glow == true or nil,
+                rise = lines(s.rise, {tier = "n", at = "n", member = "s"}), scars = lines(s.scars, {by = "s", zone = "s", at = "n"})}
+        end
+    end
+    table.sort(h.skulls, function(a, b) return (a.at or 0) > (b.at or 0) end)
+    while #h.skulls > 100 do table.remove(h.skulls) end
+    relevel(db)
+    return "hunted-ladder", short(sender)
 end
