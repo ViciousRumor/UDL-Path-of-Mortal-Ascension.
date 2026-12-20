@@ -406,6 +406,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.keys" then return ns.receiveKeys(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.banner" then return ns.receiveBanner(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.layer-ask" then return ns.receiveLayerAsk(record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.ghost" then return ns.receiveGhost(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.lastword" then return ns.receiveLastWord(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.warcamp" then return ns.receiveCamp(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.rare" then return ns.receiveRare(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end

@@ -149,6 +149,8 @@ ns.WORDS = {
     {"War Camp", "A plan for a guild campfire: who brings which profession piece. No reward", "War Room"},
     {"Proof that confirms itself", "A match line under a game log entry that guildmates' addons also recorded. Never verification", "Deeds"},
     {"Oaths that find you", "One Oath a day suggested from what you did this week. You still swear it yourself", "Plan my Path"},
+    {"Ghost run", "The guild's best time to each boss in a dungeon. The run tracker shows ahead or behind", "Dungeons and raids"},
+    {"Battle replay", "An open world fight played back on the world map: each member, kill and death in order", "War Chronicle"},
     {"The last word", "A charge to avenge you: banked Souls staked on your killer for 24 hours", "Souls of the Slain"},
     -- Ease (0.96.0)
     {"What should I do now", "One line on Home that picks your next Oath or task. Select it to go there", "Home"},
@@ -205,7 +207,7 @@ ns.SCREEN_WORDS = {
     blooding = {"The Blooding", "Shepherd", "Rites"},
     hunted = {"Hierarchy of the Hunted", "Marked", "Hunted", "Captain", "Warlord", "Bane of the Dead", "Scar", "Traits", "Ossuary", "Nemesis Breaker"},
     reviews = {"Death Review"},
-    warchronicle = {"War Chronicle"},
+    warchronicle = {"War Chronicle", "Battle replay"},
     bounties = {"Bounty", "Revenge bounty"},
     placebounty = {"Bounty", "Revenge bounty"},
     lfg = {"Escort duty", "Premade", "Rare call"},
@@ -214,7 +216,7 @@ ns.SCREEN_WORDS = {
     whispers = {"Whispers of Myrkul", "Devotion streak", "The Seventh Whisper", "Myrkul's Devoted"},
     bonegames = {"Bone Games", "Oracle of Bones", "Prophecy", "Stake", "Seer", "Myrkul's Draft", "Draft Champion"},
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
-    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning"},
+    runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
     settings = {"Feature switches", "Profiles", "Alert center", "Tracker"},
 }
