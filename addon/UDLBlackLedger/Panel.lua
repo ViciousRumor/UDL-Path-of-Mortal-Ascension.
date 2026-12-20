@@ -90,6 +90,12 @@ local function label(parent, y, font)
     item:SetPoint("TOPRIGHT", 0, y)
     item:SetJustifyH("LEFT")
     item:SetJustifyV("TOP")
+    -- Streamer mode (Voice.lua): member names read as Member 1, Member 2 while it is on.
+    local set = item.SetText
+    item.SetText = function(self, value, ...)
+        if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        return set(self, value, ...)
+    end
     return item
 end
 
@@ -469,6 +475,7 @@ local function scrollText(parent, name, top, bottom, bottomPoint)
     end
     render = function(value, keep)
         last = value
+        if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
         content:SetWidth(width)
         local font, size, flags = text:GetFont()
@@ -2188,7 +2195,7 @@ end
 -- The alert banner (a floating window like the others), a sound and, if chosen, speech.
 function G.intelAlert(text, kind, name)
     G.intelLast = {text = text, kind = kind, name = name, at = time()}
-    if db.ui.intelSound ~= false and PlaySound then
+    if db.ui.intelSound ~= false and PlaySound and not (G.vcSay and G.vcSay("enemyseen")) then
         pcall(PlaySound, kind == "stealth" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
         if kind == "stealth" then pcall(PlaySound, 8959) end
     end
@@ -2224,6 +2231,8 @@ function G.serverNow() return GetServerTime and GetServerTime() or time() end
 -- Our own sounds, with the raid warning sound if the game cannot play the file.
 function G.soulSound(name)
     if not (db and db.ui) or db.ui.soulSounds == false then return end
+    -- Myrkul speaks: his line for the kill stands in for the Bloodrush and rare soul sounds.
+    if G.vcKill and (name == "rush" or name == "legendary") then G.vcKill.muted = name; return end
     local ok, played = false, false
     if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
     if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
@@ -4728,7 +4737,7 @@ function G.notice(kind, text)
     if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
     print(text)
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text) end
-    if ui and ui.sounds and kind ~= "records" and PlaySound then
+    if ui and ui.sounds and kind ~= "records" and PlaySound and not (kind == "calls" and G.vcCall and G.vcSay and G.vcSay("calltoarms")) then
         pcall(PlaySound, kind == "sightings" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
     end
 end
@@ -4917,7 +4926,9 @@ function G.alert(key, text, opt)
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
     if c.banner and not held then pcall(G.bigAlert, text) end
     if c.chat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
-    if c.sound and not held then G.playSound(opt.sound or (def and def.sound) or "rush") end
+    if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
+        G.playSound(opt.sound or (def and def.sound) or "rush")
+    end
     if c.speech and not held then pcall(G.speak, text) end
     return true
 end
@@ -13347,6 +13358,210 @@ ns.addTest({key = "ghost", about = "A sample ghost on the Current run tracker an
     return "A sample fight plays on the world map and the Battle replay tracker. Chat shows a sample ghost. /bl replay stop ends it"
 end})
 
+-- 0.100.0 (Voice.lua): Myrkul speaks and Streamer mode. ---------------------------------------------------------
+-- Myrkul speaks: the alert center, the Call to Arms, the enemy alert, a kill and a death ask G.vcSay for a line.
+-- True means the game played it and the old sound stays silent. False sends the caller to the old sound.
+G.vc = {core = {}}
+for _, c in ipairs(ns.VOICE_CORE) do G.vc.core[c[1]] = true end
+function G.vcSay(line, force)
+    if not (db and db.ui and line and ns.VOICE[line]) then return false end
+    if not force then
+        if not G.featureOn("myrkulvoice") then return false end
+        if G.vc.core[line] and not ns.voiceCoreOn(db.ui, line) then return false end
+        -- Two lines never talk over each other. The text alert of the second one still shows.
+        if G.vc.at and time() - G.vc.at < 2 and G.vc.line ~= line then return true end
+    end
+    if not PlaySoundFile then G.can.voice = "missing"; return false end
+    for _, f in ipairs(ns.voiceFiles(db.ui, line)) do
+        local ok, played = pcall(PlaySoundFile, f.file, f.channel)
+        if ok and played then
+            G.can.voice, G.vc.line, G.vc.at = "played", line, time()
+            return true
+        end
+    end
+    G.can.voice, G.vc.refused = "refused", line
+    return false
+end
+-- A kill: "A soul is claimed" in place of the Bloodrush and rare soul sounds.
+function G.vcAfterKill(ok, ...)
+    local muted = G.vcKill and G.vcKill.muted
+    G.vcKill = nil
+    if not G.vcSay("kill") and muted then G.soulSound(muted) end
+    if not ok then error((...), 0) end
+    return ...
+end
+G.vcOldSoulKill = G.soulKill
+function G.soulKill(victim)
+    if not (db and db.ui and G.soulsOn() and db.ui.soulSounds ~= false and G.featureOn("myrkulvoice") and ns.voiceCoreOn(db.ui, "kill")) then
+        return G.vcOldSoulKill(victim)
+    end
+    G.vcKill = {}
+    return G.vcAfterKill(pcall(G.vcOldSoulKill, victim))
+end
+G.vcOldDied = G.onDied
+function G.onDied()
+    if db and db.ui and db.ui.soulSounds ~= false then pcall(G.vcSay, "death") end
+    return G.vcOldDied()
+end
+function G.vcCheckLines(out)
+    local v = ns.voiceVolume(db.ui)
+    out[#out+1] = "  Myrkul speaks: " .. ((G.can.voice == "played" and "the game played his last line.")
+        or (G.can.voice == "refused" and "the game refused a voice file. Alerts play their old sounds.")
+        or (G.can.voice == "missing" and "the game cannot play sound files. Alerts play their old sounds.")
+        or "no line tried yet. /bl test voice plays one.") .. " Volume: " .. v.name .. ". Switch: " .. G.onOff(G.featureOn("myrkulvoice")) .. "."
+end
+
+-- Streamer mode: the switch is the feature switch, so Settings, the key and /bl streamer all turn the same thing.
+function G.stCover()
+    local key = G.nav and G.nav.view
+    local on = ns.stream.on and key and ns.STREAM_HIDDEN[key] and views[key] and true or false
+    if not on then if G.stCoverFrame then G.stCoverFrame:Hide() end return false end
+    local c = G.stCoverFrame
+    if not c then
+        c = CreateFrame("Frame", nil, frame)
+        c.bg = c:CreateTexture(nil, "BACKGROUND")
+        c.bg:SetAllPoints(c)
+        c.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        c.bg:SetVertexColor(.067, .063, .055, 1)
+        c.text = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        c.text:SetPoint("CENTER", 0, 10)
+        c.text:SetTextColor(.86, .79, .69)
+        c.text:SetText("Streamer mode: this screen is hidden")
+        c.sub = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        c.sub:SetPoint("TOP", c.text, "BOTTOM", 0, -8)
+        c.sub:SetText("Turn it off with your key, /bl streamer or Settings, Feature switches.")
+        if c.EnableMouse then c:EnableMouse(true) end
+        G.stCoverFrame = c
+    end
+    c:ClearAllPoints()
+    c:SetAllPoints(views[key])
+    if c.SetFrameLevel and frame.GetFrameLevel then
+        local level = frame:GetFrameLevel()
+        pcall(c.SetFrameLevel, c, (tonumber(level) or 1) + 200)
+    end
+    c:Show()
+    return true
+end
+-- Every text and button in the window, wherever it was made: its SetText masks names while the mode is on.
+-- Edit boxes are left alone, so what you type is never changed.
+G.ST_KINDS = {FontString = true, Button = true, CheckButton = true}
+function G.stWrap(obj)
+    local set = obj.SetText
+    if type(set) ~= "function" then return end
+    obj.udlMask = true
+    obj.SetText = function(self, value, ...)
+        if ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        return set(self, value, ...)
+    end
+    local now = obj.GetText and obj:GetText()
+    if ns.stream.on and type(now) == "string" and now ~= "" then
+        local masked = ns.streamMask(now)
+        if masked ~= now then set(obj, masked) end
+    end
+end
+function G.stWalk(parent)
+    if type(parent) ~= "table" then return end
+    if parent.GetRegions then
+        for _, r in ipairs({parent:GetRegions()}) do
+            if type(r) == "table" and not r.udlMask and r.GetObjectType and r:GetObjectType() == "FontString" then G.stWrap(r) end
+        end
+    end
+    if parent.GetChildren then
+        for _, child in ipairs({parent:GetChildren()}) do
+            if type(child) == "table" then
+                if not child.udlMask and child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then G.stWrap(child) end
+                G.stWalk(child)
+            end
+        end
+    end
+end
+-- While the mode is on, new rows are found four times a second.
+function G.stPulse()
+    if G.stPulseFrame or not CreateFrame then return end
+    G.stPulseFrame = CreateFrame("Frame", nil, frame)
+    G.stPulseFrame:SetScript("OnUpdate", function(self, elapsed)
+        self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
+        if self.wait < 0.25 then return end
+        self.wait = 0
+        if ns.stream.on then pcall(G.stWalk, frame) end
+    end)
+end
+function G.stBadge()
+    if not ns.stream.on then if G.stBadgeText then G.stBadgeText:Hide() end return end
+    if not G.stBadgeText then
+        G.stBadgeText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        G.stBadgeText:SetPoint("TOP", frame, "TOP", 0, -4)
+        G.stBadgeText:SetTextColor(1, .45, .40)
+        G.stBadgeText:SetText("STREAMER MODE")
+    end
+    G.stBadgeText:Show()
+end
+-- Keep the mode, the member numbers, the badge and the cover in step with the switch.
+function G.stSync(quiet)
+    if not (db and db.ui and me) then return end
+    local on = G.featureOn("streamer")
+    if on then
+        local n = 0
+        for _ in pairs(roster) do n = n + 1 end
+        if n ~= G.stCount or not G.stBuilt then ns.streamNames(roster, me); G.stCount, G.stBuilt = n, true end
+    end
+    local changed = ns.stream.on ~= on
+    ns.stream.on = on
+    G.stBadge()
+    if on then G.stPulse() end
+    if changed and not quiet then
+        pcall(refresh)
+        if G.drawTrackers then pcall(G.drawTrackers) end
+    end
+    if on then pcall(G.stWalk, frame) end
+    G.stCover()
+    return changed
+end
+function G.stSet(on)
+    ns.setFeature(db.ui, "streamer", on)
+    G.stSync()
+    if G.refreshSettings then pcall(G.refreshSettings) end
+    return on and "Streamer mode is on. Member names read as numbers, and notes, evidence and Council screens are hidden"
+        or "Streamer mode is off"
+end
+G.stOldAlert = G.alert
+function G.alert(key, text, opt) return G.stOldAlert(key, ns.streamText(text), opt) end
+G.stOldNotice = G.notice
+function G.notice(kind, text) return G.stOldNotice(kind, ns.streamText(text)) end
+function G.vcTick() G.stSync() end
+function G.vcCmd(word, rest)
+    local sub = tostring(rest or ""):match("^%s*(%S*)")
+    if word == "streamer" then
+        if sub == "on" then return G.stSet(true) end
+        if sub == "off" then return G.stSet(false) end
+        return G.stSet(not G.featureOn("streamer"))
+    end
+    if sub == "on" or sub == "off" then
+        ns.setFeature(db.ui, "myrkulvoice", sub == "on")
+        return sub == "on" and "Myrkul speaks: each alert plays his line in place of its sound" or "Myrkul is silent. Alerts play their old sounds"
+    end
+    if sub == "loud" or sub == "normal" or sub == "soft" then
+        db.ui.voiceVolume = sub
+        G.vcSay("kill", true)
+        return "Myrkul's voice is " .. sub .. (sub == "loud" and ". It plays at the game's Master volume" or ". It follows the game's Dialog volume")
+    end
+    if sub ~= "" then
+        assert(ns.VOICE[sub], "No line by that name. Try /bl voice warhorn, or /bl voice on, off, loud, normal or soft")
+        assert(G.vcSay(sub, true), "The game did not play that line. Alerts keep their old sounds")
+        return "Myrkul speaks: " .. sub
+    end
+    return ("Myrkul speaks is %s, volume %s, %d lines. /bl voice on, off, loud, normal, soft or a line's name"):format(
+        G.onOff(G.featureOn("myrkulvoice")), ns.voiceVolume(db.ui).name, #ns.VOICE_KEYS)
+end
+ns.addTest({key = "voice", about = "Myrkul speaks a sample line, and a sample of what Streamer mode shows", run = function()
+    local spoke = G.vcSay("warhorn", true)
+    local alias = ns.streamNames(roster, me)
+    print("|cffbb9a6eBlack Ledger:|r Sample: with Streamer mode on, " .. tostring(me) .. " reads as " .. tostring(alias[me] or "Member 1") .. ".")
+    if not ns.stream.on then G.stBuilt = false end
+    return spoke and "Myrkul spoke: The war horn sounds. To war. /bl streamer turns Streamer mode on or off"
+        or "The game did not play the voice file, so alerts keep their old sounds. /bl streamer turns Streamer mode on or off"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -14070,7 +14285,9 @@ function G.onCallNow(sender, onWatch)
     local c = db.calls and db.calls[tostring(sender):lower()]
     if not c then return end
     local text = "Black Ledger: " .. (onWatch and "WARDEN, " or "") .. "CALL TO ARMS! " .. tostring(c.by) .. " needs help" .. (c.zone ~= "" and (" in " .. tostring(c.zone)) or "") .. "."
+    G.vcCall = true
     G.notice("calls", text)
+    G.vcCall = nil
     if not (db.ui.notices.calls == false) and not db.ui.bigAlerts and db.ui.callAlerts ~= false then pcall(G.bigAlert, text) end
     if G.gm and c.mapID and c.mapID > 0 then
         G.gm.members["Call: " .. c.by] = {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
@@ -17606,16 +17823,19 @@ function G.buildAlertCenter(ui)
         function() return "In combat, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldCombat == true) end)
     G.settingChoice("Hold in instances", "Hold: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
         function() return "In dungeons and raids, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldInstance == true) end)
-    G.settingRow("Each alert: on or off, sound, banner, chat line, speech, and seconds between two of it.")
+    G.settingRow("Each alert: on or off, sound, banner, chat line, speech, voice, and seconds between two of it.")
     for _, a in ipairs(ns.ALERTS) do
         local _, row = G.settingRow(a.name)
         local function flip(field) return function() local c = ns.alertConf(ui(), a.key); c[field] = not c[field] end end
-        local bOn = G.settingButton(row, 186, 54, "On", flip("on"))
-        local bSnd = G.settingButton(row, 242, 70, "Sound", flip("sound"))
-        local bBan = G.settingButton(row, 314, 70, "Banner", flip("banner"))
-        local bChat = G.settingButton(row, 386, 60, "Chat", flip("chat"))
-        local bSpk = G.settingButton(row, 448, 70, "Speech", flip("speech"))
-        local bCd = G.settingButton(row, 520, 56, "30 s", function() local c = ns.alertConf(ui(), a.key); c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end)
+        local bOn = G.settingButton(row, 186, 40, "On", flip("on"))
+        local bSnd = G.settingButton(row, 228, 64, "Sound", flip("sound"))
+        local bBan = G.settingButton(row, 294, 66, "Banner", flip("banner"))
+        local bChat = G.settingButton(row, 362, 54, "Chat", flip("chat"))
+        local bSpk = G.settingButton(row, 418, 64, "Speech", flip("speech"))
+        -- Myrkul's line for this alert, where one was recorded.
+        local line = ns.VOICE[a.key] or a.key == "wraithwalk"
+        local bVoice = line and G.settingButton(row, 484, 58, "Voice", flip("voice"))
+        local bCd = G.settingButton(row, 544, 34, "30", function() local c = ns.alertConf(ui(), a.key); c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local c = ns.alertConf(ui(), a.key)
             bOn:SetText(c.on and "On" or "Off")
@@ -17623,8 +17843,18 @@ function G.buildAlertCenter(ui)
             bBan:SetText(c.banner and "Banner" or "No banner")
             bChat:SetText(c.chat and "Chat" or "No chat")
             bSpk:SetText(c.speech and "Speech" or "No speech")
-            bCd:SetText((tonumber(c.cd) or 0) .. " s")
+            if bVoice then bVoice:SetText(c.voice ~= false and "Voice" or "No voice") end
+            bCd:SetText(tostring(tonumber(c.cd) or 0))
         end
+    end
+    G.settingRow("Myrkul speaks", true)
+    G.settingChoice("Myrkul speaks", "Voice: on", function() ns.setFeature(ui(), "myrkulvoice", not G.featureOn("myrkulvoice")) end,
+        function() return "Each alert plays Myrkul's line in place of its sound", "Voice: " .. G.onOff(G.featureOn("myrkulvoice")) end)
+    G.settingChoice("Voice volume", "Normal", function() ns.voiceVolumeNext(ui()); pcall(G.vcSay, "kill", true) end,
+        function() local v = ns.voiceVolume(ui()); return v.key == "loud" and "Loud plays at the game's Master volume" or "Normal and Soft follow the game's Dialog volume", v.name end)
+    for _, core in ipairs(ns.VOICE_CORE) do
+        G.settingChoice(core[2], "Voice", function() ns.voiceCoreFlip(ui(), core[1]) end,
+            function() return core[2] .. ": Myrkul's line", ns.voiceCoreOn(ui(), core[1]) and "Voice" or "No voice" end)
     end
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
@@ -18139,6 +18369,17 @@ function G.drawWhatDo(parent, top)
     return newTop, (used or 0) + 19
 end
 
+-- Streamer mode (0.100.0): the open screen is covered and the big alert masked, once those exist.
+G.stOldApply = G.apply
+function G.apply()
+    pcall(G.stSync, true)
+    local r = G.stOldApply()
+    if ns.stream.on then pcall(G.stWalk, frame) end
+    pcall(G.stCover)
+    return r
+end
+G.stOldBig = G.bigAlert
+function G.bigAlert(text) return G.stOldBig(ns.streamText(text)) end
 -- Search also finds dungeons and enemies.
 G.oldEzFindIndex = G.findIndex
 function G.findIndex()
@@ -19015,7 +19256,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick); pcall(G.vcTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -19717,6 +19958,7 @@ function G.checkLines()
     pcall(G.bfCheckLines, out)
     pcall(G.pfCheckLines, out)
     pcall(G.gtCheckLines, out)
+    pcall(G.vcCheckLines, out)
     return out
 end
 

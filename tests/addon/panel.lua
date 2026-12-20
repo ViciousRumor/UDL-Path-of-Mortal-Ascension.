@@ -47,7 +47,15 @@ local function newClient(player)
         function methods:SetHeight(v) self.height = v end
         function methods:SetSize(wd, ht) self.width, self.height = wd, ht end
         function methods:GetStringHeight() return 14 end
-        function methods:CreateFontString() local f = widget("FontString"); f.parent = self; return f end
+        function methods:CreateFontString()
+            local f = widget("FontString"); f.parent = self
+            local regs = rawget(self, "regs") or {}; rawset(self, "regs", regs); regs[#regs+1] = f
+            return f
+        end
+        -- Streamer mode walks the window: a frame's own texts and its child frames, as the game lists them.
+        function methods:GetRegions() return unpack(rawget(self, "regs") or {}) end
+        function methods:GetChildren() return unpack(rawget(self, "kids") or {}) end
+        function methods:GetObjectType() return self.kind end
         function methods:CreateTexture() local t = widget("Texture"); rawset(t, "parentFrame", self); return t end
         function methods:SetPoint(...) rawset(self, "point", {...}) end
         function methods:SetTexture(path) rawset(self, "texturePath", path) end
@@ -78,7 +86,11 @@ local function newClient(player)
     env.date, env.time = os.date, function() return clock end
     env.print = function(text) env.printed[#env.printed+1] = text end
     env.UnitName = function() return player end
-    env.CreateFrame = function(kind, name, parent) local w = widget(kind, name); rawset(w, "parentFrame", parent); return w end
+    env.CreateFrame = function(kind, name, parent)
+        local w = widget(kind, name); rawset(w, "parentFrame", parent)
+        if type(parent) == "table" then local kids = rawget(parent, "kids") or {}; rawset(parent, "kids", kids); kids[#kids+1] = w end
+        return w
+    end
     env.GetNumGuildMembers = function() return #guild end
     env.GetGuildRosterInfo = function(i)
         local m = guild[i]
@@ -159,7 +171,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1355,7 +1367,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1415,7 +1427,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 41, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 42, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1442,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 41, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 42, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -3316,6 +3328,8 @@ do
     -- In game: a kill rolls a soul, fills the Codex and the pot, and a death takes the pot.
     local played, alerts = {}, {}
     env.PlaySoundFile = function(path) played[#played+1] = path:match("([%w%-]+)%.ogg$"); return true end
+    -- These checks listen for the old sounds. Myrkul speaks has its own checks further down.
+    vigil.ns.setFeature(vdb.ui, "myrkulvoice", false)
     local savedAlert = VP.bigAlert
     VP.bigAlert = function(text) alerts[#alerts+1] = text end
     local saved = {UnitRace = env.UnitRace, UnitClass = env.UnitClass, UnitLevel = env.UnitLevel, UnitPVPRank = env.UnitPVPRank, UnitHealth = env.UnitHealth,
@@ -3465,6 +3479,7 @@ do
     env.UnitRace, env.UnitClass, env.UnitLevel, env.UnitPVPRank, env.UnitHealth, env.UnitHealthMax, env.GetServerTime, env.math.random =
         saved.UnitRace, saved.UnitClass, saved.UnitLevel, saved.UnitPVPRank, saved.UnitHealth, saved.UnitHealthMax, saved.GetServerTime, saved.random
     env.InviteUnit, env.PlaySoundFile = nil, nil
+    vdb.ui.features.myrkulvoice = nil
     vigil.ns.hungerDay, rumor.ns.hungerDay = realDay, realDay
     VP.nearby, VP.fightSent = {}, nil
     vigil.ns.heat, rumor.ns.heat = {}, {}
@@ -6921,6 +6936,161 @@ do
     unV(); unM()
 end
 
+do
+    -- 0.100.0: Myrkul speaks and Streamer mode.
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local vdb, env = vigil.env.UDLBlackLedgerCharDB, vigil.env
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    for _, w in ipairs({"Myrkul speaks", "Streamer mode"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    check(vns.FEATURE_BY.myrkulvoice and vns.featureOn(vdb.ui, "myrkulvoice") and vns.FEATURE_BY.streamer and not vns.featureOn(vdb.ui, "streamer"),
+        "Myrkul speaks is on and Streamer mode is off until the member turns it on")
+    check(#vns.VOICE_KEYS == 51 and vns.VOICE.warhorn and vns.VOICE.wraithwalk_begin and not vns.VOICE.wraithwalk, "51 lines are listed by alert key")
+    for _, k in ipairs(vns.VOICE_KEYS) do
+        local f = io.open("addon/UDLBlackLedger/Media/Voice/" .. k .. ".ogg", "rb")
+        local soft = io.open("addon/UDLBlackLedger/Media/Voice/Soft/" .. k .. ".ogg", "rb")
+        check(f ~= nil and soft ~= nil, "the voice file and its soft copy ship for " .. k)
+        if f then f:close() end
+        if soft then soft:close() end
+    end
+    local missing = {}
+    for _, k in ipairs(vns.VOICE_KEYS) do
+        if not (vns.ALERT_BY[k] or VP.vc.core[k] or k:find("^wraithwalk_")) then missing[#missing+1] = k end
+    end
+    check(#missing == 0, "every line belongs to an alert: " .. table.concat(missing, " "))
+    check(vns.voiceKey("wraithwalk", "You walk as a Wraith") == "wraithwalk_begin" and vns.voiceKey("wraithwalk", "Your Wraith Walk ends: 3 min") == "wraithwalk_end"
+        and vns.voiceKey("warhorn", "x") == "warhorn", "the Wraith Walk has a line for its start and one for its end")
+    local ui = {}
+    check(vns.voiceVolume(ui).key == "normal" and vns.voiceFiles(ui, "kill")[1].channel == "Dialog" and vns.voiceFiles(ui, "kill")[1].file:find("Voice\\kill.ogg", 1, true),
+        "Normal plays the line on the Dialog volume")
+    check(vns.voiceVolumeNext(ui) == "soft" and vns.voiceFiles(ui, "kill")[1].file:find("Voice\\Soft\\kill.ogg", 1, true) and #vns.voiceFiles(ui, "kill") == 2
+        and vns.voiceVolumeNext(ui) == "loud" and vns.voiceFiles(ui, "kill")[1].channel == "Master" and vns.voiceVolumeNext(ui) == "normal",
+        "Soft plays the quieter copy first, Loud plays on the Master volume")
+    check(#vns.voiceFiles(ui, "nosuchline") == 0 and vns.voiceCoreOn(ui, "kill") and vns.voiceCoreFlip(ui, "kill") == false and not vns.voiceCoreOn(ui, "kill"), "a core line can be turned off")
+
+    -- In game: an alert plays its line in place of its sound.
+    local played, refuse = {}, {}
+    local savedFile, savedSound, savedBig = env.PlaySoundFile, env.PlaySound, VP.bigAlert
+    local fallback = 0
+    env.PlaySoundFile = function(path, channel)
+        for _, r in ipairs(refuse) do if path:find(r, 1, true) then return false end end
+        played[#played+1] = path:match("AddOns\\UDLBlackLedger\\Media\\(.+)%.ogg$") .. "@" .. tostring(channel)
+        return true
+    end
+    env.PlaySound = function() fallback = fallback + 1 end
+    VP.bigAlert = function() end
+    VP.vc.at = nil
+    check(VP.alert("warhorn", "Sample: the war horn", {force = true}) and #played == 1 and played[1] == "Voice\\warhorn@Dialog", "the war horn alert plays Myrkul's line and not its sound")
+    played, VP.vc.at = {}, nil
+    vns.alertConf(vdb.ui, "warhorn").voice = false
+    VP.alert("warhorn", "Sample: the war horn", {force = true})
+    check(#played == 1 and played[1]:find("^Sounds\\"), "with its Voice button off the alert plays its old sound: " .. tostring(played[1]))
+    vns.alertConf(vdb.ui, "warhorn").voice = true
+    played, VP.vc.at = {}, nil
+    VP.alert("test", "Sample", {force = true})
+    check(#played == 1 and played[1]:find("^Sounds\\"), "an alert with no recorded line keeps its sound")
+    played, VP.vc.at, refuse = {}, nil, {"Voice\\"}
+    VP.alert("warhorn", "Sample: the war horn", {force = true})
+    check(#played == 1 and played[1]:find("^Sounds\\") and VP.can.voice == "refused", "a line the game refuses falls back to the old sound")
+    local lines = {}
+    VP.vcCheckLines(lines)
+    check(#lines == 1 and lines[1]:find("refused a voice file", 1, true), "the check says so: " .. tostring(lines[1]))
+    refuse = {"Voice\\Soft\\"}
+    played, VP.vc.at = {}, nil
+    slash(vigil, "voice soft")
+    check(vdb.ui.voiceVolume == "soft" and #played == 1 and played[1] == "Voice\\kill@Dialog", "a missing soft copy plays the plain line: " .. tostring(played[1]))
+    refuse = {}
+    played, VP.vc.at = {}, nil
+    slash(vigil, "voice loud")
+    check(played[1] == "Voice\\kill@Master", "/bl voice loud plays a sample on the Master volume")
+    slash(vigil, "voice normal")
+    played, VP.vc.at = {}, nil
+    VP.alert("warhorn", "Sample: the war horn", {force = true})
+    VP.alert("crownheld", "Sample: the Crown", {force = true})
+    check(#played == 1, "two lines never talk over each other")
+    played, VP.vc.at = {}, nil
+    VP.alert("wraithwalk", "Your Wraith Walk ends: 3 min", {force = true})
+    check(played[1] == "Voice\\wraithwalk_end@Dialog", "the Wraith Walk's end has its own line")
+    played, VP.vc.at = {}, nil
+    slash(vigil, "voice off")
+    VP.alert("warhorn", "Sample: the war horn", {force = true})
+    check(not vns.featureOn(vdb.ui, "myrkulvoice") and #played == 1 and played[1]:find("^Sounds\\"), "/bl voice off brings every old sound back")
+    slash(vigil, "voice on")
+    played, VP.vc.at = {}, nil
+    check(tostring(slash(vigil, "voice lurebite")) and played[1] == "Voice\\lurebite@Dialog", "/bl voice and a line's name plays it")
+    -- The core alerts.
+    played, VP.vc.at = {}, nil
+    check(VP.vcSay("death") and played[1] == "Voice\\death@Dialog", "your death has a line")
+    vdb.ui.voiceCore = {death = false}
+    played, VP.vc.at = {}, nil
+    check(not VP.vcSay("death") and #played == 0, "and it can be turned off on its own")
+    vdb.ui.voiceCore = nil
+    played, VP.vc.at = {}, nil
+    VP.vcKill = {}
+    VP.soulSound("rush")
+    check(#played == 0 and VP.vcKill.muted == "rush", "a kill's Bloodrush sound waits for Myrkul's line")
+    VP.vcAfterKill(true)
+    check(#played == 1 and played[1] == "Voice\\kill@Dialog" and VP.vcKill == nil, "and the line plays in its place")
+    played, VP.vc.at, fallback = {}, nil, 0
+    VP.intelAlert("Sample enemy", "danger", "Foe")
+    check(played[1] == "Voice\\enemyseen@Dialog" and fallback == 0, "the enemy alert speaks in place of its sound")
+    played, VP.vc.at = {}, nil
+    slash(vigil, "test voice")
+    check(env.printed[#env.printed]:find("Myrkul spoke", 1, true) and played[1] == "Voice\\warhorn@Dialog", "/bl test voice plays a sample line")
+    lines = {}
+    VP.vcCheckLines(lines)
+    check(lines[1]:find("the game played his last line", 1, true) and lines[1]:find("Volume: Normal", 1, true), "the check reports the voice: " .. tostring(lines[1]))
+    env.PlaySoundFile, env.PlaySound, VP.bigAlert = savedFile, savedSound, savedBig
+    VP.vc.at, VP.can.voice = nil, nil
+
+    -- Streamer mode: names read as numbers.
+    local alias = vns.streamNames({Morth = {}, Vigil = {}, Bone = {}, ["Zoë"] = {}}, "Vigil")
+    check(alias.Morth == "Member 2" and alias.Vigil == "Member 3" and alias["Zoë"] == "Member 4" and alias.Bone == nil, "members are numbered by the alphabet, and a name the addon uses as a word is left alone")
+    check(vns.streamMask("Morth avenged Vigil. Bone Deck. |cffff0000Morth|r and Zoë's kill, Morthal") == "Member 2 avenged Member 3. Bone Deck. |cffff0000Member 2|r and Member 4's kill, Morthal",
+        "names are masked as whole words, beside color codes too: " .. vns.streamMask("Morth avenged Vigil. Bone Deck. |cffff0000Morth|r and Zoë's kill, Morthal"))
+    vns.stream.on = false
+    check(vns.streamText("Morth") == "Morth", "nothing is masked while the mode is off")
+    VP.stBuilt = false
+    if not env.UDLBlackLedgerFrame.shown then slash(vigil, "") end
+    VP.openView("roster")
+    check(not vns.stream.on and not anyText(vigil, "STREAMER MODE"), "no badge while it is off")
+    local said = tostring(slash(vigil, "streamer"))
+    check(vns.stream.on and vns.featureOn(vdb.ui, "streamer") and anyText(vigil, "STREAMER MODE") and VP.stBadgeText.shown ~= false, "/bl streamer turns it on and the badge shows")
+    check(vns.stream.alias.Morth ~= nil and vns.stream.alias.Vigil ~= nil, "the guild's roster is numbered")
+    local savedPrint = #env.printed
+    VP.alert("test", "Morth calls for you", {force = true})
+    local line = env.printed[#env.printed]
+    check(#env.printed > savedPrint and line:find(vns.stream.alias.Morth, 1, true) and not line:find("Morth", 1, true), "an alert's chat line masks the name: " .. tostring(line))
+    VP.openView("roster")
+    -- Every text and button inside the window, wherever it was made.
+    local leaks, masked = {}, false
+    local function scan(w)
+        for _, list in ipairs({rawget(w, "regs") or {}, rawget(w, "kids") or {}}) do
+            for _, x in ipairs(list) do
+                if x.kind == "FontString" or x.kind == "Button" or x.kind == "CheckButton" then
+                    if tostring(x.text):find("Morth", 1, true) then leaks[#leaks+1] = tostring(x.text):sub(1, 40) end
+                    if tostring(x.text):find(vns.stream.alias.Morth, 1, true) then masked = true end
+                end
+                scan(x)
+            end
+        end
+    end
+    scan(env.UDLBlackLedgerFrame)
+    check(#leaks == 0 and masked, "the window shows numbers, not names: " .. table.concat(leaks, " | "))
+    VP.openView("council")
+    check(VP.stCoverFrame and VP.stCoverFrame.shown ~= false and anyText(vigil, "Streamer mode: this screen is hidden"), "a Council screen is covered")
+    VP.openView("roster")
+    check(VP.stCoverFrame.shown == false, "an open screen is not")
+    VP.openView("evidence")
+    check(VP.stCoverFrame.shown ~= false, "the evidence screen is covered")
+    env.UDLBlackLedger_Streamer()
+    check(not vns.stream.on and VP.stCoverFrame.shown == false and VP.stBadgeText.shown == false, "the key turns it off, and the cover and badge go")
+    check(env.BINDING_NAME_UDLBLACKLEDGER_STREAMER ~= nil, "the key has a name in the game's key bindings")
+    VP.alert("test", "Morth calls for you", {force = true})
+    check(env.printed[#env.printed]:find("Morth", 1, true), "names are back when it is off")
+    vdb.ui.features.streamer = nil
+    VP.stSync()
+    VP.openView("home")
+end
 do
     -- The sacrifice to Myrkul (December 17, 2026): a listed dungeon's bosses tick off as they fall, and the final
     -- boss is offered to Myrkul with one click, one hotkey or /blackledger sacrifice.

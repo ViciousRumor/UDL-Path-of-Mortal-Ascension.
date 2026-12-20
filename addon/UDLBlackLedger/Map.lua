@@ -168,7 +168,7 @@ function ns.newMapPainter(gm, api)
             d:SetScript("OnEnter", function(self)
                 if api.GameTooltip then
                     api.GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    api.GameTooltip:SetText(self.label or "")
+                    api.GameTooltip:SetText(ns.streamText and ns.streamText(self.label or "") or self.label or "")
                     api.GameTooltip:Show()
                 end
             end)
@@ -226,7 +226,7 @@ function ns.newMapPainter(gm, api)
                 d.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                 d.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 d:SetSize(size, size)
-                d.nameText:SetText(names and name or "")
+                d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 d:Show()
             end
         end
@@ -322,7 +322,7 @@ function ns.newMapPainter(gm, api)
                     f.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                     f.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 end
-                d.nameText:SetText(names and name or "")
+                d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 m.nameText:SetText("")
                 pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3)
                 if not skipMinimap then pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) end

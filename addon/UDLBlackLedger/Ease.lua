@@ -5,6 +5,7 @@ local _, ns = ...
 
 -- One headline a version, shown once in the login line.
 ns.WHATS_NEW = {
+    ["0.100.0"] = "Myrkul speaks your alerts, and Streamer mode hides names and Council screens",
     ["0.99.0"] = "Ghost run on the run tracker and Battle replay from the War Chronicle",
     ["0.98.0"] = "Game log lines matched by guildmates, an Oath suggested for your week and the last word on your killer",
     ["0.97.0"] = "The Banner, Same layer? and the War Camp",
