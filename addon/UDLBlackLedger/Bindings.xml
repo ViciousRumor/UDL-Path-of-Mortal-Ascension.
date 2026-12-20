@@ -41,4 +41,7 @@
     <Binding name="UDLBLACKLEDGER_STREAMER" category="ADDONS">
         UDLBlackLedger_Streamer()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_LAYOUT" category="ADDONS">
+        UDLBlackLedger_Layout()
+    </Binding>
 </Bindings>
