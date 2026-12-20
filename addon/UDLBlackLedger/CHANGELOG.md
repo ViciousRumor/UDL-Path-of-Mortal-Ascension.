@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.102.1
+- **Fix, Rare spawn calls** (review of 0.95.0, Decide row 121): a rare's name and zone hold 60 characters at most, 50 rares are kept with the oldest dropped first, and one member's call of another rare is heard once a minute. Before, an addon could send any number of calls of any length.
+
 ## 0.102.0
 - **Twelve more splash lines** (Login splash; owner's pick, Decide row 112): Since you were away, Inner Council work (Council only), Today's event, Oath closest to done, Today's Whispers, Tonight's Omens, Weekly Rite, Lockouts and keys, Guildmates on now, Open games, Repair and bags, Tip of the day.
 - Each line has its own on or off in Settings, Login splash, and all are on from the start. **/bl splash online** turns one line on or off. **/bl splash lines** lists them.

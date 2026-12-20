@@ -6029,6 +6029,18 @@ do
     check(vns.rares(vdb)["Dungeon Rare"] == nil, "nothing is called inside an instance")
     morth.env.game.inInstance, morth.env.game.kind, morth.env.game.target, morth.env.game.rareKind = false, nil, nil, nil
     check(vns.receiveRare(vdb, {by = "Stranger", name = "X", kind = "rare", zone = "Z", at = now}, "Stranger", {}, now) == nil, "a stranger's rare call is refused")
+    -- 0.102.1: limits on rare calls.
+    local rr, rroster = {}, {Morth = {}, Bone = {}}
+    local function rare(who, name, zone, at) return vns.receiveRare(rr, {by = who, name = name, kind = "rare", zone = zone or "Zone", at = at}, who, rroster, at) end
+    check(rare("Morth", ("n"):rep(61), nil, 1000) == nil and rare("Morth", "Ok", ("z"):rep(61), 1000) == nil and next(vns.rares(rr)) == nil, "a rare name or zone over 60 characters is refused")
+    check(rare("Morth", ("n"):rep(60), nil, 1000) == "rare", "one of 60 characters is heard")
+    check(rare("Morth", "Second", nil, 1030) == nil and rare("Bone", "Second", nil, 1030) == "rare" and rare("Morth", "Third", nil, 1061) == "rare", "a member's next rare call is heard a minute later, and another member's at once")
+    for i = 1, 60 do rare(i % 2 == 0 and "Morth" or "Bone", "Rare " .. i, nil, 2000 + i * 61) end
+    local kept = 0
+    for _ in pairs(vns.rares(rr)) do kept = kept + 1 end
+    check(kept == 50 and vns.rares(rr)["Rare 60"] and vns.rares(rr)["Rare 11"] and not vns.rares(rr)["Rare 10"] and not vns.rares(rr).Second, "50 rares are kept, the oldest go first")
+    local long = vns.decode(vns.buildRare("Morth", "Name", "rare", ("z"):rep(90), 0, 0, 0, 1))
+    check(#long.zone == 60, "an addon's own call cuts a long zone name")
 
     -- The premade board.
     slash(morth, "premade Warsong Gulch 20")
