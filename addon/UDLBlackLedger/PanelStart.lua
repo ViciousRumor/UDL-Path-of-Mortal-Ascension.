@@ -6,6 +6,7 @@ local addonName, ns = ...
 --   PanelShared.lua   functions every screen uses
 --   PanelPath.lua, PanelGuild.lua, PanelPvP.lua, PanelPvE.lua, PanelOrder.lua, PanelCouncil.lua
 --                     the functions of each tab's screens
+--   PanelFrame.lua    the one screen shape: the gear, the main button and the empty state
 --   Panel.lua         everything that runs as the addon loads, in its first order
 -- Rules for these files:
 --   Each starts with setfenv(1, ns.panelEnv). A name set at the top level of any of them is shared by all.
@@ -18,4 +19,4 @@ setfenv(1, ns.panelEnv)
 G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
 -- The panel files, in load order.
 ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua",
-    "PanelOrder.lua", "PanelCouncil.lua", "Panel.lua"}
+    "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua"}

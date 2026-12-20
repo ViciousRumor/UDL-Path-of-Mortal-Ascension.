@@ -1,0 +1,107 @@
+local _, ns = ...
+
+-- The one screen shape (0.104.0, overhaul stage 2). Every screen is drawn the same way:
+--   a title, then one line that says what the screen is for
+--   one clear main button
+--   an empty state that says what to do
+--   a gear that opens only that screen's settings
+--   a ? that opens the guide at that screen's section
+--   Back, Search and Close in the same places everywhere
+-- A screen states its own parts here with ns.shape(key, def). A part it leaves out is not drawn.
+--   def.line      the one line. Left out, the screen's caption is used
+--   def.main      {label = text or function(db), run = function(), show = function(db)}
+--   def.empty     function(db) returning nil, or the text and an optional button label and function
+--   def.settings  extra rows for the gear: {{name = text, get = function(db), set = function(db)}}
+-- Nothing here verifies anything or awards Favor.
+
+ns.SHAPES = ns.SHAPES or {}
+ns.SHAPE_PARTS = {"Title", "One line", "Main button", "Empty state", "Gear", "?", "Back", "Search", "Close"}
+
+function ns.shape(key, def)
+    local s = ns.SHAPES[key] or {}
+    for k, v in pairs(def or {}) do s[k] = v end
+    ns.SHAPES[key] = s
+    return s
+end
+function ns.shapeOf(key) return ns.SHAPES[key] or {} end
+
+-- The screen's one line: its own, or its caption.
+function ns.shapeLine(key, caption)
+    local s = ns.shapeOf(key)
+    local line = s.line or caption or ""
+    return (tostring(line):gsub("%.$", ""))
+end
+
+-- The main button now: label and run, or nil when the screen has none or hides it.
+function ns.shapeMain(key, db)
+    local m = ns.shapeOf(key).main
+    if type(m) ~= "table" or type(m.run) ~= "function" then return nil end
+    if m.show and not m.show(db) then return nil end
+    local label = type(m.label) == "function" and m.label(db) or m.label
+    if type(label) ~= "string" or label == "" then return nil end
+    return label, m.run
+end
+
+-- The empty state now: text, button label and function, or nil when the screen has something to show.
+function ns.shapeEmpty(key, db)
+    local e = ns.shapeOf(key).empty
+    if type(e) ~= "function" then return nil end
+    local ok, text, label, run = pcall(e, db)
+    if not ok or type(text) ~= "string" or text == "" then return nil end
+    return text, type(label) == "string" and type(run) == "function" and label or nil, run
+end
+
+-- What belongs to one screen, read from the lists the addon already keeps: the feature switches whose
+-- screens include it, the trackers that open it or belong to those switches, and the alerts of those switches.
+-- trackers: the tracker list (G.TRACKERS), {key, title, view}.
+function ns.screenParts(key, trackers)
+    local out = {features = {}, trackers = {}, alerts = {}}
+    local fset, tset = {}, {}
+    for _, f in ipairs(ns.FEATURES or {}) do
+        for _, c in ipairs(f.cards or {}) do
+            if c == key and not fset[f.key] then
+                fset[f.key] = true
+                out.features[#out.features+1] = f
+                for _, t in ipairs(f.trackers or {}) do tset[t] = true end
+            end
+        end
+    end
+    for _, t in ipairs(trackers or {}) do
+        if t.view == key or tset[t.key] then out.trackers[#out.trackers+1] = t end
+    end
+    for _, a in ipairs(ns.ALERTS or {}) do
+        if a.feature and fset[a.feature] then out.alerts[#out.alerts+1] = a end
+    end
+    return out
+end
+
+-- The gear's rows for one screen: {kind, key, name, on}. ui: the member's settings. shown: tracker key -> shown.
+function ns.gearRows(key, ui, trackers, shown)
+    local parts, rows = ns.screenParts(key, trackers), {}
+    for _, f in ipairs(parts.features) do
+        rows[#rows+1] = {kind = "feature", key = f.key, name = f.name, on = ns.featureOn(ui, f.key), line = f.line}
+    end
+    for _, t in ipairs(parts.trackers) do
+        rows[#rows+1] = {kind = "tracker", key = t.key, name = tostring(t.title) .. " tracker", on = shown and shown[t.key] and true or false}
+    end
+    for _, a in ipairs(parts.alerts) do
+        rows[#rows+1] = {kind = "alert", key = a.key, name = tostring(a.name) .. " alert", on = ns.alertConf(ui, a.key).on and true or false}
+    end
+    for _, s in ipairs(ns.shapeOf(key).settings or {}) do
+        rows[#rows+1] = {kind = "own", key = s.name, name = s.name, get = s.get, set = s.set}
+    end
+    return rows
+end
+
+-- The One line test: every screen has a title and one line of at most 110 characters with no end period.
+-- screens: {{key, title, caption}}. Returns the lines that fail.
+function ns.shapeProblems(screens)
+    local bad = {}
+    for _, s in ipairs(screens) do
+        local line = ns.shapeLine(s.key, s.caption)
+        if not s.title or s.title == "" then bad[#bad+1] = s.key .. ": no title" end
+        if line == "" then bad[#bad+1] = s.key .. ": no line"
+        elseif #line > 110 then bad[#bad+1] = s.key .. ": the line is over 110 characters" end
+    end
+    return bad
+end

@@ -171,7 +171,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1428,7 +1428,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 45, "the check names the game interface and twenty nine things")
-check(checkLines[45]:find("Panel files: 9 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[45]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -8500,5 +8500,108 @@ end)()
     table.sort(found)
     check(#found == 0, "no buttons overlap on any screen: " .. table.concat(found, "\n"))
 end)()
+
+do
+    -- 0.104.0: the one screen shape. Every screen has a title and one line, a gear with only its own settings,
+    -- a ? that does something, and room for one main button and an empty state.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    env.SlashCmdList.UDLBLACKLEDGER("")
+    check(#VP.shapeProblems() == 0, "every screen has a title and one line: " .. table.concat(VP.shapeProblems(), ", "))
+    check(#ns.SHAPE_PARTS == 9 and ns.FEATURE_BY.gear ~= nil and ns.TEST_BY.shape ~= nil, "the shape has nine parts, a switch and a test")
+    -- The gear lists what belongs to the open screen and nothing else.
+    VP.openView("souls")
+    check(VP.gear.shown and not VP.gearPanel.shown and not VP.mainButton.shown and not VP.emptyState.shown,
+        "the gear shows on a screen. No screen has a main button or an empty state yet")
+    local rows = VP.gearRowsNow("souls")
+    local kinds, names = {}, {}
+    for _, r in ipairs(rows) do kinds[r.kind] = (kinds[r.kind] or 0) + 1; names[r.name] = r end
+    check(names["Souls of the Slain"] and names["Souls tracker"] and kinds.feature == 1 and (kinds.tracker or 0) >= 3,
+        "the Souls gear holds its switch and its trackers")
+    for _, r in ipairs(rows) do
+        if r.kind == "alert" then check(ns.ALERT_BY[r.key].feature == "souls", "a gear alert belongs to the screen's switch: " .. r.key) end
+    end
+    check(names["War fronts"] == nil and names["Crown of Bones"] == nil, "another screen's switches are not in the gear")
+    VP.gear.scripts.OnClick(VP.gear)
+    check(VP.gearPanel.shown and VP.gearKey == "souls" and VP.gearPanel.title.text == "Souls of the Slain settings", "selecting the gear opens that screen's settings")
+    -- A tracker row flips the tracker and reads Shown or Hidden.
+    local trow
+    for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.kind == "tracker" and b.row.key == "souls" then trow = b end end
+    check(trow and (trow.label.text == "Souls tracker: Shown" or trow.label.text == "Souls tracker: Hidden"), "a tracker row says Shown or Hidden")
+    local before = VP.shapeTrackersShown().souls
+    trow.scripts.OnClick(trow)
+    check(VP.shapeTrackersShown().souls == not before, "selecting a tracker row flips the tracker")
+    trow.scripts.OnClick(trow)
+    check(VP.shapeTrackersShown().souls == before, "selecting it again puts it back")
+    -- An alert row flips the alert.
+    local arow
+    for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.kind == "alert" then arow = b; break end end
+    if arow then
+        local key = arow.row.key
+        local was = ns.alertConf(VP.state().ui, key).on
+        arow.scripts.OnClick(arow)
+        check(ns.alertConf(VP.state().ui, key).on == not was, "selecting an alert row flips the alert")
+        for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.key == key and b.row.kind == "alert" then b.scripts.OnClick(b) end end
+        check(ns.alertConf(VP.state().ui, key).on == was, "and back")
+    end
+    -- Another screen closes the panel. The gear is not on Settings.
+    VP.openView("handbook")
+    check(not VP.gearPanel.shown and VP.gearKey == nil and VP.gear.shown, "opening another screen closes the gear panel")
+    VP.gear.scripts.OnClick(VP.gear)
+    VP.gear.scripts.OnClick(VP.gear)
+    check(not VP.gearPanel.shown, "selecting the gear again closes it")
+    VP.openView("settings")
+    check(not VP.gear.shown, "Settings has no gear")
+    -- The switch.
+    VP.openView("souls")
+    ns.setFeature(VP.state().ui, "gear", false)
+    VP.layout()
+    check(not VP.gear.shown, "Screen settings off hides the gear")
+    ns.setFeature(VP.state().ui, "gear", true)
+    VP.layout()
+    check(VP.gear.shown, "and on shows it")
+    -- A screen states its parts: one line, a main button, an empty state.
+    local ran = 0
+    ns.shape("handbook", {main = {label = "Open the guide", run = function() ran = ran + 1; return "Guide opened." end, show = function() return true end}})
+    VP.openView("handbook")
+    check(VP.mainButton.shown and VP.mainButton.label.text == "Open the guide", "a screen's main button shows beside Back")
+    VP.mainButton.scripts.OnClick(VP.mainButton)
+    check(ran == 1 and anyText(vigil, "Guide opened."), "selecting it runs it and says what happened")
+    VP.openView("souls")
+    check(not VP.mainButton.shown, "a screen without one shows none")
+    ns.SHAPES.handbook.main.show = function() return false end
+    VP.openView("handbook")
+    check(not VP.mainButton.shown, "a main button can hide itself")
+    ns.SHAPES.handbook = nil
+    local did = 0
+    ns.shape("handbook", {empty = function() return "No guide yet.", "Ask Inner Council", function() did = did + 1 end end})
+    VP.layout()
+    check(VP.emptyState.shown and VP.emptyState.text.text == "No guide yet." and VP.emptyState.button.shown, "an empty screen says what to do, with one button")
+    VP.emptyState.button.scripts.OnClick(VP.emptyState.button)
+    check(did == 1, "the empty state's button runs")
+    ns.SHAPES.handbook.empty = function() return nil end
+    VP.layout()
+    check(not VP.emptyState.shown, "a screen with something to show has no empty state")
+    ns.SHAPES.handbook = nil
+    check(ns.shapeLine("x", "A caption.") == "A caption" and ns.shapeLine("handbook", nil) == "", "the one line is the caption without its end period")
+    check(#ns.shapeProblems({{key = "a", title = "A", caption = string.rep("x", 111)}, {key = "b", title = "", caption = "ok"}, {key = "c", title = "C"}}) == 3,
+        "the One line test names a long line, a missing title and a missing line")
+    -- /bl test shape: a sample on the open screen.
+    VP.openView("souls")
+    env.SlashCmdList.UDLBLACKLEDGER("test shape")
+    check(VP.mainButton.shown and VP.mainButton.label.text == "Sample main button" and VP.emptyState.shown, "/bl test shape shows a sample main button and empty state")
+    VP.emptyState.button.scripts.OnClick(VP.emptyState.button)
+    check(not VP.emptyState.shown and not VP.mainButton.shown, "the sample's button ends the sample")
+    -- A ? on a screen with no guide section says the screen's facts.
+    local lines = VP.helpSay("favor")
+    check(#lines >= 1 and anyText(vigil, lines[1]), "a ? with no guide section says the screen's facts in the message line")
+    -- Back, Search and Close keep their places on every screen.
+    local function place(w) return tostring(w.point and w.point[1]) .. tostring(w.point and w.point[4]) .. tostring(w.point and w.point[5]) end
+    VP.openView("souls")
+    local b1, c1, f1 = place(VP.back), place(VP.close), place(VP.find)
+    VP.openView("favor")
+    check(b1 == place(VP.back) and c1 == place(VP.close) and f1 == place(VP.find), "Back, Search and Close sit in the same places on every screen")
+    env.SlashCmdList.UDLBLACKLEDGER("")
+end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

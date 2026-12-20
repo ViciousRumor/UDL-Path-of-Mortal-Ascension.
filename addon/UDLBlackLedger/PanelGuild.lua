@@ -395,7 +395,7 @@ function G.makeHelp(key)
     -- 0.89.0: on a PvP screen, selecting the ? opens the PvP guide at that screen's section.
     b:SetScript("OnClick", function()
         local kind, section = G.guideFor(key)
-        if kind then G.openGuide(section, kind) end
+        if kind then G.openGuide(section, kind) else G.helpSay(key) end
     end)
     G.helpButtons[key] = b
 end
