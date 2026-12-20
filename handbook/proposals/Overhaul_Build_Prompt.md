@@ -4,14 +4,15 @@ For the Claude Code session that builds the addon. Written December 19, 2026, fr
 The research behind it is the doc "Black Ledger overhaul: research and design plan".
 The owner's picks for every screen, tracker and name are on the Take stock tab of the spreadsheet.
 
-## Do not start until
+## Before you start
 
-- The owner says the Test in game tab is far enough along. Nothing is redesigned on top of untested screens.
+- Cleared to start. The owner chose "Start the overhaul now, test after" on December 20, 2026 (Decide tab, row 128).
+- Nothing is tested in game yet. Wherever a design depends on what WoW Forever allows, build the safe fallback and add a Forever check row to the Test in game tab.
 - The owner has gone through the Take stock tab. A blank answer means the pick in its column F.
 
 ## The owner's priorities, December 20, 2026
 
-- The overhaul happens as soon as possible. How much testing comes first is the owner's pick on Decide row 128.
+- The overhaul starts now. In-game testing comes after it, once, on the rebuilt screens.
 - Every part of the addon gets a full check for anything missed in development. The Full check tab of the spreadsheet lists the areas and where each stands.
 - The Path comes first in the overhaul. Its look and its working must be right: plan, track, prove, send, read the judgment.
 - The evidence system is thought through end to end before any screen of it is redrawn.
