@@ -14458,6 +14458,421 @@
       "after": "UDL-SE-0372"
     },
     {
+      "id": "UDL-IE-0338",
+      "name": "The Crown Kept I",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 5,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Earn 30 minutes of Crown glory while you hold the Crown of Bones.\n- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.\n- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Earn 30 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Earn 30 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "pool": true
+    },
+    {
+      "id": "UDL-IE-0339",
+      "name": "The Crown Kept II",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Kept I, which must be verified first.\n- Earn 60 minutes of Crown glory while you hold the Crown of Bones.\n- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.\n- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Kept I, which must be verified first.",
+        "Earn 60 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Kept I, which must be verified first.",
+        "Earn 60 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "pool": true,
+      "after": "UDL-IE-0338"
+    },
+    {
+      "id": "UDL-IE-0340",
+      "name": "The Crown Kept III",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Kept II, which must be verified first.\n- Earn 120 minutes of Crown glory while you hold the Crown of Bones.\n- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.\n- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Kept II, which must be verified first.",
+        "Earn 120 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Kept II, which must be verified first.",
+        "Earn 120 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "pool": true,
+      "after": "UDL-IE-0339"
+    },
+    {
+      "id": "UDL-IE-0341",
+      "name": "The Crown Kept IV",
+      "rank": "Initiate",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Kept III, which must be verified first.\n- Earn 240 minutes of Crown glory while you hold the Crown of Bones.\n- Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.\n- The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Kept III, which must be verified first.",
+        "Earn 240 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Kept III, which must be verified first.",
+        "Earn 240 minutes of Crown glory while you hold the Crown of Bones.",
+        "Crown glory counts each minute you hold it flagged for PvP, outside towns, sanctuaries, rest and instances.",
+        "The minute counts only with an enemy player seen in the last 5 minutes, on a Claimed Ground, or in a zone with zone pressure this hour.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.",
+      "pool": true,
+      "after": "UDL-IE-0340"
+    },
+    {
+      "id": "UDL-SE-0374",
+      "name": "The Crown Reclaimed I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Reclaim the Crown of Bones from a Crown-thief 1 time, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Reclaim the Crown of Bones from a Crown-thief 1 time, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Reclaim the Crown of Bones from a Crown-thief 1 time, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0375",
+      "name": "The Crown Reclaimed II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Reclaimed I, which must be verified first.\n- Reclaim the Crown of Bones from a Crown-thief 3 times, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Reclaimed I, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 3 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Reclaimed I, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 3 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "pool": true,
+      "after": "UDL-SE-0374"
+    },
+    {
+      "id": "UDL-SE-0376",
+      "name": "The Crown Reclaimed III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Reclaimed II, which must be verified first.\n- Reclaim the Crown of Bones from a Crown-thief 6 times, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Reclaimed II, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 6 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Reclaimed II, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 6 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "pool": true,
+      "after": "UDL-SE-0375"
+    },
+    {
+      "id": "UDL-SE-0377",
+      "name": "The Crown Reclaimed IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Reclaimed III, which must be verified first.\n- Reclaim the Crown of Bones from a Crown-thief 10 times, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Reclaimed III, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 10 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Reclaimed III, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 10 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "pool": true,
+      "after": "UDL-SE-0376"
+    },
+    {
+      "id": "UDL-SE-0378",
+      "name": "The Crown Reclaimed V",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “The Crown is ours. Whoever takes it answers to the dead.”\n\nObjectives:\n\n- Follows The Crown Reclaimed IV, which must be verified first.\n- Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.\n- A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Crown Reclaimed IV, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Crown Reclaimed IV, which must be verified first.",
+        "Reclaim the Crown of Bones from a Crown-thief 15 times, by killing the enemy who holds it.",
+        "A reclaim counts only with the Crown-thief targeted when the honorable kill is credited.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.",
+      "pool": true,
+      "after": "UDL-SE-0377"
+    },
+    {
+      "id": "UDL-SE-0379",
+      "name": "The Warden's Watch I",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 10,
+      "activity": "PvP",
+      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Save 3 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Save 3 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Save 3 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0380",
+      "name": "The Warden's Watch II",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 15,
+      "activity": "PvP",
+      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch I, which must be verified first.\n- Save 8 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Warden's Watch I, which must be verified first.",
+        "Save 8 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Warden's Watch I, which must be verified first.",
+        "Save 8 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0381",
+      "name": "The Warden's Watch III",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 20,
+      "activity": "PvP",
+      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch II, which must be verified first.\n- Save 15 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Warden's Watch II, which must be verified first.",
+        "Save 15 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Warden's Watch II, which must be verified first.",
+        "Save 15 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0382",
+      "name": "The Warden's Watch IV",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch III, which must be verified first.\n- Save 25 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Warden's Watch III, which must be verified first.",
+        "Save 25 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Warden's Watch III, which must be verified first.",
+        "Save 25 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "pool": true
+    },
+    {
+      "id": "UDL-SE-0383",
+      "name": "The Warden's Watch V",
+      "rank": "Squire",
+      "type": "Elective",
+      "favor": 25,
+      "activity": "PvP",
+      "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch IV, which must be verified first.\n- Save 40 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
+      "verification": "Inner Council exclusively verifies completion and authorizes Favor. Supporting evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+      "objectives": [
+        "Follows The Warden's Watch IV, which must be verified first.",
+        "Save 40 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved."
+      ],
+      "verificationAuthority": "Inner Council",
+      "completionSteps": [
+        "Check with Inner Council before you start.",
+        "Follows The Warden's Watch IV, which must be verified first.",
+        "Save 40 guildmates as a Warden of the Veil.",
+        "A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.",
+        "Counts are totals since your Path was approved.",
+        "Send the evidence listed for this quest through the Black Ledger.",
+        "Wait for Inner Council to review your submission. Make any corrections they request."
+      ],
+      "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
+      "pool": true
+    },
+    {
       "id": "UDL-I-0016",
       "name": "The Dungeon Path",
       "rank": "Initiate",
