@@ -19,7 +19,7 @@ Proposed Sworn Oaths for The Path. Not guild policy until the owner approves eac
 - Attendance: taken in the Black Ledger by a Knight or Inner Council member at the event.
 - Inner Council judges every deed. Nothing here awards Favor by itself.
 
-Proposed: 14 - Approved: 313 - Retired: 22
+Proposed: 0 - Approved: 327 - Retired: 22
 
 ## Handbook quests the owner rejected
 
@@ -267,7 +267,7 @@ Evidence: Game log: battlegrounds finished, with each result and the UDL members
 
 Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
-**The Crown Kept I** - 5 Favor - Proposed - `UDL-IE-0338`
+**The Crown Kept I** - 5 Favor - Approved - `UDL-IE-0338`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -278,7 +278,7 @@ Note: Approved December 17, 2026, changed as the owner asked. Win 5 matches.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Favor follows the owner's tiers.
 
 **The First Banner I** - 5 Favor - Approved - `UDL-IE-0330`
 
@@ -613,7 +613,7 @@ Evidence: Game log: arena matches finished in the battleground record, with the 
 
 Note: Dungeon and battleground goals, approved December 17, 2026.
 
-**The Crown Kept II** - 10 Favor - Proposed - `UDL-IE-0339`
+**The Crown Kept II** - 10 Favor - Approved - `UDL-IE-0339`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -625,7 +625,7 @@ Note: Dungeon and battleground goals, approved December 17, 2026.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Favor follows the owner's tiers.
 
 **The First Banner II** - 10 Favor - Approved - `UDL-IE-0331`
 
@@ -994,7 +994,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Crown Kept III** - 15 Favor - Proposed - `UDL-IE-0340`
+**The Crown Kept III** - 15 Favor - Approved - `UDL-IE-0340`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -1006,9 +1006,9 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Favor follows the owner's tiers.
 
-**The Crown Kept IV** - 15 Favor - Proposed - `UDL-IE-0341`
+**The Crown Kept IV** - 15 Favor - Approved - `UDL-IE-0341`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -1020,7 +1020,7 @@ Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decisi
 
 Evidence: Black Ledger: Souls of the Slain shows your reign and Crown glory. Screenshot it, with the War Room banner while you hold the Crown.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept). Favor follows the owner's tiers.
 
 **The First Banner III** - 15 Favor - Approved - `UDL-IE-0332`
 
@@ -2104,7 +2104,7 @@ Evidence: Game log: honorable kills with each enemy's race and class.
 
 Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Crown Reclaimed I** - 10 Favor - Proposed - `UDL-SE-0374`
+**The Crown Reclaimed I** - 10 Favor - Approved - `UDL-SE-0374`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -2114,7 +2114,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers.
 
 **The Field's First I** - 10 Favor - Approved - `UDL-SE-0306`
 
@@ -2371,7 +2371,7 @@ Evidence: Proof Capture screenshot at the site during each attack, with the Defe
 
 Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
 
-**The Warden's Watch I** - 10 Favor - Proposed - `UDL-SE-0379`
+**The Warden's Watch I** - 10 Favor - Approved - `UDL-SE-0379`
 
 > The dead do not sleep. Someone keeps the watch.
 
@@ -2381,7 +2381,7 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 
 Evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers.
 
 **The Bones of the Field II** - 15 Favor - Approved - `UDL-SE-0291`
 
@@ -2410,7 +2410,7 @@ Evidence: Game log: honorable kills with each enemy's race and class.
 
 Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Crown Reclaimed II** - 15 Favor - Proposed - `UDL-SE-0375`
+**The Crown Reclaimed II** - 15 Favor - Approved - `UDL-SE-0375`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -2421,7 +2421,7 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers.
 
 **The Field's First II** - 15 Favor - Approved - `UDL-SE-0355`
 
@@ -2722,7 +2722,7 @@ Evidence: Proof Capture screenshot at the site during each attack, with the Defe
 
 Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
 
-**The Warden's Watch II** - 15 Favor - Proposed - `UDL-SE-0380`
+**The Warden's Watch II** - 15 Favor - Approved - `UDL-SE-0380`
 
 > The dead do not sleep. Someone keeps the watch.
 
@@ -2733,7 +2733,7 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 
 Evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers.
 
 **The Banner over Alterac Valley** - 20 Favor - Approved - `UDL-SE-0253`
 
@@ -2810,7 +2810,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Crown Reclaimed III** - 20 Favor - Proposed - `UDL-SE-0376`
+**The Crown Reclaimed III** - 20 Favor - Approved - `UDL-SE-0376`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -2821,7 +2821,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers.
 
 **The Culling of the Gnomes** - 20 Favor - Approved - `UDL-SE-0259`
 
@@ -3149,7 +3149,7 @@ Evidence: Game log: battlegrounds finished, with each result, with the guildmate
 
 Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
-**The Warden's Watch III** - 20 Favor - Proposed - `UDL-SE-0381`
+**The Warden's Watch III** - 20 Favor - Approved - `UDL-SE-0381`
 
 > The dead do not sleep. Someone keeps the watch.
 
@@ -3160,7 +3160,7 @@ Note: Retired December 17, 2026: the dungeon and battleground goals replace it.
 
 Evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers.
 
 **The Warsong Season** - 20 Favor - Retired - `UDL-SE-0210`
 
@@ -3226,7 +3226,7 @@ Evidence: Game log: honorable kills with each enemy's race and class.
 
 Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request). Approved by the owner December 18, 2026 (War Oaths tab). Favor is Claude's proposal.
 
-**The Crown Reclaimed IV** - 25 Favor - Proposed - `UDL-SE-0377`
+**The Crown Reclaimed IV** - 25 Favor - Approved - `UDL-SE-0377`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -3237,9 +3237,9 @@ Note: War Oath chain, proposed December 18, 2026 (tiers at the owner's request).
 
 Evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers.
 
-**The Crown Reclaimed V** - 25 Favor - Proposed - `UDL-SE-0378`
+**The Crown Reclaimed V** - 25 Favor - Approved - `UDL-SE-0378`
 
 > The Crown is ours. Whoever takes it answers to the dead.
 
@@ -3250,7 +3250,7 @@ Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decisi
 
 Evidence: Black Ledger: the Crown claimed alert and the War Room banner naming you as holder after each reclaim. Inner Council checks it against the guild's war record.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.88.0 (owner decision: add The Crown Kept; the Squire chain is named The Crown Reclaimed so each name stays unique). Favor follows the owner's tiers.
 
 **The Culling of the Dwarves** - 25 Favor - Approved - `UDL-SE-0257`
 
@@ -3763,7 +3763,7 @@ Evidence: Proof Capture screenshot at the site during each attack, with the Defe
 
 Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approved by the owner December 18, 2026 (War Oaths tab), in the Branch of War (Decide row 24). Favor is Claude's proposal.
 
-**The Warden's Watch IV** - 25 Favor - Proposed - `UDL-SE-0382`
+**The Warden's Watch IV** - 25 Favor - Approved - `UDL-SE-0382`
 
 > The dead do not sleep. Someone keeps the watch.
 
@@ -3774,9 +3774,9 @@ Note: Conquest Oath chain (Overlord Forever), drafted December 18, 2026. Approve
 
 Evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers.
 
-**The Warden's Watch V** - 25 Favor - Proposed - `UDL-SE-0383`
+**The Warden's Watch V** - 25 Favor - Approved - `UDL-SE-0383`
 
 > The dead do not sleep. Someone keeps the watch.
 
@@ -3787,7 +3787,7 @@ Note: War Oath chain, proposed December 19, 2026 with addon 0.89.0 (owner decisi
 
 Evidence: Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.
 
-Note: War Oath chain, proposed December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Waiting for Inner Council. Favor follows the owner's tiers.
+Note: War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers.
 
 ### PvE (The Branch of Skulls)
 
