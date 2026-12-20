@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.106.0
+- **The frame, part 4: one layout mode.** Type **/bl layout**, search for layout, or bind Layout mode in the game's key bindings.
+- **Every tracker shows at once,** open, with sample lines where it has nothing to say. Trackers you keep hidden show only while you place them.
+- **Drag to place.** Each tracker drags in the mode, even when trackers are locked. The window steps aside and comes back after.
+- **One Done.** Done keeps the new places. Undo puts back the places the mode started with. After Done, **/bl layout undo** takes that Done back.
+- It has its own switch: Settings, Feature switches, Layout mode. Test command: **/bl test layout**.
+- No screen shows anything new. Lock, Unlock and Reset in Settings work as before until the screens move onto the frame.
+
 ## 0.105.0
 - **The frame, part 3: one search.** Find a screen is now Search. One box finds screens, settings, names, members, Oaths, dungeons and enemies.
 - **Change a setting where you find it.** A switch, a tracker or an alert shows its state in the result. Select it to turn it on or off. Select it again to put it back. Enter never changes a setting.

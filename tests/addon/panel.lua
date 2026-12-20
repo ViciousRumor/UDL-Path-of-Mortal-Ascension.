@@ -8665,4 +8665,71 @@ do
     env.SlashCmdList.UDLBLACKLEDGER("")
 end
 
+do
+    -- 0.106.0: the one layout mode. Every tracker shows at once. Drag to place. One Done.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    local ui = VP.trackerUi()
+    ns.setFeature(ui, "layout", true)
+    check(ns.FEATURE_BY.layout and ns.wordFind("Layout mode") ~= nil and ns.searchActions("layout")[1].key == "layout", "Layout mode has a switch, a name and a search action")
+    local snap = ns.layoutSnapshot({a = {point = {"TOP", "TOP", 1, 2}}, b = {}})
+    check(snap.a[3] == 1 and snap.b == false, "a snapshot keeps each place")
+    local tr = {a = {point = {"TOP", "TOP", 9, 2}}, b = {point = {"CENTER", "CENTER", 0, 0}}}
+    check(ns.layoutMoved(tr, snap) == 2 and ns.layoutRestore(tr, snap) == 2 and tr.a.point[3] == 1 and tr.b.point == nil and ns.layoutMoved(tr, snap) == 0, "restore puts every place back")
+    -- Start: every tracker shows, the window steps aside, the bar shows.
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER("") end
+    check(env.UDLBlackLedgerFrame.shown, "the window is open before the mode")
+    local hiddenBefore = 0
+    for _, def in ipairs(VP.TRACKERS) do local f = VP.trackerFrames[def.key]; if not (f and f.shown) then hiddenBefore = hiddenBefore + 1 end end
+    check(hiddenBefore > 0, "some trackers are hidden before the mode")
+    ui.trackerLocked = true
+    env.SlashCmdList.UDLBLACKLEDGER("layout")
+    check(VP.layoutOn and VP.layoutBar.shown and not env.UDLBlackLedgerFrame.shown, "/bl layout starts the mode, shows the bar and moves the window aside")
+    local all = true
+    for _, def in ipairs(VP.TRACKERS) do local f = VP.trackerFrames[def.key]; if not (f and f.shown) then all = false; print("not shown: " .. def.key) end end
+    check(all, "every tracker shows at once")
+    check(VP.layoutBar.done.text == "Done" and VP.layoutBar.undo.text == "Undo", "the bar has one Done and one Undo")
+    local some
+    for _, def in ipairs(VP.TRACKERS) do
+        local f = VP.trackerFrames[def.key]
+        if f.lines[1].text == def.title .. " shows here" then some = def.key end
+    end
+    check(some ~= nil, "a tracker with nothing to say shows sample lines")
+    -- Drag works even when locked.
+    local f = VP.trackerFrames[some]
+    f.StartMoving = f.StartMoving or function() end
+    f.scripts.OnDragStart(f)
+    check(f.dragging == true, "a locked tracker drags in the mode")
+    f.dragging = false
+    local was = ui.trackers[some].point
+    ui.trackers[some].point = {"CENTER", "CENTER", 111, -222}
+    -- Undo in the mode puts it back and stays in the mode.
+    VP.layoutBar.undo.scripts.OnClick(VP.layoutBar.undo)
+    check(VP.layoutOn and ui.trackers[some].point == was or (type(was) == "table" and ui.trackers[some].point[3] == was[3]), "Undo puts the places back and stays in the mode")
+    ui.trackers[some].point = {"CENTER", "CENTER", 111, -222}
+    VP.layoutBar.done.scripts.OnClick(VP.layoutBar.done)
+    check(not VP.layoutOn and not VP.layoutBar.shown and env.UDLBlackLedgerFrame.shown, "Done ends the mode, hides the bar and brings the window back")
+    check(ui.trackers[some].point[3] == 111 and ui.trackerLocked == true, "Done keeps the new place and the lock")
+    local hiddenAfter = 0
+    for _, def in ipairs(VP.TRACKERS) do local t = VP.trackerFrames[def.key]; if not (t and t.shown) then hiddenAfter = hiddenAfter + 1 end end
+    check(hiddenAfter == hiddenBefore, "the trackers that were hidden hide again: " .. hiddenAfter .. " and " .. hiddenBefore)
+    f.dragging = false
+    f.scripts.OnDragStart(f)
+    check(f.dragging ~= true, "a locked tracker stays put outside the mode")
+    -- Undo after Done takes that Done back, once.
+    env.SlashCmdList.UDLBLACKLEDGER("layout undo")
+    check(ui.trackers[some].point == nil or ui.trackers[some].point[3] ~= 111, "/bl layout undo takes the last Done back")
+    check(VP.layoutUndo() == "No layout to undo.", "and there is nothing more to undo")
+    -- The switch.
+    ns.setFeature(ui, "layout", false)
+    check(VP.layoutStart() == "Layout mode is off in Settings, Feature switches." and not VP.layoutOn, "the switch turns Layout mode off")
+    ns.setFeature(ui, "layout", true)
+    -- The test command and the search action.
+    check(VP.runTest("layout") and VP.layoutOn, "/bl test layout starts the mode")
+    VP.findGo({kind = "Do", key = "layout"})
+    check(not VP.layoutOn, "the search action ends the mode when it is on")
+    ui.trackerLocked = false
+    check(env.BINDING_NAME_UDLBLACKLEDGER_LAYOUT == "Layout mode: place every tracker" and type(env.UDLBlackLedger_Layout) == "function", "Layout mode has a key binding")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -788,7 +788,7 @@ local function makeTracker(def)
     end
     f:SetScript("OnDragStart", function(self)
         local ui = G.trackerUi()
-        if not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving() end
+        if G.layoutOn or not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving() end
     end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
@@ -820,6 +820,10 @@ function G.drawTracker(key)
         or G.trackerFeatureOff(key)
     -- The proof stamp shows whenever a proof is taken, whatever the tracker settings: it is part of the proof.
     if key == "proof" then hide = not def.only(db) end
+    -- Layout mode shows every tracker at once, open, with sample lines where it has nothing to say.
+    local sample = false
+    if G.layoutOn then sample, hide = hide, false end
+    local mini = s.minimized and not G.layoutOn
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     local t = G.theme()
@@ -833,15 +837,16 @@ function G.drawTracker(key)
         f.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
     end
     f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
-    f.minButton.text:SetText(s.minimized and "+" or "-")
+    f.minButton.text:SetText(mini and "+" or "-")
     if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount()) end
     local width = o("width")
     local lineHeight = o("text") + 4
     local rows = {}
-    if not s.minimized then
+    if not mini then
         local ok, got = pcall(def.lines, db, time())
         rows = ok and got or {{"Not available right now."}}
     end
+    if G.layoutOn and (sample or #rows == 0) then rows = ns.layoutSample(def) end
     local n = 0
     for i, fs in ipairs(f.lines) do
         local row = rows[i]
@@ -876,9 +881,9 @@ function G.drawTracker(key)
     end
     -- Minimized, the tracker is only its buttons; the title and bar fold away.
     local buttons = key == "wanted" and 4 or 3
-    f.title:SetShown(not s.minimized)
-    f.minButton.tip = s.minimized and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
-    local action = not s.minimized and def.action and def.action(db)
+    f.title:SetShown(not mini)
+    f.minButton.tip = mini and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
+    local action = not mini and not sample and def.action and def.action(db)
     if f.actionButton then
         f.actionButton:SetShown(action and true or false)
         if action then
@@ -888,7 +893,7 @@ function G.drawTracker(key)
             f.actionButton:SetWidth(width - 16)
         end
     end
-    f:SetSize(s.minimized and (buttons * 20 + 4) or width, s.minimized and 22 or (28 + n * lineHeight + (action and 28 or 0)))
+    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + n * lineHeight + (action and 28 or 0)))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point
@@ -904,6 +909,128 @@ function G.drawTracker(key)
         f.placedAt = spot
     end
     f:Show()
+end
+
+-- Layout mode (0.106.0) -------------------------------------------------------------------------------------------
+-- One mode to place every tracker: all of them show at once, each drags even when locked, and one bar ends it.
+-- Done keeps the new places. Undo puts back the places the mode started with.
+function ns.layoutSample(def)
+    return {{(def and def.title or "Tracker") .. " shows here", "gold"}, {"Drag to place"}}
+end
+
+local function spot(p)
+    return type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or ""
+end
+
+-- The places as they are now, to put back on Undo. A tracker never moved has no place of its own.
+function ns.layoutSnapshot(trackers)
+    local snap = {}
+    for key, s in pairs(trackers or {}) do
+        local p = s.point
+        snap[key] = type(p) == "table" and {p[1], p[2], p[3], p[4]} or false
+    end
+    return snap
+end
+
+function ns.layoutMoved(trackers, snap)
+    local moved = 0
+    for key, p in pairs(snap or {}) do
+        if trackers[key] and spot(trackers[key].point) ~= spot(p) then moved = moved + 1 end
+    end
+    return moved
+end
+
+function ns.layoutRestore(trackers, snap)
+    local moved = ns.layoutMoved(trackers, snap)
+    for key, p in pairs(snap or {}) do
+        if trackers[key] then trackers[key].point = p and {p[1], p[2], p[3], p[4]} or nil end
+    end
+    return moved
+end
+
+local function layoutSay(text) print("|cffbb9a6eBlack Ledger:|r " .. text); return text end
+local function count(n) return n .. (n == 1 and " tracker" or " trackers") end
+
+function G.layoutBarBuild()
+    if G.layoutBar then return G.layoutBar end
+    local bar = CreateFrame("Frame", "UDLBlackLedgerLayoutBar", UIParent)
+    bar:SetSize(430, 34)
+    bar:SetPoint("TOP", UIParent, "TOP", 0, -110)
+    bar:SetFrameStrata("DIALOG")
+    bar:SetClampedToScreen(true)
+    bar:SetMovable(true)
+    bar:EnableMouse(true)
+    bar:RegisterForDrag("LeftButton")
+    bar:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    bar:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+    bar.bg:SetTexture(WHITE)
+    bar.bg:SetAllPoints(bar)
+    bar.bg:SetVertexColor(.06, .05, .05, .94)
+    bar.edge = bar:CreateTexture(nil, "BORDER")
+    bar.edge:SetTexture(WHITE)
+    bar.edge:SetHeight(2)
+    bar.edge:SetPoint("TOPLEFT", 0, 0)
+    bar.edge:SetPoint("TOPRIGHT", 0, 0)
+    bar.edge:SetVertexColor(.72, .58, .30, 1)
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    bar.text:SetPoint("LEFT", 10, 0)
+    bar.text:SetText("Layout mode: drag any tracker")
+    local function button(name, text, width, x, fn)
+        local b = CreateFrame("Button", "UDLBlackLedgerLayout" .. name, bar, "UIPanelButtonTemplate")
+        b:SetSize(width, 22)
+        b:SetPoint("RIGHT", bar, "RIGHT", x, 0)
+        b:SetText(text)
+        b:SetScript("OnClick", fn)
+        return b
+    end
+    bar.done = button("Done", "Done", 70, -8, function() G.layoutDone() end)
+    bar.undo = button("Undo", "Undo", 60, -82, function() G.layoutUndo() end)
+    bar:Hide()
+    G.layoutBar = bar
+    return bar
+end
+
+function G.layoutStart()
+    local ui = G.trackerUi()
+    if not ui then return end
+    if not ns.featureOn(ui, "layout") then return layoutSay("Layout mode is off in Settings, Feature switches.") end
+    if G.layoutOn then return layoutSay("Layout mode is on. Select Done when every tracker is in place.") end
+    G.layoutBefore = ns.layoutSnapshot(ui.trackers)
+    G.layoutOn = true
+    -- The window covers the screen the trackers sit on, so it steps aside.
+    local window = UDLBlackLedgerFrame
+    G.layoutReopen = window and window:IsShown() or false
+    if G.layoutReopen then window:Hide() end
+    G.layoutBarBuild():Show()
+    G.drawTrackers()
+    return layoutSay("Layout mode: every tracker shows. Drag each to its place, then select Done.")
+end
+
+function G.layoutDone()
+    local ui = G.trackerUi()
+    if not (ui and G.layoutOn) then return end
+    local moved = ns.layoutMoved(ui.trackers, G.layoutBefore)
+    G.layoutOn = false
+    G.layoutUndone = moved > 0 and G.layoutBefore or nil
+    G.layoutBefore = nil
+    if G.layoutBar then G.layoutBar:Hide() end
+    G.drawTrackers()
+    if G.layoutReopen and UDLBlackLedgerFrame then UDLBlackLedgerFrame:Show() end
+    return layoutSay(moved == 0 and "Layout mode ended. No tracker moved." or ("Layout saved: " .. count(moved) .. " moved. /bl layout undo puts them back."))
+end
+
+-- In the mode, Undo puts back the places it started with and stays in the mode. After Done, it undoes that Done.
+function G.layoutUndo()
+    local ui = G.trackerUi()
+    if not ui then return end
+    local snap = G.layoutOn and G.layoutBefore or G.layoutUndone
+    if not snap then return layoutSay("No layout to undo.") end
+    local moved = ns.layoutRestore(ui.trackers, snap)
+    if not G.layoutOn then G.layoutUndone = nil end
+    for _, f in pairs(G.trackerFrames) do f.placedAt = "" end
+    G.drawTrackers()
+    return layoutSay(moved == 0 and "Every tracker is already where it started." or (count(moved) .. " put back."))
 end
 
 function G.drawTrackers()
@@ -1245,6 +1372,16 @@ G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle"
 -- 0.105.0: the one search. /bl search bank
 G.slash.search = function(rest) G.searchOpen(rest); return "search" end
 G.slash.find = G.slash.search
+-- 0.106.0: the one layout mode. /bl layout, /bl layout done, /bl layout undo
+G.slash.layout = function(rest)
+    rest = tostring(rest or "")
+    if rest:find("undo") then G.layoutUndo()
+    elseif rest:find("done") or (G.layoutOn and rest == "") then G.layoutDone()
+    else G.layoutStart() end
+    return "layout"
+end
+BINDING_NAME_UDLBLACKLEDGER_LAYOUT = "Layout mode: place every tracker"
+function UDLBlackLedger_Layout() G.slash.layout("") end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
 function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
 

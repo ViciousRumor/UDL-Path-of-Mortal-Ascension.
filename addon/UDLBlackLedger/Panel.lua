@@ -6044,6 +6044,10 @@ ns.addTest({key = "search", about = "Search for bank: the action, and a switch y
     G.searchOpen("souls")
     return n .. " results for bank, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
 end})
+ns.addTest({key = "layout", about = "Layout mode: every tracker shows with a Done bar. Drag one, then select Done or Undo", run = function()
+    if G.layoutOn then G.layoutDone() end
+    return G.layoutStart()
+end})
 G.oldEzAlert = G.alert
 function G.alert(key, text, opt)
     local a, b = G.oldEzAlert(key, text, opt)

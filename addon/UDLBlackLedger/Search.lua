@@ -13,6 +13,7 @@ ns.SEARCH_ACTIONS = {
     {key = "proof", label = "Capture proof for your current Oath", phrases = {"capture proof", "proof", "screenshot"}},
     {key = "check", label = "Say what this game allows", phrases = {"check", "what works here"}},
     {key = "quiet", label = "Mute every alert for one hour, or bring them back", phrases = {"do not disturb", "quiet", "mute alerts"}},
+    {key = "layout", label = "Place every tracker in Layout mode", phrases = {"layout", "move trackers", "place trackers", "unlock trackers"}},
     {key = "settings", label = "Open Settings", phrases = {"settings", "options"}},
 }
 ns.SEARCH_ACTION_BY = {}
