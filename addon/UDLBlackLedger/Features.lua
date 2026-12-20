@@ -83,6 +83,7 @@ function ns.alertConf(ui, key)
     if c.banner == nil then c.banner = true end
     if c.chat == nil then c.chat = true end
     if c.speech == nil then c.speech = false end
+    if c.voice == nil then c.voice = true end
     if c.cd == nil then c.cd = def.cooldown end
     return c
 end
@@ -408,4 +409,7 @@ ns.addAlert({key = "trapsprung", name = "Trap sprung on a ladder enemy", feature
 ns.addAlert({key = "callanswered", name = "Call to Arms answered", feature = "calls", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "pvpguide", name = "PvP guide, shown once", feature = "guide", group = "PvP", sound = "rush", cooldown = 0})
 ns.addAlert({key = "escort", name = "Escort requests", feature = "escorts", group = "Guild", sound = "rush", cooldown = 60})
+-- 0.100.0: Myrkul speaks and Streamer mode (Voice.lua).
+ns.addFeature({key = "myrkulvoice", name = "Myrkul speaks", line = "Each alert plays Myrkul's recorded line in place of its sound", group = "General"})
+ns.addFeature({key = "streamer", name = "Streamer mode", line = "Hides member names, notes, evidence and Council screens while you stream", group = "General", default = false})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})

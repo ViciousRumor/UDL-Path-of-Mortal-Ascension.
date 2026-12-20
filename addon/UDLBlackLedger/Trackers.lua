@@ -869,7 +869,7 @@ function G.drawTracker(key)
                     lb:SetHeight(math.max(12, lineHeight - 2))
                 end
             end
-            fs:SetText(row[1])
+            fs:SetText(ns.streamText and ns.streamText(row[1]) or row[1])
             if row[2] == "gold" then fs:SetTextColor(.94, .84, .56)
             elseif row[2] == "red" then fs:SetTextColor(1, .45, .40)
             else fs:SetTextColor(.90, .86, .79) end
@@ -1092,6 +1092,7 @@ G.slash = {
             "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
             "/bl banner raise, lower - the Banner. /bl layer and a name - ask for an invite to their layer. /bl camp plan, bring, go, strike - the War Camp",
             "/bl ghost and a dungeon - the guild's best boss times. /bl replay 1, pause, next, stop - Battle replay",
+            "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
             "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
@@ -1215,6 +1216,10 @@ G.slash.layer = function(rest) return say(G.bfCmd, "layer", rest) end
 G.slash.camp = function(rest) return say(G.bfCmd, "camp", rest) end
 G.slash.ghost = function(rest) return say(G.gtCmd, "ghost", rest) end
 G.slash.replay = function(rest) return say(G.gtCmd, "replay", rest) end
+G.slash.voice = function(rest) return say(G.vcCmd, "voice", rest) end
+G.slash.streamer = function(rest) return say(G.vcCmd, "streamer", rest) end
+BINDING_NAME_UDLBLACKLEDGER_STREAMER = "Streamer mode on or off"
+function UDLBlackLedger_Streamer() G.slash.streamer("") end
 G.slash.lastword = function(rest) return say(G.pfCmd, "lastword", rest) end
 G.slash.oath = function(rest) return say(G.pfCmd, "oath", rest) end
 G.slash.match = function(rest) return say(G.pfCmd, "match", rest) end

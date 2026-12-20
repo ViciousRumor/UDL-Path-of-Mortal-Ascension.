@@ -35,4 +35,7 @@
     <Binding name="UDLBLACKLEDGER_BANK" category="ADDONS">
         UDLBlackLedger_BankSouls()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_STREAMER" category="ADDONS">
+        UDLBlackLedger_Streamer()
+    </Binding>
 </Bindings>
