@@ -13102,6 +13102,251 @@ ns.addTest({key = "proof", about = "A sample matched log line, an Oath suggestio
     return "Souls of the Slain and the last word tracker show a sample charge. Home shows a sample Oath. Chat shows a matched log line"
 end})
 
+-- 0.99.0 (Ghost.lua): Ghost run and Battle replay. -----------------------------------------------------------
+-- The ghost lives on the Current run tracker and the alert center. The replay starts from the War Chronicle,
+-- plays on the world map and lists the fight on the Guild Map screen, with a tracker to pause and step.
+function G.gtDb() return G.gtSample or db end
+
+-- Ghost run: the Current run tracker shows ahead or behind.
+G.oldGtRunExtra = G.runExtra
+function G.runExtra(out, max)
+    if G.featureOn("ghostrun") then
+        local d = G.gtDb()
+        local a = (G.gtSample and G.gtSample.run) or ns.runs(db).active
+        for _, l in ipairs(ns.ghostLines(d, a, G.gtSample and G.gtSample.now or time(), me)) do if #out < max - 1 then out[#out+1] = l end end
+    end
+    if G.oldGtRunExtra then G.oldGtRunExtra(out, max) end
+end
+G.oldGtDungeonBoss = G.onDungeonBoss
+function G.onDungeonBoss(name)
+    local a = ns.runs(db).active
+    if a and G.featureOn("ghostrun") then
+        local last = a.bosses[#a.bosses]
+        if last and last.name == name then
+            local s = math.floor(last.at - a.start)
+            if s >= ns.GHOST_MIN then G.alert("ghostrun", "Ghost run: " .. ns.ghostText(db, a.place, name, s, me), {subject = a.place .. name .. a.start}) end
+        end
+    end
+    return G.oldGtDungeonBoss(name)
+end
+-- Out of the dungeon: the times go to the guild, as the run itself does.
+G.oldGtFinishRun = G.finishRun
+function G.finishRun()
+    local a = ns.runs(db).active
+    local splits = a and ns.runSplits(a) or {}
+    local place, start = a and a.place, a and a.start
+    G.oldGtFinishRun()
+    local kept = ns.runs(db).list[1]
+    if not (place and kept and kept.place == place and kept.start == start and #splits > 0 and G.featureOn("ghostrun")) then return end
+    local now = G.serverNow()
+    local json = ns.keepMyGhost(db, me, place, splits, now)
+    local _, info = ns.receiveGhost(db, ns.decode(json), me, roster, now)
+    if courier and G.guildOK() then courier.broadcast(json) end
+    if type(info) == "table" and info.new > 0 then
+        G.alert("ghostrun", ("You set %d guild best boss time%s in %s"):format(info.new, info.new == 1 and "" or "s", place), {subject = place .. start .. "set"})
+    end
+end
+function G.onGhostHeard(info)
+    if type(info) ~= "table" or not G.featureOn("ghostrun") or info.new == 0 or ns.sameName(info.by, me) then return end
+    G.alert("ghostrun", ("%s set %d guild best boss time%s in %s"):format(info.by, info.new, info.new == 1 and "" or "s", info.place), {subject = info.place .. info.by .. G.today()})
+    if G.drawTracker then pcall(G.drawTracker, "run") end
+end
+function G.ghostPlace(text)
+    local want = tostring(text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    local a = ns.runs(db).active
+    if want == "" then return a and a.place or (ns.runs(db).list[1] and ns.runs(db).list[1].place) end
+    local found
+    for place in pairs(ns.ghosts(db)) do if place:lower():find(want, 1, true) and (not found or place < found) then found = place end end
+    return found
+end
+
+-- Battle replay: the recorder.
+G.rpState = ns.replayState()
+G.rp = {}
+function G.rpList() return G.gtSample and G.gtSample.replays or ns.replays(db) end
+function G.rpDrain()
+    local got = false
+    for _, rec in ipairs(G.rpState.done) do if ns.replayKeep(db, rec) then got = rec end end
+    G.rpState.done = {}
+    if got and G.featureOn("replay") then
+        G.alert("replay", ("A fight in %s is kept: %d kills, %d deaths. Replay fight on the War Chronicle plays it"):format(got.zone, got.kills, got.deaths), {subject = got.id})
+    end
+end
+G.oldRpNote = ns.noteWarEvent
+function ns.noteWarEvent(d, record, sender, now)
+    local a, b = G.oldRpNote(d, record, sender, now)
+    if a and d == db and type(record) == "table" and not record.bg and G.featureOn("replay") then
+        pcall(ns.replayNote, G.rpState, {kind = record.kind, by = sender, enemy = record.enemy, zone = record.zone, at = time(), stamp = record.at}, time())
+    end
+    return a, b
+end
+function G.rpPositions()
+    local pos = {}
+    for name, p in pairs(G.gm and G.gm.members or {}) do if p.mapID and p.x and p.y and not tostring(name):find(":", 1, true) then pos[name] = p end end
+    if not G.instanceKind() then
+        local map, x, y = G.myMapSpot()
+        if map then pos[ns.shortName(me)] = {mapID = map, x = x, y = y}; G.can.replaySpot = true end
+    end
+    return pos
+end
+
+-- Battle replay: playing one back.
+function G.rpNow()
+    local list = G.rpList()
+    return G.rp.sel and list[G.rp.sel] or nil
+end
+function G.rpPaint()
+    local rec = G.rpNow()
+    local marks = rec and ns.replayAt(rec, G.rp.t or 0) or {}
+    local n = 0
+    if G.painter and G.painter.marks then
+        local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
+        local ok, used = pcall(G.painter.marks, "replay-world", rec and WorldMapFrame or nil, marks, size + 2)
+        n = ok and used or 0
+    end
+    if rec and n > 0 then G.can.replayMap = true end
+    G.rp.shown = n
+    return n
+end
+function G.rpDraw()
+    pcall(G.rpPaint)
+    if G.drawTracker then pcall(G.drawTracker, "replay") end
+    if G.nav and G.nav.view == "guildmap" and frame:IsShown() then pcall(refresh) end
+end
+function G.rpStop()
+    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rp = {}
+    G.gtSample = nil
+    G.rpDraw()
+    return "The replay is closed"
+end
+function G.rpStep()
+    local rec = G.rpNow()
+    if not rec then return G.rpStop() end
+    if G.rp.playing then
+        G.rp.t = (G.rp.t or 0) + ns.REPLAY_SPEED / 4
+        if G.rp.t >= rec.length then G.rp.t, G.rp.playing = rec.length, false end
+    end
+    G.rpDraw()
+end
+function G.rpPlay(i)
+    assert(G.featureOn("replay"), "Battle replay is off in Settings, Feature switches.")
+    local list = G.rpList()
+    assert(#list > 0, "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world")
+    i = math.max(1, math.min(#list, math.floor(tonumber(i) or 1)))
+    local rec = list[i]
+    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rp = {sel = i, t = 0, playing = true}
+    if C_Timer and C_Timer.NewTicker then G.rp.ticker = C_Timer.NewTicker(0.25, function() pcall(G.rpStep) end) end
+    -- The world map opens on the fight's zone. If the game refuses, the Guild Map screen still lists the fight.
+    if rec.mapID and WorldMapFrame then
+        if not InCombatLockdown or not InCombatLockdown() then
+            if WorldMapFrame.IsShown and not WorldMapFrame:IsShown() and ToggleWorldMap then pcall(ToggleWorldMap) end
+            if WorldMapFrame.SetMapID then pcall(WorldMapFrame.SetMapID, WorldMapFrame, rec.mapID) end
+        end
+    end
+    if cards.guildmap and cards.guildmap:IsShown() then G.openView("guildmap") end
+    G.rpDraw()
+    return ns.replayTitle(rec, i, #list) .. ". It plays on the world map. The Battle replay tracker pauses it"
+end
+function G.rpToggle()
+    local rec = G.rpNow()
+    if not rec then return G.rpPlay(1) end
+    if not G.rp.playing and (G.rp.t or 0) >= rec.length then G.rp.t = 0 end
+    G.rp.playing = not G.rp.playing
+    G.rpDraw()
+    return G.rp.playing and "The replay plays" or "The replay is paused"
+end
+function G.rpTrackerLines()
+    local rec = G.rpNow()
+    if not rec then return {} end
+    local list = G.rpList()
+    local _, latest = ns.replayAt(rec, G.rp.t or 0)
+    local out = {{("%s. Fight %d of %d"):format(rec.zone, G.rp.sel, #list), "gold"},
+        {("%s of %s%s"):format(ns.clock(G.rp.t or 0), ns.clock(rec.length), G.rp.playing and "" or ". Paused")},
+        {latest and ns.replayEventText(latest) or "Before the first blow"}}
+    if (G.rp.shown or 0) == 0 then out[#out+1] = {"Open the world map on " .. rec.zone .. ", or read it on the Guild Map screen"} end
+    return out
+end
+G.rpButton = action(views.warchronicle, 586, 110, "Replay fight", function()
+    local list = G.rpList()
+    local nextOne = G.rp.sel and G.rp.sel < #list and G.rp.sel + 1 or 1
+    return G.rpPlay(nextOne)
+end)
+G.oldRpChronicle = G.refreshWarChronicle
+function G.refreshWarChronicle()
+    G.oldRpChronicle()
+    G.rpButton:SetShown(G.featureOn("replay"))
+end
+-- The Guild Map screen lists the fight being played, and the fights kept.
+G.oldRpGuildMap = G.refreshGuildMap
+function G.refreshGuildMap()
+    G.oldRpGuildMap()
+    if not G.featureOn("replay") then return end
+    local list, rec = G.rpList(), G.rpNow()
+    if rec then
+        G.mapHeading:SetText(safeText(ns.replayTitle(rec, G.rp.sel, #list)))
+        local lines = {("At %s of %s%s. /bl replay pause, next, stop."):format(ns.clock(G.rp.t or 0), ns.clock(rec.length), G.rp.playing and "" or ", paused"), ""}
+        for _, l in ipairs(ns.replayLines(rec, G.rp.t or 0)) do lines[#lines+1] = safeText(l) end
+        lines[#lines+1] = ""
+        for i, r in ipairs(list) do lines[#lines+1] = safeText(ns.replayTitle(r, i, #list)) .. (i == G.rp.sel and "  (playing)" or ("  /bl replay " .. i)) end
+        G.mapDetails(table.concat(lines, "\n"))
+    end
+end
+
+function G.gtCheckLines(out)
+    out[#out+1] = ((G.can.replayMap and "  Battle replay: dots painted on the world map. ")
+        or (G.can.replaySpot and "  Battle replay: your place is readable. No replay has painted the world map yet. ")
+        or "  Battle replay: the game has given no map place yet. A replay then lists the fight on the Guild Map screen. ")
+        .. ("%d fights kept."):format(#ns.replays(db))
+end
+function G.gtTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.gtTickAt or 0) > now - ns.REPLAY_STEP then return end
+    G.gtTickAt = now
+    if G.featureOn("replay") then
+        pcall(ns.replaySample, G.rpState, G.rpPositions(), now)
+        pcall(G.rpDrain)
+    end
+    if G.featureOn("ghostrun") and ns.runs(db).active and G.drawTracker then pcall(G.drawTracker, "run") end
+end
+function G.gtCmd(word, rest)
+    rest = tostring(rest or "")
+    local sub = rest:match("^%s*(%S*)")
+    if word == "ghost" then
+        assert(G.featureOn("ghostrun"), "Ghost run is off in Settings, Feature switches.")
+        local place = assert(G.ghostPlace(rest), "No guild times for that place yet. Finish a run with a boss down and the times are shared when you leave")
+        local board = ns.ghostBoard(db, place)
+        assert(#board > 0, "No guild times in " .. place .. " yet. Yours will be the first")
+        for _, b in ipairs(board) do print(("|cffbb9a6eBlack Ledger:|r %s %s, %s"):format(b.name, ns.clock(b.s), b.by)) end
+        return ("The guild's best time to each boss in %s, from the start of the run"):format(place)
+    end
+    if sub == "stop" then return G.rpStop() end
+    if sub == "pause" or sub == "play" then return G.rpToggle() end
+    if sub == "next" then return G.rpPlay((G.rp.sel or 0) + 1) end
+    if sub == "" and not G.rp.sel then
+        local list = G.rpList()
+        for i, r in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.replayTitle(r, i, #list)) end
+        if #list == 0 then return "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world" end
+        return "/bl replay 1 plays the newest. /bl replay pause, next, stop"
+    end
+    return G.rpPlay(tonumber(sub) or G.rp.sel or 1)
+end
+ns.addTest({key = "ghost", about = "A sample ghost on the Current run tracker and a sample fight played on the world map", run = function()
+    local now = time()
+    local fight = {id = "sample", zone = "Arathi Highlands", mapID = (G.myMapSpot()) or 1417, at = now - 600, length = 60, kills = 2, deaths = 1,
+        events = {{t = 15, kind = "kill", by = "Morth", enemy = "Gankor"}, {t = 30, kind = "death", by = "Bone", enemy = "Stabby"}, {t = 45, kind = "kill", by = "Morth", enemy = "Stabby"}},
+        tracks = {Morth = {{0, .40, .50}, {20, .46, .52}, {40, .52, .50}, {60, .55, .48}}, Bone = {{0, .60, .55}, {20, .55, .53}, {30, .54, .52}}}}
+    G.gtSample = {ui = db.ui, now = now, replays = {fight},
+        ghost = {Stratholme = {["Baron Rivendare"] = {s = 1562, by = "Morth", at = now}, ["Magistrate Barthilas"] = {s = 1900, by = "Morth", at = now}}},
+        run = {place = "Stratholme", start = now - 1450, bosses = {{name = "Baron Rivendare", at = now}}, deaths = 0}}
+    G.alert("ghostrun", "Sample: Ghost run: " .. ns.ghostText(G.gtSample, "Stratholme", "Baron Rivendare", 1450, me), {force = true})
+    for _, l in ipairs(ns.ghostLines(G.gtSample, G.gtSample.run, now, me)) do print("|cffbb9a6eBlack Ledger:|r Sample: " .. l[1]) end
+    G.rpPlay(1)
+    return "A sample fight plays on the world map and the Battle replay tracker. Chat shows a sample ghost. /bl replay stop ends it"
+end})
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -15980,6 +16225,7 @@ refresh = function()
     if G.riteSampleDb and not (G.nav and G.nav.view == "bonedeck") then G.riteSampleDb = nil end
     if G.questSample and not (G.nav and G.nav.view == "runs") then G.questSample = nil; if G.drawTracker then pcall(G.drawTracker, "groupquests") end end
     if G.gamesSampleDb and not (G.nav and G.nav.view == "bonegames") then G.gamesSampleDb = nil end
+    if G.gtSample and not G.rp.sel then G.gtSample = nil end
     if G.pfSample and not (G.nav and (G.nav.view == "souls" or G.nav.view == "home" or G.nav.view == "plan")) then G.pfSample = nil; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
     if G.bfSample and not (G.nav and G.nav.view == "warroom") then G.bfSample = nil; pcall(G.bannerArrow); for _, k in ipairs({"banner", "samelayer", "warcamp"}) do if G.drawTracker then pcall(G.drawTracker, k) end end end
     if G.ezSample and G.nav and G.nav.view then G.ezSample = nil; if G.tour and G.tour.offer then G.tour = nil; pcall(G.tourDraw) end end
@@ -17383,7 +17629,7 @@ function G.buildAlertCenter(ui)
 end
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
-    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
+    {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"banner", "The Banner"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
     {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"fights", "Guild fights"}, {"ferry", "Soul Ferry"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
@@ -18577,6 +18823,7 @@ afterReceive = function(kind, reason)
             if roster[me] and ns.MARKER_RANKS[roster[me].rank] then for _, json in ipairs(ns.myBossRules(db, me)) do courier.broadcast(json) end end
             if ns.huntedSeat(roster, me) then for _, json in ipairs(ns.myBriefings(db, me)) do courier.broadcast(json) end end
             pcall(G.kyTell, true)
+            if G.featureOn("ghostrun") then for _, json in ipairs(ns.myGhostRecords(db)) do courier.broadcast(json) end end
             local bfb = ns.bannerNow(db, G.serverNow())
             if bfb and ns.sameName(bfb.by, me) and bfb.json then courier.broadcast(bfb.json) end
             for _, json in ipairs(ns.myCampRecords(db, me, G.serverNow())) do courier.broadcast(json) end
@@ -18724,6 +18971,7 @@ local function startCourier()
         if kind == "rare" then pcall(G.onRareHeard, reason) end
         if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end
         if kind == "layer-ask" then pcall(G.onLayerAsk, reason); return kind end
+        if kind == "ghost" then pcall(G.onGhostHeard, reason) end
         if type(kind) == "string" and kind:find("^lastword%-") then
             pcall(G.onLastWordHeard, kind, reason, sender)
             if kind == "lastword-ask" or kind == "lastword-old" then return kind end
@@ -18767,7 +19015,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -19468,6 +19716,7 @@ function G.checkLines()
     pcall(G.ezCheckLines, out)
     pcall(G.bfCheckLines, out)
     pcall(G.pfCheckLines, out)
+    pcall(G.gtCheckLines, out)
     return out
 end
 

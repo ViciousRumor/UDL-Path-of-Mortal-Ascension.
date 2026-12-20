@@ -159,7 +159,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1415,7 +1415,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 40, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 41, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1430,7 +1430,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 40, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 41, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -6744,6 +6744,181 @@ do
     slash(vigil, "oath")
     slash(vigil, "match")
     unV(); unM(); unR()
+end
+
+do
+    -- 0.99.0: Ghost run and Battle replay.
+    local vns, VP, MP = vigil.ns, vigil.ns.panel, morth.ns.panel
+    local vdb, mdb = vigil.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function watch(P)
+        local list, old = {}, P.alert
+        P.alert = function(key, text, opt) list[#list+1] = key .. ": " .. text; return old(key, text, opt) end
+        return function(needle) local n = 0; for _, t in ipairs(list) do if t:find(needle, 1, true) then n = n + 1 end end return n end, function() P.alert = old end
+    end
+    local heard, unV = watch(VP)
+    local mHeard, unM = watch(MP)
+    for _, w in ipairs({"Ghost run", "Battle replay"}) do check(vns.wordFind(w) ~= nil, "Words explains " .. w) end
+    for _, k in ipairs({"ghostrun", "replay"}) do check(vns.FEATURE_BY[k] ~= nil and vns.ALERT_BY[k] ~= nil, "a switch and an alert for " .. k) end
+    local function tracker(key) for _, t in ipairs(VP.TRACKERS) do if t.key == key then return t end end end
+    local now = vigil.env.time()
+    local roster = {Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Initiate"}}
+
+    -- Ghost run: the records.
+    check(vns.clock(0) == "0:00" and vns.clock(125) == "2:05" and vns.clock(3725) == "62:05", "a time reads as minutes and seconds")
+    local run = {place = "Ghostkeep", start = now - 1500, bosses = {{name = "Quickling", at = now - 1495}, {name = "First Warden", at = now - 900}, {name = "Second Warden", at = now - 100}}, deaths = 0}
+    local splits = vns.runSplits(run)
+    check(#splits == 2 and splits[1][1] == "First Warden" and splits[1][2] == 600 and splits[2][2] == 1400, "a run's times count from its start, and a boss down in seconds is no time")
+    local g = {}
+    local function ghost(who, place, sp, sender) local j = vns.buildGhost(who, place, sp, now); return vns.receiveGhost(g, vns.decode(j), sender or who, roster, now) end
+    local k, info = ghost("Morth", "Ghostkeep", {{"First Warden", 700}, {"Second Warden", 1300}})
+    check(k == "ghost" and info.new == 2 and info.place == "Ghostkeep", "the first times at a place are the guild's best")
+    k, info = ghost("Bone", "Ghostkeep", {{"First Warden", 650}, {"Second Warden", 1500}})
+    check(info.new == 1 and g.ghost.Ghostkeep["First Warden"].by == "Bone" and g.ghost.Ghostkeep["Second Warden"].by == "Morth", "each boss keeps its own best time")
+    check(ghost("Stranger", "Ghostkeep", {{"First Warden", 30}}) == nil and ghost("Morth", "Ghostkeep", {{"First Warden", 30}}, "Bone") == nil, "only a guild member's own times count")
+    check(ghost("Morth", "Ghostkeep", {{"First Warden", 5}}) == nil and g.ghost.Ghostkeep["First Warden"].s == 650, "a time under 20 seconds is refused")
+    local text, diff = vns.ghostText(g, "Ghostkeep", "First Warden", 600, "Vigil")
+    check(text == "First Warden 10:00. 0:50 ahead of Bone." and diff == -50, "ahead of the ghost")
+    text, diff = vns.ghostText(g, "Ghostkeep", "Second Warden", 1400, "Vigil")
+    check(text == "Second Warden 23:20. 1:40 behind Morth." and diff == 100, "behind the ghost")
+    check(vns.ghostText(g, "Ghostkeep", "Third Warden", 1700, "Vigil") == "Third Warden 28:20. First guild time." and vns.ghostText(g, "Ghostkeep", "Second Warden", 1300, "Morth") == "Second Warden 21:40. Level with your best.", "a first time and a level time say so")
+    local early = {place = "Ghostkeep", start = now - 300, bosses = {}, deaths = 0}
+    local nxt = vns.ghostNext(g, early)
+    check(nxt.name == "First Warden" and nxt.s == 650, "the ghost's next boss is its soonest one still standing")
+    local lines = vns.ghostLines(g, early, now, "Vigil")
+    check(#lines == 1 and lines[1][1] == "Ghost next: First Warden at 10:50. Clock 5:00.", "before a boss the tracker shows the ghost's next time and your clock")
+    lines = vns.ghostLines(g, run, now, "Vigil")
+    check(lines[1][1] == "Ghost: Second Warden 23:20. 1:40 behind Morth." and lines[1][2] == "red" and #lines == 1, "after a boss the tracker shows ahead or behind")
+    check(vns.ghostLines({}, early, now, "Vigil")[1][1] == "Ghost: no guild time here yet. Yours will be the first.", "a place with no guild time says so")
+    local board = vns.ghostBoard(g, "Ghostkeep")
+    check(#board == 2 and board[1].name == "First Warden" and board[1].by == "Bone", "the board lists each boss, soonest first")
+
+    -- Ghost run: Vigil runs Ghostkeep and the times reach the guild after the run.
+    local all = {vigil, morth, rumor, hollow, grave, bone, ghoul}
+    local runs = vns.runs(vdb)
+    local hadActive = runs.active
+    vns.ghosts(vdb).Ghostkeep = {["First Warden"] = {s = 650, by = "Bone", at = now}}
+    vns.runStart(vdb, now - 1500, "Ghostkeep", "party", {})
+    vns.runBoss(vdb, "First Warden", now - 900)
+    VP.onDungeonBoss("First Warden")
+    check(heard("ghostrun: Ghost run: First Warden 10:00. 0:50 ahead of Bone.") == 1, "a boss down says ahead or behind in the alert center")
+    local out = {}
+    VP.runExtra(out, 10)
+    local ghostLine
+    for _, l in ipairs(out) do if l[1] == "Ghost: First Warden 10:00. 0:50 ahead of Bone." then ghostLine = l end end
+    check(ghostLine and ghostLine[2] == "gold", "the Current run tracker carries the ghost line")
+    vns.setFeature(vdb.ui, "ghostrun", false)
+    out = {}
+    VP.runExtra(out, 10)
+    ghostLine = nil
+    for _, l in ipairs(out) do if tostring(l[1]):find("Ghost:", 1, true) then ghostLine = l end end
+    check(not ghostLine, "with its switch off the tracker has no ghost line")
+    vns.setFeature(vdb.ui, "ghostrun", true)
+    VP.finishRun()
+    network()
+    check(vns.ghosts(vdb).Ghostkeep["First Warden"].s == 600 and vns.ghosts(vdb).Ghostkeep["First Warden"].by == "Vigil" and heard("ghostrun: You set 1 guild best boss time in Ghostkeep") == 1, "leaving the dungeon keeps your times and tells you of a new best")
+    check(morth.ns.ghosts(mdb).Ghostkeep and morth.ns.ghosts(mdb).Ghostkeep["First Warden"].s == 600 and mHeard("ghostrun: Vigil set 1 guild best boss time in Ghostkeep") == 1, "the guild hears the times after the run")
+    check(#vns.myGhostRecords(vdb) >= 1, "your own times are kept to send again to members who come online")
+    local before = #vigil.env.printed
+    slash(vigil, "ghost ghostk")
+    check(#vigil.env.printed >= before + 2, "/bl ghost lists the guild's best times at a place")
+    -- Leave no trace for the tests that follow.
+    for _, c in ipairs(all) do
+        local d = c.env.UDLBlackLedgerCharDB
+        if d then
+            if d.ghost then d.ghost.Ghostkeep = nil end
+            if d.ghostMine then d.ghostMine.Ghostkeep = nil end
+            for i = #(d.guildRuns or {}), 1, -1 do if d.guildRuns[i].place == "Ghostkeep" then table.remove(d.guildRuns, i) end end
+        end
+    end
+    for i = #runs.list, 1, -1 do if runs.list[i].place == "Ghostkeep" then table.remove(runs.list, i) end end
+    runs.active = hadActive
+
+    -- Battle replay: the recorder.
+    local st = vns.replayState()
+    check(vns.replayNote(st, {kind = "sighting", by = "Morth", enemy = "X", zone = "Arathi Highlands", at = now}, now) == nil, "only kills and deaths make a fight")
+    vns.replaySample(st, {Morth = {mapID = 1417, x = .40, y = .50}, Bone = {mapID = 1417, x = .60, y = .55}, Far = {mapID = 1420, x = .1, y = .1}}, now - 10)
+    vns.replaySample(st, {Morth = {mapID = 1417, x = .42, y = .50}, Bone = {mapID = 1417, x = .58, y = .55}}, now - 5)
+    local f = vns.replayNote(st, {kind = "kill", by = "Morth", enemy = "Gankor", zone = "Arathi Highlands", at = now}, now)
+    vns.replayNote(st, {kind = "kill", by = "Morth", enemy = "Gankor", zone = "Arathi Highlands", at = now}, now)
+    check(#f.events == 1, "the same kill heard twice is kept once")
+    vns.replaySample(st, {Morth = {mapID = 1417, x = .44, y = .50}, Bone = {mapID = 1417, x = .56, y = .55}, Far = {mapID = 1420, x = .1, y = .1}}, now)
+    check(f.mapID == 1417 and #f.tracks.Morth == 3 and f.tracks.Far == nil, "the fight takes its map from a member in it, with the minute before, and leaves out members elsewhere")
+    vns.replayNote(st, {kind = "death", by = "Bone", enemy = "Stabby", zone = "Arathi Highlands", at = now + 20}, now + 20)
+    vns.replaySample(st, {Morth = {mapID = 1417, x = .50, y = .50}, Bone = {mapID = 1417, x = .54, y = .53}}, now + 20)
+    vns.replayNote(st, {kind = "kill", by = "Vigil", enemy = "Lonely", zone = "Tanaris", at = now + 20}, now + 20)
+    vns.replaySample(st, {}, now + 20 + vns.REPLAY_GAP + 1)
+    check(#st.done == 1 and next(st.live) == nil, "two minutes of quiet close a fight, and a lone kill is no fight")
+    local rec = st.done[1]
+    check(rec.zone == "Arathi Highlands" and rec.kills == 1 and rec.deaths == 1 and rec.events[1].t == 10 and rec.events[2].t == 30 and rec.length == 40, "the fight keeps each kill and death in order, timed from its first sample")
+    check(vns.replayTitle(rec, 1, 3) == "Battle replay 1 of 3: Arathi Highlands, 1 kill, 1 death, 0:40", "a fight has a one-line title")
+    local d = {}
+    check(vns.replayKeep(d, rec) and not vns.replayKeep(d, rec) and #d.replays == 1, "a fight is kept once")
+    for i = 1, 25 do vns.replayKeep(d, {id = "f" .. i, zone = "Z", events = {}, tracks = {}, kills = 0, deaths = 0, length = 10}) end
+    check(#d.replays == vns.REPLAY_KEEP and d.replays[1].id == "f25", "the last 20 fights are kept, newest first")
+    local x, y = vns.replaySpot(rec.tracks.Morth, 7.5)
+    check(math.abs(x - 0.43) < 0.0001 and vns.replaySpot(rec.tracks.Morth, -1) == nil, "a member moves smoothly between samples and is absent before their first")
+    local marks, latest = vns.replayAt(rec, 12)
+    check(#marks == 3 and latest.enemy == "Gankor" and marks[3].label == "Morth killed Gankor" and marks[3].color[2] == 1, "at a moment the map has each member and a flash for a kill just past")
+    marks, latest = vns.replayAt(rec, 40)
+    check(latest.kind == "death" and marks[#marks].label == "Bone died to Stabby" and marks[#marks].color[1] == 0.9, "a death flashes red where the member stood")
+    local rl = vns.replayLines(rec, 12)
+    check(rl[1] == "> 0:10  Morth killed Gankor" and rl[2] == "  0:30  Bone died to Stabby" and rl[3] == "On the map: Bone, Morth.", "the fight also reads as lines, in order")
+
+    -- Battle replay: heard through the war events, kept, and played back.
+    local hadReplays, hadState = vdb.replays, VP.rpState
+    vdb.replays = {}
+    VP.rpState = vns.replayState()
+    local keptPlace = VP.gm.members.Morth
+    VP.gm.members.Morth = {mapID = 1413, x = .40, y = .50, at = now}
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Rpfoeone", zone = "Replayfield", at = now}, "Morth", now)
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Rpfoetwo", zone = "Replayfield", at = now + 1}, "Morth", now)
+    vns.noteWarEvent(vdb, {kind = "kill", enemy = "Rpfoebg", zone = "Replayfield", at = now + 2, bg = 1}, "Morth", now)
+    local live = VP.rpState.live.Replayfield
+    check(live and #live.events == 2, "guild kills in the open world start a fight, battleground kills do not")
+    VP.gtTickAt = nil
+    VP.gtTick()
+    check(live.mapID == 1413 and live.tracks.Morth, "the recorder samples members sharing their place")
+    local realTime = vigil.env.time
+    vigil.env.time = function() return realTime() + 200 end
+    VP.gtTickAt = nil
+    VP.gtTick()
+    vigil.env.time = realTime
+    VP.gtTickAt = nil
+    check(#vdb.replays == 1 and heard("replay: A fight in Replayfield is kept: 2 kills, 0 deaths") == 1, "the closed fight is kept with one alert")
+    check(not tracker("replay").only(vdb), "the Battle replay tracker stays hidden until one plays")
+    vigil.env.WorldMapFrame:Show()
+    slash(vigil, "replay 1")
+    check(VP.rp.sel == 1 and VP.rp.playing and tracker("replay").only(vdb) and tracker("replay").action() == "Pause", "/bl replay plays the newest fight")
+    for _ = 1, 2 do VP.rpStep() end
+    check(VP.rp.t == vns.REPLAY_SPEED / 2 and (VP.rp.shown or 0) >= 1, "it runs at ten seconds a second and paints the world map")
+    local tl = tracker("replay").lines()
+    check(tl[1][1] == "Replayfield. Fight 1 of 1" and tl[2][1]:find("0:05 of ", 1, true), "the tracker shows the fight and the clock")
+    VP.openView("guildmap")
+    check(anyText(vigil, "Battle replay 1 of 1: Replayfield, 2 kills, 0 deaths") and anyText(vigil, "Morth killed Rpfoeone"), "the Guild Map screen lists the fight in order")
+    slash(vigil, "replay pause")
+    check(not VP.rp.playing and tracker("replay").action() == "Play", "it pauses")
+    local at = VP.rp.t
+    VP.rpStep()
+    check(VP.rp.t == at, "and holds while paused")
+    slash(vigil, "replay stop")
+    check(VP.rp.sel == nil and not tracker("replay").only(vdb) and (VP.rp.shown or 0) == 0, "stop closes it and clears the map")
+    vns.setFeature(vdb.ui, "replay", false)
+    check(not pcall(VP.rpPlay, 1), "with its switch off nothing plays")
+    vns.setFeature(vdb.ui, "replay", true)
+    local cl = {}
+    VP.gtCheckLines(cl)
+    check(#cl == 1 and cl[1]:find("Battle replay", 1, true) and cl[1]:find("1 fights kept", 1, true), "/blackledger check has a Battle replay line")
+    slash(vigil, "test ghost")
+    check(VP.gtSample and VP.rp.sel == 1 and tracker("replay").lines()[1][1] == "Arathi Highlands. Fight 1 of 1", "/bl test ghost plays a sample fight")
+    slash(vigil, "replay stop")
+    check(VP.gtSample == nil and #VP.rpList() == 1, "stopping it clears the sample")
+    VP.openView("home")
+    VP.gm.members.Morth = keptPlace
+    vdb.replays, VP.rpState = hadReplays, hadState
+    local gw = vns.guildWar(vdb)
+    gw.enemies.Rpfoeone, gw.enemies.Rpfoetwo, gw.enemies.Rpfoebg = nil, nil, nil
+    unV(); unM()
 end
 
 do
