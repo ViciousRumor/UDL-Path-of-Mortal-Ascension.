@@ -1,6 +1,6 @@
 # War for the Dead: the PvP guide
 
-Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.101.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
+Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.102.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for. Any name with a Words entry can be selected for its one-line meaning.
 

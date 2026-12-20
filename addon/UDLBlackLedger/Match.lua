@@ -204,7 +204,8 @@ function ns.lastWords(db)
     db.lastWords.all = type(db.lastWords.all) == "table" and db.lastWords.all or {}
     return db.lastWords
 end
--- kind: stake {enemy, stake}, claim {id}, end {id}, ask {id}. owner is set when a guildmate passes a record on.
+-- kind: stake {enemy, stake}, claim {id}, end {id}, ask {id}. A member speaks only for themselves: a record that
+-- names another member, or is marked as passed on, is refused by every addon (0.102.0).
 function ns.buildLastWord(kind, me, t, now)
     t = t or {}
     local at = math.floor(tonumber(t.at) or tonumber(now) or 0)
@@ -224,8 +225,7 @@ end
 function ns.receiveLastWord(db, record, sender, roster, now, me)
     if not roster[sender] then return nil, "not a guild member" end
     local by = short(record.by)
-    if not ns.sameName(by, sender) and record.relay ~= true then return nil, "a member speaks only for themselves" end
-    if record.relay == true and not roster[by] then return nil, "not a guild member" end
+    if not ns.sameName(by, sender) or record.relay == true then return nil, "a member speaks only for themselves" end
     local id, at = tostring(record.id or ""), tonumber(record.at)
     if id == "" or #id > 60 or not at then return nil, "invalid last word" end
     local lw = ns.lastWords(db)
@@ -249,18 +249,20 @@ function ns.receiveLastWord(db, record, sender, roster, now, me)
     if not rec then return nil, "unknown last word" end
     if record.kind == "claim" then
         if ns.sameName(by, rec.by) then return nil, "nobody avenges themselves" end
-        if rec.ended and not rec.claim then return "lastword-old", rec end
+        -- An ended word takes no claim, but for one: the owner's addon paid the stake back and then hears of a
+        -- kill from before that. The owner's addon alone holds back and endedAt.
+        if rec.ended and not rec.claim and not (rec.back and rec.endedAt and at < rec.endedAt) then return "lastword-old", rec end
         if at < rec.at or at > rec.at + ns.LASTWORD_SECONDS then return nil, "outside its day" end
         if rec.claim and (rec.claim.at < at or (rec.claim.at == at and rec.claim.by <= by)) then return "lastword-old", rec end
         rec.claim = {by = by, at = at}
         return "lastword-claim", rec
     elseif record.kind == "end" then
-        if not ns.sameName(by, rec.by) or record.relay == true then return nil, "only its owner ends it" end
+        if not ns.sameName(by, rec.by) then return nil, "only its owner ends it" end
         if rec.ended then return "lastword-old", rec end
         rec.ended = true
         return "lastword-end", rec
     elseif record.kind == "ask" then
-        if not ns.sameName(by, rec.by) or record.relay == true then return nil, "only its owner asks" end
+        if not ns.sameName(by, rec.by) then return nil, "only its owner asks" end
         return "lastword-ask", rec
     end
     return nil, "invalid last word"
@@ -279,10 +281,12 @@ function ns.lastWordOn(db, enemy, now, me)
         if r.enemy:lower() == short(enemy):lower() then return r end
     end
 end
+-- Your own standing last word: only one this addon staked itself (mine; session marks those from before 0.102.0),
+-- so a record that merely carries your name is never settled or paid back.
 function ns.lastWordMine(db, me)
     local mine
     for _, r in pairs(ns.lastWords(db).all) do
-        if ns.sameName(r.by, me) and not r.settled and (not mine or r.at > mine.at) then mine = r end
+        if ns.sameName(r.by, me) and (r.mine or r.session) and not r.settled and (not mine or r.at > mine.at) then mine = r end
     end
     return mine
 end

@@ -12931,6 +12931,8 @@ function G.lwSettle(force)
             rec.ended = true
             if not ok then G.lwEndOwed = rec.id end
         end
+        -- Paid back. Kept so that a kill from before this moment, heard later from the avenger, takes it again.
+        rec.back, rec.endedAt = true, now
         s.banked = s.banked + rec.stake
         G.alert("lastword", ("No one avenged you on %s. Your %d Souls return to your bank"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
         G.lwDraw()
@@ -12956,7 +12958,7 @@ function G.lwLeave(text)
     assert(s.banked >= stake, ("You have %d banked Souls. Bank more first"):format(s.banked))
     local _, rec = G.lwSend("stake", {enemy = enemy, stake = stake})
     s.banked = s.banked - stake
-    rec.session = G.lwSession
+    rec.mine, rec.session = true, G.lwSession
     db.ui.lastWordStake = stake
     G.lwDraw()
     return ("Your last word is left: %d Souls to whoever kills %s in the open world. It ends in 24 hours or when you next log in"):format(stake, enemy)
@@ -12964,6 +12966,7 @@ end
 function G.lwClaim(rec)
     pcall(G.lwSend, "claim", {id = rec.id})
     if not (rec.claim and ns.sameName(rec.claim.by, me)) then return end
+    rec.paidMe = true
     G.addSouls(rec.stake)
     G.alert("lastword", ("You avenged %s on %s: %d Souls from their last word"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id .. "mine"})
     G.lwDraw()
@@ -12971,8 +12974,9 @@ end
 function G.onLastWordHeard(kind, rec, sender)
     if type(rec) ~= "table" then return end
     if kind == "lastword-ask" then
-        if courier and rec.claim then
-            courier.post(ns.buildLastWord("claim", me, {by = rec.claim.by, id = rec.id, at = rec.claim.at}), {[sender] = true}, "Last word")
+        -- Only the avenger answers, and only for a kill this addon was paid for itself.
+        if courier and rec.claim and rec.paidMe and ns.sameName(rec.claim.by, me) then
+            courier.post(ns.buildLastWord("claim", me, {id = rec.id, at = rec.claim.at}), {[sender] = true}, "Last word")
         end
         return
     end
@@ -12980,14 +12984,21 @@ function G.onLastWordHeard(kind, rec, sender)
     if kind == "lastword-stake" and not ns.sameName(rec.by, me) and ns.lastWordOpen(rec, G.serverNow()) then
         G.alert("lastword", ("%s's last word: avenge me on %s. %d Souls to whoever kills them in the open world"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id})
     elseif kind == "lastword-claim" then
-        if ns.sameName(rec.by, me) then pcall(G.lwSettle)
+        if ns.sameName(rec.by, me) then
+            if rec.back and rec.mine then
+                -- The stake came back before this kill was heard: it goes to the avenger after all.
+                local s = ns.souls(db)
+                s.banked = math.max(0, s.banked - rec.stake)
+                rec.back = nil
+                G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
+            else pcall(G.lwSettle) end
         elseif not ns.sameName(rec.claim.by, me) then
             G.alert("lastword", ("%s avenged %s on %s and took the %d Souls"):format(rec.claim.by, rec.by, rec.enemy, rec.stake), {subject = rec.id .. "claim"})
         end
     end
     G.lwDraw()
 end
--- A member who logs in later hears the open last words from whoever answers their catch-up.
+-- A member who logs in later hears an open last word from its owner alone, when the owner is on.
 G.oldPfCatchAsk = G.onCatchAsk
 function G.onCatchAsk(info, sender)
     pcall(G.oldPfCatchAsk, info, sender)
@@ -12997,9 +13008,9 @@ function G.onCatchAsk(info, sender)
     G.lwRelayed[sender] = time()
     local n = 0
     for _, r in ipairs(ns.lastWordList(db, G.serverNow(), sender, true)) do
-        if n < 5 then
+        if n < 5 and ns.sameName(r.by, me) and (r.mine or r.session) then
             n = n + 1
-            courier.post(ns.buildLastWord("stake", me, {by = r.by, id = r.id, enemy = r.enemy, stake = r.stake, at = r.at}), {[sender] = true}, "Last word")
+            courier.post(ns.buildLastWord("stake", me, {id = r.id, enemy = r.enemy, stake = r.stake, at = r.at}), {[sender] = true}, "Last word")
         end
     end
 end
@@ -13068,6 +13079,16 @@ function G.pfTick()
             pcall(courier.broadcast, ns.buildLastWord("ask", me, {id = mine.id}, G.serverNow()))
         end
         if mine then pcall(G.lwSettle) end
+        -- Once a login: tell the guild again of the kills you were paid for, so an owner who was away hears.
+        if not G.lwRetold and courier and G.guildOK() then
+            G.lwRetold = true
+            local snow = G.serverNow()
+            for _, r in pairs(ns.lastWords(db).all) do
+                if r.paidMe and r.claim and ns.sameName(r.claim.by, me) and snow < r.at + 2 * ns.LASTWORD_SECONDS then
+                    pcall(courier.broadcast, ns.buildLastWord("claim", me, {id = r.id, at = r.claim.at}, snow))
+                end
+            end
+        end
         if (G.pfDrawAt or 0) <= now - 60 then G.pfDrawAt = now; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
     end
     if now - G.pfLoadedAt >= 30 then pcall(G.oathAlert) end
@@ -13164,6 +13185,26 @@ function G.onGhostHeard(info)
     if type(info) ~= "table" or not G.featureOn("ghostrun") or info.new == 0 or ns.sameName(info.by, me) then return end
     G.alert("ghostrun", ("%s set %d guild best boss time%s in %s"):format(info.by, info.new, info.new == 1 and "" or "s", info.place), {subject = info.place .. info.by .. G.today()})
     if G.drawTracker then pcall(G.drawTracker, "run") end
+end
+-- Inner Council clears one boss time for the whole guild: /bl ghost clear Stratholme, Baron.
+function G.ghostClear(text)
+    assert(G.council(), "Only Inner Council clears a guild time")
+    assert(courier and G.guildOK(), "Guild messages are not ready")
+    local placeText, bossText = tostring(text or ""):match("^(.-),%s*(.+)$")
+    assert(placeText and bossText ~= "", "Type /bl ghost clear, the place, a comma and the boss")
+    local place = assert(G.ghostPlace(placeText), "No guild times for that place")
+    local want, found = bossText:lower(), nil
+    for _, b in ipairs(ns.ghostBoard(db, place)) do
+        if b.name:lower():find(want, 1, true) and (not found or b.name < found.name) then found = b end
+    end
+    assert(found, "No guild time for that boss in " .. place)
+    local now = G.serverNow()
+    local json = ns.buildGhostClear(me, place, found.name, found, now)
+    local k, why = ns.receiveGhostClear(db, ns.decode(json), me, roster, now)
+    assert(k == "ghost-clear", type(why) == "string" and why or "Nothing to clear")
+    courier.broadcast(json)
+    if G.drawTracker then pcall(G.drawTracker, "run") end
+    return ("Cleared: %s in %s, %s by %s. The next real time takes its place"):format(found.name, place, ns.clock(found.s), found.by)
 end
 function G.ghostPlace(text)
     local want = tostring(text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -13330,11 +13371,13 @@ function G.gtCmd(word, rest)
     local sub = rest:match("^%s*(%S*)")
     if word == "ghost" then
         assert(G.featureOn("ghostrun"), "Ghost run is off in Settings, Feature switches.")
+        if sub:lower() == "clear" then return G.ghostClear(rest:match("^%s*%S+%s*(.-)%s*$")) end
         local place = assert(G.ghostPlace(rest), "No guild times for that place yet. Finish a run with a boss down and the times are shared when you leave")
         local board = ns.ghostBoard(db, place)
         assert(#board > 0, "No guild times in " .. place .. " yet. Yours will be the first")
         for _, b in ipairs(board) do print(("|cffbb9a6eBlack Ledger:|r %s %s, %s"):format(b.name, ns.clock(b.s), b.by)) end
         return ("The guild's best time to each boss in %s, from the start of the run"):format(place)
+            .. (G.council() and ". /bl ghost clear, the place, a comma and the boss clears a bad time" or "")
     end
     if sub == "stop" then return G.rpStop() end
     if sub == "pause" or sub == "play" then return G.rpToggle() end
@@ -13826,12 +13869,155 @@ function G.spInfo()
     elseif crown and crown.thief and G.featureOn("crown") then
         info.news = {text = "The Crown of Bones is stolen by " .. ns.shortName(crown.thief), view = "warroom"}
     end
+    -- The added lines: each is read on its own, so one that cannot be read is left out and the rest still show.
+    for key, read in pairs(G.SP_READ) do
+        if ns.splashPieceOn(db.ui, key) then
+            local ok, d = pcall(read)
+            if ok and type(d) == "table" then info[key] = d end
+        end
+    end
     return info
+end
+-- A screen opens from the splash only when this member has it.
+function G.spView(key) if key == "settings" then return key end return key and cards[key] and cards[key]:IsShown() and key or nil end
+G.SP_READ = {}
+function G.SP_READ.away()
+    local since = G.spAwaySince
+    local now = time()
+    if not since or now - since < ns.SPLASH_AWAY then return nil end
+    local d = {kos = 0, marks = 0, bounties = 0, events = 0, view = G.spView("intel")}
+    if ns.guildWar then
+        for _, k in pairs(ns.guildWar(db).kos or {}) do if (tonumber(k.at) or 0) >= since then d.kos = d.kos + 1 end end
+    end
+    for _, g in ipairs(ns.intel(db).ganks) do if (tonumber(g.at) or 0) >= since and g.kind ~= "wraith" then d.marks = d.marks + 1 end end
+    local stamp = ns.timestamp(since)
+    for _, b in pairs(db.bounties or {}) do if type(b.placedAt) == "string" and b.placedAt >= stamp and not b.status then d.bounties = d.bounties + 1 end end
+    for _, e in pairs(db.events or {}) do if type(e.updatedAt) == "string" and e.updatedAt >= stamp and not e.cancelled then d.events = d.events + 1 end end
+    if d.kos + d.marks == 0 then d.view = G.spView(d.bounties > 0 and "bounties" or "calendar") end
+    return d
+end
+function G.SP_READ.council()
+    if not G.council() then return nil end
+    local counts = G.badgeCounts()
+    local d = {n = 0, parts = {}}
+    for _, key in ipairs({"seals", "council", "deeds", "trials", "cdeeds"}) do
+        local n = counts[key] or 0
+        if n > 0 then
+            d.n = d.n + n
+            d.parts[#d.parts+1] = ("%d %s"):format(n, G.titles[key] or key)
+            d.view = d.view or G.spView(key)
+        end
+    end
+    return d
+end
+function G.SP_READ.event()
+    local today, d = G.today(), {more = -1, view = G.spView("calendar")}
+    for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
+        if not e.cancelled and type(e.startsAt) == "string" and e.startsAt:sub(1, 10) == today then
+            d.more = d.more + 1
+            if not d.title then d.title, d.time = e.title, e.startsAt:sub(12, 16) end
+        end
+    end
+    return d
+end
+function G.SP_READ.oath()
+    if not db.path then return nil end
+    local items = {}
+    for _, id in ipairs(db.path.quests or {}) do
+        local q = ns.catalog[id]
+        local j = db.judgments and db.judgments[id]
+        if q and not (db.credits and db.credits[id]) and not (j and j.status == "Verified") then
+            local it = {name = q.name, st = db.sentPetitions and db.sentPetitions[id] and "sent" or "open"}
+            local line = ns.oathProgress and ns.oathProgress(db, id, db.path.storedAt or 0)
+            if line then it.have, it.need = line:match(": (%d+) of (%d+)$"); it.have, it.need = tonumber(it.have), tonumber(it.need) end
+            items[#items+1] = it
+        end
+    end
+    return {text = ns.splashOath(items), view = G.spView("quests")}
+end
+function G.SP_READ.whispers()
+    if not G.featureOn("whispers") then return nil end
+    local kept, all = ns.whisperCount(db)
+    return {kept = kept, all = all, view = G.spView("whispers")}
+end
+function G.SP_READ.omens()
+    if not G.featureOn("omens") then return nil end
+    local now = G.serverNow()
+    local from, to = G.omenWindow(now)
+    local om = ns.omensBetween(db, from, to, 1)[1]
+    return {text = om and ns.omenText(om, G.omenWhen(om.t, now)) or nil, view = G.spView("intel")}
+end
+function G.SP_READ.rite()
+    if not (G.featureOn("weeklyrite") and G.featureOn("bonedeck")) then return nil end
+    local week = ns.riteWeek(time())
+    local w = ns.weeklyRite(week)
+    if not w then return nil end
+    local d = {place = w.place, cards = {}, view = G.spView("bonedeck")}
+    for _, k in ipairs(w.cards) do local c = ns.riteCard(k); d.cards[#d.cards+1] = c and c.name or tostring(k) end
+    -- Done once your own record of this week holds the same cards in the same dungeon.
+    for _, rec in ipairs(ns.rites(db).records) do
+        if rec.week == week and not rec.replay and rec.place == w.place and ns.sameCards(rec.cards or {}, w.cards) then d.done = true end
+    end
+    return d
+end
+function G.SP_READ.locks()
+    local d = {saved = 0, view = G.spView("runs")}
+    if G.featureOn("lockouts") then
+        local first
+        for _, l in ipairs(G.kyLocks() or {}) do
+            d.saved = d.saved + 1
+            if not first or l.reset < first.reset then first = l end
+        end
+        if first then d.first = first.place end
+    end
+    if G.featureOn("attunements") then
+        local states, best = G.kyStates(), nil
+        for _, w in ipairs(ns.ATTUNEMENTS) do
+            local s = states[w.key]
+            if s and s.count > 0 and not s.done and (not best or s.count / s.total > best.s.count / best.s.total) then best = {w = w, s = s} end
+        end
+        if best then d.key = ("%s %d of %d"):format(best.w.name, best.s.count, best.s.total) end
+    end
+    return d
+end
+function G.SP_READ.online()
+    local d = {n = 0, view = G.spView("roster")}
+    for name, m in pairs(roster) do if m.online and not ns.sameName(name, me) then d.n = d.n + 1 end end
+    return d
+end
+function G.SP_READ.games()
+    local now, mine, parts = G.serverNow(), ns.shortName(me), {}
+    if G.featureOn("oracle") then
+        local open, waiting = ns.oracleOpen(db, now), 0
+        for _, p in ipairs(open) do if not p.stakes[mine] and now <= ns.oracleStakeBy(p) then waiting = waiting + 1 end end
+        if waiting > 0 then parts[#parts+1] = waiting == 1 and "1 prophecy awaits your stake" or (waiting .. " prophecies await your stake") end
+    end
+    if G.featureOn("draft") then
+        local week = ns.mondayWeek(now)
+        if ns.draftPicking(week, now) and not ns.draftOf(db, week).teams[mine] then parts[#parts+1] = "Draft picks are open" end
+    end
+    return {text = #parts > 0 and table.concat(parts, ", ") or nil, view = G.spView("bonegames")}
+end
+function G.SP_READ.repair()
+    local free = G.kyBags()
+    local d = {durability = G.kyDurability(), free = free}
+    -- No screen of ours: the character window for a repair, the bags for space.
+    d.open = function()
+        if InCombatLockdown and InCombatLockdown() then return end
+        if tonumber(d.durability) and d.durability < ns.SPLASH_REPAIR then if ToggleCharacter then ToggleCharacter("PaperDollFrame") end
+        elseif OpenAllBags then OpenAllBags() end
+    end
+    return d
+end
+function G.SP_READ.tip()
+    local t = ns.splashTip(G.localDay(G.serverNow()))
+    t.view = G.spView(t.view)
+    return t
 end
 function G.spMake()
     if G.spFrame then return G.spFrame end
     local f = CreateFrame("Button", "UDLBlackLedgerSplash", UIParent)
-    f:SetSize(440, 150)
+    f:SetSize(480, 150)
     if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAllPoints(f)
@@ -13850,17 +14036,18 @@ function G.spMake()
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f.title:SetTextColor(.86, .79, .69)
     f.rows = {}
-    for i = 1, 4 do
+    for i = 1, #ns.SPLASH_PIECES - 1 do
         local r = CreateFrame("Button", nil, f)
-        r:SetHeight(20)
+        r:SetHeight(18)
         r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         r.text:SetPoint("LEFT", 0, 0)
         r.text:SetPoint("RIGHT", 0, 0)
         r.text:SetJustifyH("LEFT")
+        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
         r:SetScript("OnClick", function(self)
-            local view = self.view
+            local view, open = self.view, self.open
             G.spHide()
-            if view then pcall(G.openView, view) end
+            if open then pcall(open) elseif view then pcall(G.openView, view) end
         end)
         f.rows[i] = r
     end
@@ -13897,13 +14084,13 @@ function G.spShow()
             r:SetPoint("TOPRIGHT", -14, y)
             r.text:SetText(ns.streamText(line.text))
             r.text:SetTextColor(color[1], color[2], color[3])
-            r.view = line.view
+            r.view, r.open = line.view, line.open
             r:Show()
-            y = y - 20
+            y = y - 18
         end
     end
     for i = n + 1, #f.rows do f.rows[i]:Hide() end
-    f:SetSize(440, -y + 10)
+    f:SetSize(480, -y + 10)
     f:ClearAllPoints()
     f:SetPoint(place.point, UIParent, place.point, 0, place.y)
     if f.SetScale then f:SetScale(size.scale) end
@@ -13917,6 +14104,10 @@ function G.spTick()
     if not (db and db.ui and me) then return end
     local now = time()
     G.spStart = G.spStart or now
+    -- When this character was last in the game, for Since you were away. Read once, then kept fresh.
+    local c = ns.splashConf(db.ui)
+    if G.spAwaySince == nil then G.spAwaySince = tonumber(c.seenAt) or false end
+    c.seenAt = now
     -- At login: once the roster is known, a few seconds in, and never in combat.
     if not G.spTried and roster[me] and now - G.spStart >= 6 and not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
         G.spTried = true
@@ -13953,6 +14144,14 @@ function G.mkCmd(word, rest)
     rest = tostring(rest or "")
     if word == "splash" then
         assert(G.featureOn("splash"), "The login splash is off in Settings, Feature switches.")
+        local piece = ns.splashPieceFind(rest:match("^%s*(.-)%s*$"))
+        if piece then return "Login splash, " .. (piece.full or piece.name) .. ": " .. G.onOff(ns.splashPieceFlip(db.ui, piece.key)) end
+        if rest:match("^%s*lines%s*$") then
+            local parts = {}
+            for _, p in ipairs(ns.SPLASH_PIECES) do parts[#parts+1] = p.key .. " " .. G.onOff(ns.splashPieceOn(db.ui, p.key)) end
+            return "Splash lines: " .. table.concat(parts, ", ") .. ". /bl splash and a line turns it on or off"
+        end
+        assert(rest:match("^%s*$"), "No such splash line. /bl splash lines lists them")
         local lines = G.spShow()
         assert(#lines > 0, "Every line of the splash is turned off in Settings, Login splash")
         return "The login splash shows. A click closes it"
@@ -13989,7 +14188,13 @@ end
 ns.addTest({key = "splash", about = "The login splash with sample lines", run = function()
     G.spSample = {guild = "Undead Lords", name = me, rank = "Squire", favor = 240, target = 380, youView = "favor",
         waiting = {{"Seals", 2, "seals"}, {"Reviews", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
-        news = {text = "War with <Sample Guild>: we 12, they 9", view = "wars"}}
+        news = {text = "War with <Sample Guild>: we 12, they 9", view = "wars"},
+        away = {kos = 2, marks = 5, bounties = 1, events = 0}, council = {n = 3, parts = {"2 Seals", "1 Petitions"}},
+        event = {title = "Molten Core", time = "20:00", more = 1}, oath = {text = "Oath closest to done: The Answered Call, 4 of 5"},
+        whispers = {kept = 1, all = 3}, omens = {text = "Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies"},
+        rite = {place = "Deadmines", cards = {"Silence", "Haste", "Mercy"}}, locks = {saved = 2, first = "Molten Core", key = "Onyxia's Lair 3 of 7"},
+        online = {n = 12}, games = {text = "2 prophecies await your stake"}, repair = {durability = 18, free = 1},
+        tip = ns.splashTip(G.localDay(G.serverNow()))}
     G.spShow()
     return "The login splash shows with sample lines. It fades by itself, or a click closes it"
 end})
@@ -14031,10 +14236,12 @@ function G.buildSightSettings(ui)
         function() return "A sound when it shows", ns.splashPick(ns.SPLASH_SOUNDS, sp().sound).name end)
     G.settingChoice("Splash color", "Bone", function() sp().color = ns.cycleNext(ns.SPLASH_COLORS, sp().color, "key") end,
         function() return "The color of its lines", ns.splashPick(ns.SPLASH_COLORS, sp().color).name end)
-    local _, rLines = G.settingRow("Splash lines")
-    local lineButtons = {}
+    -- One button for each line, six to a row.
+    local lineButtons, rLines = {}, nil
     for i, p in ipairs(ns.SPLASH_PIECES) do
-        lineButtons[i] = G.settingButton(rLines, 106 + (i - 1) * 90, 88, p.name, function() sp().pieces[p.key] = not ns.splashPieceOn(ui(), p.key) end)
+        local col = (i - 1) % 6
+        if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or "") end
+        lineButtons[i] = G.settingButton(rLines, 100 + col * 77, 75, p.name, function() ns.splashPieceFlip(ui(), p.key) end)
     end
     local _, rShow = G.settingRow("See it now")
     G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
@@ -19754,6 +19961,7 @@ local function startCourier()
         if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end
         if kind == "layer-ask" then pcall(G.onLayerAsk, reason); return kind end
         if kind == "ghost" then pcall(G.onGhostHeard, reason) end
+        if kind == "ghost-clear" and G.drawTracker then pcall(G.drawTracker, "run") end
         if type(kind) == "string" and kind:find("^lastword%-") then
             pcall(G.onLastWordHeard, kind, reason, sender)
             if kind == "lastword-ask" or kind == "lastword-old" then return kind end

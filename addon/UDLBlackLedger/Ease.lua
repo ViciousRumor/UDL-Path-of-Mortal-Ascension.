@@ -5,6 +5,7 @@ local _, ns = ...
 
 -- One headline a version, shown once in the login line.
 ns.WHATS_NEW = {
+    ["0.102.0"] = "Twelve more lines for the login splash, each with its own on or off",
     ["0.101.0"] = "A login splash, the full enemy card and your own nameplate icons",
     ["0.100.0"] = "Myrkul speaks your alerts, and Streamer mode hides names and Council screens",
     ["0.99.0"] = "Ghost run on the run tracker and Battle replay from the War Chronicle",

@@ -6640,9 +6640,18 @@ do
     check(vns.lastWordOn(w, "Gankor", now, "Vigil") == nil and #vns.lastWordList(w, now, "Vigil") == 0, "a claimed last word is closed")
     check(word("end", "Morth", {id = rec.id, by = "Bone"}, nil, "Morth") == nil, "only its owner ends it")
     local k2, rec2 = word("stake", "Morth", {enemy = "Stabby", stake = 10})
+    -- 0.102.0: nobody speaks for another member, so a passed-on stake or claim is refused.
     local relay = vns.buildLastWord("stake", "Rumor", {by = "Morth", id = rec2.id, enemy = "Stabby", stake = 10, at = rec2.at}, now)
     local w2 = {}
-    check(relay:find('"relay":true', 1, true) and vns.receiveLastWord(w2, vns.decode(relay), "Rumor", roster, now, "Vigil") == "lastword-stake" and w2.lastWords.all[rec2.id].by == "Morth", "a guildmate passes an open last word on to a member who logged in later")
+    check(relay:find('"relay":true', 1, true) and vns.receiveLastWord(w2, vns.decode(relay), "Rumor", roster, now, "Vigil") == nil and next(vns.lastWords(w2).all) == nil, "a stake passed on for another member is refused")
+    local forged = vns.buildLastWord("stake", "Rumor", {by = "Vigil", id = "Vigil-" .. now, enemy = "Stabby", stake = 50, at = now}, now):gsub(',"relay":true', "")
+    check(vns.receiveLastWord(w2, vns.decode(forged), "Rumor", roster, now, "Vigil") == nil, "and so is a stake that names another member")
+    local relayClaim = vns.buildLastWord("claim", "Rumor", {by = "Bone", id = rec2.id, at = now + 1}, now)
+    check(vns.receiveLastWord(w, vns.decode(relayClaim), "Rumor", roster, now, "Vigil") == nil and not rec2.claim, "a claim passed on for another member is refused")
+    local w3 = {lastWords = {all = {["Vigil-9"] = {id = "Vigil-9", by = "Vigil", enemy = "Stabby", stake = 50, at = now}}}}
+    check(vns.lastWordMine(w3, "Vigil") == nil, "a record that only carries your name is not your last word")
+    w3.lastWords.all["Vigil-9"].mine = true
+    check(vns.lastWordMine(w3, "Vigil") ~= nil, "one this addon staked itself is")
     check(word("end", "Morth", {id = rec2.id}) == "lastword-end" and not vns.lastWordOpen(rec2, now), "its owner ends it")
     local s1, e1 = vns.lastWordArgs("20 gankor"); local s2, e2 = vns.lastWordArgs("Gankor"); local s3, e3 = vns.lastWordArgs("", 15)
     check(s1 == 20 and e1 == "gankor" and s2 == 10 and e2 == "Gankor" and s3 == 15 and e3 == nil, "the command takes a stake, a name, both or neither")
@@ -6720,13 +6729,39 @@ do
     network()
     local away = vns.lastWordMine(vdb, "Vigil")
     local mrec = vns.lastWords(mdb).all[away.id]
-    mrec.claim = {by = "Morth", at = away.at + 1}  -- Morth avenged while Vigil was offline
+    mrec.claim, mrec.paidMe = {by = "Morth", at = away.at + 1}, true  -- Morth avenged while Vigil was offline
+    vns.lastWords(rdb).all[away.id].claim = {by = "Morth", at = away.at + 1}  -- Rumor heard it, and stays silent
     away.session = 1
     VP.lwAskedAt, VP.pfTickAt = nil, nil
     VP.pfTick()
     network()
     check(heard("lastword: Morth avenged you on Awayfoe and took your 10 Souls") == 1 and vs.banked == 70, "an avenger from while you were away is heard at login, and the Souls stay gone")
-    -- The catch-up passes open last words to a member who was offline.
+    -- 0.102.0: a forged last word in your name is never paid back.
+    local fakeId = "Vigil-" .. (vigil.env.time() - 50)
+    vns.lastWords(vdb).all[fakeId] = {id = fakeId, by = "Vigil", enemy = "Fakefoe", stake = 50, at = vigil.env.time() - 50}
+    local bankedBefore = vs.banked
+    check(VP.lwSettle(true) == nil and vs.banked == bankedBefore, "a last word this addon did not stake is never paid back")
+    vns.lastWords(vdb).all[fakeId] = nil
+    -- The avenger was away when the Souls came back: their kill is heard later and the stake goes to them.
+    later()
+    slash(vigil, "lastword 10 Latekill")
+    network()
+    local lk = vns.lastWordMine(vdb, "Vigil")
+    local mlk = vns.lastWords(mdb).all[lk.id]
+    mlk.claim, mlk.paidMe = {by = "Morth", at = lk.at + 1}, true
+    local bankedStaked = vs.banked
+    later()
+    slash(vigil, "lastword end")
+    check(vs.banked == bankedStaked + 10 and lk.back, "with the avenger away the Souls come back")
+    MP.lwRetold, MP.pfTickAt = nil, nil
+    MP.pfTick()
+    network()
+    check(vs.banked == bankedStaked and heard("lastword: Morth avenged you on Latekill and took your 10 Souls") == 1 and not lk.back, "at the avenger's next login the kill is told again and the stake goes to them")
+    MP.lwRetold, MP.pfTickAt = nil, nil
+    MP.pfTick()
+    network()
+    check(vs.banked == bankedStaked, "and it is taken only once")
+    -- The catch-up: only its owner passes an open last word to a member who was offline.
     later()
     slash(rumor, "lastword 5 Relayfoe")
     local rs = vns.souls(rdb)
@@ -6738,7 +6773,11 @@ do
     MP.lwRelayed = nil
     MP.onCatchAsk({since = 0}, "Vigil")
     network()
-    check(vns.lastWords(vdb).all[rrec.id] and vns.lastWords(vdb).all[rrec.id].by == "Rumor", "Morth passes Rumor's open last word to Vigil on catch-up")
+    check(vns.lastWords(vdb).all[rrec.id] == nil, "Morth does not pass on Rumor's last word")
+    rumor.ns.panel.lwRelayed = nil
+    rumor.ns.panel.onCatchAsk({since = 0}, "Vigil")
+    network()
+    check(vns.lastWords(vdb).all[rrec.id] and vns.lastWords(vdb).all[rrec.id].by == "Rumor", "Rumor passes their own open last word to Vigil on catch-up")
     slash(rumor, "lastword end")
     network()
     vns.setFeature(vdb.ui, "lastword", false)
@@ -6794,6 +6833,33 @@ do
     check(info.new == 1 and g.ghost.Ghostkeep["First Warden"].by == "Bone" and g.ghost.Ghostkeep["Second Warden"].by == "Morth", "each boss keeps its own best time")
     check(ghost("Stranger", "Ghostkeep", {{"First Warden", 30}}) == nil and ghost("Morth", "Ghostkeep", {{"First Warden", 30}}, "Bone") == nil, "only a guild member's own times count")
     check(ghost("Morth", "Ghostkeep", {{"First Warden", 5}}) == nil and g.ghost.Ghostkeep["First Warden"].s == 650, "a time under 20 seconds is refused")
+    -- 0.102.0: Inner Council clears a bad time, and its reporter cannot send it again.
+    local council, plain = "Rumor", "Morth"
+    local roster2 = {Morth = {rank = "Knight"}, Bone = {rank = "Squire"}, Rumor = {rank = "Inner Council"}}
+    local g2 = {}
+    local function ghost2(who, sp) return vns.receiveGhost(g2, vns.decode(vns.buildGhost(who, "Ghostkeep", sp, now)), who, roster2, now) end
+    ghost2("Morth", {{"First Warden", 700}})
+    ghost2("Bone", {{"First Warden", 25}})
+    local clear = vns.buildGhostClear(council, "Ghostkeep", "First Warden", {s = 25, by = "Bone"}, now + 1)
+    check(vns.receiveGhostClear(g2, vns.decode(clear), plain, roster2, now + 1) == nil and vns.receiveGhostClear(g2, vns.decode(clear:gsub(council, plain)), plain, roster2, now + 1) == nil
+        and g2.ghost.Ghostkeep["First Warden"].s == 25, "only Inner Council clears a guild time")
+    local ck, cinfo = vns.receiveGhostClear(g2, vns.decode(clear), council, roster2, now + 1)
+    check(ck == "ghost-clear" and cinfo.gone and g2.ghost.Ghostkeep["First Warden"] == nil, "Inner Council clears a bad boss time")
+    ghost2("Bone", {{"First Warden", 25}})
+    check(g2.ghost.Ghostkeep["First Warden"] == nil, "its reporter cannot send the cleared time again")
+    ghost2("Morth", {{"First Warden", 700}})
+    ghost2("Bone", {{"First Warden", 640}})
+    check(g2.ghost.Ghostkeep["First Warden"].by == "Bone" and g2.ghost.Ghostkeep["First Warden"].s == 640, "real times take its place, also from that member")
+    check(vns.receiveGhostClear(g2, vns.decode(clear), council, roster2, now + 1) == "ghost-old", "a clear heard twice changes nothing")
+    -- In game: Rumor of Inner Council clears a time for the whole guild. Morth cannot.
+    local rdb2 = rumor.env.UDLBlackLedgerCharDB
+    for _, d in ipairs({vdb, mdb, rdb2}) do vns.ghosts(d).Clearkeep = {["Bad Warden"] = {s = 21, by = "Bone", at = now}} end
+    check(not pcall(MP.ghostClear, "Clearkeep, Bad") and mdb.ghost.Clearkeep["Bad Warden"], "a member who is not Inner Council cannot clear a time")
+    check(not pcall(rumor.ns.panel.ghostClear, "Clearkeep") and not pcall(rumor.ns.panel.ghostClear, "Clearkeep, Nosuch"), "the clear needs a place and a boss with a time")
+    slash(rumor, "ghost clear Clearkeep, bad warden")
+    network()
+    check(rdb2.ghost.Clearkeep["Bad Warden"] == nil and vdb.ghost.Clearkeep["Bad Warden"] == nil and mdb.ghost.Clearkeep["Bad Warden"] == nil, "/bl ghost clear by Inner Council clears the time on every addon")
+    for _, d in ipairs({vdb, mdb, rdb2}) do d.ghost.Clearkeep = nil; d.ghostCleared = nil end
     local text, diff = vns.ghostText(g, "Ghostkeep", "First Warden", 600, "Vigil")
     check(text == "First Warden 10:00. 0:50 ahead of Bone." and diff == -50, "ahead of the ghost")
     text, diff = vns.ghostText(g, "Ghostkeep", "Second Warden", 1400, "Vigil")
@@ -7098,6 +7164,7 @@ do
     local vns, VP = vigil.ns, vigil.ns.panel
     local vdb, env = vigil.env.UDLBlackLedgerCharDB, vigil.env
     local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local function printedLast(c) return tostring(c.env.printed[#c.env.printed] or "") end
     local now = env.time()
     check(vns.wordFind("Login splash") ~= nil, "Words explains the Login splash")
     check(vns.FEATURE_BY.splash and vns.FEATURE_BY.enemycard and vns.ALERT_BY.bountynear and vns.alertConf({}, "bountynear").banner == false
@@ -7273,6 +7340,23 @@ do
     vns.splashConf(pui).pieces.emblem = false
     sl = vns.splashLines(pui, {name = "Vigil", waiting = {}})
     check(#sl == 2 and sl[1].text == "Vigil" and sl[2].text == "Nothing is waiting for you", "each line can be turned off, and a quiet day says so")
+    -- 0.102.0: twelve more lines, each with its own on or off, each silent when it has nothing to say.
+    check(#vns.SPLASH_PIECES == 17 and #vns.SPLASH_TIPS >= 12, "seventeen lines in all and a list of tips")
+    for _, p in ipairs(vns.SPLASH_PIECES) do check(vns.splashPieceOn({}, p.key), "every line is on from the start: " .. p.key) end
+    local T = vns.SPLASH_TEXT
+    check(T.away({kos = 0, marks = 0, bounties = 0, events = 0}) == nil and T.away({kos = 1, marks = 0, bounties = 2, events = 1}) == "Since you were away: 1 Kill on Sight name, 2 bounties, 1 event", "Since you were away counts what is new, or is silent")
+    check(T.council({n = 0, parts = {}}) == nil and T.event({more = -1}) == nil and T.event({title = "Scholomance", time = "19:30", more = 0}) == "Today's event: Scholomance at 19:30", "Council work and Today's event are silent with nothing on")
+    check(T.whispers({kept = 3, all = 3}) == nil and T.whispers({kept = 0, all = 0}) == nil and T.omens({}) == nil and T.games({}) == nil, "Whispers all kept, unclear Omens and no open game say nothing")
+    check(T.rite({place = "Deadmines", cards = {"Haste"}, done = true}) == nil and T.locks({saved = 0}) == nil and T.locks({saved = 0, key = "Onyxia's Lair 3 of 7"}) == "Lockouts and keys: Onyxia's Lair 3 of 7", "a Weekly Rite already done and no lockout say nothing")
+    check(T.online({n = 0}) == nil and T.repair({durability = 80, free = 20}) == nil and T.repair({durability = 80, free = 2}) == "Repair and bags: 2 bag slots free" and T.repair({}) == nil, "nobody on, sound gear and roomy bags say nothing")
+    check(vns.splashOath({{name = "A", st = "open"}}) == nil and vns.splashOath({{name = "A", st = "open", have = 1, need = 5}, {name = "B", st = "open", have = 4, need = 5}}) == "Oath closest to done: B, 4 of 5"
+        and vns.splashOath({{name = "A", st = "sent"}, {name = "B", st = "open", have = 4, need = 5}}) == "Oath closest to done: A. Proof sent, Inner Council judges it", "the Oath closest to done is the one furthest along")
+    check(vns.splashTip(0).text ~= vns.splashTip(1).text and vns.splashTip(#vns.SPLASH_TIPS).text == vns.splashTip(0).text, "the tip changes each day and comes round again")
+    local full = {name = "Vigil", waiting = {}, online = {n = 4, view = "roster"}, tip = vns.splashTip(3), repair = {durability = 10, free = 9, open = function() end}}
+    sl = vns.splashLines({}, full)
+    check(#sl == 6 and sl[4].text == "Guildmates on now: 4" and sl[4].view == "roster" and sl[5].text == "Repair and bags: lowest piece 10%" and sl[5].open and sl[6].kind == "tip", "added lines show in order and open their screens")
+    local oui = {}
+    check(vns.splashPieceFlip(oui, "online") == false and #vns.splashLines(oui, full) == 5 and vns.splashPieceFind("Guildmates on now").key == "online" and vns.splashPieceFind("nonsense") == nil, "each added line has its own on or off")
     -- In game.
     local savedSplash, savedTried, savedStart = vdb.ui.splash, VP.spTried, VP.spStart
     vdb.ui.splash = nil
@@ -7290,7 +7374,14 @@ do
     VP.spTick()
     check(VP.spFrame.shown == false and VP.spTried, "it does not show a second time that day")
     slash(vigil, "test splash")
-    check(VP.spFrame.shown and VP.spFrame.rows[1].text.text:find("140 Favor to your next rank", 1, true) and VP.spFrame.rows[4].text.text:find("War with <Sample Guild>", 1, true), "/bl test splash shows sample lines")
+    check(VP.spFrame.shown and VP.spFrame.rows[1].text.text:find("140 Favor to your next rank", 1, true) and VP.spFrame.rows[16].shown and VP.spFrame.rows[16].text.text:find("War with <Sample Guild>", 1, true), "/bl test splash shows sample lines")
+    local want = {"Since you were away: 2 Kill on Sight names, 1 bounty, 5 gank marks", "Waiting for you: 2 Seals, 1 Reviews", "Inner Council work: 2 Seals, 1 Petitions",
+        "Next: Your next Oath: Bane of Casters", "Today's event: Molten Core at 20:00, and 1 more", "Oath closest to done: The Answered Call, 4 of 5",
+        "Today's Whispers: 1 of 3 kept", "Tonight's Omens: Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies", "Weekly Rite: Deadmines with Silence, Haste, Mercy",
+        "Lockouts and keys: 2 saved, Molten Core resets first. Onyxia's Lair 3 of 7", "Guildmates on now: 12", "Open games: 2 prophecies await your stake",
+        "Repair and bags: lowest piece 18%, 1 bag slot free"}
+    for i, text in ipairs(want) do check(VP.spFrame.rows[i + 1].text.text == text, "the sample splash line " .. (i + 1) .. " reads: " .. text .. " / got " .. tostring(VP.spFrame.rows[i + 1].text.text)) end
+    check(VP.spFrame.rows[15].text.text:find("^Tip of the day: "), "and a tip of the day")
     VP.spUntil = env.time() - 1
     VP.spTick()
     check(VP.spFrame.shown == false and VP.spSample == nil, "it fades by itself")
@@ -7306,6 +7397,29 @@ do
     VP.stSync()
     VP.spFrame.scripts.OnClick(VP.spFrame)
     check(VP.spFrame.shown == false, "a click closes it")
+    -- The lines read from the game: guildmates on, the tip, Council work and time away.
+    VP.spHide()
+    local got = {}
+    for _, l in ipairs(vns.splashLines(vdb.ui, VP.spInfo())) do got[l.kind] = l end
+    check(got.tip and got.online and got.online.text:find("^Guildmates on now: %d+$") and got.online.view == "roster", "at login the splash counts guildmates on and gives a tip: " .. tostring(got.online and got.online.text))
+    check(got.away == nil, "Since you were away is silent after a short break")
+    local kosWar = vns.guildWar(vdb)
+    VP.spAwaySince = env.time() - 7200
+    local before = VP.SP_READ.away().kos
+    kosWar.kos.Awayfoe = {by = "Morth", note = "sample", at = env.time() - 60}
+    got = {}
+    for _, l in ipairs(vns.splashLines(vdb.ui, VP.spInfo())) do got[l.kind] = l end
+    check(VP.SP_READ.away().kos == before + 1 and got.away and got.away.text:find("Kill on Sight name", 1, true), "after two hours away it counts the new Kill on Sight name: " .. tostring(got.away and got.away.text))
+    kosWar.kos.Awayfoe = nil
+    VP.spAwaySince = false
+    slash(vigil, "splash online")
+    check(not vns.splashPieceOn(vdb.ui, "online") and printedLast(vigil):find("Login splash, Guildmates on now: off", 1, true), "/bl splash and a line turns it off")
+    got = {}
+    for _, l in ipairs(vns.splashLines(vdb.ui, VP.spInfo())) do got[l.kind] = l end
+    check(got.online == nil and got.tip, "and that line is gone while the rest stay")
+    slash(vigil, "splash online")
+    slash(vigil, "splash lines")
+    check(vns.splashPieceOn(vdb.ui, "online") and printedLast(vigil):find("Splash lines: emblem on", 1, true), "/bl splash lines lists them")
     vns.setFeature(vdb.ui, "splash", false)
     slash(vigil, "splash")
     check(VP.spFrame.shown == false, "with its switch off it does not show")
