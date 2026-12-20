@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.102.2
+- **Fix, Run links** (review of 0.96.0, Decide row 125): a run link becomes a link only when the member it names is the one who posted the message, and selecting it sends the invite request only for a run its leader posted in the last 30 minutes. Before, anyone could post a run link naming another player, and a click sent that player a request.
+- A run link in another member's name now stays plain words in chat.
+
 ## 0.102.1
 - **Fix, Rare spawn calls** (review of 0.95.0, Decide row 121): a rare's name and zone hold 60 characters at most, 50 rares are kept with the oldest dropped first, and one member's call of another rare is heard once a minute. Before, an addon could send any number of calls of any length.
 

@@ -5,6 +5,7 @@ local _, ns = ...
 
 -- One headline a version, shown once in the login line.
 ns.WHATS_NEW = {
+    ["0.102.2"] = "A run link now acts only for the member who posted it",
     ["0.102.0"] = "Twelve more lines for the login splash, each with its own on or off",
     ["0.101.0"] = "A login splash, the full enemy card and your own nameplate icons",
     ["0.100.0"] = "Myrkul speaks your alerts, and Streamer mode hides names and Council screens",
@@ -93,15 +94,24 @@ function ns.linkText(kind, id, label)
     if id == "" or label == "" then return nil end
     return ("[UDL %s %s: %s]"):format(kind, id, label)
 end
-function ns.linkify(msg)
-    local n = 0
+-- A Run link asks its named player for an invite, so it becomes a link only when that name is the author of
+-- the message (0.102.2). A run named for anyone else stays plain words. Returns the text, the count and the
+-- names of the runs that became links.
+function ns.linkify(msg, author)
+    local n, runs = 0, {}
+    local from = author and tostring(author):match("^([^%-]+)") or nil
     local out = tostring(msg):gsub("%[UDL (%a+) ([^:%]|]+): ([^%]|]+)%]", function(kind, id, label)
         if not ns.LINK_KINDS[kind] then return nil end
+        if kind == "Run" then
+            if not (from and ns.sameName(id, from)) then return nil end
+            runs[#runs+1] = id
+        end
         n = n + 1
         return ("|cffbb9a6e|Haddon:UDLBlackLedger:%s:%s|h[%s: %s]|h|r"):format(kind, id, kind, label)
     end)
-    return out, n
+    return out, n, runs
 end
+ns.LINK_RUN_SECONDS = 1800      -- a Run link acts for this long after its author posted it
 function ns.linkParse(link)
     local kind, id = tostring(link or ""):match("^addon:UDLBlackLedger:(%a+):(.+)$")
     if kind and ns.LINK_KINDS[kind] then return kind, id end

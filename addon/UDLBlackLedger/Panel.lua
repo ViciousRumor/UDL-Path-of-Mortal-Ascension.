@@ -19410,7 +19410,10 @@ function G.linkClick(link)
         if cards.bounties and cards.bounties:IsShown() then showView("bounties") end
         msg = "Bounties shows the bounty on " .. id
     else
+        -- Only a run its own leader posted in chat, and not long ago: the click sends them a request.
+        local seen = G.linkRuns and G.linkRuns[ns.shortName(id):lower()]
         if ns.sameName(id, me) then msg = "That is your own run"
+        elseif not (seen and time() - seen <= ns.LINK_RUN_SECONDS) then msg = "This run link is not from " .. id .. " or is too old. Nothing was sent"
         elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit then pcall(C_PartyInfo.RequestInviteFromUnit, id); msg = "Asked " .. id .. " for an invite"
         elseif SendChatMessage then pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, id); msg = "Whispered " .. id .. " for an invite" end
     end
@@ -19421,8 +19424,12 @@ G.oldEzChatFilter = G.chatFilter
 function G.chatFilter(self, event, msg, author, ...)
     local changed
     if db and db.ui and G.readable(msg) and type(msg) == "string" and msg:find("[UDL ", 1, true) and G.featureOn("chatlinks") then
-        local ok, new, n = pcall(ns.linkify, msg)
+        local ok, new, n, runs = pcall(ns.linkify, msg, G.readable(author) and type(author) == "string" and author or nil)
         if ok and n > 0 then msg, changed = new, true end
+        if ok then
+            G.linkRuns = G.linkRuns or {}
+            for _, id in ipairs(runs or {}) do G.linkRuns[ns.shortName(id):lower()] = time() end
+        end
     end
     local block, m2 = G.oldEzChatFilter(self, event, msg, author, ...)
     if m2 ~= nil then return false, m2, author, ... end
