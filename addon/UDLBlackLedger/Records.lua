@@ -6,6 +6,16 @@ local _, ns = ...
 -- embed the original JSON text unchanged, so every copy of a Path compares equal.
 
 local MIN_ELECTIVE = {Initiate=30, Squire=80}
+-- A pick-15 Path drafted from this day on needs the full Oath Favor (200 Initiate, 275 Squire), as the
+-- sites ask. Paths drafted before it, and older Paths with the fixed Mandatory list, keep 30 and 80.
+ns.OATH_FAVOR_FROM = "2026-12-20"
+function ns.oathFloor(rank, picks, createdAt)
+    if picks and ns.PICK_TARGETS and ns.PICK_TARGETS[rank]
+        and (createdAt == nil or tostring(createdAt):sub(1, 10) >= ns.OATH_FAVOR_FROM) then
+        return ns.PICK_TARGETS[rank].oath
+    end
+    return MIN_ELECTIVE[rank]
+end
 local OUTCOMES = {Approved=true, ["Revision required"]=true, Rejected=true}
 
 local function trim(value)
@@ -111,7 +121,7 @@ function ns.checkPlan(draft)
     end
     local favor = 0
     for _, id in ipairs(draft.electiveQuestIds) do favor = favor + ns.catalog[id].favor end
-    assert(favor == draft.plannedElectiveFavor and favor >= MIN_ELECTIVE[draft.rank],
+    assert(favor == draft.plannedElectiveFavor and favor >= ns.oathFloor(draft.rank, draft.mandatoryPicks == true, draft.createdAt),
         "Oath Favor does not match or is too low")
     if type(draft.proposedEpicQuestId) == "string" then
         local epic = ns.catalog[draft.proposedEpicQuestId]
@@ -146,7 +156,7 @@ function ns.buildPlan(input)
                 q.name, q.favor, ns.TREE_BRANCHES[ns.branchOf(q.activity)].name), 0)
         end
     end
-    if favor < MIN_ELECTIVE[rank] then
+    if favor < ns.oathFloor(rank, true) then
         error(("Your Path needs %d Oath Favor (now %d). Add more Sworn Oaths."):format(
             ns.pathTarget(rank, true).oathFavor, ns.plannedOathFavor(rank, favor, true)), 0)
     end

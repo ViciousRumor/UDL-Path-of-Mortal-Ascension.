@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.102.3
+- **Fix, Oath Favor on a new Path** (Decide row 132): a Path with 15 picked Mandatory quests now needs its full Oath Favor before it can be sent, 200 for an Initiate and 275 for a Squire, the same as the website. Before, the addon let through a Path with 30 or 80.
+- Plan my Path already showed 350 and 500 as the goal. Now it holds you to it.
+- Paths drafted before December 20, 2026 and older Paths with the fixed Mandatory list are read as before. Nothing stored is refused.
+
 ## 0.102.2
 - **Fix, Run links** (review of 0.96.0, Decide row 125): a run link becomes a link only when the member it names is the one who posted the message, and selecting it sends the invite request only for a run its leader posted in the last 30 minutes. Before, anyone could post a run link naming another player, and a click sent that player a request.
 - A run link in another member's name now stays plain words in chat.

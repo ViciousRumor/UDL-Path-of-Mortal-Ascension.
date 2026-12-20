@@ -154,6 +154,39 @@ local ok, err = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire")
     electives = {electives[1]}, now = now()})
 check(not ok and tostring(err):find("Your Path needs 500 Oath Favor"), "a Path with too little Favor is refused")
 do
+    -- A pick-15 Path needs the full Oath Favor: 200 for an Initiate, 275 for a Squire. Stored Paths stay.
+    check(ns.oathFloor("Initiate", true) == 200 and ns.oathFloor("Squire", true) == 275, "a pick-15 Path asks 200 and 275 Oath Favor")
+    check(ns.oathFloor("Initiate", false) == 30 and ns.oathFloor("Squire", false) == 80, "an older Path keeps 30 and 80")
+    check(ns.oathFloor("Squire", true, "2026-12-19T23:00:00Z") == 80 and ns.oathFloor("Squire", true, "2026-12-20T00:00:00Z") == 275,
+        "a pick-15 Path drafted before the fix keeps its old minimum")
+    local some, sum = {}, 0
+    for _, id in ipairs(electives) do
+        if sum >= 80 then break end
+        some[#some+1] = id; sum = sum + ns.catalog[id].favor
+    end
+    check(sum >= 80 and sum < 275, "the sample Path sits between the old and the new minimum")
+    local ok2, err2 = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth",
+        electives = some, now = now()})
+    check(not ok2 and tostring(err2):find("Your Path needs 500 Oath Favor"), "80 Oath Favor no longer plans a pick-15 Squire Path")
+    local full, total = {}, 0
+    for _, id in ipairs(electives) do
+        if total >= 275 then break end
+        full[#full+1] = id; total = total + ns.catalog[id].favor
+    end
+    local okFull, json = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth",
+        electives = full, now = now()})
+    check(okFull, "275 Oath Favor plans a Squire Path: " .. tostring(json))
+    if okFull then
+        local draft = ns.decode(json)
+        table.sort(some)
+        draft.electiveQuestIds, draft.plannedElectiveFavor = some, sum
+        draft.createdAt = "2026-12-21T10:00:00Z"
+        check(not pcall(ns.checkPlan, draft), "a new pick-15 Path under 275 Oath Favor is refused")
+        draft.createdAt = "2026-12-18T10:00:00Z"
+        check(pcall(ns.checkPlan, draft), "a stored pick-15 Path from before the fix is still read")
+    end
+end
+do
     local top
     for _, id in ipairs(electives) do if ns.treeCapstone("Squire", ns.branchOf(ns.catalog[id].activity), ns.catalog[id].favor) then top = id end end
     local skip = {top}
