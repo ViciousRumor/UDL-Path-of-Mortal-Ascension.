@@ -4,10 +4,20 @@ For the Claude Code session that builds the addon. Written December 19, 2026, fr
 The research behind it is the doc "Black Ledger overhaul: research and design plan".
 The owner's picks for every screen, tracker and name are on the Take stock tab of the spreadsheet.
 
-## Do not start until
+## Before you start
 
-- The owner says the Test in game tab is far enough along. Nothing is redesigned on top of untested screens.
+- Cleared to start. The owner chose "Start the overhaul now, test after" on December 20, 2026 (Decide tab, row 128).
+- Nothing is tested in game yet. Wherever a design depends on what WoW Forever allows, build the safe fallback and add a Forever check row to the Test in game tab.
 - The owner has gone through the Take stock tab. A blank answer means the pick in its column F.
+
+## The owner's priorities, December 20, 2026
+
+- The overhaul starts now. In-game testing comes after it, once, on the rebuilt screens.
+- Every part of the addon gets a full check for anything missed in development. The Full check tab of the spreadsheet lists the areas and where each stands.
+- The Path comes first in the overhaul. Its look and its working must be right: plan, track, prove, send, read the judgment.
+- The evidence system is thought through end to end before any screen of it is redrawn.
+- Nothing goes to CurseForge until the addon is built, checked and overhauled.
+- Public and in-game text never makes the guild sound weak. Say what the guild does to its enemies, not what they do to it.
 
 ## The golden rule
 
@@ -99,9 +109,11 @@ The owner wants the polished look of the newest addons. Build it as skins, so th
 - Motion is short and optional: a fade in for windows and alerts, a slide for the splash, a soft pulse on what waits for you.
 - Icons come from one set, drawn at one weight. Game icons stay for spells, items and classes.
 - Offer skins: Bone (the current look), Rounded, Flat, Glass and Minimal. The theme colors work with each.
+- Rounded is the default skin. The owner chose it on December 20, 2026 (Decide tab, row 122). A member can switch to any other skin in Settings.
+- Rounded means: 14 px window corners, 10 px card corners, 8 px buttons and tabs, pill shaped tier chips, a soft shadow under the window and each card, and a crimson main button with a gold edge.
 - Keep the guild emblem, Cinzel and Crimson Pro. Do not change them.
 - Settings: skin, accent color, corner size, shadow on or off, motion on or off, window opacity, scale and text size.
-- Show the owner three mockups of one screen in the new look before building it into every screen.
+- The owner has seen the War Room, Settings, the login splash and a tracker in each look: claude.ai/artifact/J4Z7cLaoVZFHqLSMNQPk88. Match those mockups.
 
 ### Stage 4. Move every screen onto the frame
 
