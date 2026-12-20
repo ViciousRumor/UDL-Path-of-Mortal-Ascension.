@@ -151,6 +151,7 @@ ns.WORDS = {
     {"Oaths that find you", "One Oath a day suggested from what you did this week. You still swear it yourself", "Plan my Path"},
     {"Ghost run", "The guild's best time to each boss in a dungeon. The run tracker shows ahead or behind", "Dungeons and raids"},
     {"Battle replay", "An open world fight played back on the world map: each member, kill and death in order", "War Chronicle"},
+    {"Login splash", "A small window at login: you, what waits for you, your next step and one line of guild news", "Settings"},
     {"Myrkul speaks", "One recorded voice for the guild. Each alert plays his line in place of its sound", "Settings"},
     {"Streamer mode", "One switch and one key. Member names read as numbers, and notes, evidence and Council screens are hidden", "Settings"},
     {"The last word", "A charge to avenge you: banked Souls staked on your killer for 24 hours", "Souls of the Slain"},
@@ -166,7 +167,8 @@ ns.WORDS = {
     {"Premade", "A sign-up list for a battleground group, led by the member who posted it", "Looking for group"},
     {"Catch-up", "Kill on Sight names and gank marks you missed while offline, asked from guildmates at login", "Enemy intelligence"},
     {"Blood Moon", "A 1 hour guild PvP event an Officer starts, at most once a day. Each kill pays 1 Soul more", "War Room"},
-    {"Nameplate mark", "A skull over a Kill on Sight or wanted enemy, a coin over a bounty", "Enemy intelligence"},
+    {"Nameplate mark", "An icon over a marked enemy. Pick icon, size, place, tint and glow for each kind in Settings", "Enemy intelligence"},
+    {"Nearby enemies", "The tracker of enemies around you, with race, guild, likely spec, range and guild history", "Enemy intelligence"},
     -- Bone Games and the Bone Scribe (0.92.0)
     {"Bone Games", "The Oracle of Bones and Myrkul's Draft, on one screen", "Bone Games"},
     {"Oracle of Bones", "Guild prophecies: Yes or No questions members stake Souls on", "Bone Games"},
@@ -220,7 +222,7 @@ ns.SCREEN_WORDS = {
     saga = {"Bone Scribe", "Saga Book", "Saga line", "Chapter", "Epithets"},
     runs = {"Group quests", "Share all", "Guild quest matches", "Quest starter", "Before you go", "Turn-in reminder", "Walkthrough", "Key holders", "Lockout board", "Boss briefing", "Summon line", "Ready check plus", "Repair warning", "Ghost run"},
     bonedeck = {"Bone Deck", "Bone Card", "Hand", "Rite Record", "Weekly Rite", "Rite Champion", "The Unbroken Chain", "Myrkul's Coin"},
-    settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode"},
+    settings = {"Feature switches", "Profiles", "Alert center", "Tracker", "Myrkul speaks", "Streamer mode", "Login splash"},
 }
 -- A name as the guide writes it: exact, without "The", or without a plural s.
 function ns.wordFind(term)

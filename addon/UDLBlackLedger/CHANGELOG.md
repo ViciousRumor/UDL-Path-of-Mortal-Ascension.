@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.101.0
+- **Login splash** (a short window at login; its own small window): when a character logs in, a splash shows the emblem and guild name, your name, rank and Favor to your next rank, what waits for you, your next step, and one line of guild news: the war score or who holds the Crown. Selecting a line opens its screen. It fades after 8 seconds or on a click, and waits until you are out of combat. It shows once a day for each character.
+- **Splash settings** (Settings, Login splash): once a day, every login or off. 5, 8, 12 or 20 seconds. Small, Normal or Large. Top, Center or Bottom. No sound, Horn, Rush or Legendary. Bone, Gold, Crimson or White lines. Each of the five lines can be turned off. Streamer mode hides names on it.
+- **Full enemy card** (Nearby enemies tracker and Enemy intelligence): each nearby enemy now shows race beside class and level, and a second line with guild, likely spec, can stealth, rough range, targeting you, and how many of us they killed and we killed them. Each piece can be hidden in Settings, Nearby enemies card, or with /bl card and the piece.
+- **Range and likely spec** show only when the game answers. Range is read out of combat in three steps: under 10 yd, under 30 yd, over 30 yd. Likely spec comes from a telling buff read out of combat or a telling cast the game shows. /blackledger check has a line for each. The card never lists an enemy the game does not show.
+- **Bounty enemy near** (a new alert in the alert center): one alert when an enemy with an open guild bounty comes into sight, once every 5 minutes for each enemy.
+- **Big alerts**: with Big alerts on in Settings, the Kill on Sight alert and the bounty alert flash mid-screen.
+- **Choose your nameplate icons** (Settings, Nameplate marks): six kinds of marked enemy each have their own icon, size, place, tint and glow: Crown-thief, Bounty, Kill on Sight, Black List, Most Wanted and The Hunted. The Icon button steps through the 8 raid marks, the class icons and Their own class. Type a spell or item name in Icon by name to use its icon. A live preview sits beside each row. Off hides just that kind. Reset puts the skull and coin back.
+- An enemy who is more than one kind carries the first kind in that order that is not turned off. Untouched, Kill on Sight and Most Wanted keep the skull and a bounty keeps the coin. Black List, The Hunted and the Crown-thief now carry a mark of their own: a cross, a crosshair and a crown.
+- **/bl mark** kos icon skull, size 28, place left, tint red, glow, off or reset. **/bl splash** shows the splash. **/bl test splash**, **/bl test card** and **/bl test marks** show samples.
+- **Switches**: Login splash and Nearby enemies: full card, each in Settings, Feature switches. Nameplate marks keeps its switch.
+
 ## 0.100.0
 - **Myrkul speaks** (one recorded voice; the alert center): 51 voice lines ship in Media\Voice, one for each alert that has one. With Myrkul speaks on, an alert plays his line in place of its sound. The text alert stays as it is: banner, chat line and speech are untouched. Four older alerts speak too: the Call to Arms, the enemy alert, a soul claimed and your death. The Wraith Walk has one line when it begins and one when it ends.
 - **Each alert has its own Voice button** in Settings, Alert center, beside Sound, Banner, Chat and Speech. The four older alerts have their own rows under Myrkul speaks. An alert with no recorded line keeps its sound.
