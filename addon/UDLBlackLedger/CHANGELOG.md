@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.104.0
+- **The frame, part 2: one shape for every screen.** A title, one line that says what the screen is for, Back, Search and Close in the same places, a ? and now a gear.
+- **The gear** on every screen opens only that screen's settings: its switches, its trackers and its alerts. Select a row to turn it on or off. All settings opens the full list.
+- **Every ? does something now.** On a screen with a guide section it opens the guide there. On the others it says the screen's facts in the message line.
+- The frame is ready for one main button and an empty state on each screen. The screens get theirs as each tab is rebuilt.
+- Switch: Settings, Feature switches, Screen settings. **/bl test shape** shows a sample main button and empty state for 20 seconds.
+
 ## 0.103.0
 - **The overhaul begins: the frame, part 1.** The addon's largest file is now nine smaller ones, one for each tab. Nothing you see or do has changed.
 - This makes room for the new look and the rebuilt screens that follow.

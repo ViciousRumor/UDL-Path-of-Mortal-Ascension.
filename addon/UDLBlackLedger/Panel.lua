@@ -5695,6 +5695,16 @@ G.moveLeft:SetSize(44, 22)
 G.moveLeft:SetPoint("RIGHT", G.moveRight, "LEFT", -2, 0)
 G.moveLeft:SetText("Up")
 G.moveLeft:SetScript("OnClick", function() G.moveOpenCard(-1) end)
+-- 0.104.0: the one screen shape (Shape.lua, PanelFrame.lua): the gear, the main button and the empty state.
+G.shapeBuild()
+ns.addTest({key = "shape", about = "The screen shape on the open screen for 20 seconds: a sample main button and empty state", run = function()
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not (G.nav and G.nav.view) or G.nav.view == "settings" then showView("handbook") end
+    G.shapeDemo = {key = G.nav.view, till = time() + 20}
+    G.layout()
+    if C_Timer and C_Timer.After then C_Timer.After(21, function() if G.shapeDemo and time() >= G.shapeDemo.till then G.shapeDemo = nil; if frame:IsShown() then G.layout() end end end) end
+    return "The shape shows on " .. (G.titles[G.nav.view] or G.nav.view) .. ". Parts: " .. table.concat(ns.SHAPE_PARTS, ", ")
+end})
 
 -- The footer: a crimson band with the guild's motto and the version, and the message line above it.
 G.footRule = frame:CreateTexture(nil, "ARTWORK")

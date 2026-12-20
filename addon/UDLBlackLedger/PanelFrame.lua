@@ -1,0 +1,279 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: the one screen shape (0.104.0, Shape.lua). Function definitions only. See PanelStart.lua.
+-- The header already holds the title, the one line and Back. Search and Close sit on the window. This file adds
+-- the gear, the main button and the empty state, and gives every ? something to do.
+
+-- The shape parts of the open screen. /bl test shape fills them with a sample for 20 seconds.
+function G.shapeDemoOn(key)
+    local d = G.shapeDemo
+    return d ~= nil and d.key == key and time() < d.till
+end
+
+function G.shapeMainNow(key)
+    if G.shapeDemoOn(key) then
+        return "Sample main button", function() return "The main button does the one thing this screen is for." end
+    end
+    return ns.shapeMain(key, db)
+end
+
+function G.shapeEmptyNow(key)
+    if G.shapeDemoOn(key) then
+        return "Nothing here yet. An empty screen says what to do next.", "Do the first thing",
+            function() G.shapeDemo = nil; G.layout(); return "The empty state's button starts the screen's first step." end
+    end
+    return ns.shapeEmpty(key, db)
+end
+
+-- Tracker key -> shown, for the gear.
+function G.shapeTrackersShown()
+    local out, ui = {}, G.trackerUi and G.trackerUi()
+    for k, s in pairs(ui and ui.trackers or {}) do out[k] = s.shown and true or false end
+    return out
+end
+
+function G.gearRowsNow(key)
+    return ns.gearRows(key, db.ui, G.TRACKERS or {}, G.shapeTrackersShown())
+end
+
+-- One gear row is selected: flip what it names.
+function G.gearFlip(row)
+    if row.kind == "feature" then
+        ns.setFeature(db.ui, row.key, not ns.featureOn(db.ui, row.key))
+        G.saveShared()
+    elseif row.kind == "tracker" then
+        G.setTracker(row.key, not G.shapeTrackersShown()[row.key])
+    elseif row.kind == "alert" then
+        local c = ns.alertConf(db.ui, row.key)
+        c.on = not c.on
+        G.saveShared()
+    elseif row.kind == "own" and row.set then
+        pcall(row.set, db)
+    end
+    refresh()
+    G.gearDraw()
+    return row.name
+end
+
+function G.gearRowText(row)
+    local on = row.on
+    if row.kind == "own" then
+        local ok, v = pcall(row.get, db)
+        return row.name .. ": " .. tostring(ok and v or "")
+    end
+    local word = row.kind == "tracker" and (on and "Shown" or "Hidden") or (on and "On" or "Off")
+    return row.name .. ": " .. word
+end
+
+-- The gear's panel: only the open screen's switches, trackers and alerts.
+function G.gearDraw()
+    local p, key = G.gearPanel, G.gearKey
+    if not (p and key and p:IsShown()) then return end
+    local rows = G.gearRowsNow(key)
+    p.title:SetText((G.titles[key] or "This screen") .. " settings")
+    local t = G.theme()
+    p.bg:SetVertexColor(t.card[1], t.card[2], t.card[3], 1)
+    for _, e in ipairs(p.edges) do e:SetVertexColor(t.border[1], t.border[2], t.border[3], 1) end
+    local n = 0
+    for i = 1, G.GEAR_ROWS do
+        local b, row = p.rows[i], rows[i]
+        if row then
+            n = n + 1
+            row.on = row.on
+            b.row = row
+            b.label:SetText(G.gearRowText(row))
+            b:Show()
+        else
+            b.row = nil
+            b:Hide()
+        end
+    end
+    p.none:SetShown(n == 0)
+    p.all:ClearAllPoints()
+    p.all:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -(30 + math.max(n, 1) * 22 + 4))
+    p:SetHeight(30 + math.max(n, 1) * 22 + 4 + 22 + 8)
+end
+
+function G.gearClose()
+    if G.gearPanel then G.gearPanel:Hide() end
+    G.gearKey = nil
+end
+
+function G.gearToggle()
+    local key = G.nav and G.nav.view
+    if not key or key == "settings" then return end
+    if G.gearPanel:IsShown() and G.gearKey == key then G.gearClose() return end
+    G.gearKey = key
+    G.gearPanel:Show()
+    G.gearDraw()
+end
+
+-- Built once as the addon loads (Panel.lua calls it).
+function G.shapeBuild()
+    G.GEAR_ROWS = 14
+    -- The gear, at the right end of the header on every screen.
+    local gear = G.squareButton(G.header, "", 24)
+    gear.icon = gear:CreateTexture(nil, "ARTWORK")
+    gear.icon:SetSize(16, 16)
+    gear.icon:SetPoint("CENTER")
+    G.setIcon(gear.icon, "INV_Misc_Gear_01")
+    gear:SetPoint("BOTTOMRIGHT", G.header, "BOTTOMRIGHT", 0, 0)
+    gear:SetScript("OnClick", function() G.gearToggle() end)
+    gear:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("This screen's settings")
+        GameTooltip:AddLine("Its switches, trackers and alerts, and nothing else.", .92, .86, .74, true)
+        GameTooltip:Show()
+    end)
+    gear:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    G.gear = gear
+    G.toolsToggle:ClearAllPoints()
+    G.toolsToggle:SetPoint("BOTTOMRIGHT", G.header, "BOTTOMRIGHT", -28, 0)
+
+    local p = CreateFrame("Frame", "UDLBlackLedgerGearPanel", frame)
+    p:SetFrameStrata("DIALOG")
+    p:SetWidth(300)
+    p:SetPoint("TOPRIGHT", gear, "BOTTOMRIGHT", 0, -2)
+    p:EnableMouse(true)
+    p.bg = p:CreateTexture(nil, "BACKGROUND")
+    p.bg:SetAllPoints(p)
+    p.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    p.edges = {}
+    for i, side in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT", false}, {"TOPRIGHT", "BOTTOMRIGHT", false}}) do
+        local e = p:CreateTexture(nil, "BORDER")
+        e:SetTexture("Interface\\Buttons\\WHITE8X8")
+        e:SetPoint(side[1], p, side[1], 0, 0)
+        e:SetPoint(side[2], p, side[2], 0, 0)
+        if side[3] then e:SetHeight(1) else e:SetWidth(1) end
+        p.edges[i] = e
+    end
+    p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    p.title:SetPoint("TOPLEFT", 8, -8)
+    p.none = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.none:SetPoint("TOPLEFT", 8, -32)
+    p.none:SetText("This screen has no settings of its own")
+    p.rows = {}
+    for i = 1, G.GEAR_ROWS do
+        local b = CreateFrame("Button", nil, p)
+        b:SetSize(284, 20)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -(30 + (i - 1) * 22))
+        b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.label:SetPoint("LEFT", 0, 0)
+        b.label:SetJustifyH("LEFT")
+        b:SetScript("OnClick", function(self) if self.row then status:SetText(safeText(G.gearRowText(self.row):gsub(": .*$", "") .. " changed.")) G.gearFlip(self.row) end end)
+        b:SetScript("OnEnter", function(self)
+            if not (GameTooltip and self.row and self.row.line) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetText(self.row.name)
+            GameTooltip:AddLine(self.row.line, .92, .86, .74, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        p.rows[i] = b
+    end
+    p.all = CreateFrame("Button", nil, p)
+    p.all:SetSize(284, 20)
+    p.all.label = p.all:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    p.all.label:SetPoint("LEFT", 0, 0)
+    p.all.label:SetText("All settings")
+    p.all:SetScript("OnClick", function() G.gearClose(); G.openTab("settings") end)
+    p:Hide()
+    G.gearPanel = p
+
+    -- The main button: one for each screen, beside Back. Crimson with a gold edge.
+    local m = CreateFrame("Button", nil, G.header)
+    m:SetHeight(22)
+    m:SetPoint("BOTTOMLEFT", G.header, "BOTTOMLEFT", 86, 0)
+    m.edge = m:CreateTexture(nil, "BACKGROUND")
+    m.edge:SetAllPoints(m)
+    m.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+    m.edge:SetVertexColor(.79, .64, .30, 1)
+    m.fill = m:CreateTexture(nil, "BORDER")
+    m.fill:SetPoint("TOPLEFT", 1, -1)
+    m.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    m.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+    m.fill:SetVertexColor(.50, .07, .09, 1)
+    m.label = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    m.label:SetPoint("CENTER")
+    m.label:SetTextColor(.96, .90, .78)
+    m:SetScript("OnClick", function(self)
+        if not self.run then return end
+        local ok, message = pcall(self.run)
+        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        status:SetText(safeText(type(message) == "string" and message or ""))
+    end)
+    m:Hide()
+    G.mainButton = m
+
+    -- The empty state: over the screen's body, with one thing to do.
+    local e = CreateFrame("Frame", nil, body)
+    e:SetAllPoints(body)
+    e:SetFrameLevel((body.GetFrameLevel and body:GetFrameLevel() or 1) + 20)
+    e:EnableMouse(true)
+    e.bg = e:CreateTexture(nil, "BACKGROUND")
+    e.bg:SetAllPoints(e)
+    e.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    e.text = e:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    e.text:SetPoint("CENTER", e, "CENTER", 0, 20)
+    e.text:SetWidth(420)
+    e.button = CreateFrame("Button", nil, e, "UIPanelButtonTemplate")
+    e.button:SetSize(200, 26)
+    e.button:SetPoint("TOP", e.text, "BOTTOM", 0, -12)
+    e.button:SetScript("OnClick", function(self)
+        if not self.run then return end
+        local ok, message = pcall(self.run)
+        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        status:SetText(safeText(type(message) == "string" and message or ""))
+    end)
+    e:Hide()
+    G.emptyState = e
+end
+
+-- Drawn with the header, each time the window is laid out. open: the open screen, or nil.
+function G.shapeDraw(open)
+    if not G.gear then return end
+    local on = open ~= nil and open ~= "settings"
+    G.gear:SetShown(on and G.featureOn("gear"))
+    if G.gearKey and (G.gearKey ~= open or not G.featureOn("gear")) then G.gearClose() end
+    local label, run
+    if on then label, run = G.shapeMainNow(open) end
+    local m = G.mainButton
+    m.run = run
+    if label then
+        m.label:SetText(label)
+        m:SetWidth(math.max(90, (m.label.GetStringWidth and m.label:GetStringWidth() or #label * 7) + 24))
+    end
+    m:SetShown(label ~= nil)
+    local text, bLabel, bRun
+    if on then text, bLabel, bRun = G.shapeEmptyNow(open) end
+    local e = G.emptyState
+    if text then
+        local t = G.theme()
+        local bg = t.background or {.06, .05, .05}
+        e.bg:SetVertexColor(bg[1], bg[2], bg[3], 1)
+        e.text:SetText(text)
+        e.button.run = bRun
+        e.button:SetText(bLabel or "")
+        e.button:SetShown(bLabel ~= nil)
+    end
+    e:SetShown(text ~= nil)
+end
+
+-- A ? on a screen with no guide section says its facts in the message line.
+function G.helpSay(key)
+    local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
+    local lines = ns.helpFor(key, cap)
+    status:SetText(safeText(table.concat(lines, " ")))
+    return lines
+end
+
+-- The One line test over every screen the window holds.
+function G.shapeProblems()
+    local list = {}
+    for _, key in ipairs(order) do
+        list[#list+1] = {key = key, title = G.titles[key], caption = cards[key] and cards[key].caption and cards[key].caption:GetText()}
+    end
+    return ns.shapeProblems(list)
+end

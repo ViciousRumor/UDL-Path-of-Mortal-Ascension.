@@ -2709,6 +2709,8 @@ function G.layout()
         G.moveRight:SetShown(tools)
         G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
     end
+    -- 0.104.0: the one screen shape. The gear, the main button and the empty state follow the open screen.
+    pcall(G.shapeDraw, open)
     body:ClearAllPoints()
     body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - 64)
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
