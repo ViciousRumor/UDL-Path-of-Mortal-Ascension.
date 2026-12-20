@@ -8527,22 +8527,27 @@ do
     -- A tracker row flips the tracker and reads Shown or Hidden.
     local trow
     for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.kind == "tracker" and b.row.key == "souls" then trow = b end end
-    check(trow and (trow.label.text == "Souls tracker: Shown" or trow.label.text == "Souls tracker: Hidden"), "a tracker row says Shown or Hidden")
-    local before = VP.shapeTrackersShown().souls
+    VP.setTrackerLevel("souls", "Full")
+    VP.gearDraw()
+    check(trow and trow.label.text == "Souls tracker: Full", "a tracker row says its level")
     trow.scripts.OnClick(trow)
-    check(VP.shapeTrackersShown().souls == not before, "selecting a tracker row flips the tracker")
+    check(VP.shapeTrackersShown().souls == false and trow.label.text == "Souls tracker: Off", "selecting a tracker row turns it off")
     trow.scripts.OnClick(trow)
-    check(VP.shapeTrackersShown().souls == before, "selecting it again puts it back")
+    check(VP.shapeTrackersShown().souls == true and trow.label.text == "Souls tracker: Quiet", "selecting it again makes it Quiet")
+    trow.scripts.OnClick(trow)
+    check(VP.shapeTrackersShown().souls == true and trow.label.text == "Souls tracker: Full", "and a third time puts it back to Full")
     -- An alert row flips the alert.
     local arow
     for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.kind == "alert" then arow = b; break end end
     if arow then
         local key = arow.row.key
-        local was = ns.alertConf(VP.state().ui, key).on
+        local was = ns.alertLevel(VP.state().ui, key)
         arow.scripts.OnClick(arow)
-        check(ns.alertConf(VP.state().ui, key).on == not was, "selecting an alert row flips the alert")
-        for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.key == key and b.row.kind == "alert" then b.scripts.OnClick(b) end end
-        check(ns.alertConf(VP.state().ui, key).on == was, "and back")
+        check(ns.alertLevel(VP.state().ui, key) == ns.nextLevel(was), "selecting an alert row moves it to the next level")
+        for i = 1, 2 do
+            for _, b in ipairs(VP.gearPanel.rows) do if b.row and b.row.key == key and b.row.kind == "alert" then b.scripts.OnClick(b); break end end
+        end
+        check(ns.alertLevel(VP.state().ui, key) == was, "and round to where it was")
     end
     -- Another screen closes the panel. The gear is not on Settings.
     VP.openView("handbook")
@@ -8637,17 +8642,21 @@ do
     check(ns.featureOn(VP.state().ui, "souls"), "selecting it again puts it back")
     local t = kinds("souls tracker").Tracker
     check(t and t.key == "souls", "a tracker is found by name")
-    local was = VP.shapeTrackersShown().souls
-    VP.findGo(t)
-    check(VP.shapeTrackersShown().souls == not was, "selecting a tracker result flips the tracker")
+    VP.setTrackerLevel("souls", "Full")
     VP.findGo(kinds("souls tracker").Tracker)
-    check(VP.shapeTrackersShown().souls == was, "and back")
+    check(VP.shapeTrackersShown().souls == false, "selecting a tracker result turns the tracker off")
+    VP.findGo(kinds("souls tracker").Tracker)
+    check(kinds("souls tracker").Tracker.label == "Souls tracker: Quiet", "again makes it Quiet")
+    VP.findGo(kinds("souls tracker").Tracker)
+    check(VP.shapeTrackersShown().souls == true and kinds("souls tracker").Tracker.label == "Souls tracker: Full", "and back to Full")
     local a = kinds("war horn").Alert
-    check(a and a.key == "warhorn" and a.label == "War horn alert: On", "an alert is found with its state")
+    check(a and a.key == "warhorn" and a.label == "War horn alert: Full", "an alert is found with its state")
     VP.findGo(a)
     check(ns.alertConf(VP.state().ui, "warhorn").on == false, "selecting an alert result turns it off")
     VP.findGo(kinds("war horn").Alert)
-    check(ns.alertConf(VP.state().ui, "warhorn").on == true, "and on again")
+    check(kinds("war horn").Alert.label == "War horn alert: Quiet", "again makes it Quiet")
+    VP.findGo(kinds("war horn").Alert)
+    check(ns.alertLevel(VP.state().ui, "warhorn") == "Full", "and Full again")
     -- Oaths.
     local any
     for id, q in pairs(ns.catalog) do if q.category == "Elective" and not q.retired and q.rank == (VP.state().path and VP.state().path.rank or q.rank) then any = q; any.id = id; break end end
@@ -8730,6 +8739,92 @@ do
     check(not VP.layoutOn, "the search action ends the mode when it is on")
     ui.trackerLocked = false
     check(env.BINDING_NAME_UDLBLACKLEDGER_LAYOUT == "Layout mode: place every tracker" and type(env.UDLBlackLedger_Layout) == "function", "Layout mode has a key binding")
+end
+
+do
+    -- 0.107.0: the one settings model. Each tracker and alert has Off, Quiet and Full, then its own choices behind the gear.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    local ui = VP.state().ui
+    ns.setFeature(ui, "levels", true)
+    check(ns.FEATURE_BY.levels and ns.wordFind("Off, Quiet, Full") ~= nil, "the model has a switch and a name")
+    check(ns.nextLevel("Off") == "Quiet" and ns.nextLevel("Quiet") == "Full" and ns.nextLevel("Full") == "Off" and ns.nextLevel("Off", true) == "Full", "the levels go round in order")
+    -- Old saved settings read as Off or Full, with nothing converted.
+    local old = {features = {}, alerts = {a = {on = false}, b = {on = true, sound = false}}, trackers = {x = {shown = true}, y = {shown = false}}}
+    check(ns.alertLevel(old, "a") == "Off" and ns.alertLevel(old, "b") == "Full" and ns.trackerLevel(old, old.trackers.x) == "Full" and ns.trackerLevel(old, old.trackers.y) == "Off"
+        and ns.trackerLevel(old, nil) == "Off", "settings saved before the model read as Off or Full")
+    ns.setAlertLevel(old, "b", "Quiet")
+    check(old.alerts.b.on == true and old.alerts.b.quiet == true and old.alerts.b.sound == false, "Quiet keeps the alert's own choices")
+    ns.setAlertLevel(old, "b", "Off"); ns.setAlertLevel(old, "b", "Full")
+    check(old.alerts.b.quiet == nil and old.alerts.b.sound == false, "Full brings them back as they were")
+    -- A Quiet alert is a chat line only.
+    local banners, sounds = 0, 0
+    local function said(t) for i = #env.printed, math.max(1, #env.printed - 3), -1 do if tostring(env.printed[i]):find(t, 1, true) then return true end end end
+    local oldBig, oldSound = VP.bigAlert, VP.playSound
+    VP.bigAlert = function() banners = banners + 1 end
+    VP.playSound = function() sounds = sounds + 1 end
+    ui.dndUntil, ui.quietHours, ui.pvpQuiet, ui.alertHoldCombat, ui.alertHoldInstance = nil, 1, nil, nil, nil
+    local key = ns.ALERTS[1].key
+    local c = ns.alertConf(ui, key)
+    c.banner, c.sound, c.chat, c.voice = true, true, true, false
+    ns.setAlertLevel(ui, key, "Full")
+    check(VP.alert(key, "Levels full line", {force = true}) and banners == 1 and sounds == 1 and said("Levels full line"), "a Full alert has its banner, sound and chat line")
+    ns.setAlertLevel(ui, key, "Quiet")
+    check(VP.alert(key, "Levels quiet line", {force = true}) and banners == 1 and sounds == 1 and said("Levels quiet line"), "a Quiet alert is a chat line only")
+    ns.setAlertLevel(ui, key, "Off")
+    check(VP.alert(key, "Levels off line", {subject = "levels"}) == nil, "an Off alert is not raised")
+    ns.setFeature(ui, "levels", false)
+    ns.setAlertLevel(ui, key, "Quiet")
+    check(ns.alertLevel(ui, key) == "Full" and VP.alert(key, "Levels two line", {force = true}) and banners == 2, "with the switch off a Quiet alert counts as Full")
+    ns.setFeature(ui, "levels", true)
+    ns.setAlertLevel(ui, key, "Full")
+    VP.bigAlert, VP.playSound = oldBig, oldSound
+    -- A Quiet tracker hides in combat.
+    VP.setTrackerLevel("waiting", "Full")
+    local wasCombat = VP.inCombat
+    local tu = VP.trackerUi()
+    tu.trackersOff = nil
+    local wf = VP.trackerFrames.waiting
+    if wf and wf.shown then
+        VP.setTrackerOpt("waiting", "hideCombat", false)
+        VP.inCombat = true; VP.drawTracker("waiting")
+        check(wf.shown, "a Full tracker stays in combat")
+        VP.setTrackerLevel("waiting", "Quiet")
+        check(not wf.shown and ns.trackerLevel(tu, tu.trackers.waiting) == "Quiet", "a Quiet tracker hides in combat")
+        VP.inCombat = false; VP.drawTracker("waiting")
+        check(wf.shown, "and shows again out of combat")
+        VP.setTrackerLevel("waiting", "Full")
+        VP.setTrackerOpt("waiting", "hideCombat", nil)
+    else
+        check(false, "the Waiting tracker shows for the level test")
+    end
+    VP.inCombat = wasCombat
+    -- Behind the gear: right-click a tracker row for its own choices, an alert row for the alert center.
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER("") end
+    VP.openView("souls")
+    if not VP.gearPanel.shown then VP.gear.scripts.OnClick(VP.gear) end
+    local trow, arow
+    for _, b in ipairs(VP.gearPanel.rows) do
+        if b.row and b.row.kind == "tracker" and not trow then trow = b end
+        if b.row and b.row.kind == "alert" and not arow then arow = b end
+    end
+    check(trow and trow.row.line == "Select for Off, Quiet or Full. Right-click for its own choices", "a gear row says how to reach its own choices")
+    local opened
+    local oldShow = VP.showTrackerOptions
+    VP.showTrackerOptions = function(k) opened = k end
+    trow.scripts.OnClick(trow, "RightButton")
+    VP.showTrackerOptions = oldShow
+    check(opened == trow.row.key and VP.shapeTrackersShown()[opened], "right-click on a tracker row opens that tracker's own choices")
+    if arow then
+        arow.scripts.OnClick(arow, "RightButton")
+        check(not VP.gearPanel.shown and VP.nav.tab == "settings", "right-click on an alert row opens the alert center")
+    end
+    -- The alert center's first button is the level.
+    VP.openTab("settings")
+    check(anyText(vigil, "Each alert: Off, Quiet or Full, sound, banner, chat line, speech, voice, and seconds between two of it."), "the alert center names the three levels")
+    local n = ns.levelCounts(ui, VP.TRACKERS)
+    check(n.Off + n.Quiet + n.Full == #VP.TRACKERS + #ns.ALERTS, "every tracker and alert has a level")
+    check(VP.runTest("levels"), "/bl test levels runs")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

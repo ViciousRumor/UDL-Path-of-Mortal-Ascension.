@@ -82,10 +82,12 @@ function ns.gearRows(key, ui, trackers, shown)
         rows[#rows+1] = {kind = "feature", key = f.key, name = f.name, on = ns.featureOn(ui, f.key), line = f.line}
     end
     for _, t in ipairs(parts.trackers) do
-        rows[#rows+1] = {kind = "tracker", key = t.key, name = tostring(t.title) .. " tracker", on = shown and shown[t.key] and true or false}
+        rows[#rows+1] = {kind = "tracker", key = t.key, name = tostring(t.title) .. " tracker", on = shown and shown[t.key] and true or false,
+            level = ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key]), line = "Select for Off, Quiet or Full. Right-click for its own choices"}
     end
     for _, a in ipairs(parts.alerts) do
-        rows[#rows+1] = {kind = "alert", key = a.key, name = tostring(a.name) .. " alert", on = ns.alertConf(ui, a.key).on and true or false}
+        rows[#rows+1] = {kind = "alert", key = a.key, name = tostring(a.name) .. " alert", on = ns.alertConf(ui, a.key).on and true or false,
+            level = ns.alertLevel(ui, a.key), line = "Select for Off, Quiet or Full. Right-click for its own choices"}
     end
     for _, s in ipairs(ns.shapeOf(key).settings or {}) do
         rows[#rows+1] = {kind = "own", key = s.name, name = s.name, get = s.get, set = s.set}

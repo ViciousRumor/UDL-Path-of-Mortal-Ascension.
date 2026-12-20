@@ -1244,6 +1244,7 @@ function G.alert(key, text, opt)
     else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject) end
     if not c then return nil, why end
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
+        or (c.quiet and ns.levelsOn(db.ui))
     if c.banner and not held then pcall(G.bigAlert, text) end
     if c.chat and not opt.noChat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
     if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
@@ -6043,6 +6044,10 @@ ns.addTest({key = "search", about = "Search for bank: the action, and a switch y
     local n = #(G.findResults or {})
     G.searchOpen("souls")
     return n .. " results for bank, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
+end})
+ns.addTest({key = "levels", about = "Count the trackers and alerts at each level: Off, Quiet and Full", run = function()
+    local n = ns.levelCounts(db.ui, G.TRACKERS or {})
+    return ("%d Off, %d Quiet, %d Full. Open a gear and select a tracker or alert row to change its level"):format(n.Off, n.Quiet, n.Full)
 end})
 ns.addTest({key = "layout", about = "Layout mode: every tracker shows with a Done bar. Drag one, then select Done or Undo", run = function()
     if G.layoutOn then G.layoutDone() end

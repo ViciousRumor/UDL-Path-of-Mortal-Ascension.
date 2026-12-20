@@ -59,6 +59,7 @@ ns.addFeature({key = "find", name = "Search", line = "One box for screens, setti
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "layout", name = "Layout mode", line = "Every tracker shows at once to drag into place, with one Done and one Undo", group = "Getting around"})
+ns.addFeature({key = "levels", name = "Off, Quiet, Full", line = "Three levels for every tracker and alert. Off, each is only on or off", group = "Getting around"})
 ns.addFeature({key = "gear", name = "Screen settings", line = "The gear on every screen, with only that screen's switches, trackers and alerts", group = "Getting around"})
 
 -- The alert center ---------------------------------------------------------------------------------------------
@@ -112,6 +113,51 @@ function ns.alertGate(ui, key, now, hour, last, subject)
     if last[id] and now - last[id] < (tonumber(c.cd) or 0) then return nil, "cooldown" end
     last[id] = now
     return c
+end
+
+-- The one settings model (0.107.0) -----------------------------------------------------------------------------
+-- Every tracker and every alert has one of three levels. Its own choices (sound, size, place) sit behind the gear.
+--   Off: never shows.   Quiet: an alert is a chat line only, a tracker hides in combat and in instances.   Full: all of it.
+-- Nothing saved changes shape: Off is the old on or shown flag, and Quiet is one more flag beside it.
+ns.LEVELS = {"Off", "Quiet", "Full"}
+ns.LEVEL_LINE = {
+    alert = {Off = "Never raised", Quiet = "A chat line only: no banner, sound or speech", Full = "Banner, chat line and sound, as you set them"},
+    tracker = {Off = "Hidden", Quiet = "Shown, but hidden in combat and in instances", Full = "Shown, as you set it"},
+}
+-- With the model's switch off there are two levels, and a Quiet one counts as Full.
+function ns.levelsOn(ui) return ns.featureOn(ui, "levels") end
+function ns.nextLevel(level, two)
+    if level == "Off" then return two and "Full" or "Quiet" end
+    if level == "Quiet" then return "Full" end
+    return "Off"
+end
+function ns.alertLevel(ui, key)
+    local c = ns.alertConf(ui, key)
+    if not c.on then return "Off" end
+    return (c.quiet and ns.levelsOn(ui)) and "Quiet" or "Full"
+end
+function ns.setAlertLevel(ui, key, level)
+    local c = ns.alertConf(ui, key)
+    c.on = level ~= "Off"
+    if level == "Quiet" then c.quiet = true elseif level == "Full" then c.quiet = nil end
+    return level
+end
+-- s is one tracker's saved state.
+function ns.trackerLevel(ui, s)
+    if not (s and s.shown) then return "Off" end
+    return (s.quiet and ns.levelsOn(ui)) and "Quiet" or "Full"
+end
+function ns.setTrackerLevel(s, level)
+    s.shown = level ~= "Off"
+    if level == "Quiet" then s.quiet = true elseif level == "Full" then s.quiet = nil end
+    return level
+end
+-- How many of each level, for the test command.
+function ns.levelCounts(ui, trackers)
+    local n = {Off = 0, Quiet = 0, Full = 0}
+    for _, t in ipairs(trackers or {}) do local l = ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key]); n[l] = n[l] + 1 end
+    for _, a in ipairs(ns.ALERTS or {}) do local l = ns.alertLevel(ui, a.key); n[l] = n[l] + 1 end
+    return n
 end
 
 -- Profiles -------------------------------------------------------------------------------------------------------
