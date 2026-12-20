@@ -277,3 +277,73 @@ function G.shapeProblems()
     end
     return ns.shapeProblems(list)
 end
+
+-- The one search (0.105.0, Search.lua). The box is G.find. These run what a result names.
+function G.searchOpen(text)
+    if not db then return end
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not (frame:IsShown() and G.featureOn("find")) then
+        print("|cffbb9a6eBlack Ledger:|r Search is off or the window cannot open. Turn Search on in Settings, Feature switches.")
+        return nil
+    end
+    G.find:SetText(tostring(text or ""))
+    if G.find.SetFocus then G.find:SetFocus() end
+    pcall(G.refreshFind)
+    return G.findResults
+end
+
+-- A switch, a tracker or an alert found by search flips where it is found.
+function G.searchFlip(it)
+    if it.kind == "Switch" then
+        ns.setFeature(db.ui, it.key, not ns.featureOn(db.ui, it.key))
+        G.saveShared()
+    elseif it.kind == "Tracker" then
+        G.setTracker(it.key, not G.shapeTrackersShown()[it.key])
+    elseif it.kind == "Alert" then
+        local c = ns.alertConf(db.ui, it.key)
+        c.on = not c.on
+        G.saveShared()
+    end
+    refresh()
+    pcall(G.refreshFind)
+    status:SetText(safeText(it.text .. " changed. Select it again to put it back."))
+    return it.key
+end
+
+function G.searchSay(text)
+    status:SetText(safeText(text))
+    print("|cffbb9a6eBlack Ledger:|r " .. text)
+    return text
+end
+
+-- A typed action: do it, or open it.
+function G.searchDo(key)
+    if key == "bank" then return G.slash.bank() end
+    if key == "call" then return _G.UDLBlackLedger_CallToArms() end
+    if key == "proof" then return _G.UDLBlackLedger_CaptureProof() end
+    if key == "check" then return G.check() end
+    if key == "settings" then return G.openTab("settings") end
+    if key == "quiet" then return G.searchSay(G.dndToggle()) end
+    if key == "plan" then
+        if cards.plan and cards.plan:IsShown() then return showView("plan") end
+        return G.searchSay("Plan my Path opens for Initiates and Squires.")
+    end
+    if key == "killer" then
+        local line = ns.searchKiller(ns.warRecord(db).deaths, time())
+        return G.searchSay(line)
+    end
+end
+
+-- An Oath: say what it is, and open it where the member can act on it.
+function G.searchOath(id)
+    local q = ns.catalog[id]
+    if not q then return end
+    local line = ("%s: %s, %s, %d Favor. %s"):format(q.name, q.rank, q.category == "Elective" and "Sworn Oath" or tostring(q.category), q.favor, q.objectives[1] or "")
+    if db.path then
+        for i, pid in ipairs(db.path.quests) do
+            if pid == id and cards.quests and cards.quests:IsShown() then selected = i; showView("quests"); return G.searchSay(line) end
+        end
+    end
+    if cards.plan and cards.plan:IsShown() then showView("plan") end
+    return G.searchSay(line)
+end

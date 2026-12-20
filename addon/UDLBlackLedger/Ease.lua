@@ -5,6 +5,7 @@ local _, ns = ...
 
 -- One headline a version, shown once in the login line.
 ns.WHATS_NEW = {
+    ["0.105.0"] = "Find a screen is now Search: it changes settings in place and does what you type",
     ["0.104.0"] = "Every screen has a gear with only its own switches, trackers and alerts",
     ["0.102.2"] = "A run link now acts only for the member who posted it",
     ["0.102.0"] = "Twelve more lines for the login splash, each with its own on or off",

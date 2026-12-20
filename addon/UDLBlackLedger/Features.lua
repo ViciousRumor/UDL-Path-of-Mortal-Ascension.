@@ -55,7 +55,7 @@ ns.addFeature({key = "wraith", name = "Wraith Walk", line = "Scout as a ghost af
 ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three rites", group = "Order", cards = {"blooding"}})
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
 ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's fighting as a story to share", group = "Guild", cards = {"warchronicle"}})
-ns.addFeature({key = "find", name = "Find a screen", line = "The search box at the top of the side menu", group = "Getting around"})
+ns.addFeature({key = "find", name = "Search", line = "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "gear", name = "Screen settings", line = "The gear on every screen, with only that screen's switches, trackers and alerts", group = "Getting around"})
@@ -143,7 +143,7 @@ function ns.applyProfile(ui, p, allKeys)
     ui.profile = p.key
 end
 
--- Find a screen ----------------------------------------------------------------------------------------------------
+-- Search (Find a screen until 0.105.0) ----------------------------------------------------------------------------------------------------
 -- items: {text, kind, key}. Matches the start of a word first, then anywhere. Returns at most limit.
 function ns.findItems(items, query, limit)
     query = tostring(query or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -159,6 +159,7 @@ function ns.findItems(items, query, limit)
     end
     table.sort(scored, function(a, b)
         if a.score ~= b.score then return a.score > b.score end
+        if (a.item.rank or 50) ~= (b.item.rank or 50) then return (a.item.rank or 50) < (b.item.rank or 50) end
         if a.item.kind ~= b.item.kind then return tostring(a.item.kind) < tostring(b.item.kind) end
         return tostring(a.item.text) < tostring(b.item.text)
     end)
@@ -240,7 +241,7 @@ ns.HELP = {
     wraith = {"Starts by itself when an enemy player kills you.", "Every enemy you see as a ghost is told to the guild.", "Kills they make within 5 minutes share Souls with you."},
     blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each rite. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
-    words = {"Every name the Black Ledger uses, in one line.", "Type a name in Find a screen to jump here.", "The ? on each screen lists its names."},
+    words = {"Every name the Black Ledger uses, in one line.", "Type a name in Search to jump here.", "The ? on each screen lists its names."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
     warroom = {"Everything in PvP at a glance.", "Pick a line that says Open to go to its screen.", "Choose panels and their order in Settings."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask for review on any death."},
@@ -324,7 +325,7 @@ ns.addFeature({key = "oathfind", name = "Oaths that find you", line = "Suggests 
 ns.addFeature({key = "lastword", name = "The last word", line = "Stake banked Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})
 ns.addFeature({key = "warcamp", name = "War Camp", line = "Plans a guild campfire: who brings which piece", group = "Guild life", trackers = {"warcamp"}})
 ns.addFeature({key = "whatnow", name = "What should I do now", line = "One line at the top of Home picks your next Oath or task", group = "Getting around"})
-ns.addFeature({key = "findmore", name = "Search: dungeons and enemies", line = "Find a screen also finds dungeons and enemies", group = "Getting around"})
+ns.addFeature({key = "findmore", name = "Search: dungeons and enemies", line = "Search also finds dungeons and enemies", group = "Getting around"})
 ns.addFeature({key = "tour", name = "Guided tour", line = "Walks each of your screens once, with Skip", group = "Getting around"})
 ns.addFeature({key = "loginline", name = "Login line", line = "One chat line at login: what is new and what is waiting", group = "Getting around"})
 ns.addFeature({key = "hoverhelp", name = "Hover help", line = "Every bottom-row button says what it does when you point at it", group = "Getting around"})

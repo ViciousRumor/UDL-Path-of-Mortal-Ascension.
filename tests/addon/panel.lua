@@ -171,7 +171,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -8601,6 +8601,67 @@ do
     local b1, c1, f1 = place(VP.back), place(VP.close), place(VP.find)
     VP.openView("favor")
     check(b1 == place(VP.back) and c1 == place(VP.close) and f1 == place(VP.find), "Back, Search and Close sit in the same places on every screen")
+    env.SlashCmdList.UDLBLACKLEDGER("")
+end
+
+do
+    -- 0.105.0: the one search. One box, one key. Settings change in the result. A typed action runs.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    env.SlashCmdList.UDLBLACKLEDGER("")
+    local function kinds(q) local k = {} for _, it in ipairs(ns.findItems(VP.findIndex(), q, 60)) do k[it.kind] = k[it.kind] or it end return k end
+    ns.setFeature(VP.state().ui, "souls", true)
+    check(VP.find.hint.text == "Search" and ns.FEATURE_BY.find.name == "Search" and ns.wordFind("Search") ~= nil, "Find a screen is now Search")
+    -- Actions.
+    check(#ns.searchActions("ba") == 0 and ns.searchActions("bank")[1].key == "bank" and ns.searchActions("who killed")[1].key == "killer"
+        and ns.searchActions("Call For Help")[1].key == "call" and ns.searchActions("plan my")[1].key == "plan", "typed words name an action")
+    local r = VP.findSearch("bank")
+    check(r[1].kind == "Do" and r[1].key == "bank", "an action is the first result")
+    check(ns.searchEnter(VP.findSearch("souls")).kind ~= "Switch", "Enter never lands on a switch")
+    local line, who = ns.searchKiller({{at = 1000}, {at = 900, killer = "Grimtusk", zone = "Hillsbrad"}}, 1000 + 600)
+    check(who == "Grimtusk" and line == "Grimtusk killed you in Hillsbrad, 11 minutes ago. Hunt them down.", "who killed me names the last killer: " .. line)
+    check(ns.searchKiller({}, 5) == "No enemy has a kill on you on record.", "and says so when there is none")
+    VP.findGo({kind = "Do", key = "killer"})
+    check(anyText(vigil, "killed you") or anyText(vigil, "No enemy has a kill on you on record."), "the killer action says its line")
+    VP.findGo({kind = "Do", key = "settings"})
+    check(VP.nav.tab == "settings", "the settings action opens Settings")
+    -- A switch, a tracker and an alert change in the result.
+    local k = kinds("souls of the")
+    check(k.Switch and k.Switch.key == "souls" and k.Switch.label == "Souls of the Slain: On", "a switch shows its state in the result")
+    VP.searchOpen("souls of the")
+    check(VP.findPanel.shown and VP.find:GetText() == "souls of the", "searchOpen fills the box and shows results")
+    VP.findGo(k.Switch)
+    check(not ns.featureOn(VP.state().ui, "souls") and VP.findPanel.shown, "selecting it turns the switch off and keeps the results open")
+    check(kinds("souls of the").Switch.label == "Souls of the Slain: Off", "the result now reads Off")
+    VP.findGo(kinds("souls of the").Switch)
+    check(ns.featureOn(VP.state().ui, "souls"), "selecting it again puts it back")
+    local t = kinds("souls tracker").Tracker
+    check(t and t.key == "souls", "a tracker is found by name")
+    local was = VP.shapeTrackersShown().souls
+    VP.findGo(t)
+    check(VP.shapeTrackersShown().souls == not was, "selecting a tracker result flips the tracker")
+    VP.findGo(kinds("souls tracker").Tracker)
+    check(VP.shapeTrackersShown().souls == was, "and back")
+    local a = kinds("war horn").Alert
+    check(a and a.key == "warhorn" and a.label == "War horn alert: On", "an alert is found with its state")
+    VP.findGo(a)
+    check(ns.alertConf(VP.state().ui, "warhorn").on == false, "selecting an alert result turns it off")
+    VP.findGo(kinds("war horn").Alert)
+    check(ns.alertConf(VP.state().ui, "warhorn").on == true, "and on again")
+    -- Oaths.
+    local any
+    for id, q in pairs(ns.catalog) do if q.category == "Elective" and not q.retired and q.rank == (VP.state().path and VP.state().path.rank or q.rank) then any = q; any.id = id; break end end
+    local o
+    for _, it in ipairs(VP.findSearch(any.name)) do if it.kind == "Oath" and it.key == any.id then o = it end end
+    check(o and o.label:find("Sworn Oath", 1, true), "an Oath is found by name: " .. any.name)
+    VP.findGo(o)
+    check(anyText(vigil, any.name .. ": "), "selecting an Oath says what it is")
+    -- One key, and /bl search.
+    check(type(env.UDLBlackLedger_Search) == "function" and env.BINDING_NAME_UDLBLACKLEDGER_SEARCH == "Search the Black Ledger", "Search has a key binding")
+    env.SlashCmdList.UDLBLACKLEDGER("search bank")
+    check(VP.find:GetText() == "bank" and VP.findResults[1].kind == "Do", "/bl search fills the box")
+    check(VP.runTest("search"), "/bl test search runs")
+    VP.find:SetText("")
     env.SlashCmdList.UDLBLACKLEDGER("")
 end
 

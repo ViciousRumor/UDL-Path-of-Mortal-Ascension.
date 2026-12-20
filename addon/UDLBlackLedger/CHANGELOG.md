@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.105.0
+- **The frame, part 3: one search.** Find a screen is now Search. One box finds screens, settings, names, members, Oaths, dungeons and enemies.
+- **Change a setting where you find it.** A switch, a tracker or an alert shows its state in the result. Select it to turn it on or off. Select it again to put it back. Enter never changes a setting.
+- **Type what you want done:** bank, call for help, who killed me, plan my path, capture proof, check, do not disturb, settings.
+- **One key.** Bind Search the Black Ledger in the game's key bindings. **/bl search bank** does the same from chat.
+- Test command: **/bl test search**.
+
 ## 0.104.0
 - **The frame, part 2: one shape for every screen.** A title, one line that says what the screen is for, Back, Search and Close in the same places, a ? and now a gear.
 - **The gear** on every screen opens only that screen's settings: its switches, its trackers and its alerts. Select a row to turn it on or off. All settings opens the full list.

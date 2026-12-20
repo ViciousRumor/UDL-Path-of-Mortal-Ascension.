@@ -1252,7 +1252,7 @@ function G.alert(key, text, opt)
     if c.speech and not held then pcall(G.speak, text) end
     return true
 end
--- Find a screen: screens, settings, feature switches, alerts and members, by a few letters.
+-- Search: screens, settings, switches, trackers, alerts, members, names and Oaths, by a few letters.
 function G.findIndex()
     local items = {}
     for _, key in ipairs(order) do
@@ -1266,16 +1266,22 @@ function G.findIndex()
     if ns.pvpGuide and G.featureOn("guide") then items[#items+1] = {text = "PvP guide", label = "PvP guide: what to do in PvP", kind = "Guide", key = "pvp"} end
     if ns.pveGuide and G.featureOn("pveguide") then items[#items+1] = {text = "Dungeon guide", label = "Dungeon guide: what to do in dungeons and raids", kind = "Guide", key = "pve"} end
     for _, s in ipairs(G.settingSections or {}) do items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end
-    for _, f in ipairs(ns.FEATURES) do items[#items+1] = {text = f.name, label = f.name .. " switch", kind = "Setting", key = "Feature switches"} end
-    for _, a in ipairs(ns.ALERTS) do items[#items+1] = {text = a.name, label = a.name .. " alert", kind = "Setting", key = "Alert center"} end
+    -- 0.105.0: a switch, a tracker or an alert is changed in the result. Oaths are found too.
+    for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown())) do items[#items+1] = it end
+    local rankNow = db.path and db.path.rank or ((db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or nil
+    for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
     for _, w in ipairs(ns.WORDS or {}) do items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end
     return items
 end
 function G.findGo(it)
+    -- 0.105.0: a switch, a tracker or an alert flips in place and the results stay open.
+    if ns.SEARCH_TOGGLE[it.kind] then return G.searchFlip(it) end
     G.find:SetText("")
     G.find:ClearFocus()
     G.findPanel:Hide()
+    if it.kind == "Do" then return G.searchDo(it.key) end
+    if it.kind == "Oath" then return G.searchOath(it.key) end
     if it.kind == "Screen" then return showView(it.key) end
     if it.kind == "Guide" then return G.openGuide(nil, it.key) end
     if it.kind == "Setting" then return G.settingsGoto(it.key) end
@@ -1299,7 +1305,7 @@ ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run =
     for _, a in ipairs(ns.ALERTS) do G.alert(a.key, "Sample: " .. a.name, {force = true}); n = n + 1 end
     return n .. " alerts shown"
 end})
-ns.addTest({key = "find", about = "Find a screen, searching for war", run = function()
+ns.addTest({key = "find", about = "Search, looking for war", run = function()
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
     G.find:SetText("war")
     return #(G.findResults or {}) .. " results for war"
@@ -5597,7 +5603,7 @@ G.find:SetAutoFocus(false)
 G.find:SetMaxLetters(30)
 G.find.hint = G.find:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 G.find.hint:SetPoint("LEFT", 2, 0)
-G.find.hint:SetText("Find a screen")
+G.find.hint:SetText("Search")
 G.findRows = {}
 G.findPanel = CreateFrame("Frame", nil, frame)
 G.findPanel:SetSize(240, 10)
@@ -5610,7 +5616,7 @@ G.findPanel.bg:SetVertexColor(.05, .04, .04, .96)
 G.findPanel:Hide()
 G.find:SetScript("OnTextChanged", function(self) self.hint:SetShown(self:GetText() == ""); pcall(G.refreshFind) end)
 G.find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); G.findPanel:Hide() end)
-G.find:SetScript("OnEnterPressed", function(self) local r = G.findResults and G.findResults[1]; self:ClearFocus(); if r then G.findGo(r) end end)
+G.find:SetScript("OnEnterPressed", function(self) local r = ns.searchEnter(G.findResults) or (G.findResults and G.findResults[1]); self:ClearFocus(); if r then if ns.SEARCH_TOGGLE[r.kind] then G.find:SetText(""); G.findPanel:Hide(); G.settingsGoto(r.section) else G.findGo(r) end end end)
 G.recentLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 G.recentLabel:SetText("Recent")
 
@@ -6029,6 +6035,15 @@ function _G.UDLBlackLedger_CaptureProof()
     if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or (msg:match(":%d+: (.*)$") or msg))) end
 end
 function _G.UDLBlackLedger_BankSouls() G.slash.bank() end
+-- 0.105.0: the one search has one key, and /bl search.
+_G.BINDING_NAME_UDLBLACKLEDGER_SEARCH = "Search the Black Ledger"
+function _G.UDLBlackLedger_Search() G.searchOpen("") end
+ns.addTest({key = "search", about = "Search for bank: the action, and a switch you can change in the result", run = function()
+    G.searchOpen("bank")
+    local n = #(G.findResults or {})
+    G.searchOpen("souls")
+    return n .. " results for bank, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
+end})
 G.oldEzAlert = G.alert
 function G.alert(key, text, opt)
     local a, b = G.oldEzAlert(key, text, opt)

@@ -1242,6 +1242,9 @@ BINDING_NAME_UDLBLACKLEDGER_WRAITH = "Send what your Wraith sees to the guild"
 function UDLBlackLedger_WraithWord() G.slash.wraith("") end
 G.slash.duels = function() G.openView("duels"); return "duels" end
 G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle" end
+-- 0.105.0: the one search. /bl search bank
+G.slash.search = function(rest) G.searchOpen(rest); return "search" end
+G.slash.find = G.slash.search
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
 function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
 
