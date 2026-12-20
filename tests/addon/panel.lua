@@ -171,7 +171,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1427,7 +1427,11 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 44, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 45, "the check names the game interface and twenty nine things")
+check(checkLines[45]:find("Panel files: 9 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
+    "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
+check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1442,7 +1446,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 44, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 45, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.

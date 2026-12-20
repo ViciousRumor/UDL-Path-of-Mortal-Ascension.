@@ -1,0 +1,3556 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: the PvP tab (0.103.0). Function definitions only. See PanelStart.lua.
+
+function G.boardRows() return (ns.bountyBoard(db, G.today())) end
+
+function G.refreshBounties()
+    local today = G.today()
+    local rows, rankOf = ns.bountyBoard(db, today)
+    G.bounty = math.max(1, math.min(G.bounty, #rows))
+    local selected = rows[G.bounty]
+    G.bountyHeading:SetText("Bounty board of <Undead Lords>")
+    local lines = {}
+    local rule = ns.bountyRule(db)
+    if #rows == 0 then lines[#lines+1] = "No bounties. " .. (rule.open and "Any member" or "Knights and Inner Council") .. " may place one under Place Bounty." end
+    for i, b in ipairs(rows) do
+        local state
+        local c = b.claim and b.claims and b.claims[b.claim]
+        if b.status == "Withdrawn" then state = "withdrawn"
+        elseif b.status == "Removed" then state = "removed by " .. safeText(b.closedBy or "Inner Council")
+        elseif c then
+            local ok, named = ns.claimWitnessed(c)
+            state = "claimed by " .. safeText(c.hunter) .. (c.source == "honorable kill" and " (honorable kill)" or "")
+                .. (named > 0 and (" (%d of %d witnesses)"):format(ok, named) or " (no witnesses)")
+                .. (b.paid and " - paid" or " - not yet paid")
+        elseif b.expiresOn < today then state = "expired"
+        else state = "open until " .. b.expiresOn end
+        lines[#lines+1] = (i == G.bounty and "> " or "  ") .. safeText(b.target) .. " - " .. b.gold .. "g - placed by " .. safeText(b.placer) .. " - " .. state
+    end
+    if selected then
+        lines[#lines+1] = "\n" .. safeText(selected.target) .. ": " .. (selected.reason ~= "" and safeText(selected.reason) or "no reason given")
+        if selected.revenge then
+            local c = selected.claim and selected.claims and selected.claims[selected.claim]
+            lines[#lines+1] = ("Revenge bonus: %dg more if %s makes the kill%s"):format(selected.revenge, safeText(selected.victim or "?"),
+                c and ns.sameName(c.hunter, selected.victim or "") and ". Owed: the victim took their revenge" or "")
+        end
+        local seen = db.sightings and db.sightings[ns.bountyName(selected.target)]
+        if seen then lines[#lines+1] = "Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. safeText(seen.at) end
+        for _, c in pairs(selected.claims or {}) do
+            local ok, named = ns.claimWitnessed(c)
+            lines[#lines+1] = "Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. safeText(c.killedAt)
+                .. ("; %d of %d named witnesses confirmed"):format(ok, named)
+        end
+    end
+    local hunters = ns.hunters(db)
+    if #hunters > 0 then
+        lines[#lines+1] = "\nHunters:"
+        for _, h in ipairs(hunters) do lines[#lines+1] = ("  %s - %d claimed - %dg paid"):format(safeText(h.name), h.claims, h.gold) end
+    end
+    local open = selected and selected.status == "Open" and not selected.claim
+    views.bounties.withdraw:SetShown(open and ns.sameName(selected.placer, me) or false)
+    views.bounties.remove:SetShown(open and (roster[me] and roster[me].rank) == "Inner Council" or false)
+    views.bounties.paid:SetShown(selected and selected.claim and not selected.paid and ns.sameName(selected.placer, me) or false)
+    G.placeHelp:SetText((rule.open and "Inner Council has opened bounties to every member: any member" or "Knights and Inner Council")
+        .. " may put a bounty on an enemy player and pledge gold. The addon records the killing blow. You mail the gold yourself.")
+    local council = (roster[me] and roster[me].rank) == "Inner Council"
+    if views.bounties.rule then
+        views.bounties.rule:SetShown(council)
+        views.bounties.rule:SetText(rule.open and "Placing: all members" or "Placing: Knights and up")
+    end
+    G.bountyRuleLine = (rule.open and "Recruits, Initiates and Squires may place bounties" or "Only Knights and Inner Council may place bounties")
+        .. (rule.by and (" (set by " .. safeText(rule.by) .. ")") or " (the default)") .. "."
+    lines[#lines+1] = "\n" .. G.bountyRuleLine
+    G.bountyDetails(table.concat(lines, "\n"))
+    views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
+end
+
+function G.registerBountyEvents(f)
+    G.can.combatLog = false
+    for bountyEvent in pairs(G.bountyEvents) do pcall(f.RegisterEvent, f, bountyEvent) end
+end
+
+function G.honorKills() local hk = GetPVPLifetimeStats and GetPVPLifetimeStats(); return G.readable(hk) and hk or nil end
+
+-- A bounty target slain: the kill waits for its sacrifice to Myrkul, and the bounty is claimed once it is offered.
+function G.bountySlain(b, name, source, now)
+    local k = ns.bountyKill(db, b, name, G.groupGuildmates(), source, now, GetRealZoneText and GetRealZoneText() or "")
+    if not k then return end
+    G.notice("bounties", ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold."):format(name, tostring(b.placer), b.gold))
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty") end
+    if G.drawTracker then pcall(G.drawTracker, "bountykill") end
+end
+
+-- The backup when the combat log is hidden: the game credits an honorable kill as a bounty target dies.
+function G.honorClaim()
+    local now, hk = time(), G.honorKills()
+    local gained = hk and G.lastHK and hk > G.lastHK
+    G.lastHK = hk or G.lastHK
+    if not gained then return end
+    db.recentHK = now
+    if G.can.combatLog then return end
+    local name = UnitExists and UnitExists("target") and UnitName("target")
+    if not (G.readable(name) and UnitIsPlayer("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
+    for _, b in ipairs(ns.openBountiesOn(db, name, G.today())) do
+        if not ns.sameName(b.placer, me) then G.bountySlain(b, name, "honorable kill", now) end
+    end
+end
+
+-- An enemy player in a unit slot, if the game shows the name: name, class, guild.
+function G.enemyIn(unit)
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy and UnitIsEnemy("player", unit)) then return nil end
+    local name = UnitName(unit)
+    if not G.readable(name) then return nil end
+    local class = UnitClass and select(2, pcall(UnitClass, unit))
+    local guild = GetGuildInfo and select(2, pcall(GetGuildInfo, unit))
+    return name, G.readable(class) and class or nil, G.readable(guild) and guild or nil
+end
+
+function G.shareWar(kind, name, class, zone, guild, tags, extra)
+    if not (courier and G.guildOK()) then return end
+    -- 0.87.0: battleground events are marked, so the Hierarchy can leave them out.
+    local ikind = G.instanceKind()
+    if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
+    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
+    -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
+    if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
+        G.untagged = G.untagged or {}
+        table.insert(G.untagged, 1, {enemy = ns.shortName(name), zone = zone, at = time()})
+        while #G.untagged > 5 do table.remove(G.untagged) end
+    end
+    ns.noteWarEvent(db, ns.decode(json), me, time())
+    courier.broadcast(json)
+end
+
+-- Record a death once, from the recap when the game gave one, else from the enemy you were fighting.
+function G.recordDeath(death, recap)
+    if death.done then return end
+    death.done = true
+    if recap then G.lastRecapStamp = recap.stamp end
+    local inBg = false
+    if IsInInstance then local _, kind = IsInInstance(); inBg = kind == "pvp" end
+    local zone, guess = death.zone, death.guess
+    local name, how, guid
+    if recap then
+        -- The recap is exact: when it names no enemy player, no enemy player killed you.
+        if recap.killer then name, guid, how = recap.killer.name, recap.killer.guid, "recap" end
+    elseif guess then
+        name, how = guess.name, "guess"
+    end
+    -- Class, guild and level: from what the game showed of them this session, or from their GUID.
+    local seen = name and ((guess and guess.name == name and guess) or G.nearby[name]) or nil
+    local class, guild, level = seen and seen.class, seen and seen.guild, seen and seen.level
+    if name and not level and G.nearby[name] then level = G.nearby[name].level end
+    if name and not class and guid and GetPlayerInfoByGUID then
+        local ok, cls = pcall(GetPlayerInfoByGUID, guid)
+        if ok and G.readable(cls) then class = cls end
+    end
+    local tags = name and ns.deathTags(ns.warRecord(db).deaths, {killer = name, level = level, myLevel = death.myLevel, at = death.at,
+        pressed = recap and recap.pressed}) or {}
+    local streak = ns.warDeath(db, death.at, name, class, zone, name ~= nil or inBg, guild, {how = how, level = level, tags = tags})
+    -- For Death Review: what you were fighting and who was near, from what the addon already saw.
+    local d1 = ns.warRecord(db).deaths[1]
+    if d1 then
+        local foes = {}
+        for n in pairs(G.fight and G.fight.enemies or {}) do if #foes < 5 then foes[#foes+1] = n end end
+        d1.fighting = table.concat(foes, ", ")
+        d1.nearby = table.concat(G.groupGuildmates(), ", ")
+        d1.odds = G.fight and G.fight.odds or nil
+        local bl, role = ns.myBlooding(db, me)
+        if bl and role == "recruit" then d1.blooding = true end
+    end
+    if death.fight then ns.fightKiller(death.fight, name, tags) end
+    if name and not inBg then pcall(G.markGank, "killed", name) end
+    if name then
+        G.shareWar("death", name, class, zone, guild, tags, {pack = G.huntedPack(), level = level, mine = death.myLevel, shards = G.phylShardsNow()})
+        -- 0.88.0: a death in the open world starts the Wraith Walk.
+        local ikind = G.instanceKind()
+        if not inBg and ikind ~= "party" and ikind ~= "raid" and ikind ~= "arena" then pcall(G.wraithBegin, name) end
+        local lvl = tonumber(level) and (tonumber(level) < 0 and " ??" or (" " .. level)) or ""
+        local tagLine = ns.tagText(tags)
+        G.notice("sightings", ("Black Ledger: slain by %s%s in %s.%s%s%s"):format(name, (class or lvl ~= "") and (" (" .. (class or "?") .. lvl .. ")") or "", zone,
+            how == "guess" and " Best guess, the game gave no death recap." or "",
+            tagLine ~= "" and (" " .. tagLine .. ".") or "",
+            streak >= 2 and (" Your streak of " .. streak .. " ends.") or ""))
+    end
+end
+
+function G.intelUnits()
+    local units = {"target", "mouseover", "focus"}
+    for i = 1, 40 do units[#units+1] = "nameplate" .. i end
+    local raid = IsInRaid and IsInRaid()
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    for i = 1, n do units[#units+1] = (raid and "raid" or "party") .. i .. "target" end
+    return units
+end
+
+function G.intelLevel(unit)
+    local ok, lvl = pcall(UnitLevel, unit)
+    return ok and G.readable(lvl) and tonumber(lvl) or nil
+end
+
+-- Scan what the game shows, score the list and raise the alerts. Runs every second.
+function G.intelScan()
+    if not (db and db.ui) or db.ui.intelOff then return end
+    -- World PvP only: battlegrounds have the hunt, and every nameplate there is an enemy.
+    local kind = G.instanceKind()
+    if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then
+        if G.intelList then G.intelList = nil; if G.drawTracker then pcall(G.drawTracker, "nearby") end end
+        return
+    end
+    for _, unit in ipairs(G.intelUnits()) do
+        if UnitExists and UnitExists(unit) then pcall(G.intelSee, unit, unit:find("^nameplate") and "nameplate" or unit) end
+    end
+    local list = ns.intelNearby(G.nearby, db, time(), G.intelLevel("player"))
+    for _, e in ipairs(list) do
+        local last = G.intelAlerted[e.name] or 0
+        if (e.kos or e.score >= 60) and time() - last >= ns.INTEL_REALERT then
+            G.intelAlerted[e.name] = time()
+            G.intelAlert(("%s: %s near you"):format(e.kos and "Kill on Sight" or e.band, ns.enemyLine(e)), e.kos and "kos" or "threat", e.name)
+        end
+    end
+    G.intelList = list
+    pcall(G.revenantCheck, list)
+    pcall(G.crownPlates)
+    if G.drawTracker then pcall(G.drawTracker, "nearby"); pcall(G.drawTracker, "intelalert") end
+end
+
+-- Speech, when the member turns it on, through the game's own text to speech.
+function G.speak(text)
+    if not (C_VoiceChat and C_VoiceChat.SpeakText) then return false end
+    local voices = C_VoiceChat.GetTtsVoices and C_VoiceChat.GetTtsVoices() or {}
+    local voice = voices[1] and voices[1].voiceID or 0
+    local dest = Enum and Enum.VoiceTtsDestination and Enum.VoiceTtsDestination.LocalPlayback or 1
+    return pcall(C_VoiceChat.SpeakText, voice, text, dest, 0, 100) or pcall(C_VoiceChat.SpeakText, voice, text, 0, 100)
+end
+
+-- Where you stand, for the gank map: map, x and y from the game, or nil.
+function G.myMapSpot()
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+    if not pos then return nil end
+    local x, y = pos.x, pos.y
+    if pos.GetXY then x, y = pos:GetXY() end
+    if not (G.readable(x) and x and y) then return nil end
+    return map, x, y
+end
+
+-- A gank mark: kept here, and shared with the guild unless the member turned sharing off.
+function G.markGank(kind, enemyName)
+    local map, x, y = G.myMapSpot()
+    if not map then return end
+    local json = ns.buildGank(me, kind, enemyName, map, x, y, G.zoneName(), time())
+    ns.noteGank(db, ns.decode(json), me, time())
+    if courier and db.ui.gankShare ~= false and G.guildOK() then courier.broadcast(json) end
+end
+
+function G.soulsOn() return db ~= nil and db.ui ~= nil and db.ui.soulsOff ~= true end
+
+function G.serverNow() return GetServerTime and GetServerTime() or time() end
+
+-- Our own sounds, with the raid warning sound if the game cannot play the file.
+function G.soulSound(name)
+    if not (db and db.ui) or db.ui.soulSounds == false then return end
+    -- Myrkul speaks: his line for the kill stands in for the Bloodrush and rare soul sounds.
+    if G.vcKill and (name == "rush" or name == "legendary") then G.vcKill.muted = name; return end
+    local ok, played = false, false
+    if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
+    if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
+end
+
+-- Enemy players the game showed near you in the last few seconds.
+function G.nearCount(window)
+    local n, now = 0, time()
+    for _, e in pairs(G.nearby) do if now - (e.lastSeen or 0) <= (window or 20) then n = n + 1 end end
+    return n
+end
+
+-- A deed for the guild feed: kept here, and sent unless guild shouts are off.
+function G.shareSoul(kind, fields)
+    local json = ns.buildSoul(me, kind, fields, G.serverNow())
+    ns.noteSoul(db, ns.decode(json), me, time())
+    if courier and G.guildOK() and (kind == "bank" or kind == "hunger" or db.ui.soulShouts ~= false) then courier.broadcast(json) end
+end
+
+-- What the game shows of a dead enemy in your target: race, class, PvP rank and level.
+function G.soulVictim(unit)
+    local out = {}
+    local okR, raceName, raceToken = pcall(UnitRace, unit)
+    if okR and G.readable(raceToken) then out.race = ns.raceOf(raceToken, raceName) end
+    local okC, className, classToken = pcall(UnitClass, unit)
+    if okC and G.readable(classToken) then out.class = ns.classOf(classToken, className) end
+    local id = UnitPVPRank and select(2, pcall(UnitPVPRank, unit)) or nil
+    local number = GetPVPRankInfo and id and select(3, pcall(GetPVPRankInfo, id, unit)) or nil
+    local pvpName = UnitPVPName and select(2, pcall(UnitPVPName, unit)) or nil
+    out.rank = ns.pvpRankOf(G.readable(id) and id or nil, G.readable(number) and number or nil, G.readable(pvpName) and pvpName or nil)
+    out.level = G.intelLevel(unit)
+    return out
+end
+
+-- Death empties the pot and ends the Bloodrush.
+function G.soulDeath()
+    if not G.soulsOn() then return end
+    local s = ns.souls(db)
+    s.rush.n, s.rush.last = 0, nil
+    s.revStreak = 0
+    -- Last Stand: dying at 3 to 1 or worse keeps half the pot.
+    local o = G.fight and G.fight.odds
+    local keepHalf = G.featureOn("laststand") and o and ns.lastStand(o.e, o.a) and math.floor(s.pot / 2) or 0
+    local lost = ns.losePot(s)
+    if keepHalf > 0 then
+        s.pot, lost = keepHalf, lost - keepHalf
+        G.notice("sightings", ("Black Ledger: LAST STAND. %s. You keep %d souls of your pot."):format(ns.oddsText(o.e, o.a), keepHalf))
+    end
+    s.potLegend = nil
+    if G.phylCarried and G.phylCarried() then pcall(G.phylShatter, lost) end
+    if lost > 0 then G.notice("sightings", ("Black Ledger: your pot of %d souls is lost to Myrkul. Bank sooner next time."):format(lost)) end
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+end
+
+function G.bankSouls()
+    assert(G.soulsOn(), "Souls are off in Settings.")
+    local s = ns.souls(db)
+    local legend = s.potLegend
+    -- 0.88.0: a carried Phylactery banks only in a town, at a graveyard or at the rally point, with its bonus.
+    local phyl = G.phylBank and G.phylBank(s)
+    local amount = ns.bankPot(s, time())
+    assert(amount > 0, "Your pot is empty. Kill to fill it.")
+    s.potLegend = nil
+    if legend then G.markEarned(ns.earnMark(db, "soulreaper", time())) end
+    G.shareSoul("bank", {amount = amount})
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+    if refresh then pcall(refresh) end
+    return ("%d souls banked. %d banked all told."):format(amount, s.banked) .. (phyl and (" " .. phyl) or "")
+end
+
+-- Revenants: an enemy who has killed a member, seen again.
+function G.revenantCheck(list)
+    if not G.soulsOn() then return end
+    for _, e in ipairs(list or {}) do
+        local r = ns.revenantOf(db, e.name)
+        if r and time() - (G.revenantAlerted[e.name] or 0) >= ns.REVENANT_REALERT then
+            G.revenantAlerted[e.name] = time()
+            G.soulSound("revenant")
+            G.intelAlert(("REVENANT: %s returns. Killed %d of us"):format(e.name, r.killedUs), "revenant", e.name)
+            G.shareSoul("revenant", {enemy = e.name, zone = G.zoneName()})
+        end
+    end
+end
+
+-- Guild fights: how many enemies are near you, told to guildmates while enemies are about. The game hides
+-- layers from addons, so this names members and zones, never layers.
+function G.fightScan()
+    if not (db and db.ui) or db.ui.fightShare == false or not G.soulsOn() then return end
+    local inside = IsInInstance and IsInInstance()
+    if inside or not (courier and G.guildOK()) then return end
+    local zone, enemies, now = G.zoneName(), G.nearCount(20), time()
+    local last = G.fightSent
+    local changed = not last or last.zone ~= zone or last.enemies ~= enemies
+    local gap = last and now - last.at or math.huge
+    if (changed and gap >= ns.FIGHT_SEND_GAP and (enemies > 0 or (last and last.enemies > 0))) or (enemies > 0 and gap >= ns.FIGHT_SEND_EVERY) then
+        G.fightSent = {zone = zone, enemies = enemies, at = now}
+        courier.broadcast(ns.buildFight(me, zone, enemies, now))
+    end
+end
+
+function G.fightList() return ns.fightHeat(ns.heat, G.zoneName(), time(), me) end
+
+-- Soul Ferry: ask a guildmate for a group invite. Joining their group can move you to their layer.
+function G.ferryJoin(name)
+    assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
+    assert(not (IsInGroup and IsInGroup()), "Leave your group first. Joining " .. name .. "'s group is what can bring you to their layer.")
+    courier.post(ns.buildFerry(me, name, G.zoneName(), time()), {[name] = true}, "Soul Ferry")
+    return "Asked " .. name .. " for a group invite. Accept it, then accept the game's layer prompt out of combat."
+end
+
+function G.onFerryAsk(name)
+    if db.ui.ferryAuto == true then return pcall(G.ferryInvite, name) end
+    G.soulSound("rush")
+    G.notice("sightings", "Black Ledger: " .. name .. " asks to join your fight. Invite them from the Soul Ferry window.")
+    if G.drawTracker then pcall(G.drawTracker, "ferry") end
+end
+
+function G.ferryInvite(name)
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite, "This game client cannot send group invites.")
+    assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"),
+        "Only your group leader can invite. The game moves new members to the leader's layer.")
+    invite(name)
+    ns.ferryAsks[name] = nil
+    if G.drawTracker then pcall(G.drawTracker, "ferry") end
+    return "Invited " .. name .. ". Once in your group, the game can move them to your layer."
+end
+
+-- A guildmate's deed: a line in chat, and the Revenant toll when one is seen.
+function G.onSoulHeard(record)
+    if type(record) ~= "table" or ns.sameName(record.by or "", me) then return end
+    if record.kind == "bank" then return end
+    if record.kind == "revenant" then G.soulSound("revenant") end
+    if db.ui.soulShouts ~= false then
+        local line = ns.soulLine({by = ns.shortName(record.by), kind = record.kind, enemy = record.enemy, zone = record.zone, tier = record.tier,
+            rush = record.rush, amount = tonumber(record.amount), id = record.id})
+        G.notice("sightings", "Black Ledger: " .. line .. (record.kind == "revenant" and ". Join them from the Guild fights window." or "."))
+    end
+end
+
+-- Every second: Myrkul's Hunger, and the trackers that count down.
+function G.soulTick()
+    if not G.soulsOn() then return end
+    local h = ns.hungerNow(G.serverNow())
+    if h and G.hungerSeen ~= h.id then
+        G.hungerSeen = h.id
+        if db.ui.hungerAlerts ~= false then
+            G.soulSound("hunger")
+            pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60))
+        end
+    end
+    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "fights"); pcall(G.drawTracker, "ferry") end
+end
+
+function G.heartTick()
+    if not G.soulsOn() then G.heartNext = nil; return end
+    local file = G.HEART_FILES[db.ui.heartbeat or "soft"]
+    local pace = file and ns.heartPace(G.nearCount(8))
+    if not pace then G.heartNext = nil; return end
+    local now = GetTime and GetTime() or time()
+    if not G.heartNext or now >= G.heartNext then
+        if PlaySoundFile then pcall(PlaySoundFile, G.SOUND_DIR .. file .. ".ogg", "SFX") end
+        G.heartNext = now + pace
+    end
+end
+
+-- After-action reports: a fight begins when combat starts with enemy players about, outside instances.
+function G.intelCombat(starting)
+    if not db then return end
+    local kind = G.instanceKind()
+    if starting then
+        if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then return end
+        -- A fight with players: an enemy player in your target, or one who had you targeted in the last 10 seconds.
+        local recent, onMe = {}, nil
+        for name, e in pairs(G.nearby) do
+            if time() - (e.lastSeen or 0) <= 20 then recent[#recent+1] = name end
+            if e.targetingMe and time() - e.targetingMe <= 10 then onMe = name end
+        end
+        local mine = G.enemyIn("target")
+        if not (mine or onMe) then return end
+        G.fight = ns.fightStart(time(), G.zoneName(), recent, G.groupGuildmates())
+        -- 0.85.0: the odds, taken when the fight starts, from enemies the addon saw and your group.
+        G.fight.odds = {e = math.max(#recent, G.nearCount(ns.ODDS_WINDOW)), a = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1)}
+        if mine then ns.fightSaw(G.fight, mine) end
+        -- Set upon: an enemy had you targeted and you had no enemy player in your target.
+        if onMe and not mine then pcall(G.markGank, "attacked", onMe) end
+    elseif G.fight then
+        local f = G.fight
+        C_Timer.After(3, function()
+            if G.inCombat or G.fight ~= f then return end
+            G.fight = nil
+            for _, n in ipairs(G.groupGuildmates()) do ns.fightAlly(f, n) end
+            local r = ns.fightEnd(db, f, time())
+            if r then G.notice("sightings", "Black Ledger: after action. " .. ns.aarText(r)) end
+        end)
+    end
+end
+
+-- The battleground's scoreboard, read once when the match ends.
+function G.readScoreboard()
+    if not (GetNumBattlefieldScores and GetBattlefieldScore) then return nil end
+    local rows = {}
+    for i = 1, (GetNumBattlefieldScores() or 0) do
+        local ok, name, kb, hk, deaths, honor, faction = pcall(GetBattlefieldScore, i)
+        if ok and G.readable(name) and name then
+            rows[#rows+1] = {name = ns.shortName(name), kb = tonumber(kb) or 0, hk = tonumber(hk) or 0, deaths = tonumber(deaths) or 0,
+                honor = tonumber(honor) or 0, faction = faction}
+        end
+    end
+    return rows
+end
+
+function G.onScore()
+    local winner = GetBattlefieldWinner and GetBattlefieldWinner()
+    if winner == nil or G.recapDone then return end
+    G.recapDone = true
+    local rows = G.readScoreboard()
+    if not rows or #rows == 0 then return end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
+    local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
+    if not recap then return end
+    ns.addRecap(db, recap)
+    local band = ns.warbandOf(db, me)
+    if band then pcall(ns.warbandRecap, band, recap, G.groupGuildmates()) end
+    G.notice("records", "Black Ledger: " .. ns.recapText(recap))
+    if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills") end
+    -- Proof Capture: the scoreboard is on screen, for the Path's quest that names this battleground.
+    local zone = G.zoneName()
+    G.autoProof(G.pathQuest(function(q) return q.activity == "PvP" and zone ~= "" and q.name:find(zone, 1, true) ~= nil end), "battleground")
+end
+
+-- The sacrifice to Myrkul (Sacrifice.lua): one approved emote at random, recorded for the member's evidence.
+function G.sacrifice()
+    if not db then return end
+    local pending = ns.huntPending(db, time())
+    if pending and (pending.leader or pending.bounty or G.inBattleground()) then return G.huntSacrifice() end
+    local ok, why = ns.canSacrifice(db)
+    if not ok then G.notice("records", "Black Ledger: " .. why); return end
+    local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
+    if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
+    local entry = ns.recordSacrifice(db, time(), line)
+    if entry then
+        G.notice("records", "Black Ledger: " .. ns.sacrificeText(entry) .. ". Add your screenshot to the evidence.")
+        G.autoProof(G.pathQuest(function(q) local d = ns.questDungeon(q); return d and d:gsub("^The ", "") == tostring(entry.place):gsub("^The ", "") end), "sacrifice")
+    end
+    if G.drawTracker then pcall(G.drawTracker, "dungeon") end
+end
+
+-- The battleground hunt (Sacrifice.lua): a kill the game credits, on an Alliance race and class on the list, waits
+-- two minutes for its sacrifice to Myrkul. The dead player is read from the target, or the mouseover.
+function G.inBattleground()
+    if not IsInInstance then return false end
+    local inside, kind = IsInInstance()
+    return inside and kind == "pvp" or false
+end
+
+function G.huntRank() return (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or (roster[me] and roster[me].rank) end
+
+function G.onHuntKill()
+    if not (db and G.inBattleground() and ns.huntLive()) then return end
+    for _, unit in ipairs({"target", "mouseover"}) do
+        if UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
+            and UnitFactionGroup and UnitFactionGroup(unit) == "Alliance" then
+            local name = UnitName(unit)
+            local raceName, raceToken = UnitRace(unit)
+            local className, classToken = UnitClass(unit)
+            if G.readable(name) and G.readable(raceToken) and G.readable(classToken) then
+                local k = ns.huntKill(db, {name = ns.shortName(name), raceToken = raceToken, raceName = raceName, classToken = classToken,
+                    className = className, zone = G.zoneName()}, G.groupRanks(), time())
+                if k then
+                    if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("Sacrifice %s (%s %s) to Myrkul"):format(k.name, k.race, k.class)) end
+                    if G.drawTracker then pcall(G.drawTracker, "hunt") end
+                end
+                return k
+            end
+        end
+    end
+end
+
+-- A dead Alliance leader in the target waits for its sacrifice (Sacrifice.lua).
+function G.leaderCheck()
+    if not (db and ns.leaderLive() and UnitExists and UnitExists("target")) then return end
+    if UnitIsPlayer("target") or not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
+    local name = UnitName("target")
+    if not (G.readable(name) and ns.isLeader(name)) then return end
+    local k = ns.leaderKill(db, name, G.groupRanks(), time(), G.zoneName())
+    if k then
+        if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul") end
+        if G.drawTracker then pcall(G.drawTracker, "leaders") end
+    end
+    return k
+end
+
+-- Gear Oaths (Sacrifice.lua): a set piece looted or received, from the game's own loot lines. The game may not
+-- know the item yet the moment it arrives, so the item is asked for again a moment later.
+function G.onGearLoot(text, tries)
+    if not db then return end
+    text = tostring(text or "")
+    local how = G.selfLoot(text)
+    if not how then return end
+    local link = text:match("(|c%x+|Hitem:[^|]+|h%[.-%]|h|r)")
+    if not (link and GetItemInfo) then return end
+    local info = {pcall(GetItemInfo, link)}
+    local name, setID = info[2], info[17]
+    if info[1] and name == nil and (tries or 0) < 3 then
+        C_Timer.After(1, function() G.onGearLoot(text, (tries or 0) + 1) end)
+        return
+    end
+    if not (G.readable(name) and tonumber(setID) and tonumber(setID) > 0) then return end
+    local setName = GetItemSetInfo and select(2, pcall(GetItemSetInfo, setID)) or nil
+    local e = ns.gearAcquire(db, {name = name, setID = setID, setName = type(setName) == "string" and setName or nil,
+        how = how, zone = G.zoneName()}, G.groupGuildmates(), time())
+    if e then
+        local n = select(1, ns.gearMost(db))
+        G.notice("records", ("Black Ledger: set piece recorded, %s (%s). %d of one set since your Path was approved."):format(e.name,
+            e.setName or "set " .. e.setID, n))
+    end
+    return e
+end
+
+function G.huntSacrifice()
+    local ok, k = ns.canHuntSacrifice(db, time())
+    if not ok then G.notice("records", "Black Ledger: " .. k); return end
+    local line = ns.sacrificeLine(db, k.name, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
+    if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
+    local entry = ns.recordHuntSacrifice(db, time(), line)
+    -- A bounty kill: offered, so now it claims the bounty.
+    local bounty = entry and entry.bounty and db.bounties and db.bounties[entry.bounty]
+    if bounty and courier then
+        local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = entry.at, witnesses = entry.with, source = entry.source})
+        ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+        courier.broadcast(json)
+        G.notice("bounties", "Black Ledger: bounty claimed! " .. entry.name .. " offered to Myrkul. " .. tostring(bounty.placer) .. " pledged " .. bounty.gold .. " gold.")
+        if G.drawTracker then pcall(G.drawTracker, "bountykill") end
+        return
+    end
+    if entry then
+        G.autoProof(G.pathQuest(function(q)
+            if entry.leader then return ns.questLeader(q) == entry.leader end
+            return ns.questHuntRace(q) == entry.race
+        end), "sacrifice")
+        G.notice("records", "Black Ledger: " .. ns.huntText(entry) .. "."
+            .. (ns.huntCounts(entry) and "" or " It does not count: the group needs 2 other UDL members, a Knight or Inner Council among them."))
+    end
+    if G.drawTracker then pcall(G.drawTracker, "hunt"); pcall(G.drawTracker, "leaders") end
+end
+
+function G.onBountyEvent(event, unitArg)
+    if not (db and courier) then return end
+    if event == "UNIT_HEALTH" then if unitArg == "target" then pcall(G.leaderCheck) end return end
+    if event == "PLAYER_TARGET_CHANGED" then pcall(G.leaderCheck) end
+    if event == "PLAYER_DEAD" then G.onDied(); return end
+    if event == "UPDATE_BATTLEFIELD_SCORE" then pcall(G.onScore); return end
+    if event == "PLAYER_PVP_KILLS_CHANGED" then
+        local before = G.lastHK
+        G.honorClaim()
+        local now = G.honorKills()
+        if before and now and now > before then G.onHonorKillGained(now - before); pcall(G.onHuntKill) end
+        return
+    end
+    local unit = event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unitArg
+    if not (unit and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
+    local name = UnitName(unit)
+    G.can.enemyNames = G.readable(name)
+    if not G.readable(name) then return end
+    -- World PvP: remember the enemy you are fighting, note who is about, and warn of wanted enemies.
+    local _, class, guild = G.enemyIn(unit)
+    if unit == "target" or (UnitAffectingCombat and UnitAffectingCombat("player")) then
+        G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, level = G.intelLevel(unit), at = time()}
+    end
+    ns.warSeen(db, time(), name, class, G.zoneName(), guild)
+    local reason = ns.wantedReason(db, name, time())
+    G.warSeen = G.warSeen or {}
+    local wkey = ns.shortName(name):lower()
+    local note = ns.enemyNote(db, name)
+    local noteText = note and (" Your note: " .. note) or ""
+    -- Revenge: an enemy who killed you within the hour. For you alone, never sent to the guild.
+    local mins, where = ns.revengeFor(db, name, time())
+    if db.ui.revengeAlerts == false then mins = nil end
+    local revenge = mins and ("REVENGE! %s killed you %s%s."):format(name, mins < 1 and "just now" or (mins .. " minute" .. (mins == 1 and "" or "s") .. " ago"),
+        (where and where ~= "") and (" in " .. where) or "")
+    if reason and (G.warSeen[wkey] or 0) < time() - 120 then
+        G.warSeen[wkey] = time()
+        local text = ("Black Ledger: WANTED %s%s is here in %s (%s).%s"):format(name, class and (" (" .. class .. ")") or "", G.zoneName(), reason,
+            revenge and (" " .. revenge) or "")
+        G.notice("sightings", text .. noteText)
+        if db.ui.notices.sightings ~= false and db.ui.wantedAlerts ~= false then pcall(G.bigAlert, text) end
+        G.shareWar("seen", name, class, G.zoneName(), guild)
+    end
+    if G.featureOn("hunted") then pcall(G.huntedSighted, name, class, guild, reason ~= nil) end
+    -- Revenge, and your own note, when the enemy is not wanted by the guild.
+    G.mineSeen = G.mineSeen or {}
+    if not reason and (G.mineSeen[wkey] or 0) < time() - 120 then
+        if revenge then
+            G.mineSeen[wkey] = time()
+            local text = "Black Ledger: " .. revenge
+            G.notice("sightings", text .. noteText)
+            if db.ui.notices.sightings ~= false then pcall(G.bigAlert, text) end
+        elseif note then
+            G.mineSeen[wkey] = time()
+            G.notice("sightings", "Black Ledger: " .. name .. "." .. noteText)
+        end
+    end
+    if #ns.openBountiesOn(db, name, G.today()) == 0 then return end
+    G.seenTarget = G.seenTarget or {}
+    G.seenTarget[ns.bountyName(name)] = time()
+    local key = ns.bountyName(name)
+    if G.seen[key] and time() - G.seen[key] < ns.SIGHTING_GAP then return end
+    G.seen[key] = time()
+    local zone = GetRealZoneText and GetRealZoneText() or ""
+    G.notice("sightings", "Black Ledger: bounty target " .. name .. " is here in " .. zone .. "!")
+    courier.broadcast(ns.buildSighting(name, me, zone))
+end
+
+function G.mapApi()
+    return {UnitClass = UnitClass, UnitLevel = UnitLevel, IsInInstance = IsInInstance, GetInstanceInfo = GetInstanceInfo,
+        GetBestMapForUnit = C_Map and C_Map.GetBestMapForUnit, GetPlayerMapPosition = C_Map and C_Map.GetPlayerMapPosition,
+        GetWorldPosFromMapPos = C_Map and C_Map.GetWorldPosFromMapPos, GetMapPosFromWorldPos = C_Map and C_Map.GetMapPosFromWorldPos,
+        GetMapWorldSize = C_Map and C_Map.GetMapWorldSize, vector = CreateVector2D, classColors = RAID_CLASS_COLORS,
+        CreateFrame = CreateFrame, GameTooltip = GameTooltip, IsIndoors = IsIndoors, GetPlayerFacing = GetPlayerFacing,
+        rotating = function() return GetCVar and GetCVar("rotateMinimap") == "1" end,
+        showNames = function() return db and db.ui and db.ui.mapNames end,
+        classIcons = function() return db and db.ui and db.ui.mapIcons ~= "dots" end, classCoords = function() return CLASS_ICON_TCOORDS end,
+        onPinClick = function(pin) pcall(G.waypointTo, pin) end,
+        UIParent = UIParent, HBD_SHOW_WORLD = HBD_PINS_WORLDMAP_SHOW_WORLD}
+end
+
+-- Every two seconds: forget silent members, share this character's position, and redraw the dots.
+function G.mapTick()
+    if not (db and G.gm) then return end
+    local now = time()
+    G.gm.expire(now)
+    G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
+    local text = G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
+    -- Positions are tried even inside instances: if the game drops one, the next replaces it.
+    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() and not G.practice then
+        local ctl = G.libs().ctl
+        if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
+        else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
+    end
+    local show = db.showGuildMap ~= false
+    local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
+    local pins = G.libs().pins
+    if pins and G.painter.hbd then
+        -- HereBeDragons (bundled, or brought by another map addon) places the dots through the map's own pins:
+        -- no frames of ours on the world map, square minimaps handled, and other map addons' pins in peace.
+        local hbd = LibStub and select(2, pcall(LibStub, "HereBeDragons-2.0", true))
+        local placed = type(hbd) == "table" and hbd.GetPlayerWorldPosition and hbd:GetPlayerWorldPosition()
+        local ownMinimap = placed == nil and pins.AddMinimapIconMap ~= nil and type(hbd) == "table"
+        pcall(G.painter.hbd, pins, show, size, ownMinimap)
+        pcall(G.painter.canvas, "world", nil, size)
+        pcall(G.painter.minimap, Minimap, show and ownMinimap, math.max(6, size - 2))
+        G.mapVia = "HereBeDragons"
+    else
+        pcall(G.painter.canvas, "world", show and WorldMapFrame, size)
+        pcall(G.painter.minimap, Minimap, show, math.max(6, size - 2))
+        G.mapVia = nil
+    end
+    pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, math.max(6, size - 2))
+    -- The gank map: where guild members were set upon or killed by enemy players, in the chosen time window.
+    local win = ns.GANK_WINDOWS[db.ui.gankWindow or 1] or ns.GANK_WINDOWS[1]
+    local marks = db.ui.gankMap ~= false and ns.gankMarks(db, now, win.seconds) or {}
+    pcall(G.painter.marks, "gank-world", WorldMapFrame, marks, size + 2)
+    pcall(G.painter.marks, "gank-zone", BattlefieldMapFrame, marks, size)
+    -- 0.88.0: the Crown of Bones on its holder, and the guild rally point.
+    local relics = G.crownMarks and G.crownMarks() or {}
+    pcall(G.painter.marks, "crown-world", WorldMapFrame, relics, size + 6)
+    pcall(G.painter.marks, "crown-zone", BattlefieldMapFrame, relics, size + 4)
+    -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
+    local sites = db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or {}
+    pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
+    pcall(G.painter.marks, "sites-zone", BattlefieldMapFrame, sites, size + 2)
+    -- 0.84.0: UDL's banner on grounds held last week, and the optional pressure tint.
+    local banners = db.ui.groundBanners ~= false and G.featureOn("grounds") and ns.groundBanners(db, time()) or {}
+    pcall(G.painter.marks, "grounds-world", WorldMapFrame, banners, size + 8)
+    pcall(G.painter.marks, "grounds-zone", BattlefieldMapFrame, banners, size + 6)
+    local heat = db.ui.mapHeat == true and G.featureOn("pressure") and ns.groundHeat(db, time()) or {}
+    pcall(G.painter.marks, "heat-world", WorldMapFrame, heat, size + 10)
+    pcall(G.painter.marks, "heat-zone", BattlefieldMapFrame, heat, size + 8)
+    if G.drawTracker then pcall(G.drawTracker, "mapmembers") end
+end
+
+function G.warfrontTick()
+    G.wfCount = (G.wfCount or 0) + 1
+    if G.wfCount % 5 ~= 0 then return end
+    local O = _G.Overlord
+    if not ns.warfrontReady(O) then G.wfSites, G.wfPrev = nil, nil; return end
+    local ok, sites = pcall(ns.warfrontSites, O, _G.OverlordDB)
+    if not ok then return end
+    G.wfSites = sites
+    local events, now = ns.warfrontChanges(G.wfPrev, sites, G.myGuild())
+    G.wfPrev = now
+    for _, e in ipairs(events) do pcall(G.warfrontEvent, e) end
+    if G.drawTracker then pcall(G.drawTracker, "defend") end
+end
+
+function G.warfrontEvent(e)
+    local s, guild = e.site, G.myGuild()
+    if e.kind == "captured" then
+        G.soulSound("legendary")
+        G.notice("sightings", ("Black Ledger: %s took %s!"):format(guild, s.name))
+        if G.warfrontPresent(s) then
+            db.warfrontLog = type(db.warfrontLog) == "table" and db.warfrontLog or {}
+            table.insert(db.warfrontLog, 1, {at = time(), name = s.name, kind = s.kind})
+            while #db.warfrontLog > 100 do table.remove(db.warfrontLog) end
+            -- Captures as evidence: a Proof Capture screenshot, for Inner Council to verify.
+            if db.ui.warfrontProof ~= false then pcall(G.captureProof, G.pathQuest(function(q) return q.activity == "PvP" end), "Overlord: " .. s.name .. " captured") end
+        end
+    elseif e.kind == "attacked" then
+        if db.ui.warfrontAlerts == false then return end
+        local json = ns.buildWarfront(me, s, time())
+        local _, alert = ns.noteWarfront(ns.warfrontAlerts, ns.decode(json), time())
+        if alert then
+            G.soulSound("revenant")
+            pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack."):format(s.name, ns.warfrontKindName(s.kind)))
+            if courier and G.guildOK() then courier.broadcast(json) end
+        end
+    elseif e.kind == "lost" then
+        G.notice("sightings", ("Black Ledger: %s lost %s."):format(guild, s.name))
+    end
+end
+
+-- A guildmate's attack alert: members without Overlord hear it too.
+function G.onWarfrontHeard(alert)
+    if type(alert) ~= "table" or ns.sameName(alert.by or "", me) or db.ui.warfrontAlerts == false then return end
+    G.soulSound("revenant")
+    pcall(G.bigAlert, ("DEFEND %s! Our %s is under attack. Go from the Defend window."):format(alert.name, ns.warfrontKindName(alert.kind)))
+    if G.drawTracker then pcall(G.drawTracker, "defend") end
+end
+
+-- In a battleground or arena, or flagged for PvP.
+function G.inPvP()
+    local _, kind = IsInInstance()
+    return kind == "pvp" or kind == "arena" or (UnitIsPVP and UnitIsPVP("player")) and true or false
+end
+
+function G.setWantedCount(n)
+    db.ui.wantedCount = n
+    refresh()
+end
+
+function G.makePoster(i, parent)
+    local p = CreateFrame("Frame", nil, parent or views.worldpvp)
+    p.bg = solidTexture(p, "BACKGROUND")
+    p.bg:SetAllPoints(p)
+    p.bg:SetVertexColor(.91, .85, .71, 1)
+    p.edge = solidTexture(p, "BORDER")
+    p.edge:SetPoint("TOPLEFT", -1, 1); p.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    p.edge:SetVertexColor(.66, .54, .31, 1)
+    local function text()
+        local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs:SetJustifyH("CENTER")
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        return fs
+    end
+    p.title, p.sub, p.name, p.who, p.count, p.seen, p.kos = text(), text(), text(), text(), text(), text(), text()
+    p.title:SetText("WANTED")
+    p.mark = solidTexture(p, "ARTWORK")
+    p.kosBg = solidTexture(p, "ARTWORK")
+    p.kosBg:SetVertexColor(.56, .11, .07, 1)
+    p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+    p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 6)
+    p.bounty:SetText("Place a bounty")
+    p.bounty:SetScript("OnClick", function(self)
+        G.openTab("guild")
+        showView("placebounty")
+        if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
+    end)
+    return p
+end
+
+-- Lay a poster out large (top 3) or small (top 5 and 10).
+function G.layoutPoster(p, small)
+    if p.small == small then return end
+    p.small = small
+    local sizes = small and {title = 15, sub = 9, mark = 26, name = 13, who = 11, count = 11, seen = 10, kos = 9}
+        or {title = 20, sub = 10, mark = 40, name = 15, who = 13, count = 13, seen = 12, kos = 11}
+    local function font(fs, size, head, r, g, b)
+        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
+        fs:SetTextColor(r, g, b)
+    end
+    font(p.title, sizes.title, true, .42, .01, .004)
+    font(p.sub, sizes.sub, true, .35, .23, .13)
+    font(p.name, sizes.name, true, .16, .09, .06)
+    font(p.who, sizes.who, false, .16, .09, .06)
+    font(p.count, sizes.count, false, .16, .09, .06)
+    font(p.seen, sizes.seen, false, .35, .23, .13)
+    font(p.kos, sizes.kos, true, .95, .92, .86)
+    p.mark:SetSize(sizes.mark, sizes.mark)
+    local y = small and -5 or -8
+    local steps = small and {{p.title, 18}, {p.sub, 12}, {p.mark, 30}, {p.name, 16}, {p.who, 14}, {p.count, 14}, {p.seen, 13}, {p.kos, 15}}
+        or {{p.title, 24}, {p.sub, 14}, {p.mark, 44}, {p.name, 20}, {p.who, 17}, {p.count, 17}, {p.seen, 16}, {p.kos, 18}}
+    for _, part in ipairs(steps) do
+        part[1]:ClearAllPoints()
+        part[1]:SetPoint("TOP", p, "TOP", 0, y)
+        if part[1] ~= p.mark then part[1]:SetPoint("LEFT", p, "LEFT", 4, 0); part[1]:SetPoint("RIGHT", p, "RIGHT", -4, 0) end
+        y = y - part[2]
+    end
+    p.kosBg:ClearAllPoints()
+    p.kosBg:SetPoint("TOPLEFT", p.kos, "TOPLEFT", small and 6 or 30, 2)
+    p.kosBg:SetPoint("BOTTOMRIGHT", p.kos, "BOTTOMRIGHT", small and -6 or -30, -2)
+    p.bounty:SetSize(small and 84 or 130, small and 20 or 24)
+    p.bounty:SetShown(ns.canPlaceBounty(db, myRank()))
+    p.bounty:SetText(small and "Bounty" or "Place a bounty")
+end
+
+function G.drawPosters(wanted)
+    G.posters = G.posters or {}
+    local count = G.wantedCount()
+    local small = count > 3
+    local cols = small and 5 or 3
+    local posterH = small and 168 or 214
+    local width = tonumber(views.worldpvp:GetWidth()) or 600
+    if width < 300 then width = 600 end
+    local gap = small and 8 or 12
+    local posterW = math.floor((width - 30 - (cols - 1) * gap) / cols)
+    local n = math.min(count, #wanted)
+    for i = 1, 10 do
+        local e = i <= count and wanted[i] or nil
+        local p = G.posters[i]
+        if e then
+            if not p then p = G.makePoster(i); G.posters[i] = p end
+            G.layoutPoster(p, small)
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 4 + col * (posterW + gap), -32 - row * (posterH + gap))
+            p:SetSize(posterW, posterH)
+            p.sub:SetText(G.ROMAN[i] .. (db.ui.wantedAllTime and " - ALL TOLD" or " - THIS WEEK"))
+            local cc = RAID_CLASS_COLORS and e.class and RAID_CLASS_COLORS[tostring(e.class):upper()]
+            p.mark:SetVertexColor(cc and cc.r or .35, cc and cc.g or .30, cc and cc.b or .28, 1)
+            p.name:SetText(safeText(e.name))
+            p.who:SetText(safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or "")))
+            if e.killedUs == 0 and e.kosNote then p.count:SetText(safeText(e.kosNote))
+            else
+                p.count:SetText(small and ("Killed %d - we killed %d"):format(e.killedUs, e.weKilled)
+                    or ("Killed %d of us (%d member%s) - we killed %d"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled))
+            end
+            -- Fair-fight tags (Recap.lua) lead the last line when the guild has seen any.
+            local tagLine = ns.tagText(e.tags)
+            p.seen:SetText((tagLine ~= "" and (tagLine .. ". ") or "")
+                .. (e.lastZone and e.lastZone ~= "" and ((small and "" or "Last seen in ") .. safeText(e.lastZone)) or "Not seen lately"))
+            -- 0.83.0: members of a guild at war carry a red war banner.
+            local atWar = ns.warOn(db, e.guild) ~= nil
+            p.kos:SetText(e.kos and (atWar and "KILL ON SIGHT, AT WAR" or "KILL ON SIGHT") or (atWar and "AT WAR" or ""))
+            p.kosBg:SetShown((e.kos or atWar) and true or false)
+            p.bounty.target = e.name
+            p:Show()
+        elseif p then
+            p:Hide()
+        end
+    end
+    -- The rest of the screen starts below the posters.
+    local rows = math.ceil(n / cols)
+    local area = _G.UDLBlackLedgerWorldPvpScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.worldpvp, "TOPLEFT", 3, n > 0 and -(32 + rows * (posterH + gap) + 4) or -26)
+        area:SetPoint("BOTTOMRIGHT", views.worldpvp, "BOTTOMRIGHT", -26, 72)
+    end
+    -- The chosen count's button is the one that can't be pressed.
+    for i, b in ipairs(G.wantedButtons or {}) do
+        b.chosen = G.WANTED_COUNTS[i] == count
+        b:SetEnabled(not b.chosen)
+    end
+    return n
+end
+
+function G.refreshWorldPvp()
+    local now = time()
+    local w = ns.warRecord(db)
+    local all = db.ui.wantedAllTime
+    local wanted = ns.mostWanted(db, now, all, 10)
+    G.wpHeading:SetText("World PvP")
+    local shown = G.drawPosters(wanted)
+    -- One Most Wanted list at a time: the posters. Text only when there is nobody to show.
+    local rows = {}
+    if shown == 0 then
+        rows[1] = (all and "Most Wanted, all told" or "Most Wanted this week") .. ": the enemies who killed guild members most"
+        rows[2] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here."
+    end
+    if #rows > 0 then rows[#rows+1] = "" end
+    rows[#rows+1] = "Kill on sight (any member adds with a reason, Knights and Inner Council remove):"
+    local kos, n = ns.guildWar(db).kos, 0
+    local names = {}
+    for name in pairs(kos) do names[#names+1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        n = n + 1
+        local k = kos[name]
+        rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. "  (added by " .. safeText(k.by) .. ")"
+    end
+    if n == 0 then rows[#rows+1] = "  Nobody on the list." end
+    rows[#rows+1] = ""
+    local week = ns.warTotals(db, now - 7 * 86400)
+    local life = ns.warTotals(db, 0)
+    rows[#rows+1] = "Your record:"
+    rows[#rows+1] = ("  Last 7 days: %d honorable kills, %d deaths to enemy players. All told: %d and %d."):format(week.kills, week.pvpDeaths, life.kills, life.pvpDeaths)
+    rows[#rows+1] = ("  Kill streak: %d now, best %d. A streak ends when you die."):format(w.streak, w.bestStreak)
+    -- Private K/D: shown only here, on your own screen, never sent and never shown to anyone else.
+    if G.featureOn("kd") and not db.ui.hideKD then
+        local k = ns.kdStats(db, now)
+        rows[#rows+1] = "  Your K/D, seen only by you: " .. ns.kdRatio(k.kills, k.deaths) .. " all told"
+        for i, b in ipairs(k.weeks) do if i > 3 then break end; rows[#rows+1] = "    Week " .. ns.kdLine(b) end
+        for i, b in ipairs(k.zones) do if i > 3 then break end; rows[#rows+1] = "    " .. ns.kdLine(b) end
+        for i, b in ipairs(k.classes) do if i > 3 then break end; rows[#rows+1] = "    " .. ns.kdLine(b) end
+    end
+    -- Rivals: who killed you most, and whom you killed most, all told.
+    local function rivalLine(title, list, verb)
+        if #list == 0 then return end
+        local parts = {}
+        for _, r in ipairs(list) do parts[#parts+1] = ("%s (%d %s%s)"):format(safeText(r.name), r.n, verb, r.n == 1 and "" or "s") end
+        rows[#rows+1] = "  " .. title .. table.concat(parts, ", ")
+    end
+    rivalLine("Killed you most: ", ns.rivals(db, "killedMe", 3), "death")
+    rivalLine("You killed most: ", ns.rivals(db, "iKilled", 3), "kill")
+    local deaths = {}
+    for _, d in ipairs(w.deaths) do if d.killer then deaths[#deaths+1] = d end; if #deaths >= 5 then break end end
+    if #deaths > 0 then
+        rows[#rows+1] = "  Slain by:"
+        for _, d in ipairs(deaths) do
+            local lvl = tonumber(d.level) and (tonumber(d.level) < 0 and " ??" or (" " .. d.level)) or ""
+            local tags = ns.tagText(d.tags)
+            rows[#rows+1] = ("    %s%s in %s, %s%s%s"):format(safeText(d.killer), (d.class or lvl ~= "") and (" (" .. (d.class or "?") .. lvl .. ")") or "",
+                safeText(d.zone or "?"), date("%d %b %H:%M", d.at), tags ~= "" and (". " .. tags) or "", d.how == "guess" and ". Best guess" or "")
+        end
+    end
+    rows[#rows+1] = ""
+    local notes = {}
+    for name, text in pairs(w.notes or {}) do notes[#notes+1] = {name = name, text = text} end
+    table.sort(notes, function(a, b) return a.name < b.name end)
+    if #notes > 0 then
+        rows[#rows+1] = "Your private notes (only you see these):"
+        for _, n2 in ipairs(notes) do rows[#rows+1] = "  " .. safeText(n2.name) .. ": " .. safeText(n2.text) end
+        rows[#rows+1] = ""
+    end
+    if G.featureOn("wardens") then
+        rows[#rows+1] = "Wardens of the Veil:"
+        for _, l in ipairs(G.wardenLines()) do rows[#rows+1] = "  " .. safeText(l) end
+        rows[#rows+1] = ""
+    end
+    if G.featureOn("calls") then
+        rows[#rows+1] = ("Calls to Arms you answered: %d. An answer is a kill in the caller's zone within 15 minutes."):format(ns.bonds(db).answered.total)
+    end
+    rows[#rows+1] = "Wanted enemies raise an alert when you see them (target, mouseover or nameplate). Use Call to arms when you need help."
+    rows[#rows+1] = "An enemy who killed you in the last hour raises a revenge alert, for you alone."
+    rows[#rows+1] = "Your killer comes from the game's death recap. Without one, it is the enemy you were fighting, marked Best guess."
+    for _, t in ipairs(ns.FIGHT_TAGS) do rows[#rows+1] = t.name .. ": " .. t.means .. "." end
+    rows[#rows+1] = "Private note: type Name: your note (or just the note, with the enemy targeted), then select Private note. An empty note removes it."
+    if G.featureOn("reviews") and #w.deaths > 0 then rows[#rows+1] = "  Ask for review of a death" end
+    G.wpDetails(table.concat(rows, "\n"), function(text) if text == "Ask for review of a death" then return function() G.openView("reviews") end end end)
+    local keeper = myRank() == "Knight" or myRank() == "Inner Council"
+    G.kosAdd:SetShown(true); G.kosRemove:SetShown(keeper); G.kosName:SetShown(true)
+    if G.wpBounty then G.wpBounty:SetShown(ns.canPlaceBounty(db, myRank())) end
+    G.wpAllTime:SetText(all and "Show: this week" or "Show: all told")
+end
+
+function G.setKos(add)
+    local name, reason = G.kosFromText(G.kosName:GetText(), add)
+    G.kosName:SetText("")
+    return G.sendKos(add, name, reason)
+end
+
+-- Your own note on an enemy: "Name: note", or the note alone with the enemy targeted.
+function G.saveEnemyNote()
+    local text = (G.kosName:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local name, note = text:match("^([^:]+):%s*(.*)$")
+    if not name then
+        local target = G.enemyIn("target")
+        if target then name, note = target, text elseif text ~= "" and not text:find(" ") then name, note = text, "" end
+    end
+    name = name and name:gsub("%s+$", "") or ""
+    assert(name ~= "", "Type Name: your note, or target the enemy and type the note.")
+    local kept = ns.setEnemyNote(db, name, note)
+    G.kosName:SetText("")
+    refresh()
+    return kept and ("Note saved on " .. name .. ". Only you can see it.") or ("Note on " .. name .. " removed.")
+end
+
+-- Name: reason, or the reason alone with the enemy targeted. Removing needs the name only.
+function G.kosFromText(text, needReason)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local name, reason = text:match("^([^:]+):%s*(.*)$")
+    if not name then
+        local target = G.enemyIn("target")
+        if target then name, reason = target, text else name, reason = text, "" end
+    end
+    name = (name or ""):gsub("%s+$", "")
+    assert(name ~= "", "Type Name: reason, or target the enemy and type the reason.")
+    if needReason then assert(reason and reason ~= "", "Add a reason: Name: reason.") end
+    return name, reason
+end
+
+function G.sendKos(add, name, reason)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
+    local json = ns.buildKos(me, name, add, reason or "", time())
+    local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
+    assert(kind == "kos", why or "Not saved")
+    courier.broadcast(json)
+    refresh()
+    return add and (name .. " is on the guild's Kill on Sight list.") or (name .. " is off the Kill on Sight list.")
+end
+
+function G.heartName()
+    local v = db.ui.heartbeat or "soft"
+    return (v == "off" and "Off") or (v == "medium" and "Medium") or (v == "loud" and "Loud") or "Soft"
+end
+
+function G.cycleHeart()
+    db.ui.heartbeat = G.cycle(G.HEART_STEPS, db.ui.heartbeat or "soft")
+    if refresh then refresh() end
+    return "Heartbeat: " .. G.heartName() .. "."
+end
+
+function G.refreshWarfront()
+    local O, guild = _G.Overlord, G.myGuild()
+    G.wfHeading:SetText("War fronts")
+    local rows = {}
+    if not ns.warfrontReady(O) then
+        rows[#rows+1] = "Overlord is not running. Install Overlord Forever to see its war fronts, keeps and outposts here."
+        rows[#rows+1] = "The Black Ledger only reads what Overlord already shows. It changes nothing in Overlord."
+    else
+        rows[#rows+1] = "Read from Overlord " .. safeText(ns.warfrontVersion(O)) .. ". Overlord's own window has more."
+        local ok, front = pcall(ns.warfrontFront, O)
+        if ok and front then
+            rows[#rows+1] = ""
+            rows[#rows+1] = ("Current front: %s. Alliance holds %d points, Horde %d."):format(safeText(front.name), front.held.Alliance, front.held.Horde)
+            for _, z in ipairs(front.zones) do
+                rows[#rows+1] = ("  %s%s: %s"):format(safeText(z.name), z.capital and " (capital)" or "",
+                    z.status == "in_progress" and ("being taken" .. (z.owner and (" by the " .. z.owner) or ""))
+                    or (z.owner and (z.status == "captured" and ("held by the " .. z.owner) or z.owner .. ", " .. z.status)) or z.status)
+            end
+        end
+        local sites = G.wfSites or select(2, pcall(ns.warfrontSites, O, _G.OverlordDB)) or {}
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Keeps and outposts:"
+        if #sites == 0 then rows[#rows+1] = "  Overlord has none to show yet." end
+        for _, s in ipairs(sites) do
+            local line = ns.warfrontLine(s, guild)
+            rows[#rows+1] = "  " .. (ns.sameGuild(s.holder, guild) and ("|cffffd100" .. safeText(line) .. "|r") or safeText(line))
+        end
+    end
+    local active = ns.warfrontActive(ns.warfrontAlerts, time())
+    if #active > 0 then
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Under attack now:"
+        for _, a in ipairs(active) do rows[#rows+1] = ("  %s, %d min ago, called by %s"):format(safeText(a.name), math.floor((time() - a.at) / 60), safeText(a.by)) end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Your captures:"
+    local log = type(db.warfrontLog) == "table" and db.warfrontLog or {}
+    if #log == 0 then rows[#rows+1] = "  None yet." end
+    for i, c in ipairs(log) do
+        if i > 10 then break end
+        rows[#rows+1] = ("  %s  %s (%s)"):format(date("%d %b %H:%M", c.at), safeText(c.name), ns.warfrontKindName(c.kind))
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "When we take a site with you there, a Proof Capture screenshot is taken. Inner Council verifies it. A capture alone earns no Favor."
+    G.wfDetails(table.concat(rows, "\n"))
+end
+
+function G.warCtx() return {db = db, now = time(), me = me, zone = G.zoneName(), G = G} end
+
+function G.refreshWarRoom()
+    local l = ns.warLayout(db.ui)
+    G.wrHeading:SetText("War Room")
+    -- 0.88.0: the Crown of Bones on the banner, above every panel.
+    local banner = G.crownBanner and G.crownBanner()
+    G.wrDetails((banner and (safeText(banner) .. "\n\n") or "") .. ns.warRoomText(db.ui, G.warCtx()), function(text)
+        local key = G.warLinks[text]
+        return key and function() G.openView(key) end or nil
+    end)
+    if G.wrSize then G.wrSize:SetText(l.compact and "Size: compact" or "Size: full") end
+end
+
+-- A panel's link line opens its screen.
+function G.warPanel(p)
+    if p.open then p.openText = "Open " .. (G.titles[p.open] or p.open); G.warLinks[p.openText] = p.open end
+    return ns.addWarPanel(p)
+end
+
+function G.buildWarRoomSettings(ui)
+    G.settingRow("War Room", true)
+    G.settingRow("Pick the panels, their order and their size.")
+    G.settingChoice("Panel size", "Full", function() local l = ns.warLayout(ui()); l.compact = not l.compact end,
+        function() return "Compact shows two lines per panel", ns.warLayout(ui()).compact and "Compact" or "Full" end)
+    local rowsOf = {}
+    for i = 1, #ns.WAR_PANELS do
+        local _, row = G.settingRow("")
+        rowsOf[i] = row
+        local show = G.settingButton(row, 300, 90, "Shown", function()
+            local l = ns.warLayout(ui()); local k = l.order[i]; l.hidden[k] = not l.hidden[k] or nil
+        end)
+        G.settingButton(row, 394, 60, "Earlier", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
+        G.settingButton(row, 458, 60, "Later", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local l = ns.warLayout(ui())
+            local p = ns.WAR_PANEL_BY[l.order[i]]
+            G.settingLabels[row]:SetText(i .. ". " .. (p and p.title or ""))
+            show:SetText(p and l.hidden[p.key] and "Hidden" or "Shown")
+        end
+    end
+    G.settingChoice("My K/D", "Shown", function() ui().hideKD = not ui().hideKD end,
+        function() return "Your kill-to-death ratio, on your own World PvP screen only", ui().hideKD and "Hidden" or "Shown" end)
+end
+
+function G.warData()
+    if G.warSample then return G.warSample.wars, G.warSample.list, G.warSample.history end
+    return ns.activeWars(db), ns.blacklistNow(db, time()), db.warHistory or {}
+end
+
+-- Black List posters: black-framed WANTED posters across the top, five to a row.
+function G.drawBlackList(list)
+    local width = tonumber(views.wars:GetWidth()) or 600
+    if width < 300 then width = 600 end
+    local cols, gap, h = 5, 8, 118
+    local w = math.floor((width - 30 - (cols - 1) * gap) / cols)
+    for i = 1, ns.BLACKLIST_MAX do
+        local e, p = list[i], G.blPosters[i]
+        if e then
+            if not p then
+                p = G.makePoster(i, views.wars)
+                p.edge:SetVertexColor(0, 0, 0, 1)
+                p.edge:SetPoint("TOPLEFT", -3, 3); p.edge:SetPoint("BOTTOMRIGHT", 3, -3)
+                G.blPosters[i] = p
+            end
+            G.layoutPoster(p, true)
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 6 + ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
+            p:SetSize(w, h)
+            p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
+            p.mark:SetVertexColor(.08, .06, .06, 1)
+            p.name:SetText(safeText(e.name))
+            p.who:SetText(safeText(e.reason))
+            local slain = false
+            for _, war in ipairs(ns.activeWars(db)) do if war.slain[e.name:lower()] then slain = true end end
+            p.count:SetText(slain and "Slain in war" or "")
+            p.seen:SetText("")
+            p.kos:SetText("")
+            p.kosBg:Hide()
+            p.bounty.target = e.name
+            p:Show()
+        elseif p then p:Hide() end
+    end
+    local rows = math.ceil(math.min(#list, ns.BLACKLIST_MAX) / cols)
+    local area = _G.UDLBlackLedgerWarsScroll
+    if area then
+        area:ClearAllPoints()
+        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 3, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
+        area:SetPoint("BOTTOMRIGHT", views.wars, "BOTTOMRIGHT", -26, myRank() == "Inner Council" and 124 or 40)
+    end
+end
+
+function G.warScoreLines(rows, w)
+    local now, week = time(), G.warView.week
+    local function sum(s)
+        if not week then return s.total end
+        local n = 0
+        for d, c in pairs(s.days) do if d >= date("%Y-%m-%d", now - 6 * 86400) then n = n + c end end
+        return n
+    end
+    rows[#rows+1] = ("<%s>%s:"):format(safeText(w.guild), week and ", this week" or "")
+    rows[#rows+1] = ("  We %d, they %d. %s %s"):format(sum(w.us), sum(w.them), ns.warGoalText(w), ns.goalBar(w))
+    rows[#rows+1] = "  " .. safeText(w.grievance)
+    if G.warView.mine then
+        rows[#rows+1] = ("  Your kills: %d. Your deaths: %d"):format(w.us.members[me] or 0, w.them.members[me] or 0)
+    else
+        local top = {}
+        for _, m in ipairs(ns.topOf(w.us.members, 5)) do top[#top+1] = m.name .. " " .. m.n end
+        if #top > 0 then rows[#rows+1] = "  Our killers: " .. table.concat(top, ", ") end
+    end
+    local zones = {}
+    for _, z in ipairs(ns.topOf(w.us.zones, 3)) do zones[#zones+1] = z.name .. " " .. z.n end
+    if #zones > 0 then rows[#rows+1] = "  Where: " .. table.concat(zones, ", ") end
+    rows[#rows+1] = ("  Declared %s by %s. Ends %s"):format(date("%d %b", w.declaredAt), safeText(w.by), date("%d %b", w.ends))
+end
+
+function G.refreshWars()
+    local wars, list, history = G.warData()
+    local council = myRank() == "Inner Council"
+    G.warsHeading:SetText("Wars" .. (G.warSample and " (sample)" or ""))
+    G.drawBlackList(list)
+    local rows = {}
+    local season = ns.season(time())
+    if #list == 0 then rows[#rows+1] = ("Black List, season %d: no names yet."):format(season.n) end
+    rows[#rows+1] = ("Active wars, %d of %d:"):format(#wars, ns.WAR_MAX)
+    if #wars == 0 then rows[#rows+1] = "  UDL is at war with no guild." end
+    for _, w in ipairs(wars) do rows[#rows+1] = ""; G.warScoreLines(rows, w) end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "War history:"
+    if #history == 0 then rows[#rows+1] = "  No wars yet." end
+    for i, h in ipairs(history) do
+        if i > 8 then break end
+        rows[#rows+1] = ("  <%s>: %s, we %d, they %d. %s"):format(safeText(h.guild), h.outcome, h.us, h.them, date("%d %b %Y", h.endedAt))
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
+    if council then rows[#rows+1] = "Wars and Black List names need three seals: the Arch Lich and two Officers." end
+    G.warsDetails(table.concat(rows, "\n"))
+    for _, b in ipairs(G.warCouncilButtons or {}) do b:SetShown(council) end
+    if G.warGoalButton then G.warGoalButton:SetText("Goal: " .. ns.WAR_GOALS[G.warGoal or "kills"]) end
+    if G.warMineButton then G.warMineButton:SetText(G.warView.mine and "Show: mine" or "Show: everyone") end
+    if G.warWeekButton then G.warWeekButton:SetText(G.warView.week and "This week" or "Whole war") end
+    if G.blPostButton then G.blPostButton:SetShown(council and db.ui.blacklistGeneral == true) end
+end
+
+function G.proposeWar(json, what)
+    local ok, why = ns.checkWarRecord(db, ns.decode(json), time())
+    assert(ok, tostring(why))
+    G.propose(json, {}, what)
+    refresh()
+    return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
+end
+
+-- What the guild's reports mean for the wars, and the alerts they raise.
+function G.warHit(h)
+    if h.kind == "blacklist" then
+        G.alert("blacklistkill", ("%s slew %s of the Black List!"):format(h.by, h.enemy), {subject = h.enemy})
+        if ns.sameName(h.by, me) then
+            local s = ns.souls(db)
+            s.pot = s.pot + ns.BLACKLIST_SOULS
+            s.bestPot = math.max(s.bestPot, s.pot)
+            G.markEarned(ns.earnMark(db, "executioner", time(), h.enemy))
+        end
+    elseif h.kind == "warkill" then
+        G.alert("warkill", ("%s killed %s. War on <%s>: we %d, they %d"):format(h.by, h.enemy, h.guild, h.us, h.them), {subject = h.guild})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "war") end
+end
+
+function G.me() return me end
+
+function G.announceWar(r)
+    if r.schema == "udl.war-declare" then
+        G.alert("warhorn", ("UDL declares war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)), {subject = r.id})
+        G.notice("guild", ("Black Ledger: Inner Council declared war on <%s>. %s"):format(tostring(r.guild), tostring(r.grievance)))
+    elseif r.schema == "udl.blacklist" then
+        G.notice("guild", ("Black Ledger: %s %s the Black List."):format(tostring(r.name), r.op == "add" and "is on" or "is off"))
+    end
+end
+
+function G.blacklistSeen(name)
+    local e = ns.onBlacklist(db, name, time())
+    if not e then return end
+    G.alert("blacklistseen", ("Black List: %s is near you. %s"):format(e.name, e.reason), {subject = e.name})
+    if courier and G.guildOK() and (G.blSent[e.name] or 0) < time() - 300 then
+        G.blSent[e.name] = time()
+        courier.broadcast(ns.buildBlacklistSeen(me, e.name, G.zoneName(), time()))
+    end
+end
+
+-- Every 30 seconds: wars whose goal is met or whose time is up end on their own.
+function G.warTickUi()
+    if not db or (G.warTickAt or 0) > time() - 30 then return end
+    G.warTickAt = time()
+    for _, e in ipairs(ns.warTick(db, time())) do
+        G.alert("warhorn", ("The war on <%s> ends: %s"):format(e.guild, e.outcome), {subject = e.guild .. e.outcome})
+        G.notice("guild", ("Black Ledger: the war on <%s> ends: %s."):format(e.guild, e.outcome))
+    end
+end
+
+-- Tag a kill the game showed without a guild name, for a war.
+function G.tagKill(enemy, guild)
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    local json = ns.buildWarTag(me, enemy, guild, G.zoneName(), time())
+    local kind, why = ns.receiveWarTag(db, ns.decode(json), me, roster, time())
+    assert(kind, tostring(why))
+    courier.broadcast(json)
+    for i = #(G.untagged or {}), 1, -1 do if G.untagged[i].enemy == enemy then table.remove(G.untagged, i) end end
+    return enemy .. " counted for the war on <" .. guild .. ">."
+end
+
+function G.buildWarSettings(ui)
+    G.settingRow("Wars", true)
+    G.settingChoice("Untagged kills", "Ask me: on", function() ui().warTagAsk = ui().warTagAsk == false end,
+        function() return "When the game shows no guild name, the War window offers to tag your kill", "Ask me: " .. G.onOff(ui().warTagAsk ~= false) end)
+    G.settingChoice("Black List in General", "Off", function()
+        assert(myRank() == "Inner Council", "Inner Council only")
+        ui().blacklistGeneral = not ui().blacklistGeneral
+    end, function() return "Inner Council may post the list in General. Other players can report it", ui().blacklistGeneral and "On" or "Off" end)
+end
+
+function G.groundData()
+    if G.groundSample then return G.groundSample.list, G.groundSample.week, G.groundSample.pick end
+    local list, week = ns.groundsNow(db, time())
+    return list, week, select(3, ns.groundsFor(db, time()))
+end
+
+function G.refreshGrounds()
+    local list, week, pick = G.groundData()
+    G.grHeading:SetText("Claimed Grounds" .. (G.groundSample and " (sample)" or ""))
+    local rows = {("Week of %s. %s"):format(date("%d %b", week), pick and pick.auto and "The addon chose the 3 busiest zones." or
+        ("Picked by " .. safeText(pick and pick.by or "?") .. "."))}
+    rows[#rows+1] = ("Held at week's end: %d net kills and %d members."):format(ns.GROUND_HOLD.kills, ns.GROUND_HOLD.members)
+    rows[#rows+1] = ""
+    rows[#rows+1] = "This week:"
+    for _, st in ipairs(list) do
+        local color = st.status == "Holding" and "|cffffd100" or st.status == "Slipping" and "|cffff4030" or "|cffd8cfc0"
+        rows[#rows+1] = "  " .. color .. ns.groundLine(st) .. "|r"
+        local top = {}
+        for _, m in ipairs(ns.topOf(st.z.presence, 3)) do top[#top+1] = m.name .. " " .. m.n .. " min" end
+        rows[#rows+1] = ("    %d kills, %d deaths%s"):format(st.kills, st.deaths, #top > 0 and (". Present: " .. table.concat(top, ", ")) or "")
+    end
+    local held = G.groundSample and G.groundSample.held or ns.heldLastWeek(db, time())
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Held last week:"
+    rows[#rows+1] = #held > 0 and ("  " .. table.concat(held, ", ") .. ". UDL's banner is on the map. Kills there earn 25% more Souls.") or "  None."
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Zone pressure, last 7 days:"
+    local press = ns.pressureRank(db, time(), 7 * 86400, 5)
+    if #press == 0 then rows[#rows+1] = "  No sightings or fights yet." end
+    for _, z in ipairs(press) do
+        local busy = ns.busiestHours(ns.pressureHours(db, z.zone, time()), 2)
+        rows[#rows+1] = "  " .. ns.pressureLine(z) .. (#busy > 0 and (". Busiest " .. table.concat(busy, ", ")) or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Presence counts outside instances, flagged for PvP, active in the last 5 minutes, up to 60 minutes a day."
+    rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
+    G.grDetails(table.concat(rows, "\n"))
+    local council = myRank() == "Inner Council"
+    for _, w in ipairs(G.groundCouncil or {}) do w:SetShown(council) end
+    if G.heatButton then G.heatButton:SetText("Map heat: " .. G.onOff(db.ui.mapHeat == true)) end
+end
+
+function G.groundsTick()
+    if not db or (G.groundsAt or 0) > time() - 60 then return end
+    G.groundsAt = time()
+    local now = time()
+    -- Moving counts as active.
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+    local px, py = pos and (pos.x or (pos.GetXY and select(1, pos:GetXY()))), pos and (pos.y or (pos.GetXY and select(2, pos:GetXY())))
+    if px and G.posLast and (math.abs(px - G.posLast[1]) + math.abs(py - G.posLast[2])) > 0.001 then G.lastActive = now end
+    if px then G.posLast = {px, py} end
+    if G.fight then G.lastActive = now end
+    if G.featureOn("grounds") then
+        local zone = G.zoneName()
+        local inside = IsInInstance and select(1, IsInInstance())
+        local flag = UnitIsPVP and UnitIsPVP("player")
+        local flagOK = flag == true or (flag == nil) or db.ui.groundsZoneOnly == true
+        local zones = ns.groundsFor(db, now)
+        local on = false
+        for _, z in ipairs(zones) do if z == zone then on = true end end
+        if on and not inside and flagOK and (G.lastActive or 0) >= now - ns.PRESENCE_IDLE then
+            local minutes = ns.addPresence(db, me, zone, now, date("%Y-%m-%d", now))
+            if minutes then
+                ns.noteFought(db, now)
+                if courier and G.guildOK() and minutes % 5 == 0 then courier.broadcast(ns.buildPresence(me, ns.resetWeekStart(now), zone, minutes)) end
+            end
+        end
+        -- Week's end: held or lost, and Landholder for each held ground you fought on.
+        for _, r in ipairs(ns.groundsClose(db, me, now)) do
+            if #r.held > 0 then G.alert("groundheld", "UDL held " .. table.concat(r.held, ", ") .. " last week. Banners are up.", {subject = r.week}) end
+            for _ = 1, #r.mine do G.markEarned(ns.earnMark(db, "landholder", now)) end
+        end
+        -- Inner Council's addon announces the week's grounds when nobody picked, so every member counts the same three.
+        local _, week, pick = ns.groundsFor(db, now)
+        if pick.auto and not pick.sent and now - week > 600 and courier and G.guildOK() and roster[me] and (roster[me].seat == "Officer" or roster[me].seat == "Arch Lich") then
+            pick.sent = true
+            courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, now))
+        end
+    end
+    pcall(G.fightTick, now)
+    if G.featureOn("season") then
+        ns.seasonInfo(db, ns.season(now).n)
+        for _, n in ipairs(ns.seasonClose(db, now)) do
+            local info = ns.seasonInfo(db, n)
+            info.ceremony = ns.ceremonyText(db, n, ns.markTitles(db))
+            G.notice("guild", ("Black Ledger: %s is ended. The ceremony notice is drafted on War Season."):format(info.name))
+        end
+    end
+end
+
+function G.groundHit(h)
+    if h.after == "Slipping" and h.before ~= "Slipping" then
+        G.slipping[h.zone] = time()
+        G.alert("slipping", h.zone .. " is slipping. Call to arms from the Grounds window.", {subject = h.zone})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "grounds") end
+end
+
+function G.markEarned(line)
+    if not line then return end
+    G.alert("markearned", "Prestige mark earned: " .. line, {subject = line})
+end
+
+function G.buildGroundSettings(ui)
+    G.settingRow("Claimed Grounds and seasons", true)
+    G.settingChoice("Ground banners", "Banners: on", function() ui().groundBanners = ui().groundBanners == false end,
+        function() return "UDL's banner on the maps for grounds held last week", "Banners: " .. G.onOff(ui().groundBanners ~= false) end)
+    G.settingChoice("Map heat", "Heat: off", function() ui().mapHeat = not ui().mapHeat end,
+        function() return "A red tint on the maps where the fighting is", "Heat: " .. G.onOff(ui().mapHeat == true) end)
+    G.settingChoice("Presence", "Needs PvP flag", function() ui().groundsZoneOnly = not ui().groundsZoneOnly end,
+        function() return "If the game hides your PvP flag, count presence from the zone alone", ui().groundsZoneOnly and "Zone alone" or "Needs PvP flag" end)
+    G.settingChoice("My title", "None", function() G.nextTitle() end,
+        function() return "Shown in guild tooltips. Pick from the marks you hold", ui().markTitle or "None" end)
+    G.settingChoice("My frame", "None", function()
+        local i = 1
+        for k, f in ipairs(ns.FRAMES) do if f == (ui().markFrame or "None") then i = k end end
+        ui().markFrame = ns.FRAMES[i % #ns.FRAMES + 1]
+    end, function() return "The frame around your record on War Season", ui().markFrame or "None" end)
+end
+
+-- Pick the next of your titles, and tell the guild.
+function G.nextTitle()
+    local titles = ns.markTitles(db)
+    table.insert(titles, 1, "None")
+    local i = 1
+    for k, t in ipairs(titles) do if t == (db.ui.markTitle or "None") then i = k end end
+    local pick = titles[i % #titles + 1]
+    db.ui.markTitle = pick ~= "None" and pick or nil
+    local json = ns.buildTitle(me, db.ui.markTitle or "")
+    ns.receiveTitle(db, ns.decode(json), me, roster)
+    if courier and G.guildOK() then courier.broadcast(json) end
+    return "Title: " .. pick
+end
+
+function G.refreshSeason()
+    local now = time()
+    local cur = ns.season(now)
+    local info = ns.seasonInfo(db, cur.n)
+    G.ssHeading:SetText(safeText(info.name))
+    local week = math.floor((ns.resetWeekStart(now) - cur.start) / ns.WEEK) + 1
+    local rows = {("Week %d of 4. Ends %s."):format(week, date("%d %b", cur.ends))}
+    local have, need = ns.seasonProgress(db, cur.n)
+    rows[#rows+1] = have and (("Goal: %s %d. %s %d"):format(ns.SEASON_GOALS[info.goal], need, ns.bar(have, need), have)) or "No season goal set yet."
+    local r = ns.seasonRecord(db, cur.n)
+    rows[#rows+1] = ""
+    rows[#rows+1] = "The guild's record:"
+    rows[#rows+1] = ("  Wars won %d, truces %d, stalemates %d"):format(r.won, r.truces, r.lost)
+    rows[#rows+1] = ("  Grounds held %d, Black List slain %d, guild kills %d"):format(r.grounds, r.blacklist, r.kills)
+    rows[#rows+1] = ""
+    local frame = db.ui.markFrame and db.ui.markFrame ~= "None" and (" (" .. db.ui.markFrame .. " frame)") or ""
+    rows[#rows+1] = "Your record, seen only by you" .. frame .. ":"
+    local t = ns.warTotals(db, cur.start)
+    rows[#rows+1] = ("  %d kills, %d souls banked"):format(t.kills, ns.bankedSince(ns.souls(db), cur.start))
+    rows[#rows+1] = "  Title: " .. (db.ui.markTitle or "none")
+    local lines = ns.markLines(db, cur.n)
+    if #lines == 0 then rows[#rows+1] = "  No marks yet." end
+    for _, l in ipairs(lines) do rows[#rows+1] = "  " .. l end
+    local left = {}
+    for _, def in ipairs(ns.MARKS) do if (ns.marks(db).counts[def.key] or 0) == 0 then left[#left+1] = def.name end end
+    if #left > 0 then rows[#rows+1] = "  Still to earn: " .. table.concat(left, ", ") end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Past seasons:"
+    local past = 0
+    for n = cur.n - 1, math.max(1, cur.n - 12), -1 do
+        local s = type(db.seasons) == "table" and db.seasons[n]
+        if s then
+            past = past + 1
+            local pr = ns.seasonRecord(db, n)
+            rows[#rows+1] = ("  %s: wars won %d, grounds %d, kills %d"):format(safeText(s.name), pr.won, pr.grounds, pr.kills)
+        end
+    end
+    if past == 0 then rows[#rows+1] = "  None yet." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Marks are glory only. They never count as Favor."
+    G.ssDetails(table.concat(rows, "\n"))
+    local council = myRank() == "Inner Council"
+    for _, w in ipairs(G.seasonCouncil or {}) do w:SetShown(council) end
+    if G.seasonGoalButton then G.seasonGoalButton:SetText("Goal: " .. ns.SEASON_GOALS[G.seasonGoal]) end
+    if G.ceremonyButton then
+        local last = type(db.seasons) == "table" and db.seasons[cur.n - 1]
+        G.ceremonyButton:SetShown(council and last and last.ceremony and not last.posted or false)
+    end
+end
+
+-- Shield of the Fallen (0.85.0): killing an enemy within 2 minutes of them attacking or killing a guildmate.
+function G.shieldCheck(victim)
+    local member = ns.shieldFor(victim, me, time())
+    if not member then return end
+    local s = ns.souls(db)
+    s.pot = s.pot + ns.SHIELD_SOULS
+    s.bestPot = math.max(s.bestPot, s.pot)
+    G.alert("shield", ("Shield of the Fallen: you avenged %s. %d bonus Souls"):format(member, ns.SHIELD_SOULS), {subject = member})
+    G.markEarned(ns.earnMark(db, "shield", time()))
+    pcall(G.claimRite, "answer")
+    if courier and G.guildOK() then courier.post(ns.buildAvenged(me, member, victim, time()), {[member] = true}, "Shield of the Fallen") end
+end
+
+function G.buildValorSettings(ui)
+    G.settingRow("Valor and reviews", true)
+    G.settingChoice("Outnumbered sound", "Sound: on", function() ui().oddsSound = ui().oddsSound == false end,
+        function() return "The sound on an outnumbered kill", "Sound: " .. G.onOff(ui().oddsSound ~= false) end)
+    G.settingChoice("Tips line", "On every enemy", function()
+        local nextOf = {every = "kos", kos = "off", off = "every"}
+        local v = nextOf[ui().tipLine or "every"]
+        ui().tipLine = v ~= "every" and v or nil
+    end,
+        function() return "The top matchup tip on an enemy's tooltip", ui().tipLine == "off" and "Off" or ui().tipLine == "kos" and "Kill on Sight only" or "On every enemy" end)
+end
+
+function G.wbSelected() return ns.openWarbands(db)[G.wbSel] end
+
+function G.wbSend(json)
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    local k, why = ns.receiveWarband(db, ns.decode(json), me, roster, time())
+    assert(k, tostring(why))
+    courier.broadcast(json)
+    refresh()
+end
+
+function G.myTourney(org)
+    local best
+    for _, t in pairs(ns.tourneys(db)) do
+        if t.state ~= "Done" and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+    end
+    return best
+end
+
+function G.refreshDuels()
+    local now = time()
+    G.dgHeading:SetText("Duel Grounds")
+    local st = ns.duelStats(db)
+    local rows = {("Your practice record, seen only by you: %d duels, %d won. Streak %d, best %d."):format(st.fought, st.won, st.streak, st.best)}
+    for i, c in ipairs(st.classes) do if i <= 4 then rows[#rows+1] = ("  Against %ss: %d won, %d lost"):format(c.name, c.k, c.d) end end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Looking for a duel:"
+    local asks = ns.duelAsks(db, now)
+    if #asks == 0 then rows[#rows+1] = "  Nobody right now." end
+    for _, a in ipairs(asks) do rows[#rows+1] = ("  %s wants a %s, %d min left"):format(safeText(a.name), a.class, a.left) end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Tournaments:"
+    local any = false
+    for _, t in pairs(ns.tourneys(db)) do
+        if t.state ~= "Done" or (t.at or 0) > now - 7 * 86400 then
+            any = true
+            for _, l in ipairs(ns.tourneyLines(t)) do rows[#rows+1] = "  " .. safeText(l) end
+        end
+    end
+    if not any then rows[#rows+1] = "  None. Knights and Inner Council start one below." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Battle drills and duel nights are Calendar events. Attendance is taken there."
+    rows[#rows+1] = "Only duels between guildmates count. Earns Souls. Favor only through a War Oath."
+    G.dgDetails(table.concat(rows, "\n"))
+    local org = G.reviewer()
+    for _, w in ipairs(G.dgOrgWidgets or {}) do w:SetShown(org) end
+    G.dgFormatBtn:SetText(G.dgFormat == "single" and "Single" or "Double")
+    G.dgBestBtn:SetText("Best of " .. G.dgBest)
+    G.dgAskBtn:SetText("Want: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
+    local m = G.openMatch(G.myTourney(true))
+    G.dgWinA:SetText(m and ("Won: " .. m.a) or "Won: first")
+    G.dgWinB:SetText(m and ("Won: " .. m.b) or "Won: second")
+end
+
+function G.tourneySend(json)
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
+    assert(k, tostring(why))
+    courier.broadcast(json)
+    refresh()
+end
+
+function G.buildFightSettings(ui)
+    G.settingRow("Fights", true)
+    G.settingChoice("Group invites", "All at once", function() ui().inviteOne = not ui().inviteOne end,
+        function() return "If the game lets addons invite only one at a time, invite one per click", ui().inviteOne and "One at a time" or "All at once" end)
+    G.settingChoice("Duel record", "Private", function() ui().duelPublic = not ui().duelPublic end,
+        function() return "Your practice duel record", ui().duelPublic and "Shown to the guild" or "Private" end)
+    G.settingChoice("Named in the Chronicle", "Yes", function()
+        ui().chronicleOut = not ui().chronicleOut
+        if courier and G.guildOK() then local j = ns.buildOptOut(me, ui().chronicleOut); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
+    end, function() return "Whether the War Chronicle may name you", ui().chronicleOut and "No" or "Yes" end)
+    local _, saved = G.settingRow("Saved warbands")
+    G.settingButton(saved, 300, 160, "Call the last one", function()
+        local last
+        for _, w in pairs(ns.warbands(db) and db.savedWarbands or {}) do last = w end
+        assert(last, "Save a warband from Battlegrounds first")
+        G.wbSend(ns.buildWarband(me, last.name, last.bg, last.size, 0, time()))
+        local to = {}
+        for _, m in ipairs(last.members) do if not ns.sameName(m.name, me) then to[m.name] = true end end
+        if next(to) then courier.post(ns.buildFightNote(me, me .. " calls your warband " .. last.name .. " again. Join from Battlegrounds"), to, "Warband call") end
+        return last.name .. " is called again."
+    end)
+end
+
+function G.myEscort()
+    for _, e in ipairs(ns.openEscorts(db, time())) do if ns.sameName(e.by, me) then return e end end
+end
+
+function G.huntedTraitText(f)
+    local t = ns.huntedTraits(f)
+    return #t > 0 and table.concat(t, ", ") or nil
+end
+
+function G.refreshHunted()
+    -- /bl test hunted shows a sample kept apart from the real ladder, which goes on counting meanwhile.
+    local hdb = G.huntedSampleDb or db
+    local h = ns.hunted(hdb)
+    local rows, links = {}, {}
+    if G.hu.show == "ossuary" then
+        G.huHeading:SetText("The Ossuary")
+        rows[#rows+1] = "Enemies UDL cast off the ladder. Bane skulls glow."
+        if #h.skulls == 0 then rows[#rows+1] = "No skulls yet." end
+        for i, s in ipairs(h.skulls) do
+            if i > 30 then break end
+            for k, l in ipairs(ns.skullLines(s)) do rows[#rows+1] = (k == 1 and "" or "  ") .. safeText(l) end
+        end
+    else
+        G.huHeading:SetText(G.huntedSampleDb and "Hierarchy of the Hunted: sample" or "Hierarchy of the Hunted")
+        local list = ns.huntedLadder(hdb)
+        if #list == 0 then rows[#rows+1] = "No enemy has killed a member yet. Kills on us put them on the ladder." end
+        local tier
+        for i, f in ipairs(list) do
+            if i > 40 then break end
+            if f.tier ~= tier then tier = f.tier; rows[#rows+1] = ns.tierName(tier) .. ":" end
+            local line = "  " .. safeText(ns.huntedLine(f, ns.crown(db).thief))
+            rows[#rows+1] = line
+            links[line] = f.name
+            if G.hu.focus == f.name then
+                local tr = G.huntedTraitText(f)
+                if tr then rows[#rows+1] = "    Traits: " .. tr end
+                if f.guild then rows[#rows+1] = "    Guild: <" .. safeText(f.guild) .. ">" end
+                if f.lastKill then rows[#rows+1] = ("    Last kill: %s%s, %s"):format(safeText(f.lastKill.member), (f.lastKill.zone or "") ~= "" and (" in " .. safeText(f.lastKill.zone)) or "", date("%d %b %H:%M", f.lastKill.at)) end
+                for k, sc in ipairs(f.scars) do if k <= 5 then rows[#rows+1] = "    " .. safeText(ns.scarLine(sc)) end end
+                rows[#rows+1] = ("    Killing them earns %d bonus Souls"):format(ns.huntedSouls(f.tier))
+            end
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Select a name for traits and scars. Only 3 Warlords and 1 Bane at a time."
+    end
+    G.huDetails(table.concat(rows, "\n"), function(text) local n = links[text]; return n and function() G.hu.focus = G.hu.focus ~= n and n or nil; refresh() end or nil end)
+    G.huToggle:SetText(G.hu.show == "ossuary" and "Show: ladder" or "Show: Ossuary")
+end
+
+-- What the guild is told when the ladder moves. Every member's addon works it out from the same events.
+function G.huntedHook(c, sender)
+    if not G.featureOn("hunted") then return end
+    local text = ns.huntedText(c)
+    if c.kind == "rise" then
+        local f = ns.hunted(db).foes[c.name]
+        local tr = f and G.huntedTraitText(f)
+        if c.to >= (db.ui.huntedRiseFrom or 2) then G.alert("huntedrise", text .. (tr and (". " .. tr) or ""), {subject = c.name .. c.to}) end
+    elseif c.kind == "ended" or c.kind == "broken" then
+        G.alert("huntedfall", text, {subject = c.name .. c.kind})
+        if c.kind == "ended" and ns.sameName(sender, me) then G.markEarned(ns.earnMark(db, "nemesis", time(), c.name .. "|" .. ns.weekKey(time()))) end
+    elseif c.kind == "skull" then
+        G.alert("skull", text, {subject = c.name})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "hunted") end
+end
+
+-- Bonus Souls for killing a ladder enemy: by their tier before the kill.
+function G.huntedBonus(victim, tier)
+    if not (tier and tier > 0 and G.soulsOn()) then return nil end
+    local bonus = ns.huntedSouls(tier)
+    local s = ns.souls(db)
+    s.pot = s.pot + bonus
+    s.bestPot = math.max(s.bestPot, s.pot)
+    return ("%s %s slain: %d bonus Souls"):format(ns.tierName(tier), victim, bonus)
+end
+
+-- Other enemies the game showed near you just now: for Pack hunter and Lone wolf.
+function G.huntedPack() return math.max(0, G.nearCount(ns.ODDS_WINDOW) - 1) end
+
+-- A ladder enemy in sight: shared with the guild for traits, and an alert with what they do.
+function G.huntedSighted(name, class, guild, wanted)
+    if not G.huntedCounts() then return end
+    local tier, f = ns.huntedTier(db, name)
+    if tier == 0 then return end
+    G.huSeen = G.huSeen or {}
+    local key = ns.shortName(name)
+    if (G.huSeen[key] or 0) > time() - 120 then return end
+    G.huSeen[key] = time()
+    if db.ui.huntedShare ~= false and not wanted then G.shareWar("seen", name, class, G.zoneName(), guild, nil, {pack = G.huntedPack()}) end
+    if tier >= (db.ui.huntedNearFrom or 2) then
+        local tr = G.huntedTraitText(f)
+        G.alert("huntednear", ("%s %s near you%s"):format(ns.tierName(tier), ns.shortName(name), tr and (". " .. tr) or ""), {subject = key})
+    end
+end
+
+-- The ladder on an enemy's tooltip: tier and traits.
+function G.huntedTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name = G.enemyIn(unit)
+    if not name then return end
+    local tier, f = ns.huntedTier(db, name)
+    if tier == 0 then return end
+    local ep = ns.huntedEpithet(f)
+    tt:AddLine(ns.tierName(tier) .. (ep and (", " .. ep) or "") .. (f.broken and ", cast down from Bane" or ""), .85, .3, .3)
+    local tr = G.huntedTraitText(f)
+    if tr then tt:AddLine(tr, .75, .65, .55, true) end
+end
+
+function G.buildHuntedSettings(ui)
+    G.settingRow("Hierarchy of the Hunted", true)
+    local function step(k) return function() local v = (ui()[k] or 2) % 5 + 1; ui()[k] = v ~= 2 and v or nil end end
+    G.settingChoice("Rise alerts", "From: Hunted", step("huntedRiseFrom"),
+        function() return "Tell me when an enemy rises to this tier or higher", "From: " .. ns.tierName(ui().huntedRiseFrom or 2) end)
+    G.settingChoice("Near alerts", "Near: Hunted", step("huntedNearFrom"),
+        function() return "Warn me when a ladder enemy of this tier is near", "Near: " .. ns.tierName(ui().huntedNearFrom or 2) end)
+    G.settingChoice("Ladder sightings", "Share: on", function() ui().huntedShare = ui().huntedShare == false end,
+        function() return "Tell the guild where you saw a ladder enemy, for traits", "Share: " .. G.onOff(ui().huntedShare ~= false) end)
+    G.settingChoice("Battlegrounds", "Count: off", function() ui().huntedBg = not ui().huntedBg or nil end,
+        function() return "Count battleground kills and deaths on the ladder", "Count: " .. G.onOff(ui().huntedBg == true) end)
+end
+
+-- Catch-up on login: ask the online Arch Lich and Officers for their ladder, once a session.
+function G.huntedCatchUp()
+    if G.huntedAsked or not (G.featureOn("hunted") and courier and G.guildOK()) then return end
+    if IsInInstance and select(1, IsInInstance()) then return end
+    local to, n = {}, 0
+    for name, m in pairs(roster) do
+        if m.online and not ns.sameName(name, me) and ns.huntedSeat(roster, name) then to[name] = true; n = n + 1 end
+    end
+    if n == 0 then return end
+    G.huntedAsked = true
+    local h = ns.hunted(db)
+    h.asked = time()
+    courier.post(ns.buildHuntedAsk(me, h.latest, time()), to, "Hierarchy catch-up")
+    return n
+end
+
+-- Battlegrounds count only when this member turns them on.
+function G.huntedCounts()
+    local kind = G.instanceKind()
+    return not (kind == "pvp" or kind == "arena") or db.ui.huntedBg == true
+end
+
+-- Prizes you can lose (0.88.0): the Crown of Bones, the Phylactery and the Wraith Walk (Crown.lua).
+-- The Crown lives on the War Room banner and Souls of the Slain; the Phylactery on Souls of the Slain and its
+-- tracker; the Wraith Walk starts by itself on a death and speaks through the alert center. No new screen.
+function G.crownDb() return G.crownSampleDb or db end
+
+-- What the guild is told when the Crown moves, a Phylactery is avenged or a Wraith sighting pays.
+function G.crownHook(x, sender)
+    local s, now = ns.souls(db), time()
+    if x.kind == "avenged" then
+        if not G.featureOn("phylactery") then return end
+        if ns.sameName(x.victim, me) then
+            s.banked = s.banked + x.back
+            table.insert(s.banks, 1, {at = now, amount = x.back, run = 0})
+            ns.phylactery(db).banked = ns.phylactery(db).banked + x.back
+            G.alert("phylavenged", ("%s avenged your Phylactery: %d Souls back in your bank"):format(x.by, x.back), {subject = x.enemy .. now})
+        elseif ns.sameName(x.by, me) then
+            s.pot = s.pot + x.share
+            s.bestPot = math.max(s.bestPot, s.pot)
+            G.alert("phylavenged", ("You avenged %s's Phylactery: %d Souls"):format(x.victim, x.share), {subject = x.enemy .. now})
+        end
+        if G.drawTracker then pcall(G.drawTracker, "souls") end
+        return
+    end
+    if x.kind == "assist" then
+        if not G.featureOn("wraith") then return end
+        local w = ns.wraith(db)
+        w.assists = w.assists + 1
+        if G.soulsOn() then s.pot = s.pot + ns.WRAITH_SOULS; s.bestPot = math.max(s.bestPot, s.pot) end
+        G.alert("wraithassist", ("%s: %d Souls"):format(ns.crownText(x), ns.WRAITH_SOULS), {subject = x.enemy})
+        if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
+        return
+    end
+    if not G.featureOn("crown") then return end
+    local text = ns.crownText(x)
+    if x.kind == "stolen" then G.alert("crownstolen", text, {subject = x.thief .. now})
+    elseif x.kind == "lost" then G.alert("crownlost", text, {subject = x.thief .. now})
+    else
+        G.alert("crownheld", text, {subject = x.name .. x.kind .. now})
+        if ns.sameName(x.name, me) then G.crownStatusAt = nil; pcall(G.crownStatus) end
+    end
+    if G.drawTracker then pcall(G.drawTracker, "crown"); pcall(G.drawTracker, "hunted") end
+end
+
+-- Map marks: gold on the holder where they share a position, bronze on the rally point.
+function G.crownMarks()
+    local out = {}
+    if G.featureOn("crown") and db.ui.crownZoneOnly ~= true then
+        local _, p = G.crownWhere(ns.crown(db))
+        if type(p) == "table" then out[#out+1] = {mapID = p.mapID, x = p.x, y = p.y, color = {1, .82, .2}, label = "Crown of Bones: " .. tostring(ns.crown(db).holder)} end
+    end
+    local r = db.rally
+    if r and G.featureOn("phylactery") then out[#out+1] = {mapID = r.map, x = r.x, y = r.y, color = {.85, .71, .42}, label = "Guild rally point"} end
+    return out
+end
+
+-- The War Room banner: the Crown first, above every panel.
+function G.crownBanner()
+    if not G.featureOn("crown") then return nil end
+    local c = ns.crown(G.crownDb())
+    local where = G.crownWhere(c)
+    return "Crown of Bones: " .. ns.crownLine(G.crownDb(), time()) .. (where and (", in " .. where) or "")
+end
+
+-- The holder's status: zone and glory, every five minutes, so members without positions still see where it is.
+function G.crownStatus()
+    if (G.crownStatusAt or 0) > time() - ns.CROWN_STATUS or db.ui.crownShare == false then return end
+    if not (courier and G.guildOK()) then return end
+    G.crownStatusAt = time()
+    local c = ns.crown(db)
+    local wk = ns.weekKey(time())
+    courier.broadcast(ns.buildCrown(me, "status", {zone = G.zoneName(), glory = c.glory[wk] and c.glory[wk][ns.shortName(me)] or 0}, time()))
+end
+
+-- Every second: the Wraith Walk ends on revival and the Phylactery's Grade 5 call. Every minute: the Crown.
+function G.crownTick()
+    if not (db and db.ui) then return end
+    local now = time()
+    if G.wraithWalk and not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then pcall(G.wraithFinish) end
+    pcall(G.phylCheck)
+    if (G.crownAt or 0) > now - 60 then return end
+    G.crownAt = now
+    if not G.featureOn("crown") then return end
+    local lost = ns.crownTick(db, now)
+    if lost then pcall(G.crownHook, lost) end
+    local c = ns.crown(db)
+    if not ns.sameName(c.holder, me) then return end
+    local inside = IsInInstance and select(1, IsInInstance())
+    local pvpType = GetZonePVPInfo and select(1, GetZonePVPInfo())
+    local risky = ns.crownRisk(UnitIsPVP and UnitIsPVP("player") == true, IsResting and IsResting() or false, pvpType, inside)
+    risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
+    if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
+        local s = ns.souls(db)
+        s.pot = s.pot + ns.CROWN_SOULS
+        s.bestPot = math.max(s.bestPot, s.pot)
+    end
+    if (c.mine.reign or 0) >= ns.CROWN_MARK then G.markEarned(ns.earnMark(db, "crownbearer", now)) end
+    pcall(G.crownStatus)
+    if G.drawTracker then pcall(G.drawTracker, "crown") end
+end
+
+-- The Crown-thief: an alert when seen, a line on their tooltip, and a mark over their nameplate.
+function G.crownThiefSeen(unit, name)
+    if not G.featureOn("crown") then return end
+    local c = ns.crown(db)
+    if not (c.thief and ns.sameName(c.thief, name)) then return end
+    G.alert("crownthief", ("Crown-thief %s is near you. Kill them to reclaim the Crown of Bones"):format(ns.shortName(name)), {subject = ns.shortName(name)})
+end
+
+function G.crownPlates()
+    if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
+    local c = ns.crown(db)
+    local thief = G.featureOn("crown") and c.thief
+    for i = 1, 40 do
+        local unit = "nameplate" .. i
+        local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+        if ok and plate then
+            local name = UnitExists and UnitExists(unit) and G.enemyIn(unit)
+            local mark = thief and name and ns.sameName(name, thief)
+            if mark and not plate.udlCrown then
+                plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                plate.udlCrown:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+                plate.udlCrown:SetText("Crown-thief")
+                plate.udlCrown:SetTextColor(1, .82, .2)
+            end
+            if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
+        end
+    end
+end
+
+function G.crownTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name = G.enemyIn(unit)
+    local c = ns.crown(db)
+    if name and c.thief and ns.sameName(c.thief, name) then tt:AddLine("Crown-thief: kill them to reclaim the Crown of Bones", 1, .82, .2, true) end
+end
+
+-- The Phylactery: your pot, carried for a multiplier, banked only in a town, at a graveyard or at the rally point.
+function G.phylCarried() return G.featureOn("phylactery") and ns.phylactery(db).on == true end
+
+function G.phylToggle()
+    assert(G.featureOn("phylactery"), "The Phylactery is off in Settings, Feature switches.")
+    assert(G.soulsOn(), "Souls are off in Settings.")
+    local p = ns.phylactery(db)
+    p.on = not p.on or nil
+    p.called = nil
+    if refresh then pcall(refresh) end
+    if G.drawTracker then pcall(G.drawTracker, "phylactery") end
+    return p.on and "You carry a Phylactery. Your pot grows in grades. Bank it in a town, at a graveyard or at the rally point."
+        or "You set the Phylactery down. Your pot is an ordinary pot again."
+end
+
+-- Where you stand, for banking: rested, the Spirit Healer in your target, or the rally point.
+function G.phylPlace()
+    local map, x, y = G.myMapSpot()
+    local w, h
+    if map and C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(map) end
+    local healer = false
+    if UnitName and UnitExists and UnitExists("target") then
+        local n = UnitName("target")
+        healer = G.readable(n) and n == "Spirit Healer" and not (UnitIsPlayer and UnitIsPlayer("target"))
+    end
+    return ns.phylBankPoint(db, {resting = IsResting and IsResting() or false, healer = healer, map = map, x = x, y = y, w = w, h = h,
+        zone = G.zoneName(), zoneOnly = db.ui.crownZoneOnly == true or map == nil})
+end
+
+-- Banking a carried Phylactery adds its grade's bonus. Called by Bank souls.
+function G.phylBank(s)
+    if not G.phylCarried() or s.pot <= 0 then return nil end
+    local place = G.phylPlace()
+    assert(place, "Bank your Phylactery in a town, at a graveyard (target the Spirit Healer) or at the guild rally point.")
+    local g = ns.phylGrade(s.pot)
+    local bonus = ns.phylBonus(s.pot)
+    s.pot = s.pot + bonus
+    s.bestPot = math.max(s.bestPot, s.pot)
+    local p = ns.phylactery(db)
+    p.banked, p.best, p.called = p.banked + s.pot, math.max(p.best, g), nil
+    return ("Grade %d Phylactery banked at a %s: %d bonus Souls."):format(g, place, bonus)
+end
+
+-- Grade 5 is told to the guild, so others can escort the carrier.
+function G.phylCheck()
+    if not G.phylCarried() then return end
+    local p, s = ns.phylactery(db), ns.souls(db)
+    local g = ns.phylGrade(s.pot)
+    if g < #ns.PHYL_GRADES then p.called = nil; return end
+    if p.called then return end
+    p.called = true
+    G.alert("phylgrade", ("Your Phylactery reached Grade %d. Bank it soon"):format(g), {subject = "me"})
+    if db.ui.phylCall ~= false and courier and G.guildOK() then courier.broadcast(ns.buildCrown(me, "grade", {zone = G.zoneName(), grade = g}, time())) end
+end
+
+-- On death the Phylactery shatters. The shards ride the death report, so the guild can avenge it.
+function G.phylShatter(lost)
+    if not G.phylCarried() then return end
+    local p = ns.phylactery(db)
+    p.on, p.called = nil, nil
+    if lost <= 0 then return end
+    p.shattered = p.shattered + lost
+    G.phylShards = {amount = lost, at = time()}
+    G.alert("phylshatter", ("Your Phylactery shattered: %d Souls lost. Guildmates have 10 minutes to avenge you"):format(lost), {subject = tostring(time())})
+end
+
+function G.phylShardsNow()
+    local sh = G.phylShards
+    G.phylShards = nil
+    return sh and time() - sh.at <= 60 and sh.amount or nil
+end
+
+-- Logging off rested banks it. A new session starts without one unless a pot is still carried.
+function G.phylLogout()
+    if G.phylCarried() and IsResting and IsResting() and ns.souls(db).pot > 0 then pcall(G.bankSouls) end
+end
+
+function G.phylLogin()
+    local p = ns.phylactery(db)
+    if p.on and ns.souls(db).pot <= 0 then p.on = nil end
+end
+
+-- The guild rally point: set by the Arch Lich or an Officer where they stand.
+function G.setRally()
+    assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers set the rally point.")
+    local map, x, y = G.myMapSpot()
+    assert(map, "Your position cannot be read here. Stand in the open world.")
+    local json = ns.buildCrown(me, "rally", {zone = G.zoneName(), map = map, x = x * 10000, y = y * 10000}, time())
+    ns.receiveCrown(db, ns.decode(json), me, roster, time())
+    if courier and G.guildOK() then courier.broadcast(json) end
+    return "Guild rally point set in " .. G.zoneName() .. "."
+end
+
+-- The Wraith Walk: from your death to your revival, every enemy you see is told to the guild as a Wraith sighting.
+function G.wraithBegin(killer)
+    if not G.featureOn("wraith") then return end
+    local now = time()
+    if ns.wraithDeath(db, killer, now) then
+        G.notice("sightings", ("Black Ledger: Wraith's Debt. %s has killed you %d times tonight. You will hear when they are near your corpse."):format(killer, ns.WRAITH_DEBT))
+    end
+    G.wraithWalk = {start = now, killer = ns.shortName(killer), zone = G.zoneName(), seen = {}, count = 0, assists = ns.wraith(db).assists}
+    G.alert("wraithwalk", "You walk as a Wraith. Every enemy you see is told to the guild", {subject = tostring(now)})
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+end
+
+function G.wraithSee(unit, name, class, guild, source)
+    local walk = G.wraithWalk
+    if not walk then return end
+    -- Only the dead see as a Wraith: alive again, the walk is over.
+    if not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return G.wraithFinish() end
+    if source == "nameplate" then
+        G.can.ghostPlates = true
+        db.ui.ghostPlatesSeen = time()
+        if db.ui.wraithPlates == false then return end
+    end
+    local now = time()
+    if not ns.wraithSaw(db, walk, name, class, now) then return end
+    if db.ui.wraithShare ~= false then
+        G.shareWar("seen", name, class, G.zoneName(), guild, nil, {wraith = 1})
+        pcall(G.markGank, "wraith", name)
+    end
+    if ns.wraithDebt(db, name, now) then
+        G.alert("wraithdebt", ("Wraith's Debt: %s is near your corpse"):format(ns.shortName(name)), {subject = ns.shortName(name)})
+    end
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+end
+
+function G.wraithFinish()
+    local walk = G.wraithWalk
+    if not walk then return end
+    G.wraithWalk = nil
+    local now = time()
+    local mins = ns.wraithEnd(db, walk, now)
+    local led = ns.wraith(db).assists - (walk.assists or 0)
+    G.alert("wraithwalk", ("Your Wraith Walk ends: %d min, %d seen, %d led to a kill. Rejoin the fight or hold back"):format(mins, walk.count or 0, led),
+        {subject = tostring(now)})
+    if G.drawTracker then pcall(G.drawTracker, "wraith") end
+end
+
+-- One key sends the Wraith's word: how many, which classes, where. /bl wraith adds your own words.
+function G.wraithSay(extra)
+    assert(G.featureOn("wraith"), "The Wraith Walk is off in Settings, Feature switches.")
+    local walk = G.wraithWalk
+    if extra == "rejoin" or extra == "hold" then
+        assert(courier and G.guildOK(), "Guild messages are not allowed right now.")
+        local text = extra == "rejoin" and "Rejoining the fight" or "Holding back"
+        courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+        return text .. ", told to the guild."
+    end
+    assert(walk, "You are not walking as a Wraith.")
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now.")
+    local text = ns.wraithWords(walk, G.zoneName(), time(), extra)
+    courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+    return "Wraith word sent: " .. text
+end
+
+function G.buildCrownSettings(ui)
+    G.settingRow("Crown, Phylactery and Wraith Walk", true)
+    G.settingChoice("Crown place", "Map and distance", function() ui().crownZoneOnly = not ui().crownZoneOnly or nil end,
+        function() return "Where the Crown is shown. Zone only if positions are not shared", ui().crownZoneOnly and "Zone only" or "Map and distance" end)
+    G.settingChoice("Crown status", "Share: on", function() ui().crownShare = ui().crownShare == false end,
+        function() return "While you hold the Crown, tell the guild your zone every 5 minutes", "Share: " .. G.onOff(ui().crownShare ~= false) end)
+    G.settingChoice("Grade 5 call", "Call: on", function() ui().phylCall = ui().phylCall == false end,
+        function() return "Tell the guild when your Phylactery reaches Grade 5, for an escort", "Call: " .. G.onOff(ui().phylCall ~= false) end)
+    G.settingChoice("Wraith eyes", "Nameplates too", function() ui().wraithPlates = ui().wraithPlates ~= false and false or nil end,
+        function() return "What a Wraith sees. Target and mouseover only if ghosts see no nameplates", ui().wraithPlates == false and "Target and mouseover" or "Nameplates too" end)
+    G.settingChoice("Wraith sightings", "Share: on", function() ui().wraithShare = ui().wraithShare == false end,
+        function() return "Tell the guild every enemy you see as a Wraith, with a pale map mark", "Share: " .. G.onOff(ui().wraithShare ~= false) end)
+end
+
+-- Bonds (0.89.0): Blood Pacts, Wardens of the Veil, the Lure and answered Calls to Arms (Bonds.lua). ---------------
+function G.bondDb() return G.bondSampleDb or db end
+
+function G.addSouls(n)
+    if not (G.soulsOn() and n and n > 0) then return end
+    local s = ns.souls(db)
+    s.pot = s.pot + n
+    s.bestPot = math.max(s.bestPot, s.pot)
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+end
+
+function G.bondDraw()
+    if not G.drawTracker then return end
+    pcall(G.drawTracker, "pact"); pcall(G.drawTracker, "wardens"); pcall(G.drawTracker, "lure")
+end
+
+-- Send a bond: your own addon reads it first, then the guild.
+function G.bondSend(kind, fields)
+    assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
+    local json = ns.buildBond(me, kind, fields, time())
+    local k, info = ns.receiveBond(db, ns.decode(json), me, roster, time(), me)
+    assert(k, tostring(info))
+    courier.broadcast(json)
+    pcall(G.onBondHeard, k, info, true)
+    return k, info
+end
+
+-- Blood Pacts.
+function G.pactMine() return ns.pactOf(db, me) end
+
+function G.pactOffer(name)
+    assert(G.featureOn("pacts"), "Blood Pacts are off in Settings, Feature switches.")
+    name = G.rosterName(name)
+    assert(name, "Name a guild member, like /bl pact Morth")
+    assert(not ns.sameName(name, me), "A pact needs a partner")
+    local wait = ns.pactWait(db, me, time())
+    assert(not wait, wait and ("You broke a pact. You may swear again in %d days."):format(math.ceil(wait / 86400)) or "")
+    assert(not G.pactMine(), "You have a Blood Pact. One pact at a time.")
+    local k = G.bondSend("pact", {to = name, since = time()})
+    return k == "bond-pact" and ("You and %s are sworn. Blood Pact begun."):format(name) or ("Blood Pact offered to %s. They type /bl pact accept."):format(name)
+end
+
+function G.pactAccept(name)
+    local offers = ns.pactOffers(db, me, time())
+    name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then name = offers[1] or "" end
+    assert(name ~= "", "Nobody has offered you a Blood Pact.")
+    return G.pactOffer(name)
+end
+
+function G.pactBreak()
+    local p, partner = G.pactMine()
+    assert(p, "You have no Blood Pact.")
+    G.bondSend("unpact", {})
+    G.vow = nil
+    return ("Blood Pact with %s broken. You may swear again in 7 days."):format(partner)
+end
+
+function G.pactLines(compact)
+    local b, now = G.bondDb(), time()
+    local who = G.bondSampleDb and "You" or me
+    local out = {}
+    local p, partner = ns.pactOf(b, who)
+    if p then
+        local level, name, weeks = ns.pactLevel(p, now)
+        out[#out+1] = ("Blood Pact with %s: %s, %d weeks"):format(partner, name, weeks)
+        out[#out+1] = ("Pact streak %d, best %d. Vows kept %d"):format(p.streak or 0, p.best or 0, p.vows or 0)
+        local nxt = ns.PACT_LEVELS[level + 1]
+        if nxt and not compact then out[#out+1] = ("%s at %d weeks"):format(nxt.name, nxt.weeks) end
+    else
+        local offers = ns.pactOffers(b, who, now)
+        if #offers > 0 then out[#out+1] = ("%s offers you a Blood Pact. Type /bl pact accept"):format(table.concat(offers, ", "))
+        else out[#out+1] = "No Blood Pact. Type /bl pact Name to offer one" end
+        local wait = ns.pactWait(b, who, now)
+        if wait then out[#out+1] = ("You broke a pact. Swear again in %d days"):format(math.ceil(wait / 86400)) end
+    end
+    if G.vow and G.vow.till >= now then out[#out+1] = ("Vow of Vengeance: kill %s, %d s left"):format(G.vow.enemy, G.vow.till - now) end
+    return out
+end
+
+function G.pactBoardLines(limit)
+    local b, now, out = G.bondDb(), time(), {}
+    for _, p in ipairs(ns.pactBoard(b, now, limit or 5)) do out[#out+1] = ns.pactLine(p, now) end
+    return out
+end
+
+-- The sigil on a guildmate's tooltip.
+function G.pactTooltip(tt, unit)
+    local name = UnitName(unit)
+    if not (G.readable(name) and name and roster[name]) then return end
+    local p, partner = ns.pactOf(db, name)
+    if p then tt:AddLine(("Blood Pact: %s with %s"):format(select(2, ns.pactLevel(p, time())), partner), .86, .32, .28) end
+end
+
+-- A kill: was the partner near, and does it keep a vow?
+function G.bondKillExtra(victim, extra)
+    if not G.featureOn("pacts") then return end
+    local p, partner = G.pactMine()
+    if not p then return end
+    if G.memberNear(partner, ns.PACT_RANGE) then extra.pact = 1 end
+    if G.vow and G.vow.till >= time() and ns.sameName(G.vow.enemy, victim) then extra.vow = 1; G.vow = nil end
+end
+
+-- A kill may answer a Call to Arms.
+function G.bondOnKill(victim, zone)
+    if not G.featureOn("calls") then return end
+    local ikind = G.instanceKind()
+    if ikind == "pvp" or ikind == "arena" or ikind == "party" or ikind == "raid" then return end
+    local call = ns.answerCall(db, me, zone, victim, time())
+    if not call then return end
+    G.addSouls(ns.CALL_SOULS)
+    pcall(G.whisperEvent, "call", {zone = zone, enemy = victim})
+    G.alert("callanswered", ("You answered %s's Call to Arms: %s is dead. %d Souls"):format(call.by, victim, ns.CALL_SOULS), {subject = call.by .. call.at})
+end
+
+function G.bondHook(x, sender)
+    local b, now = ns.bonds(db), time()
+    local m = b.mine
+    if x.kind == "pactkill" then
+        if not G.featureOn("pacts") then return end
+        if ns.sameName(x.by, me) then m.pactKills = m.pactKills + 1 end
+        if (ns.sameName(x.by, me) or ns.sameName(x.partner, me)) and x.streak % 5 == 0 then G.alert("pactstreak", ns.bondText(x), {subject = x.streak}) end
+    elseif x.kind == "vowopen" then
+        if G.featureOn("pacts") and ns.sameName(x.partner, me) then
+            G.vow = {enemy = x.enemy, till = x.till, victim = x.victim}
+            G.alert("vow", ns.bondText(x), {subject = x.enemy .. now})
+        end
+    elseif x.kind == "vow" then
+        if not G.featureOn("pacts") then return end
+        if ns.sameName(x.by, me) then
+            m.vows = m.vows + 1
+            G.addSouls(ns.PACT_VOW_SOULS)
+            G.alert("vowkept", ("Vow kept: %s is dead. %d Souls"):format(x.enemy, ns.PACT_VOW_SOULS), {subject = x.enemy .. now})
+        elseif ns.sameName(x.partner, me) then
+            G.alert("vowkept", ns.bondText(x), {subject = x.enemy .. now})
+        end
+    elseif x.kind == "save" then
+        if not G.featureOn("wardens") then return end
+        if ns.sameName(x.warden, me) then
+            m.saves = m.saves + 1
+            table.insert(m.saveLog, 1, {caller = x.caller, at = now, how = x.how})
+            while #m.saveLog > 80 do table.remove(m.saveLog) end
+            G.addSouls(ns.WARDEN_SAVE_SOULS)
+            G.alert("wardensave", ("You saved %s. %d Souls"):format(x.caller, ns.WARDEN_SAVE_SOULS), {subject = x.caller .. now})
+            local w = b.wardens[ns.shortName(me):lower()]
+            if w and ns.wardenRank(w.saves) >= #ns.WARDEN_RANKS then G.markEarned(ns.earnMark(db, "keeper", now)) end
+        elseif ns.sameName(x.caller, me) then
+            G.alert("wardensave", ns.bondText(x), {subject = x.warden .. now})
+        end
+    elseif x.kind == "catch" then
+        if not G.featureOn("lure") then return end
+        local role = ns.lureRole(x.lure, me)
+        if not role then return end
+        local souls = (ns.sameName(x.by, me) and ns.LURE_CATCH_SOULS or 0) + (role == "bait" and ns.LURE_BAIT_SOULS or 0)
+        if ns.sameName(x.by, me) then m.catches = m.catches + 1 end
+        G.addSouls(souls)
+        G.alert("lurecatch", ns.bondText(x) .. (souls > 0 and (". %d Souls"):format(souls) or ""), {subject = x.enemy .. now})
+        local tier = ns.huntedTier and ns.huntedTier(db, x.enemy) or 0
+        if tier >= 3 then G.alert("trapsprung", ("Trap sprung: the Lure caught %s, %s of the Hierarchy"):format(x.enemy, ns.HUNTED_TIERS[tier].name), {subject = x.enemy .. now}) end
+    end
+    G.bondDraw()
+end
+
+-- Records heard from the guild, or sent by you (own = true).
+function G.onBondHeard(kind, r, own)
+    local now = time()
+    if kind == "bond-offer" then
+        if G.featureOn("pacts") and ns.sameName(r.to, me) then G.alert("pactoffer", ("%s offers you a Blood Pact. Type /bl pact accept"):format(r.by), {subject = r.by}) end
+    elseif kind == "bond-pact" then
+        if G.featureOn("pacts") and r.new and (ns.sameName(r.a, me) or ns.sameName(r.b, me)) then
+            G.alert("pactoffer", ("Blood Pact sworn: %s and %s"):format(r.a, r.b), {subject = r.a .. r.b})
+        end
+    elseif kind == "bond-unpact" then
+        if G.featureOn("pacts") and ns.sameName(r.partner, me) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
+    elseif kind == "bond-warden-ask" then
+        if G.featureOn("wardens") and not own and ns.huntedSeat(roster, me) then
+            G.alert("wardenask", ("%s asks to join the Wardens of the Veil. /bl warden approve %s"):format(r.by, r.by), {subject = r.by})
+        end
+    elseif kind == "bond-warden-seal" then
+        if G.featureOn("wardens") and ns.sameName(r.member, me) then
+            G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set a watch with /bl watch"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
+        end
+    elseif kind == "bond-arrive" then
+        if G.featureOn("wardens") then
+            if ns.sameName(r.caller, me) then G.alert("wardenarrive", ("Warden %s is with you, %d s after your call"):format(r.warden, r.secs), {subject = r.warden .. now}) end
+            if ns.sameName(r.warden, me) then
+                ns.bonds(db).mine.answers = ns.bonds(db).mine.answers + 1
+                if r.fast then G.addSouls(ns.WARDEN_FAST_SOULS) end
+                G.alert("wardenarrive", ("You reached %s in %d s%s"):format(r.caller, r.secs, r.fast and (". Fast response: %d Souls"):format(ns.WARDEN_FAST_SOULS) or ""), {subject = r.caller .. now})
+            end
+        end
+    elseif kind == "bond-save" then
+        pcall(G.bondHook, {kind = "save", warden = r.warden, caller = r.caller, how = r.how, secs = r.secs})
+    elseif kind == "bond-lure-open" then
+        if G.featureOn("lure") and not own then
+            G.alert("lureopen", ("%s opened a Lure at %s. /bl lure join"):format(r.leader, r.spot ~= "" and r.spot or r.zone), {subject = r.id})
+        end
+    elseif kind == "bond-lure-bite" then
+        if G.featureOn("lure") and r.fresh and ns.lureRole(r.lure, me) == "snare" then
+            G.alert("lurebite", G.lurePulse(r.lure), {subject = r.lure.id .. r.lure.bite.at})
+        end
+    end
+    G.bondDraw()
+end
+
+-- Wardens of the Veil.
+function G.watchShift()
+    local now = time()
+    local t = date("*t", now)
+    return (ns.weekHour(now) - ((t.wday - 1) * 24 + t.hour)) % 168
+end
+
+function G.wardenMine() return ns.bonds(db).wardens[ns.shortName(me):lower()] end
+
+function G.wardenCmd(rest)
+    assert(G.featureOn("wardens"), "The Wardens of the Veil are off in Settings, Feature switches.")
+    local word, name = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
+    if word == "join" then
+        assert(not G.wardenMine(), "You are a Warden of the Veil.")
+        G.bondSend("warden-ask", {})
+        return "You asked to join the Wardens of the Veil. The Arch Lich or an Officer approves."
+    elseif word == "leave" then
+        assert(G.wardenMine(), "You are not a Warden.")
+        G.bondSend("warden-leave", {})
+        return "You left the Wardens of the Veil."
+    elseif word == "approve" or word == "remove" then
+        assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers approve Wardens.")
+        name = G.rosterName(name)
+        assert(name, "Name a guild member, like /bl warden approve Morth")
+        G.bondSend("warden-seal", {member = name, ok = word == "approve" and 1 or 0})
+        return word == "approve" and (name .. " is a Warden of the Veil.") or (name .. " is off the Wardens.")
+    end
+    G.openView("worldpvp")
+    return "Wardens: /bl warden join, leave. Officers: /bl warden approve Name, remove Name. Watches: /bl watch"
+end
+
+function G.watchSendNow(w)
+    G.bondSend("watch", {hours = w.hours or ns.watchHex({}), till = w.till, saves = w.saves, answers = w.answers})
+    G.watchSentAt = time()
+end
+
+function G.watchCmd(rest)
+    assert(G.featureOn("wardens"), "The Wardens of the Veil are off in Settings, Feature switches.")
+    local w = G.wardenMine()
+    assert(w, "Only Wardens stand watches. Type /bl warden join")
+    local text = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then return "Your watch: " .. ns.watchText(w.hours, G.watchShift()) .. ". Set it like /bl watch weekdays evening. /bl watch now, /bl watch off" end
+    if text == "now" then
+        w.till = time() + ns.WARDEN_STAND
+        G.watchSendNow(w)
+        return "You are on watch for 2 hours."
+    elseif text == "off" then
+        w.hours, w.till = ns.watchHex({}), nil
+        G.watchSendNow(w)
+        return "Your watches are cleared."
+    elseif text == "end" then
+        w.till = nil
+        G.watchSendNow(w)
+        return "You stood down."
+    end
+    local days, block = {}, nil
+    for word in text:gmatch("%S+") do
+        if G.WATCH_DAYS[word:sub(1, 3)] or G.WATCH_DAYS[word] then
+            for _, d in ipairs(G.WATCH_DAYS[word] or G.WATCH_DAYS[word:sub(1, 3)]) do days[#days+1] = d end
+        else
+            for _, bl in ipairs(ns.WATCH_BLOCKS) do if bl.key == word then block = word end end
+        end
+    end
+    assert(#days > 0 and block, "Name days and a time, like /bl watch weekdays evening. Times: night, morning, afternoon, evening")
+    local hours = ns.watchHours(w.hours)
+    for h in pairs(ns.watchPick(days, block, G.watchShift())) do hours[h] = true end
+    w.hours = ns.watchHex(hours)
+    G.watchSendNow(w)
+    return "Your watch: " .. ns.watchText(w.hours, G.watchShift())
+end
+
+function G.wardenLines(compact)
+    local b, now, out = G.bondDb(), time(), {}
+    local on = ns.wardensOnWatch(b, now)
+    out[#out+1] = #on > 0 and ("On watch now: " .. table.concat(on, ", ")) or "No Warden is on watch now"
+    local soon = ns.wardensSoon(b, now, 8)
+    if #soon > #on then out[#out+1] = "On watch in the next 8 hours: " .. table.concat(soon, ", ") end
+    if compact then return out end
+    for _, w in ipairs(ns.wardenBoard(b, 5)) do out[#out+1] = ns.wardenLine(w) end
+    local mine = not G.bondSampleDb and G.wardenMine()
+    if mine then out[#out+1] = "Your watch: " .. ns.watchText(mine.hours, G.watchShift()) .. ". Change it with /bl watch"
+    elseif not G.bondSampleDb then out[#out+1] = "Wardens answer Calls to Arms first. Join with /bl warden join" end
+    if G.bondSampleDb or ns.huntedSeat(roster, me) then
+        local asks = ns.wardenAsks(b)
+        if #asks > 0 then out[#out+1] = "Asking to join: " .. table.concat(asks, ", ") .. ". /bl warden approve Name" end
+    end
+    return out
+end
+
+function G.wardenRoute(sender, c)
+    if not (G.featureOn("wardens") and db.ui.wardenFirst ~= false) or ns.sameName(c.by, me) then return nil end
+    local how = ns.wardenFirst(db, c.by, me, time(), roster)
+    if how == "wait" then G.heldCalls[#G.heldCalls+1] = {sender = sender, by = c.by, at = time()} end
+    return how
+end
+
+function G.wardenTick(now)
+    -- Calls held for the Wardens.
+    for i = #G.heldCalls, 1, -1 do
+        local h = G.heldCalls[i]
+        if now - h.at >= ns.WARDEN_FIRST then
+            table.remove(G.heldCalls, i)
+            local arrived = false
+            for _, c in ipairs(ns.bonds(db).calls) do
+                if ns.sameName(c.by, h.by) and c.at >= h.at - 5 and next(c.arrived) then arrived = true end
+            end
+            if not arrived then pcall(G.onCallNow, h.sender) end
+        end
+    end
+    local w = G.wardenMine()
+    if not (w and G.featureOn("wardens")) then return end
+    -- Arriving: within 40 yards of where the call was made, or in its zone when positions are not shared.
+    local b = ns.bonds(db)
+    for _, c in ipairs(b.calls) do
+        if not ns.sameName(c.by, me) and now - c.at <= ns.WARDEN_ANSWER and not c.arrived[ns.shortName(me):lower()] and not c.tried then
+            local near, spot
+            if db.ui.bondZoneOnly or not (c.map and c.x and c.y) then
+                near = c.zone ~= "" and c.zone == G.zoneName()
+            else
+                spot = true
+                local map, x, y = G.myMapSpot()
+                local mw, mh
+                if C_Map and C_Map.GetMapWorldSize then mw, mh = C_Map.GetMapWorldSize(c.map) end
+                local d = map == c.map and ns.yardsApart(mw, mh, x, y, c.x, c.y)
+                near = d ~= nil and d ~= false and d <= ns.WARDEN_RANGE
+            end
+            if near then
+                c.tried = true
+                -- ok: arrived within 40 yards of the call's spot, which a fled save needs.
+                pcall(G.bondSend, "arrive", {to = c.by, ok = spot and 1 or nil})
+            end
+        end
+    end
+    -- The attacker fled: you arrived within 40 yards, three minutes passed, you saw an enemy player, and the caller lives.
+    for i = #b.saves, 1, -1 do
+        local s = b.saves[i]
+        if ns.sameName(s.warden, me) and now - s.at >= ns.WARDEN_SAVE and not s.claimed then
+            s.claimed = true
+            if s.near and (G.crownEnemyAt or 0) >= s.at - 60 and not ns.savedLately(b, me, s.caller, now) then pcall(G.bondSend, "saved", {to = s.caller})
+            else table.remove(b.saves, i) end
+        end
+    end
+    -- Your watch and your counts, told again each hour so addons that were away catch up.
+    if now - (G.watchSentAt or 0) >= 3600 and courier and G.guildOK() then
+        G.watchSentAt = now
+        pcall(G.watchSendNow, w)
+    end
+end
+
+-- The Lure.
+function G.lureMine() return ns.lureOf(db, me, time()) end
+
+function G.lurePulse(l)
+    local bite = l.bite or {}
+    if not db.ui.bondZoneOnly and bite.map and bite.x and bite.y then
+        local map, x, y = G.myMapSpot()
+        local w, h
+        if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(bite.map) end
+        local d = map == bite.map and ns.yardsApart(w, h, x, y, bite.x, bite.y)
+        if d then return ns.lurePulse(d, ns.bearing((bite.x - x) * w, (bite.y - y) * h), l.zone) end
+    end
+    return ns.lurePulse(nil, nil, l.zone)
+end
+
+function G.lureSpotHere()
+    local sub = GetSubZoneText and GetSubZoneText() or ""
+    return G.readable(sub) and sub or ""
+end
+
+function G.lureBite(enemy)
+    local l, role = G.lureMine()
+    assert(l and role == "bait", "Only the Bait of an open Lure is bitten.")
+    if l.bite and (not enemy or l.bite.biters[ns.shortName(enemy)]) then return "The Snap is running." end
+    local map, x, y = G.myMapSpot()
+    G.bondSend("lure-bite", {id = l.id, enemy = enemy, map = map, x = x and x * 10000, y = y and y * 10000})
+    return "Bitten. The Snares are called. 90 seconds."
+end
+
+function G.lureCmd(rest)
+    assert(G.featureOn("lure"), "The Lure is off in Settings, Feature switches.")
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word, arg = word:lower(), arg:lower()
+    local l, role = G.lureMine()
+    if word == "open" then
+        assert(not l, "You are in a Lure. /bl lure leave first")
+        local map, x, y = G.myMapSpot()
+        local _, info = G.bondSend("lure-open", {zone = G.zoneName(), spot = G.lureSpotHere(), bait = ns.lureBait(arg).key, map = map, x = x and x * 10000, y = y and y * 10000})
+        local s = ns.lureSpot(db, info.zone, info.spot)
+        return ("Lure opened here, Bait as %s. %s"):format(ns.lureBait(info.baitType).name, s and ns.lureSpotLine(s) or "A new spot")
+    elseif word == "join" or word == "bait" or word == "snare" then
+        local open = ns.luresOpen(db, time())
+        local target = l or open[1]
+        assert(target, "No Lure is open. /bl lure open starts one")
+        local want = (word == "bait" or arg == "bait") and "bait" or "snare"
+        G.bondSend("lure-join", {id = target.id, role = want})
+        local bt = ns.lureBait(target.baitType)
+        return want == "bait" and ("You are the Bait, as %s. %s. Your bite calls the Snares"):format(bt.name, bt.tip) or "You are a Snare. Hide near the spot and wait for the bite"
+    elseif word == "leave" then
+        assert(l, "You are not in a Lure.")
+        G.bondSend("lure-leave", {id = l.id})
+        return "You left the Lure."
+    elseif word == "bite" then
+        return G.lureBite(UnitExists and UnitExists("target") and G.enemyIn("target") or nil)
+    elseif word == "close" then
+        assert(l and ns.sameName(l.leader, me), "Only the leader closes the Lure.")
+        G.bondSend("lure-close", {id = l.id})
+        return "Lure closed."
+    end
+    G.openView("warroom")
+    return "The Lure: /bl lure open [gatherer, lowbie, straggler, fisher], join, bait, leave, bite, close"
+end
+
+function G.lureLines(compact)
+    local b, now, out = G.bondDb(), time(), {}
+    local open = ns.luresOpen(b, now)
+    for i, l in ipairs(open) do
+        if i > (compact and 1 or 3) then break end
+        out[#out+1] = ns.lureLine(l, now)
+        if l.reports and l.reports[1] and not compact then out[#out+1] = "  Last: " .. ns.lureReportLine(l.reports[1]) end
+    end
+    if #open == 0 then out[#out+1] = "No Lure is open. /bl lure open starts one where you stand" end
+    if not compact then
+        for _, s in ipairs(ns.lureSpots(b, 2)) do out[#out+1] = "  " .. ns.lureSpotLine(s) end
+    end
+    return out
+end
+
+-- The Bait is bitten when an enemy player turns on them: seen as their target, or combat starting with one targeted.
+function G.lureWatch(now)
+    local l, role = G.lureMine()
+    if not (l and role == "bait") or db.ui.lureKeyOnly or not G.featureOn("lure") then return end
+    for name, e in pairs(G.nearby or {}) do
+        if type(e) == "table" and (e.targetingMe or 0) >= now - 3 and not (l.bite and l.bite.biters[ns.shortName(e.name or name)]) then
+            pcall(G.lureBite, e.name or name)
+        end
+    end
+end
+
+function G.lureCombat()
+    local name = UnitExists and UnitExists("target") and G.enemyIn("target") or nil
+    if name then G.can.combatEnemy = true end
+    local l, role = G.lureMine()
+    if name and l and role == "bait" and not db.ui.lureKeyOnly and G.featureOn("lure") then pcall(G.lureBite, name) end
+end
+
+function G.bondTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if G.vow and now > G.vow.till then G.vow = nil; G.bondDraw() end
+    for _, r in ipairs(ns.lureTick(db, now)) do
+        local mine = false
+        for _, n in ipairs(r.members) do if ns.sameName(n, me) then mine = true end end
+        if mine and G.featureOn("lure") then
+            local m = ns.bonds(db).mine
+            local bonus = r.grade == "Clean" and not r.baitDied
+            if r.grade == "Clean" then m.cleans = m.cleans + 1 end
+            if bonus then G.addSouls(ns.LURE_CLEAN_SOULS) end
+            G.alert("lurereport", ns.lureReportLine(r) .. (bonus and (". %d Souls"):format(ns.LURE_CLEAN_SOULS) or ""), {subject = r.id .. r.at})
+            if m.cleans >= ns.LURE_MARK then G.markEarned(ns.earnMark(db, "spider", now)) end
+        end
+        G.bondDraw()
+    end
+    pcall(G.lureWatch, now)
+    pcall(G.wardenTick, now)
+    if (G.bondSlowAt or 0) > now - 60 then return end
+    G.bondSlowAt = now
+    -- Each minute: the pact's level, and its counts told again every half hour.
+    local p, partner = G.pactMine()
+    if p and G.featureOn("pacts") then
+        if ns.pactLevel(p, now) >= #ns.PACT_LEVELS then G.markEarned(ns.earnMark(db, "unbroken", now)) end
+        if now - (G.pactSentAt or 0) >= 1800 and courier and G.guildOK() then
+            G.pactSentAt = now
+            pcall(courier.broadcast, ns.buildBond(me, "pact", {to = partner, since = p.since, vows = p.vows, best = p.best}, now))
+        end
+    end
+    -- A seat holder calls the Wardens' roll every two hours.
+    if G.featureOn("wardens") and ns.huntedSeat(roster, me) and now - (G.rollSentAt or 0) >= 7200 and courier and G.guildOK() then
+        G.rollSentAt = now
+        local names = {}
+        for _, w in pairs(ns.bonds(db).wardens) do names[#names+1] = w.name end
+        table.sort(names)
+        if #names > 0 then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = table.concat(names, ","):sub(1, 200)}, now)) end
+    end
+    G.bondDraw()
+end
+
+function G.buildBondSettings(ui)
+    G.settingRow("Pacts, Wardens and the Lure", true)
+    G.settingChoice("Bond range", "40 yards", function() ui().bondZoneOnly = not ui().bondZoneOnly or nil end,
+        function() return "How near a pact partner, a call or a bite must be. Same zone if positions are not shared", ui().bondZoneOnly and "Same zone" or "40 yards" end)
+    G.settingChoice("Wardens first", "First: on", function() ui().wardenFirst = ui().wardenFirst == false end,
+        function() return "Calls to Arms reach Wardens on watch first, and you 30 seconds later if none arrives", "First: " .. G.onOff(ui().wardenFirst ~= false) end)
+    G.settingChoice("Lure bite", "Automatic", function() ui().lureKeyOnly = not ui().lureKeyOnly or nil end,
+        function() return "How the Bait calls the Snares. Key only if combat with an enemy is not seen", ui().lureKeyOnly and "Key only" or "Automatic" end)
+end
+
+function G.bossTarget(active)
+    local places, lists = {}, ns.markLists()
+    for name, def in pairs(lists) do if not def.hunt or ns.huntLive() then places[#places+1] = name end end
+    -- Dungeons first, then the battleground hunt's races.
+    table.sort(places, function(a, b)
+        local ha, hb = lists[a].hunt ~= nil, lists[b].hunt ~= nil
+        if ha ~= hb then return hb end
+        return a < b
+    end)
+    if #places == 0 then return nil end
+    -- In a battleground, the picker starts on the hunt.
+    if G.inBattleground() and not G.bossPick.inHunt then
+        G.bossPick.inHunt, G.bossPick.boss = true, 1
+        for i, name in ipairs(places) do if lists[name].hunt then G.bossPick.place = i; break end end
+    elseif not G.inBattleground() then G.bossPick.inHunt = nil end
+    -- Inside a listed dungeon, the picker starts on it.
+    local inside = active and ns.dungeonName(active.place)
+    if inside and G.bossPick.run ~= active.start then
+        G.bossPick.run, G.bossPick.boss = active.start, 1
+        for i, name in ipairs(places) do if name == inside then G.bossPick.place = i end end
+    end
+    G.bossPick.place = (G.bossPick.place - 1) % #places + 1
+    local place, list = places[G.bossPick.place], {}
+    for _, b in ipairs(lists[place].bosses) do if ns.canMarkBoss(place, b) then list[#list+1] = b end end
+    if #list == 0 then return place, nil end
+    G.bossPick.boss = (G.bossPick.boss - 1) % #list + 1
+    return place, list[G.bossPick.boss]
+end
+
+-- A Knight or Inner Council member in a listed dungeon, grouped with an Initiate or Squire: the marking duty.
+function G.markingDuty(d)
+    if not (d and ns.MARKER_RANKS[myRank() or ""]) then return nil end
+    if G.inBattleground() then
+        if not ns.huntLive() then return nil end
+        local members = {}
+        for name, rank in pairs(G.groupRanks()) do if rank == "Initiate" or rank == "Squire" then members[#members+1] = name end end
+        table.sort(members)
+        return #members > 0 and {hunt = true, members = members} or nil
+    end
+    local p = ns.dungeonProgress(d)
+    if not p then return nil end
+    local a, members = ns.runs(d).active, {}
+    for _, n in ipairs(a.with) do
+        local r = a.ranks and a.ranks[n]
+        if r == "Initiate" or r == "Squire" then members[#members+1] = n end
+    end
+    if #members == 0 then return nil end
+    return {progress = p, members = members}
+end
+
+function G.markBoss()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(ns.MARKER_RANKS[myRank() or ""], "Only Knights and Inner Council mark a boss not needed")
+    local place, boss = G.bossTarget(ns.runs(db).active)
+    assert(place and boss, "No boss to mark")
+    local needed = not ns.bossNeeded(db, place, boss)
+    local old = ns.bossRules(db)[ns.bossRuleKey(place, boss)]
+    local json = ns.buildBossRule(place, boss, needed, me, math.max(time(), (old and old.at or 0) + 1))
+    local kind, why = ns.receiveBossRule(db, json, ns.decode(json), me, roster)
+    assert(kind == "boss-rule", why or "Not saved")
+    courier.broadcast(json)
+    -- Guild messages wait while inside an instance: guildmates in the group get the mark by whisper at once.
+    local group = {}
+    for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
+    if next(group) then courier.post(json, group, "Boss mark") end
+    refresh()
+    return boss .. (needed and " counts again in " or " is not needed in ") .. place .. ". The guild is told."
+end
+
+-- The dungeon the group is forming for: named in a group member's looking for group note.
+function G.questDungeonGuess()
+    for _, name in ipairs(G.questGroup()) do
+        local e = db.lfg and db.lfg[ns.shortName(name)]
+        if e and e.expires > time() then
+            local note = G.placeKey(e.note)
+            for place in pairs(ns.DUNGEON_BOSSES) do if note:find(G.placeKey(place), 1, true) then return place end end
+        end
+    end
+end
+
+function G.questCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "share" then return G.questShareAll() end
+    if word == "before" then
+        assert(G.featureOn("beforeyougo"), "Before you go is off in Settings, Feature switches.")
+        local found
+        for place in pairs(ns.DUNGEON_BOSSES) do if arg ~= "" and G.placeKey(place):find(G.placeKey(arg), 1, true) then found = found or place end end
+        assert(found, "Name a dungeon, like /bl groupquests before deadmines")
+        assert(G.beforeYouGo(found, true), "Questie is not installed or does not share its data")
+        G.openView("runs")
+        return "Before you go: " .. found
+    end
+    if word == "turnin" then
+        assert(G.turnInReminder(true), "Questie is not installed or does not share its data")
+        return "Turn-in reminder shown"
+    end
+    local lines, matches = G.questLines()
+    for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+    for _, m in ipairs(matches) do print(("|cffbb9a6eBlack Ledger:|r %s: %s also on it"):format(m.title, table.concat(m.names, ", "))) end
+    return (#lines + #matches) == 0 and "No group quests and no guildmates on your quests" or ("%d group quest line%s, %d guild match%s"):format(#lines, #lines == 1 and "" or "s",
+        #matches, #matches == 1 and "" or "es")
+end
+
+-- The Banner.
+function G.bannerSend(kind)
+    assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("banner"), "The Banner is off in Settings, Feature switches.")
+    assert(not G.instanceKind(), "The Banner is for the open world")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildBanner(kind, me, now)
+    local k, why = ns.receiveBanner(db, json, ns.decode(json), me, roster, now)
+    assert(k and k ~= "banner-old", why or "Nothing to do")
+    courier.broadcast(json)
+    G.onBannerHeard(k)
+    return k
+end
+
+function G.bannerToggle()
+    local b = ns.bannerNow(db, G.serverNow())
+    if b and (ns.sameName(b.by, me) or myRank() == "Inner Council") then
+        G.bannerSend("lower")
+        return "The Banner is lowered"
+    end
+    assert(ns.bannerRank(roster, me), "Only Knights and Inner Council raise the Banner")
+    if db.shareLocation == false then db.shareLocation = true end
+    G.bannerSend("raise")
+    return "Your Banner is up for 30 minutes. Every member has an arrow to you. Your place is shared on the Guild Map"
+end
+
+function G.lyScan()
+    local now = time()
+    local grouped = {}
+    for _, n in ipairs(G.groupNames()) do grouped[ns.shortName(n)] = true end
+    local near = {}
+    if not G.instanceKind() then
+        for who, p in pairs(G.gm and G.gm.members or {}) do
+            local name = ns.shortName(who)
+            if roster[name] and p.mapID and not grouped[name] and now - (p.at or 0) <= 60 then
+                local yards = G.bfWhere(name)
+                if yards and yards <= ns.LAYER_YARDS then near[name] = {since = G.lyNear[name] and G.lyNear[name].since or now, yards = yards} end
+            end
+        end
+    end
+    G.lyNear = near
+    return near
+end
+
+function G.lySuspects()
+    if G.bfSample then return G.bfSample.suspects or {} end
+    if not (db and G.featureOn("samelayer")) or not G.lyCanTell() then return {} end
+    return ns.layerSuspects(G.lyNear, G.lySeen, time())
+end
+
+function G.lyAsking()
+    if G.bfSample then return G.bfSample.asks or {} end
+    local out, now = {}, time()
+    for name, at in pairs(G.lyAsks) do if now - at <= ns.LAYER_ASK_KEEP then out[#out+1] = name else G.lyAsks[name] = nil end end
+    table.sort(out)
+    return out
+end
+
+function G.campMine(c)
+    return c and ns.campSuggest(c.pieces, G.campSkills()) or {}
+end
+
+function G.campSend(kind, t)
+    assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("warcamp"), "The War Camp is off in Settings, Feature switches.")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildCamp(kind, me, t, now)
+    local k, why = ns.receiveCamp(db, json, ns.decode(json), me, roster, now)
+    assert(k and k ~= "camp-old", why or "No War Camp is planned")
+    courier.broadcast(json)
+    G.onCampHeard(k)
+    return k
+end
+
+-- /bl camp plan 60 Cooking fire; Alchemy still. Minutes from now, then the pieces. No pieces means the standard list.
+function G.campPlan(text)
+    local mins, list = tostring(text or ""):match("^%s*(%d*)%s*(.-)%s*$")
+    mins = math.max(1, math.min(tonumber(mins) or 60, ns.CAMP_AHEAD / 60))
+    local pieces = ns.campPieces(list)
+    if #pieces == 0 then pieces = ns.CAMP_PIECES end
+    local now = G.serverNow()
+    local r = db.rally
+    local map, x, y = G.myMapSpot()
+    local t = {id = ns.shortName(me) .. "-" .. now, at = now + mins * 60, pieces = pieces,
+        place = r and (r.zone ~= "" and ("the rally point, " .. r.zone) or "the rally point") or G.zoneName(), map = r and r.map or map, x = r and r.x or x, y = r and r.y or y}
+    G.campSend("plan", t)
+    return ("War Camp planned at %s, in %d min, with %d pieces. The guild is told"):format(t.place, mins, #pieces)
+end
+
+function G.campToggle(piece)
+    local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned")
+    local i = tonumber(piece)
+    if not i then
+        local want = tostring(piece or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        assert(want ~= "", "Name the piece, like /bl camp bring cooking")
+        for n, p in ipairs(c.pieces) do if not i and p:lower():find(want, 1, true) then i = n end end
+    end
+    assert(i and c.pieces[i], "The camp has no such piece")
+    local mine = c.bring[i] and c.bring[i][ns.shortName(me)]
+    G.campSend(mine and "drop" or "bring", {id = c.id, piece = i})
+    return mine and ("You no longer bring the " .. c.pieces[i]) or ("You bring the " .. c.pieces[i])
+end
+
+function G.bfTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    pcall(G.bannerArrow)
+    if (G.bfTickAt or 0) > now - 5 then return end
+    G.bfTickAt = now
+    local snow = G.serverNow()
+    local b = db.banner
+    if b and not b.down and not b.endTold and snow >= b.at + ns.BANNER_SECONDS then
+        b.endTold = true
+        if G.drawTracker then pcall(G.drawTracker, "banner") end
+    end
+    if G.featureOn("samelayer") then
+        pcall(G.lyScan)
+        for _, s in ipairs(G.lySuspects()) do
+            if (G.lyTold[s.name] or 0) < now - ns.LAYER_GAP then
+                G.lyTold[s.name] = now
+                G.alert("samelayer", ("%s is %d yards away but not in sight: likely another layer. The Same layer tracker asks for an invite"):format(s.name, math.floor(s.yards + 0.5)), {subject = s.name})
+            end
+        end
+        if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    end
+    local c = G.featureOn("warcamp") and ns.campNow(db, snow)
+    if c and not c.soon and c.at - snow <= 600 and c.at > snow - 60 then
+        c.soon = true
+        G.alert("warcamp", ("The War Camp at %s starts %s. %d of %d pieces covered"):format(c.place, ns.campWhen(c, snow), ns.campCovered(c), #c.pieces), {subject = c.id .. "soon"})
+    end
+end
+
+function G.bfCmd(word, rest)
+    rest = tostring(rest or "")
+    local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "banner" then
+        if sub == "" then
+            for _, l in ipairs(ns.bannerLines(ns.bannerNow(db, G.serverNow()), G.serverNow(), me, G.bfWhere(db.banner and db.banner.by or ""))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+            return "Knights and Inner Council: /bl banner raise, /bl banner lower. /bl banner arrow hides or shows the arrow"
+        end
+        if sub == "arrow" then db.ui.bannerArrowOff = not db.ui.bannerArrowOff or nil; pcall(G.bannerArrow); return db.ui.bannerArrowOff and "The Banner arrow is hidden" or "The Banner arrow shows" end
+        if sub == "raise" then assert(not ns.bannerNow(db, G.serverNow()) or not ns.sameName(db.banner.by, me), "Your Banner is already up") end
+        if sub == "lower" then assert(ns.bannerNow(db, G.serverNow()), "No Banner is up") end
+        assert(sub == "raise" or sub == "lower", "Type /bl banner raise or /bl banner lower")
+        return G.bannerToggle()
+    end
+    if word == "layer" then
+        if sub == "invite" then return G.layerInvite(arg ~= "" and arg or nil) end
+        if sub == "manual" then db.ui.layerManual = not db.ui.layerManual or nil; return db.ui.layerManual and "Same layer? only asks when you tell it to" or "Same layer? watches for guildmates you cannot see" end
+        return G.layerAsk(sub)
+    end
+    if sub == "plan" then return G.campPlan(arg) end
+    if sub == "bring" or sub == "drop" then return G.campToggle(arg) end
+    if sub == "strike" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); G.campSend("strike", {id = c.id}); return "The War Camp is struck" end
+    if sub == "go" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); assert(c.pin and G.waypointTo(c.pin), "The camp has no place on the map"); return "Waypoint set to the War Camp" end
+    local c = ns.campNow(db, G.serverNow())
+    for _, l in ipairs(ns.campLines(c, G.serverNow(), false, G.campMine(c))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+    return "/bl camp plan 60 and pieces split with ; plans one. /bl camp bring and a piece ticks it. /bl camp go, /bl camp strike"
+end
+
+-- 0.98.0 (Match.lua): Proof that confirms itself, Oaths that find you and The last word. --------------------
+-- Proof lives on the evidence a member attaches and on the Deeds screen. The Oath suggestion lives on Home and
+-- Plan my Path. The last word lives on Souls of the Slain, a tracker, the enemy tooltip and the alert center.
+function G.pfDb() return G.pfSample or db end
+
+-- Proof that confirms itself: what Attach game log says about its match lines.
+function G.mtAttachNote(lines)
+    local n = 0
+    for _, l in ipairs(lines or {}) do if l:find("^%[BL%-MATCH ") then n = n + 1 end end
+    if n == 0 then return "" end
+    return (" %d matched by guildmates' records. Matching is not verification."):format(n)
+end
+
+function G.mtRecent()
+    local out = {}
+    for i = #(db.log or {}), 1, -1 do
+        local e = db.log[i]
+        if (e.kind == "kills" or e.kind == "boss") and #out < 8 then
+            local names = ns.matchFor(db, e, me)
+            out[#out+1] = ("%s. %s"):format(e.detail, #names > 0 and ("Matched by " .. table.concat(names, ", ")) or "No match yet")
+        end
+    end
+    return out
+end
+
+-- Oaths that find you.
+function G.ofSkip()
+    local skip, done = {}, {}
+    for id, on in pairs(db.planChoices or {}) do if on then skip[id] = true end end
+    for _, id in ipairs(db.path and db.path.quests or {}) do skip[id] = true end
+    for id, j in pairs(db.judgments or {}) do if type(j) == "table" and j.status == "Verified" then skip[id] = true; done[id] = true end end
+    return skip, done
+end
+
+function G.oathFound()
+    if G.pfSample then return G.pfSample.oath end
+    if not (db and me and G.featureOn("oathfind")) then return nil end
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    if rank ~= "Initiate" and rank ~= "Squire" then return nil end
+    local skip, done = G.ofSkip()
+    return (ns.oathFindToday(db, rank, G.serverNow(), G.today(), skip, done))
+end
+
+function G.oathHintLine()
+    local f = G.oathFound()
+    if not f then return nil end
+    local pane = G.TREE_PANES[G.treePane(f.activity)]
+    return "|cffe8c27aOath for you:|r " .. safeText(ns.oathFindLine(f)) .. (pane and (" It is under " .. safeText(pane.title) .. ".") or "")
+end
+
+function G.oathAlert()
+    local f = G.oathFound()
+    if not f or G.pfSample or db.oathFind.alerted == db.oathFind.day then return end
+    db.oathFind.alerted = db.oathFind.day
+    G.alert("oathfind", ns.oathFindLine(f) .. " Plan my Path shows it", {subject = f.id .. tostring(db.oathFind.day)})
+end
+
+function G.lwKiller()
+    local d = ns.warRecord(db).deaths[1]
+    if d and d.killer and d.killer ~= "" and d.pvp ~= false and time() - (d.at or 0) < ns.LASTWORD_SECONDS then return ns.shortName(d.killer) end
+end
+
+function G.lwDraw()
+    if G.drawTracker then pcall(G.drawTracker, "lastword") end
+    if G.nav and G.nav.view == "souls" and frame:IsShown() then pcall(refresh) end
+end
+
+function G.lwSend(kind, t)
+    assert(courier and not G.pfSample, "Not ready yet. Try again in a moment.")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildLastWord(kind, me, t, now)
+    local k, rec = ns.receiveLastWord(db, ns.decode(json), me, roster, now, me)
+    assert(k and k ~= "lastword-old", type(rec) == "string" and rec or "Nothing to do")
+    courier.broadcast(json)
+    return k, rec
+end
+
+-- Settle your own last word: an avenger took the stake, or the Souls return.
+function G.lwSettle(force)
+    local rec = ns.lastWordMine(db, me)
+    if not rec then return nil end
+    local now = G.serverNow()
+    local s = ns.souls(db)
+    if rec.claim then
+        rec.settled, rec.ended = true, true
+        G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
+        G.lwDraw()
+        return "paid"
+    end
+    local waited = rec.session == G.lwSession or (G.lwAskedAt and time() - G.lwAskedAt >= 60)
+    if force or now >= rec.at + ns.LASTWORD_SECONDS or (rec.session ~= G.lwSession and waited) then
+        rec.settled = true
+        if not rec.ended then
+            local ok = pcall(G.lwSend, "end", {id = rec.id})
+            rec.ended = true
+            if not ok then G.lwEndOwed = rec.id end
+        end
+        -- Paid back. Kept so that a kill from before this moment, heard later from the avenger, takes it again.
+        rec.back, rec.endedAt = true, now
+        s.banked = s.banked + rec.stake
+        G.alert("lastword", ("No one avenged you on %s. Your %d Souls return to your bank"):format(rec.enemy, rec.stake), {subject = rec.id .. "back"})
+        G.lwDraw()
+        return "back"
+    end
+end
+
+function G.lwLeave(text)
+    assert(G.featureOn("lastword"), "The last word is off in Settings, Feature switches.")
+    assert(G.soulsOn(), "Souls are off in Settings.")
+    assert(not G.instanceKind(), "The last word is for the open world")
+    local now = G.serverNow()
+    local stake, enemy = ns.lastWordArgs(text, db.ui.lastWordStake)
+    enemy = enemy or G.lwKiller()
+    assert(enemy, "The game named no killer. Type /bl lastword 20 and their name")
+    enemy = ns.shortName(enemy)
+    enemy = enemy:sub(1, 1):upper() .. enemy:sub(2)
+    assert(stake >= ns.LASTWORD_MIN and stake <= ns.LASTWORD_MAX, "Stake 5 to 50 Souls")
+    assert(not roster[enemy], "That is a guild member")
+    pcall(G.lwSettle)
+    local mine = ns.lastWordMine(db, me)
+    assert(not mine, mine and ("Your last word on " .. mine.enemy .. " still stands. /bl lastword end takes it back") or "")
+    local s = ns.souls(db)
+    assert(s.banked >= stake, ("You have %d banked Souls. Bank more first"):format(s.banked))
+    local _, rec = G.lwSend("stake", {enemy = enemy, stake = stake})
+    s.banked = s.banked - stake
+    rec.mine, rec.session = true, G.lwSession
+    db.ui.lastWordStake = stake
+    G.lwDraw()
+    return ("Your last word is left: %d Souls to whoever kills %s in the open world. It ends in 24 hours or when you next log in"):format(stake, enemy)
+end
+
+function G.lastWordLines()
+    if not G.featureOn("lastword") then return {} end
+    local d, now, out = G.pfDb(), G.serverNow(), {}
+    for _, r in ipairs(ns.lastWordList(d, now, me)) do
+        out[#out+1] = {ns.lastWordLine(r, now, me), ns.sameName(r.by, me) and "gold" or nil}
+    end
+    return out
+end
+
+function G.pfCheckLines(out)
+    local k = G.lwKiller()
+    out[#out+1] = k and ("  The last word: the game named your last killer, %s. /bl lastword 20 stakes on them."):format(k)
+        or "  The last word: the game has named no killer yet. Type the name: /bl lastword 20 and a name."
+end
+
+function G.pfTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.pfTickAt or 0) > now - 5 then return end
+    G.pfTickAt = now
+    G.pfLoadedAt = G.pfLoadedAt or now
+    if G.featureOn("lastword") then
+        local mine = ns.lastWordMine(db, me)
+        if G.lwEndOwed and courier and G.guildOK() then
+            pcall(courier.broadcast, ns.buildLastWord("end", me, {id = G.lwEndOwed}, G.serverNow()))
+            G.lwEndOwed = nil
+        end
+        if mine and mine.session ~= G.lwSession and not G.lwAskedAt and courier and G.guildOK() then
+            G.lwAskedAt = now
+            pcall(courier.broadcast, ns.buildLastWord("ask", me, {id = mine.id}, G.serverNow()))
+        end
+        if mine then pcall(G.lwSettle) end
+        -- Once a login: tell the guild again of the kills you were paid for, so an owner who was away hears.
+        if not G.lwRetold and courier and G.guildOK() then
+            G.lwRetold = true
+            local snow = G.serverNow()
+            for _, r in pairs(ns.lastWords(db).all) do
+                if r.paidMe and r.claim and ns.sameName(r.claim.by, me) and snow < r.at + 2 * ns.LASTWORD_SECONDS then
+                    pcall(courier.broadcast, ns.buildLastWord("claim", me, {id = r.id, at = r.claim.at}, snow))
+                end
+            end
+        end
+        if (G.pfDrawAt or 0) <= now - 60 then G.pfDrawAt = now; if G.drawTracker then pcall(G.drawTracker, "lastword") end end
+    end
+    if now - G.pfLoadedAt >= 30 then pcall(G.oathAlert) end
+end
+
+function G.pfCmd(word, rest)
+    rest = tostring(rest or "")
+    local sub = rest:match("^%s*(%S*)")
+    if word == "lastword" then
+        if sub == "" then
+            local lines = G.lastWordLines()
+            for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l[1]) end
+            return (#lines == 0 and "No last word stands. " or "") .. "/bl lastword 20 stakes 20 banked Souls on your killer. Add a name to pick the enemy. /bl lastword end takes yours back"
+        end
+        if sub == "end" then
+            assert(ns.lastWordMine(db, me), "You have no last word standing")
+            return G.lwSettle(true) == "paid" and "Your last word was already avenged" or "Your last word is taken back"
+        end
+        return G.lwLeave(rest)
+    end
+    if word == "oath" then
+        assert(G.featureOn("oathfind"), "Oaths that find you is off in Settings, Feature switches.")
+        if sub == "hide" then
+            if db.oathFind then db.oathFind.hidden = true end
+            if frame:IsShown() then pcall(refresh) end
+            return "Today's Oath suggestion is hidden. Another may come tomorrow"
+        end
+        local f = G.oathFound()
+        return f and (ns.oathFindLine(f) .. " Swear it in Plan my Path. /bl oath hide hides it")
+            or "No Oath to suggest today. One comes when a week of kills, bosses or travel fits an Oath at your rank"
+    end
+    assert(G.featureOn("proofmatch"), "Proof that confirms itself is off in Settings, Feature switches.")
+    local lines = G.mtRecent()
+    for _, l in ipairs(lines) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+    return (#lines == 0 and "No kills or bosses in your game log yet. " or "") .. "Attach game log adds a match line under each entry guildmates' records bear out. Matching is not verification"
+end
+
+function G.mkKindFor(unit)
+    if G.mkSample and unit == "target" then return G.mkSample, "ROGUE" end
+    if not (db and db.ui and G.featureOn("platemarks")) then return nil end
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return nil end
+    local name = UnitName(unit)
+    if not G.readable(name) then return nil end
+    local kind = ns.plateKind(db, db.ui, name, time(), G.today(), G.mkFlags())
+    if not kind then return nil end
+    local ok, _, class = pcall(UnitClass or error, unit)
+    return kind, ok and G.readable(class) and class or nil
+end
+
+-- Paint one mark: its icon, size, tint and glow. cap keeps the Settings preview inside its row.
+function G.mkPaint(tex, glow, kind, class, cap)
+    local c = ns.markConf(db.ui, kind)
+    local path, coords = ns.markTexture(c, class, CLASS_ICON_TCOORDS)
+    tex:SetTexture(path)
+    if tex.SetTexCoord then
+        if coords then tex:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) else tex:SetTexCoord(0, 1, 0, 1) end
+    end
+    local size = cap and math.min(cap, c.size) or c.size
+    tex:SetSize(size, size)
+    local rgb = ns.markTint(c)
+    tex:SetVertexColor(rgb and rgb[1] or 1, rgb and rgb[2] or 1, rgb and rgb[3] or 1, 1)
+    if glow then
+        glow:SetShown(c.glow and true or false)
+        glow:SetSize(size * 1.8, size * 1.8)
+        local g = rgb or {1, .82, .2}
+        glow:SetVertexColor(g[1], g[2], g[3], 1)
+    end
+    return c
+end
+
+function G.mkMake(parent)
+    local tex = parent:CreateTexture(nil, "OVERLAY")
+    local glow = parent:CreateTexture(nil, "ARTWORK")
+    glow:SetTexture(G.MK_GLOW)
+    if glow.SetBlendMode then glow:SetBlendMode("ADD") end
+    glow:SetPoint("CENTER", tex, "CENTER", 0, 0)
+    glow:Hide()
+    return tex, glow
+end
+
+-- Every nameplate in sight again, after a setting changed or a name joined a list.
+function G.mkRepaint()
+    if not (db and db.ui) then return end
+    for i = 1, 40 do
+        local unit = "nameplate" .. i
+        if UnitExists and UnitExists(unit) then pcall(G.muPlate, unit) end
+    end
+    pcall(G.muTargetMark)
+end
+
+-- A typed spell or item name: its icon, from whatever the game answers.
+function G.mkResolve(text)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then return nil end
+    local function good(v) return G.readable(v) and (type(v) == "number" or (type(v) == "string" and v ~= "")) and v or nil end
+    local tex
+    if C_Spell and C_Spell.GetSpellTexture then local ok, t = pcall(C_Spell.GetSpellTexture, text); tex = ok and good(t) or nil end
+    if not tex and GetSpellTexture then local ok, t = pcall(GetSpellTexture, text); tex = ok and good(t) or nil end
+    if not tex and GetSpellInfo then local ok, _, _, t = pcall(GetSpellInfo, text); tex = ok and good(t) or nil end
+    if not tex and GetItemInfoInstant then local ok, _, _, _, _, t = pcall(GetItemInfoInstant, text); tex = ok and good(t) or nil end
+    if not tex and GetItemInfo then local ok, _, _, _, _, _, _, _, _, _, t = pcall(GetItemInfo, text); tex = ok and good(t) or nil end
+    return tex, text
+end
+
+function G.mkTyped(kind, text)
+    local c = assert(ns.markConf(db.ui, kind), "No such mark. Try kos, wanted, bounty, blacklist, hunted or crownthief")
+    local tex, clean = G.mkResolve(text)
+    assert(tex, "The game knows no spell or item by that name. An item must have been seen this session")
+    c.icon, c.tex, c.label = "typed", tex, clean
+    G.mkRepaint()
+    return ns.MARK_KIND[kind].name .. " mark icon: " .. clean
+end
+
+-- The full enemy card: race, guild, history, stealth and targeting on the Nearby enemies tracker and the Enemy
+-- intelligence screen. Range and likely spec only when the game answers. Never an enemy the game does not show.
+function G.ecAuraName(unit, i)
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok then return nil, "closed" end
+        if data == nil then return nil, "end" end
+        if not (type(data) == "table" and G.readable(data.name)) then return nil, "secret" end
+        return data.name
+    end
+    if UnitBuff then
+        local ok, name = pcall(UnitBuff, unit, i)
+        if not ok then return nil, "closed" end
+        if name == nil then return nil, "end" end
+        if not G.readable(name) then return nil, "secret" end
+        return name
+    end
+    return nil, "closed"
+end
+
+function G.ecRead(e, unit, fresh)
+    local now = time()
+    if UnitRace then
+        local ok, race = pcall(UnitRace, unit)
+        if ok and G.readable(race) and type(race) == "string" and race ~= "" then e.race = race end
+    end
+    if fresh and ns.openBountiesOn and #ns.openBountiesOn(db, e.name, G.today()) > 0 then pcall(G.ecBountyNear, e, unit == "target") end
+    if not G.featureOn("enemycard") then return end
+    if InCombatLockdown and InCombatLockdown() or G.inCombat then return end
+    -- Range: the game answers two distances, out of combat only.
+    if CheckInteractDistance and ns.cardPieceOn(db.ui, "range") then
+        local okN, near = pcall(CheckInteractDistance, unit, 3)
+        local okM, mid = pcall(CheckInteractDistance, unit, 4)
+        if okN and okM and G.readable(near) and G.readable(mid) then
+            G.can.enemyRange = "readable"
+            e.range, e.rangeAt = ns.rangeWord(near and true or false, mid and true or false), now
+        else
+            G.can.enemyRange = "closed"
+        end
+    end
+    -- Likely spec: a buff that gives it away. Read at most every 5 seconds for each enemy.
+    if ns.cardPieceOn(db.ui, "spec") and now - (e.auraAt or 0) >= 5 then
+        e.auraAt = now
+        for i = 1, 16 do
+            local name, why = G.ecAuraName(unit, i)
+            if not name then
+                if why == "secret" or why == "closed" then G.can.enemyAuras = why end
+                break
+            end
+            G.can.enemyAuras = "readable"
+            local spec = ns.specSign(name)
+            if spec then e.spec = spec; G.can.enemySpecs = (G.can.enemySpecs or 0) + 1 end
+        end
+    end
+end
+
+function G.ecCard(e)
+    local ge = ns.guildWar(db).enemies[e.name]
+    return ns.enemyCard(e, ge, db.ui, time())
+end
+
+-- The tracker's lines: one for each enemy, and a second under it when the card has more to say.
+function G.ecLines(limit)
+    local out = {}
+    local full = G.featureOn("enemycard")
+    for _, e in ipairs(G.intelList or {}) do
+        if #out >= limit then break end
+        local color = (e.kos or e.band == "Deadly") and "red" or e.band == "High" and "gold" or nil
+        if full then
+            local first, second = G.ecCard(e)
+            out[#out+1] = {first, color}
+            if second and #out < limit then out[#out+1] = {second} end
+        else
+            out[#out+1] = {ns.enemyLine(e), color}
+        end
+    end
+    return out
+end
+
+-- A targeted bounty already gets its sighting line in chat, so this alert keeps to banner and sound then.
+function G.ecBountyNear(e, targeted)
+    local text = ("Bounty: %s is near you. A guild bounty is on their head"):format(e.name)
+    local c = ns.alertConf(db.ui, "bountynear")
+    local shown = G.alert("bountynear", text, {subject = e.name, force = e.sample, noChat = targeted})
+    if shown and db.ui.bigAlerts and not c.banner then pcall(G.bigAlert, text) end
+    return shown
+end
+
+-- The login splash: a small window over the game, shown once a day for each character unless set otherwise.
+function G.spInfo()
+    if G.spSample then return G.spSample end
+    local fav = ns.favorSummary(db)
+    local info = {guild = "Undead Lords", name = me, rank = myRank(), youView = db.path and "favor" or nil,
+        favor = fav and fav.total, target = fav and fav.target and fav.target.total, waiting = {}}
+    local counts = G.badgeCounts()
+    for _, key in ipairs(ns.NOW_ORDER) do
+        if (counts[key] or 0) > 0 then info.waiting[#info.waiting+1] = {G.titles[key] or key, counts[key], key} end
+    end
+    local ok, step = pcall(G.whatNow)
+    info.step = ok and step or nil
+    local wars = ns.activeWars(db)
+    local crown = ns.crown and ns.crown(db)
+    if wars[1] and G.featureOn("wars") then
+        info.news = {text = ("War with <%s>: we %d, they %d"):format(wars[1].guild, wars[1].us.total, wars[1].them.total), view = "wars"}
+    elseif crown and crown.holder and G.featureOn("crown") then
+        info.news = {text = ns.shortName(crown.holder) .. " holds the Crown of Bones", view = "warroom"}
+    elseif crown and crown.thief and G.featureOn("crown") then
+        info.news = {text = "The Crown of Bones is stolen by " .. ns.shortName(crown.thief), view = "warroom"}
+    end
+    -- The added lines: each is read on its own, so one that cannot be read is left out and the rest still show.
+    for key, read in pairs(G.SP_READ) do
+        if ns.splashPieceOn(db.ui, key) then
+            local ok, d = pcall(read)
+            if ok and type(d) == "table" then info[key] = d end
+        end
+    end
+    return info
+end
+
+-- A screen opens from the splash only when this member has it.
+function G.spView(key) if key == "settings" then return key end return key and cards[key] and cards[key]:IsShown() and key or nil end
+
+function G.spMake()
+    if G.spFrame then return G.spFrame end
+    local f = CreateFrame("Button", "UDLBlackLedgerSplash", UIParent)
+    f:SetSize(480, 150)
+    if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.067, .063, .055, .94)
+    f.rule = f:CreateTexture(nil, "ARTWORK")
+    f.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.rule:SetVertexColor(.55, .12, .12, 1)
+    f.rule:SetHeight(2)
+    f.rule:SetPoint("TOPLEFT", 0, 0)
+    f.rule:SetPoint("TOPRIGHT", 0, 0)
+    f.emblem = f:CreateTexture(nil, "ARTWORK")
+    f.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
+    f.emblem:SetSize(44, 44)
+    f.emblem:SetPoint("TOPLEFT", 12, -12)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title:SetTextColor(.86, .79, .69)
+    f.rows = {}
+    for i = 1, #ns.SPLASH_PIECES - 1 do
+        local r = CreateFrame("Button", nil, f)
+        r:SetHeight(18)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.text:SetPoint("LEFT", 0, 0)
+        r.text:SetPoint("RIGHT", 0, 0)
+        r.text:SetJustifyH("LEFT")
+        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+        r:SetScript("OnClick", function(self)
+            local view, open = self.view, self.open
+            G.spHide()
+            if open then pcall(open) elseif view then pcall(G.openView, view) end
+        end)
+        f.rows[i] = r
+    end
+    f:SetScript("OnClick", function() G.spHide() end)
+    f:Hide()
+    G.spFrame = f
+    return f
+end
+
+function G.spHide()
+    G.spUntil, G.spFadeEnd = nil, nil
+    if G.spFrame then G.spFrame:Hide(); if G.spFrame.SetAlpha then G.spFrame:SetAlpha(1) end end
+    G.spSample = nil
+end
+
+-- Draw and show it. Returns the lines shown.
+function G.spShow()
+    local c = ns.splashConf(db.ui)
+    local lines = ns.splashLines(db.ui, G.spInfo())
+    if #lines == 0 then return lines end
+    local f = G.spMake()
+    local size, place, color = ns.splashPick(ns.SPLASH_SIZES, c.size), ns.splashPick(ns.SPLASH_PLACES, c.place), ns.splashPick(ns.SPLASH_COLORS, c.color).rgb
+    local emblem = lines[1].kind == "title"
+    f.emblem:SetShown(emblem)
+    f.title:SetShown(emblem)
+    f.title:ClearAllPoints()
+    f.title:SetPoint("TOPLEFT", 66, -24)
+    if emblem then f.title:SetText(ns.streamText(lines[1].text)) end
+    local y, n = emblem and -64 or -12, 0
+    for i = emblem and 2 or 1, #lines do
+        n = n + 1
+        local r, line = f.rows[n], lines[i]
+        if r then
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 14, y)
+            r:SetPoint("TOPRIGHT", -14, y)
+            r.text:SetText(ns.streamText(line.text))
+            r.text:SetTextColor(color[1], color[2], color[3])
+            r.view, r.open = line.view, line.open
+            r:Show()
+            y = y - 18
+        end
+    end
+    for i = n + 1, #f.rows do f.rows[i]:Hide() end
+    f:SetSize(480, -y + 10)
+    f:ClearAllPoints()
+    f:SetPoint(place.point, UIParent, place.point, 0, place.y)
+    if f.SetScale then f:SetScale(size.scale) end
+    if f.SetAlpha then f:SetAlpha(1) end
+    f:Show()
+    G.spUntil, G.spFadeEnd = time() + c.seconds, nil
+    if c.sound ~= "none" then pcall(G.playSound, c.sound) end
+    return lines
+end
+
+function G.spTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    G.spStart = G.spStart or now
+    -- When this character was last in the game, for Since you were away. Read once, then kept fresh.
+    local c = ns.splashConf(db.ui)
+    if G.spAwaySince == nil then G.spAwaySince = tonumber(c.seenAt) or false end
+    c.seenAt = now
+    -- At login: once the roster is known, a few seconds in, and never in combat.
+    if not G.spTried and roster[me] and now - G.spStart >= 6 and not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
+        G.spTried = true
+        if ns.splashDue(db.ui, G.today(), G.featureOn("splash")) then pcall(G.spShow) end
+    end
+    if G.spFadeEnd and now >= G.spFadeEnd then G.spHide() end
+    if G.spUntil and now >= G.spUntil then
+        G.spUntil = nil
+        if UIFrameFadeOut and G.spFrame then pcall(UIFrameFadeOut, G.spFrame, 1, 1, 0); G.spFadeEnd = now + 1 else G.spHide() end
+    end
+end
+
+-- Shared: the tick, the check lines, the commands, the samples and the Settings rows.
+function G.mkTick()
+    pcall(G.spTick)
+    if not (db and db.ui) then return end
+    local now = time()
+    if G.mkSampleUntil and now >= G.mkSampleUntil then G.mkSample, G.mkSampleUntil = nil, nil; pcall(G.muTargetMark) end
+    if (G.mkTickAt or 0) > now - 3 then return end
+    G.mkTickAt = now
+    if G.featureOn("platemarks") then pcall(G.mkRepaint) end
+end
+
+function G.mkCheckLines(out)
+    out[#out+1] = (G.can.enemyRange == "readable" and "  Enemy range: readable out of combat. The enemy card shows it.")
+        or (G.can.enemyRange == "closed" and "  Enemy range: closed here. The enemy card leaves it out.")
+        or "  Enemy range: not tried yet. Stand near an enemy player out of combat and check again."
+    out[#out+1] = ((G.can.enemyAuras == "readable" and "  Enemy buffs: readable out of combat. ")
+        or (G.can.enemyAuras == "secret" and "  Enemy buffs: secret here. Likely spec comes from casts alone. ")
+        or (G.can.enemyAuras == "closed" and "  Enemy buffs: closed here. Likely spec comes from casts alone. ")
+        or "  Enemy buffs: not tried yet. Target an enemy player out of combat and check again. ")
+        .. ("%d likely specs read."):format(G.can.enemySpecs or 0)
+end
+
+function G.mkCmd(word, rest)
+    rest = tostring(rest or "")
+    if word == "splash" then
+        assert(G.featureOn("splash"), "The login splash is off in Settings, Feature switches.")
+        local piece = ns.splashPieceFind(rest:match("^%s*(.-)%s*$"))
+        if piece then return "Login splash, " .. (piece.full or piece.name) .. ": " .. G.onOff(ns.splashPieceFlip(db.ui, piece.key)) end
+        if rest:match("^%s*lines%s*$") then
+            local parts = {}
+            for _, p in ipairs(ns.SPLASH_PIECES) do parts[#parts+1] = p.key .. " " .. G.onOff(ns.splashPieceOn(db.ui, p.key)) end
+            return "Splash lines: " .. table.concat(parts, ", ") .. ". /bl splash and a line turns it on or off"
+        end
+        assert(rest:match("^%s*$"), "No such splash line. /bl splash lines lists them")
+        local lines = G.spShow()
+        assert(#lines > 0, "Every line of the splash is turned off in Settings, Login splash")
+        return "The login splash shows. A click closes it"
+    end
+    if word == "card" then
+        local piece = rest:match("^%s*(%S*)")
+        for _, p in ipairs(ns.CARD_PIECES) do
+            if p.key == piece or p.name:lower() == piece then
+                local on = ns.cardPieceFlip(db.ui, p.key)
+                if G.drawTracker then pcall(G.drawTracker, "nearby") end
+                return "Enemy card, " .. p.name .. ": " .. G.onOff(on)
+            end
+        end
+        local parts = {}
+        for _, p in ipairs(ns.CARD_PIECES) do parts[#parts+1] = p.key .. " " .. G.onOff(ns.cardPieceOn(db.ui, p.key)) end
+        return "Enemy card pieces: " .. table.concat(parts, ", ") .. ". /bl card and a piece turns it on or off"
+    end
+    local kind, what, more = rest:match("^%s*(%S*)%s*(%S*)%s*(.-)%s*$")
+    kind, what = kind:lower(), what:lower()
+    if kind == "reset" or (kind == "" and what == "") then
+        if kind == "reset" then ns.markReset(db.ui); G.mkRepaint(); return "Every nameplate mark is back to its first look: the skull and the coin" end
+        for _, k in ipairs(ns.MARK_KINDS) do
+            local c = ns.markConf(db.ui, k.key)
+            print(("|cffbb9a6eBlack Ledger:|r %s (%s): %s, %s, size %d, %s, tint %s, glow %s"):format(k.name, k.key, G.onOff(c.on), ns.markIconName(c), c.size, c.place, c.tint, G.onOff(c.glow)))
+        end
+        return "/bl mark kos icon skull, size 28, place left, tint red, glow, off or reset"
+    end
+    local line, why = ns.markSet(db.ui, kind, what, more)
+    if not line and why == "typed" then return G.mkTyped(kind, more) end
+    assert(line, why)
+    G.mkRepaint()
+    return line
+end
+
+function G.buildSightSettings(ui)
+    local function redraw() pcall(G.mkRepaint) end
+    G.settingRow("Login splash", true)
+    local function sp() return ns.splashConf(ui()) end
+    G.settingChoice("Login splash", "Once a day", function() sp().when = ns.cycleNext(ns.SPLASH_WHEN, sp().when, "key") end,
+        function() return "A short splash when this character logs in", ns.splashPick(ns.SPLASH_WHEN, sp().when).name end)
+    G.settingChoice("Splash time", "8 seconds", function() sp().seconds = ns.cycleNext(ns.SPLASH_SECONDS, sp().seconds) end,
+        function() return "It fades by itself, or on a click", sp().seconds .. " seconds" end)
+    G.settingChoice("Splash size", "Normal", function() sp().size = ns.cycleNext(ns.SPLASH_SIZES, sp().size, "key") end,
+        function() return "Splash size", ns.splashPick(ns.SPLASH_SIZES, sp().size).name end)
+    G.settingChoice("Splash place", "Top", function() sp().place = ns.cycleNext(ns.SPLASH_PLACES, sp().place, "key") end,
+        function() return "Where on the screen it shows", ns.splashPick(ns.SPLASH_PLACES, sp().place).name end)
+    G.settingChoice("Splash sound", "No sound", function() sp().sound = ns.cycleNext(ns.SPLASH_SOUNDS, sp().sound, "key"); if sp().sound ~= "none" then pcall(G.playSound, sp().sound) end end,
+        function() return "A sound when it shows", ns.splashPick(ns.SPLASH_SOUNDS, sp().sound).name end)
+    G.settingChoice("Splash color", "Bone", function() sp().color = ns.cycleNext(ns.SPLASH_COLORS, sp().color, "key") end,
+        function() return "The color of its lines", ns.splashPick(ns.SPLASH_COLORS, sp().color).name end)
+    -- One button for each line, six to a row.
+    local lineButtons, rLines = {}, nil
+    for i, p in ipairs(ns.SPLASH_PIECES) do
+        local col = (i - 1) % 6
+        if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or "") end
+        lineButtons[i] = G.settingButton(rLines, 100 + col * 77, 75, p.name, function() ns.splashPieceFlip(ui(), p.key) end)
+    end
+    local _, rShow = G.settingRow("See it now")
+    G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for i, p in ipairs(ns.SPLASH_PIECES) do lineButtons[i]:SetText(ns.splashPieceOn(ui(), p.key) and p.name or ("No " .. p.name:lower())) end
+    end
+
+    G.settingRow("Nearby enemies card", true)
+    local cardButtons = {}
+    local _, rCard1 = G.settingRow("Card pieces")
+    local _, rCard2 = G.settingRow("Range and spec need the game's answer")
+    for i, p in ipairs(ns.CARD_PIECES) do
+        local row, slot = i <= 5 and rCard1 or rCard2, i <= 5 and i or i - 5
+        local x = i <= 5 and (106 + (slot - 1) * 90) or (376 + (slot - 1) * 90)
+        cardButtons[i] = G.settingButton(row, x, 88, p.name, function() ns.cardPieceFlip(ui(), p.key); if G.drawTracker then pcall(G.drawTracker, "nearby") end end)
+    end
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for i, p in ipairs(ns.CARD_PIECES) do cardButtons[i]:SetText(ns.cardPieceOn(ui(), p.key) and p.name or ("No " .. p.name:lower())) end
+    end
+
+    G.settingRow("Nameplate marks", true)
+    G.mkPreviews = {}
+    for _, k in ipairs(ns.MARK_KINDS) do
+        local _, row = G.settingRow(k.name)
+        local function conf() return ns.markConf(ui(), k.key) end
+        local holder = CreateFrame("Frame", nil, G.settingsContent)
+        holder:SetSize(26, 26)
+        holder:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 112, -5 - (row - 1) * 30)
+        local tex, glow = G.mkMake(holder)
+        tex:SetPoint("CENTER", holder, "CENTER", 0, 0)
+        G.mkPreviews[k.key] = {tex = tex, glow = glow}
+        local bOn = G.settingButton(row, 144, 40, "On", function() conf().on = not conf().on; redraw() end)
+        local bIcon = G.settingButton(row, 186, 122, "Skull", function() local c = conf(); c.icon = ns.cycleNext(ns.markIconList(), c.icon); redraw() end)
+        local bSize = G.settingButton(row, 310, 40, "22", function() local c = conf(); c.size = ns.cycleNext(ns.MARK_SIZES, c.size); redraw() end)
+        local bPlace = G.settingButton(row, 352, 56, "Above", function() local c = conf(); c.place = ns.cycleNext(ns.MARK_PLACES, c.place, "key"); redraw() end)
+        local bTint = G.settingButton(row, 410, 62, "No tint", function() local c = conf(); c.tint = ns.cycleNext(ns.MARK_TINTS, c.tint, "key"); redraw() end)
+        local bGlow = G.settingButton(row, 474, 62, "No glow", function() local c = conf(); c.glow = not c.glow; redraw() end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local c = conf()
+            bOn:SetText(c.on and "On" or "Off")
+            bIcon:SetText(ns.markIconName(c))
+            bSize:SetText(tostring(c.size))
+            bPlace:SetText(ns.splashPick(ns.MARK_PLACES, c.place).name)
+            bTint:SetText(ns.splashPick(ns.MARK_TINTS, c.tint).name)
+            bGlow:SetText(c.glow and "Glow" or "No glow")
+            -- The live preview: the mark as it will sit on a nameplate, shown on a Rogue for Their own class.
+            pcall(G.mkPaint, tex, glow, k.key, "ROGUE", 26)
+            if tex.SetAlpha then tex:SetAlpha(c.on and 1 or .25) end
+        end
+    end
+    local _, rName = G.settingRow("Icon by name")
+    local box = CreateFrame("EditBox", "UDLBlackLedgerMarkName", G.settingsContent, "InputBoxTemplate")
+    box:SetSize(170, 22)
+    box:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 150, -7 - (rName - 1) * 30)
+    if box.SetAutoFocus then box:SetAutoFocus(false) end
+    G.mkNameBox, G.mkNameKind = box, "kos"
+    local bKind = G.settingButton(rName, 328, 130, "For Kill on Sight", function() G.mkNameKind = ns.cycleNext(ns.MARK_KINDS, G.mkNameKind, "key") end)
+    G.settingButton(rName, 460, 76, "Use icon", function()
+        local ok, line = pcall(G.mkTyped, G.mkNameKind, box:GetText())
+        print("|cffbb9a6eBlack Ledger:|r " .. tostring(line):gsub("^.-:%d+: ", ""))
+        if ok then box:SetText("") end
+    end)
+    G.settingChoice("Reset the marks", "Reset", function() ns.markReset(ui()); redraw() end,
+        function() return "Type a spell or item name above. Reset puts the skull and coin back", "Reset" end)
+    G.settingRefresh[#G.settingRefresh+1] = function() bKind:SetText("For " .. ns.MARK_KIND[G.mkNameKind].name) end
+end
+
+-- 0.89.0: Wardens on watch hear a call first; everyone else 30 seconds later if no Warden arrived.
+function G.onCall(sender)
+    local c = db.calls and db.calls[tostring(sender):lower()]
+    if not c then return end
+    pcall(ns.bondCallHeard, db, c.by, c.zone, time(), c.mapID and c.mapID > 0 and c or nil)
+    local how = G.wardenRoute and G.wardenRoute(sender, c)
+    if how == "wait" then return end
+    return G.onCallNow(sender, how == "watch")
+end
+
+function G.closeSelected(status)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local b = G.boardRows()[G.bounty]
+    assert(b and b.status == "Open" and not b.claim, "No open bounty selected")
+    local json = ns.closeBounty(b.json, status, me)
+    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return "The bounty on " .. safeText(b.target) .. " is " .. status:lower() .. "."
+end
+
+-- Inner Council (an Officer or the Arch Lich) opens or closes bounty placing to Recruits, Initiates and Squires.
+function G.setBountyRule(open)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert((roster[me] and roster[me].rank) == "Inner Council", "Only Inner Council sets who may place bounties")
+    local json = ns.buildBountyRule(me, open, math.max(time(), (ns.bountyRule(db).at or 0) + 1))
+    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return open and "Recruits, Initiates and Squires may now place bounties. The guild is told."
+        or "Only Knights and Inner Council may place bounties now. The guild is told."
+end

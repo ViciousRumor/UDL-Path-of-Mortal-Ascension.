@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.103.0
+- **The overhaul begins: the frame, part 1.** The addon's largest file is now nine smaller ones, one for each tab. Nothing you see or do has changed.
+- This makes room for the new look and the rebuilt screens that follow.
+- **/blackledger check** has one more line: Panel files.
+
 ## 0.102.3
 - **Fix, Oath Favor on a new Path** (Decide row 132): a Path with 15 picked Mandatory quests now needs its full Oath Favor before it can be sent, 200 for an Initiate and 275 for a Squire, the same as the website. Before, the addon let through a Path with 30 or 80.
 - Plan my Path already showed 350 and 500 as the goal. Now it holds you to it.

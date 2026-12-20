@@ -1,0 +1,3688 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: helpers every screen uses (0.103.0). Function definitions only. See PanelStart.lua.
+
+
+function safeText(text)
+    return (tostring(text):gsub("|", "||"))
+end
+
+function scrollArea(parent, name, top, bottom, bottomPoint)
+    local area = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
+    area:SetPoint("TOPLEFT", parent, "TOPLEFT", 3, top)
+    area:SetPoint("BOTTOMRIGHT", parent, bottomPoint or "BOTTOMRIGHT", -26, bottom)
+    return area
+end
+
+function editor(parent, name, top, bottom, bottomPoint, onChange)
+    local area = scrollArea(parent, name .. "Scroll", top, bottom, bottomPoint)
+    local background = area:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints(area)
+    background:SetTexture("Interface\\Buttons\\WHITE8X8")
+    background:SetVertexColor(.10, .08, .09, 1)
+    local box = CreateFrame("EditBox", name, area)
+    box:SetSize(1, 1)
+    box:SetMultiLine(true)
+    box:SetFontObject(ChatFontNormal)
+    box:SetAutoFocus(false)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    area:SetScrollChild(box)
+    local measure = parent:CreateFontString(nil, "OVERLAY")
+    measure:SetFontObject(ChatFontNormal)
+    measure:Hide()
+    local function resize()
+        local width = math.max(1, area:GetWidth() - 4)
+        box:SetWidth(width)
+        measure:SetWidth(width)
+        measure:SetText(safeText(box:GetText()))
+        box:SetHeight(math.max(area:GetHeight(), measure:GetStringHeight() + 12, 1))
+        area:UpdateScrollChildRect()
+    end
+    -- Sized on every chance, not only on OnSizeChanged: a box left 1 pixel wide takes no clicks and stacks
+    -- each letter on its own line (owner report, December 16, 2026, the Mentor note).
+    area:SetScript("OnSizeChanged", resize)
+    area:SetScript("OnShow", resize)
+    area:EnableMouse(true)
+    area:SetScript("OnMouseDown", function() resize(); box:SetFocus() end)
+    box:EnableMouse(true)
+    box:SetScript("OnEditFocusGained", resize)
+    box:SetScript("OnMouseDown", function(self) resize(); self:SetFocus() end)
+    box:SetScript("OnTextChanged", function(self)
+        resize()
+        if onChange then onChange(self:GetText()) end
+    end)
+    editors[#editors+1] = box
+    return box
+end
+
+-- A screen's details, drawn as rows from the text the screen writes: a title, section headings (lines
+-- ending in ":") that fold when selected, checklists ([x] / [  ]), bullets (•), the chosen item (> ),
+-- and paragraphs. Every screen that writes text this way gets the same look.
+function richParse(value, book)
+    local out, first = {}, true
+    for line in (tostring(value or "") .. "\n"):gmatch("([^\n]*)\n") do
+        local seg
+        local stripped = line:gsub("%s+$", "")
+        local prev = out[#out]
+        if book and prev and prev.kind == "bullet" and not prev.deep and stripped:match("^%u") and not stripped:match("^%d+%. ")
+            and prev.text:match("%l$") and not stripped:match("^[^%.]-:%s") then
+            -- A list item the handbook wrapped onto the next line: join it back.
+            prev.text = prev.text .. " " .. stripped
+            seg = {kind = "joined"}
+        elseif stripped:match("^%s*$") then seg = {kind = "gap"}
+        elseif stripped:match("^%s*%[x%] ") then seg = {kind = "check", done = true, text = stripped:gsub("^%s*%[x%] ", "")}
+        elseif stripped:match("^%s*%[%s*%] ") then seg = {kind = "check", done = false, text = stripped:gsub("^%s*%[%s*%] ", "")}
+        elseif stripped:match("^> ") then seg = {kind = "chosen", text = stripped:sub(3)}
+        elseif stripped:match("^%s*• ") then seg = {kind = "bullet", text = stripped:gsub("^%s*• ", ""), deep = stripped:match("^%s%s%s%s") ~= nil}
+        elseif book and stripped:match("^@@note ") then seg = {kind = "note", text = (stripped:sub(8):gsub(" // ", "\n• "))}
+        elseif book and stripped:match("^@@cols ") then seg = {kind = "cols", text = stripped:sub(8)}
+        elseif book and stripped:match("^%- ") then seg = {kind = "bullet", text = stripped:sub(3)}
+        elseif book and stripped:match("^%d+%. ") then seg = {kind = "num", num = stripped:match("^(%d+)%. "), text = stripped:gsub("^%d+%. ", "")}
+        elseif not stripped:match("^%s") and stripped:match(":$") and #stripped <= 90 then seg = {kind = "header", text = stripped:sub(1, -2)}
+        elseif stripped:match("^%s%s") then seg = {kind = "indent", text = stripped:gsub("^%s+", "")}
+        elseif first and #stripped <= 110 and not stripped:match("[%.!?]$") then seg = {kind = "title", text = stripped}
+        else seg = {kind = "text", text = stripped} end
+        seg.raw = line
+        if seg.kind ~= "gap" then first = false end
+        if seg.kind ~= "joined" then out[#out+1] = seg end
+    end
+    while out[#out] and out[#out].kind == "gap" do out[#out] = nil end
+    if book then
+        -- Runs of "Term: text" paragraphs read as a list; a paragraph that walks through "Week 1: ...
+        -- Week 2: ..." becomes its own items beneath the term. Only the layout changes, never the words.
+        local function termOf(seg) return seg and seg.kind == "text" and seg.text:match("^[^%.:]-:%s") and #seg.text:match("^([^%.:]-:)") <= 48 end
+        local function nextReal(i, step)
+            local k = i + step
+            while out[k] and (out[k].kind == "gap" or out[k].kind == "skip") do k = k + step end
+            return out[k], k
+        end
+        local runs = {}
+        for i, seg in ipairs(out) do
+            if termOf(seg) and (termOf((nextReal(i, 1))) or termOf((nextReal(i, -1)))) then runs[#runs+1] = i end
+        end
+        for _, i in ipairs(runs) do
+            out[i].kind = "bullet"
+            out[i].fromRun = true
+            local nxt, k = nextReal(i, 1)
+            if termOf(nxt) or (nxt and nxt.kind == "bullet") then for g = i + 1, k - 1 do out[g].kind = "skip" end end
+        end
+        -- "1. Name: 15 Favor" starts a quest: a heading of its own, with its Favor at the right; quotes are
+        -- set apart as quotes rather than marked as chosen.
+        for _, seg in ipairs(out) do
+            if seg.kind == "num" or seg.kind == "text" or seg.kind == "title" then
+                local name, favor = seg.text:match("^(.-): (%d+) Favor$")
+                if name and #name <= 70 then
+                    seg.kind, seg.text, seg.right = "quest", (seg.num and (seg.num .. ". ") or "") .. name, favor .. " Favor"
+                elseif seg.kind == "num" and #seg.text <= 70 and not seg.text:match("[%.:;,!?%)]$") then
+                    seg.kind, seg.text = "quest", seg.num .. ". " .. seg.text
+                end
+            elseif seg.kind == "chosen" and seg.text:match("^[\226\128\156\"]") then
+                seg.kind = "quote"
+            end
+        end
+        -- Sentences, split where a full stop is followed by a capital letter or a number.
+        local function sentences(text)
+            local list = {}
+            for part in (text .. " "):gmatch("(.-[%.!?])%s+%f[%u%d\226]") do list[#list+1] = part end
+            local done = table.concat(list, " ")
+            local tail = text:sub(#done + 1):gsub("^%s+", "")
+            if tail ~= "" then list[#list+1] = tail end
+            return list
+        end
+        local expanded = {}
+        local function add(seg) expanded[#expanded+1] = seg end
+        for _, seg in ipairs(out) do
+            local term, rest
+            if seg.text then term, rest = seg.text:match("^([^%.:]-:)%s(.*)$") end
+            local blanks = seg.text and select(2, seg.text:gsub("____+", ""))
+            local pname, pdesc
+            if seg.kind == "bullet" and seg.text then
+                pname, pdesc = seg.text:match("^(.-) || (.*)$")
+                if not pname then pname, pdesc = seg.text:match("^(.-) | (.*)$") end
+                if pdesc and (pdesc:find(" || ", 1, true) or pdesc:find(" | ", 1, true) or #pdesc <= 80
+                    or not (pdesc:find(",%s+%d") or pdesc:find("=", 1, true))) then pname = nil end
+            end
+            if pname then
+                -- "Name | a = b, 13 things, 5 more. Another point." reads as the name with its points beneath.
+                add({kind = "header", text = pname, raw = seg.raw, weeks = true})
+                for _, sentence in ipairs(sentences(pdesc)) do
+                    for part in (sentence .. ", "):gmatch("(.-),%s+%f[%d]") do add({kind = "bullet", deep = true, text = part, raw = part}) end
+                    local tail = sentence:match(".*,%s+(%d.*)$") or (not sentence:find(",%s+%d") and sentence)
+                    if tail then add({kind = "bullet", deep = true, text = tail, raw = tail}) end
+                end
+            elseif (seg.kind == "bullet" or seg.kind == "text") and blanks and blanks >= 2 then
+                -- A fill-in form: each blank's label is a line of its own.
+                for label in seg.text:gmatch("%s*([^_]-):%s*_+") do add({kind = "bullet", text = label, raw = label}) end
+            elseif (seg.kind == "bullet" or seg.kind == "text") and term and #term <= 48 and #sentences(rest) >= 3 then
+                -- "Term: one. Two. Three." reads as the term with its points beneath.
+                add({kind = "header", text = term:sub(1, -2), raw = seg.raw, weeks = true})
+                for _, part in ipairs(sentences(rest)) do add({kind = "bullet", deep = true, text = part, raw = part}) end
+            elseif seg.kind == "text" and #seg.text > 280 and #seg.text / #sentences(seg.text) < 75 then
+                -- A run of short rules reads as a list.
+                for _, part in ipairs(sentences(seg.text)) do add({kind = "bullet", text = part, raw = part}) end
+            elseif seg.kind == "text" and #seg.text > 280 then
+                -- Long prose breaks into short paragraphs of two sentences.
+                local list, chunk = sentences(seg.text), {}
+                for i, part in ipairs(list) do
+                    chunk[#chunk+1] = part
+                    if #chunk == 2 or i == #list then
+                        add({kind = "text", text = table.concat(chunk, " "), raw = seg.raw})
+                        if i < #list then add({kind = "gap", raw = ""}) end
+                        chunk = {}
+                    end
+                end
+            else
+                -- A "Term: text" item in a run joins its neighbours as a two-column table.
+                if seg.fromRun and term and not seg.text:find(" |", 1, true) then seg.text = term:sub(1, -2) .. " | " .. rest end
+                add(seg)
+            end
+        end
+        out = expanded
+        -- Tables: a run of "A | B" or "A | B | C" items becomes a table with a heading row. A layout may name
+        -- the columns with "@@cols"; otherwise they are named from what the cells hold.
+        local function cellsOf(text)
+            local cells = {}
+            local t = text:gsub(" || ", "\001"):gsub(" | ", "\001")
+            for c in (t .. "\001"):gmatch("(.-)\001") do cells[#cells+1] = c end
+            return cells
+        end
+        local tabled, pendingCols = {}, nil
+        local i = 1
+        while i <= #out do
+            local seg = out[i]
+            if seg.kind == "cols" then pendingCols = cellsOf(seg.text); i = i + 1
+            elseif seg.kind == "bullet" and not seg.deep and seg.text:find(" |", 1, true) and (#cellsOf(seg.text) == 2 or #cellsOf(seg.text) == 3) then
+                local run, n = {}, #cellsOf(seg.text)
+                local function rowAt(k) return out[k] and out[k].kind == "bullet" and not out[k].deep and out[k].text:find(" |", 1, true) and #cellsOf(out[k].text) == n end
+                while rowAt(i) do
+                    run[#run+1] = out[i]; i = i + 1
+                    -- Rows the handbook spaced apart still belong to one table.
+                    local k = i
+                    while out[k] and (out[k].kind == "skip" or out[k].kind == "gap") do k = k + 1 end
+                    if k > i and rowAt(k) then i = k end
+                end
+                local heads = pendingCols
+                if not heads or #heads ~= n then
+                    local last = cellsOf(run[1].text)[n]
+                    if n == 3 and last:match("^%d+$") then heads = {"Quest", "What to do", "Favor"}
+                    elseif n == 3 and run[1].text:find("%%") then heads = {"Criterion", "Weight", "Score"}
+                    elseif n == 2 and last:match("^%d+") then heads = {"Category", "Points"}
+                    elseif n == 2 and (run[1].text:match("^%a+ days? ") or run[1].text:match("^Days? ")) then heads = {"When", "Focus"}
+                    elseif n == 3 then heads = {"", "", ""}
+                    else heads = {"Name", "Description"} end
+                end
+                pendingCols = nil
+                if #run == 1 then
+                    -- One row is not a table.
+                    tabled[#tabled+1] = run[1]
+                else
+                -- Column widths follow the longest cell in each column.
+                -- A short column (a Favor amount, a weight) gets room for a little more than its longest
+                -- cell, so "15 Favor" stays on one line.
+                local rowCells = {}
+                for i2, r in ipairs(run) do
+                    local cells = cellsOf(r.text)
+                    if n == 3 and cells[3] and cells[3]:match("^%d+$") and heads[3] == "Favor" then cells[3] = cells[3] .. " Favor" end
+                    rowCells[i2] = cells
+                end
+                local longest = {}
+                for c = 1, n do longest[c] = math.max(6, #heads[c]) end
+                for _, cells in ipairs(rowCells) do
+                    for c, v in ipairs(cells) do longest[c] = math.min(70, math.max(longest[c], #v)) end
+                end
+                for c = 1, n do longest[c] = longest[c] + (longest[c] < 16 and 3 or 0) end
+                local total = 0
+                for c = 1, n do total = total + longest[c] end
+                local fracs = {}
+                for c = 1, n do fracs[c] = longest[c] / total end
+                tabled[#tabled+1] = {kind = "thead", cells = heads, fracs = fracs, raw = "", text = heads[1]}
+                for i2, r in ipairs(run) do
+                    local cells = rowCells[i2]
+                    tabled[#tabled+1] = {kind = "trow", cells = cells, fracs = fracs, raw = r.raw, text = cells[1]}
+                end
+                end
+            else
+                tabled[#tabled+1] = seg; i = i + 1
+            end
+        end
+        out = tabled
+        -- The handbook's short lines that introduce a list are its subheadings; "Name | text" items show
+        -- the name in gold, and "Term: text" paragraphs their term.
+        for i, seg in ipairs(out) do
+            if (seg.kind == "text" or seg.kind == "title") and #seg.text <= 70 and not seg.text:match("[%.:;,!?]$") then
+                local k = i + 1
+                while out[k] and out[k].kind == "gap" do k = k + 1 end
+                if out[k] and (out[k].kind == "bullet" or out[k].kind == "num" or out[k].kind == "thead") then
+                    seg.kind = "header"
+                    for g = i + 1, k - 1 do out[g].kind = "skip" end
+                end
+            end
+            if seg.weeks or seg.kind == "header" or seg.kind == "quest" then
+                -- Headings are already set apart; nothing more to colour.
+            elseif seg.kind == "bullet" or seg.kind == "num" then
+                local name, rest = seg.text:match("^(.-) || (.*)$")
+                if not name then name, rest = seg.text:match("^(.-) | (.*)$") end
+                -- "Name | what to do | Favor": the Favor (or a score line) goes to the right edge.
+                local what, favor
+                if name then what, favor = rest:match("^(.-) || (.*)$") end
+                if name and not what then what, favor = rest:match("^(.-) | (.*)$") end
+                if not what and rest and rest:match("^%d+") and #rest <= 28 then
+                    -- "Name | 27 launch reference points": the number goes to its own column.
+                    seg.text, seg.right = "|cffe8c27a" .. name .. "|r", rest:match("^(%d+)") .. " points"
+                elseif what then seg.text = "|cffe8c27a" .. name .. "|r  " .. what; seg.right = favor:match("^%d+$") and (favor .. " Favor") or favor
+                elseif name then seg.text = "|cffe8c27a" .. name .. "|r  " .. rest
+                else
+                    local n2, d2 = seg.text:match("^([%a' ]+) (%b())$")
+                    if n2 then seg.text = "|cffe8c27a" .. n2 .. "|r  " .. d2 end
+                end
+            end
+            if (seg.kind == "text" or seg.kind == "bullet") and not seg.weeks and not seg.text:find("|cff", 1, true) then
+                local term, rest = seg.text:match("^([^%.:|]-:)(%s.*)$")
+                if term and #term <= 48 then seg.text = "|cffe8c27a" .. term .. "|r" .. rest end
+            end
+        end
+    end
+    -- Each heading counts the items beneath it, up to the next gap or heading.
+    for i, seg in ipairs(out) do
+        if seg.kind == "header" then
+            local n = 0
+            for k = i + 1, #out do
+                local kk = out[k].kind
+                if kk == "gap" or kk == "header" then break end
+                if kk ~= "skip" and kk ~= "thead" then n = n + 1 end
+            end
+            seg.count = n
+        end
+    end
+    return out
+end
+
+function scrollText(parent, name, top, bottom, bottomPoint)
+    local area = scrollArea(parent, name, top, bottom, bottomPoint)
+    local content = CreateFrame("Frame", nil, area)
+    content:SetSize(1, 1)
+    area:SetScrollChild(content)
+    local text = label(content, 0)
+    detailTexts[#detailTexts+1] = text
+    text:Hide()
+    local rows, folds, last, lastTitle, linker, book = {}, {}, "", nil, nil, false
+    local render
+    local function row(i)
+        local r = rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, content)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.text:SetJustifyH("LEFT")
+        r.text:SetJustifyV("TOP")
+        r.count = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        r.count:SetPoint("TOPRIGHT", -6, -4)
+        r.count:SetTextColor(.85, .75, .55)
+        r.band = r:CreateTexture(nil, "BACKGROUND")
+        r.band:SetAllPoints(r)
+        r.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.mark = r:CreateTexture(nil, "ARTWORK")
+        r.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        r.c2 = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.c3 = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        for _, fs in ipairs({r.c2, r.c3}) do fs:SetJustifyH("LEFT"); fs:SetJustifyV("TOP") end
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .10)
+        r:SetScript("OnClick", function(self)
+            if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; render(last, true)
+            elseif type(self.go) == "function" then self.go() end
+        end)
+        rows[i] = r
+        return r
+    end
+    render = function(value, keep)
+        last = value
+        if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4)
+        content:SetWidth(width)
+        local font, size, flags = text:GetFont()
+        local segs = richParse(value, book)
+        local y, used, folded, stripe, questFolded = 0, 0, false, false, false
+        for _, seg in ipairs(segs) do
+            if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
+            elseif seg.kind == "header" then folded = questFolded or (folds[seg.text] and true or false)
+            elseif seg.kind == "gap" then folded = questFolded end
+            if seg.kind == "skip" then
+                y = y + (folded and 0 or 2)
+            elseif seg.kind == "gap" then
+                y = y + 8
+                stripe = false
+            elseif seg.kind == "quest" or (seg.kind == "header" and not questFolded) or not folded then
+                used = used + 1
+                local r = row(used)
+                local k = seg.kind
+                if k == "quest" and used > 1 then y = y + 10 end
+                r.fold = (k == "header" or k == "quest") and seg.text or false
+                r.rowKind = k
+                -- A screen may make a line clickable: it then opens what the line names.
+                r.go = (k ~= "header" and k ~= "quest" and linker and linker(seg.text, seg)) or false
+                r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
+                r.raw = seg.raw
+                local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and 10) or 4
+                r.text:ClearAllPoints()
+                r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, -3)
+                local rightPad = (seg.right and 80) or (k == "header" and 40) or 6
+                r.text:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
+                -- A row may have been a narrow table cell before; give the text its full width again, so its
+                -- height (and the gap below it) is measured right.
+                r.text:SetWidth(math.max(20, width - indent - rightPad))
+                if type(font) == "string" then
+                    local sz = (size or 12) + ((k == "title" or k == "quest") and 2 or (k == "header") and 1 or 0)
+                    r.text:SetFont(font, sz, flags)
+                end
+                r.text:SetText((k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
+                local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
+                    or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and {1, .82, 0}) or {.92, .88, .82}
+                r.text:SetTextColor(c[1], c[2], c[3])
+                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and ">") or "")
+                -- Bands: headings shaded, list items striped, the chosen item marked in gold.
+                if k == "quest" then r.band:SetVertexColor(.36, .24, .12, .75)
+                elseif k == "quote" then r.band:SetVertexColor(0, 0, 0, 0)
+                elseif k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
+                elseif k == "note" then r.band:SetVertexColor(.42, .30, .14, .28)
+                elseif k == "chosen" then r.band:SetVertexColor(.55, .38, .12, .30)
+                elseif k == "bullet" or k == "check" or k == "indent" or k == "num" then
+                    stripe = not stripe
+                    r.band:SetVertexColor(1, 1, 1, stripe and .035 or 0)
+                else r.band:SetVertexColor(0, 0, 0, 0) end
+                r.mark:ClearAllPoints()
+                if k == "chosen" or k == "note" then
+                    r.mark:SetPoint("TOPLEFT", 0, 0); r.mark:SetPoint("BOTTOMLEFT", 0, 0); r.mark:SetWidth(3)
+                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
+                    r.mark:Show()
+                elseif k == "bullet" then
+                    r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, -8); r.mark:SetSize(4, 4)
+                    r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
+                else r.mark:Hide() end
+                r.num:ClearAllPoints()
+                r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, -4)
+                r.num:SetText(k == "num" and seg.num and (seg.num .. ".") or "")
+                r.num:SetTextColor(.91, .76, .48)
+                r.icon:ClearAllPoints()
+                if k == "check" then
+                    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -2)
+                    r.icon:SetSize(16, 16)
+                    r.icon:SetTexture(seg.done and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-Waiting")
+                    r.icon:Show()
+                else r.icon:Hide() end
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+                r:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+                -- Table rows: the first cell in the row's own text, the others beside it.
+                local tableH
+                if k == "trow" or k == "thead" then
+                    local x = 6
+                    local cols = {r.text, r.c2, r.c3}
+                    tableH = 0
+                    for c, fs in ipairs(cols) do
+                        local v = seg.cells[c]
+                        fs:ClearAllPoints()
+                        if v then
+                            local w = math.max(30, math.floor((width - 12) * seg.fracs[c]) - 10)
+                            fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, -4)
+                            fs:SetWidth(w)
+                            if type(font) == "string" then fs:SetFont(font, (size or 12) - (k == "thead" and 1 or 0), flags) end
+                            fs:SetText(v)
+                            if k == "thead" then fs:SetTextColor(.73, .64, .57)
+                            elseif c == 1 then fs:SetTextColor(.91, .76, .48)
+                            elseif c == 3 and v:match("^%d") then fs:SetTextColor(1, .82, 0)
+                            else fs:SetTextColor(.92, .88, .82) end
+                            fs:Show()
+                            tableH = math.max(tableH, (tonumber(fs:GetStringHeight()) or 14) + 8)
+                            x = x + w + 10
+                        else
+                            fs:SetText(""); fs:Hide()
+                        end
+                    end
+                    if k == "thead" then r.band:SetVertexColor(.22, .17, .14, .85)
+                    else stripe = not stripe; r.band:SetVertexColor(1, 1, 1, stripe and .045 or .01) end
+                    r.mark:Hide()
+                else
+                    r.c2:SetText(""); r.c2:Hide(); r.c3:SetText(""); r.c3:Hide()
+                end
+                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18, (tonumber(r.text:GetStringHeight()) or 14) + 6)
+                r:SetHeight(h)
+                r:Show()
+                y = y + h + (k == "header" and 2 or 0)
+            end
+        end
+        for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
+        content:SetHeight(math.max(1, area:GetHeight(), y + 8))
+        area:UpdateScrollChildRect()
+        local title = segs[1] and segs[1].text
+        if not keep and title ~= lastTitle then area:SetVerticalScroll(0) end
+        lastTitle = title
+    end
+    area:SetScript("OnSizeChanged", function() render(last, true) end)
+    return function(value, onLine, asBook)
+        if onLine == "rows" then return rows end
+        linker, book = onLine, asBook and true or false
+        render(value)
+    end
+end
+
+function field(parent, x, y, width, letters, name)
+    local box = CreateFrame("EditBox", name, parent, "InputBoxTemplate")
+    box:SetSize(width, 20)
+    box:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(letters or 100)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEnterPressed", box.ClearFocus)
+    return box
+end
+
+function planChoices()
+    db.planChoices = db.planChoices or {}
+    return db.planChoices
+end
+
+function G.rosterWidths()
+    local saved = db and db.ui and type(db.ui.rosterWidths) == "table" and db.ui.rosterWidths or {}
+    local out, total = {}, 0
+    for _, col in ipairs(G.ROSTER_COLUMNS) do
+        local w = tonumber(saved[col[1]]) or col[2]
+        out[col[1]] = math.max(G.ROSTER_MIN, w)
+        total = total + out[col[1]]
+    end
+    local x = 0
+    local layout = {}
+    for _, col in ipairs(G.ROSTER_COLUMNS) do
+        local w = out[col[1]] / total
+        layout[col[1]] = {x = x, w = w}
+        x = x + w
+    end
+    return layout
+end
+
+-- What each column sorts by.
+function G.rosterSortValue(r, key)
+    if key == "name" then return tostring(r.display or r.name):lower()
+    elseif key == "level" then return tonumber(r.level) or 0
+    elseif key == "class" then return tostring(r.class or ""):lower()
+    elseif key == "rank" then return tostring(r.seat or r.guildRank or r.rank or ""):lower()
+    elseif key == "status" then return (r.online and "0" or "1") .. ("%05d"):format(tonumber(r.daysAway) or 0) .. tostring(r.zone or ""):lower()
+    elseif key == "ledger" then
+        if not r.addon then return "~" end
+        local parts = {}
+        for n in tostring(r.addon):gmatch("%d+") do parts[#parts+1] = ("%04d"):format(tonumber(n)) end
+        return table.concat(parts, ".")
+    end
+    return ""
+end
+
+function G.classColor(row)
+    local colors = RAID_CLASS_COLORS
+    if type(colors) ~= "table" then return {.92, .88, .82} end
+    local key = row.classFile or (row.class and tostring(row.class):upper():gsub("%s", ""))
+    local c = key and colors[key]
+    if type(c) == "table" and c.r then return {c.r, c.g, c.b} end
+    return {.92, .88, .82}
+end
+
+function G.rosterRow(i)
+    local row = G.rosterRows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, G.rosterContent)
+    row.cells = {}
+    for k, col in ipairs(G.ROSTER_COLUMNS) do
+        local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        fs:SetJustifyH("LEFT")
+        -- One line per cell: text that does not fit is cut off.
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(false) end
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
+        row.cells[col[1]] = fs
+    end
+    row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.detail:SetJustifyH("LEFT")
+    row.detail:SetJustifyV("TOP")
+    row.band = row:CreateTexture(nil, "BACKGROUND")
+    row.band:SetAllPoints(row)
+    row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+    row.hl:SetAllPoints(row)
+    row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.hl:SetVertexColor(.83, .72, .55, .12)
+    -- Hovering a member shows the whole of every cell, since long ones are cut off.
+    row:SetScript("OnEnter", function(self)
+        if type(self.member) ~= "string" or not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        for k, col in ipairs(G.ROSTER_COLUMNS) do
+            local text = self.cells[col[1]]:GetText()
+            if text and text ~= "" then
+                if k == 1 then GameTooltip:AddLine(text) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+            end
+        end
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    row:SetScript("OnClick", function(self)
+        if type(self.group) == "string" then
+            db.ui.rosterFolded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
+            db.ui.rosterFolded[self.group] = not (db.ui.rosterFolded[self.group] == true)
+        elseif type(self.member) == "string" then
+            G.rosterOpen[self.member] = not G.rosterOpen[self.member]
+        end
+        G.rosterKeepScroll = true
+        refresh()
+    end)
+    G.rosterRows[i] = row
+    return row
+end
+
+function G.today() return G.realmNow():sub(1, 10) end
+
+-- Whether a name from the group or chat is a guild member. On WoW: Forever the roster keeps surnames
+-- ("Zelax Iceblood") while groups show first names, so a first name matches too.
+function G.inGuild(name)
+    local short = ns.shortName(tostring(name or ""))
+    if roster[short] then return true end
+    local low = short:lower()
+    for rname in pairs(roster) do
+        if (tostring(rname):match("^(%S+)") or ""):lower() == low then return true end
+    end
+    return false
+end
+
+-- The combat log is protected where Midnight's addon restrictions apply (WoW: Forever among them): even asking
+-- for it is reported as a forbidden action. Those clients have issecretvalue, so there the addon never asks,
+-- and claims bounties from honorable kills instead.
+-- 0.81.0: the combat log is never registered, on any client. Kills come from honorable kills with the enemy
+-- targeted, and killers from the death recap.
+function G.combatLogAllowed() return false end
+
+function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+
+-- World PvP: what the game shows about kills, deaths and enemies nearby (WarRecord.lua keeps the record).
+function G.zoneName() return GetRealZoneText and GetRealZoneText() or "" end
+
+-- The kind of instance you are in: party, raid, pvp or arena. nil in the open world.
+-- (Written out because "IsInInstance and IsInInstance()" keeps only the first of the two answers.)
+function G.instanceKind()
+    if not IsInInstance then return nil end
+    local inside, kind = IsInInstance()
+    if not inside or kind == "none" then return nil end
+    return kind
+end
+
+-- Your own loot lines, in the client's language: "looted" or "received", or nil for anyone else's.
+function G.selfLoot(text)
+    local function head(fmt) return type(fmt) == "string" and fmt:match("^(.-)%%") or nil end
+    for _, k in ipairs({{"LOOT_ITEM_SELF", "looted"}, {"LOOT_ITEM_SELF_MULTIPLE", "looted"}, {"LOOT_ITEM_PUSHED_SELF", "received"},
+        {"LOOT_ITEM_PUSHED_SELF_MULTIPLE", "received"}, {"LOOT_ITEM_CREATED_SELF", "received"}}) do
+        local h = head(_G[k[1]])
+        if h and h ~= "" and text:sub(1, #h) == h then return k[2] end
+    end
+    if text:find("^You receive loot") then return "looted" end
+    if text:find("^You receive item") then return "received" end
+end
+
+-- Waypoints: TomTom's arrow when installed, else the game's own map pin.
+function G.waypointTo(pin)
+    if not (type(pin) == "table" and tonumber(pin.mapID) and tonumber(pin.x) and tonumber(pin.y)) then return nil end
+    local title = tostring(pin.name or "Waypoint")
+    if TomTom and TomTom.AddWaypoint then
+        local ok = pcall(TomTom.AddWaypoint, TomTom, pin.mapID, pin.x, pin.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
+        if ok then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
+    end
+    if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
+        local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(pin.mapID, pin.x, pin.y))
+        if ok then
+            if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
+            print("|cffbb9a6eBlack Ledger:|r map pin set on " .. title .. ".")
+            return "map"
+        end
+    end
+    print("|cffbb9a6eBlack Ledger:|r install TomTom for an arrow to " .. title .. ".")
+    return nil
+end
+
+-- Members sharing their position, for the Guild on the map window: name, level, class and zone.
+function G.mapMembers()
+    local out = {}
+    for name, p in pairs(G.gm and G.gm.members or {}) do
+        if p.mapID and p.x and p.y then
+            local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
+            out[#out+1] = {name = name, level = p.level, class = p.class, zone = info and info.name or ("map " .. p.mapID), mapID = p.mapID, x = p.x, y = p.y}
+        end
+    end
+    table.sort(out, function(a, b) if a.zone ~= b.zone then return a.zone < b.zone end return a.name < b.name end)
+    return out
+end
+
+-- War fronts (Warfront.lua), read from Overlord every five seconds while both run.
+function G.myGuild() return G.whereAmI().guild or "" end
+
+function entries(flag)
+    local rows = {}
+    for key, entry in pairs(db.received or {}) do
+        if entry[flag] and entry.plan then rows[#rows+1] = {key = key, entry = entry} end
+    end
+    table.sort(rows, function(a, b) return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end)
+    return rows
+end
+
+function myRank()
+    return roster[me] and roster[me].rank
+end
+
+function G.epicFramework(row)
+    if G.epicChoices[row.draftId] ~= nil then return G.epicChoices[row.draftId] or nil end
+    local entry = db.received and db.received[row.draftId]
+    local ok, d = pcall(ns.decode, entry and entry.decision or "")
+    return ok and d.draft and d.draft.proposedEpicQuestId or nil
+end
+
+function G.refresh()
+    local rank = myRank()
+    local filter = ns.ROSTER_FILTERS[G.filter]
+    views.roster.filter:SetText("Show: " .. filter)
+    views.roster.group:SetText(db.ui.rosterFlat == true and "One list" or "Grouped by rank")
+    local rows = ns.rosterRows(db, roster, rank, filter, me)
+    if G.kyRosterFilter then rows = G.kyRosterFilter(rows) end
+    local have, older = 0, 0
+    for name in pairs(roster) do
+        local st, cmp = ns.addonStatus(db, name, G.myVersion)
+        if st then have = have + 1; if cmp < 0 then older = older + 1 end end
+    end
+    local total = 0
+    for _ in pairs(roster) do total = total + 1 end
+    G.rosterHeading:SetText(("Guild roster - %d shown - Black Ledger: %d of %d%s"):format(#rows, have, total,
+        older > 0 and (", " .. older .. " on older versions") or ""))
+    if views.roster:IsShown() or not G.rosterDrawn then
+        G.rosterDrawn = true
+        G.drawRoster(rows, rank)
+    end
+
+    local given = G.activityRows()
+    G.activity = math.max(1, math.min(G.activity, #given))
+    local current = given[G.activity]
+    G.activityHeading:SetText(current and ("Recruit activities" .. (" (%d of %d)"):format(G.activity, #given)) or "No Recruit activities yet")
+    G.activityDetails(current and G.describeActivity(current.a) or "Give a Recruit a voluntary activity. Recruits earn no Favor. The activity helps them learn the guild.")
+    local template = ns.RECRUIT_TEMPLATES[G.template]
+    views.activities.template:SetText(template and ("Template: " .. template.name) or "Template: your own")
+    views.activities.ack:SetShown(current ~= nil and current.a.report ~= nil and not current.a.ack)
+
+    local mine = G.activityRows(function(a) return ns.sameName(a.recruit, me) end)
+    G.myActivity = math.max(1, math.min(G.myActivity, #mine))
+    local my = mine[G.myActivity]
+    G.myHeading:SetText(my and ("Your activity" .. (" (%d of %d)"):format(G.myActivity, #mine)) or "No activities yet")
+    G.myDetails(my and G.describeActivity(my.a) or "A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
+
+    G.refreshRecruit(rank)
+end
+
+function G.serviceRow(i)
+    local row = G.serviceRows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, G.serviceContent)
+    row.left = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.left:SetPoint("LEFT", 6, 0)
+    row.left:SetJustifyH("LEFT")
+    row.right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.right:SetPoint("RIGHT", -6, 0)
+    row.right:SetJustifyH("RIGHT")
+    for _, fs in ipairs({row.left, row.right}) do
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
+    end
+    row.band = row:CreateTexture(nil, "BACKGROUND")
+    row.band:SetAllPoints(row)
+    row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row:SetScript("OnClick", function(self)
+        if type(self.section) == "string" then
+            G.serviceFolded[self.section] = not G.serviceFolded[self.section]
+            refresh()
+        end
+    end)
+    G.serviceRows[i] = row
+    return row
+end
+
+-- What is waiting for this character, by screen. Things to read count until the screen is opened.
+function G.seenIds(view)
+    local ids = {}
+    if view == "chronicles" then for _, row in ipairs(chronicleRows()) do ids[#ids+1] = row.key .. "|" .. tostring(row.entry.publishedAt) end
+    elseif view == "bounties" then
+        for id, b in pairs(db.bounties or {}) do if b.status == "Open" then ids[#ids+1] = id .. "|" .. tostring(b.claim) end end
+    elseif view == "mentornotes" then for id in pairs(db.mentorNotes or {}) do ids[#ids+1] = id end
+    elseif view == "judgments" then for id, j in pairs(db.judgments or {}) do ids[#ids+1] = id .. "|" .. tostring(j.status) end end
+    return ids
+end
+
+function G.markSeen(view)
+    local seen = db.ui.seen
+    seen[view] = seen[view] or {}
+    for _, id in ipairs(G.seenIds(view)) do seen[view][id] = true end
+end
+
+function G.unseen(view)
+    local seen, n = db.ui.seen[view] or {}, 0
+    for _, id in ipairs(G.seenIds(view)) do if not seen[id] then n = n + 1 end end
+    return n
+end
+
+function G.badgeCounts()
+    local c = {}
+    if not db then return c end
+    local rank = roster[me] and roster[me].rank
+    local council, knight = rank == "Inner Council", rank == "Knight"
+    local function count(list, test) local n = 0; for _, row in ipairs(list) do if test(row) then n = n + 1 end end; return n end
+    if council then
+        c.seals = count(ns.pendingSeals(db), function(row) return not sealedByMe(row.entry) end)
+        c.council = count(entries("asCouncil"), function(row) return not row.entry.status end)
+        c.deeds = count(petitionRows(), function(row) return not row.entry.status end)
+        c.trials = count(trialRows(), function(row) return row.entry.status == "Customized" or row.entry.status == "Offered" end)
+        c.cdeeds = #deedRowsWhere(function(d) return d.petition ~= nil and not d.status end)
+    end
+    if knight then c.examine = count(examRows(), function(row) return not row.entry.sent end) end
+    if council or knight then
+        c.chronicles = G.unseen("chronicles")
+        c.activities = #G.activityRows(function(a) return a.report ~= nil and not a.ack end)
+    end
+    c.witness = #deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) and not d.testimony end)
+    c.mentor = count(entries("asMentor"), function(row) return not row.entry.myNote and not row.entry.status end)
+    c.myactivities = #G.activityRows(function(a) return ns.sameName(a.recruit, me) and not a.report end)
+    c.mentornotes = G.unseen("mentornotes")
+    c.judgments = G.unseen("judgments")
+    c.bounties = G.unseen("bounties")
+    c.guildnotices = #ns.unreadNotices(db, me, G.today())
+    c.lfg = #ns.lfgList(db, time(), me)
+    c.ask = 0
+    for _, q in ipairs(ns.questions(db, time())) do
+        local answered = ns.sameName(q.from, me)
+        for _, a in ipairs(q.answers) do if ns.sameName(a.from, me) then answered = true end end
+        if not answered and (q.seen or 0) > time() - 3 * 86400 and not (db.askSeen or {})[q.id] then c.ask = c.ask + 1 end
+    end
+    c.polls = 0
+    for _, p in ipairs(ns.polls(db)) do
+        if not p.closed and not (db.votes and db.votes[p.id] and db.votes[p.id][tostring(me):lower()]) then c.polls = c.polls + 1 end
+    end
+    local me2 = tostring(me):lower()
+    c.calendar = 0
+    for _, e in ipairs(G.events()) do
+        if not e.cancelled and not ns.sameName(e.organizer, me) and not (db.signups and db.signups[e.id] and db.signups[e.id][me2]) then
+            c.calendar = c.calendar + 1
+        end
+    end
+    for key, n in pairs(c) do if n == 0 or not cards[key] then c[key] = nil end end
+    return c
+end
+
+-- Opening a screen: remember where we were, so Back returns there.
+function showView(key, fromBack)
+    if not fromBack and G.nav and (G.nav.view ~= key) then
+        G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
+        if #G.history > 30 then table.remove(G.history, 1) end
+    end
+    activeView = key
+    G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
+    if db and db.ui and key ~= "settings" then ns.noteRecent(db.ui, key) end
+    G.apply()
+end
+
+-- Foundations (Features.lua): feature switches, the alert center, profiles, Find a screen, Recently opened, the ?.
+function G.featureOn(key) return ns.featureOn(db and db.ui, key) end
+
+-- A module switched off leaves the menus: its screens are hidden wherever they would show.
+function G.applyFeatureCards()
+    for _, f in ipairs(ns.FEATURES) do
+        if not G.featureOn(f.key) then
+            for _, c in ipairs(f.cards or {}) do if cards[c] then cards[c]:SetShown(false) end end
+        end
+    end
+end
+
+function G.trackerFeatureOff(key)
+    if not G.trackerFeature then
+        G.trackerFeature = {}
+        for _, f in ipairs(ns.FEATURES) do for _, t in ipairs(f.trackers or {}) do G.trackerFeature[t] = f.key end end
+    end
+    local f = G.trackerFeature[key]
+    return f ~= nil and not G.featureOn(f)
+end
+
+-- Our sounds, for the alert center (Soul sounds in Settings does not mute these).
+function G.playSound(name)
+    local ok, played = false, false
+    if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
+    if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
+end
+
+function G.dndToggle()
+    if tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
+    db.ui.dndUntil = time() + 3600
+    return "Do not disturb: every alert is muted for one hour."
+end
+
+-- Profiles: one-click tracker setups, the built-in four and your own.
+function G.allTrackerKeys()
+    local out = {}
+    for _, t in ipairs(G.TRACKERS or {}) do out[#out+1] = t.key end
+    return out
+end
+
+function G.customProfiles()
+    if db.ui.profilesShared ~= false and UDLBlackLedgerAccountDB then
+        UDLBlackLedgerAccountDB.profiles = type(UDLBlackLedgerAccountDB.profiles) == "table" and UDLBlackLedgerAccountDB.profiles or {}
+        return UDLBlackLedgerAccountDB.profiles
+    end
+    db.ui.profiles = type(db.ui.profiles) == "table" and db.ui.profiles or {}
+    return db.ui.profiles
+end
+
+function G.profileList()
+    local list = {}
+    for _, p in ipairs(ns.PROFILES) do list[#list+1] = p end
+    for _, p in ipairs(G.customProfiles()) do list[#list+1] = p end
+    return list
+end
+
+function G.useProfile(key)
+    local p
+    for _, x in ipairs(G.profileList()) do if x.key == key or x.name:lower() == tostring(key):lower() then p = x end end
+    assert(p, "No profile by that name. Try Hunter, Battleground, Dungeon and raid or Quiet.")
+    ns.applyProfile(db.ui, p, G.allTrackerKeys())
+    if G.drawTrackers then G.drawTrackers() end
+    return "Profile: " .. p.name .. "."
+end
+
+function G.nextProfile()
+    local list = G.profileList()
+    local at = 0
+    for i, p in ipairs(list) do if p.key == db.ui.profile then at = i end end
+    return G.useProfile(list[at % #list + 1].key)
+end
+
+function G.saveProfile()
+    local list = G.customProfiles()
+    assert(#list < 6, "You have 6 profiles of your own. Use one of them, or reset them")
+    local p = ns.profileFrom(db.ui, "Custom " .. (#list + 1))
+    list[#list+1] = p
+    db.ui.profile = p.key
+    return p.name .. " saved: " .. #p.trackers .. " trackers."
+end
+
+-- Settings, by section name.
+function G.settingsGoto(text)
+    G.openTab("settings")
+    for _, s in ipairs(G.settingSections or {}) do
+        if s.text == text and G.settingsScroll and G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((s.row - 1) * 30) end
+    end
+end
+
+function G.findSearch(text)
+    local seen, out = {}, {}
+    for _, it in ipairs(ns.findItems(G.findIndex(), text, 20)) do
+        local id = it.kind .. "|" .. tostring(it.key) .. "|" .. tostring(it.label or it.text)
+        if not seen[id] and #out < 8 then seen[id] = true; out[#out+1] = it end
+    end
+    return out
+end
+
+function G.refreshFind()
+    local text = G.find:GetText()
+    G.findResults = G.findSearch(text)
+    local n = #G.findResults
+    if n == 0 then G.findPanel:Hide(); return end
+    for i, it in ipairs(G.findResults) do
+        local r = G.findRows[i]
+        if not r then
+            r = CreateFrame("Button", nil, G.findPanel)
+            r:SetSize(236, 18)
+            r:SetPoint("TOPLEFT", G.findPanel, "TOPLEFT", 2, -2 - (i - 1) * 18)
+            r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            r.text:SetPoint("LEFT", 4, 0)
+            r.text:SetPoint("RIGHT", -4, 0)
+            r.text:SetJustifyH("LEFT")
+            r:SetScript("OnClick", function(self) if self.item then G.findGo(self.item) end end)
+            G.findRows[i] = r
+        end
+        r.item = it
+        r.text:SetText(it.kind .. ": " .. safeText(it.label or it.text))
+        r:Show()
+    end
+    for i = n + 1, #G.findRows do G.findRows[i]:Hide() end
+    G.findPanel:SetHeight(n * 18 + 4)
+    G.findPanel:Show()
+end
+
+function G.layoutRecent(rail, y)
+    local list = rail and G.featureOn("recent") and db.ui.recent or {}
+    local shown = 0
+    local floor = -((db.ui.height or 600) - 96)
+    for _, key in ipairs(list) do
+        if cards[key] and cards[key]:IsShown() and y - 22 - shown * 16 > floor then
+            shown = shown + 1
+            local r = G.recentRows[shown]
+            if not r then
+                r = CreateFrame("Button", nil, frame)
+                r:SetSize(116, 16)
+                r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                r.text:SetPoint("LEFT", 2, 0)
+                r.text:SetPoint("RIGHT", -2, 0)
+                r.text:SetJustifyH("LEFT")
+                r:SetScript("OnClick", function(self) if self.key then showView(self.key) end end)
+                G.recentRows[shown] = r
+            end
+            r.key = key
+            r.text:SetText(safeText(G.titles[key] or key))
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y - 22 - (shown - 1) * 16)
+            r:Show()
+        end
+    end
+    for i = shown + 1, #G.recentRows do G.recentRows[i]:Hide() end
+    G.recentLabel:ClearAllPoints()
+    G.recentLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y - 6)
+    G.recentLabel:SetShown(shown > 0)
+end
+
+function G.helpLines(key)
+    local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
+    return ns.helpFor(key, cap)
+end
+
+-- /bl test: sample alerts and screens for each feature, with made-up data that is never saved or sent.
+function G.runTest(word)
+    word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if word == "" then
+        local names = {}
+        for _, t in ipairs(ns.TESTS) do names[#names+1] = t.key end
+        print("|cffbb9a6eBlack Ledger:|r /bl test followed by one of: " .. table.concat(names, ", ") .. ".")
+        return names
+    end
+    local t = ns.TEST_BY[word]
+    if not t then print("|cffbb9a6eBlack Ledger:|r no test called " .. word .. ". Type /bl test for the list."); return nil end
+    local ok, msg = pcall(t.run, G)
+    print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(msg or "shown") or ("failed: " .. tostring(msg))))
+    return ok
+end
+
+function solidTexture(button, layer)
+    local texture = button:CreateTexture(nil, layer)
+    texture:SetTexture("Interface\\Buttons\\WHITE8X8")
+    return texture
+end
+
+-- Tabs. Each card belongs to one tab; a tab appears only when it has a card for this character.
+-- Runs setup inside a function, so its loop counters do not crowd the file's local names.
+function G.once(fn) fn() end
+
+function G.theme() return G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"] end
+
+function G.paint(item, active)
+    local t = G.theme()
+    local bg, border = active and t.active or t.card, active and t.activeBorder or t.border
+    item.background:SetVertexColor(bg[1], bg[2], bg[3], 1)
+    item.border:SetVertexColor(border[1], border[2], border[3], 1)
+    if type(item.titleText) == "table" then
+        if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.86, .79, .69) end
+    end
+end
+
+-- A row in a list on the left: no box, a bronze bar beside the open one.
+function G.paintRow(item, active)
+    local t = G.theme()
+    item.border:SetVertexColor(0, 0, 0, 0)
+    if active then item.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .55)
+    else item.background:SetVertexColor(0, 0, 0, 0) end
+    if item.bar then item.bar:SetShown(active) ; item.bar:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1) end
+    if item.titleText then
+        if active then item.titleText:SetTextColor(.97, .90, .78) else item.titleText:SetTextColor(.80, .73, .64) end
+    end
+end
+
+-- The window's own colors for the chosen theme.
+function G.paintWindow()
+    local t = G.theme()
+    local bg, rule, tint = t.background or {.07, .06, .06}, t.accent, t.banner
+    frame.ledgerBg:SetVertexColor(bg[1], bg[2], bg[3], db.ui.opacity)
+    frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
+    -- The banner and the footer keep the guild's crimson (#6B0301) whatever theme is chosen.
+    local band = G.THEMES["Knight's Codex"].active
+    frame.bannerFill:SetVertexColor(band[1], band[2], band[3], 1)
+    if G.footBar then G.footBar:SetVertexColor(band[1], band[2], band[3], 1) end
+    if G.railBg then
+        -- The side menu's strip is a shade darker than the window and just as see-through.
+        G.railBg:SetVertexColor(bg[1] * .8, bg[2] * .8, bg[3] * .8, db.ui.opacity)
+        G.railLine:SetVertexColor(rule[1], rule[2], rule[3], .25)
+    end
+    for _, line in ipairs({frame.ledgerRule, frame.edges[1], frame.edges[2], frame.edges[3], frame.edges[4], G.sideLine, G.tabRule, G.footRule}) do
+        if line then line:SetVertexColor(rule[1], rule[2], rule[3], line == G.sideLine and .35 or 1) end
+    end
+end
+
+-- An icon from the game; a question mark if this client lacks it.
+function G.setIcon(texture, name)
+    texture:SetTexture(G.ICON .. (name or "INV_Misc_QuestionMark"))
+    if texture.SetTexCoord then texture:SetTexCoord(.08, .92, .08, .92) end
+    if texture.GetTexture and not texture:GetTexture() then texture:SetTexture(G.ICON .. "INV_Misc_QuestionMark") end
+end
+
+function G.styledButton(parent)
+    local item = CreateFrame("Button", nil, parent)
+    item.border = solidTexture(item, "BACKGROUND")
+    item.border:SetAllPoints(item)
+    item.background = solidTexture(item, "BORDER")
+    item.background:SetPoint("TOPLEFT", 1, -1)
+    item.background:SetPoint("BOTTOMRIGHT", -1, 1)
+    local highlight = solidTexture(item, "HIGHLIGHT")
+    highlight:SetAllPoints(item)
+    highlight:SetVertexColor(.83, .72, .55, .15)
+    item.badgeBg = item:CreateTexture(nil, "ARTWORK")
+    item.badgeBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    item.badgeBg:SetVertexColor(.53, .02, .02, 1)
+    item.badgeBg:SetPoint("TOPRIGHT", -4, -4)
+    item.badgeBg:SetSize(20, 14)
+    item.badgeBg:Hide()
+    item.badge = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    item.badge:SetPoint("CENTER", item.badgeBg, "CENTER", 0, 0)
+    item.badge:SetTextColor(.95, .90, .82)
+    local setBadge = item.badge.SetText
+    item.badge.SetText = function(self, value)
+        setBadge(self, value)
+        item.badgeBg:SetShown(value ~= nil and value ~= "")
+        if value and value ~= "" then item.badgeBg:SetWidth(math.max(16, 8 + 7 * #tostring(value))) end
+    end
+    return item
+end
+
+-- A row with an icon, a title and, if wanted, a caption below it.
+function G.listRow(parent, iconName, withCaption)
+    local item = G.styledButton(parent)
+    item.icon = item:CreateTexture(nil, "ARTWORK")
+    G.setIcon(item.icon, iconName)
+    item.bar = item:CreateTexture(nil, "ARTWORK")
+    item.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+    item.bar:SetPoint("TOPLEFT", 0, 0)
+    item.bar:SetPoint("BOTTOMLEFT", 0, 0)
+    item.bar:SetWidth(3)
+    item.bar:Hide()
+    item.label = item:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    item.label:SetJustifyH("LEFT")
+    -- One line only: a long name is shortened with "..." rather than wrapping over the row below.
+    if item.label.SetWordWrap then item.label:SetWordWrap(false) end
+    if item.label.SetMaxLines then item.label:SetMaxLines(1) end
+    item.titleText = item.label
+    detailTexts.headings[#detailTexts.headings+1] = {fs = item.label, size = 12, obj = "GameFontNormal"}
+    item.caption = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    item.caption:SetJustifyH("LEFT")
+    if item.caption.SetWordWrap then item.caption:SetWordWrap(false) end
+    item.caption:SetTextColor(.62, .55, .48)
+    item.caption:SetShown(withCaption and true or false)
+    item.withCaption = withCaption
+    item.badgeBg:ClearAllPoints()
+    item.badgeBg:SetPoint("RIGHT", -8, 0)
+    return item
+end
+
+-- Size a row: icon at the left, the title beside it, the caption under the title.
+function G.fitRow(item, height)
+    local iconSize = math.min(height - 6, item.withCaption and 30 or 18)
+    item.icon:ClearAllPoints()
+    item.icon:SetPoint("LEFT", 8, 0)
+    item.icon:SetSize(iconSize, iconSize)
+    item.label:ClearAllPoints()
+    item.caption:ClearAllPoints()
+    local showCaption = item.withCaption and height >= 30
+    item.caption:SetShown(showCaption and true or false)
+    if showCaption then
+        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, 0)
+        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, -3)
+        item.caption:SetPoint("RIGHT", -40, 0)
+    else
+        item.label:SetPoint("LEFT", item.icon, "RIGHT", 8, 0)
+    end
+    item.label:SetPoint("RIGHT", -34, 0)
+end
+
+function sealMessage(what)
+    return what .. " proposed. It takes effect once the Arch Lich and two Officers have sealed it under Seals."
+end
+
+function action(parent, x, width, name, callback, raise)
+    local item = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    item:SetSize(width, 28)
+    item:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 5 + (raise or 0))
+    item:SetText(name)
+    item:SetScript("OnClick", function()
+        local ok, message = pcall(callback)
+        if not ok then
+            message = tostring(message):match(":%d+: (.*)$") or tostring(message)
+        end
+        status:SetText(safeText(message or ""))
+    end)
+    -- Hover help (0.96.0): one line on what the button does.
+    item.helpName, item.helpParent = name, parent
+    item:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+    item:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    return item
+end
+
+function G.wantedCount()
+    local n = db and db.ui and tonumber(db.ui.wantedCount) or 3
+    return (n == 5 or n == 10) and n or 3
+end
+
+-- Matchup tip on an enemy player's tooltip: the top tip for their class.
+function G.tipTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name, class = G.enemyIn(unit)
+    if not class then return end
+    if db.ui.tipLine == "kos" and not (name and ns.guildWar(db).kos[ns.shortName(name)]) then return end
+    local t = ns.topTip(db, class)
+    if t then tt:AddLine("Tip: " .. safeText(t.text), .75, .9, .75, true) end
+end
+
+function G.reviewer() return myRank() == "Knight" or myRank() == "Inner Council" end
+
+function G.undoable(what, fn)
+    if G.undoPending and not G.undoPending.cancelled then pcall(G.undoPending.fn) end
+    local p = {fn = fn}
+    G.undoPending = p
+    G.undoBtn:Show()
+    local function go()
+        if p.cancelled then return end
+        if G.undoPending == p then G.undoPending = nil; G.undoBtn:Hide() end
+        local ok, err = pcall(fn)
+        if not ok then status:SetText(tostring(err)) end
+        if refresh then pcall(refresh) end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(10, go) else go() end
+    return what .. ". Undo within 10 seconds."
+end
+
+function G.openMatch(t)
+    for _, m in ipairs(t and t.rounds[#t.rounds] or {}) do if not m.winner and not m.bye then return m end end
+    return nil
+end
+
+-- Minutes from one "YYYY-MM-DDTHH:MM" time to another.
+function G.minutesBetween(a, b)
+    local function t(x)
+        local y, mo, d, h, mi = tostring(x):match("^(%d+)%-(%d+)%-(%d+)T?(%d*):?(%d*)")
+        if not y then return nil end
+        return time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h) or 0, min = tonumber(mi) or 0})
+    end
+    local ta, tb = t(a), t(b)
+    return ta and tb and math.floor((tb - ta) / 60) or nil
+end
+
+-- The game's duel line: practice records, tournament results the organizer confirms, and the client check.
+function G.onSystemLine(text)
+    if not G.featureOn("duels") then return end
+    local winner, loser = ns.duelResult(text, _G.DUEL_WINNER_KNOCKOUT, _G.DUEL_WINNER_RETREAT)
+    if not winner then return end
+    G.can.duelLine = true
+    if not (roster[winner] and roster[loser]) then return end
+    if ns.sameName(winner, me) or ns.sameName(loser, me) then
+        local other = ns.sameName(winner, me) and loser or winner
+        print("|cffbb9a6eBlack Ledger:|r " .. ns.noteDuel(db, me, winner, loser, roster[other] and roster[other].class, time()))
+        local d = ns.duels(db)
+        local n = 0
+        for _, x in ipairs(d.list) do if x.at > time() - 30 * 86400 then n = n + 1 end end
+        G.markEarned(ns.earnMark(db, "duelist", time()))
+    end
+    -- The organizer sees a match between the two named fighters, and confirms its winner.
+    local t = G.myTourney(true)
+    local m = G.openMatch(t)
+    if m and ((ns.sameName(m.a, winner) and ns.sameName(m.b, loser)) or (ns.sameName(m.b, winner) and ns.sameName(m.a, loser))) then
+        G.alert("tourney", ("%s beat %s. Confirm with Won: %s on Duel Grounds"):format(winner, loser, winner), {subject = m.id})
+    end
+end
+
+function G.riteOnKill(victim)
+    local b, role = ns.myBlooding(db, me)
+    if not b or role ~= "recruit" then return end
+    local grouped = false
+    for _, n in ipairs(G.groupGuildmates()) do if ns.sameName(n, b.knight) then grouped = true end end
+    if grouped then G.claimRite("blood") end
+    if ns.guildWar(db).kos[ns.shortName(victim)] then G.claimRite("answer") end
+end
+
+-- Once a minute: The Watch, escorts arriving, the weekly Chronicle, drill reminders, the queue reminder.
+function G.fightTick(now)
+    local b, role = ns.myBlooding(db, me)
+    if b and role == "recruit" and ns.isGround(G.zoneName()) then
+        local grouped = false
+        for _, n in ipairs(G.groupGuildmates()) do if ns.sameName(n, b.knight) then grouped = true end end
+        if grouped then
+            db.watchMinutes = type(db.watchMinutes) == "table" and db.watchMinutes or {}
+            db.watchMinutes[b.id] = (db.watchMinutes[b.id] or 0) + 1
+            if db.watchMinutes[b.id] >= ns.WATCH_MINUTES then pcall(G.claimRite, "watch") end
+        end
+    end
+    local week = ns.resetWeekStart(now)
+    if G.featureOn("warchronicle") and db.chronicleWeek ~= week then
+        db.chronicleWeek = week
+        G.notice("guild", "Black Ledger: this week's War Chronicle is written. Guild tab, War Chronicle.")
+    end
+    local realm = G.realmNow()
+    for _, e in ipairs(ns.upcomingEvents and ns.upcomingEvents(db, realm) or {}) do
+        if (e.kind == "Drill" or e.kind == "Duel night") and type(e.startsAt) == "string" then
+            local left = G.minutesBetween(realm, e.startsAt)
+            if left and left > 0 and left <= 15 and not (G.reminded or {})[e.id] then
+                G.reminded = G.reminded or {}
+                G.reminded[e.id] = true
+                G.alert("drill", ("%s in %d minutes: %s"):format(e.kind, left, tostring(e.title)), {subject = e.id})
+            end
+        end
+    end
+    local w = ns.warbandOf(db, me)
+    if w and ns.sameName(w.leader, me) and #w.members >= w.size and not w.reminded then
+        w.reminded = true
+        G.alert("warband", w.name .. " is full. Queue with the game's own join button.", {subject = w.id})
+    end
+end
+
+function G.memberNear(name, yards)
+    if db.ui.bondZoneOnly then
+        local m = roster[ns.shortName(name)]
+        return m ~= nil and m.zone ~= nil and m.zone == G.zoneName()
+    end
+    local d = G.memberYards(name)
+    return d ~= nil and d <= yards
+end
+
+-- A guild member's name as typed, in any case.
+function G.rosterName(text)
+    local t = ns.shortName(tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()
+    for name in pairs(roster) do if name:lower() == t then return name end end
+    return nil
+end
+
+function G.guideOnce()
+    if db.ui.guideShown or not G.featureOn("guide") then return end
+    db.ui.guideShown = true
+    G.alert("pvpguide", "New to PvP here? Type /bl guide for the five things to do", {subject = "once"})
+end
+
+-- Bone Deck and Weekly Rite (0.90.0, Rites.lua). ------------------------------------------------------------
+function G.riteDb() return G.riteSampleDb or db end
+
+function G.riteDraw()
+    if G.drawTracker then pcall(G.drawTracker, "rite") end
+    if G.nav and G.nav.view == "bonedeck" and frame:IsShown() then pcall(refresh) end
+end
+
+-- Seconds your clock is ahead of UTC, and your local day number.
+function G.localOffset(now)
+    local l, u = date("*t", now), date("!*t", now)
+    local diff = (l.hour * 60 + l.min) - (u.hour * 60 + u.min)
+    if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
+    return diff * 60
+end
+
+-- Days and nights are counted on the game server's clock, so moving the computer's clock deals nothing new.
+function G.dayStart(now) return now - (now + G.localOffset(now)) % 86400 end
+
+function G.localDay(now) return math.floor((now + G.localOffset(now)) / 86400) end
+
+function G.toMidnight(now) return 86400 - (now + G.localOffset(now)) % 86400 end
+
+function G.spanText(seconds)
+    local m = math.max(1, math.ceil(seconds / 60))
+    return m >= 60 and ("%d h %d min"):format(math.floor(m / 60), m % 60) or (m .. " min")
+end
+
+function G.council() return myRank() == "Inner Council" end
+
+function G.questItemTooltip(tt, itemId)
+    if itemId and G.questStarterNow and G.questStarterNow[itemId] and G.featureOn("queststarters") then
+        tt:AddLine("Black Ledger: starts a quest. Do not sell.", 1, .82, 0)
+    end
+end
+
+-- Questie, when it is installed and shares its data. Read at runtime, never copied.
+function G.questie()
+    if not G.featureOn("questie") then return nil end
+    if G.questieMods ~= nil then return G.questieMods or nil end
+    local L = QuestieLoader
+    if not (type(L) == "table" and L.ImportModule) then return nil end
+    local ok, qdb = pcall(L.ImportModule, L, "QuestieDB")
+    local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
+    if ok and type(qdb) == "table" and qdb.QueryQuestSingle and qdb.QueryNPCSingle and type(qdb.QuestPointers) == "table" then
+        G.questieMods = {q = qdb, z = okZ and type(zdb) == "table" and zdb or nil}
+        return G.questieMods
+    end
+    return nil
+end
+
+function G.placeKey(name) return (tostring(name or ""):lower():gsub("^the ", ""):gsub("[^%a]", "")) end
+
+function G.areaName(id)
+    local ok, name = pcall(C_Map and C_Map.GetAreaInfo or function() end, id)
+    return ok and name or nil
+end
+
+-- Questie's quests by the place they belong to: [place key] = {quest ids}. Built once.
+function G.questiePlaces()
+    local Q = G.questie()
+    if not Q then return nil end
+    if G.questieIndex then return G.questieIndex end
+    local index, names, count = {}, {}, 0
+    for id in pairs(Q.q.QuestPointers) do
+        local ok, zone = pcall(Q.q.QueryQuestSingle, id, "zoneOrSort")
+        if ok and tonumber(zone) and zone > 0 then
+            if names[zone] == nil then names[zone] = G.areaName(zone) or false end
+            if names[zone] then
+                local key = G.placeKey(names[zone])
+                index[key] = index[key] or {}
+                table.insert(index[key], id)
+                count = count + 1
+            end
+        end
+    end
+    G.questieIndex, G.questieCount = index, count
+    return index
+end
+
+-- Where a quest is given or handed in: name, zone and a map pin, from Questie.
+function G.questieNpc(list)
+    local Q = G.questie()
+    local npc = Q and type(list) == "table" and type(list[1]) == "table" and list[1][1]
+    if not npc then return nil end
+    local okN, name = pcall(Q.q.QueryNPCSingle, npc, "name")
+    local okS, spawns = pcall(Q.q.QueryNPCSingle, npc, "spawns")
+    local out = {name = okN and name or nil}
+    if okS and type(spawns) == "table" then
+        for zone, points in pairs(spawns) do
+            local p = type(points) == "table" and points[1]
+            if p and tonumber(p[1]) and tonumber(p[2]) then
+                out.zone = G.areaName(zone)
+                local okM, mapID = pcall(Q.z and Q.z.GetUiMapIdByAreaId or function() end, Q.z, zone)
+                if okM and tonumber(mapID) then out.pin = {mapID = mapID, x = p[1] / 100, y = p[2] / 100, name = out.name or "Quest giver"} end
+                break
+            end
+        end
+    end
+    return out.name and out or nil
+end
+
+function G.questieQuest(id, field)
+    local Q = G.questie()
+    local ok, v = pcall(Q.q.QueryQuestSingle, id, field)
+    return ok and v or nil
+end
+
+-- Before you go: quests for a dungeon that you neither have nor finished. nil when Questie shares nothing.
+function G.questsLacking(place)
+    local index = G.questiePlaces()
+    if not index then return nil end
+    local have = {}
+    for _, q in ipairs(G.questLog() or {}) do have[q.id] = true end
+    local level = UnitLevel and tonumber(UnitLevel("player")) or 60
+    local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    local out = {}
+    for _, id in ipairs(index[G.placeKey(place)] or {}) do
+        local okDone, done = pcall(flagged or function() end, id)
+        local races = tonumber(G.questieQuest(id, "requiredRaces")) or 0
+        local need = tonumber(G.questieQuest(id, "requiredLevel")) or 0
+        local horde = races == 0 or not bit
+        for _, r in ipairs(G.HORDE_RACES) do horde = horde or bit.band(races, r) ~= 0 end
+        if not have[id] and not (okDone and done) and horde and need <= level then
+            local giver = G.questieNpc(G.questieQuest(id, "startedBy"))
+            out[#out+1] = {id = id, title = tostring(G.questieQuest(id, "name") or ("Quest " .. id)), level = need, giver = giver}
+        end
+    end
+    table.sort(out, function(a, b) return a.title < b.title end)
+    return out
+end
+
+function G.beforeYouGo(place, force)
+    if not G.featureOn("beforeyougo") then return nil end
+    local list = G.questsLacking(place)
+    if not list then return nil end
+    G.questPlace = place
+    if #list > 0 or force then
+        G.alert("beforeyougo", #list == 0 and ("Before you go: you lack no quest for %s"):format(place)
+            or ("Before you go: %d quest%s for %s you do not have. First: %s%s. Dungeons and raids lists them"):format(#list, #list == 1 and "" or "s", place, list[1].title,
+                list[1].giver and (" from " .. list[1].giver.name .. (list[1].giver.zone and (", " .. list[1].giver.zone) or "")) or ""), {subject = place, force = force})
+    end
+    G.questDraw()
+    return list
+end
+
+function G.questGroupChanged()
+    if not db then return end
+    local n = #G.questGroup()
+    if n >= 3 and (G.questGroupSize or 0) < 3 then
+        local place = G.questDungeonGuess()
+        if place then pcall(G.beforeYouGo, place) end
+    end
+    if n > 1 and (G.questGroupSize or 0) <= 1 then G.questToldAt = nil; pcall(G.questTell, true) end
+    G.questGroupSize = n
+    G.questDraw()
+end
+
+-- Turn-in reminder: finished quests in your log, and who takes them. nil when Questie shares nothing.
+function G.questTurnIns()
+    if not G.questie() then return nil end
+    local out = {}
+    for _, q in ipairs(G.questLog() or {}) do
+        if q.done then out[#out+1] = {id = q.id, title = q.title, giver = G.questieNpc(G.questieQuest(q.id, "finishedBy"))} end
+    end
+    return out
+end
+
+function G.turnInReminder(force)
+    if not G.featureOn("turnin") then return nil end
+    local list = G.questTurnIns()
+    if not list or (#list == 0 and not force) then return list end
+    local parts = {}
+    for i, t in ipairs(list) do
+        if i > 3 then break end
+        parts[#parts+1] = t.title .. (t.giver and (" at " .. t.giver.name .. (t.giver.zone and (", " .. t.giver.zone) or "")) or "")
+    end
+    G.alert("turnin", #list == 0 and "Turn in: nothing is ready" or ("Turn in %d quest%s: %s%s"):format(#list, #list == 1 and "" or "s", table.concat(parts, ". "),
+        #list > 3 and (" and %d more"):format(#list - 3) or ""), {subject = "run" .. time(), force = force})
+    return list
+end
+
+function G.questCheckLines(out)
+    local list = G.questLog()
+    out[#out+1] = list and ("  Quest log: readable, %d quest%s. Group quests and Share all use it."):format(#list, #list == 1 and "" or "s")
+        or "  Quest log: not readable here. Group quests and Share all stay empty."
+    out[#out+1] = G.questStarters() and "  Quest items in bags: readable. Quest starters are flagged." or "  Quest items in bags: not readable here. Quest starters are not flagged."
+    if not (type(QuestieLoader) == "table") then
+        out[#out+1] = "  Questie: not installed. Before you go and the Turn-in reminder stay hidden."
+    elseif not G.questie() then
+        out[#out+1] = G.featureOn("questie") and "  Questie: installed, but it does not share its data. Before you go and the Turn-in reminder stay hidden."
+            or "  Questie: installed. Its switch is off in Settings, Feature switches."
+    else
+        G.questiePlaces()
+        out[#out+1] = ("  Questie: shares its data. %d quests with a place are known."):format(G.questieCount or 0)
+    end
+end
+
+function G.premadeMine()
+    for _, p in ipairs(ns.premadeList(db, G.serverNow())) do if ns.sameName(p.by, me) then return p end end
+end
+
+function G.premadeToggle(p)
+    local mine = ns.shortName(me)
+    if p.by == mine then return G.premadeInvite(p) end
+    if p.signed[mine] then G.premadeSend("leave", {id = p.id}); return "You left the premade for " .. p.bg end
+    G.premadeSend("join", {id = p.id})
+    return "Signed up for " .. p.bg .. ". " .. p.by .. " invites when it starts"
+end
+
+function G.premadeInvite(p)
+    p = assert(p or G.premadeMine(), "You lead no premade")
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite, "Invites are not available here")
+    local n = 0
+    for _, name in ipairs(ns.premadeNames(p)) do
+        if not ns.sameName(name, me) then
+            for rname, m in pairs(roster) do if ns.shortName(rname) == name and m.online then invite(name); n = n + 1 end end
+        end
+    end
+    return n == 0 and "Nobody else signed up is online" or ("Invited %d signed member%s"):format(n, n == 1 and "" or "s")
+end
+
+function G.onPremadeHeard(kind, id)
+    if G.nav and G.nav.view == "lfg" and frame:IsShown() then pcall(refresh) end
+    local p = ns.premades(db)[id]
+    if not p or not G.featureOn("premades") then return end
+    if kind == "premade-post" and not ns.sameName(p.by, me) then
+        G.alert("premade", ns.premadeLine(p, G.serverNow(), me) .. ". Looking for group has Sign up", {subject = id})
+    elseif kind == "premade-cancel" and p.signed[ns.shortName(me)] and not ns.sameName(p.by, me) then
+        G.alert("premade", ("Premade cancelled: %s, led by %s"):format(p.bg, p.by), {subject = id .. "x"})
+    end
+end
+
+-- 0.97.0 (Banner.lua): Same layer?, the Banner and the War Camp.
+function G.bfDb() return G.bfSample or db end
+
+-- Where a guildmate is from the Guild Map: yards, a compass word, the angle and a pin. Nil when not on your map.
+function G.bfWhere(name)
+    local p
+    for who, q in pairs(G.gm and G.gm.members or {}) do if ns.sameName(who, name) and q.mapID and q.x and q.y then p = q end end
+    if G.bfSample and G.bfSample.where then return unpack(G.bfSample.where) end
+    local map, x, y = G.myMapSpot()
+    if not (p and map) then return nil end
+    local px, py = G.gm.onMap(p, map)
+    local w, h
+    if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(map) end
+    if not (px and w and h) then return nil end
+    local east, north = (px - x) * w, -(py - y) * h
+    local word, angle = ns.compassWord(east, north)
+    return math.sqrt(east * east + north * north), word, angle, {mapID = p.mapID, x = p.x, y = p.y, name = ns.shortName(name)}
+end
+
+-- The arrow: it turns toward the Banner as you turn. Hidden in instances and with no Banner.
+function G.bannerArrow()
+    local b = G.featureOn("banner") and not G.instanceKind() and ns.bannerNow(G.bfDb(), G.serverNow()) or nil
+    local yards, _, angle
+    if b and not ns.sameName(b.by, me) then yards, _, angle = G.bfWhere(b.by) end
+    if not (b and yards and angle) or (db.ui and db.ui.bannerArrowOff) then
+        if G.bfArrow then G.bfArrow:Hide() end
+        return nil
+    end
+    if not G.bfArrow then
+        local f = CreateFrame("Frame", "UDLBlackLedgerBannerArrow", UIParent)
+        f:SetSize(44, 44)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -150)
+        f.tex = f:CreateTexture(nil, "OVERLAY")
+        f.tex:SetAllPoints(f)
+        f.tex:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
+        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.text:SetPoint("TOP", f, "BOTTOM", 0, 2)
+        G.bfArrow = f
+    end
+    local facing = GetPlayerFacing and select(2, pcall(GetPlayerFacing)) or nil
+    if not (G.readable(facing) and type(facing) == "number") then facing = 0 end
+    if G.bfArrow.tex.SetRotation then G.bfArrow.tex:SetRotation(-angle - facing) end
+    G.bfArrow.turn = -angle - facing
+    G.bfArrow.text:SetText(("%s %d yd"):format(b.by, math.floor(yards + 0.5)))
+    G.bfArrow:Show()
+    return yards
+end
+
+function G.lyNote(unit)
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local name = UnitName(unit)
+    if not (G.readable(name) and type(name) == "string") or not roster[ns.shortName(name)] then return end
+    G.lySeen[ns.shortName(name)] = time()
+    G.can.layerSeen = (G.can.layerSeen or 0) + 1
+end
+
+-- Can the addon tell? Only while friendly nameplates are on, so a guildmate in sight is noticed.
+function G.lyCanTell()
+    if db.ui.layerManual then return false end
+    local ok, v = pcall(GetCVar or error, "nameplateShowFriends")
+    return ok and G.readable(v) and tostring(v) == "1"
+end
+
+-- I cannot see you: asks the guildmate for an invite. Joining their group puts you on their layer.
+function G.layerAsk(name)
+    assert(courier and not G.bfSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("samelayer"), "Same layer? is off in Settings, Feature switches.")
+    assert(not G.instanceKind(), "Same layer? is for the open world")
+    name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then
+        local s = G.lySuspects()[1]
+        if s then name = s.name
+        else
+            local best
+            for n, v in pairs(G.lyNear) do if not best or v.yards < best.yards then best = {name = n, yards = v.yards} end end
+            name = best and best.name or ""
+        end
+    end
+    assert(name ~= "", "Name the guildmate, like /bl layer Morth")
+    local found
+    for n in pairs(roster) do if n:lower() == ns.shortName(name):lower() then found = n end end
+    assert(found and roster[found].online, "No guildmate by that name is online")
+    assert(not ns.sameName(found, me), "That is you")
+    courier.post(ns.buildLayerAsk(me, found, G.serverNow()), {[found] = true}, "Same layer")
+    return ("Asked %s for an invite. Joining their group puts you on their layer"):format(found)
+end
+
+function G.onLayerAsk(from)
+    if not G.featureOn("samelayer") then return end
+    G.lyAsks[from] = time()
+    if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    G.alert("samelayer", ("%s cannot see you: likely another layer. The Same layer tracker has Invite, or type /bl layer invite"):format(from), {subject = "ask" .. from})
+end
+
+function G.layerInvite(name)
+    name = name and name ~= "" and name or G.lyAsking()[1]
+    assert(name, "Nobody asked")
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite, "Invites are not available here")
+    invite(name)
+    G.lyAsks[name] = nil
+    if G.drawTracker then pcall(G.drawTracker, "samelayer") end
+    return "Invited " .. name .. ". In your group they join your layer"
+end
+
+function G.layerAction()
+    if not G.featureOn("samelayer") then return nil end
+    local asks = G.lyAsking()
+    if #asks > 0 then return "Invite " .. asks[1] end
+    if #G.lySuspects() > 0 then return "I cannot see you" end
+end
+
+function G.layerOnAction()
+    local ok, msg = pcall(function()
+        if #G.lyAsking() > 0 then return G.layerInvite() end
+        return G.layerAsk()
+    end)
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+end
+
+function G.layerLines()
+    local out = {}
+    for _, name in ipairs(G.lyAsking()) do out[#out+1] = {name .. " cannot see you", "gold"} end
+    for _, s in ipairs(G.lySuspects()) do out[#out+1] = {("%s is %d yards away but not in sight"):format(s.name, math.floor(s.yards + 0.5))} end
+    return out
+end
+
+-- The War Camp.
+function G.campSkills()
+    local skills = {}
+    pcall(function()
+        for i = 1, (GetNumSkillLines and GetNumSkillLines()) or 0 do
+            local name, header = GetSkillLineInfo(i)
+            if G.readable(name) and type(name) == "string" and not header then skills[name] = true; G.can.campSkills = true end
+        end
+    end)
+    return skills
+end
+
+function G.onCampHeard(kind)
+    if G.drawTracker then pcall(G.drawTracker, "warcamp") end
+    if G.nav and (G.nav.view == "warroom" or G.nav.view == "calendar") and frame:IsShown() then pcall(refresh) end
+    local c = db.camp
+    if not (c and G.featureOn("warcamp")) or ns.sameName(c.by, me) then return end
+    if kind == "camp-plan" then
+        G.alert("warcamp", ("%s planned a War Camp at %s, %s. Tick the piece you bring on the War Camp tracker"):format(c.by, c.place, ns.campWhen(c, G.serverNow())), {subject = c.id})
+    elseif kind == "camp-strike" then
+        G.alert("warcamp", ("The War Camp at %s is struck"):format(c.place), {subject = c.id .. "x"})
+    end
+end
+
+function G.bfCheckLines(out)
+    out[#out+1] = (db.ui.layerManual and "  Same layer: set to ask by hand. /bl layer and a name asks for an invite.")
+        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %d guildmates seen this session. A guildmate beside you but never seen is flagged."):format(G.can.layerSeen or 0))
+        or "  Same layer: friendly nameplates are off, so the addon cannot tell. /bl layer and a name asks for an invite."
+    out[#out+1] = G.can.campSkills and "  War Camp: your professions are readable, so pieces you could bring are marked. The piece list itself is typed by hand."
+        or "  War Camp: the game lists no camp pieces to addons. The piece list is typed by hand."
+end
+
+function G.onLastWordHeard(kind, rec, sender)
+    if type(rec) ~= "table" then return end
+    if kind == "lastword-ask" then
+        -- Only the avenger answers, and only for a kill this addon was paid for itself.
+        if courier and rec.claim and rec.paidMe and ns.sameName(rec.claim.by, me) then
+            courier.post(ns.buildLastWord("claim", me, {id = rec.id, at = rec.claim.at}), {[sender] = true}, "Last word")
+        end
+        return
+    end
+    if not G.featureOn("lastword") then return end
+    if kind == "lastword-stake" and not ns.sameName(rec.by, me) and ns.lastWordOpen(rec, G.serverNow()) then
+        G.alert("lastword", ("%s's last word: avenge me on %s. %d Souls to whoever kills them in the open world"):format(rec.by, rec.enemy, rec.stake), {subject = rec.id})
+    elseif kind == "lastword-claim" then
+        if ns.sameName(rec.by, me) then
+            if rec.back and rec.mine then
+                -- The stake came back before this kill was heard: it goes to the avenger after all.
+                local s = ns.souls(db)
+                s.banked = math.max(0, s.banked - rec.stake)
+                rec.back = nil
+                G.alert("lastword", ("%s avenged you on %s and took your %d Souls"):format(rec.claim.by, rec.enemy, rec.stake), {subject = rec.id .. "paid"})
+            else pcall(G.lwSettle) end
+        elseif not ns.sameName(rec.claim.by, me) then
+            G.alert("lastword", ("%s avenged %s on %s and took the %d Souls"):format(rec.claim.by, rec.by, rec.enemy, rec.stake), {subject = rec.id .. "claim"})
+        end
+    end
+    G.lwDraw()
+end
+
+function G.vcSay(line, force)
+    if not (db and db.ui and line and ns.VOICE[line]) then return false end
+    if not force then
+        if not G.featureOn("myrkulvoice") then return false end
+        if G.vc.core[line] and not ns.voiceCoreOn(db.ui, line) then return false end
+        -- Two lines never talk over each other. The text alert of the second one still shows.
+        if G.vc.at and time() - G.vc.at < 2 and G.vc.line ~= line then return true end
+    end
+    if not PlaySoundFile then G.can.voice = "missing"; return false end
+    for _, f in ipairs(ns.voiceFiles(db.ui, line)) do
+        local ok, played = pcall(PlaySoundFile, f.file, f.channel)
+        if ok and played then
+            G.can.voice, G.vc.line, G.vc.at = "played", line, time()
+            return true
+        end
+    end
+    G.can.voice, G.vc.refused = "refused", line
+    return false
+end
+
+-- A kill: "A soul is claimed" in place of the Bloodrush and rare soul sounds.
+function G.vcAfterKill(ok, ...)
+    local muted = G.vcKill and G.vcKill.muted
+    G.vcKill = nil
+    if not G.vcSay("kill") and muted then G.soulSound(muted) end
+    if not ok then error((...), 0) end
+    return ...
+end
+
+function G.vcCheckLines(out)
+    local v = ns.voiceVolume(db.ui)
+    out[#out+1] = "  Myrkul speaks: " .. ((G.can.voice == "played" and "the game played his last line.")
+        or (G.can.voice == "refused" and "the game refused a voice file. Alerts play their old sounds.")
+        or (G.can.voice == "missing" and "the game cannot play sound files. Alerts play their old sounds.")
+        or "no line tried yet. /bl test voice plays one.") .. " Volume: " .. v.name .. ". Switch: " .. G.onOff(G.featureOn("myrkulvoice")) .. "."
+end
+
+-- Streamer mode: the switch is the feature switch, so Settings, the key and /bl streamer all turn the same thing.
+function G.stCover()
+    local key = G.nav and G.nav.view
+    local on = ns.stream.on and key and ns.STREAM_HIDDEN[key] and views[key] and true or false
+    if not on then if G.stCoverFrame then G.stCoverFrame:Hide() end return false end
+    local c = G.stCoverFrame
+    if not c then
+        c = CreateFrame("Frame", nil, frame)
+        c.bg = c:CreateTexture(nil, "BACKGROUND")
+        c.bg:SetAllPoints(c)
+        c.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        c.bg:SetVertexColor(.067, .063, .055, 1)
+        c.text = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        c.text:SetPoint("CENTER", 0, 10)
+        c.text:SetTextColor(.86, .79, .69)
+        c.text:SetText("Streamer mode: this screen is hidden")
+        c.sub = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        c.sub:SetPoint("TOP", c.text, "BOTTOM", 0, -8)
+        c.sub:SetText("Turn it off with your key, /bl streamer or Settings, Feature switches.")
+        if c.EnableMouse then c:EnableMouse(true) end
+        G.stCoverFrame = c
+    end
+    c:ClearAllPoints()
+    c:SetAllPoints(views[key])
+    if c.SetFrameLevel and frame.GetFrameLevel then
+        local level = frame:GetFrameLevel()
+        pcall(c.SetFrameLevel, c, (tonumber(level) or 1) + 200)
+    end
+    c:Show()
+    return true
+end
+
+function G.stWrap(obj)
+    local set = obj.SetText
+    if type(set) ~= "function" then return end
+    obj.udlMask = true
+    obj.SetText = function(self, value, ...)
+        if ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        return set(self, value, ...)
+    end
+    local now = obj.GetText and obj:GetText()
+    if ns.stream.on and type(now) == "string" and now ~= "" then
+        local masked = ns.streamMask(now)
+        if masked ~= now then set(obj, masked) end
+    end
+end
+
+function G.stWalk(parent)
+    if type(parent) ~= "table" then return end
+    if parent.GetRegions then
+        for _, r in ipairs({parent:GetRegions()}) do
+            if type(r) == "table" and not r.udlMask and r.GetObjectType and r:GetObjectType() == "FontString" then G.stWrap(r) end
+        end
+    end
+    if parent.GetChildren then
+        for _, child in ipairs({parent:GetChildren()}) do
+            if type(child) == "table" then
+                if not child.udlMask and child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then G.stWrap(child) end
+                G.stWalk(child)
+            end
+        end
+    end
+end
+
+-- While the mode is on, new rows are found four times a second.
+function G.stPulse()
+    if G.stPulseFrame or not CreateFrame then return end
+    G.stPulseFrame = CreateFrame("Frame", nil, frame)
+    G.stPulseFrame:SetScript("OnUpdate", function(self, elapsed)
+        self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
+        if self.wait < 0.25 then return end
+        self.wait = 0
+        if ns.stream.on then pcall(G.stWalk, frame) end
+    end)
+end
+
+function G.stBadge()
+    if not ns.stream.on then if G.stBadgeText then G.stBadgeText:Hide() end return end
+    if not G.stBadgeText then
+        G.stBadgeText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        G.stBadgeText:SetPoint("TOP", frame, "TOP", 0, -4)
+        G.stBadgeText:SetTextColor(1, .45, .40)
+        G.stBadgeText:SetText("STREAMER MODE")
+    end
+    G.stBadgeText:Show()
+end
+
+-- Keep the mode, the member numbers, the badge and the cover in step with the switch.
+function G.stSync(quiet)
+    if not (db and db.ui and me) then return end
+    local on = G.featureOn("streamer")
+    if on then
+        local n = 0
+        for _ in pairs(roster) do n = n + 1 end
+        if n ~= G.stCount or not G.stBuilt then ns.streamNames(roster, me); G.stCount, G.stBuilt = n, true end
+    end
+    local changed = ns.stream.on ~= on
+    ns.stream.on = on
+    G.stBadge()
+    if on then G.stPulse() end
+    if changed and not quiet then
+        pcall(refresh)
+        if G.drawTrackers then pcall(G.drawTrackers) end
+    end
+    if on then pcall(G.stWalk, frame) end
+    G.stCover()
+    return changed
+end
+
+function G.stSet(on)
+    ns.setFeature(db.ui, "streamer", on)
+    G.stSync()
+    if G.refreshSettings then pcall(G.refreshSettings) end
+    return on and "Streamer mode is on. Member names read as numbers, and notes, evidence and Council screens are hidden"
+        or "Streamer mode is off"
+end
+
+function G.vcTick() G.stSync() end
+
+function G.vcCmd(word, rest)
+    local sub = tostring(rest or ""):match("^%s*(%S*)")
+    if word == "streamer" then
+        if sub == "on" then return G.stSet(true) end
+        if sub == "off" then return G.stSet(false) end
+        return G.stSet(not G.featureOn("streamer"))
+    end
+    if sub == "on" or sub == "off" then
+        ns.setFeature(db.ui, "myrkulvoice", sub == "on")
+        return sub == "on" and "Myrkul speaks: each alert plays his line in place of its sound" or "Myrkul is silent. Alerts play their old sounds"
+    end
+    if sub == "loud" or sub == "normal" or sub == "soft" then
+        db.ui.voiceVolume = sub
+        G.vcSay("kill", true)
+        return "Myrkul's voice is " .. sub .. (sub == "loud" and ". It plays at the game's Master volume" or ". It follows the game's Dialog volume")
+    end
+    if sub ~= "" then
+        assert(ns.VOICE[sub], "No line by that name. Try /bl voice warhorn, or /bl voice on, off, loud, normal or soft")
+        assert(G.vcSay(sub, true), "The game did not play that line. Alerts keep their old sounds")
+        return "Myrkul speaks: " .. sub
+    end
+    return ("Myrkul speaks is %s, volume %s, %d lines. /bl voice on, off, loud, normal, soft or a line's name"):format(
+        G.onOff(G.featureOn("myrkulvoice")), ns.voiceVolume(db.ui).name, #ns.VOICE_KEYS)
+end
+
+-- 0.101.0 (Marks.lua): the nameplate icon picker, the full enemy card and the login splash. --------------------
+-- Nameplate marks: each of the six kinds has its own icon, size, place, tint and glow.
+function G.mkFlags()
+    return {crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted")}
+end
+
+function G.memberName()
+    local typed = G.noteMember:GetText():gsub("^%s+", ""):gsub("%s+$", "")
+    for name in pairs(roster) do if name:lower() == typed:lower() then return name end end
+    return typed ~= "" and typed or nil
+end
+
+function G.conductText(name)
+    local list = db.conduct and db.conduct[tostring(name):gsub("%-.*$", ""):lower()]
+    if not list or not next(list) then return "" end
+    local rows = {"\n\nConduct warnings (sealed by the Arch Lich and two Officers):"}
+    for _, w in pairs(list) do rows[#rows+1] = "  • " .. safeText(w.recordedAt:sub(1, 10)) .. " - " .. safeText(w.reason) .. " (" .. safeText(w.reference) .. ")" end
+    return table.concat(rows, "\n")
+end
+
+function G.refreshNotes()
+    local name = G.memberName()
+    G.notesHeading:SetText(name and ("Notes on " .. safeText(name)) or "Member Notes")
+    if not name then
+        G.notesDetails("Type a member's name.\n• Notes here are shared only among the Arch Lich and Officers\n• Conduct warnings need the seals of the Arch Lich and two Officers\n• The member is told, and sees warnings on their Readiness screen")
+        return
+    end
+    local m = roster[name]
+    local rows = {m and (safeText(name) .. " - " .. tostring(m.rankName or m.rank or "no rank") .. (m.daysAway and m.daysAway > 0 and (" - away " .. m.daysAway .. " days") or "")) or (safeText(name) .. " is not in the guild roster.")}
+    local notes = {}
+    for _, n in pairs(db.councilNotes and db.councilNotes[name:lower()] or {}) do if not n.withdrawn then notes[#notes+1] = n end end
+    table.sort(notes, function(a, b) return a.at > b.at end)
+    rows[#rows+1] = #notes > 0 and "\nNotes:" or "\nNo notes."
+    for _, n in ipairs(notes) do rows[#rows+1] = "  • " .. safeText(n.at:sub(1, 10)) .. " - " .. safeText(n.author) .. ": " .. safeText(n.text) end
+    rows[#rows+1] = G.conductText(name)
+    G.notesDetails(table.concat(rows, "\n"))
+end
+
+-- Birthdays: a news line on the day, for members who chose to share theirs.
+function G.birthdayCheck()
+    local today = G.today()
+    local month, dayN = tonumber(today:sub(6, 7)), tonumber(today:sub(9, 10))
+    for _, b in ipairs(ns.birthdaysIn(db, month, roster)) do
+        if b.day == dayN and ns.addNews(db, {key = "birthday:" .. b.name:lower() .. ":" .. today:sub(1, 4), kind = "birthday", subject = b.name,
+            text = "Happy birthday, " .. b.name .. "!"}) and db.ui.birthdayGreet ~= false then
+            G.notice("guild", "Black Ledger: today is " .. b.name .. "'s birthday.")
+        end
+    end
+end
+
+function G.altTag(author)
+    if not (db and db.ui and db.ui.chatTags ~= false) or not (G.readable(author) and type(author) == "string") then return nil end
+    local name = ns.shortName(author)
+    local main = ns.mainOf(db, name)
+    if main and not ns.sameName(main, name) then return "(alt of " .. ns.shortName(main) .. ") " end
+    return nil
+end
+
+function G.hookRosterExtras()
+    if ChatFrame_AddMessageEventFilter then
+        for _, ev in ipairs(G.CHAT_TAG_EVENTS) do ChatFrame_AddMessageEventFilter(ev, G.chatFilter) end
+    end
+    -- The guild window's Members tab from LibGuildRoster, when that library is installed.
+    local lib = LibStub and LibStub("LibGuildRoster-1.0", true)
+    if lib and lib.RegisterGuildTabTooltip then
+        pcall(lib.RegisterGuildTabTooltip, lib, G, function(tt, name) pcall(G.rosterTooltip, tt, ns.shortName(name or "")) end)
+    end
+end
+
+function G.bookTyped()
+    local typed = G.bookName:GetText():gsub("^%s+", ""):gsub("%s+$", "")
+    for name in pairs(roster) do if name:lower() == typed:lower() then return name, typed end end
+    return nil, typed
+end
+
+function G.bookSet(mode) G.bookMode = mode; G.bookName:SetText(""); refresh(); return G.BOOK_MODES[mode] .. "." end
+
+function G.refreshMyRecord()
+    local r = ns.myRecord(db, nil, time())
+    local mine = roster[me] or {}
+    G.recordHeading:SetText("My guild record")
+    local rows = {("%s, %s."):format(safeText(me or "?"), safeText(tostring(mine.rankName or mine.rank or "no guild rank")))}
+    for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = l end
+    rows[#rows+1] = "In the guild, as your Black Ledger first saw you: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet") .. "."
+    local alts = ns.altsOf(db, me or "")
+    local main = ns.mainOf(db, me or "")
+    if not ns.sameName(main, me or "") then rows[#rows+1] = "Alt of " .. safeText(main) .. "." end
+    if #alts > 0 then rows[#rows+1] = "Your alts: " .. safeText(table.concat(alts, ", ")) .. "." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Your rank changes:"
+    if #r.ranks == 0 then rows[#rows+1] = "  None seen yet." end
+    for _, c in ipairs(r.ranks) do rows[#rows+1] = ("  %s  %s (was %s)"):format(date("%d %b %Y", c.at), safeText(c.to), safeText(c.from)) end
+    rows[#rows+1] = ""
+    if G.featureOn("pacts") then
+        rows[#rows+1] = "Blood Pact:"
+        for _, l in ipairs(G.pactLines()) do rows[#rows+1] = "  " .. safeText(l) end
+        local board = G.pactBoardLines(5)
+        if #board > 0 then rows[#rows+1] = "  Pact board, longest unbroken first:" end
+        for _, l in ipairs(board) do rows[#rows+1] = "    " .. safeText(l) end
+        rows[#rows+1] = "  /bl pact Name offers one. /bl pact accept. /bl pact break waits 7 days. Earns Souls and Unbroken. Never Favor."
+        rows[#rows+1] = ""
+    end
+    local bd = ns.birthdayOf(db, me or "")
+    rows[#rows+1] = "Birthday: " .. (bd and ns.birthdayText(bd) or "not shared") .. "."
+    rows[#rows+1] = "Month and day only, like 03-14. Shared with the guild so we can wish you well. Clear it any time."
+    G.recordDetails(table.concat(rows, "\n"))
+end
+
+function G.chooseDate(when)
+    local target = G.dateTarget or UDLBlackLedgerEventDate
+    target:SetText(when)
+    if target == UDLBlackLedgerEventDate then G.datePick:SetText(G.dateLabel(when)) end
+    G.dateMenu:Hide()
+end
+
+-- The small calendar serves any date box: it opens beside the button that asked for it.
+function G.openDateMenu(target, anchor)
+    if G.dateMenu:IsShown() and G.dateTarget == target then G.dateMenu:Hide(); return end
+    G.closePopups(G.dateMenu)
+    G.dateTarget = target
+    G.dateMenu:SetParent(anchor:GetParent())
+    G.dateMenu:ClearAllPoints()
+    G.dateMenu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    G.dateMenu:SetFrameLevel(60)
+    local y, m = target:GetText():match("^(%d%d%d%d)%-(%d%d)")
+    if not y then y, m = G.realmNow():match("^(%d%d%d%d)%-(%d%d)") end
+    G.dateMonth = {y = tonumber(y), m = tonumber(m)}
+    G.fillDateMenu()
+    G.dateMenu:Show()
+end
+
+function G.chooseTime(t)
+    UDLBlackLedgerEventTime:SetText(t)
+    G.timePick:SetText(G.timeLabel(t))
+    G.timeMenu:Hide()
+end
+
+-- Knight record actions
+function examRow() return examRows()[examIndex] end
+
+-- Centers the shown buttons of one row along the bottom of a screen.
+function G.centerRow(parent, list, raise)
+    local width = tonumber(parent:GetWidth()) or 0
+    local shown, total = {}, 0
+    for _, b in ipairs(list) do
+        if b:IsShown() then shown[#shown+1] = b; total = total + (tonumber(b:GetWidth()) or 0) end
+    end
+    if #shown == 0 or width <= 0 then return end
+    total = total + 6 * (#shown - 1)
+    local x = math.max(0, math.floor((width - total) / 2))
+    for _, b in ipairs(shown) do
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 5 + raise)
+        x = x + (tonumber(b:GetWidth()) or 0) + 6
+    end
+end
+
+-- New event opens the Calendar's own form on the chosen day; it returns to the Calendar when posted or cancelled.
+function G.newEvent(day)
+    assert(myRank() ~= nil, "Guild members post events")
+    showView("postevent")
+    if UDLBlackLedgerEventDate then UDLBlackLedgerEventDate:SetText(day or G.calDay or G.realmNow():sub(1, 10)) end
+    if UDLBlackLedgerEventTime and UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
+    refresh()
+end
+
+function G.decreeDraft()
+    db.decreeDraft = type(db.decreeDraft) == "table" and db.decreeDraft or {class = 1, tier = 2, ranks = 1}
+    return db.decreeDraft
+end
+
+function G.decreeBox(parent, key, multi, height)
+    local bg = parent:CreateTexture(nil, "ARTWORK")
+    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bg:SetVertexColor(.10, .08, .09, 1)
+    local box
+    if multi then box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent)
+    else box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent, "InputBoxTemplate") end
+    box:SetAutoFocus(false)
+    box:SetFontObject(ChatFontNormal)
+    if multi then box:SetMultiLine(true) else box:SetHeight(20) end
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    if not multi then box:SetScript("OnEnterPressed", box.ClearFocus) end
+    box:SetScript("OnTextChanged", function(self, userInput) if userInput then G.decreeDraft()[key] = self:GetText() end end)
+    box.bg, box.multi, box.boxHeight, box.key = bg, multi, height or 20, key
+    if not multi then bg:Hide() end
+    return box
+end
+
+function G.bannerWho()
+    local guild, rankName = nil, nil
+    if GetGuildInfo then guild, rankName = GetGuildInfo("player") end
+    local name = UnitName and UnitName("player")
+    if type(guild) ~= "string" or guild == "" or type(name) ~= "string" then return "" end
+    return "<" .. safeText(guild) .. "> - " .. safeText(name) .. (type(rankName) == "string" and rankName ~= "" and (" - " .. safeText(rankName)) or "")
+end
+
+-- A small square button in the bronze frame, like those on the banner.
+function G.squareButton(parent, text, width)
+    local b = G.styledButton(parent)
+    b:SetSize(width or 24, 22)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.label:SetPoint("CENTER")
+    b.label:SetText(text)
+    b.label:SetTextColor(.86, .79, .69)
+    b.square = true
+    return b
+end
+
+function G.styleMiniBar(total)
+    local ui = db.ui
+    local alone = ui.miniStyle == "emblem"
+    G.miniBar:SetScale(G.clamp(tonumber(ui.miniScale) or 1, .6, 2))
+    G.miniBar:SetSize(alone and 52 or 196, 52)
+    G.miniBar.bg:SetShown(not alone)
+    G.miniBar.edge:SetShown(not alone)
+    G.miniBar.text:SetShown(not alone)
+    G.miniBar.waiting:SetShown(not alone)
+    G.miniBar.count:SetText(alone and (total or 0) > 0 and tostring(total) or "")
+end
+
+-- The folded window: drawn in its chosen style, at its saved place. It stays on screen while the main window is open
+-- too (unless Settings says only when minimized), so changes to it show at once.
+function G.refreshMiniBar()
+    if not (db and db.ui) then return end
+    local t = G.theme()
+    local bgc = t.background or {.06, .05, .05}
+    G.miniBar.bg:SetVertexColor(bgc[1], bgc[2], bgc[3], .95)
+    G.miniBar.edge:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
+    local head = G.fontFiles and G.fontFiles()
+    if head then G.miniBar.text:SetFont(head, 14, "") elseif GameFontNormal then G.miniBar.text:SetFontObject(GameFontNormal) end
+    G.miniBar.text:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
+    local p = db.ui.miniPoint
+    if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
+    local total = 0
+    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    G.miniBar.text:SetText("The Black Ledger")
+    local open = frame:IsShown()
+    G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
+    G.miniBar.waiting:SetTextColor(total > 0 and 1 or .66, total > 0 and .55 or .61, total > 0 and .45 or .54)
+    G.styleMiniBar(total)
+    G.miniBar:SetShown(db.ui.miniOnly ~= true or not open)
+end
+
+function G.setMinimized(on)
+    if not (db and db.ui) then return end
+    db.ui.minimized = on and true or nil
+    if on then
+        frame:Hide()
+    elseif not frame:IsShown() then
+        SlashCmdList.UDLBLACKLEDGER()
+    end
+    G.refreshMiniBar()
+end
+
+-- A tab in the side menu: its name only, the open one on crimson in gold.
+function G.paintRail(b, active)
+    local t = G.theme()
+    b.border:SetVertexColor(0, 0, 0, 0)
+    if active then b.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .6)
+    else b.background:SetVertexColor(0, 0, 0, 0) end
+    if active then b.title:SetTextColor(t.accent[1] * 1.12, t.accent[2] * 1.12, t.accent[3] * 1.12)
+    else b.title:SetTextColor(.86, .79, .69) end
+end
+
+-- The game's red buttons, redrawn in the ledger's dark and bronze. Their text and behavior stay the same.
+function G.skin(b)
+    if rawget(b, "udlSkinned") or b.square then return end
+    local plain = false
+    for _, k in ipairs({"Left", "Middle", "Right"}) do
+        local part = rawget(b, k)
+        if type(part) == "table" and part.SetAlpha then part:SetAlpha(0); plain = true end
+    end
+    if not plain then return end
+    rawset(b, "udlSkinned", true)
+    for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
+        local t = b[get] and b[get](b)
+        if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+    end
+    b.udlBorder = b:CreateTexture(nil, "BACKGROUND")
+    b.udlBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.udlBorder:SetAllPoints(b)
+    b.udlFill = b:CreateTexture(nil, "BORDER")
+    b.udlFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.udlFill:SetPoint("TOPLEFT", 1, -1)
+    b.udlFill:SetPoint("BOTTOMRIGHT", -1, 1)
+    local glow = b:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    glow:SetAllPoints(b)
+    glow:SetVertexColor(.83, .72, .55, .14)
+    G.skinned = G.skinned or {}
+    G.skinned[#G.skinned+1] = b
+    G.paintSkin(b)
+end
+
+function G.paintSkin(b)
+    local t = G.theme()
+    b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
+    b.udlFill:SetVertexColor(t.card[1] * 1.5, t.card[2] * 1.4, t.card[3] * 1.4, 1)
+end
+
+-- Every game button inside the window, wherever it was made.
+function G.skinAll(parent)
+    if not parent.GetChildren then return end
+    for _, child in ipairs({parent:GetChildren()}) do
+        if type(child) == "table" then
+            if child.GetObjectType and child:GetObjectType() == "Button" then G.skin(child) end
+            G.skinAll(child)
+        end
+    end
+end
+
+function G.homeTileData()
+    local m = roster[me] or {}
+    local total, online, have = 0, 0, 0
+    for name, r in pairs(roster) do
+        total = total + 1
+        if r.online then online = online + 1 end
+        if ns.addonStatus(db, name, G.myVersion) then have = have + 1 end
+    end
+    local d = {}
+    local path = db and db.path
+    d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
+        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and ("UDL rank: " .. m.rank) or "Your rank"),
+        open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan") or nil}
+    local fav = path and ns.favorSummary(db)
+    if fav and fav.target then
+        d.you.value = ("%d / %d Favor"):format(fav.total, fav.target.total)
+    end
+    -- The guild goal, with a bar.
+    local now = time()
+    local wk = ns.weekStats(db, now, roster)
+    local board = ns.leaderboard(db, me, wk, now, db.ui.standings)
+    local g = board.goal
+    d.goal = {value = ("%d / %d %s"):format(g.total, g.target, g.name), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
+        open = cards.standings and cards.standings:IsShown() and "standings" or nil}
+    local st = ns.dailyStatus(db, now)
+    local done = 0
+    for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
+    d.daily = {value = ("%d of 3 done"):format(done), label = ("daily tasks - streak %d day%s"):format(st.streak, st.streak == 1 and "" or "s"),
+        open = cards.daily and cards.daily:IsShown() and "daily" or nil}
+    local kills = ns.warTotals(db, now - 7 * 86400).kills
+    local runs = 0
+    for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end
+    d.week = {value = ("%d kill%s - %d run%s"):format(kills, kills == 1 and "" or "s", runs, runs == 1 and "" or "s"),
+        label = ("this week - %d / %d guildmates online"):format(online, total), open = cards.worldpvp and cards.worldpvp:IsShown() and "worldpvp" or nil}
+    local snow = G.serverNow()
+    if G.featureOn("whispers") then
+        local kept, all = ns.whisperCount(db)
+        local w = ns.whispers(db)
+        d.whispers = {value = all == 0 and "Myrkul is silent" or ("%d of %d whispers kept"):format(kept, all),
+            label = ("streak %d day%s - ends in %s"):format(w.streak, w.streak == 1 and "" or "s", G.spanText(G.toMidnight(snow))),
+            open = cards.whispers and cards.whispers:IsShown() and "whispers" or nil}
+    end
+    if G.featureOn("omens") then
+        local from, to = G.omenWindow(snow)
+        local om = ns.omensBetween(db, from, to, 1)[1]
+        d.omens = {value = om and ("%s: %s"):format(om.zone, ns.omenName(om.level)) or "Omens unclear",
+            label = om and ("tonight %s - omen streak %d"):format(G.omenWhen(om.t, snow), ns.omens(db).streak) or "the guild needs more sightings",
+            open = cards.intel and cards.intel:IsShown() and "intel" or nil}
+    end
+    return d
+end
+
+-- What do I do (0.89.0): the five lines for your rank at the top of Home. Each opens the screen it names.
+function G.whatDoKey(title)
+    local want, pick = tostring(title):lower(), nil
+    for key, t in pairs(G.titles) do
+        if t:lower() == want and cards[key] then
+            if cards[key]:IsShown() then return key end
+            pick = pick or key
+        end
+    end
+    return pick
+end
+
+function G.defaults()
+    db.ui = db.ui or {}
+    local ui = db.ui
+    ui.width, ui.height = math.max(810, ui.width or 860), math.max(590, ui.height or 680)
+    ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
+    if not ui.themeChosen then ui.theme = "Knight's Codex" end
+    ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Knight's Codex"
+    ui.menu = ui.menu or "side"
+    ui.minimapAngle = ui.minimapAngle or 225
+    if ui.sounds == nil then ui.sounds = true end
+    ui.notices, ui.pins, ui.seen = ui.notices or {}, ui.pins or {}, ui.seen or {}
+    ui.hidden, ui.order, ui.reminded = ui.hidden or {}, ui.order or {}, ui.reminded or {}
+    ui.fonts, ui.emblem, ui.dotSize = ui.fonts or "Guild", ui.emblem or "Large", ui.dotSize or "Medium"
+    ui.reminder, ui.defaultRole = ui.reminder or 15, ui.defaultRole or "Damage"
+    return ui
+end
+
+function G.openTab(key)
+    if G.nav and not (G.nav.tab == key and not G.nav.view) then
+        G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
+    end
+    if key == "settings" then G.nav = {tab = "settings", view = "settings"}
+    elseif key == "pvp" and G.featureOn("warroom") then G.nav = {tab = "pvp", view = "warroom"}
+    else G.nav = {tab = key} end
+    activeView = G.nav.view
+    G.apply()
+    if key == "pvp" and G.guideOnce then pcall(G.guideOnce) end
+end
+
+function G.goBack()
+    -- In a handbook section, Back returns to the handbook's contents first.
+    if G.nav and G.nav.view == "handbook" and (G.hbIndex or 0) ~= 0 then G.hbIndex = 0; refresh(); return end
+    local last = table.remove(G.history)
+    if not last then last = {tab = G.nav and G.nav.tab ~= "settings" and G.nav.tab or "home"} end
+    if last.view then G.nav = {tab = last.tab, view = last.view} else G.nav = {tab = last.tab} end
+    activeView = G.nav.view
+    G.apply()
+end
+
+function G.togglePin()
+    local key = G.nav and G.nav.view
+    if not key or key == "settings" then return end
+    local pins = db.ui.pins
+    for i, k in ipairs(pins) do
+        if k == key then table.remove(pins, i); G.layout(); status:SetText(G.titles[key] .. " is no longer on Home."); return end
+    end
+    pins[#pins+1] = key
+    G.layout()
+    status:SetText(G.titles[key] .. " is pinned to Home.")
+end
+
+function G.isPinned(key)
+    for _, k in ipairs(db.ui.pins) do if k == key then return true end end
+    return false
+end
+
+-- A tab's cards in this member's own order.
+function G.tabCards(tab)
+    local list, seen = {}, {}
+    for _, key in ipairs(db.ui.order[tab.key] or {}) do
+        if G.tabOf[key] == tab.key and not seen[key] then list[#list+1] = key; seen[key] = true end
+    end
+    for _, key in ipairs(tab.cards or {}) do if not seen[key] then list[#list+1] = key end end
+    return list
+end
+
+function G.moveOpenCard(step)
+    local key = G.nav and G.nav.view
+    local tabKey = key and G.tabOf[key]
+    if not tabKey then return end
+    for _, tab in ipairs(G.TABS) do
+        if tab.key == tabKey then
+            local list = G.tabCards(tab)
+            for i, k in ipairs(list) do
+                if k == key then
+                    local j = math.max(1, math.min(#list, i + step))
+                    list[i], list[j] = list[j], list[i]
+                    db.ui.order[tabKey] = list
+                    G.layout()
+                    status:SetText(G.titles[key] .. " moved " .. (step < 0 and "up." or "down."))
+                    return
+                end
+            end
+        end
+    end
+end
+
+function G.hideOpenCard()
+    local key = G.nav and G.nav.view
+    if not key or key == "settings" then return end
+    db.ui.hidden[key] = true
+    G.goBack()
+    status:SetText(G.titles[key] .. " is hidden. Settings, Show hidden screens brings it back.")
+end
+
+-- The heading and text font files for the chosen set; nil for the game's fonts.
+function G.fontFiles()
+    local set = db and db.ui and db.ui.fonts or "Guild"
+    if set == "Game" then return nil, nil end
+    local f = G.FONT_SETS[set] or G.FONT_SETS.Guild
+    return f.head or G.FONT_HEAD, f.text or G.FONT_TEXT
+end
+
+function G.applyFonts()
+    local ui = db.ui
+    local key = tostring(ui.fonts) .. ui.textSize
+    if G.appliedText == key then return end
+    G.appliedText = key
+    local guild = ui.fonts ~= "Game"
+    local headFile, textFile = G.fontFiles()
+    for _, t in ipairs(detailTexts) do
+        if guild then
+            t:SetFont(textFile, ui.textSize + 2, "")
+        else
+            if GameFontHighlight then t:SetFontObject(GameFontHighlight) end
+            local font, _, flags = t:GetFont()
+            if font then t:SetFont(font, ui.textSize, flags) end
+        end
+    end
+    for _, h in ipairs(detailTexts.headings) do
+        if guild then
+            h.fs:SetFont(headFile, h.size, "")
+        elseif _G[h.obj] then
+            h.fs:SetFontObject(_G[h.obj])
+        end
+        if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
+    end
+end
+
+-- Whatever is open, sized to the window: the banner, the tabs, the list on the left, and on the right
+-- the open screen, a tab's overview or Home.
+function G.layout()
+    if not (db and db.ui and G.nav) then return end
+    local ui = db.ui
+    local width, height
+    if G.sizing then
+        width, height = frame:GetWidth(), frame:GetHeight()
+    else
+        width, height = ui.width, ui.height
+        frame:SetSize(width, height)
+    end
+    local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
+    frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
+    if not G.skinDone then G.skinAll(frame); G.skinDone = true end
+    G.paintWindow()
+    for _, b in ipairs(G.skinned or {}) do G.paintSkin(b) end
+    -- The banner picture keeps its shape: as the window widens, less of its height shows.
+    local frac = math.min(1, (1024 / 128) / ((width - 2) / 56))
+    frame.banner:SetTexCoord(0, 1, (1 - frac) / 2, (1 + frac) / 2)
+    G.applyFonts()
+    G.grip:SetShown(not ui.locked)
+    local counts = G.badgeCounts()
+    G.counts = counts
+    local t = G.theme()
+    G.paint(G.close, false)
+    -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
+    local x, compact = 10, ui.compact
+    local rail = ui.menu ~= "top"
+    local railW, railY = 120, (rail and G.featureOn("find")) and -92 or -66
+    for _, tab in ipairs(G.TABS) do
+        local any = not tab.cards
+        local waiting = 0
+        for _, key in ipairs(tab.cards or {}) do
+            if cards[key]:IsShown() and not ui.hidden[key] then any = true; waiting = waiting + (counts[key] or 0) end
+        end
+        if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
+        local b = G.tabButtons[tab.key]
+        b:SetShown(any)
+        b.badge:SetText(waiting > 0 and tostring(waiting) or "")
+        if any then
+            local textWidth = b.title.GetStringWidth and b.title:GetStringWidth()
+            if type(textWidth) ~= "number" or textWidth <= 0 then textWidth = #tab.title * 7 end
+            local w = math.floor(textWidth + 44 + (waiting > 0 and 18 or 0))
+            b:ClearAllPoints()
+            if rail then
+                if tab.key == "settings" then
+                    b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 52)
+                else
+                    b:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, railY)
+                    railY = railY - 34
+                end
+                w = railW
+                b:SetSize(railW, 30)
+            elseif tab.key == "settings" then
+                b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -64)
+                b:SetSize(w, 28)
+            else
+                b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -64)
+                x = x + w + 4
+                b:SetSize(w, 28)
+            end
+            local active = G.nav.tab == tab.key
+            -- Down the side, tabs are names only, the open one in crimson; across the top they keep their icons and boxes.
+            b.icon:SetShown(not rail)
+            b.title:ClearAllPoints()
+            if rail then b.title:SetPoint("LEFT", 14, 0) else b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0) end
+            if rail then G.paintRail(b, active) else G.paint(b, active) end
+            b.underline:SetShown(active and not rail)
+            b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
+        end
+    end
+    G.find:ClearAllPoints()
+    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66) else G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -68) end
+    G.find:SetShown(G.featureOn("find"))
+    if not G.featureOn("find") then G.findPanel:Hide() end
+    pcall(G.layoutRecent, rail, railY)
+    for _, b in pairs(G.helpButtons) do b:SetShown(G.featureOn("help")) end
+    G.tabRule:ClearAllPoints()
+    G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96)
+    G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96)
+    G.tabRule:SetShown(not rail)
+    G.railBg:SetShown(rail)
+    G.railLine:SetShown(rail)
+    G.bannerSub:SetText(G.bannerWho())
+    -- The Path's own motto on the Path tab, the guild's battle cry everywhere else.
+    G.motto:SetText(G.nav.tab == "mypath" and G.MOTTO_PATH or G.MOTTO)
+    if G.miniBar:IsShown() then pcall(G.refreshMiniBar) end
+    -- The message line starts after the side menu, so it never sits half on the menu's strip.
+    status:ClearAllPoints()
+    status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", rail and 152 or 14, 24)
+    status:SetPoint("RIGHT", frame, "RIGHT", -24, 0)
+    -- In the website's text face (Crimson Pro) when the guild's fonts are chosen, as on The Path mockup.
+    local _, textFace = G.fontFiles()
+    if textFace then G.bannerSub:SetFont(textFace, 15, "") elseif GameFontHighlight then G.bannerSub:SetFontObject(GameFontHighlight) end
+    -- The list of screens grows a little with the window; with the side menu it sits just right of it.
+    local sideX = rail and (10 + railW + 8) or 10
+    local sideWidth = math.floor(rail and G.clamp(width * 0.17, 140, 210) or G.clamp(width * 0.2, 150, 230))
+    -- With the menu down the side, the list of screens shows only once a screen is open: on Home it would repeat
+    -- the menu, and on a tab's overview it would repeat the overview's own cards.
+    local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
+    G.side:SetShown(not sideOff)
+    G.sideLine:SetShown(not sideOff)
+    local top, bottom = rail and -66 or -100, 52
+    G.side:ClearAllPoints()
+    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
+    G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX, bottom)
+    G.side:SetWidth(sideWidth)
+    G.sideLine:ClearAllPoints()
+    G.sideLine:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX + sideWidth + 6, top)
+    G.sideLine:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX + sideWidth + 6, bottom)
+    local currentTab
+    for _, tab in ipairs(G.TABS) do if tab.key == G.nav.tab then currentTab = tab end end
+    currentTab = currentTab or G.TABS[1]
+    G.setIcon(G.sideIcon, currentTab.icon)
+    G.sideTitle:SetText(currentTab.title)
+    local rowHeight = compact and 22 or 28
+    local function placeSide(item, index)
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, -38 - (index - 1) * (rowHeight + 2))
+        item:SetSize(sideWidth, rowHeight)
+        G.fitRow(item, rowHeight)
+    end
+    for _, tab in ipairs(G.TABS) do
+        local sf = G.sideFrames[tab.key]
+        sf:ClearAllPoints()
+        sf:SetAllPoints(G.side)
+        sf:SetShown(tab.key == currentTab.key)
+        local index = 0
+        for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
+            if cards[key]:IsShown() then
+                if ui.hidden[key] then cards[key]:Hide() else index = index + 1; placeSide(cards[key], index) end
+            end
+            local n = counts[key] or 0
+            cards[key].badge:SetText(n > 0 and tostring(n) or "")
+            G.paintRow(cards[key], G.nav.view == key)
+        end
+    end
+    -- Home's list: every tab and how much waits there.
+    local homeIndex = 0
+    for _, tab in ipairs(G.TABS) do
+        if tab.cards and G.tabButtons[tab.key]:IsShown() then
+            homeIndex = homeIndex + 1
+            local b = G.homeSide[homeIndex]
+            if not b then
+                b = G.listRow(G.sideFrames.home)
+                b:SetScript("OnClick", function(self) G.openTab(self.tabKey) end)
+                G.homeSide[homeIndex] = b
+                G.appliedText = nil
+            end
+            b.tabKey = tab.key
+            G.setIcon(b.icon, tab.icon)
+            b.label:SetText(tab.title)
+            b.badge:SetText(G.tabButtons[tab.key].badge:GetText())
+            G.paintRow(b, false)
+            placeSide(b, homeIndex)
+            b:Show()
+        end
+    end
+    for i = homeIndex + 1, #G.homeSide do G.homeSide[i]:Hide() end
+    -- Settings' list: its sections; choosing one scrolls there.
+    for i, section in ipairs(G.settingSections or {}) do
+        local b = G.settingLinks[i]
+        if not b then
+            b = G.listRow(G.sideFrames.settings, section.icon)
+            b.label:SetText(section.text)
+            b:SetScript("OnClick", function()
+                if G.settingsScroll.SetVerticalScroll then G.settingsScroll:SetVerticalScroll((section.row - 1) * 30) end
+            end)
+            G.settingLinks[i] = b
+            G.appliedText = nil
+        end
+        G.paintRow(b, false)
+        placeSide(b, i)
+    end
+    -- The right side.
+    local left = sideOff and sideX or (sideX + sideWidth + 18)
+    local open = G.nav.view
+    local rowsTop = -48
+    -- A tab's overview lays its screens out as cards in columns, each with its name and what it holds.
+    local listHeight = compact and 32 or 44
+    local contentHeight = height + top - bottom
+    local contentWidth = math.max(200, width - left - 12)
+    local cols = math.max(1, math.min(3, math.floor((contentWidth + 8) / 320)))
+    local colWidth = math.floor((contentWidth - 8 * (cols - 1)) / cols)
+    local function placeRow(item, index, parent, offset)
+        local r, c = math.floor((index - 1) / cols), (index - 1) % cols
+        local y = rowsTop - (offset or 0) - r * (listHeight + 6)
+        local fits = -y + listHeight <= contentHeight
+        item:SetShown(fits)
+        if not fits then return false end
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", parent, "TOPLEFT", c * (colWidth + 8), y)
+        item:SetWidth(colWidth)
+        item:SetHeight(listHeight)
+        G.fitRow(item, listHeight)
+        G.paint(item, false)
+        local shade = (r % 2 == 1) and 1.25 or 1
+        item.background:SetVertexColor(t.card[1] * shade, t.card[2] * shade, t.card[3] * shade, .9)
+        return true
+    end
+    for _, tab in ipairs(G.TABS) do
+        local f = G.tabFrames[tab.key]
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
+        f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom)
+        f:SetShown(not open and G.nav.tab == tab.key)
+        local index, total, waiting = 0, 0, 0
+        -- The Path tab opens with the journey: Tier 1 Recruit, Tier 2 Initiate, Tier 3 Squire, then Knighthood.
+        local journeyOffset = tab.key == "mypath" and G.drawJourney(f, rowsTop) or 0
+        for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
+            local row = G.rows[key]
+            if cards[key]:IsShown() and not ui.hidden[key] then
+                index, total = index + 1, total + 1
+                local n = counts[key] or 0
+                waiting = waiting + n
+                row.caption:SetText(cards[key].caption:GetText() or "")
+                row.badge:SetText(n > 0 and tostring(n) or "")
+                if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
+            else
+                row:Hide()
+            end
+        end
+        if tab.cards then
+            G.overview[tab.key].caption:SetText(tab.caption .. " - " .. total .. (total == 1 and " screen" or " screens") ..
+                (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
+        end
+    end
+    -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
+    -- anything waiting, then Guild News.
+    local homeTop = G.drawHomeTiles(G.tabFrames.home, rowsTop)
+    local homeKeys, listed = {}, {}
+    -- The Guild Roster is always on Home, for every member.
+    if cards.roster and cards.roster:IsShown() then homeKeys[1] = "roster"; listed.roster = true end
+    for _, key in ipairs(ui.pins) do
+        if cards[key] and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
+    end
+    for _, key in ipairs(order) do
+        if (counts[key] or 0) > 0 and cards[key]:IsShown() and not listed[key] then homeKeys[#homeKeys+1] = key; listed[key] = true end
+    end
+    local shownRows = 0
+    for i, key in ipairs(homeKeys) do
+        local b = G.homeButtons[i]
+        if not b then
+            b = G.listRow(G.tabFrames.home, G.ICONS[key], true)
+            b:SetScript("OnClick", function(self) showView(self.key) end)
+            G.homeButtons[i] = b
+            G.appliedText = nil
+        end
+        b.key = key
+        G.setIcon(b.icon, G.ICONS[key])
+        b.label:SetText(G.titles[key])
+        local n = counts[key] or 0
+        b.caption:SetText(n > 0 and (n .. " waiting for you") or (key == "roster" and "Everyone in the guild, by rank" or "Pinned"))
+        b.badge:SetText(n > 0 and tostring(n) or "")
+        if placeRow(b, i, G.tabFrames.home, homeTop) then shownRows = i end
+    end
+    for i = #homeKeys + 1, #G.homeButtons do G.homeButtons[i]:Hide() end
+    local used = -rowsTop + homeTop + math.ceil(shownRows / cols) * (listHeight + 6)
+    G.homeHint:ClearAllPoints()
+    G.homeHint:SetPoint("TOPLEFT", G.tabFrames.home, "TOPLEFT", 0, -used - 8)
+    -- The emblem shows only where it covers no row or text: the corner below Home's rows.
+    local room = contentHeight - used - 50
+    local size = math.min(ui.emblem == "Small" and 100 or 150, math.floor(room))
+    if ui.emblem == "Hidden" then size = 0 end
+    G.homeEmblem:SetShown(size >= 80)
+    if size >= 80 then G.homeEmblem:SetSize(size, size) end
+    G.homeHint:SetPoint("RIGHT", G.tabFrames.home, "RIGHT", size >= 80 and -(size + 8) or 0, 0)
+    G.homeNews:SetText("")
+    G.homeNews:Hide()
+    G.homeHint:SetText(G.altLine() .. (#homeKeys <= (listed.roster and 1 or 0) and "Nothing is waiting for you. Open any screen and select Pin to Home to keep it here."
+        or "Pin or unpin screens from each screen's header."))
+    G.homeRoom = contentHeight - used - 40
+    G.drawHomeNews(G.tabFrames.home, contentHeight)
+    -- An open screen: its header, then the screen below.
+    G.header:SetShown(open ~= nil)
+    if open == "settings" and G.refreshSettings then G.refreshSettings() end
+    if open then
+        G.header:ClearAllPoints()
+        G.header:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top)
+        G.header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -12, top)
+        G.header:SetHeight(58)
+        G.setIcon(G.headerIcon, G.ICONS[open])
+        G.headerTitle:SetText(G.titles[open] or "")
+        G.headerCaption:SetText(open == "settings" and G.TABS[#G.TABS].caption or (cards[open] and cards[open].caption:GetText()) or "")
+        local tools = open ~= "settings" and ui.screenTools and true or false
+        G.toolsToggle:SetShown(open ~= "settings")
+        G.toolsToggle:SetText(ui.screenTools and "Options -" or "Options +")
+        G.pin:SetShown(tools)
+        G.hideCard:SetShown(tools)
+        G.moveLeft:SetShown(tools)
+        G.moveRight:SetShown(tools)
+        G.pin:SetText(G.isPinned(open) and "Unpin from Home" or "Pin to Home")
+    end
+    body:ClearAllPoints()
+    body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - 64)
+    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
+    body:SetShown(open ~= nil)
+    if G.updateMinimapButton then G.updateMinimapButton() end
+end
+
+function G.drawJourney(parent, y)
+    local rank = (db and (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank) or myRank() or "Recruit"
+    local stage = G.JOURNEY_STAGE[rank] or 1
+    local j = G.journey
+    if not j then
+        j = {chips = {}, arrows = {}}
+        for i, step in ipairs(G.JOURNEY) do
+            local c = CreateFrame("Frame", nil, parent)
+            c:SetSize(124, 38)
+            c.bg = c:CreateTexture(nil, "BACKGROUND")
+            c.bg:SetAllPoints(c)
+            c.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+            c.edge = c:CreateTexture(nil, "BORDER")
+            c.edge:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 0)
+            c.edge:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
+            c.edge:SetHeight(2)
+            c.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+            c.tier = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            c.tier:SetPoint("TOP", c, "TOP", 0, -4)
+            c.tier:SetText(step.tier)
+            c.name = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            c.name:SetPoint("BOTTOM", c, "BOTTOM", 0, 5)
+            c.name:SetText(step.name)
+            if i == 1 then c:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
+            else
+                local a = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                a:SetPoint("LEFT", j.chips[i - 1], "RIGHT", 4, 0)
+                a:SetText(">")
+                j.arrows[i - 1] = a
+                c:SetPoint("LEFT", a, "RIGHT", 4, 0)
+            end
+            j.chips[i] = c
+        end
+        j.caption = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        j.caption:SetPoint("TOPLEFT", j.chips[1], "BOTTOMLEFT", 0, -6)
+        j.caption:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+        j.caption:SetJustifyH("LEFT")
+        G.journey = j
+    end
+    for i, c in ipairs(j.chips) do
+        c.done, c.now = i < stage, i == stage
+        if c.now then c.bg:SetVertexColor(.23, .07, .08, 1); c.edge:SetVertexColor(.88, .72, .35, 1)
+        elseif c.done then c.bg:SetVertexColor(.10, .08, .07, 1); c.edge:SetVertexColor(.55, .45, .25, 1)
+        else c.bg:SetVertexColor(.06, .05, .05, 1); c.edge:SetVertexColor(.23, .20, .19, 1) end
+        c.tier:SetTextColor(c.now and .94 or c.done and .79 or .54, c.now and .84 or c.done and .64 or .50, c.now and .54 or c.done and .29 or .45)
+        c.name:SetTextColor(c.now and 1 or c.done and .91 or .66, c.now and 1 or c.done and .87 or .61, c.now and 1 or c.done and .82 or .53)
+    end
+    for _, a in ipairs(j.arrows) do a:SetTextColor(.79, .64, .29) end
+    j.stage = stage
+    j.caption:SetText(G.journeyText(stage, rank))
+    return 64
+end
+
+function G.settingRow(text, heading)
+    G.settingRows = G.settingRows + 1
+    local f = G.settingsContent:CreateFontString(nil, "OVERLAY", heading and "GameFontNormalLarge" or "GameFontHighlight")
+    f:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 4, -10 - (G.settingRows - 1) * 30)
+    f:SetText(text)
+    if heading then
+        f:SetTextColor(.86, .79, .69)
+        G.settingSections = G.settingSections or {}
+        G.settingSections[#G.settingSections+1] = {text = text, row = G.settingRows, icon = G.SECTION_ICONS[text]}
+    else
+        f:SetTextColor(.92, .88, .82)
+    end
+    G.settingLabels[G.settingRows] = f
+    return f, G.settingRows
+end
+
+function G.settingButton(row, x, width, text, fn)
+    local b = CreateFrame("Button", nil, G.settingsContent, "UIPanelButtonTemplate")
+    b:SetSize(width, 24)
+    b:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", x, -6 - (row - 1) * 30)
+    b:SetText(text)
+    b:SetScript("OnClick", function() fn(); G.saveShared(); G.layout(); G.refreshSettings() end)
+    return b
+end
+
+-- A label on the left and one button whose text shows the choice.
+function G.settingChoice(text, buttonText, fn, show)
+    local label, row = G.settingRow(text)
+    local b = G.settingButton(row, 300, 220, buttonText, fn)
+    G.settingRefresh[#G.settingRefresh+1] = function() local l, t = show(); label:SetText(l); if t then b:SetText(t) end end
+    return b
+end
+
+function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
+function G.cycle(list, value) for i, v in ipairs(list) do if v == value then return list[i % #list + 1] end end return list[1] end
+
+function G.onOff(v) return v and "on" or "off" end
+
+-- The guild, rank and realm exactly as the game reports them to addons.
+function G.whereAmI()
+    local function ask(fn, ...)
+        if type(fn) ~= "function" then return nil end
+        local ok, a, b, c = pcall(fn, ...)
+        if ok then return a, b, c end
+    end
+    local guild, rankName = ask(GetGuildInfo, "player")
+    local function text(v) return type(v) == "string" and v ~= "" and v or nil end
+    -- WoW: Forever leaves the realm name empty. UnitFullName is no help: there its second value is the
+    -- character's surname ("Zelax", "Iceblood"), not a realm.
+    local realm = text(ask(GetRealmName))
+    local normalized = text(ask(GetNormalizedRealmName))
+    return {guild = text(guild), rankName = text(rankName), realm = realm, normalized = normalized}
+end
+
+function G.whereText()
+    local w = G.whereAmI()
+    local realm = w.realm or w.normalized
+    return "Guild: " .. (w.guild or "none") .. (w.rankName and (" (rank: " .. w.rankName .. ")") or ""),
+        "Realm: " .. (realm or "the game does not report a realm name to addons")
+            .. (w.normalized and w.realm and w.normalized ~= w.realm and (" (game name: " .. w.normalized .. ")") or "")
+end
+
+-- Feature switches, profiles and the alert center (Features.lua).
+function G.buildFoundationSettings(ui)
+    G.settingRow("Feature switches", true)
+    G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
+    for _, f in ipairs(ns.FEATURES) do
+        G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
+            function() return f.name .. ": " .. f.line, ns.featureOn(ui(), f.key) and "On" or "Off" end)
+    end
+    G.settingRow("Profiles", true)
+    local _, pr = G.settingRow("One-click setups")
+    for i, p in ipairs(ns.PROFILES) do
+        G.settingButton(pr, 150 + (i - 1) * 104, 100, p.name, function() print("|cffbb9a6eBlack Ledger:|r " .. G.useProfile(p.key)) end)
+    end
+    local _, pc = G.settingRow("Your own profiles")
+    G.settingButton(pc, 150, 150, "Save current setup", function() local ok, msg = pcall(G.saveProfile); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
+    G.settingButton(pc, 304, 120, "Next profile", function() print("|cffbb9a6eBlack Ledger:|r " .. G.nextProfile()) end)
+    G.settingButton(pc, 428, 130, "Clear my profiles", function() local l = G.customProfiles(); for i = #l, 1, -1 do l[i] = nil end end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local cur
+        for _, p in ipairs(G.profileList()) do if p.key == ui().profile then cur = p.name end end
+        G.settingLabels[pc]:SetText("Your own profiles (" .. #G.customProfiles() .. "). In use: " .. (cur or "none"))
+    end
+    G.settingChoice("Profiles kept", "All characters", function() ui().profilesShared = ui().profilesShared == false end,
+        function() return "Where your own profiles are kept", ui().profilesShared == false and "This character" or "All characters" end)
+end
+
+function G.buildAlertCenter(ui)
+    G.settingRow("Alert center", true)
+    local _, dnd = G.settingRow("Do not disturb")
+    local dndB = G.settingButton(dnd, 300, 200, "Mute for one hour", function() print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle()) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local on = tonumber(ui().dndUntil) and time() < ui().dndUntil
+        G.settingLabels[dnd]:SetText(on and ("Do not disturb until " .. date("%H:%M", ui().dndUntil)) or "Do not disturb: off")
+        dndB:SetText(on and "Unmute" or "Mute for one hour")
+    end
+    G.settingChoice("Quiet hours", "Off", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
+        function() return "Alerts stay silent at these hours, every day", ns.QUIET_HOURS[tonumber(ui().quietHours) or 1][3] end)
+    G.settingChoice("Hold in combat", "Hold: off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
+        function() return "In combat, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldCombat == true) end)
+    G.settingChoice("Hold in instances", "Hold: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
+        function() return "In dungeons and raids, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldInstance == true) end)
+    G.settingRow("Each alert: on or off, sound, banner, chat line, speech, voice, and seconds between two of it.")
+    for _, a in ipairs(ns.ALERTS) do
+        local _, row = G.settingRow(a.name)
+        local function flip(field) return function() local c = ns.alertConf(ui(), a.key); c[field] = not c[field] end end
+        local bOn = G.settingButton(row, 186, 40, "On", flip("on"))
+        local bSnd = G.settingButton(row, 228, 64, "Sound", flip("sound"))
+        local bBan = G.settingButton(row, 294, 66, "Banner", flip("banner"))
+        local bChat = G.settingButton(row, 362, 54, "Chat", flip("chat"))
+        local bSpk = G.settingButton(row, 418, 64, "Speech", flip("speech"))
+        -- Myrkul's line for this alert, where one was recorded.
+        local line = ns.VOICE[a.key] or a.key == "wraithwalk"
+        local bVoice = line and G.settingButton(row, 484, 58, "Voice", flip("voice"))
+        local bCd = G.settingButton(row, 544, 34, "30", function() local c = ns.alertConf(ui(), a.key); c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local c = ns.alertConf(ui(), a.key)
+            bOn:SetText(c.on and "On" or "Off")
+            bSnd:SetText(c.sound and "Sound" or "No sound")
+            bBan:SetText(c.banner and "Banner" or "No banner")
+            bChat:SetText(c.chat and "Chat" or "No chat")
+            bSpk:SetText(c.speech and "Speech" or "No speech")
+            if bVoice then bVoice:SetText(c.voice ~= false and "Voice" or "No voice") end
+            bCd:SetText(tostring(tonumber(c.cd) or 0))
+        end
+    end
+    G.settingRow("Myrkul speaks", true)
+    G.settingChoice("Myrkul speaks", "Voice: on", function() ns.setFeature(ui(), "myrkulvoice", not G.featureOn("myrkulvoice")) end,
+        function() return "Each alert plays Myrkul's line in place of its sound", "Voice: " .. G.onOff(G.featureOn("myrkulvoice")) end)
+    G.settingChoice("Voice volume", "Normal", function() ns.voiceVolumeNext(ui()); pcall(G.vcSay, "kill", true) end,
+        function() local v = ns.voiceVolume(ui()); return v.key == "loud" and "Loud plays at the game's Master volume" or "Normal and Soft follow the game's Dialog volume", v.name end)
+    for _, core in ipairs(ns.VOICE_CORE) do
+        G.settingChoice(core[2], "Voice", function() ns.voiceCoreFlip(ui(), core[1]) end,
+            function() return core[2] .. ": Myrkul's line", ns.voiceCoreOn(ui(), core[1]) and "Voice" or "No voice" end)
+    end
+end
+
+function G.refreshSettings()
+    if not (db and db.ui) then return end
+    for _, f in ipairs(G.settingRefresh) do f() end
+end
+
+function G.account()
+    _G.UDLBlackLedgerAccountDB = UDLBlackLedgerAccountDB or {}
+    return UDLBlackLedgerAccountDB
+end
+
+function G.saveShared()
+    local account = G.account()
+    if not (account.shared and db and db.ui) then return end
+    account.ui = account.ui or {}
+    for _, key in ipairs(G.SHARED_KEYS) do account.ui[key] = db.ui[key] end
+end
+
+function G.loadShared()
+    local account = G.account()
+    if not (account.shared and account.ui and db and db.ui) then return end
+    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil then db.ui[key] = account.ui[key] end end
+end
+
+-- Hide in combat, open on login, event reminders and big alerts.
+function G.onCombat(starting)
+    if not (db and db.ui) then return end
+    G.inCombat = starting
+    pcall(G.intelCombat, starting)
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    if starting then
+        if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
+    elseif G.combatHidden then
+        G.combatHidden = false
+        frame:Show()
+        G.apply()
+    end
+end
+
+function G.loginCheck()
+    if not (db and db.ui and db.ui.openOnLogin) or frame:IsShown() then return end
+    local total = 0
+    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    if total > 0 then
+        G.nav = {tab = "home"}
+        frame:Show()
+        G.apply()
+    end
+end
+
+-- The minimap button: click to open or close, right-click for Settings, drag it around the minimap's edge.
+-- Ease (0.96.0, Ease.lua): What should I do now, a wider search, the guided tour, the login line, hover help,
+-- two more key bindings, WeakAuras events, the display bar, AtlasLoot, the shopping list and chat links.
+function G.whatNow()
+    if not (db and me and G.featureOn("whatnow")) then return nil end
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil,
+        shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
+    if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
+    for _, id in ipairs(db.path and db.path.quests or {}) do
+        local j = db.judgments and db.judgments[id]
+        if not ctx.oath and ns.catalog[id] and not (j and j.status == "Verified") and not (db.credits and db.credits[id]) then ctx.oath = ns.catalog[id].name end
+    end
+    local ok, daily = pcall(ns.dailyStatus, db, time())
+    ctx.tasks = ok and type(daily) == "table" and daily.tasks or nil
+    return ns.whatNow(ctx)
+end
+
+-- The guided tour: each screen once, with its three facts, Next and Skip.
+function G.tourList()
+    local keys = {}
+    for _, key in ipairs(order) do
+        local c = cards[key]
+        if c and c:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) then keys[#keys+1] = key end
+    end
+    return keys
+end
+
+function G.tourBar()
+    if G.ezBar then return G.ezBar end
+    local bar = CreateFrame("Frame", nil, frame)
+    bar:SetHeight(24)
+    local bg = bar:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(.10, .08, .07, .95)
+    bar.skip = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+    bar.skip:SetSize(84, 20)
+    bar.skip:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+    bar.skip:SetText("Skip tour")
+    bar.skip:SetScript("OnClick", function() status:SetText(G.tourEnd(false)) end)
+    bar.next = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+    bar.next:SetSize(100, 20)
+    bar.next:SetPoint("RIGHT", bar.skip, "LEFT", -4, 0)
+    bar.next:SetScript("OnClick", function() local ok, msg = pcall(G.tourNext); status:SetText(safeText(tostring(msg or ""))) end)
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)
+    bar.text:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
+    bar.text:SetJustifyH("LEFT")
+    if bar.text.SetWordWrap then bar.text:SetWordWrap(false) end
+    G.ezBar = bar
+    return bar
+end
+
+function G.tourDraw()
+    local t = G.tour
+    if not t then if G.ezBar then G.ezBar:Hide() end return end
+    local bar = G.tourBar()
+    local lift = (G.practiceBar and G.practiceBar:IsShown()) and 28 or 2
+    bar:ClearAllPoints()
+    bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, lift)
+    bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, lift)
+    if t.offer then
+        bar.text:SetText("New here? The tour walks each of your screens once, with three facts on each.")
+        bar.next:SetText("Start tour")
+    else
+        local key = t.keys[t.at]
+        bar.text:SetText(("Tour %d of %d: %s. %s"):format(t.at, #t.keys, safeText(G.titles[key] or key), safeText(table.concat(G.helpLines(key) or {}, " "))))
+        bar.next:SetText(t.at >= #t.keys and "Finish" or "Next screen")
+    end
+    bar:Show()
+end
+
+function G.tourStart()
+    assert(G.featureOn("tour"), "The guided tour is off in Settings, Feature switches.")
+    local keys = G.tourList()
+    assert(#keys > 0, "No screens to walk")
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    G.tour = {keys = keys, at = 1}
+    db.ui.tourOffered = true
+    showView(keys[1])
+    G.tourDraw()
+    return ("The tour walks %d screens. Next screen moves on, Skip tour ends it"):format(#keys)
+end
+
+function G.tourNext()
+    local t = assert(G.tour, "No tour is running")
+    if t.offer then return G.tourStart() end
+    if t.at >= #t.keys then return G.tourEnd(true) end
+    t.at = t.at + 1
+    showView(t.keys[t.at])
+    G.tourDraw()
+    return ""
+end
+
+function G.tourEnd(done)
+    G.tour = nil
+    db.ui.tourOffered = true
+    if done then db.ui.tourDone = true end
+    G.tourDraw()
+    return done and "The tour is done. /bl tour walks it again" or "Tour skipped. /bl tour starts it any time"
+end
+
+function G.tourOffer()
+    if G.tour or not (db and db.ui) or db.ui.tourOffered or db.ui.tourDone or not G.featureOn("tour") or not frame:IsShown() then return end
+    db.ui.tourOffered = true
+    G.tour = {offer = true}
+    G.tourDraw()
+    return true
+end
+
+-- The login line: one chat line with what is new and what is waiting.
+function G.loginLine(force)
+    if not (db and db.ui) or not (force or G.featureOn("loginline")) then return nil end
+    local counts, waiting = G.ezSample and G.ezSample.counts or G.badgeCounts(), {}
+    for _, key in ipairs(ns.NOW_ORDER) do
+        if (counts[key] or 0) > 0 then waiting[#waiting+1] = {G.titles[key] or key, counts[key]} end
+    end
+    local line = ns.loginLine(G.myVersion or "?", db.ui.lastVersion, waiting)
+    db.ui.lastVersion = G.myVersion
+    print("|cffbb9a6e" .. line .. "|r")
+    return line
+end
+
+-- Hover help: every bottom-row button says what it does in one line.
+function G.buttonTip(b)
+    if not (GameTooltip and db and db.ui and G.featureOn("hoverhelp")) then return end
+    if not G.ezViewOf then
+        G.ezViewOf = {}
+        for key, v in pairs(views) do G.ezViewOf[v] = key end
+    end
+    local now = b.GetText and b:GetText() or nil
+    local line = ns.buttonHelp(G.ezViewOf[b.helpParent] or "", b.helpName, now)
+    if not line then return end
+    GameTooltip:SetOwner(b, "ANCHOR_TOP")
+    GameTooltip:AddLine(line, .95, .90, .82, true)
+    GameTooltip:Show()
+    return line
+end
+
+-- WeakAuras: every alert is also sent as an event members can build on. Only when WeakAuras is installed.
+function G.ezFire(event, ...)
+    if not (WeakAuras and type(WeakAuras.ScanEvents) == "function") then return false end
+    local ok = pcall(WeakAuras.ScanEvents, event, ...)
+    if ok then G.can.waSent = (G.can.waSent or 0) + 1 end
+    return ok
+end
+
+-- The display bar: pot, Favor and what is waiting, for Titan Panel, ElvUI and other data bars.
+function G.barText()
+    local s = ns.souls(db)
+    local f = ns.favorSummary(db)
+    local waiting = 0
+    for _, n in pairs(G.counts or G.badgeCounts()) do waiting = waiting + n end
+    return ns.barText(s.pot, f and f.total, f and f.target and f.target.total, waiting)
+end
+
+function G.makeDataBar()
+    if G.ezData then return true end
+    local libs = G.libs()
+    if not libs.ldb then return false end
+    G.ezData = libs.ldb:NewDataObject("UDLBlackLedgerBar", {type = "data source", label = "Black Ledger", text = "",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
+        OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
+    return G.ezData ~= nil
+end
+
+function G.drawDataBar()
+    if not (db and db.ui and me) then return end
+    if not G.featureOn("databar") then if G.ezData then G.ezData.text = "" end return end
+    if not G.makeDataBar() then return end
+    local ok, text = pcall(G.barText)
+    if ok then G.ezData.text = text end
+    return G.ezData.text
+end
+
+-- A boss's loot from AtlasLoot, on the Bone Tree tooltip of an Oath that names the boss.
+function G.bossLoot(boss)
+    if not AtlasLoot then G.can.atlas = "missing"; return nil end
+    local ok, ids = pcall(ns.atlasLoot, AtlasLoot, boss, 5)
+    if not ok or not ids then G.can.atlas = "closed"; return nil end
+    G.can.atlas = "shared"
+    local names = {}
+    for _, id in ipairs(ids) do
+        local got, name = pcall(GetItemInfo or error, id)
+        if got and G.readable(name) and type(name) == "string" then names[#names+1] = name end
+    end
+    return names
+end
+
+-- The shopping list for the next raid. Auctionator gets it when installed. Chat gets it otherwise.
+function G.shopList()
+    local mana = UnitPowerType and select(2, pcall(UnitPowerType, "player")) == 0
+    return ns.shoppingList(db.ui, mana)
+end
+
+function G.shopSend()
+    assert(G.featureOn("shopping"), "The shopping list is off in Settings, Feature switches.")
+    local list = G.shopList()
+    assert(#list > 0, "Your shopping list is empty. Add to it with /bl shop add and an item's name")
+    local make = Auctionator and Auctionator.API and Auctionator.API.v1 and Auctionator.API.v1.CreateShoppingList
+    if make and pcall(make, "UDLBlackLedger", "Black Ledger raid", list) then
+        G.can.auctionator = "made"
+        return ("Shopping list made in Auctionator: Black Ledger raid, %d items"):format(#list)
+    end
+    G.can.auctionator = Auctionator and "closed" or "missing"
+    for _, name in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
+    return ("%d items for the next raid. With Auctionator installed this becomes a shopping list there"):format(#list)
+end
+
+-- Chat links: Oaths, bounties and runs. Sent as plain words, shown as a link by each Black Ledger.
+function G.linkMake(kind, rest)
+    assert(G.featureOn("chatlinks"), "Chat links are off in Settings, Feature switches.")
+    rest = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local text
+    if kind == "oath" then
+        local id, q = ns.findOath(rest)
+        assert(id, "No Oath by that name. Type three letters or more of its name")
+        text = ns.linkText("Oath", id, q.name)
+    elseif kind == "bounty" then
+        local found
+        for _, b in ipairs(ns.bountyBoard(db, G.today())) do
+            local target = b.target or (b.bounty and b.bounty.target)
+            if type(target) == "string" and (rest == "" or target:lower() == rest:lower()) then found = found or target end
+        end
+        text = ns.linkText("Bounty", assert(found, "No open bounty" .. (rest ~= "" and " on that name" or "")), "bounty on " .. found)
+    elseif kind == "run" then
+        local a = ns.runs(db).active
+        local place = rest ~= "" and rest or (a and a.place) or G.zoneName()
+        text = ns.linkText("Run", ns.shortName(me), assert(place, "Name the dungeon"))
+    end
+    assert(text, "Links: /bl link oath and a name, /bl link bounty, /bl link run and a dungeon")
+    if ChatFrame_OpenChat then ChatFrame_OpenChat(text) else print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    return "The link is in your chat box. Send it to the guild, your group or a whisper"
+end
+
+function G.ezCheckLines(out)
+    out[#out+1] = not WeakAuras and "  WeakAuras: not installed. No events are sent."
+        or ("  WeakAuras: installed. %d alert events sent this session as UDL_BLACKLEDGER_ALERT."):format(G.can.waSent or 0)
+    out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
+        or G.can.atlas == "shared" and "  AtlasLoot: installed and its loot lists are readable."
+        or G.can.atlas == "closed" and "  AtlasLoot: installed, but its loot lists are not readable here. Oaths show no boss loot."
+        or "  AtlasLoot: installed. Point at an Oath that names a boss on the Bone Tree, then check again."
+    out[#out+1] = G.can.auctionator == "made" and "  Auctionator: the shopping list was made there."
+        or not Auctionator and "  Auctionator: not installed. /bl shop lists the items in chat."
+        or G.can.auctionator == "closed" and "  Auctionator: installed, but it did not take the list. /bl shop lists the items in chat."
+        or "  Auctionator: installed. Type /bl shop, then check again."
+    out[#out+1] = (G.can.links or 0) > 0 and ("  Chat links: %d selected this session. They work."):format(G.can.links)
+        or "  Chat links: none selected yet. Type /bl link run, send it, select the link, then check again."
+end
+
+function G.ezTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.ezTickAt or 0) > now - 5 then return end
+    G.ezTickAt = now
+    G.ezStart = G.ezStart or now
+    if not G.ezLogin and roster[me] and now - G.ezStart >= 15 then G.ezLogin = true; pcall(G.loginLine) end
+    pcall(G.drawDataBar)
+    pcall(G.tourOffer)
+    if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
+end
+
+function G.ezCmd(word, rest)
+    rest = tostring(rest or "")
+    if word == "now" then
+        local pick = assert(G.whatNow(), "What should I do now is off in Settings, Feature switches.")
+        if pick.view then G.openView(pick.view) end
+        return pick.text
+    end
+    if word == "tour" then
+        if rest:match("^%s*skip") or rest:match("^%s*stop") then return G.tourEnd(false) end
+        return G.tourStart()
+    end
+    if word == "link" then
+        local kind, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+        return G.linkMake(kind:lower(), arg)
+    end
+    local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+    sub = sub:lower()
+    if sub == "add" then return "Added to your shopping list: " .. assert(ns.shoppingAdd(db.ui, arg), "Name the item to add") end
+    if sub == "remove" then return "Taken off your shopping list: " .. assert(ns.shoppingRemove(db.ui, arg), "Name the item to remove") end
+    if sub == "reset" then db.ui.shopAdd, db.ui.shopOff = nil, nil; return "Your shopping list is the standard one again" end
+    return G.shopSend()
+end
+
+-- Minimap button collectors and full UI replacements gather buttons through LibDBIcon and LibDataBroker.
+-- When another addon has loaded them, the Black Ledger joins in; otherwise it draws its own button.
+function G.onLauncherClick(mouse)
+    if mouse == "RightButton" then
+        if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+        G.openTab("settings")
+    else
+        SlashCmdList.UDLBLACKLEDGER()
+    end
+end
+
+function G.launcherTooltip(tt)
+    tt:AddLine("The Black Ledger")
+    local total = 0
+    for _, n in pairs(G.counts or {}) do total = total + n end
+    tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
+    tt:AddLine("Click to open, right-click for Settings.", .8, .8, .8)
+end
+
+function G.libs()
+    local stub = LibStub
+    local function get(name) if stub then local ok, lib = pcall(stub, name, true); if ok then return lib end end end
+    return {ldb = get("LibDataBroker-1.1"), icon = get("LibDBIcon-1.0"), pins = get("HereBeDragons-Pins-2.0"),
+        ctl = ChatThrottleLib}
+end
+
+function G.makeLauncher()
+    local libs = G.libs()
+    if not libs.ldb or G.launcher then return G.launcher ~= nil end
+    G.launcher = libs.ldb:NewDataObject("UDLBlackLedger", {type = "launcher", label = "The Black Ledger",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
+        OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
+    if libs.icon then
+        db.ui.ldbIcon = db.ui.ldbIcon or {}
+        db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
+        libs.icon:Register("UDLBlackLedger", G.launcher, db.ui.ldbIcon)
+        G.ldbIcon = libs.icon
+    end
+    return true
+end
+
+function G.state() return db, roster, me end
+
+-- Open the main window on one screen, from a tracker, a key binding or a slash command.
+function G.openView(key)
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return end
+    if key == "settings" then G.openTab("settings"); return end
+    G.nav = {tab = G.tabOf[key] or "home", view = key}
+    activeView = key
+    G.apply()
+end
+
+-- Each game call is guarded: an API the Forever client lacks leaves that kind of entry unlogged.
+function safely(fn, ...)
+    local ok, a, b, c = pcall(fn, ...)
+    if ok then return a, b, c end
+end
+
+-- Practice Ledger: Inner Council plays every rank in this one game (owner request, December 15, 2026).
+-- Each practice character has its own records, kept in UDLBlackLedgerPracticeDB apart from the real ones.
+-- Their records travel through the same courier as real ones, inside this game only. Real records wait.
+function G.practiceStore()
+    _G.UDLBlackLedgerPracticeDB = type(UDLBlackLedgerPracticeDB) == "table" and UDLBlackLedgerPracticeDB or {}
+    local store = UDLBlackLedgerPracticeDB
+    store.personas = type(store.personas) == "table" and store.personas or {}
+    return store
+end
+
+function G.canPractice()
+    local P = G.practice
+    local r, who = P and P.real.roster or roster, P and P.real.me or me
+    local m = r and who and r[who]
+    return (m and m.rank == "Inner Council") and true or false
+end
+
+function G.practiceEnv(name)
+    return {now = time, random = function(n) return math.random(n) end,
+        roster = function() return G.practice and G.practice.roster or {} end,
+        send = function(prefix, text, target)
+            if G.practice then return ns.practiceSend(G.practice.wire, name, target, prefix, text) end
+        end,
+        sendGuild = function(prefix, text)
+            if not G.practice then return end
+            for _, c in ipairs(ns.PRACTICE_CAST) do
+                if c.name ~= name then ns.practiceSend(G.practice.wire, name, c.name, prefix, text) end
+            end
+        end}
+end
+
+-- Every second while practicing: send what waits, then deliver it to each practice character.
+function G.practiceTick()
+    local P = G.practice
+    if not P then return end
+    for _, c in pairs(P.couriers) do c.pump(); c.flush(50) end
+    local wire = P.wire
+    P.wire = {}
+    for _, m in ipairs(wire) do
+        local c = P.couriers[m.to]
+        if c then c.onMessage(m.prefix, m.text, m.from) end
+    end
+    if #wire > 0 and frame:IsShown() then refresh() end
+end
+
+function G.playAs(who)
+    local P = G.practice
+    if not P then return false, "Practice is off." end
+    local c = ns.practicePerson(who)
+    if not c then return false, "No practice character called " .. tostring(who) .. "." end
+    db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
+    P.as = c
+    G.nav = {tab = "home"}
+    activeView = nil
+    pcall(G.showPractice)
+    if frame:IsShown() then refresh(); G.layout() end
+    return true, ("Practice: you are %s. Nothing here reaches the guild."):format(ns.practiceLabel(c))
+end
+
+function G.endPractice()
+    local P = G.practice
+    if not P then return false, "Practice is off." end
+    db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    G.practice = nil
+    G.nav = {tab = "home"}
+    activeView = nil
+    pcall(G.showPractice)
+    pcall(refreshRoster)
+    if frame:IsShown() then refresh(); G.layout() end
+    return true, "Practice is over. You are yourself again, and your records come in as usual."
+end
+
+-- Wipes every practice character's records. Real records are not touched.
+function G.resetPractice()
+    local playing = G.practice and G.practice.as and G.practice.as.name
+    if G.practice then G.endPractice() end
+    if not G.canPractice() then return false, "Practice is for Inner Council." end
+    _G.UDLBlackLedgerPracticeDB = {}
+    if playing then G.startPractice(playing) end
+    return true, "Practice records cleared. The practice characters start fresh."
+end
+
+-- The strip above the window while practicing: who you are, the next character, and End.
+function G.showPractice()
+    if not G.practiceBar then
+        local bar = CreateFrame("Frame", nil, frame)
+        bar:SetHeight(24)
+        bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
+        bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 2)
+        local bg = bar:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(.35, .05, .05, .9)
+        bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)   -- clear of the emblem at the window's corner
+        bar.stop = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+        bar.stop:SetSize(90, 20)
+        bar.stop:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
+        bar.stop:SetText("End practice")
+        bar.stop:SetScript("OnClick", function() local _, why = G.endPractice(); status:SetText(why) end)
+        bar.next = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
+        bar.next:SetSize(190, 20)
+        bar.next:SetPoint("RIGHT", bar.stop, "LEFT", -4, 0)
+        bar.next:SetScript("OnClick", function()
+            local _, why = G.playAs(ns.practiceNext(G.practice.as.name).name)
+            status:SetText(why)
+        end)
+        G.practiceBar = bar
+    end
+    local P = G.practice
+    G.practiceBar:SetShown(P ~= nil)
+    if P then
+        G.practiceBar.text:SetText("PRACTICE: you are " .. ns.practiceLabel(P.as) .. ". Nothing reaches the guild.")
+        local nextUp = ns.practiceNext(P.as.name)
+        G.practiceBar.next:SetText("Play as " .. nextUp.name)
+        local fs = G.practiceBar.next.GetFontString and G.practiceBar.next:GetFontString()
+        local w = fs and tonumber(fs:GetStringWidth()) or 0
+        G.practiceBar.next:SetWidth(math.max(120, math.ceil(w) + 24))
+    end
+    pcall(G.refreshSettings)
+end
+
+-- /blackledger practice [character or rank | end | reset]
+function G.practiceSlash(rest)
+    rest = tostring(rest or ""):lower()
+    local ok, why
+    if rest == "end" or rest == "stop" or rest == "off" then ok, why = G.endPractice()
+    elseif rest == "reset" then ok, why = G.resetPractice()
+    elseif G.practice and rest ~= "" then ok, why = G.playAs(rest)
+    else ok, why = G.startPractice(rest ~= "" and rest or nil) end
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(why))
+    if ok and not frame:IsShown() and db then SlashCmdList.UDLBLACKLEDGER() end
+    return ok, why
+end
+
+-- Game check: what WoW: Forever reports to addons, for the Daily tasks and the Leaderboard.
+function G.gameCheck()
+    local function ask(fn, ...)
+        if type(fn) ~= "function" then return nil end
+        local ok, a, b = pcall(fn, ...)
+        if ok then return a, b end
+    end
+    local seen = {}
+    for _, e in ipairs(db and db.log or {}) do
+        local k = e.kind
+        if k == "battleground" and tostring(e.detail):find("^Battleground finished") then k = "bgdone" end
+        seen[k] = (seen[k] or 0) + 1
+    end
+    if db and db.war and db.war.recaps and #db.war.recaps > 0 then seen.recap = #db.war.recaps end
+    local function count(k, what, how)
+        return seen[k] and (seen[k] .. (what ~= "" and (" " .. what) or "") .. " logged") or ("none logged yet (" .. how .. ")")
+    end
+    local today = ask(GetPVPSessionStats)
+    local life = ask(GetPVPLifetimeStats)
+    return {
+        "Honorable kills today: " .. (type(today) == "number" and today or "not reported by the game"),
+        "Lifetime honorable kills: " .. (type(life) == "number" and life or "not reported by the game"),
+        "Battleground winner: " .. (type(GetBattlefieldWinner) == "function" and "the game can report it" or "not reported by the game")
+            .. ". Battlegrounds finished: " .. count("bgdone", "", "finish a battleground to check"),
+        "Boss kills: " .. count("boss", "", "defeat a dungeon boss to check"),
+        "Grouping with guildmates: " .. count("group", "", "group with a guildmate to check"),
+        "Guild chat: " .. count("greet", "day(s)", "say something in guild chat to check"),
+        "Combat log: " .. (G.can.combatLog == false and "hidden by the game (kills are read from honorable kills instead)"
+            or G.can.combatLog and "available" or "not checked yet"),
+        "Enemy names: " .. (G.can.enemyNames == false and "hidden by the game" or G.can.enemyNames and "shown"
+            or "not checked yet (target an enemy player to check)"),
+        "Battleground scoreboard: " .. (type(GetBattlefieldScore) == "function" and "the game can report it" or "not reported by the game")
+            .. ". Recaps: " .. count("recap", "", "finish a battleground to check"),
+    }
+end
+
+-- The guild lock. Outside <Undead Lords> the Black Ledger sends nothing, reads nothing and does not open.
+function G.guildState()
+    if type(GetGuildInfo) ~= "function" then return "ok" end
+    local ok, guild = pcall(GetGuildInfo, "player")
+    local okIn, inGuild = false, nil
+    if type(IsInGuild) == "function" then okIn, inGuild = pcall(IsInGuild) end
+    return ns.guildLock(ok and guild or nil, okIn and (inGuild and true or false) or nil)
+end
+
+function G.guildOK() return G.guildState() == "ok" end
+
+-- Leaving the guild closes the window.
+function G.applyGuildLock()
+    if G.guildState() == "locked" and frame:IsShown() then
+        frame:Hide()
+        print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
+    end
+end
+
+-- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.
+function G.chatLocked()
+    local f = (C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) or InChatMessagingLockdown
+    if f then local ok, locked = pcall(f); if ok then return locked == true end end
+    return nil
+end
+
+-- Guild-channel messages get no confirmation, so they wait while they could be lost: when the game says
+-- messaging is blocked or, if it cannot say, while inside a dungeon, raid, battleground or arena.
+function G.holdGuild()
+    local locked = G.chatLocked()
+    if locked ~= nil then return locked end
+    local inside, kind = IsInInstance()
+    return inside and (kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" or kind == "scenario") or false
+end
+
+function G.trial()
+    return (IsTrialAccount and IsTrialAccount()) or (IsVeteranTrialAccount and IsVeteranTrialAccount()) or false
+end
+
+function G.sendHello()
+    if not (db and courier and me) then return end
+    local alts = {}
+    for _, name in pairs(db.myAlts or {}) do alts[#alts+1] = name end
+    table.sort(alts)
+    local _, stepsDone, stepsAll = ns.firstSteps(db, me)
+    local summary = ns.favorSummary and ns.favorSummary(db)
+    local json = ns.buildHello(me, G.myVersion, db.myMain, alts, nil, {standings = db.ui.standings,
+        progress = summary and (summary.oathFavor .. "/" .. summary.target.oathFavor) or nil,
+        steps = myRank() == "Recruit" and (stepsDone .. "/" .. stepsAll) or nil})
+    ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+end
+
+function G.onHello(sender)
+    local newer = ns.newestVersion(db, G.myVersion)
+    if newer and G.warnedVersion ~= newer then
+        G.warnedVersion = newer
+        G.notice("records", ("Black Ledger: guildmates use version %s. Yours is %s. Update the addon so everyone's records stay readable."):format(newer, tostring(G.myVersion)))
+    end
+    for _, name in ipairs(G.pendingAlts()) do
+        if ns.sameName(name, sender) and not G.claimNoted[name:lower()] then
+            G.claimNoted[name:lower()] = true
+            G.notice("records", "Black Ledger: " .. name .. " says it is your alt. Confirm or refuse under Settings, Characters.")
+        end
+    end
+end
+
+function G.answerAlt(yes)
+    local name = G.pendingAlts()[1]
+    assert(name, "No character waits for you to confirm it")
+    if yes then
+        db.myAlts = db.myAlts or {}
+        db.myAlts[name:lower()] = name
+        pcall(G.sendHello)
+    else
+        db.refusedAlts = db.refusedAlts or {}
+        db.refusedAlts[name:lower()] = true
+    end
+end
+
+function G.mainText()
+    if not db.myMain then return "Main character: this one (an alt? name its main)" end
+    local confirmed = ns.sameName(ns.mainOf(db, me), db.myMain)
+    return "Main character: " .. db.myMain .. (confirmed and " (confirmed)" or " (waiting for " .. db.myMain .. " to confirm)")
+end
+
+function G.altLine()
+    if not (db and me) then return "" end
+    local main = ns.mainOf(db, me)
+    if ns.sameName(main, me) then return "" end
+    return "This character is an alt of " .. main .. ". Your Path, Favor and rank are kept on " .. main .. ".\n\n"
+end
+
+function G.hookTooltip()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt)
+            if tt ~= GameTooltip or not tt.GetUnit then return end
+            local _, unit = tt:GetUnit()
+            pcall(G.tooltipLines, tt, unit)
+        end)
+    elseif GameTooltip and GameTooltip.HookScript then
+        GameTooltip:HookScript("OnTooltipSetUnit", function(tt)
+            local _, unit = tt:GetUnit()
+            pcall(G.tooltipLines, tt, unit)
+        end)
+    end
+end
+
+-- /blackledger check: what this game client lets the Black Ledger do, in plain words.
+function G.check()
+    local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}
+    lines[#lines+1] = "  Bounty claims: from honorable kills with the enemy targeted. The combat log is never read."
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+    lines[#lines+1] = pos and "  Guild Map: your position can be shared here."
+        or "  Guild Map: no position here (normal inside dungeons and raids)."
+    lines[#lines+1] = (C_Calendar and C_Calendar.GetNumDayEvents) and "  Calendar: Blizzard's events can be shown."
+        or "  Calendar: this client has no game calendar. Guild events still work."
+    local en = G.can.enemyNames
+    lines[#lines+1] = en == true and "  Sightings: enemy names are readable."
+        or en == false and "  Sightings: the game hides enemy names right now. Sightings work when it shows them."
+        or "  Sightings: not checked yet. Target an enemy player and check again."
+    local hk = G.honorKills()
+    lines[#lines+1] = hk and ("  Honorable kills: readable (" .. hk .. ").") or "  Honorable kills: not readable."
+    local libs, found = G.libs(), {}
+    if libs.icon then found[#found+1] = "minimap collectors (LibDBIcon)" end
+    if libs.ldb and not libs.icon then found[#found+1] = "data bars (LibDataBroker)" end
+    if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
+    if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
+    local mine = roster[me]
+    lines[#lines+1] = "  Guild: " .. tostring(G.rosterRead or 0) .. " members read from the roster. You are "
+        .. (mine and ("'" .. tostring(mine.rankName) .. "'" .. (mine.gm and " (Guild Master)" or "") .. ", which the Black Ledger reads as "
+            .. tostring(mine.rank or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
+            .. (mine.fromSelf and " (from your own guild info, your roster row was not found)" or ""))
+            or "not found in the guild (open the guild window with J, then check again)") .. "."
+    local account = G.trial() and "trial account (the game may block its addon messages)" or "full account"
+    local messaging = G.chatLocked() == true and "blocked by the game right now. The Black Ledger holds its messages until allowed"
+        or G.holdGuild() and "guild messages held while inside this instance" or "allowed"
+    local twins = {}
+    for name in pairs(G.duplicates or {}) do twins[#twins+1] = name end
+    lines[#lines+1] = "  Account: " .. account .. ". Messages: " .. messaging .. "."
+        .. (#twins > 0 and (" Shared names (no seats): " .. table.concat(twins, ", ") .. ".") or "")
+    lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
+        or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
+    for _, line in ipairs(G.checkLines()) do lines[#lines+1] = line end
+    -- 0.103.0: the panel is split into files that share one environment.
+    lines[#lines+1] = (getfenv and getfenv(G.check) == ns.panelEnv) and ("  Panel files: " .. #ns.PANEL_FILES .. " loaded, sharing one environment.")
+        or "  Panel files: the shared environment is not in use. Tell Inner Council."
+    for _, line in ipairs(lines) do print(line) end
+    return lines
+end
+
+-- 0.82.0: the live tests the war features need, one line each. What can't be known until it happens says so.
+function G.checkLines()
+    local out, can = {}, G.can
+    local zone = G.zoneName()
+    local flag = UnitIsPVP and UnitIsPVP("player")
+    out[#out+1] = zone ~= "" and ("  Zone: readable (" .. zone .. "). PvP flag: " .. (flag == nil and "not readable" or (flag and "on" or "off")) .. ".")
+        or "  Zone: not readable here."
+    local plates = C_NamePlate and C_NamePlate.GetNamePlates
+    out[#out+1] = plates and ("  Nameplates: " .. #(select(2, pcall(plates)) or {}) .. " shown now. Enemy counts use them.")
+        or "  Nameplates: not readable. Enemy counts use target and mouseover only."
+    local seen, guilded = can.enemiesSeen or 0, can.enemyGuilds or 0
+    out[#out+1] = seen == 0 and "  Enemy guild names: not checked yet. Target enemy players and check again."
+        or ("  Enemy guild names: read on %d of %d enemies seen."):format(guilded, seen)
+    -- 0.87.0: Preys on the young needs enemy levels. Without them that trait is left off.
+    out[#out+1] = seen == 0 and "  Enemy levels: not checked yet. Target enemy players and check again."
+        or ("  Enemy levels: read on %d of %d enemies seen.%s"):format(can.enemyLevels or 0, seen, (can.enemyLevels or 0) == 0 and " Preys on the young is left off." or "")
+    out[#out+1] = can.duelLine == true and "  Duel results: read from chat."
+        or can.duelLine == false and "  Duel results: not read from chat. Results are entered by hand."
+        or "  Duel results: not checked yet. Fight a duel and check again."
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    out[#out+1] = invite and "  Group invites: the addon can ask the game to invite. Test with a warband out of combat."
+        or "  Group invites: not available. Whisper links invite one at a time."
+    -- 0.88.0: the Wraith Walk needs enemy nameplates while a ghost; the Crown needs shared positions.
+    local ghost = can.ghostPlates or (db and db.ui and db.ui.ghostPlatesSeen)
+    out[#out+1] = ghost and "  Ghost nameplates: seen while a ghost. A Wraith sees nameplates, target and mouseover."
+        or "  Ghost nameplates: not seen yet. Die in the open world, release, look near your corpse, and check again."
+    local shared = 0
+    for _ in pairs(G.gm and G.gm.members or {}) do shared = shared + 1 end
+    out[#out+1] = shared > 0 and ("  Shared positions: %d guildmates on the map. The Crown shows distance."):format(shared)
+        or "  Shared positions: none heard yet. The Crown shows the zone only until one is heard."
+    -- 0.89.0: the Lure's bite needs combat seen with an enemy targeted; pacts need a group range check or positions.
+    out[#out+1] = can.combatEnemy and "  Combat start: seen with an enemy player targeted. The Bait's bite calls the Snares by itself."
+        or "  Combat start: not seen yet with an enemy player targeted. Until then the Bait can press the bite key or type /bl lure bite."
+    out[#out+1] = can.rangeChecked and "  Group range: readable. A pact partner in your group counts within 40 yards."
+        or "  Group range: not read yet. Group with a guildmate and check again. Settings, Bond range can use the zone instead."
+    -- 0.90.0: the Bone Deck counts boss kills and, for Empty Flasks, the potions in your bags.
+    out[#out+1] = (can.bossEvents or 0) > 0 and ("  Boss kills: %d seen this session. A Rite counts bosses by itself."):format(can.bossEvents)
+        or "  Boss kills: none seen yet. Kill a dungeon boss and check again. Settings, Boss kills lets the leader mark each boss."
+    local potions = G.potionCount()
+    out[#out+1] = potions and ("  Bag counts: readable, %d potions and healthstones now. Empty Flasks checks itself."):format(potions)
+        or "  Bag counts: not readable. Empty Flasks is witnessed by the party."
+    -- 0.90.0 review: the Bone Deck accepts a hand by whisper. If whispers are held inside, the hand locks at the door.
+    out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
+        or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
+        or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
+    -- 0.91.0: Omens need guild sightings. A small guild can forecast from 10 (Settings, Myrkul's Omens).
+    local om, zones = ns.omens(db), 0
+    for _ in pairs(om.cells) do zones = zones + 1 end
+    out[#out+1] = (om.total or 0) == 0 and "  Omen sightings: none kept yet. See enemy players in the open world and check again."
+        or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
+    pcall(G.questCheckLines, out)
+    pcall(G.kyCheckLines, out)
+    pcall(G.muCheckLines, out)
+    pcall(G.ezCheckLines, out)
+    pcall(G.bfCheckLines, out)
+    pcall(G.pfCheckLines, out)
+    pcall(G.gtCheckLines, out)
+    pcall(G.vcCheckLines, out)
+    pcall(G.mkCheckLines, out)
+    return out
+end
