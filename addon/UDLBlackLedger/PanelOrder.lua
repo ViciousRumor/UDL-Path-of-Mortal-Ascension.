@@ -1,0 +1,1460 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: the Order tab (0.103.0). Function definitions only. See PanelStart.lua.
+
+-- Move the border between two columns to where the cursor is; the other columns keep their widths.
+function G.rosterDragTo(cursorX)
+    local d = G.rosterDrag
+    if not d then return end
+    local scale = (views.roster.GetEffectiveScale and views.roster:GetEffectiveScale()) or 1
+    local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
+    local delta = ((cursorX - d.x) / (tonumber(scale) or 1)) / width
+    local wa = math.max(G.ROSTER_MIN, math.min(d.wa + d.wb - G.ROSTER_MIN, d.wa + delta))
+    local widths = {}
+    for k, v in pairs(d.layout) do widths[k] = v.w end
+    widths[d.a], widths[d.b] = wa, d.wa + d.wb - wa
+    db.ui.rosterWidths = widths
+    if G.rosterLast then G.rosterKeepScroll = true; G.drawRoster(G.rosterLast[1], G.rosterLast[2]) end
+end
+
+function G.activityRows(test)
+    local rows = {}
+    for id, a in pairs(db.activities or {}) do if not test or test(a) then rows[#rows+1] = {id = id, a = a} end end
+    table.sort(rows, function(x, y) return tostring(x.a.assignedAt) > tostring(y.a.assignedAt) end)
+    return rows
+end
+
+function G.describeActivity(a)
+    local lines = {safeText(a.title) .. " - for " .. safeText(a.recruit) .. " - from " .. safeText(a.knight),
+        "Given " .. safeText(a.assignedAt) .. " - no Favor", "", safeText(a.objectives)}
+    if a.proof and a.proof ~= "" then lines[#lines+1] = "Proof: " .. safeText(a.proof) end
+    lines[#lines+1] = "\n" .. (a.report and ("Report: " .. safeText(a.report)) or "No report yet.")
+    if a.ack then lines[#lines+1] = "Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
+    return table.concat(lines, "\n")
+end
+
+function refreshMentor()
+    local rows = entries("asMentor")
+    mentorIndex = math.max(1, math.min(mentorIndex, #rows))
+    local row = rows[mentorIndex]
+    mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
+    local rv = row and ns.orderReview(db, "mentor", row.key, me)
+    G.showReviewCells(G.mentorCells, views.mentor, row and row.entry)
+    mentorDetails(row and (describePlan(row.entry, G.reviewCellsShown) .. (rv and ("\n\n" .. safeText(ns.orderReviewText(rv))) or ""))
+        or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
+end
+
+-- Progress Reports: a list of reports on the left, grouped by week, and the chosen report on the right
+-- with its comments and a box for yours.
+function G.buildChronicles()
+    if G.chronList then return end
+    local v = views.chronicles
+    G.chronList = CreateFrame("ScrollFrame", "UDLBlackLedgerChroniclesList", v, "UIPanelScrollFrameTemplate")
+    G.chronList:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -30)
+    G.chronList:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 3, 48)
+    G.chronList:SetWidth(210)
+    G.chronListBg = v:CreateTexture(nil, "BACKGROUND")
+    G.chronListBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    G.chronListBg:SetVertexColor(.10, .08, .09, .85)
+    G.chronListBg:SetPoint("TOPLEFT", G.chronList, "TOPLEFT", -3, 3)
+    G.chronListBg:SetPoint("BOTTOMRIGHT", G.chronList, "BOTTOMRIGHT", 24, -3)
+    G.chronContent = CreateFrame("Frame", nil, G.chronList)
+    G.chronContent:SetSize(206, 1)
+    G.chronList:SetScrollChild(G.chronContent)
+    G.chronRows = {}
+    -- The right pane: the report above, the comment box below.
+    local details, comment = UDLBlackLedgerChroniclesScroll, UDLBlackLedgerCommentEditorScroll
+    details:ClearAllPoints()
+    details:SetPoint("TOPLEFT", v, "TOPLEFT", 248, -30)
+    details:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 48 + 96 + 26)
+    v.commentLabel:ClearAllPoints()
+    v.commentLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 248, 48 + 96 + 6)
+    v.commentLabel:SetPoint("RIGHT", v, "RIGHT", -26, 0)
+    comment:ClearAllPoints()
+    comment:SetPoint("TOPLEFT", v, "BOTTOMLEFT", 251, 48 + 96)
+    comment:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, 48)
+    chroniclesHeading:ClearAllPoints()
+    chroniclesHeading:SetPoint("TOPLEFT", v, "TOPLEFT", 0, 0)
+    chroniclesHeading:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 0)
+end
+
+function G.chronRow(i)
+    local row = G.chronRows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, G.chronContent)
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.name:SetPoint("TOPLEFT", 8, -3)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -34, 0)
+    row.name:SetJustifyH("LEFT")
+    row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.sub:SetPoint("TOPLEFT", 8, -17)
+    row.sub:SetPoint("RIGHT", row, "RIGHT", -34, 0)
+    row.sub:SetJustifyH("LEFT")
+    row.count = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.count:SetPoint("RIGHT", -8, 0)
+    for _, fs in ipairs({row.name, row.sub}) do
+        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        if fs.SetMaxLines then fs:SetMaxLines(1) end
+    end
+    row.band = row:CreateTexture(nil, "BACKGROUND")
+    row.band:SetAllPoints(row)
+    row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.mark = row:CreateTexture(nil, "ARTWORK")
+    row.mark:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.mark:SetPoint("TOPLEFT", 0, 0)
+    row.mark:SetPoint("BOTTOMLEFT", 0, 0)
+    row.mark:SetWidth(3)
+    row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+    row.hl:SetAllPoints(row)
+    row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+    row.hl:SetVertexColor(.83, .72, .55, .12)
+    row:SetScript("OnClick", function(self)
+        if type(self.index) == "number" then chronicleIndex = self.index; refresh() end
+    end)
+    G.chronRows[i] = row
+    return row
+end
+
+function refreshChronicles()
+    G.buildChronicles()
+    local rows = chronicleRows()
+    chronicleIndex = math.max(1, math.min(chronicleIndex, #rows))
+    local row = rows[chronicleIndex]
+    views.chronicles.share:SetShown(myRank() == "Inner Council" and row ~= nil)
+    views.chronicles.share:SetText(row and row.entry.shared and "Stop sharing" or "Share feedback")
+    views.chronicles.fold:SetShown(false)
+    views.chronicles.comment:SetShown(row ~= nil)
+    views.chronicles.commentLabel:SetShown(row ~= nil)
+    UDLBlackLedgerCommentEditorScroll:SetShown(row ~= nil)
+    -- The list, newest week first.
+    local y, used, week = 0, 0, nil
+    for i, r in ipairs(rows) do
+        local c = r.entry
+        if c.week ~= week then
+            week = c.week
+            used = used + 1
+            local h = G.chronRow(used)
+            h.index = false
+            h:EnableMouse(false)
+            h.name:SetText("Week " .. safeText(tostring(c.week):match("W(%d+)") or c.week) .. " - " .. safeText(tostring(c.week):match("^(%d+)") or ""))
+            h.name:SetTextColor(.90, .80, .62)
+            h.sub:SetText("")
+            h.count:SetText("")
+            h.band:SetVertexColor(.30, .22, .16, .55)
+            h.mark:Hide()
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -y)
+            h:SetPoint("RIGHT", G.chronContent, "RIGHT", 0, 0)
+            h:SetHeight(20)
+            h:Show()
+            y = y + 20
+        end
+        used = used + 1
+        local b = G.chronRow(used)
+        b.index = i
+        b:EnableMouse(true)
+        local n, mine = 0, false
+        for _, cm in pairs(c.comments or {}) do
+            n = n + 1
+            if ns.sameName(cm.author, me) then mine = true end
+        end
+        b.name:SetText(safeText(c.character))
+        local cc = G.classColor(roster[ns.shortName(c.character)] or {})
+        b.name:SetTextColor(cc[1], cc[2], cc[3])
+        b.sub:SetText(safeText(c.rank or "") .. (c.shared and " - feedback shared" or "") .. (mine and " - you commented" or ""))
+        b.sub:SetTextColor(.65, .60, .54)
+        b.count:SetText(n > 0 and tostring(n) or "")
+        b.count:SetTextColor(.85, .75, .55)
+        if i == chronicleIndex then
+            b.band:SetVertexColor(.55, .38, .12, .35)
+            b.mark:SetVertexColor(1, .82, 0, 1)
+            b.mark:Show()
+        elseif not mine then
+            b.band:SetVertexColor(0, 0, 0, 0)
+            b.mark:SetVertexColor(.55, .38, .12, 1)
+            b.mark:Show()
+        else
+            b.band:SetVertexColor(0, 0, 0, 0)
+            b.mark:Hide()
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT", G.chronContent, "RIGHT", 0, 0)
+        b:SetHeight(34)
+        b:Show()
+        y = y + 34
+    end
+    if #rows == 0 then
+        used = used + 1
+        local e = G.chronRow(used)
+        e.index = false
+        e:EnableMouse(false)
+        e.name:SetText("No reports yet")
+        e.name:SetTextColor(.6, .56, .5)
+        e.sub:SetText("")
+        e.count:SetText("")
+        e.band:SetVertexColor(0, 0, 0, 0)
+        e.mark:Hide()
+        e:ClearAllPoints()
+        e:SetPoint("TOPLEFT", G.chronContent, "TOPLEFT", 0, -6)
+        e:SetPoint("RIGHT", G.chronContent, "RIGHT", 0, 0)
+        e:SetHeight(20)
+        e:Show()
+        y = 26
+    end
+    for i = used + 1, #G.chronRows do G.chronRows[i]:Hide() end
+    G.chronContent:SetHeight(math.max(1, y))
+    G.chronList:UpdateScrollChildRect()
+    if not row then
+        chroniclesHeading:SetText("Progress Reports")
+        chroniclesDetails("No Progress Reports yet.\n• Recruits, Initiates and Squires send one each week\n• Newest week first, on the left\n• Select one to read it, see its game log and comment\n• Inner Council feedback needs the seals of the Arch Lich and two Officers\n• A mark means you have not commented yet")
+        return
+    end
+    local c = row.entry
+    chroniclesHeading:SetText("Progress Reports - " .. safeText(c.character) .. " - " .. safeText(c.rank or "") .. " - week " .. safeText(c.week))
+    local lines = {safeText(c.text)}
+    if c.log and c.log ~= "" then lines[#lines+1] = "\nGame log this week:\n" .. safeText(c.log) end
+    lines[#lines+1] = "\nFeedback shared with " .. safeText(c.character) .. ": " .. (c.shared and "yes" or "no")
+    local comments, shown, hidden = commentLines(c, "report|" .. row.key)
+    lines[#lines+1] = #comments > 0 and ("\nComments (%d):"):format(#comments) or "\nNo comments yet. Write the first below."
+    for _, line in ipairs(comments) do lines[#lines+1] = line end
+    setFold(views.chronicles.fold, "report|" .. row.key, shown, hidden)
+    chroniclesDetails(table.concat(lines, "\n"))
+end
+
+function refreshExamine()
+    local rows = examRows()
+    examIndex = math.max(1, math.min(examIndex, #rows))
+    local row = rows[examIndex]
+    views.examine.recommendation:SetText(ns.RECOMMENDATIONS[examRecommendation])
+    local function mark(v) return v and "[x] " or "[ ] " end
+    views.examine.original:SetText(mark(examChecks.original) .. "Path confirmed")
+    views.examine.objectives:SetText(mark(examChecks.objectives) .. "Objectives met")
+    views.examine.duplicate:SetText(mark(examChecks.duplicate) .. "No duplicate")
+    examHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
+        .. (" (%d of %d)"):format(examIndex, #rows)) or "No deeds to examine")
+    local text = row and describePetition({json = row.entry.json, questId = row.entry.questId, character = row.entry.character,
+        pathApproved = true}):gsub("^([^\n]*)\nApproved Path on file%.", "%1") or
+        "Deed evidence from Initiates and Squires arrives here. Examine it and recommend. Inner Council alone judges."
+    if row and row.entry.sent then text = text .. "\n\nYou recommended: " .. safeText(row.entry.recommendation) end
+    local rv = row and ns.orderReview(db, "examination", row.key, me)
+    if rv then text = text .. "\n\n" .. safeText(ns.orderReviewText(rv)) end
+    examDetails(text)
+end
+
+function G.buildService()
+    if G.serviceTiles then return end
+    G.serviceTiles = {}
+    for i, kind in ipairs(G.SERVICE_KINDS) do
+        local t = G.styledButton(views.service)
+        t.icon = t:CreateTexture(nil, "ARTWORK")
+        t.icon:SetSize(34, 34)
+        t.icon:SetPoint("LEFT", 10, 0)
+        t.icon:SetTexture(G.ICON .. kind.icon)
+        t.icon:SetTexCoord(.08, .92, .08, .92)
+        t.value = t:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 10, 2)
+        t.value:SetTextColor(1, .82, 0)
+        t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 10, 1)
+        t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+        t.label:SetJustifyH("LEFT")
+        if t.label.SetWordWrap then t.label:SetWordWrap(false) end
+        t.label:SetText(kind.title)
+        t.label:SetTextColor(.80, .74, .66)
+        t.key = kind.key
+        t:SetScript("OnClick", function(self)
+            G.serviceFocus = (G.serviceFocus ~= self.key) and self.key or false
+            refresh()
+        end)
+        G.serviceTiles[i] = t
+    end
+    G.serviceContent = CreateFrame("Frame", nil, serviceArea)
+    G.serviceContent:SetSize(1, 1)
+    serviceArea:SetScrollChild(G.serviceContent)
+    G.serviceFont = label(G.serviceContent, 0)
+    detailTexts[#detailTexts+1] = G.serviceFont
+    G.serviceFont:Hide()
+    G.serviceRows, G.serviceFolded = {}, {}
+end
+
+function refreshService()
+    G.buildService()
+    local r = ns.serviceRecord(db, me)
+    local given = ns.reviews and ns.reviews(db).given or 0
+    local drills = 0
+    for _, e in pairs(db.events or {}) do if e.kind == "Drill" and ns.sameName(e.organizer, me) and (db.attendance or {})[e.id] then drills = drills + 1 end end
+    serviceHeading:SetText("Service Record of " .. safeText(me) .. (given > 0 and (". Death Reviews given: " .. given) or "") .. (drills > 0 and (". Drills run: " .. drills) or ""))
+    local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
+    local items = {examinations = {}, squires = {}, campaigns = {}, testimony = {}, comments = {}, attended = {}}
+    for _, e in ipairs(r.examinations) do
+        local quest = ns.catalog[e.questId]
+        items.examinations[#items.examinations+1] = {safeText(e.character) .. " - " .. safeText(quest and quest.name or e.questId), safeText(e.recommendation)}
+    end
+    for _, sq in ipairs(r.squires) do items.squires[#items.squires+1] = {safeText(sq.character), "Path: " .. safeText(sq.status)} end
+    for _, op in ipairs(r.campaigns) do items.campaigns[#items.campaigns+1] = {safeText(op.campaign), safeText(op.status)} end
+    for _, d in ipairs(r.testimony) do
+        local quest = ns.catalog[d.questId]
+        items.testimony[#items.testimony+1] = {safeText(d.character), safeText(quest and quest.name or d.questId)}
+    end
+    for _, c in ipairs(r.commentList) do items.comments[#items.comments+1] = {safeText(c.character) .. "'s report - week " .. safeText(c.week), safeText(c.at)} end
+    for _, a in ipairs(attended) do items.attended[#items.attended+1] = {safeText(a.title), safeText(a.startsAt)} end
+    local counts = {examinations = #r.examinations, squires = #r.squires, campaigns = #r.campaigns, testimony = #r.testimony,
+        comments = r.comments, attended = #attended}
+    -- Tiles: three across, two rows.
+    local width = math.max(300, (tonumber(views.service:GetWidth()) or 600))
+    local tileW = math.floor((width - 2 * 8) / 3)
+    for i, t in ipairs(G.serviceTiles) do
+        local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", views.service, "TOPLEFT", col * (tileW + 8), -30 - row * 62)
+        t:SetSize(tileW, 56)
+        t.value:SetText(tostring(counts[t.key] or 0))
+        G.paint(t, G.serviceFocus == t.key)
+    end
+    -- The lists.
+    local listWidth = math.max(1, (tonumber(serviceArea:GetWidth()) or 600) - 4)
+    G.serviceContent:SetWidth(listWidth)
+    local font, size, flags = G.serviceFont:GetFont()
+    local y, used = 0, 0
+    local function put(left, right, opts)
+        used = used + 1
+        local row = G.serviceRow(used)
+        row.section = opts.section or false
+        row:EnableMouse(opts.section ~= nil)
+        if type(font) == "string" then
+            row.left:SetFont(font, math.max(9, (size or 12) + (opts.section and 1 or -1)), flags)
+            row.right:SetFont(font, math.max(9, (size or 12) - 1), flags)
+        end
+        if row.left.SetWordWrap then row.left:SetWordWrap(false) end
+        if row.left.SetMaxLines then row.left:SetMaxLines(1) end
+        row.left:SetText(left)
+        row.right:SetText(right or "")
+        row.left:SetPoint("RIGHT", row, "RIGHT", -math.floor(listWidth * .38), 0)
+        row.right:SetWidth(math.floor(listWidth * .36))
+        local c = opts.color or {.92, .88, .82}
+        row.left:SetTextColor(c[1], c[2], c[3])
+        row.right:SetTextColor(.73, .64, .57)
+        row.band:SetVertexColor(opts.band[1], opts.band[2], opts.band[3], opts.band[4])
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", G.serviceContent, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", G.serviceContent, "RIGHT", 0, 0)
+        row:SetHeight(opts.h or 18)
+        row:Show()
+        y = y + (opts.h or 18) + (opts.gap or 0)
+    end
+    for _, kind in ipairs(G.SERVICE_KINDS) do
+        if not G.serviceFocus or G.serviceFocus == kind.key then
+            local list = items[kind.key]
+            local folded = G.serviceFolded[kind.key]
+            if used > 0 then y = y + 6 end
+            put((folded and "+ " or "- ") .. kind.heading, tostring(counts[kind.key]), {section = kind.key, h = 22,
+                color = {.90, .80, .62}, band = {.30, .22, .16, .55}})
+            if not folded then
+                if #list == 0 then put("    None yet.", "", {band = {0, 0, 0, 0}, color = {.55, .52, .48}}) end
+                for i, it in ipairs(list) do put("    " .. it[1], it[2], {band = {1, 1, 1, i % 2 == 0 and .035 or 0}}) end
+            end
+        end
+    end
+    y = y + 8
+    put("Select a tile to show only its list, again to show all. Select a list's header to fold it.\nKept from the records this character's addon holds. The Black Ledger governs.",
+        "", {band = {0, 0, 0, 0}, color = {.6, .56, .5}, h = 32})
+    G.serviceRows[used].left:SetPoint("RIGHT", G.serviceRows[used], "RIGHT", -6, 0)
+    if G.serviceRows[used].left.SetWordWrap then G.serviceRows[used].left:SetWordWrap(true) end
+    if G.serviceRows[used].left.SetMaxLines then G.serviceRows[used].left:SetMaxLines(2) end
+    for i = used + 1, #G.serviceRows do G.serviceRows[i]:Hide() end
+    G.serviceContent:SetHeight(math.max(1, y + 8))
+    serviceArea:UpdateScrollChildRect()
+end
+
+function G.inboxList()
+    local out = {}
+    for id, v in pairs(ns.reviews(db).inbox) do if not v.answered then out[#out+1] = v end end
+    table.sort(out, function(a, b) return (a.at or 0) < (b.at or 0) end)
+    return out
+end
+
+function G.refreshReviews()
+    local r = ns.reviews(db)
+    local answering = G.reviewer() and G.rv.answering
+    G.rvHeading:SetText(answering and "Death Review: asked of you" or "Death Review")
+    local rows = {}
+    if answering then
+        local list = G.inboxList()
+        G.rv.ask = math.max(1, math.min(G.rv.ask, math.max(1, #list)))
+        if #list == 0 then rows[#rows+1] = "Nobody has asked you for a review." end
+        for i, v in ipairs(list) do
+            rows[#rows+1] = (i == G.rv.ask and "> " or "  ") .. safeText(v.by) .. ", " .. date("%d %b %H:%M", v.diedAt or v.at)
+            if i == G.rv.ask then for _, l in ipairs(ns.reviewLines(v)) do rows[#rows+1] = "    " .. safeText(l) end end
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = ("Reviews you have given: %d. They show on your Service Record."):format(r.given)
+    else
+        local deaths = {}
+        for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
+        G.rv.death = math.max(1, math.min(G.rv.death, math.max(1, #deaths)))
+        rows[#rows+1] = "Your last deaths to enemy players:"
+        if #deaths == 0 then rows[#rows+1] = "  None yet." end
+        for i, d in ipairs(deaths) do
+            rows[#rows+1] = (i == G.rv.death and "> " or "  ") .. ("%s%s in %s, %s"):format(safeText(d.killer or "an unseen enemy"),
+                d.class and (" (" .. d.class .. ")") or "", safeText(d.zone or "?"), date("%d %b %H:%M", d.at))
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Your requests:"
+        local mine = {}
+        for _, v in pairs(r.mine) do mine[#mine+1] = v end
+        table.sort(mine, function(a, b) return (a.at or 0) > (b.at or 0) end)
+        if #mine == 0 then rows[#rows+1] = "  None yet." end
+        for i, v in ipairs(mine) do
+            if i > 5 then break end
+            rows[#rows+1] = ("  To %s: %s"):format(safeText(v.to), safeText(v.question))
+            rows[#rows+1] = v.answer and ("    " .. safeText(v.answer)) or "    Waiting for an answer."
+            if v.tip and v.tip ~= "" then rows[#rows+1] = "    Tip: " .. safeText(v.tip) end
+        end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "Only you and the reviewer see a review."
+        if G.rvReviewer:GetText() == "" and db.mentor then G.rvReviewer:SetText(db.mentor) end
+    end
+    G.rvDetails(table.concat(rows, "\n"))
+    for _, w in ipairs(G.rvAskWidgets) do w:SetShown(not answering) end
+    for _, w in ipairs(G.rvAnswerWidgets) do w:SetShown(answering) end
+    G.rvMode:SetShown(G.reviewer())
+    G.rvMode:SetText(answering and "Show: my deaths" or "Show: asked of me")
+end
+
+function G.matchupText()
+    local class = ns.ENEMY_CLASSES[G.mClass]
+    local rows = {"Matchups:"}
+    for _, l in ipairs(ns.matchupLines(db, class)) do rows[#rows+1] = "  " .. l end
+    local tips = ns.tipList(db, class)
+    if #tips == 0 then rows[#rows+1] = "  No tips yet for " .. class .. "s." end
+    G.tipLinks = {}
+    for i, t in ipairs(tips) do
+        if i > 8 then break end
+        local line = ("%s%s (%s, %d helpful)"):format(t.pinned and "Pinned: " or "", safeText(t.text), safeText(t.by), t.helpful)
+        rows[#rows+1] = "  " .. line
+        G.tipLinks[line] = t.id
+    end
+    rows[#rows+1] = "  Select a tip to mark it helpful" .. (G.reviewer() and ". Knights pin with Pin mode." or ".")
+    return table.concat(rows, "\n")
+end
+
+function G.tipClick(id)
+    local class = ns.ENEMY_CLASSES[G.mClass]
+    local t = ns.tips(db, class)[id]
+    local kind = G.pinMode and (t and t.pinned and "unpin" or "pin") or "helpful"
+    local json = ns.buildTipMark(me, class, id, kind)
+    local k, why = ns.receiveTip(db, ns.decode(json), me, roster, time())
+    if not k then status:SetText(tostring(why)); return end
+    if courier and G.guildOK() then courier.broadcast(json) end
+    refresh()
+end
+
+-- Rites: the Recruit's addon claims each one; the Knight signs.
+function G.claimRite(rite)
+    local b, role = ns.myBlooding(db, me)
+    if not b or role ~= "recruit" or (b.claims[ns.shortName(me)] or {})[rite] then return end
+    assert(courier and G.guildOK())
+    local json = ns.buildRite(me, b.id, me, rite, "claim", time())
+    ns.receiveBlooding(db, ns.decode(json), me, roster, time())
+    courier.broadcast(json)
+    G.alert("blooding", ("%s done. %s signs it"):format(ns.RITE_BY[rite].name, b.knight), {subject = b.id .. rite})
+end
+
+function G.refreshBlooding()
+    G.blHeading:SetText("The Blooding")
+    local rows = {"Three rites for a Recruit's first world PvP:"}
+    for _, r in ipairs(ns.RITES) do rows[#rows+1] = "  " .. r.name .. ": " .. r.how end
+    rows[#rows+1] = ""
+    local any = false
+    for _, b in pairs(ns.bloodings(db)) do
+        local open = false
+        for _, r in ipairs(b.recruits) do if not ns.blooded(b, r) then open = true end end
+        if open then
+            any = true
+            rows[#rows+1] = "Under way:"
+            for _, l in ipairs(ns.bloodingLines(b)) do rows[#rows+1] = "  " .. safeText(l) end
+        end
+    end
+    if not any then rows[#rows+1] = "No Blooding under way." end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Deaths during a Blooding stay off the Recruit's record. Recruits earn Souls and the Bloodsworn mark, never Favor."
+    G.blDetails(table.concat(rows, "\n"))
+    local knight = myRank() == "Knight" or myRank() == "Inner Council"
+    for _, w in ipairs(G.blWidgets) do w:SetShown(knight) end
+end
+
+function G.esSend(json)
+    assert(courier and G.guildOK(), "Guild messages are not allowed right now")
+    local k, why = ns.receiveEscort(db, ns.decode(json), me, roster, me, time())
+    assert(k, tostring(why))
+    courier.broadcast(json)
+    refresh()
+    return k, why
+end
+
+function G.chronicleNow()
+    local now = time()
+    local week = ns.resetWeekStart(now)
+    local sent = type(db.warChronicle) == "table" and db.warChronicle[tostring(week)] or {}
+    local voice = G.wcVoice or sent.voice or "proclamation"
+    local facts = ns.chronicleFacts(db, week, now, db.chronicleOptOut)
+    return ns.chronicleText(facts, voice, sent.headline), facts, voice
+end
+
+-- The Roster Book (Roster.lua): Inner Council's guild history, shared only among the Council.
+function G.rosterBookTick(ch)
+    pcall(ns.myRecord, db, roster[me], time())
+    pcall(G.birthdayCheck)
+    if myRank() ~= "Inner Council" then return end
+    local canOfficer = CanViewOfficerNote and select(2, pcall(CanViewOfficerNote)) == true
+    local added = ns.bookUpdate(ns.rosterBook(db), roster, ch or {}, time(), me, canOfficer)
+    local others = councilOthers()
+    for _, e in ipairs(added) do
+        if courier and next(others) then courier.post(ns.buildRosterLog(me, e), others, "Roster Book") end
+        pcall(G.rosterNotice, e)
+    end
+end
+
+-- Only what Inner Council needs to hear at once: a banned player back, a member back after a long time.
+function G.rosterNotice(e)
+    if type(e) ~= "table" then return end
+    if e.kind == "banned" then
+        G.soulSound("revenant")
+        pcall(G.bigAlert, "BANNED player rejoined the guild: " .. tostring(e.name))
+        G.notice("guild", "Black Ledger: " .. ns.bookLine(e))
+    elseif e.kind == "returned" and db.ui.returnAlerts ~= false then
+        G.notice("guild", ("Black Ledger: %s is back after %s days away."):format(tostring(e.name), tostring(e.to)))
+    end
+end
+
+function G.setBirthday(text, clear)
+    assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
+    local m, d = 0, 0
+    if not clear then
+        m, d = ns.parseBirthday(text)
+        assert(m, "Type a month and day, like 03-14 for March 14")
+    end
+    local json = ns.buildBirthday(me, m, d, time())
+    ns.noteBirthday(db, ns.decode(json), me)
+    courier.broadcast(json)
+    if refresh then refresh() end
+    return clear and "Your birthday is cleared." or ("Your birthday is set to " .. ns.MONTHS[m] .. " " .. d .. ".")
+end
+
+-- Hover details for a guildmate, by name: the same lines on unit tooltips and the guild window.
+function G.rosterTooltip(tt, name)
+    if not (db and db.ui and db.ui.tooltips ~= false and name and G.readable(name)) then return end
+    local today = G.today()
+    local bd = ns.birthdayOf(db, name)
+    if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
+    local title = type(db.titles) == "table" and db.titles[ns.shortName(name)]
+    if title then tt:AddLine(title, 1, .82, .2) end
+    if myRank() ~= "Inner Council" then return end
+    local book = ns.rosterBook(db)
+    local ban = ns.banOf(book, name)
+    if ban then tt:AddLine("BANNED: " .. (ban.reason ~= "" and ban.reason or "no reason given"), 1, .25, .2) end
+    local b = book.members[ns.rosterKey(name)]
+    if b then
+        local parts = {}
+        if b.joined then parts[#parts+1] = "joined " .. date("%d %b %Y", b.joined) end
+        if b.rankAt then parts[#parts+1] = "rank changed " .. date("%d %b %Y", b.rankAt) end
+        local m = roster[name]
+        if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = m.daysAway .. " days away" end
+        if #parts > 0 then tt:AddLine("Roster Book: " .. table.concat(parts, ", "), .62, .55, .48) end
+    end
+end
+
+function G.refreshRosterBook()
+    local book = ns.rosterBook(db)
+    local exact, typed = G.bookTyped()
+    local rows = {}
+    if exact then
+        local m, b = roster[exact], book.members[ns.rosterKey(exact)] or {}
+        G.bookHeading:SetText(safeText(exact))
+        rows[#rows+1] = ("%s, level %s.%s"):format(safeText(tostring(m.rankName or m.rank or "no rank")), tostring(m.level or "?"),
+            m.online and " Online now." or (tonumber(m.daysAway) and (" " .. m.daysAway .. " days away.") or ""))
+        for _, l in ipairs(G.sagaAbout(exact)) do rows[#rows+1] = l end
+        rows[#rows+1] = "Joined: " .. (b.joined and date("%d %b %Y", b.joined) or "not seen by a Council addon")
+            .. (b.firstSeen and (". In the book since " .. date("%d %b %Y", b.firstSeen)) or "") .. "."
+        rows[#rows+1] = "Last rank change: " .. (b.rankAt and date("%d %b %Y", b.rankAt) or "none recorded") .. "."
+        local main, alts = ns.mainOf(db, exact), ns.altsOf(db, exact)
+        if not ns.sameName(main, exact) then rows[#rows+1] = "Alt of " .. safeText(main) .. "." end
+        if #alts > 0 then rows[#rows+1] = "Alts: " .. safeText(table.concat(alts, ", ")) .. "." end
+        local bd = ns.birthdayOf(db, exact)
+        if bd then rows[#rows+1] = "Birthday: " .. ns.birthdayText(bd) .. "." end
+        local ban = ns.banOf(book, exact)
+        if ban then rows[#rows+1] = "|cffff4030BANNED|r: " .. safeText(ban.reason) .. " (by " .. safeText(ban.by) .. ", " .. date("%d %b %Y", ban.at) .. ")." end
+        if m.note and m.note ~= "" then rows[#rows+1] = "Public note: " .. safeText(m.note) end
+        if m.onote and m.onote ~= "" then rows[#rows+1] = "Officer note: " .. safeText(m.onote) end
+        rows[#rows+1] = ""
+        rows[#rows+1] = "History:"
+        local list = ns.bookFilter(book, exact:lower(), nil, 40)
+        if #list == 0 then rows[#rows+1] = "  Nothing recorded yet." end
+        for _, e in ipairs(list) do rows[#rows+1] = "  " .. safeText(ns.bookLine(e)) end
+    else
+        G.bookHeading:SetText("Roster Book: " .. G.BOOK_MODES[G.bookMode])
+        local tracked = 0
+        for _ in pairs(book.members) do tracked = tracked + 1 end
+        local days = db.ui.inactiveDays or ns.INACTIVE_DEFAULT
+        local inactive = ns.inactiveList(roster, days)
+        rows[#rows+1] = ("Log entries: %d. Members in the book: %d. Away %d days or more: %d. Banned: %d."):format(#book.log, tracked, days, #inactive, #ns.banList(book))
+        rows[#rows+1] = ""
+        if G.bookMode == "log" then
+            local list = ns.bookFilter(book, typed ~= "" and typed or nil, nil, 80)
+            if #list == 0 then rows[#rows+1] = typed ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes." end
+            for _, e in ipairs(list) do rows[#rows+1] = safeText(ns.bookLine(e)) end
+        elseif G.bookMode == "inactive" then
+            if #inactive == 0 then rows[#rows+1] = "Nobody has been away " .. days .. " days or more." end
+            for _, e in ipairs(inactive) do
+                local main = ns.mainOf(db, e.name)
+                rows[#rows+1] = ("%s (%s, level %s): %d days away%s"):format(safeText(e.name), safeText(tostring(e.rankName or "?")), tostring(e.level or "?"), e.days,
+                    ns.sameName(main, e.name) and "" or (", alt of " .. safeText(main)))
+            end
+            rows[#rows+1] = ""
+            rows[#rows+1] = "Change the number of days in Settings, under Roster."
+        elseif G.bookMode == "bans" then
+            local bans = ns.banList(book)
+            if #bans == 0 then rows[#rows+1] = "Nobody is banned." end
+            for _, b in ipairs(bans) do
+                rows[#rows+1] = ("%s: %s (by %s, %s)"):format(safeText(b.name), safeText(b.reason ~= "" and b.reason or "no reason given"), safeText(b.by), date("%d %b %Y", b.at))
+            end
+            rows[#rows+1] = ""
+            rows[#rows+1] = "Type a name and a reason, then Ban. Inner Council is warned if they rejoin."
+        else
+            local month = tonumber(G.today():sub(6, 7))
+            for i = 0, 1 do
+                local mo = (month - 1 + i) % 12 + 1
+                local list = ns.birthdaysIn(db, mo, roster)
+                rows[#rows+1] = ns.MONTHS[mo] .. ":"
+                if #list == 0 then rows[#rows+1] = "  None shared." end
+                for _, b in ipairs(list) do rows[#rows+1] = "  " .. ns.MONTHS[mo] .. " " .. b.day .. ": " .. safeText(b.name) end
+            end
+            rows[#rows+1] = ""
+            rows[#rows+1] = "Members share a birthday themselves, from My guild record. Month and day only."
+        end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Shared only among Inner Council. The game gives no join dates, so the book starts from what Council addons saw."
+    G.bookDetails(table.concat(rows, "\n"))
+end
+
+function G.buildDecree()
+    if G.decreeBuilt then return end
+    G.decreeBuilt = true
+    local v = views.decree
+    G.decreeHeading = label(v, 0, "GameFontNormalLarge")
+    -- What a Decree is, above the form.
+    G.decreeIntro = label(v, -26)
+    G.decreeIntro:SetText("A Decree is an assignment a Knight posts on the Board of Unfinished Deaths (handbook section XI).\n• It says what to do, the Favor it is worth and how completion is checked\n• For example: a strike on enemies, supplies gathered, a dungeon cleared, recruits found\n• Set the reward before it begins. Select Copy to post, then paste it where the guild posts assignments")
+    G.decreeIntro:SetTextColor(.80, .76, .70)
+    G.decreeArea = scrollArea(v, "UDLBlackLedgerDecreeScroll", -100, 40, "BOTTOMRIGHT")
+    G.decreeContent = CreateFrame("Frame", nil, G.decreeArea)
+    G.decreeContent:SetSize(1, 1)
+    G.decreeArea:SetScrollChild(G.decreeContent)
+    local c = G.decreeContent
+    G.decreeRows = {}
+    local function row(labelText, build, height)
+        local l = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        l:SetText(labelText)
+        l:SetTextColor(.90, .80, .62)
+        G.decreeRows[#G.decreeRows+1] = {label = l, build = build, height = height or 26}
+    end
+    G.decreeUI = {}
+    local ui = G.decreeUI
+    ui.class = G.recruitButton(c, "", 260, function()
+        local d = G.decreeDraft(); d.class = d.class % #G.DECREE_CLASSES + 1; return G.DECREE_CLASSES[d.class]
+    end)
+    ui.tier = G.recruitButton(c, "", 170, function()
+        local d = G.decreeDraft(); d.tier = d.tier % #G.DECREE_TIERS + 1
+        local t = G.DECREE_TIERS[d.tier]
+        d.initiateFavor, d.squireFavor = tostring(t[2]), tostring(t[3])
+        return t[1] .. ": " .. t[2] .. " / " .. t[3] .. " Favor"
+    end)
+    ui.ranks = G.recruitButton(c, "", 170, function()
+        local d = G.decreeDraft(); d.ranks = d.ranks % #G.DECREE_RANKS + 1; return "Eligible: " .. G.DECREE_RANKS[d.ranks]
+    end)
+    ui.sacredPick = G.recruitButton(c, "Add", 50, function()
+        local d = G.decreeDraft()
+        d.sacredNext = (d.sacredNext or 0) % #G.SACRED_OBJECTIVES + 1
+        local pick = G.SACRED_OBJECTIVES[d.sacredNext]
+        local now = d.sacred or ""
+        if not now:find(pick, 1, true) then d.sacred = (now == "" and pick) or (now .. ", " .. pick) end
+        return "Added " .. pick .. ". Add again for the next objective."
+    end)
+    for _, key in ipairs({"name", "issuedBy", "sacred", "start", "finish", "initiateFavor", "squireFavor", "verify", "benefit"}) do ui[key] = G.decreeBox(c, key) end
+    ui.intro = G.decreeBox(c, "intro", true, 54)
+    ui.objectives = G.decreeBox(c, "objectives", true, 84)
+    ui.squireObjectives = G.decreeBox(c, "squireObjectives", true, 54)
+    G.attachDatePicker(ui.start)
+    G.attachDatePicker(ui.finish)
+    row("Classification", {ui.class}); row("Reward size", {ui.tier, ui.ranks})
+    row("Quest name", {ui.name}); row("Issued by", {ui.issuedBy})
+    row("Sacred objectives", {ui.sacred, ui.sacredPick})
+    row("Dates (start and end)", {ui.start, ui.finish})
+    row("Favor (Initiate / Squire)", {ui.initiateFavor, ui.squireFavor})
+    row("Roleplay introduction", {ui.intro}, 62)
+    row("Primary objectives, one per line", {ui.objectives}, 92)
+    row("Additional Squire objectives, one per line", {ui.squireObjectives}, 62)
+    row("Verification", {ui.verify}); row("Expected benefit", {ui.benefit})
+    action(v, 0, 140, "Copy to post", function() return G.exportDecree() end)
+    action(v, 144, 110, "Clear", function()
+        db.decreeDraft = nil
+        for _, key in ipairs(G.DECREE_FIELDS) do if ui[key] then ui[key]:SetText("") end end
+        db.decreeDraft = nil
+        return "Decree cleared."
+    end)
+end
+
+function G.refreshDecree()
+    G.buildDecree()
+    local d, ui = G.decreeDraft(), G.decreeUI
+    if not d.issuedBy or d.issuedBy == "" then d.issuedBy = me end
+    if not d.initiateFavor then local t = G.DECREE_TIERS[d.tier]; d.initiateFavor, d.squireFavor = tostring(t[2]), tostring(t[3]) end
+    G.decreeHeading:SetText("Write a Decree")
+    ui.class:SetText(G.DECREE_CLASSES[d.class] or G.DECREE_CLASSES[1])
+    local t = G.DECREE_TIERS[d.tier] or G.DECREE_TIERS[2]
+    ui.tier:SetText(t[1] .. " (" .. t[2] .. " / " .. t[3] .. " Favor)")
+    ui.ranks:SetText("Eligible: " .. G.DECREE_RANKS[d.ranks or 1])
+    for _, key in ipairs(G.DECREE_FIELDS) do
+        local box = ui[key]
+        if box and not box:HasFocus() and box:GetText() ~= (d[key] or "") then box:SetText(d[key] or "") end
+    end
+    local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
+    G.decreeContent:SetWidth(width)
+    local y, labelW = 4, 200
+    for _, r in ipairs(G.decreeRows) do
+        r.label:ClearAllPoints()
+        r.label:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", 0, -y - 4)
+        r.label:SetWidth(labelW - 8)
+        r.label:SetJustifyH("LEFT")
+        local x = labelW
+        local n = #r.build
+        for _, w in ipairs(r.build) do
+            w:ClearAllPoints()
+            if w.boxHeight then
+                local wide = (w.picker and 30) or 0
+                local each = math.floor((width - labelW - (n - 1) * 8) / n) - wide
+                if r.build[2] == ui.sacredPick and w == ui.sacred then each = width - labelW - 60 end
+                if w.multi then
+                    w.bg:ClearAllPoints()
+                    w.bg:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
+                    w.bg:SetSize(each, w.boxHeight)
+                    w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
+                    w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                else
+                    w:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x + 6, -y)
+                    w:SetWidth(each - 6)
+                end
+                x = x + each + wide + 8
+            else
+                w:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
+                x = x + (w:GetWidth() or 100) + 8
+            end
+        end
+        y = y + r.height
+    end
+    G.decreeContent:SetHeight(y + 8)
+    G.decreeArea:UpdateScrollChildRect()
+end
+
+function G.formDraft(key)
+    db.entryDrafts = type(db.entryDrafts) == "table" and db.entryDrafts or {}
+    db.entryDrafts[key] = type(db.entryDrafts[key]) == "table" and db.entryDrafts[key] or {}
+    return db.entryDrafts[key]
+end
+
+-- Worked-out values, shown live as the form is filled in.
+function G.formCalc(key, field)
+    local d = G.formDraft(key)
+    if field == "totalFavor" then
+        local t = ns.recordTotals(d)
+        return t.favor .. (t.target and (" / " .. t.target .. " (the " .. d.rank .. " target)") or "")
+    elseif field == "challengesTotal" then
+        return tostring(ns.challengeTotal(d))
+    elseif field == "weighted" then
+        local w = ns.weightedScore(d)
+        if not w then return "Score every criterion from 0 to 10" end
+        return ("%g%%, %s the recommended %d%%"):format(w, w >= ns.EVAL_THRESHOLD and "meets" or "below", ns.EVAL_THRESHOLD)
+    end
+    return ""
+end
+
+function G.formUpdateCalc(key)
+    local f = G.FORMS[key]
+    for field, fs in pairs(f.calcs or {}) do fs:SetText(G.formCalc(key, field)) end
+end
+
+function G.buildForm(key)
+    local f = G.FORMS[key]
+    if f.built then return end
+    f.built = true
+    local v = views[key]
+    f.heading = label(v, 0, "GameFontNormalLarge")
+    f.introText = label(v, -26)
+    f.introText:SetText(f.intro)
+    f.introText:SetTextColor(.80, .76, .70)
+    f.area = scrollArea(v, f.scroll, -92, 40, "BOTTOMRIGHT")
+    f.content = CreateFrame("Frame", nil, f.area)
+    f.content:SetSize(1, 1)
+    f.area:SetScrollChild(f.content)
+    f.widgets, f.calcs, f.cycles, f.rowList = {}, {}, {}, {}
+    local c = f.content
+    for i, spec in ipairs(f.rows) do
+        local l = c:CreateFontString(nil, "OVERLAY", spec[3] == "heading" and "GameFontNormal" or "GameFontHighlightSmall")
+        l:SetText(spec[1])
+        l:SetTextColor(.90, .80, .62)
+        local built = {}
+        local height = 26
+        for _, fieldSpec in ipairs(spec[2]) do
+            local field, kind, extra, none = fieldSpec[1], fieldSpec[2], fieldSpec[3], fieldSpec[4]
+            local w
+            if kind == "calc" then
+                w = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+                w:SetJustifyH("LEFT")
+                w.formKind = "calc"
+                f.calcs[field] = w
+            elseif kind == "cycle" then
+                w = G.recruitButton(c, "", 220, function()
+                    local d = G.formDraft(key)
+                    local at = 0
+                    for n, o in ipairs(extra) do if o == d[field] then at = n end end
+                    at = at + 1
+                    if at > #extra then at = none and 0 or 1 end
+                    d[field] = extra[at]
+                    return nil
+                end)
+                w.formKind = "button"
+                f.cycles[field] = {button = w, none = none, first = extra[1]}
+            else
+                local multi = kind == "multi"
+                local name = "UDLBlackLedgerForm_" .. key .. "_" .. field
+                local bg = c:CreateTexture(nil, "ARTWORK")
+                bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+                bg:SetVertexColor(.10, .08, .09, 1)
+                if multi then w = CreateFrame("EditBox", name, c) else w = CreateFrame("EditBox", name, c, "InputBoxTemplate") end
+                w:SetAutoFocus(false)
+                w:SetFontObject(ChatFontNormal)
+                if multi then w:SetMultiLine(true) else w:SetHeight(20); bg:Hide() end
+                w:SetScript("OnEscapePressed", w.ClearFocus)
+                if not multi then w:SetScript("OnEnterPressed", w.ClearFocus) end
+                -- Pickers fill a box with SetText, so every change is kept, except the form's own syncing.
+                w:SetScript("OnTextChanged", function(self)
+                    if self.syncing == true then return end
+                    G.formDraft(key)[field] = self:GetText()
+                    G.formUpdateCalc(key)
+                end)
+                w.formKind, w.bg, w.multi, w.boxHeight = "box", bg, multi, (multi and extra) or 20
+                w.syncing = false
+                if kind == "member" then G.attachMemberPicker(w, extra) end
+                if kind == "date" then G.attachDatePicker(w) end
+                if multi then height = (extra or 46) + 8 end
+                f.widgets[field] = w
+            end
+            built[#built+1] = w
+        end
+        f.rowList[i] = {label = l, build = built, height = spec[3] == "heading" and 24 or height, heading = spec[3] == "heading"}
+    end
+    f.listHeading = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.listHeading:SetTextColor(.90, .80, .62)
+    f.listHeading:SetJustifyH("LEFT")
+    f.entryButtons = {}
+    f.saveButton = action(v, 0, 110, "Save entry", function()
+        local entry, why = ns.saveMemberEntry(db, f.kind, G.formDraft(key), me, time())
+        assert(entry, why)
+        refresh()
+        return "Saved: " .. f.title .. " for " .. safeText(entry.fields.character) .. ". It is listed under Saved entries."
+    end)
+    if f.kind == "record" then
+        action(v, 114, 150, "Fill from the Ledger", function()
+            local d = G.formDraft(key)
+            assert(d.character and d.character ~= "", "Choose the member first.")
+            local known = ns.prefillRecord(db, d.character, roster)
+            local filled = 0
+            for k, value in pairs(known) do
+                if value and value ~= "" and k ~= "character" then d[k] = value; filled = filled + 1 end
+            end
+            refresh()
+            return filled > 0 and "Filled in what this Black Ledger knows. Check it before saving." or "This Black Ledger has nothing on file for that member yet."
+        end)
+    end
+    action(v, f.kind == "record" and 268 or 114, 70, "Copy", function()
+        local d = G.formDraft(key)
+        local entry = {kind = f.kind, at = ns.timestamp(), by = me, fields = {}}
+        for k, value in pairs(d) do entry.fields[k] = value end
+        entry.fields.character = entry.fields.character or ""
+        if f.kind == "evaluation" then entry.fields.weighted = ns.weightedScore(d) and tostring(ns.weightedScore(d)) or nil
+        else local t = ns.recordTotals(d); entry.fields.totalFavor, entry.fields.target, entry.fields.challengesTotal = tostring(t.favor), t.target and tostring(t.target), tostring(t.challenges) end
+        G.exportParts = {ns.entryText(entry)}
+        G.showExport(1)
+        return "The form is selected: press Ctrl+C to copy it."
+    end)
+    action(v, f.kind == "record" and 342 or 188, 70, "Clear", function()
+        db.entryDrafts[key] = {}
+        refresh()
+        return "Form cleared. Saved entries are kept."
+    end)
+end
+
+function G.refreshForm(key)
+    G.buildForm(key)
+    local f, d = G.FORMS[key], G.formDraft(key)
+    f.heading:SetText(f.title)
+    for field, w in pairs(f.widgets) do
+        if not w:HasFocus() and w:GetText() ~= (d[field] or "") then
+            w.syncing = true; w:SetText(d[field] or ""); w.syncing = false
+        end
+    end
+    for field, cy in pairs(f.cycles) do
+        -- A choice with no "none yet" starts on its first option, and that is what is saved.
+        if not d[field] and not cy.none then d[field] = cy.first end
+        cy.button:SetText(d[field] or cy.none)
+    end
+    G.formUpdateCalc(key)
+    local width = math.max(300, (tonumber(f.area:GetWidth()) or 600) - 4)
+    f.content:SetWidth(width)
+    local y, labelW = 4, 260
+    for _, r in ipairs(f.rowList) do
+        r.label:ClearAllPoints()
+        if r.heading then
+            r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 6)
+            r.label:SetWidth(width)
+        else
+            r.label:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y - 4)
+            r.label:SetWidth(labelW - 8)
+        end
+        r.label:SetJustifyH("LEFT")
+        local x, n = labelW, #r.build
+        local each = math.floor((width - labelW - (n - 1) * 8) / math.max(1, n))
+        for _, w in ipairs(r.build) do
+            w:ClearAllPoints()
+            if w.formKind == "calc" then
+                w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y - 4)
+                w:SetWidth(width - labelW)
+            elseif w.formKind == "box" then
+                local wide = type(w.picker) == "table" and 30 or 0
+                local boxW = (n == 1 and math.min(each, 360) or each) - wide
+                if w.multi == true then
+                    w.bg:ClearAllPoints()
+                    w.bg:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
+                    w.bg:SetSize(each, w.boxHeight)
+                    w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
+                    w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                else
+                    w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x + 6, -y)
+                    w:SetWidth(boxW - 6)
+                end
+                x = x + each + 8
+            else
+                w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
+                x = x + (w:GetWidth() or 100) + 8
+            end
+        end
+        y = y + r.height
+    end
+    -- The member's saved entries, newest first. Select one to read and copy it.
+    y = y + 10
+    local who = d.character and d.character ~= "" and d.character or nil
+    local list = who and ns.memberEntries(db, who, f.kind) or {}
+    f.listHeading:ClearAllPoints()
+    f.listHeading:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y)
+    f.listHeading:SetWidth(width)
+    f.listHeading:SetText(who and ("Saved entries for " .. safeText(who) .. " (" .. #list .. ")") or "Saved entries: choose a member to see theirs")
+    y = y + 22
+    for i, b in ipairs(f.entryButtons) do if i > #list then b:Hide() end end
+    for i, entry in ipairs(list) do
+        local b = f.entryButtons[i]
+        if not b then
+            b = CreateFrame("Button", nil, f.content)
+            b:SetHeight(20)
+            b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.text:SetPoint("LEFT", 6, 0); b.text:SetPoint("RIGHT", -4, 0)
+            b.text:SetJustifyH("LEFT")
+            b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+            b.hl:SetAllPoints(b)
+            b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            b.hl:SetVertexColor(.83, .72, .55, .18)
+            b:SetScript("OnClick", function(self)
+                G.exportParts = {ns.entryText(self.entry)}
+                G.showExport(1)
+            end)
+            f.entryButtons[i] = b
+        end
+        b.entry = entry
+        local e = entry.fields
+        local summary = f.kind == "evaluation" and ((e.review or "Evaluation") .. ": " .. (e.weighted or "?") .. "%")
+            or ((e.rank or "Record") .. ": " .. (e.totalFavor or "0") .. (e.target and (" / " .. e.target) or "") .. " Favor, " .. (e.challengesTotal or "0") .. " Legacy Challenges")
+        b.text:SetText(safeText(entry.at:sub(1, 10) .. " - " .. summary .. " - saved by " .. tostring(entry.by)))
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT", f.content, "RIGHT", 0, 0)
+        b:Show()
+        y = y + 22
+    end
+    f.content:SetHeight(y + 8)
+    f.area:UpdateScrollChildRect()
+end
+
+-- The finished Decree, laid out to paste where the guild posts its assignments.
+function G.decreeText()
+    local d = G.decreeDraft()
+    local function clean(v) return (tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+    local class = (G.DECREE_CLASSES[d.class] or G.DECREE_CLASSES[1]):match("^(.-) %(") or ""
+    local name = clean(d.name)
+    assert(name ~= "", "Name the Decree first")
+    local lines = {("**%s Decree: %s**"):format(class, name)}
+    local dates = (clean(d.start) ~= "" and clean(d.finish) ~= "") and (clean(d.start) .. " to " .. clean(d.finish)) or clean(d.start)
+    lines[#lines+1] = "Issued by " .. clean(d.issuedBy) .. " - for " .. G.DECREE_RANKS[d.ranks or 1] .. (dates ~= "" and (" - " .. dates) or "")
+    if clean(d.sacred) ~= "" then lines[#lines+1] = "Sacred objectives: " .. clean(d.sacred) end
+    if clean(d.intro) ~= "" then lines[#lines+1] = ""; lines[#lines+1] = "*" .. clean(d.intro):gsub("\n+", " ") .. "*" end
+    local function list(title, text)
+        local items = {}
+        for line in (clean(text) .. "\n"):gmatch("([^\n]*)\n") do
+            line = clean(line):gsub("^[%-%*•]%s*", "")
+            if line ~= "" then items[#items+1] = "- " .. line end
+        end
+        if #items > 0 then lines[#lines+1] = ""; lines[#lines+1] = "**" .. title .. "**"; for _, i in ipairs(items) do lines[#lines+1] = i end end
+    end
+    list("Objectives", d.objectives)
+    list("Additional Squire objectives", d.squireObjectives)
+    lines[#lines+1] = ""
+    lines[#lines+1] = ("**Reward:** %s Favor (Initiate) / %s Favor (Squire)"):format(clean(d.initiateFavor), clean(d.squireFavor))
+    if clean(d.verify) ~= "" then lines[#lines+1] = "**Verification:** " .. clean(d.verify) end
+    if clean(d.benefit) ~= "" then lines[#lines+1] = "**Expected benefit:** " .. clean(d.benefit) end
+    lines[#lines+1] = ""
+    lines[#lines+1] = "*Recorded in the Black Ledger*"
+    return table.concat(lines, "\n")
+end
+
+function G.exportDecree()
+    G.exportParts = {G.decreeText()}
+    G.showExport(1)
+    return "Your Decree is selected: press Ctrl+C and paste it where the guild posts assignments."
+end
+
+-- Inner Council's review of Knights' work under Order: every Knight's examinations, and every Mentor's Squires.
+-- Inner Council approves or suggests; three seals (the Arch Lich and two Officers) make it final.
+function G.orderExamRows()
+    local rows = {}
+    for key, entry in pairs(db.petitions or {}) do
+        for knight, ejson in pairs(entry.examinations or {}) do
+            local ok, e = pcall(ns.decode, ejson)
+            if ok then rows[#rows+1] = {key = key, entry = entry, exam = e, knight = e.examiner.knight, member = entry.character} end
+        end
+    end
+    table.sort(rows, function(a, b) if a.key ~= b.key then return a.key < b.key end return a.knight < b.knight end)
+    return rows
+end
+
+function G.orderMentorRows()
+    local rows = {}
+    for key, entry in pairs(db.received or {}) do
+        local ok, draft = pcall(ns.decode, entry.plan or "")
+        if entry.asCouncil and ok and type(draft) == "table" and draft.rank == "Squire" and type(draft.mentor) == "string" and draft.mentor ~= "" then
+            rows[#rows+1] = {key = key, entry = entry, knight = draft.mentor, member = entry.character}
+        end
+    end
+    table.sort(rows, function(a, b) return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end)
+    return rows
+end
+
+function G.orderRow(view)
+    local rows = view == "orderexams" and G.orderExamRows() or G.orderMentorRows()
+    local st = G.orderState[view]
+    st.index = math.max(1, math.min(st.index, #rows))
+    return rows[st.index], #rows, st
+end
+
+function G.refreshOrderReview(view)
+    local v = views[view]
+    local row, n, st = G.orderRow(view)
+    v.verdict:SetText(st.verdict == 1 and "Verdict: Approve" or "Verdict: Suggestion")
+    if not row then
+        v.heading:SetText(view == "orderexams" and "No Knight examinations yet" or "No Squires with Mentors yet")
+        v.details(view == "orderexams" and "Every Knight's examination of deed evidence arrives here. Inner Council reviews it: approve, or send a suggestion."
+            or "Every Squire's Path arrives here with their Knight Mentor and the Mentor's note. Inner Council reviews it: approve, or send a suggestion.")
+        return
+    end
+    local lines = {}
+    if view == "orderexams" then
+        local e, quest = row.exam, ns.catalog[row.entry.questId]
+        v.heading:SetText(safeText(row.knight) .. " examined " .. safeText(row.member) .. (" (%d of %d)"):format(st.index, n))
+        lines[#lines+1] = safeText(row.member) .. " - " .. safeText(row.entry.rank) .. (quest and (" - " .. safeText(quest.name)) or "")
+        lines[#lines+1] = "Recommendation: " .. safeText(e.recommendation)
+        local c = e.checks or {}
+        lines[#lines+1] = ("Checks: Path confirmed %s - objectives met %s - no duplicate %s"):format(c.pathConfirmed and "yes" or "no",
+            c.objectivesVerified and "yes" or "no", c.duplicateCheckClear and "yes" or "no")
+        lines[#lines+1] = "Observations: " .. safeText(e.observations)
+        lines[#lines+1] = "Reference: " .. safeText(e.examiner.reference)
+        if row.entry.status then lines[#lines+1] = "Deed judgment: " .. safeText(row.entry.status) end
+    else
+        v.heading:SetText(safeText(row.member) .. " - Mentor " .. safeText(row.knight) .. (" (%d of %d)"):format(st.index, n))
+        lines[#lines+1] = describePlan(row.entry)
+        local okN, note = pcall(ns.decode, row.entry.note or "")
+        lines[#lines+1] = "\nMentor's note: " .. ((okN and type(note) == "table" and type(note.note) == "table") and safeText(note.note.text) or "none sent yet")
+        if row.entry.status then lines[#lines+1] = "Path decision: " .. safeText(row.entry.status) end
+    end
+    local kind = view == "orderexams" and "examination" or "mentor"
+    local rv = ns.orderReview(db, kind, row.key, row.knight)
+    lines[#lines+1] = "\n" .. (rv and safeText(ns.orderReviewText(rv)) or "Inner Council has not reviewed this yet.")
+    v.details(table.concat(lines, "\n"))
+end
+
+function G.proposeOrderReview(view)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council reviews Knights' work")
+    local row, _, st = G.orderRow(view)
+    assert(row, "Nothing selected")
+    local v = views[view]
+    local verdict = ns.ORDER_VERDICTS[st.verdict]
+    local json = ns.buildOrderReview({kind = view == "orderexams" and "examination" or "mentor", key = row.key, member = row.member,
+        knight = row.knight, verdict = verdict, text = v.note:GetText(), reviewer = me})
+    propose(json, {[ns.shortName(row.knight)] = true}, "Order review")
+    v.note:SetText("")
+    refresh()
+    return sealMessage(verdict == "Approved" and "Approval" or "Suggestion")
+end
+
+function G.buildSettings()
+    local ui = function() return db.ui end
+    G.settingRow("This character", true)
+    local _, rGuild = G.settingRow("Guild")
+    local _, rRealm = G.settingRow("Realm")
+    G.settingButton(rRealm, 470, 80, "Copy", function()
+        local a, b = G.whereText()
+        G.exportParts = {a .. "\n" .. b}
+        G.showExport(1)
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local a, b = G.whereText()
+        G.settingLabels[rGuild]:SetText(safeText(a))
+        G.settingLabels[rRealm]:SetText(safeText(b))
+    end
+
+    G.settingRow("Game check", true)
+    local checkRows = {}
+    for i = 1, 9 do local _, r = G.settingRow(""); checkRows[i] = r end
+    G.settingButton(checkRows[1], 470, 80, "Copy", function()
+        G.exportParts = {table.concat(G.gameCheck(), "\n")}
+        G.showExport(1, {title = function() return "Game check" end,
+            help = function() return "Press Ctrl+C and paste this where you were asked for it." end})
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for i, line in ipairs(G.gameCheck()) do G.settingLabels[checkRows[i]]:SetText(safeText(line)) end
+    end
+    G.buildFoundationSettings(ui)
+    G.settingRow("Records", true)
+    local _, rBack = G.settingRow("Back up")
+    G.settingButton(rBack, 300, 150, "Back up my records", function() status:SetText(G.backUp()) end)
+    local _, rRestore = G.settingRow("Restore from a backup")
+    G.settingButton(rRestore, 300, 150, "Restore", function() G.openRestore() end)
+    local _, rUndo = G.settingRow("Undo the last restore")
+    G.undoButton = G.settingButton(rUndo, 300, 150, "Undo restore", function()
+        local ok, why = ns.undoRestore(db, ns.timestamp())
+        status:SetText(ok and "Your records are as they were before the last restore." or why)
+        refresh()
+    end)
+    local _, rRecover = G.settingRow("Recover from the guild")
+    G.settingButton(rRecover, 300, 150, "Ask Inner Council", function() status:SetText(G.askRecovery()) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        G.settingLabels[rBack]:SetText("Back up: " .. (db.lastBackupAt and ("last on " .. db.lastBackupAt:sub(1, 10)) or "never backed up"))
+        G.settingLabels[rUndo]:SetText(db.backupPrevious and ("Undo the restore of " .. tostring(db.backupPrevious.at):sub(1, 10)) or "Undo the last restore: none to undo")
+        G.undoButton:SetShown(db.backupPrevious ~= nil)
+        G.settingLabels[rRecover]:SetText("Recover from the guild" .. (db.recovery and db.recovery.restored and db.recovery.restored > 0
+            and (": " .. db.recovery.restored .. " records restored so far") or ""))
+    end
+    G.settingRow("Trackers", true)
+    G.settingRow("Small windows outside the main one. Drag the title to move one. - minimizes it, x hides it, right-click opens its screen.")
+    local _, tb = G.settingRow("Every tracker")
+    G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do G.setTracker(p[1], true) end end)
+    G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do G.setTracker(p[1], false) end end)
+    G.settingButton(tb, 322, 84, "Lock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = true; G.drawTrackers() end)
+    G.settingButton(tb, 408, 84, "Unlock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = false; G.drawTrackers() end)
+    G.settingButton(tb, 494, 84, "Reset all", function() G.resetTrackers() end)
+    for _, pair in ipairs(G.TRACKER_NAMES) do
+        local def = {key = pair[1], title = pair[2]}
+        G.settingChoice(def.title, "Show tracker", function()
+            local s = G.trackerUi().trackers[def.key]
+            G.setTracker(def.key, not s.shown)
+        end, function()
+            local s = G.trackerUi().trackers[def.key]
+            return def.title .. " tracker: " .. (s.shown and "shown" or "hidden"), s.shown and "Hide tracker" or "Show tracker"
+        end)
+    end
+    local _, tr1 = G.settingRow("Tracker scale")
+    G.settingButton(tr1, 300, 90, "Size -", function() local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = G.clamp(u.trackerScale - 0.1, 0.6, 2); G.drawTrackers() end)
+    G.settingButton(tr1, 394, 90, "Size +", function() local u = G.trackerUi(); G.clearTrackerOpt("scale"); u.trackerScale = G.clamp(u.trackerScale + 0.1, 0.6, 2); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr1]:SetText(("Tracker size: %d%%"):format(math.floor(G.trackerUi().trackerScale * 100 + 0.5))) end
+    local _, tr2 = G.settingRow("Tracker opacity")
+    G.settingButton(tr2, 300, 90, "Fade -", function() local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = G.clamp(u.trackerAlpha - 0.1, 0, 1); G.drawTrackers() end)
+    G.settingButton(tr2, 394, 90, "Fade +", function() local u = G.trackerUi(); G.clearTrackerOpt("alpha"); u.trackerAlpha = G.clamp(u.trackerAlpha + 0.1, 0, 1); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr2]:SetText(("Tracker background: %d%%"):format(math.floor(G.trackerUi().trackerAlpha * 100 + 0.5))) end
+    local _, tr3 = G.settingRow("Tracker text")
+    G.settingButton(tr3, 300, 90, "Smaller", function() local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = G.clamp(u.trackerText - 1, 9, 20); G.drawTrackers() end)
+    G.settingButton(tr3, 394, 90, "Larger", function() local u = G.trackerUi(); G.clearTrackerOpt("text"); u.trackerText = G.clamp(u.trackerText + 1, 9, 20); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr3]:SetText(("Tracker text size: %d"):format(G.trackerUi().trackerText)) end
+    local _, tr4 = G.settingRow("Tracker width")
+    G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
+    G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
+    G.settingChoice("Lock trackers", "Lock trackers", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
+        function() return "Trackers: " .. (G.trackerUi().trackerLocked and "locked in place" or "movable"), G.trackerUi().trackerLocked and "Unlock trackers" or "Lock trackers" end)
+    G.settingChoice("Combat", "Trackers in combat: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
+        function() return "Hide trackers while you fight", "Trackers in combat: " .. (G.trackerUi().trackerHideCombat and "hidden" or "shown") end)
+    G.settingChoice("Instances", "Trackers in instances: shown", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
+        function() return "Hide trackers in dungeons, raids and battlegrounds (Current run stays)", "Trackers in instances: " .. (G.trackerUi().trackerHideInstance and "hidden" or "shown") end)
+    G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
+        function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
+    G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)
+
+    G.settingRow("Alerts", true)
+    G.settingChoice("Kill announcements", "Kills: on", function() ui().killAnnounce = ui().killAnnounce == false end,
+        function() return "On-screen killing blows and kill streaks", "Kills: " .. G.onOff(ui().killAnnounce ~= false) end)
+    G.settingChoice("Auto proof", "Auto proof: on", function() ui().autoProof = ui().autoProof == false end,
+        function() return "Screenshot with a proof stamp when the Black Ledger sees a deed done", "Auto proof: " .. G.onOff(ui().autoProof ~= false) end)
+    G.settingChoice("Run recaps", "Runs: on", function() ui().runAlerts = ui().runAlerts == false end,
+        function() return "On-screen recap when a dungeon or raid run ends", "Runs: " .. G.onOff(ui().runAlerts ~= false) end)
+    G.settingChoice("Battleground recaps", "Matches: on", function() ui().bgAlerts = ui().bgAlerts == false end,
+        function() return "On-screen recap when a battleground ends", "Matches: " .. G.onOff(ui().bgAlerts ~= false) end)
+    G.settingChoice("Wanted alerts", "Wanted: on", function() ui().wantedAlerts = ui().wantedAlerts == false end,
+        function() return "On-screen warning when a wanted enemy is near", "Wanted: " .. G.onOff(ui().wantedAlerts ~= false) end)
+    G.settingChoice("Revenge alerts", "Revenge: on", function() ui().revengeAlerts = ui().revengeAlerts == false end,
+        function() return "Warning when an enemy who killed you in the last hour is near", "Revenge: " .. G.onOff(ui().revengeAlerts ~= false) end)
+    G.settingChoice("Welcome back", "Welcome back: off", function() ui().welcomeBack = ui().welcomeBack ~= true end,
+        function() return "Tells you when a guildmate returns after a week or more away (off unless turned on)", "Welcome back: " .. G.onOff(ui().welcomeBack == true) end)
+    G.settingChoice("Last session", "Session: on", function() ui().sessionSummary = ui().sessionSummary == false end,
+        function() return "At login, a line on what you did last time", "Session: " .. G.onOff(ui().sessionSummary ~= false) end)
+    G.settingChoice("Calls to arms", "Calls: on", function() ui().callAlerts = ui().callAlerts == false end,
+        function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
+
+    G.buildAlertCenter(ui)
+    G.buildSightSettings(ui)
+    G.buildWarRoomSettings(ui)
+    G.buildWarSettings(ui)
+    G.buildGroundSettings(ui)
+    G.buildValorSettings(ui)
+    G.buildFightSettings(ui)
+    G.buildHuntedSettings(ui)
+    G.buildCrownSettings(ui)
+    G.buildBondSettings(ui)
+    G.buildRiteSettings(ui)
+    G.buildMyrkulSettings(ui)
+    G.settingRow("Enemy intelligence", true)
+    G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
+    G.settingChoice("Enemy alerts", "Intel: on", function() ui().intelOff = not ui().intelOff end,
+        function() return "Nearby enemies, threat and alerts", "Intel: " .. G.onOff(ui().intelOff ~= true) end)
+    G.settingChoice("Alert sounds", "Sounds: on", function() ui().intelSound = ui().intelSound == false end,
+        function() return "A sound with each enemy alert, louder for stealth", "Sounds: " .. G.onOff(ui().intelSound ~= false) end)
+    G.settingChoice("Spoken alerts", "Speech: off", function() ui().intelSpeech = ui().intelSpeech ~= true end,
+        function() return "The game's text to speech reads each alert", "Speech: " .. G.onOff(ui().intelSpeech == true) end)
+    G.settingChoice("Gank sharing", "Share: on", function() ui().gankShare = ui().gankShare == false end,
+        function() return "Share where you were attacked or killed with the guild's gank map", "Share: " .. G.onOff(ui().gankShare ~= false) end)
+    G.settingChoice("Kill on Sight sync", "Sync: on", function() ui().kosSync = ui().kosSync == false end,
+        function() return "Send and receive the guild's Kill on Sight list", "Sync: " .. G.onOff(ui().kosSync ~= false) end)
+    G.settingRow("Souls of the Slain", true)
+    G.settingRow("The game hides layers. Joining a guildmate's group can move you to theirs")
+    G.settingChoice("Souls", "Souls: on", function() ui().soulsOff = not ui().soulsOff end,
+        function() return "Soul rarity, the pot, Bloodrush, Revenants and Myrkul's Hunger", "Souls: " .. G.onOff(ui().soulsOff ~= true) end)
+    G.settingChoice("Soul sounds", "Sounds: on", function() ui().soulSounds = ui().soulSounds == false end,
+        function() return "Stings for rare souls, Bloodrush, Revenants and the Hunger", "Sounds: " .. G.onOff(ui().soulSounds ~= false) end)
+    G.settingChoice("Heartbeat", "Heartbeat: Soft", function() G.cycleHeart() end,
+        function() return "Beats faster as more enemies show near you", "Heartbeat: " .. G.heartName() end)
+    G.settingChoice("Share my fights", "Share: on", function() ui().fightShare = ui().fightShare == false end,
+        function() return "Tell guildmates in your zone how many enemies are near you", "Share: " .. G.onOff(ui().fightShare ~= false) end)
+    G.settingChoice("Soul Ferry", "Ask first", function() ui().ferryAuto = ui().ferryAuto ~= true end,
+        function() return "When a guildmate asks to join your fight", ui().ferryAuto == true and "Invite at once" or "Ask first" end)
+    G.settingChoice("Myrkul's Hunger", "Hunger: on", function() ui().hungerAlerts = ui().hungerAlerts == false end,
+        function() return "Alert when the Hunger wakes", "Hunger: " .. G.onOff(ui().hungerAlerts ~= false) end)
+    G.settingChoice("Guild shouts", "Shouts: on", function() ui().soulShouts = ui().soulShouts == false end,
+        function() return "Send and show the guild's great kills, Revenants and close calls", "Shouts: " .. G.onOff(ui().soulShouts ~= false) end)
+    G.settingRow("Roster", true)
+    G.settingChoice("Alt tags in chat", "Tags: on", function() ui().chatTags = ui().chatTags == false end,
+        function() return "Show (alt of Name) before an alt's words in guild, group and whispers", "Tags: " .. G.onOff(ui().chatTags ~= false) end)
+    G.settingChoice("Birthday greetings", "Greetings: on", function() ui().birthdayGreet = ui().birthdayGreet == false end,
+        function() return "A line in chat on a guildmate's birthday", "Greetings: " .. G.onOff(ui().birthdayGreet ~= false) end)
+    G.settingChoice("Return alerts", "Alerts: on", function() ui().returnAlerts = ui().returnAlerts == false end,
+        function() return "Inner Council: tell me when a member comes back after 14 days or more", "Alerts: " .. G.onOff(ui().returnAlerts ~= false) end)
+    G.settingChoice("Inactive after", "30 days", function() ui().inactiveDays = G.cycle(ns.INACTIVE_STEPS, ui().inactiveDays or ns.INACTIVE_DEFAULT) end,
+        function() return "Inner Council: the Roster Book lists members away this long", (ui().inactiveDays or ns.INACTIVE_DEFAULT) .. " days" end)
+    G.settingRow("Maps and war fronts", true)
+    G.settingChoice("Map pins", "Class icons", function() ui().mapIcons = ui().mapIcons == "dots" and "icons" or "dots" end,
+        function() return "How guild members look on the maps", ui().mapIcons == "dots" and "Dots" or "Class icons" end)
+    G.settingChoice("Guild on the map", "List: on", function() ui().mapList = ui().mapList == false end,
+        function() return "A list of members beside the world map, with Go for a waypoint", "List: " .. G.onOff(ui().mapList ~= false) end)
+    G.settingChoice("Overlord sites on maps", "Sites: on", function() ui().overlordSites = ui().overlordSites == false end,
+        function() return "Keeps and outposts from Overlord, when it is installed", "Sites: " .. G.onOff(ui().overlordSites ~= false) end)
+    G.settingChoice("Defend alerts", "Alerts: on", function() ui().warfrontAlerts = ui().warfrontAlerts == false end,
+        function() return "When our keep or outpost is under attack", "Alerts: " .. G.onOff(ui().warfrontAlerts ~= false) end)
+    G.settingChoice("Capture proof", "Proof: on", function() ui().warfrontProof = ui().warfrontProof == false end,
+        function() return "A Proof Capture screenshot when we take a site with you there", "Proof: " .. G.onOff(ui().warfrontProof ~= false) end)
+    G.settingRow("Window", true)
+    local _, r = G.settingRow("Window scale")
+    G.settingButton(r, 300, 90, "Scale -", function() ui().scale = G.clamp(ui().scale - 0.1, 0.6, 2) end)
+    G.settingButton(r, 394, 90, "Scale +", function() ui().scale = G.clamp(ui().scale + 0.1, 0.6, 2) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r]:SetText(("Window scale: %d%%"):format(math.floor(ui().scale * 100 + 0.5))) end
+    local _, r2 = G.settingRow("Background opacity")
+    G.settingButton(r2, 300, 90, "Opacity -", function() ui().opacity = G.clamp(ui().opacity - 0.1, 0.2, 1) end)
+    G.settingButton(r2, 394, 90, "Opacity +", function() ui().opacity = G.clamp(ui().opacity + 0.1, 0.3, 1) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r2]:SetText(("Background opacity: %d%%"):format(math.floor(ui().opacity * 100 + 0.5))) end
+    G.lockButton = G.settingChoice("Window", "Lock window", function() ui().locked = not ui().locked end,
+        function() return "Window: " .. (ui().locked and "locked" or "unlocked") .. ". Drag the corner to resize", ui().locked and "Unlock window" or "Lock window" end)
+    G.settingChoice("Folded window", "Change", function()
+        ui().miniStyle = G.cycle(G.MINI_STYLES, ui().miniStyle or "name")
+        G.refreshMiniBar()
+    end, function()
+        return "Folded window: " .. ((ui().miniStyle or "name") == "emblem" and "the emblem only" or "the emblem and its name"),
+            (ui().miniStyle or "name") == "emblem" and "Show the name too" or "Emblem only"
+    end)
+    local _, rm = G.settingRow("Folded window size")
+    G.settingButton(rm, 300, 90, "Size -", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) - 0.1, 0.6, 2); G.refreshMiniBar() end)
+    G.settingButton(rm, 394, 90, "Size +", function() ui().miniScale = G.clamp((tonumber(ui().miniScale) or 1) + 0.1, 0.6, 2); G.refreshMiniBar() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rm]:SetText(("Folded window size: %d%%"):format(math.floor((tonumber(ui().miniScale) or 1) * 100 + 0.5))) end
+    G.settingChoice("Folded window shows", "Change", function()
+        ui().miniOnly = not ui().miniOnly or nil
+        G.refreshMiniBar()
+    end, function()
+        return "Folded window shows: " .. (ui().miniOnly and "only when the window is folded" or "always, even with the window open"),
+            ui().miniOnly and "Show it always" or "Only when folded"
+    end)
+    G.settingChoice("Size and place", "Reset window", function()
+        ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER")
+    end, function() return "Size and place", nil end)
+
+    G.settingRow("Look", true)
+    local _, r3 = G.settingRow("Text size")
+    G.settingButton(r3, 300, 90, "Text -", function() ui().textSize = G.clamp(ui().textSize - 1, 9, 22) end)
+    G.settingButton(r3, 394, 90, "Text +", function() ui().textSize = G.clamp(ui().textSize + 1, 9, 22) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r3]:SetText(("Text size: %d"):format(ui().textSize)) end
+    G.settingChoice("Theme", "Next theme", function() ui().theme = G.cycle(G.THEME_ORDER, ui().theme); ui().themeChosen = true end,
+        function() return "Theme: " .. ui().theme, nil end)
+    G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
+        function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
+    G.settingChoice("Menu", "Menu: side", function() ui().menu = ui().menu == "top" and "side" or "top" end,
+        function() return "Menu: " .. (ui().menu == "top" and "tabs across the top" or "down the left side"), "Menu: " .. (ui().menu == "top" and "top" or "side") end)
+    G.settingChoice("Lists", "Compact lists: off", function() ui().compact = not ui().compact end,
+        function() return "Lists: " .. (ui().compact and "compact" or "full size"), "Compact lists: " .. G.onOff(ui().compact) end)
+    G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
+        function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
+    G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
+        function()
+            local n = 0
+            for _ in pairs(ui().hidden) do n = n + 1 end
+            return ("Hidden screens: %d (Hide, Up and Down are on each screen's header)"):format(n), "Show hidden screens"
+        end)
+
+    G.settingRow("Behavior", true)
+    G.settingChoice("Combat", "Hide in combat: off", function() ui().hideInCombat = not ui().hideInCombat end,
+        function() return "Close the window when a fight starts", "Hide in combat: " .. G.onOff(ui().hideInCombat) end)
+    G.settingChoice("Login", "Open on login: off", function() ui().openOnLogin = not ui().openOnLogin end,
+        function() return "Open when you log in, if something waits", "Open on login: " .. G.onOff(ui().openOnLogin) end)
+    G.minimapToggle = G.settingChoice("Minimap button", "Hide minimap button", function() ui().minimapHidden = not ui().minimapHidden end,
+        function() return "Minimap button: " .. (ui().minimapHidden and "hidden" or "shown"),
+            ui().minimapHidden and "Show minimap button" or "Hide minimap button" end)
+
+    G.settingChoice("Tooltips", "Guild lines in tooltips: on", function() ui().tooltips = ui().tooltips == false end,
+        function() return "Guild rank and main in player tooltips", "Guild lines in tooltips: " .. G.onOff(ui().tooltips ~= false) end)
+
+    G.settingRow("Notices", true)
+    G.soundButton = G.settingChoice("Sounds", "Sounds: on", function() ui().sounds = not ui().sounds end,
+        function() return "Sounds with notices", "Sounds: " .. G.onOff(ui().sounds) end)
+    G.settingChoice("Quiet", "Quiet in instances: off", function() ui().quietInInstances = not ui().quietInInstances end,
+        function() return "No notices in dungeons, raids, battlegrounds", "Quiet in instances: " .. G.onOff(ui().quietInInstances) end)
+    G.settingChoice("Big alerts", "Big alerts: off", function() ui().bigAlerts = not ui().bigAlerts end,
+        function() return "Flash important notices mid-screen", "Big alerts: " .. G.onOff(ui().bigAlerts) end)
+    G.settingRow("Chat notices (turn each kind on or off):")
+    G.noticeButtons = {}
+    local first = G.settingRows + 1
+    G.settingRows = G.settingRows + 3
+    for i, kind in ipairs(G.NOTICE_KINDS) do
+        local col, row = (i - 1) % 3, first + math.floor((i - 1) / 3)
+        G.noticeButtons[kind] = G.settingButton(row, 4 + col * 172, 168, G.NOTICE_NAMES[kind] .. ": on", function()
+            ui().notices[kind] = ui().notices[kind] == false
+        end)
+    end
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for kind, nb in pairs(G.noticeButtons) do nb:SetText(G.NOTICE_NAMES[kind] .. (ui().notices[kind] == false and ": off" or ": on")) end
+    end
+
+    G.settingRow("Guild Map", true)
+    G.settingChoice("Dots", "Dot size: Medium", function() ui().dotSize = G.cycle({"Small", "Medium", "Large"}, ui().dotSize) end,
+        function() return "Size of the dots", "Dot size: " .. ui().dotSize end)
+    G.settingChoice("Names", "Names: on mouse-over", function() ui().mapNames = not ui().mapNames end,
+        function() return "Names beside the dots", ui().mapNames and "Names: always" or "Names: on mouse-over" end)
+    G.settingChoice("PvP", "Pause in PvP: off", function() ui().pauseInPvP = not ui().pauseInPvP end,
+        function() return "Stop sharing in battlegrounds and when PvP-flagged", "Pause in PvP: " .. G.onOff(ui().pauseInPvP) end)
+
+    G.settingRow("Calendar", true)
+    G.settingChoice("Reminders", "Remind: 15 min before", function() ui().reminder = G.cycle({0, 15, 30, 60}, ui().reminder) end,
+        function() return "Before events you signed up for", ui().reminder == 0 and "Remind: off" or ("Remind: " .. ui().reminder .. " min before") end)
+    G.settingChoice("Role", "Default role: Damage", function() ui().defaultRole = G.cycle(ns.SIGNUP_ROLES, ui().defaultRole); G.role = nil end,
+        function() return "Role chosen first when you sign up", "Default role: " .. ui().defaultRole end)
+
+    G.settingRow("Characters", true)
+    G.settingChoice("Shared", "Same on all characters: off", function()
+        G.account().shared = not G.account().shared
+        if G.account().shared then G.account().ui = nil end
+    end, function()
+        return "Look and behavior on every character of this account", "Same on all characters: " .. G.onOff(G.account().shared)
+    end)
+    -- Mains and alts: an alt names its main here; the main confirms it. Both sides must say so.
+    local mainLabel, mainRow = G.settingRow("Main character")
+    G.mainBox = CreateFrame("EditBox", "UDLBlackLedgerMainName", G.settingsContent, "InputBoxTemplate")
+    G.mainBox:SetSize(120, 20)
+    G.mainBox:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 306, -8 - (mainRow - 1) * 30)
+    G.mainBox:SetAutoFocus(false)
+    G.settingButton(mainRow, 432, 88, "Set main", function() G.setMain(G.mainBox:GetText()) end)
+    G.settingRefresh[#G.settingRefresh+1] = function() mainLabel:SetText(G.mainText()) end
+    G.settingChoice("Clear main", "This is my main", function() G.setMain(nil) end,
+        function() return "Is this character your main? Clear the main above", nil end)
+    local altLabel, altRow = G.settingRow("Alts")
+    G.confirmAltButton = G.settingButton(altRow, 300, 110, "Confirm alt", function() G.answerAlt(true) end)
+    G.refuseAltButton = G.settingButton(altRow, 414, 106, "Refuse alt", function() G.answerAlt(false) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local claims = G.pendingAlts()
+        altLabel:SetText(G.altsText())
+        G.confirmAltButton:SetShown(#claims > 0)
+        G.refuseAltButton:SetShown(#claims > 0)
+        if claims[1] then G.confirmAltButton:SetText("Confirm " .. claims[1]); G.refuseAltButton:SetText("Refuse " .. claims[1]) end
+    end
+    G.settingChoice("Release alts", "Release my alts", function() db.myAlts = {}; pcall(G.sendHello) end,
+        function() return "Stop counting your confirmed alts as yours", nil end)
+    -- Practice Ledger: Inner Council tests every rank alone. Hidden from everyone else.
+    local practiceHead, rPHead = G.settingRow("Practice", true)
+    table.remove(G.settingSections)   -- not a section in the jump list: most members never see it
+    local practiceLabel, rPractice = G.settingRow("")
+    local practiceToggle = G.settingButton(rPractice, 470, 150, "Start practice", function()
+        local _, why
+        if G.practice then _, why = G.endPractice() else _, why = G.startPractice() end
+        status:SetText(why)
+    end)
+    local asLabel, rAs = G.settingRow("Play as")
+    local asButton = G.settingButton(rAs, 300, 320, "", function()
+        if not G.practice then return end
+        local _, why = G.playAs(ns.practiceNext(G.practice.as.name).name)
+        status:SetText(why)
+    end)
+    local wipeLabel, rWipe = G.settingRow("Clear practice records")
+    local wipeButton = G.settingButton(rWipe, 300, 150, "Clear practice", function()
+        if not G.wipeArmed then G.wipeArmed = true; status:SetText("Click Clear practice again to wipe every practice record. Real records stay."); return end
+        G.wipeArmed = nil
+        local _, why = G.resetPractice()
+        status:SetText(why)
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local can = G.canPractice and G.canPractice() or false
+        for _, w in ipairs({practiceHead, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton}) do w:SetShown(can) end
+        -- The rows are last, so members' Settings end where their own rows do.
+        G.settingsContent:SetHeight(20 + (can and G.settingRows or rPHead - 1) * 30)
+        if not can then return end
+        local P = G.practice
+        practiceLabel:SetText(P and ("On: you are " .. ns.practiceLabel(P.as)) or "Play every rank alone. Nothing reaches the guild")
+        practiceToggle:SetText(P and "End practice" or "Start practice")
+        asButton:SetShown(P ~= nil); asLabel:SetShown(P ~= nil)
+        if P then asButton:SetText(ns.practiceLabel(ns.practiceNext(P.as.name))) end
+    end
+    G.settingsContent:SetHeight(20 + G.settingRows * 30)
+    G.skinAll(G.settingsContent)
+end

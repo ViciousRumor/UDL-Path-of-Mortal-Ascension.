@@ -1,0 +1,3005 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: the Guild tab (0.103.0). Function definitions only. See PanelStart.lua.
+
+function G.drawRoster(rows, viewerRank)
+    local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
+    G.rosterContent:SetWidth(width)
+    G.rosterLast = {rows, viewerRank}
+    local layout = G.rosterWidths()
+    local sort = type(db.ui.rosterSort) == "table" and db.ui.rosterSort or {}
+    local sortKey = sort.key or "status"
+    for i, col in ipairs(G.ROSTER_COLUMNS) do
+        local h, at = G.rosterHeads[i], layout[col[1]]
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(at.x * width), -30)
+        h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
+        h.text:SetText(col[3] .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
+        if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
+    end
+    local font, size, flags = G.rosterFont:GetFont()
+    local folded = type(db.ui.rosterFolded) == "table" and db.ui.rosterFolded or {}
+    -- Grouped under a header per rank, or one list of everyone when the member turns grouping off.
+    local flat = db.ui.rosterFlat == true
+    local groups, order = {}, {}
+    for _, r in ipairs(rows) do
+        local g = flat and "All members" or r.rank
+        if not groups[g] then groups[g] = {}; order[#order+1] = g end
+        table.insert(groups[g], r)
+    end
+    local y, used, shade = 0, 0, false
+    local function place(row, h)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", G.rosterContent, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", G.rosterContent, "RIGHT", 0, 0)
+        row:SetHeight(h)
+        row:Show()
+        y = y + h
+    end
+    local function fontFor(fs) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) - 1), flags) end end
+    for _, g in ipairs(order) do
+        local list = groups[g]
+        table.sort(list, function(a, b)
+            local va, vb = G.rosterSortValue(a, sortKey), G.rosterSortValue(b, sortKey)
+            if va ~= vb then
+                if sort.desc then return va > vb end
+                return va < vb
+            end
+            return tostring(a.display or a.name):lower() < tostring(b.display or b.name):lower()
+        end)
+        local on = 0
+        for _, r in ipairs(list) do if r.online then on = on + 1 end end
+        used = used + 1
+        local head = G.rosterRow(used)
+        head.group, head.member = g, false
+        for key, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+        head.detail:Hide()
+        local hc = head.cells.name
+        hc:Show()
+        hc:ClearAllPoints()
+        hc:SetPoint("LEFT", head, "LEFT", 2, 0)
+        hc:SetPoint("RIGHT", head, "RIGHT", -2, 0)
+        if type(font) == "string" then hc:SetFont(font, (size or 12) + 1, flags) end
+        hc:SetText((folded[g] and "+ " or "- ") .. g .. ("   %d member%s - %d online"):format(#list, #list == 1 and "" or "s", on))
+        hc:SetTextColor(.90, .80, .62)
+        head.band:SetVertexColor(.30, .22, .16, .55)
+        place(head, 22)
+        shade = false
+        if not folded[g] then
+            for _, r in ipairs(list) do
+                used = used + 1
+                local row = G.rosterRow(used)
+                row.group, row.member = false, r.name
+                local c = row.cells
+                for k, col in ipairs(G.ROSTER_COLUMNS) do
+                    local fs = c[col[1]]
+                    fs:Show()
+                    fontFor(fs)
+                    fs:ClearAllPoints()
+                    local at = layout[col[1]]
+                    fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(at.x * width), -3)
+                    fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
+                    fs:SetHeight(14)
+                end
+                local cc = G.classColor(r)
+                c.name:SetText(safeText(r.display or r.name) .. (r.main and "  (alt)" or ""))
+                c.name:SetTextColor(cc[1], cc[2], cc[3])
+                c.level:SetText(r.level and tostring(r.level) or "")
+                c.level:SetTextColor(.92, .88, .82)
+                c.class:SetText(safeText(r.class or ""))
+                c.class:SetTextColor(cc[1], cc[2], cc[3])
+                c.rank:SetText(safeText(r.seat or r.guildRank or r.rank))
+                c.rank:SetTextColor(.92, .88, .82)
+                if r.keyNote then
+                    c.status:SetText(r.keyNote)
+                    c.status:SetTextColor(1, .82, 0)
+                elseif r.online then
+                    c.status:SetText("Online" .. (r.zone and r.zone ~= "" and (" - " .. safeText(r.zone)) or ""))
+                    c.status:SetTextColor(.45, .85, .45)
+                else
+                    local away = tonumber(r.daysAway)
+                    c.status:SetText("Offline" .. (away and away > 0 and (" - %d day%s"):format(away, away == 1 and "" or "s") or ""))
+                    c.status:SetTextColor(.55, .52, .48)
+                end
+                if r.addon then
+                    local _, cmp = ns.addonStatus(db, r.name, G.myVersion)
+                    c.ledger:SetText(tostring(r.addon) .. ((cmp or 0) < 0 and " (old)" or ""))
+                    if (cmp or 0) < 0 then c.ledger:SetTextColor(1, .72, .25) else c.ledger:SetTextColor(.45, .85, .45) end
+                else
+                    c.ledger:SetText("none")
+                    c.ledger:SetTextColor(.45, .42, .40)
+                end
+                local more = ns.rosterDetail(r)
+                local h = 20
+                if G.rosterOpen[r.name] then
+                    if #more == 0 then more = {"Nothing more on record."} end
+                    fontFor(row.detail)
+                    row.detail:ClearAllPoints()
+                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18, -20)
+                    row.detail:SetWidth(width - 24)
+                    row.detail:SetText(safeText(table.concat(more, "\n")))
+                    row.detail:SetTextColor(.80, .76, .70)
+                    row.detail:Show()
+                    h = 24 + (tonumber(row.detail:GetStringHeight()) or 14)
+                else
+                    row.detail:Hide()
+                end
+                shade = not shade
+                row.band:SetVertexColor(1, 1, 1, shade and .035 or 0)
+                place(row, h)
+            end
+        end
+    end
+    used = used + 1
+    local foot = G.rosterRow(used)
+    foot.group, foot.member = false, false
+    for _, fs in pairs(foot.cells) do fs:Hide() end
+    foot.detail:Show()
+    fontFor(foot.detail)
+    foot.detail:ClearAllPoints()
+    foot.detail:SetPoint("TOPLEFT", foot, "TOPLEFT", 2, -8)
+    foot.detail:SetWidth(width - 4)
+    foot.detail:SetText("Select a rank to fold it. Select a member for more.\nSelect a heading to sort, again to reverse.\nDrag a column edge to resize. Right-click to reset.\n" .. (viewerRank == "Inner Council"
+        and "Time in rank, Mentors and Path progress come from the records this addon holds."
+        or "Inner Council's screen also shows time in rank and Path progress."))
+    foot.detail:SetTextColor(.6, .56, .5)
+    foot.band:SetVertexColor(0, 0, 0, 0)
+    place(foot, 24 + (tonumber(foot.detail:GetStringHeight()) or 14))
+    foot:EnableMouse(false)
+    for i = 1, used - 1 do G.rosterRows[i]:EnableMouse(true) end
+    for i = used + 1, #G.rosterRows do G.rosterRows[i]:Hide() end
+    G.rosterContent:SetHeight(math.max(1, y + 8))
+    G.rosterArea:UpdateScrollChildRect()
+    if not G.rosterKeepScroll and G.rosterLastFilter ~= G.filter then G.rosterArea:SetVerticalScroll(0) end
+    G.rosterKeepScroll, G.rosterLastFilter = nil, G.filter
+end
+
+function G.lines() return db.recruitLines or ns.RECRUITMENT end
+
+-- The details under the grid are rows: event rows open and close their details when clicked.
+function G.calDetails(segments, keepScroll)
+    local width = math.max(1, G.calArea:GetWidth() - 4)
+    G.calContent:SetWidth(width)
+    local font, size, flags = G.calText:GetFont()
+    local y = 0
+    for i, seg in ipairs(segments) do
+        local row = G.calRows[i]
+        if not row then
+            row = CreateFrame("Button", nil, G.calContent)
+            row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            row.text:SetPoint("TOPLEFT", 0, 0)
+            row.text:SetPoint("TOPRIGHT", 0, 0)
+            row.text:SetJustifyH("LEFT")
+            row.text:SetJustifyV("TOP")
+            row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+            row.hl:SetAllPoints(row)
+            row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            row.hl:SetVertexColor(.83, .72, .55, .12)
+            row.band = row:CreateTexture(nil, "BACKGROUND")
+            row.band:SetAllPoints(row)
+            row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+            row:SetScript("OnClick", function(self) if self.eventIndex then G.calClick(self.eventIndex, self.where) end end)
+            G.calRows[i] = row
+        end
+        if type(font) == "string" then row.text:SetFont(font, (size or 12) + (seg.size or 0), flags) end
+        -- A heading row (seg.band) gets a faint band behind it and a little room above.
+        if seg.band then row.band:SetVertexColor(seg.band[1], seg.band[2], seg.band[3], seg.band[4] or .35); row.band:Show() else row.band:Hide() end
+        row.text:ClearAllPoints()
+        row.text:SetPoint("TOPLEFT", seg.band and 4 or 0, seg.band and -2 or 0)
+        row.text:SetPoint("TOPRIGHT", 0, seg.band and -2 or 0)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", G.calContent, "TOPLEFT", 0, -y)
+        row:SetPoint("RIGHT", G.calContent, "RIGHT", 0, 0)
+        row.text:SetText(seg.text)
+        local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
+        row.text:SetTextColor(c[1], c[2], c[3])
+        row.eventIndex, row.where = seg.event, seg.where
+        row:EnableMouse(seg.event ~= nil)
+        local h = math.max(14, (tonumber(row.text:GetStringHeight()) or 14) + (seg.band and 6 or 2))
+        row:SetHeight(h)
+        row:Show()
+        y = y + h
+    end
+    for i = #segments + 1, #G.calRows do G.calRows[i]:Hide() end
+    G.calContent:SetHeight(math.max(1, G.calArea:GetHeight(), y + 8))
+    G.calArea:UpdateScrollChildRect()
+    if not keepScroll then G.calArea:SetVerticalScroll(0) end
+end
+
+-- Clicking an event opens its details beneath it; clicking it again closes them.
+function G.calClick(index, where)
+    if index == G.event and G.calOpenAt == where then
+        G.calCollapsed = not G.calCollapsed
+    else
+        G.event, G.calOpenAt, G.calCollapsed, G.calRowClick = index, where, false, true
+    end
+    refresh()
+end
+
+function G.realmNow()
+    local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
+    if t and t.year then return ("%04d-%02d-%02d %02d:%02d"):format(t.year, t.month, t.monthDay, t.hour, t.minute) end
+    return date("%Y-%m-%d %H:%M")
+end
+
+-- Cancelled events drop off the Calendar unless the member chooses to see them.
+function G.events()
+    local all = ns.upcomingEvents(db, G.realmNow())
+    if db and db.ui and db.ui.showCancelled == true then return all end
+    local out = {}
+    for _, e in ipairs(all) do if not e.cancelled then out[#out+1] = e end end
+    G.hiddenCancelled = #all - #out
+    return out
+end
+
+function G.buildCalendarGrid()
+    if G.calCells then return end
+    G.calCells, G.calWeekdays = {}, {}
+    G.calPrev = G.squareButton(views.calendar, "<", 26)
+    G.calPrev:SetScript("OnClick", function() G.shiftMonth(-1) end)
+    G.calNext = G.squareButton(views.calendar, ">", 26)
+    G.calNext:SetScript("OnClick", function() G.shiftMonth(1) end)
+    G.calCancelled = G.squareButton(views.calendar, "Show cancelled", 120)
+    G.calCancelled:SetScript("OnClick", function()
+        db.ui.showCancelled = not (db.ui.showCancelled == true)
+        refresh()
+    end)
+    G.calToday = G.squareButton(views.calendar, "Today", 60)
+    G.calToday:SetScript("OnClick", function()
+        local today = G.realmNow():sub(1, 10)
+        G.calMonth = {tonumber(today:sub(1, 4)), tonumber(today:sub(6, 7))}
+        G.pickDay(today)
+    end)
+    for i = 1, 7 do
+        local w = views.calendar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        w:SetText(ns.DAY_NAMES[i]:sub(1, 3))
+        w:SetTextColor(.73, .64, .57)
+        G.calWeekdays[i] = w
+    end
+    for i = 1, 42 do
+        local c = G.styledButton(views.calendar)
+        c.day = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.day:SetPoint("TOPLEFT", 4, -3)
+        c.lines = {}
+        for k = 1, 3 do
+            local l = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            l:SetPoint("TOPLEFT", 4, -3 - k * 11)
+            l:SetPoint("RIGHT", c, "RIGHT", -2, 0)
+            l:SetJustifyH("LEFT")
+            if l.SetWordWrap then l:SetWordWrap(false) end
+            c.lines[k] = l
+        end
+        c.badgeBg:ClearAllPoints()
+        c.badgeBg:SetPoint("TOPRIGHT", -2, -2)
+        c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        -- Left-click picks the day; right-click starts a new event on it.
+        c:SetScript("OnClick", function(self, button)
+            G.pickDay(self.date)
+            if button == "RightButton" and roster[me] and roster[me].rank then G.newEvent(self.date) end
+        end)
+        G.calCells[i] = c
+    end
+end
+
+function G.shiftMonth(step)
+    G.calPicked = true
+    local y, m = G.calMonth[1], G.calMonth[2] + step
+    if m < 1 then y, m = y - 1, 12 elseif m > 12 then y, m = y + 1, 1 end
+    G.calMonth = {y, m}
+    refresh()
+end
+
+-- Choosing a day selects its first guild event, if it has one.
+function G.pickDay(day)
+    G.calPicked = true
+    G.calDay = day
+    G.calMonth = {tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7))}
+    G.event = 0
+    for i, e in ipairs(G.events()) do if e.startsAt:sub(1, 10) == day then G.event = i; break end end
+    G.calLastEvent = G.event
+    refresh()
+end
+
+-- Blizzard's events for one day from the game's calendar, if it has one and has loaded that month.
+function G.blizzardOn(y, m, d)
+    if not (C_Calendar and C_Calendar.GetNumDayEvents) then return nil end
+    local base = C_Calendar.GetMonthInfo and C_Calendar.GetMonthInfo(0)
+    if not (base and base.year) then
+        local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and C_DateAndTime.GetCurrentCalendarTime()
+        base = t and {year = t.year, month = t.month}
+    end
+    if not base then return nil end
+    local offset = (y - base.year) * 12 + (m - base.month)
+    local out, seen = {}, {}
+    local ok, n = pcall(C_Calendar.GetNumDayEvents, offset, d)
+    for i = 1, (ok and n or 0) do
+        local e = C_Calendar.GetDayEvent(offset, d, i)
+        if e and e.title and not seen[e.title] and e.calendarType ~= "GUILD_ANNOUNCEMENT" then
+            seen[e.title] = true
+            out[#out+1] = e.title
+        end
+    end
+    return out
+end
+
+function G.selectedEvent() return G.events()[G.event] end
+
+function G.eventDetails(e)
+    local r = ns.eventRoster(db, e)
+    local lines = {"    " .. safeText(e.place) .. " - " .. e.startsAt .. " - organized by " .. safeText(e.organizer)}
+    if e.cancelled then lines[#lines+1] = "    Cancelled by " .. safeText(e.cancelledBy or e.organizer) .. "." end
+    if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
+    lines[#lines+1] = ("    Coming %d of %d - Tank %d - Healer %d - Damage %d%s"):format(r.confirmed, e.size,
+        r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" - %d waiting"):format(r.waiting) or "")
+    for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
+        for _, sgn in ipairs(group[2]) do
+            lines[#lines+1] = "      " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
+                .. (sgn.waiting and " - waiting" or "") .. (sgn.note and sgn.note ~= "" and (" - " .. safeText(sgn.note)) or "")
+        end
+    end
+    local standby = {}
+    for _, sgn in ipairs(r.coming) do if sgn.waiting then standby[#standby+1] = safeText(sgn.character) .. " (" .. sgn.role .. ")" end end
+    if #standby > 0 then lines[#lines+1] = "    Standby: " .. table.concat(standby, ", ") end
+    local a, absent, unsigned = ns.attendanceCompare(db, e)
+    if a then
+        local present = {}
+        for _, n in pairs(a.names) do present[#present+1] = n end
+        table.sort(present)
+        lines[#lines+1] = "    Attendance taken from the group by " .. safeText(a.by) .. " at " .. safeText(a.takenAt) .. ":"
+        lines[#lines+1] = "      Present: " .. safeText(table.concat(present, ", "))
+        if #absent > 0 then lines[#lines+1] = "      Signed up but absent: " .. safeText(table.concat(absent, ", ")) end
+        if #unsigned > 0 then lines[#lines+1] = "      Came without signing up: " .. safeText(table.concat(unsigned, ", ")) end
+    end
+    return table.concat(lines, "\n")
+end
+
+function G.signUp(status)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local e = G.selectedEvent()
+    assert(e, "Choose a day with a guild event, or move to one with Event >")
+    assert(not e.cancelled, "This event was cancelled")
+    local json = ns.buildSignup(e, me, ns.SIGNUP_ROLES[G.role], status, "")
+    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    courier.broadcast(json)
+    refresh()
+    return status .. " for " .. safeText(e.title) .. "."
+end
+
+function G.makeHelp(key)
+    local v = views[key]
+    if not v or G.helpButtons[key] then return end
+    local b = CreateFrame("Button", nil, v)
+    b:SetSize(16, 16)
+    b:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 4)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("CENTER")
+    b.text:SetText("?")
+    b:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(G.titles[key] or "Settings")
+        local cap = cards[key] and cards[key].caption and cards[key].caption.GetText and cards[key].caption:GetText()
+        for _, line in ipairs(ns.helpFor(key, cap)) do GameTooltip:AddLine(line, .92, .86, .74, true) end
+        -- 0.86.1: the names this screen uses, one line each.
+        local words = ns.wordsFor and ns.wordsFor(key) or {}
+        if #words > 0 then
+            GameTooltip:AddLine(" ")
+            for _, line in ipairs(words) do GameTooltip:AddLine(line, .70, .80, .90, true) end
+        end
+        local kind = G.guideFor and G.guideFor(key)
+        if kind then GameTooltip:AddLine(kind == "pve" and "Select the ? for the dungeon guide." or "Select the ? for the PvP guide.", .85, .75, .55, true) end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    -- 0.89.0: on a PvP screen, selecting the ? opens the PvP guide at that screen's section.
+    b:SetScript("OnClick", function()
+        local kind, section = G.guideFor(key)
+        if kind then G.openGuide(section, kind) end
+    end)
+    G.helpButtons[key] = b
+end
+
+function G.refreshNotices()
+    local today = G.today()
+    local council = myRank() == "Inner Council"
+    local rows = ns.guildNotices(db, today)
+    G.noticeHeading:SetText("Guild notices - " .. #rows)
+    local lines = {}
+    if #rows == 0 then lines[1] = "No notices. Officers and the Arch Lich post them under Council, Post Notice." end
+    local reading = G.nav and G.nav.view == "guildnotices"
+    for _, n in ipairs(rows) do
+        local reads = db.noticeReads and db.noticeReads[n.id]
+        local mine = reads and reads[tostring(me):lower()]
+        lines[#lines+1] = (mine or ns.sameName(n.author, me)) and "" or "NEW"
+        lines[#lines+1] = safeText(n.author) .. " - " .. safeText(n.postedAt)
+        lines[#lines+1] = safeText(n.text)
+        if council then
+            local read, notYet = ns.noticeReaders(db, n, roster)
+            lines[#lines+1] = ("Read by %d of %d%s"):format(#read, #read + #notYet,
+                #notYet > 0 and (" - not yet: " .. safeText(table.concat(notYet, ", "))) or "")
+        end
+        lines[#lines+1] = ""
+        -- Opening the screen marks each new notice read and tells the guild so.
+        if reading and not mine and not ns.sameName(n.author, me) and courier then
+            local json = ns.buildNoticeRead(n.id, me)
+            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            courier.broadcast(json)
+        end
+    end
+    G.noticeDetails(table.concat(lines, "\n"))
+    G.postNoticeHelp:SetText("Write a notice for the whole guild. Members see it under Guild, Guild Notices, and you see who has read it.")
+end
+
+-- Attendance: the event's organizer, or an Officer or the Arch Lich, takes it from the game's group list.
+function G.groupNames()
+    local names = {}
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    if IsInRaid and IsInRaid() then
+        for i = 1, n do local name = UnitName("raid" .. i); if G.readable(name) and name then names[#names+1] = name end end
+    else
+        names[1] = me
+        for i = 1, math.max(0, n - 1) do local name = UnitName("party" .. i); if G.readable(name) and name then names[#names+1] = name end end
+    end
+    return names, n
+end
+
+function G.canTakeAttendance(e)
+    if not (e and not e.cancelled) then return false end
+    if not (ns.sameName(e.organizer, me) or myRank() == "Inner Council") then return false end
+    local left = ns.whenToMinutes(e.startsAt) - ns.whenToMinutes(G.realmNow())
+    return left <= 30 and left >= -360
+end
+
+function G.takeAttendance(e, quiet)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.canTakeAttendance(e), "Attendance is taken by the organizer or Inner Council, from half an hour before the start")
+    local names, n = G.groupNames()
+    assert(n > 0, "You are not in a group. Take attendance once the group is formed.")
+    -- Taken more than once (before entering, after leaving): keep everyone seen in any of them.
+    local old = db.attendance and db.attendance[e.id]
+    if old and ns.sameName(old.by, me) then
+        local seen = {}
+        for _, name in ipairs(names) do seen[name:lower()] = true end
+        for k, name in pairs(old.names) do if not seen[k] then names[#names+1] = name end end
+    end
+    local json = ns.buildAttendance({event = e, by = me, present = names})
+    local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
+    courier.broadcast(json)
+    if not quiet then refresh() end
+    return ("Attendance taken: %d present at %s."):format(#names, safeText(e.title))
+end
+
+function G.autoAttendance()
+    if not (db and courier) then return end
+    local now = ns.whenToMinutes(G.realmNow())
+    for _, e in ipairs(G.events()) do
+        local since = now - ns.whenToMinutes(e.startsAt)
+        if ns.sameName(e.organizer, me) and not e.cancelled and since >= -5 and since <= 180
+            and time() - (G.lastAuto[e.id] or 0) >= 300 then
+            local names, n = G.groupNames()
+            local old = db.attendance and db.attendance[e.id]
+            local new = false
+            for _, name in ipairs(names) do if not (old and old.present[name:lower()]) then new = true end end
+            if n > 0 and #names > 1 and new then
+                G.lastAuto[e.id] = time()
+                local ok, message = pcall(G.takeAttendance, e, true)
+                if ok and not old then G.notice("events", "Black Ledger: " .. message) end
+            end
+        end
+    end
+end
+
+function G.newsLines(n, withTitle)
+    local rows = {}
+    for i, item in ipairs(db and db.news or {}) do
+        if i > n then break end
+        rows[#rows+1] = "  " .. safeText(item.at:sub(1, 10)) .. " - " .. safeText(item.text)
+    end
+    if #rows == 0 then return withTitle and "Guild News: nothing yet." or "" end
+    return (withTitle and "Guild News\n" or "") .. table.concat(rows, "\n")
+end
+
+-- A news item from what this addon just learned. Inner Council's addons announce what only they hold.
+function G.newsFrom(kind, reason)
+    if not (db and reason) then return end
+    local council = myRank() == "Inner Council"
+    local function local_(item) ns.addNews(db, item) end
+    local function announce(item)
+        if ns.addNews(db, item) and council and courier then
+            local json = ns.buildNews(item, me)
+            db.newsJson = db.newsJson or {}
+            db.newsJson[item.key] = json
+            courier.broadcast(json)
+        end
+    end
+    if kind == "bounty-claim" then
+        for _, b in pairs(db.bounties or {}) do
+            local c = b.claims and b.claims[reason]
+            if c then local_({key = "bounty:" .. reason, kind = "bounty", subject = c.hunter, text = tostring(c.hunter) .. " claimed the bounty on " .. tostring(b.target) .. "."}) end
+        end
+    elseif kind == "event" then
+        local e = db.events and db.events[reason]
+        if e and not e.cancelled then local_({key = "event:" .. reason, kind = "event", subject = e.organizer,
+            text = tostring(e.organizer) .. " posted " .. tostring(e.title) .. " for " .. tostring(e.startsAt) .. "."}) end
+    elseif kind == "guild-notice" then
+        local n = db.guildNotices and db.guildNotices[reason]
+        if n and not n.withdrawn then local_({key = "notice:" .. reason, kind = "notice", subject = n.author,
+            text = tostring(n.author) .. ": " .. tostring(n.text):sub(1, 90)}) end
+    elseif kind == "poll" then
+        local p = db.polls and db.polls[reason]
+        if p and not p.closed then local_({key = "poll:" .. reason, kind = "poll", subject = p.by, text = "Guild poll: " .. tostring(p.question)}) end
+    elseif kind == "admission" or kind == "promotion" then
+        local m = db.members and db.members[reason]
+        if not (m and m.rank) then return end
+        local name = reason
+        for member in pairs(roster) do if member:lower() == reason then name = member end end
+        if reason == tostring(me):lower() then name = me end
+        local item = {key = "rank:" .. reason .. ":" .. m.rank, kind = kind, subject = name,
+            text = kind == "admission" and (name .. " was admitted as an Initiate.") or m.rank == "Knight" and (name .. " was knighted.")
+                or (name .. " was promoted to " .. m.rank .. ".")}
+        if m.rank == "Knight" then item.kind = "knighting" end
+        if council then announce(item) else local_(item) end
+    elseif kind == "judgment" and council then
+        local p = db.petitions and db.petitions[reason]
+        if p and p.status == "Verified" then
+            local q = ns.catalog[p.questId]
+            announce({key = "deed:" .. reason, kind = "deed", subject = p.character,
+                text = tostring(p.character) .. " completed " .. tostring(q and q.name or p.questId) .. "."})
+        end
+    end
+end
+
+-- A news time is kept in UTC; shown in this computer's own time.
+function G.newsLocal(at)
+    local y, mo, d, h, mi = tostring(at):match("^(%d+)%-(%d+)%-(%d+)T(%d+):(%d+)")
+    if not y then return tostring(at):sub(1, 10), "" end
+    local ok, t = pcall(function()
+        local now = time()
+        local offset = now - time(date("!*t", now))
+        return time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = 0}) + offset
+    end)
+    if not ok or type(t) ~= "number" then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    return date("%Y-%m-%d", t), date("%H:%M", t)
+end
+
+-- Guild News as a table: a group for each day, newest first, with the member in class colour.
+function G.refreshNews()
+    local list = db.news or {}
+    G.newsIndex = math.max(1, math.min(G.newsIndex, math.max(1, #list)))
+    G.newsHeading:SetText("Guild News - " .. #list)
+    if not G.newsTable then
+        UDLBlackLedgerNewsScroll:Hide()
+        G.newsTable = G.newTable({view = views.news, name = "UDLBlackLedgerNewsTable", top = -50, bottom = 48, store = "news",
+            sortKey = "at", sortDesc = true, onSelect = function(id) G.newsIndex = tonumber(id) or G.newsIndex; refresh() end,
+            columns = {{"at", .10, "Time"}, {"kind", .14, "Kind"}, {"who", .22, "Who"}, {"text", .54, "News"}}})
+    end
+    local today, groups, byDay = date("%Y-%m-%d"), {}, {}
+    for i, item in ipairs(list) do
+        local day, clockTime = G.newsLocal(item.at)
+        if not byDay[day] then
+            local y, mo, dd = tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7)), tonumber(day:sub(9, 10))
+            local title = day == today and "Today" or day == ns.shiftDay(today .. " 00:00", -1):sub(1, 10) and "Yesterday"
+                or ((y and mo and dd) and (ns.DAY_NAMES[ns.weekday(y, mo, dd) + 1] .. ", " .. ns.MONTH_NAMES[mo] .. " " .. dd) or day)
+            byDay[day] = {title = title, rows = {}}
+            groups[#groups+1] = byDay[day]
+        end
+        local m = roster[item.subject or ""] or {}
+        local cc = (item.class and G.classColor({classFile = tostring(item.class):upper():gsub("%s", "")})) or G.classColor(m)
+        local kc = G.NEWS_COLORS[item.kind] or {.80, .76, .70}
+        local time_ = clockTime
+        table.insert(byDay[day].rows, {id = i, selected = i == G.newsIndex,
+            cells = {at = {time_, {.62, .56, .5}}, kind = {ns.NEWS_KINDS[item.kind] or item.kind, kc},
+                who = {safeText(m.display or item.subject or ""), cc}, text = {safeText(item.text)}},
+            sort = {at = tostring(item.at), kind = tostring(item.kind), who = tostring(item.subject or ""):lower(), text = tostring(item.text):lower()},
+            detail = safeText(item.text) .. "\n" .. safeText(tostring(item.at))})
+    end
+    G.newsTable.draw(groups, #list == 0 and "Nothing yet. Shown here: promotions and demotions, new members and departures, level 60s, Knightings, completed deeds, bounties, events, notices and polls."
+        or "Select an item to read it in full. Officers can announce it in guild chat.\nColumns sort and resize like the Guild Roster.")
+    views.news.announce:SetShown(myRank() == "Inner Council" and list[G.newsIndex] ~= nil)
+    local item = list[G.newsIndex]
+    views.news.announce:SetText(item and item.kind == "joined" and "Welcome in guild chat" or "Announce in guild chat")
+    -- Anyone can welcome a new member in their own words; Officers also have the guild's announcement.
+    views.news.welcome:SetShown(item ~= nil and item.kind == "joined" and myRank() ~= "Inner Council")
+    if item and item.kind == "joined" then views.news.welcome:SetText("Say welcome to " .. safeText((roster[item.subject or ""] or {}).display or item.subject or "")) end
+end
+
+function G.sectionNumber(n)
+    for i, s in ipairs(ns.handbook or {}) do if s.title:sub(1, #G.ROMAN[n] + 1) == G.ROMAN[n] .. "." then return i end end
+    return 0
+end
+
+-- The section behind a quest: its rank's quest lists, the Epic Quest, the Grand Campaigns, else the regulations.
+function G.ruleSection(q)
+    local n = 16
+    if q.category == "Mandatory" then n = q.rank == "Squire" and 7 or 5
+    elseif q.category == "Elective" then n = q.rank == "Squire" and 8 or 6
+    elseif q.category == "Epic" then n = 10
+    elseif q.category == "Campaign" then n = 12 end
+    return G.sectionNumber(n)
+end
+
+function G.openHandbook(i)
+    G.hbIndex = i or 0
+    G.showView("handbook")
+end
+
+function G.findInHandbook()
+    local needle = G.hbFind:GetText():lower():gsub("^%s+", ""):gsub("%s+$", "")
+    assert(needle ~= "", "Type a word to find")
+    local list = ns.handbook or {}
+    for step = 1, #list do
+        local i = (G.hbIndex + step - 1) % #list + 1
+        if list[i].title:lower():find(needle, 1, true) or list[i].text:lower():find(needle, 1, true) then
+            G.hbIndex = i
+            refresh()
+            return "Found in " .. list[i].title .. ". Select Find again for the next section."
+        end
+    end
+    error("Not found in the handbook")
+end
+
+function G.refreshHandbook()
+    local list = ns.handbook or {}
+    if G.hbIndex == -1 and not (ns.pvpGuide and G.featureOn("guide")) then G.hbIndex = 0 end
+    if G.hbIndex == -2 and not (ns.pveGuide and G.featureOn("pveguide")) then G.hbIndex = 0 end
+    G.hbIndex = math.max(-2, math.min(G.hbIndex, #list))
+    if G.hbIndex < 0 then G.guideKind = G.hbIndex == -2 and "pve" or "pvp"; return G.refreshGuide() end
+    if G.guideAllButton then G.guideAllButton:Hide() end
+    local inSection = G.hbIndex > 0
+    G.hbBack:SetShown(inSection)
+    G.hbNext:SetShown(inSection and G.hbIndex < #list)
+    local area = UDLBlackLedgerHandbookScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, inSection and -54 or -26)
+    area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
+    if G.hbIndex == 0 then
+        G.hbHeading:SetText("The Sovereign Archive - " .. #list .. " sections")
+        local rows = {"The guild's working text, with Inner Council's amendments. Select a section to read it. Read sections are dimmed. Or type a word and select Find.", ""}
+        local index = {}
+        if ns.pvpGuide and G.featureOn("guide") then
+            rows[#rows+1] = "• PvP guide: what to do in PvP, in five lines"
+            index["PvP guide: what to do in PvP, in five lines"] = -1
+        end
+        if ns.pveGuide and G.featureOn("pveguide") then
+            rows[#rows+1] = "• Dungeon guide: what to do in dungeons and raids, in five lines"
+            index["Dungeon guide: what to do in dungeons and raids, in five lines"] = -2
+        end
+        for i, s in ipairs(list) do
+            rows[#rows+1] = (db.handbookRead and db.handbookRead[i] and "  " or "• ") .. safeText(s.title)
+            index[safeText(s.title)] = i
+        end
+        G.hbDetails(table.concat(rows, "\n"), function(text)
+            local i = index[text]
+            if i then return function() G.hbIndex = i; refresh() end end
+        end)
+    else
+        local s = list[G.hbIndex]
+        G.hbHeading:SetText(safeText(s.title))
+        -- The section's own first line repeats its title, which the heading already shows.
+        local body = safeText(s.text)
+        local firstLine, rest = body:match("^([^\n]*)\n(.*)$")
+        if firstLine and firstLine == safeText(s.title) then body = rest end
+        if G.HANDBOOK_LAYOUT[s.id] then body = G.HANDBOOK_LAYOUT[s.id](body) end
+        -- A Black Ledger note may introduce a section; it is shown apart from the handbook's own words.
+        local note = G.HANDBOOK_NOTES[s.id]
+        if note and note:sub(1, 1) == ">" then body = body .. "\n\n@@note " .. note:sub(2)
+        elseif note then body = "@@note " .. note .. "\n" .. body end
+        G.hbDetails(body, function(text)
+            -- The Board's note opens Write a Decree for those who post Decrees.
+            if s.id == "path-11" and text:find("^About the Board") and cards.decree and cards.decree:IsShown() then
+                return function() showView("decree") end
+            end
+            if s.id == "path-13" and text:find("^About the record") and cards.memberrecord and cards.memberrecord:IsShown() then
+                return function() showView("memberrecord") end
+            end
+            if s.id == "path-15" and text:find("^About the worksheet") and cards.evaluation and cards.evaluation:IsShown() then
+                return function() showView("evaluation") end
+            end
+            if s.id == "path-20" and text:find("^About the Final Judgment") and cards.readiness and cards.readiness:IsShown() then
+                return function() showView("readiness") end
+            end
+        end, true)
+        db.handbookRead = db.handbookRead or {}
+        db.handbookRead[G.hbIndex] = true
+    end
+end
+
+function G.bottomField(parent, name, x, y, width, labelText)
+    local l = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    l:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, y + 4)
+    l:SetText(labelText)
+    local box = CreateFrame("EditBox", name, parent, "InputBoxTemplate")
+    box:SetSize(width, 20)
+    box:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, y)
+    box:SetAutoFocus(false)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEnterPressed", box.ClearFocus)
+    box.label = l
+    return box
+end
+
+function G.refreshPolls()
+    local list = ns.polls(db)
+    G.pollIndex = math.max(1, math.min(G.pollIndex, math.max(1, #list)))
+    local p = list[G.pollIndex]
+    local council = myRank() == "Inner Council"
+    G.pollHeading:SetText(p and ("Poll %d of %d"):format(G.pollIndex, #list) or "No polls")
+    local rows = {}
+    if not p then rows[1] = "No polls yet.\n• Officers and the Arch Lich ask the guild here\n• Every member may vote\n• Polls are advice. Inner Council decides" end
+    if p then
+        if G.pollChoice > #p.options then G.pollChoice = 1 end
+        local counts, total = ns.pollResults(db, p)
+        local mine = db.votes and db.votes[p.id] and db.votes[p.id][tostring(me):lower()]
+        rows[#rows+1] = safeText(p.question)
+        rows[#rows+1] = "Asked by " .. safeText(p.by) .. " - " .. safeText(p.postedAt:sub(1, 10)) .. (p.closed and " - CLOSED" or "") .. " - " .. total .. (total == 1 and " vote" or " votes")
+        rows[#rows+1] = ""
+        for i, o in ipairs(p.options) do
+            rows[#rows+1] = (i == G.pollChoice and "> " or "  ") .. i .. ". " .. safeText(o) .. " - " .. counts[i]
+                .. (mine and mine.choice == i and " - your vote" or "")
+        end
+        rows[#rows+1] = "\nChoice > picks an answer. Cast vote records it (you may change it until the poll closes). Alts count with their main."
+    end
+    G.pollDetails(table.concat(rows, "\n"))
+    for _, w in ipairs({G.pollQuestion, G.pollOptions, G.pollQuestion.label, G.pollOptions.label, views.polls.post}) do w:SetShown(council) end
+    views.polls.close:SetShown(council and p ~= nil and not p.closed and ns.sameName(p.by, me) or false)
+end
+
+function G.myWeek() return ns.weekStats(db, time(), roster) end
+
+function G.refreshStandings()
+    local s = ns.standings(db, G.today())
+    local board = ns.leaderboard(db, me, G.myWeek(), time(), db.ui.standings)
+    G.standHeading:SetText("Leaderboard of <Undead Lords>")
+    local g = board.goal
+    local pct = math.min(100, math.floor(g.total * 100 / math.max(1, g.target)))
+    local filled = math.floor(pct / 5)
+    local rows = {
+        "Guild goal this week:",
+        ("  %d of %d %s (%d%%)%s"):format(g.total, g.target, g.name, pct, g.total >= g.target and ": reached!" or ""),
+        "  [" .. string.rep("#", filled) .. string.rep("-", 20 - filled) .. "]",
+        "  " .. (g.setBy and ("Set by " .. safeText(g.setBy) .. ". ") or "") .. "Every member's numbers count, ranked or not.",
+        "",
+        "Run of the week:",
+        board.run and ("  %s in %s with %s (%d newer member%s along)"):format(safeText(board.run.by), safeText(board.run.place),
+            safeText(table.concat(board.run.with, ", ")), board.run.newer, board.run.newer == 1 and "" or "s")
+            or "  Not yet. The run that brings the most Recruits, Initiates and Squires along is named here.",
+        "",
+        db.ui.standings and "You appear on the Leaderboard." or "You do not appear on the Leaderboard.\n• Only members who choose to appear are ranked\n• Select Appear on the Leaderboard below",
+        "",
+    }
+    for _, c in ipairs(board.categories) do
+        rows[#rows+1] = c.name .. " this week:"
+        if #c.top == 0 then rows[#rows+1] = "  nobody yet" end
+        for i, r in ipairs(c.top) do rows[#rows+1] = ("  %d. %s - %d"):format(i, safeText(r.name), r.value) end
+        if db.ui.standings then
+            rows[#rows+1] = c.mine and ("  You: %d of %d (%d)"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
+        end
+        rows[#rows+1] = ""
+    end
+    for _, b in ipairs({{"Bounties claimed", s.bounties}, {"Guild events attended (60 days)", s.attendance}, {"Path progress (Oath Favor)", s.path}}) do
+        rows[#rows+1] = b[1] .. ":"
+        if #b[2] == 0 then rows[#rows+1] = "  nobody yet" end
+        for i, r in ipairs(b[2]) do if i <= 5 then rows[#rows+1] = ("  %d. %s - %s"):format(i, safeText(r.name), safeText(r.text)) end end
+        rows[#rows+1] = ""
+    end
+    G.standDetails(table.concat(rows, "\n"))
+    views.standings.toggle:SetText("Appear on the Leaderboard: " .. G.onOff(db.ui.standings))
+    local council = myRank() == "Inner Council"
+    G.goalKind:SetShown(council); G.goalTarget:SetShown(council); G.goalSet:SetShown(council)
+    local kind = ns.GOAL_KINDS[1]
+    for _, k in ipairs(ns.GOAL_KINDS) do if k.key == db.ui.goalKind then kind = k end end
+    G.goalKind:SetText("Goal: " .. kind.name)
+end
+
+-- Share this character's week with the guild: on login, every ten minutes when it has changed, and when asked.
+function G.shareWeek(force)
+    if not (courier and db and G.guildOK()) then return end
+    local stats = G.myWeek()
+    local json = ns.buildWeekStats(me, stats, time(), db.ui.standings)
+    local sig = json:gsub('"at":"[^"]*"', "")
+    if not force and sig == G.lastWeekShared then return end
+    G.lastWeekShared = sig
+    courier.broadcast(json)
+end
+
+function G.refreshDaily()
+    if not G.thankPicker then G.thankPicker = true; G.attachMemberPicker(G.thankWho, "anyone") end
+    local st = ns.dailyStatus(db, time())
+    G.dailyHeading:SetText("Daily tasks - " .. st.day)
+    local rows = {"Today's tasks (the same for every member, a new set each day at midnight UTC):"}
+    for _, t in ipairs(st.tasks) do
+        rows[#rows+1] = ("  %s %s%s"):format(t.done and "[done]" or "[    ]", t.text, t.goal and ("  (" .. t.progress .. " of " .. t.goal .. ")") or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = st.complete and "All three done today. Well reaped." or "Finish all three to keep your streak going."
+    rows[#rows+1] = ("Streak: %d day%s (your best: %d)"):format(st.streak, st.streak == 1 and "" or "s", st.best)
+    rows[#rows+1] = ""
+    local week = (db.thanked or {})[ns.weekKey(time())] or {}
+    local n = 0
+    for _, c in pairs(week) do n = n + c end
+    rows[#rows+1] = ("Thanks received: %d this week, %d in all."):format(n, db.thanksTotal or 0)
+    for i, t in ipairs(db.thanksLog or {}) do
+        if i > 5 then break end
+        rows[#rows+1] = "  " .. safeText(t.from) .. (t.reason ~= "" and (": " .. safeText(t.reason)) or "")
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "To thank a guildmate:\n• Choose them in Guildmate to thank\n• Add a few words if you like, then select Thank\n• Thanks show on their Daily tasks and count on the Leaderboard"
+    G.dailyDetails(table.concat(rows, "\n"))
+end
+
+-- A list of clickable rows under a screen's heading, for Looking for group and Ask the guild.
+function G.rowList(view, top, count)
+    local rows = {}
+    for i = 1, count do
+        local b = CreateFrame("Button", nil, view)
+        b:SetHeight(22)
+        b:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top - (i - 1) * 24)
+        b:SetPoint("RIGHT", view, "RIGHT", 0, 0)
+        b.band = b:CreateTexture(nil, "BACKGROUND")
+        b.band:SetAllPoints(b)
+        b.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.band:SetVertexColor(.30, .22, .16, i % 2 == 0 and .25 or .45)
+        b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+        b.hl:SetAllPoints(b)
+        b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.hl:SetVertexColor(.83, .72, .55, .18)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        b.text:SetPoint("LEFT", 8, 0); b.text:SetPoint("RIGHT", -8, 0)
+        b.text:SetJustifyH("LEFT")
+        if b.text.SetWordWrap then b.text:SetWordWrap(false) end
+        b:Hide()
+        rows[i] = b
+    end
+    return rows
+end
+
+function G.refreshAsk()
+    local list = ns.questions(db, time())
+    G.askHeading:SetText("Guild questions - " .. #list .. (#list == 1 and " question" or " questions"))
+    if G.askSelected and not (db.questions or {})[G.askSelected] then G.askSelected = nil end
+    G.askSelected = G.askSelected or (list[1] and list[1].id)
+    db.askSeen = db.askSeen or {}
+    for i, b in ipairs(G.askRows) do
+        local q = list[i]
+        if q then
+            b.text:SetText(("%s%s: %s  (%d answer%s)"):format(q.id == G.askSelected and "> " or "", safeText(q.from), safeText(q.text),
+                #q.answers, #q.answers == 1 and "" or "s"))
+            b.id = q.id
+            b:SetScript("OnClick", function(self) G.askSelected = self.id; refresh() end)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    local rows = {}
+    local q = G.askSelected and db.questions[G.askSelected]
+    if q then
+        db.askSeen[G.askSelected] = true
+        rows[1] = safeText(q.from) .. " asks: " .. safeText(q.text)
+        rows[2] = ""
+        if #(q.answers or {}) == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
+        for _, a in ipairs(q.answers or {}) do rows[#rows+1] = "- " .. safeText(a.from) .. ": " .. safeText(a.text) end
+    else
+        rows[1] = "No questions this week. Ask the guild anything: where to farm, who can craft something, who is up for a quest."
+    end
+    G.askDetails(table.concat(rows, "\n"))
+end
+
+function G.refreshWords()
+    G.wdHeading:SetText("Words and names")
+    local rows = {}
+    if G.wordFocus then
+        local l = ns.wordLine(G.wordFocus)
+        if l then rows[#rows+1] = "> " .. l; rows[#rows+1] = "" end
+    end
+    -- Grouped by where each name lives.
+    local groups, order = {}, {}
+    for _, w in ipairs(ns.WORDS) do
+        if not groups[w[3]] then groups[w[3]] = {}; order[#order+1] = w[3] end
+        table.insert(groups[w[3]], w)
+    end
+    for _, where in ipairs(order) do
+        rows[#rows+1] = where .. ":"
+        for _, w in ipairs(groups[where]) do rows[#rows+1] = "  " .. w[1] .. ": " .. w[2] end
+    end
+    rows[#rows+1] = ""
+    rows[#rows+1] = "Type any of these in Find a screen. The ? on each screen lists the names it uses."
+    G.wdDetails(table.concat(rows, "\n"))
+end
+
+function G.guideData() return G.guideKind == "pve" and ns.pveGuide or ns.pvpGuide end
+
+-- The guide behind a screen's ?: its kind and the section to open.
+function G.guideFor(key)
+    if G.GUIDE_AT[key] and ns.pvpGuide and G.featureOn("guide") then return "pvp", G.GUIDE_AT[key] end
+    if G.GUIDE_PVE_AT[key] and ns.pveGuide and G.featureOn("pveguide") then return "pve", G.GUIDE_PVE_AT[key] end
+    return nil
+end
+
+function G.openGuide(section, kind)
+    G.guideKind = kind == "pve" and "pve" or "pvp"
+    G.hbIndex = G.guideKind == "pve" and -2 or -1
+    G.guideAll, G.guideStep, G.guideOpen, G.guideWord = false, nil, {}, {}
+    if section then G.guideOpen[section] = true end
+    G.showView("handbook")
+end
+
+-- The names in a line that have a Words entry.
+function G.guideTerms(line)
+    local out, seen = {}, {}
+    local lead = line:match("^([^:%.]-):%s")
+    local w = lead and ns.wordFind(lead)
+    if w then out[#out+1] = w; seen[w] = true end
+    for _, x in ipairs(ns.WORDS) do
+        if not seen[x] and #x[1] >= 4 and not x[1]:find(",", 1, true) and line:find(x[1], 1, true) then out[#out+1] = x; seen[x] = true end
+    end
+    return out
+end
+
+function G.guideText()
+    local g = G.guideData()
+    local rows, go = {safeText(g.name)}, {}
+    for i, st in ipairs(g.steps) do
+        local text = i .. ". " .. safeText(st.text)
+        rows[#rows+1] = (G.guideStep == i and "> " or "") .. text
+        go[text] = function()
+            G.guideStep, G.guideAll, G.guideOpen = i, false, {}
+            for _, name in ipairs(st.opens) do G.guideOpen[name] = true end
+            refresh()
+        end
+    end
+    rows[#rows+1] = safeText(g.tip)
+    for _, s in ipairs(g.sections) do
+        if G.guideAll or G.guideOpen[s.name] then
+            rows[#rows+1] = ""
+            local head = "- " .. safeText(s.name)
+            rows[#rows+1] = head
+            go[head] = function() if G.guideAll then G.guideAll = false; for _, x in ipairs(g.sections) do G.guideOpen[x.name] = true end end; G.guideOpen[s.name] = nil; refresh() end
+            if #s.lines == 0 then rows[#rows+1] = "• Nothing here yet." end
+            for _, line in ipairs(s.lines) do
+                local text = safeText(line)
+                rows[#rows+1] = "• " .. text
+                local terms = G.guideTerms(line)
+                if #terms > 0 then
+                    go[text] = function() G.guideWord[line] = not G.guideWord[line] or nil; refresh() end
+                    if G.guideWord[line] then for _, w in ipairs(terms) do rows[#rows+1] = "    " .. safeText(w[1] .. ": " .. w[2]) end end
+                end
+            end
+        end
+    end
+    return table.concat(rows, "\n"), go
+end
+
+function G.refreshGuide()
+    G.hbBack:Hide(); G.hbNext:Hide()
+    G.guideAllButton:Show()
+    G.guideAllButton:SetText(G.guideAll and "Fold all" or "Open all")
+    local area = UDLBlackLedgerHandbookScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
+    G.hbHeading:SetText(G.guideKind == "pve" and "Dungeon guide" or "PvP guide")
+    local text, go = G.guideText()
+    G.hbDetails(text, function(line) return go[line] end)
+end
+
+-- The Bone Games and the Bone Scribe (0.92.0, Games.lua and Scribe.lua).
+function G.gamesDb() return G.gamesSampleDb or db end
+
+function G.gameSend(kind, fields)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.buildGame(me, kind, fields, G.serverNow())
+    local k, r = ns.receiveGame(db, ns.decode(json), me, roster, G.serverNow(), me)
+    assert(k and k ~= "game-none", r or "Not saved")
+    courier.broadcast(json)
+    pcall(G.onGameHeard, k, r, true)
+    return k, r
+end
+
+function G.gamesDraw()
+    if G.drawTracker then pcall(G.drawTracker, "games") end
+    if G.nav and (G.nav.view == "bonegames" or G.nav.view == "saga") and frame:IsShown() then pcall(refresh) end
+end
+
+function G.oraclePost(kind, subject, days)
+    assert(G.featureOn("oracle"), "The Oracle of Bones is off in Settings, Feature switches.")
+    assert(G.council(), "Only Inner Council posts a prophecy")
+    assert(ns.ORACLE_KINDS[kind], "Type bane, souls, boss or ask")
+    subject = tostring(subject or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    assert(subject ~= "", kind == "ask" and "Type the question" or "Type a name")
+    local now = G.serverNow()
+    local closes
+    if kind == "ask" then
+        closes = now + math.max(1, math.min(7, tonumber(days) or ns.ORACLE_DAYS)) * 86400
+        if not subject:find("%?$") then subject = subject .. "?" end
+    else
+        closes = ns.mondayStart(ns.mondayWeek(now) + 1)
+        if closes - now < 12 * 3600 then closes = closes + 7 * 86400 end
+    end
+    local _, p = G.gameSend("prophecy", {id = ns.shortName(me) .. "-" .. now, type = kind, subject = subject, closes = closes})
+    return "The Oracle asks: " .. p.text
+end
+
+function G.oracleStake(p, side, souls)
+    assert(G.featureOn("oracle"), "The Oracle of Bones is off in Settings, Feature switches.")
+    assert(p and not p.result, "Select an open prophecy first")
+    local mine, now = ns.shortName(me), G.serverNow()
+    assert(not p.stakes[mine], "You already staked on this prophecy")
+    assert(now <= ns.oracleStakeBy(p), "Stakes are closed on this prophecy")
+    souls = math.floor(tonumber(souls) or 0)
+    assert(souls >= ns.ORACLE_MIN and souls <= ns.ORACLE_MAX, ("Stake %d to %d Souls"):format(ns.ORACLE_MIN, ns.ORACLE_MAX))
+    local s = ns.souls(db)
+    assert(G.soulsOn() and s.pot >= souls, ("You need %d Souls in your pot"):format(souls))
+    local mult = ns.oracleMult(p, side)
+    s.pot = s.pot - souls
+    local ok, err = pcall(G.gameSend, "stake", {id = p.id, side = side, souls = souls, mult = mult})
+    if not ok then s.pot = s.pot + souls; error(err, 0) end
+    if G.drawTracker then pcall(G.drawTracker, "souls") end
+    return ("%d Souls staked on %s. A right answer pays %d"):format(souls, side == "yes" and "Yes" or "No", math.floor(souls * mult / 100 + 0.5))
+end
+
+function G.oracleSeal(p, side)
+    assert(G.council(), "Only Inner Council seals a prophecy")
+    assert(p and not p.result, "Select an open prophecy first")
+    assert(ns.oracleCanSeal(db, p, side, me, G.serverNow()))
+    G.gameSend("seal", {id = p.id, side = side})
+    return "Sealed: " .. p.text .. " " .. (side == "yes" and "Yes" or "No")
+end
+
+function G.draftPick(name)
+    assert(G.featureOn("draft"), "Myrkul's Draft is off in Settings, Feature switches.")
+    local now = G.serverNow()
+    local week = ns.mondayWeek(now)
+    local ok, found = ns.draftCanPick(db, week, me, name, roster, now)
+    assert(ok, found)
+    G.gameSend("pick", {week = week, pick = found})
+    local team = ns.draftOf(db, week).teams[ns.shortName(me)]
+    return ("%s is on your team. %d of %d picked"):format(found, #team.picks, ns.DRAFT_TEAM)
+end
+
+function G.draftPayout(week)
+    local pay = ns.draftPay(db, week, me)
+    if not pay then return end
+    local champion, points = ns.draftChampion(db, week)
+    if pay.champion then
+        G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
+        G.alert("draftchampion", ("You are Draft Champion with %d points. %d Souls"):format(points, pay.souls), {subject = "champ" .. week})
+    else
+        G.alert("draftchampion", ("Draft Champion: %s with %d points%s"):format(champion, points,
+            pay.drafted > 0 and (". You were drafted %d time%s: %d Souls"):format(pay.drafted, pay.drafted == 1 and "" or "s", pay.souls) or ""), {subject = "champ" .. week})
+    end
+    if pay.souls > 0 then G.addSouls(pay.souls) end
+end
+
+function G.onGameHeard(kind, r, own)
+    local mine = ns.shortName(me)
+    if kind == "game-prophecy" then
+        if G.featureOn("oracle") and not own then G.alert("oracle", "The Oracle of Bones asks: " .. r.text .. " Stake Souls on the Bone Games screen", {subject = r.id}) end
+    elseif kind == "game-seal" then
+        if r.souls ~= nil and G.featureOn("oracle") then
+            if r.won then
+                G.addSouls(r.souls)
+                G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.souls), {subject = r.p.id})
+                local rec = ns.games(db).seer[mine]
+                if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
+            else
+                G.alert("oraclepaid", ("The bones said %s. Your %d Souls are gone"):format(r.p.result == "yes" and "Yes" or "No", r.staked), {subject = r.p.id})
+            end
+        end
+    elseif kind == "game-pick" then
+        if G.featureOn("draft") and ns.sameName(r.pick, mine) and not own then
+            local n = ns.draftedCount(db, r.week, mine)
+            G.alert("draft", ("%s drafted you. Drafted %d time%s this week"):format(r.by, n, n == 1 and "" or "s"), {subject = r.by .. r.week})
+        end
+    elseif kind == "game-final" then
+        pcall(G.draftPayout, r.week)
+    end
+    G.gamesDraw()
+end
+
+function G.gamesTick()
+    if not (db and db.ui and me) then return end
+    local now = G.serverNow()
+    if (G.gamesTickAt or 0) > now - 30 then return end
+    G.gamesTickAt = now
+    local week = ns.mondayWeek(now)
+    local g = ns.games(db)
+    if (G.gamesTrimAt or 0) < now - 3600 then G.gamesTrimAt = now; ns.draftTrim(db, now); ns.sagaTrim(db, now) end
+    -- Inner Council's addons answer what the Ledger can answer by itself, and close last week's Draft.
+    if G.council() and courier and G.guildOK() and not G.holdGuild() then
+        if G.featureOn("oracle") then
+            for _, p in ipairs(ns.oracleOpen(db, now)) do
+                local answer = ns.oracleAnswer(db, p, now)
+                if answer then pcall(G.gameSend, "seal", {id = p.id, side = answer}) end
+            end
+        end
+        local last = ns.draftOf(db, week - 1)
+        if G.featureOn("draft") and not last.final and next(last.teams) then
+            local top = ns.draftBoard(db, week - 1)[1]
+            if top then pcall(G.gameSend, "final", {week = week - 1, champion = top.owner, points = top.points}) end
+        end
+    end
+    pcall(G.draftPayout, week - 1)
+    -- A prophecy nobody sealed gives its stake back.
+    for _, p in pairs(g.oracle) do
+        local s = p.stakes[ns.shortName(me)]
+        if s and not s.paid and not p.result and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
+            s.paid = true
+            G.addSouls(s.souls)
+            G.alert("oraclepaid", ("No answer came for: %s Your %d Souls return"):format(p.text, s.souls), {subject = p.id})
+        end
+    end
+    if G.featureOn("draft") and ns.draftPicking(week, now) and g.draftTold ~= week then
+        g.draftTold = week
+        G.alert("draft", ("Myrkul's Draft is open. Pick %d guildmates on the Bone Games screen by Tuesday night"):format(ns.DRAFT_TEAM), {subject = "open" .. week})
+    end
+    if G.featureOn("epithets") then
+        for _, c in ipairs(ns.epithetChanges(db, now)) do
+            if ns.sameName(c.name, ns.shortName(me)) then G.alert("epithet", ("The Bone Scribe names you %s"):format(c.epithet), {subject = c.key .. week})
+            elseif c.was and ns.sameName(c.was, ns.shortName(me)) then G.alert("epithet", ("%s is called %s now. The name has left you"):format(c.name, c.epithet), {subject = c.key .. week})
+            else G.alert("epithet", ("%s is now called %s"):format(c.name, c.epithet), {subject = c.key .. c.name}) end
+        end
+    end
+end
+
+function G.gamesLines(gdb, brief)
+    local now, mine = G.serverNow(), ns.shortName(me)
+    local out = {}
+    if G.featureOn("oracle") then
+        local open = ns.oracleOpen(gdb, now)
+        local waiting = 0
+        for _, p in ipairs(open) do if not p.stakes[mine] and now <= ns.oracleStakeBy(p) then waiting = waiting + 1 end end
+        out[#out+1] = ("Oracle: %d open, %d await your stake"):format(#open, waiting)
+    end
+    if G.featureOn("draft") then
+        local week = ns.mondayWeek(now)
+        local team = ns.draftOf(gdb, week).teams[mine]
+        local points = 0
+        for _, p in ipairs(team and team.picks or {}) do points = points + ns.draftPoints(gdb, p, week) end
+        out[#out+1] = team and ("Draft: your %d picks have %d points"):format(#team.picks, points)
+            or (ns.draftPicking(week, now) and "Draft: picks are open. You have no team" or "Draft: you have no team this week")
+    end
+    return out
+end
+
+function G.refreshBoneGames()
+    local gdb, now, mine = G.gamesDb(), G.serverNow(), ns.shortName(me)
+    local sample = G.gamesSampleDb ~= nil
+    G.bnHeading:SetText(sample and "Bone Games: sample" or "Bone Games")
+    local rows, go = {}, {}
+    local open = ns.oracleOpen(gdb, now)
+    G.bnState.sel = math.max(1, math.min(G.bnState.sel, math.max(1, #open)))
+    local sel = open[G.bnState.sel]
+    if G.featureOn("oracle") then
+        rows[#rows+1] = "Oracle of Bones (prophecies staked with Souls):"
+        rows[#rows+1] = ("  Stake %d to %d Souls from your pot on Yes or No. The quieter side pays more. Never gold, never Favor."):format(ns.ORACLE_MIN, ns.ORACLE_MAX)
+        if #open == 0 then rows[#rows+1] = "  No prophecy is open. Inner Council posts them." end
+        for i, p in ipairs(open) do
+            local line = safeText(ns.oracleLine(p, now))
+            rows[#rows+1] = (i == G.bnState.sel and "> " or "  ") .. line
+            go[line] = function() G.bnState.sel = i; refresh() end
+            local s = p.stakes[mine]
+            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * s.mult / 100 + 0.5)) end
+        end
+        for _, p in ipairs(ns.oracleDone(gdb, 4)) do rows[#rows+1] = "  Answered: " .. safeText(ns.oracleLine(p, now)) end
+        local seer = ns.seerOf(gdb)
+        local rec = ns.games(gdb).seer[mine]
+        rows[#rows+1] = ("  Seer (best record): %s. Yours: %d right of %d. Seer of Bones at %d right."):format(seer and safeText(ns.nameWith(gdb, seer)) or "no one yet",
+            rec and rec.right or 0, rec and rec.total or 0, ns.SEER_MARK)
+        rows[#rows+1] = ""
+    end
+    if G.featureOn("draft") then
+        local week = ns.mondayWeek(now)
+        local picking = ns.draftPicking(week, now)
+        rows[#rows+1] = "Myrkul's Draft (weekly league of guildmates):"
+        rows[#rows+1] = picking and ("  Picks are open for %s. Type a guildmate's name and select Draft. 5 picks, never yourself, a member sits on at most %d teams."):format(
+            ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now), ns.DRAFT_TEAMS_MAX)
+            or "  Picks are closed. They open on Monday, server time. The week's scores lock on Sunday night."
+        local team = ns.draftOf(gdb, week).teams[mine]
+        if team then
+            local parts = {}
+            for _, p in ipairs(team.picks) do parts[#parts+1] = ("%s %d"):format(safeText(ns.nameWith(gdb, p)), ns.draftPoints(gdb, p, week)) end
+            rows[#rows+1] = ("  Your team, %d of %d: %s"):format(#team.picks, ns.DRAFT_TEAM, table.concat(parts, ", "))
+        else
+            rows[#rows+1] = "  You have no team this week."
+        end
+        for i, t in ipairs(ns.draftBoard(gdb, week)) do
+            if i > 5 then break end
+            rows[#rows+1] = ("  %d. %s, %d points, %d picks"):format(i, safeText(ns.nameWith(gdb, t.owner)), t.points, #t.picks)
+        end
+        local n = ns.draftedCount(gdb, week, mine)
+        if n > 0 then rows[#rows+1] = ("  Drafted %d time%s this week. Each pays you %d Souls when the week locks."):format(n, n == 1 and "" or "s", ns.DRAFT_PICKED_SOULS) end
+        local champion, points = ns.draftChampion(gdb, week - 1)
+        if champion then rows[#rows+1] = ("  Last week's Draft Champion: %s, %d points."):format(safeText(ns.nameWith(gdb, champion)), points) end
+        rows[#rows+1] = "  Points: a kill 1, an outnumbered kill 2 more, a Rite 5, a Warden save 3, a Lure catch 3, a dungeon clear 3, 10 Souls banked 1."
+    end
+    if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
+    G.bnDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and now <= ns.oracleStakeBy(sel)
+    G.bnYes:SetShown(canStake); G.bnNo:SetShown(canStake); G.bnSouls:SetShown(canStake)
+    G.bnSouls:SetText("Stake: " .. ns.ORACLE_STAKES[G.bnState.stake])
+    local council = not sample and G.featureOn("oracle") and G.council()
+    -- Seals are for questions, once stakes close, and not for a member who staked. The Ledger seals the rest.
+    local canSeal = council and sel ~= nil and sel.type == "ask" and now > ns.oracleStakeBy(sel) and not sel.stakes[mine]
+    G.bnSealYes:SetShown(canSeal); G.bnSealNo:SetShown(canSeal); G.bnPost:SetShown(council)
+    local picking = not sample and G.featureOn("draft") and ns.draftPicking(ns.mondayWeek(now), now)
+    G.bnDraft:SetShown(picking)
+    G.bnField:SetShown(council or picking); G.bnField.label:SetShown(council or picking)
+end
+
+function G.bnSelected() return ns.oracleOpen(db, G.serverNow())[G.bnState.sel] end
+
+function G.oracleCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "" then G.openView("bonegames"); return "Bone Games opened" end
+    if word == "stake" then
+        local side, souls = arg:match("^(%a+)%s*(%d*)$")
+        assert(side == "yes" or side == "no", "Type /bl oracle stake yes 10")
+        return G.oracleStake(G.bnSelected(), side, tonumber(souls) or ns.ORACLE_STAKES[G.bnState.stake])
+    elseif word == "seal" then
+        assert(arg == "yes" or arg == "no", "Type /bl oracle seal yes or no")
+        return G.oracleSeal(G.bnSelected(), arg)
+    end
+    -- Names come lowercased from the command line: give them back their capital.
+    if word ~= "ask" then arg = arg:gsub("^%l", string.upper) end
+    return G.oraclePost(word, arg)
+end
+
+function G.draftCmd(rest)
+    local name = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if name == "" then G.openView("bonegames"); return "Bone Games opened" end
+    return G.draftPick(name)
+end
+
+-- The Saga Book.
+-- Lines for a member's page: epithets, Draft picks, and your own pinned lines.
+function G.sagaAbout(name, own)
+    local out = {}
+    if G.featureOn("epithets") then
+        local e = ns.epithetsOf(db, name)
+        if #e > 0 then out[#out+1] = "Called " .. table.concat(e, ", ") .. "." end
+    end
+    if G.featureOn("draft") then
+        local n = ns.draftedCount(db, ns.mondayWeek(G.serverNow()), name)
+        if n > 0 then out[#out+1] = ("Drafted %d time%s this week in Myrkul's Draft."):format(n, n == 1 and "" or "s") end
+    end
+    if own and G.featureOn("scribe") then
+        for _, p in ipairs(ns.saga(db).pins) do out[#out+1] = "Saga: " .. safeText(p.text) end
+    end
+    return out
+end
+
+-- The newest saga lines, for the War Chronicle.
+function G.sagaLatest()
+    if not G.featureOn("scribe") then return "" end
+    local lines = ns.saga(db).lines
+    if #lines == 0 then return "" end
+    local out = {"", "", "From the Saga Book:"}
+    for i = 1, math.min(3, #lines) do out[#out+1] = "  " .. safeText(lines[i].text) end
+    return table.concat(out, "\n")
+end
+
+function G.sagaDb() return G.sagaSampleDb or db end
+
+-- The chapter on screen: its title and its lines.
+function G.sagaChapter()
+    local sdb, now = G.sagaDb(), G.serverNow()
+    if G.sg.mode == 2 then
+        return ("The week of %s, as it was written"):format(ns.shortName(me)), ns.sagaMember(sdb, G.sagaSampleDb and "You" or me, ns.mondayWeek(now))
+    elseif G.sg.mode == 3 then
+        local q = G.sg.query or ""
+        return ("Lines that speak of %s"):format(q ~= "" and q or "nothing yet"), ns.sagaSearch(sdb, q)
+    end
+    local nights = ns.sagaNights(sdb)
+    G.sg.night = math.max(1, math.min(G.sg.night, math.max(1, #nights)))
+    local day = nights[G.sg.night]
+    if not day then return "The saga of <Undead Lords>", {} end
+    return ("The saga of <Undead Lords>, %s"):format(date("!%B %d", day * 86400)), ns.sagaNight(sdb, day)
+end
+
+function G.refreshSaga()
+    local sdb = G.sagaDb()
+    local s = ns.saga(sdb)
+    G.sgHeading:SetText(G.sagaSampleDb and "Saga Book: sample" or "Saga Book")
+    local rows, go = {}, {}
+    if not G.featureOn("scribe") then rows[#rows+1] = "The Bone Scribe is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
+    local title, lines = G.sagaChapter()
+    G.sg.sel = math.max(1, math.min(G.sg.sel, math.max(1, #lines)))
+    rows[#rows+1] = title .. ":"
+    if #lines == 0 then
+        rows[#rows+1] = G.sg.mode == 3 and "  Type a member, a zone or an enemy in Find, then select Search." or "  Nothing is written yet. The Scribe writes when something notable happens."
+    end
+    local pinned = {}
+    for _, p in ipairs(s.pins) do pinned[p.id] = true end
+    for i, l in ipairs(lines) do
+        local line = safeText(l.text) .. (pinned[l.id] and " (pinned)" or "")
+        rows[#rows+1] = (i == G.sg.sel and "> " or "  ") .. line
+        go[line] = function() G.sg.sel = i; refresh() end
+    end
+    rows[#rows+1] = ""
+    if G.featureOn("epithets") then
+        rows[#rows+1] = "Epithets (names earned by how you play):"
+        for _, e in ipairs(ns.EPITHETS) do
+            local holder = s.epithets[e.key]
+            rows[#rows+1] = ("  %s: %s. %s"):format(e.name, holder and safeText(holder) or "no one yet", e.how)
+        end
+        rows[#rows+1] = ("  A name needs %d deeds in %d weeks. Someone who overtakes you takes it."):format(ns.EPITHET_MIN, ns.EPITHET_WEEKS)
+        rows[#rows+1] = ""
+    end
+    rows[#rows+1] = ("Your pinned lines, %d of %d:"):format(#s.pins, ns.SAGA_PINS)
+    if #s.pins == 0 then rows[#rows+1] = "  Select a line and select Pin line to keep it here." end
+    for _, p in ipairs(s.pins) do rows[#rows+1] = "  " .. safeText(p.text) end
+    G.sgDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    G.sgMode:SetText("Chapter: " .. G.SAGA_MODES[G.sg.mode])
+    local nights = #ns.sagaNights(sdb)
+    G.sgEarlier:SetShown(G.sg.mode == 1 and G.sg.night < nights)
+    G.sgLater:SetShown(G.sg.mode == 1 and G.sg.night > 1)
+    G.sgPin:SetShown(not G.sagaSampleDb and lines[G.sg.sel] ~= nil)
+    G.sgPin:SetText(lines[G.sg.sel] and pinned[lines[G.sg.sel].id] and "Unpin line" or "Pin line")
+    G.sgCopy:SetShown(#lines > 0)
+end
+
+function G.sagaFind(text)
+    G.sg.query = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    G.sg.mode, G.sg.sel = 3, 1
+    G.openView("saga")
+    return ("%d lines found"):format(#ns.sagaSearch(G.sagaDb(), G.sg.query))
+end
+
+function G.sagaCmd(rest)
+    local text = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if text == "" then G.openView("saga"); return "Saga Book opened" end
+    return G.sagaFind(text)
+end
+
+-- Group quests, quest starters, Before you go and the Turn-in reminder (0.93.0, Quests.lua).
+-- Your quest log as the game gives it: {{id, title, have, need, done, pushable}}. nil when it cannot be read.
+function G.questLog()
+    if G.questSample then return G.questSample.mine end
+    local q = C_QuestLog
+    if not (q and q.GetNumQuestLogEntries and q.GetInfo) then return nil end
+    local ok, n = pcall(q.GetNumQuestLogEntries)
+    if not ok then return nil end
+    local out = {}
+    for i = 1, tonumber(n) or 0 do
+        local okInfo, info = pcall(q.GetInfo, i)
+        if okInfo and type(info) == "table" and not info.isHeader and not info.isHidden and tonumber(info.questID) then
+            local id = info.questID
+            local have, need = 0, 0
+            local okObj, objs = pcall(q.GetQuestObjectives or function() end, id)
+            for _, o in ipairs(okObj and type(objs) == "table" and objs or {}) do
+                have, need = have + (tonumber(o.numFulfilled) or 0), need + (tonumber(o.numRequired) or 0)
+            end
+            local okDone, done = pcall(q.IsComplete or q.ReadyForTurnIn or function() end, id)
+            local okPush, push = pcall(q.IsPushableQuest or function() end, id)
+            out[#out+1] = {id = id, title = tostring(info.title or ("Quest " .. id)), have = have, need = need, done = okDone and done == true, pushable = okPush and push == true}
+        end
+    end
+    G.can.questLog = true
+    return out
+end
+
+function G.questGroup()
+    if G.questSample then return G.questSample.names end
+    local names, n = G.groupNames()
+    return (n or 0) > 0 and names or {me}
+end
+
+function G.questDb() return G.questSample and G.questSample.db or db end
+
+function G.questDraw()
+    if G.drawTracker then pcall(G.drawTracker, "groupquests") end
+    if G.nav and G.nav.view == "runs" and frame:IsShown() then pcall(refresh) end
+end
+
+-- Tell the guild your quest log when it changed. Held inside instances like every guild message.
+function G.questTell(force)
+    if not (db and me and courier and (G.featureOn("groupquests") or G.featureOn("questmatches"))) then return end
+    local list = G.questLog()
+    if not list then return end
+    local now = time()
+    local key = ns.questLogKey(list)
+    local gap = #G.questGroup() > 1 and ns.QUESTLOG_GAP or ns.QUESTLOG_GAP_SOLO
+    if not force and (key == G.questToldKey or now - (G.questToldAt or 0) < gap) then return end
+    if not G.guildOK() or G.holdGuild() then return end
+    G.questToldKey, G.questToldAt = key, now
+    courier.broadcast(ns.buildQuestLog(me, list, now))
+end
+
+-- Tracker and screen lines. Returns the lines, the guild matches and how many quests can be shared.
+function G.questLines()
+    local qdb, now = G.questDb(), time()
+    local mine = G.questLog() or {}
+    local names = G.questGroup()
+    local lines, matches, pushable = {}, {}, 0
+    if #names > 1 and G.featureOn("groupquests") then
+        local list, unknown = ns.groupQuests(qdb, me, names, mine, now)
+        for _, g in ipairs(list) do
+            -- A quest only you have is not a group quest until someone lacks or shares it.
+            lines[#lines+1] = ns.groupQuestLine(g, me)
+        end
+        if #unknown > 0 then lines[#lines+1] = "No quest log from: " .. table.concat(unknown, ", ") end
+    end
+    if #names > 1 then for _, q in ipairs(mine) do if q.pushable then pushable = pushable + 1 end end end
+    if G.featureOn("questmatches") then
+        matches = ns.questMatches(qdb, me, names, mine, now, function(name)
+            if G.questSample then return true end
+            for rname, m in pairs(roster) do if ns.shortName(rname) == name then return m.online end end
+        end)
+    end
+    return lines, matches, pushable
+end
+
+-- Share all: every quest the game lets you share, one each second so none is dropped.
+function G.questShareAll()
+    assert(G.featureOn("questshare"), "Share all is off in Settings, Feature switches.")
+    local names = G.questGroup()
+    assert(#names > 1 and not G.questSample, "Join a group first")
+    local list = assert(G.questLog(), "The quest log cannot be read here")
+    G.questShareQueue = {}
+    for _, q in ipairs(list) do if q.pushable then G.questShareQueue[#G.questShareQueue+1] = q end end
+    assert(#G.questShareQueue > 0, "None of your quests can be shared")
+    local n = #G.questShareQueue
+    G.questShareNext()
+    return ("Sharing %d quest%s with the group, one each second"):format(n, n == 1 and "" or "s")
+end
+
+function G.questShareNext()
+    local q = G.questShareQueue and table.remove(G.questShareQueue, 1)
+    if not q then G.questShareQueue = nil; return end
+    local push = QuestLogPushQuest
+    if C_QuestLog and C_QuestLog.SetSelectedQuest and push then
+        pcall(C_QuestLog.SetSelectedQuest, q.id)
+        pcall(push)
+        G.questShared = (G.questShared or 0) + 1
+    end
+end
+
+function G.questInvite(name)
+    local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    assert(invite and name and name ~= "", "Nobody to invite")
+    invite(name)
+    return "Invited " .. name
+end
+
+-- Quest starters in your bags: items that begin a quest you have not taken.
+function G.questStarters()
+    local slots = C_Container and C_Container.GetContainerNumSlots
+    local info = C_Container and C_Container.GetContainerItemQuestInfo
+    local item = C_Container and C_Container.GetContainerItemInfo
+    if not (slots and info and item) then return nil end
+    local out, read = {}, false
+    for bag = 0, 4 do
+        local okSlots, count = pcall(slots, bag)
+        for slot = 1, okSlots and tonumber(count) or 0 do
+            local ok, qi = pcall(info, bag, slot)
+            read = read or ok
+            if ok and type(qi) == "table" and tonumber(qi.questID) and qi.questID > 0 and not qi.isActive then
+                local okItem, it = pcall(item, bag, slot)
+                if okItem and type(it) == "table" and it.itemID then
+                    out[it.itemID] = tostring(it.itemName or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(it.itemID)) or ("item " .. it.itemID))
+                end
+            end
+        end
+    end
+    if read then G.can.questBags = true end
+    return read and out or nil
+end
+
+function G.questStarterScan()
+    if not (db and G.featureOn("queststarters")) then G.questStarterNow = nil; return end
+    local found = G.questStarters()
+    G.questStarterNow = found
+    if not found then return end
+    local b = ns.questBook(db)
+    for id, name in pairs(found) do
+        if not b.starters[id] then
+            b.starters[id] = time()
+            G.alert("queststarter", ("%s starts a quest. Use it before you sell it"):format(name), {subject = "item" .. id})
+        end
+    end
+    for id in pairs(b.starters) do if not found[id] then b.starters[id] = nil end end
+end
+
+function G.questTick()
+    if not (db and db.ui and me) then return end
+    if G.questShareQueue then G.questShareNext() end
+    local now = time()
+    if (G.questTickAt or 0) > now - 5 then return end
+    G.questTickAt = now
+    if G.questDirty then G.questDirty = nil; pcall(G.questTell); G.questDraw() end
+    if G.questBagDirty then G.questBagDirty = nil; pcall(G.questStarterScan) end
+    if (G.questTrimAt or 0) < now - 600 then G.questTrimAt = now; ns.questTrim(db, now) end
+end
+
+-- A rare or a world boss in front of you, outside instances: told to the guild once in 10 minutes.
+function G.muRareUnit(unit)
+    if not (db and me and G.featureOn("rarecalls")) or G.instanceKind() then return end
+    if not (UnitExists and UnitExists(unit) and UnitClassification) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local ok, class = pcall(UnitClassification, unit)
+    if not ok or not G.readable(class) then return end
+    G.can.rareClass = true
+    if not ns.RARE_KINDS[class] or (UnitIsDead and UnitIsDead(unit)) then return end
+    local name = UnitName(unit)
+    if not (G.readable(name) and type(name) == "string") then return end
+    local now = G.serverNow()
+    if ns.rareFresh(db, name, now) then return end
+    local map, x, y = G.myMapSpot()
+    local json = ns.buildRare(me, name, class, G.zoneName(), map, x, y, now)
+    if ns.receiveRare(db, ns.decode(json), me, roster, now) ~= "rare" then return end
+    if courier and G.guildOK() then courier.broadcast(json) end
+    return name
+end
+
+function G.onRareHeard(name)
+    local r = ns.rares(db)[name]
+    if not r or ns.sameName(r.by, me) or not G.featureOn("rarecalls") then return end
+    if r.zone ~= G.zoneName() then return end
+    G.alert("rare", ("%s: %s, seen by %s in %s. Type /bl rare for a waypoint"):format(ns.RARE_KINDS[r.kind], name, r.by, r.zone), {subject = name})
+end
+
+function G.rareCmd()
+    local best, bestName
+    for name, r in pairs(ns.rares(db)) do if r.zone == G.zoneName() and (not best or r.at > best.at) then best, bestName = r, name end end
+    assert(best, "No rare has been called in this zone")
+    if best.pin then G.waypointTo(best.pin) end
+    return ("%s: %s, seen by %s %d min ago%s"):format(ns.RARE_KINDS[best.kind], bestName, best.by, math.floor((G.serverNow() - best.at) / 60), best.pin and ". Waypoint set" or "")
+end
+
+-- The guild premade board, on Looking for group.
+function G.muDb() return G.muSample or db end
+
+function G.premadeSend(kind, t)
+    assert(courier and not G.muSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("premades"), "The premade board is off in Settings, Feature switches.")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildPremade(kind, me, t, now)
+    local k, why = ns.receivePremade(db, json, ns.decode(json), me, roster, now)
+    assert(k and k ~= "premade-old", why or "Not saved")
+    courier.broadcast(json)
+    if G.nav and G.nav.view == "lfg" then pcall(refresh) end
+    return k
+end
+
+function G.premadePost(text)
+    local bg, mins = tostring(text or ""):match("^%s*(.-)%s*(%d*)%s*$")
+    assert(bg and bg ~= "", "Name the battleground, like Warsong Gulch 20 for one in 20 minutes")
+    mins = math.max(1, math.min(tonumber(mins) or 15, ns.PREMADE_AHEAD / 60))
+    local now = G.serverNow()
+    G.premadeSend("post", {id = ns.shortName(me) .. "-" .. now, bg = bg, start = now + mins * 60})
+    return ("Premade posted: %s in %d min. The guild is told"):format(bg, mins)
+end
+
+-- Catch-up on login: Kill on Sight names and gank marks from one or two guildmates who were online.
+function G.catchAsk(force)
+    if not (db and me and courier and roster[me] and G.featureOn("catchup")) then return 0 end
+    local now = G.serverNow()
+    local last = tonumber(db.catchSeen)
+    if not force and last and now - last < ns.CATCHUP_AWAY then return 0 end
+    local n = 0
+    for name, m in pairs(roster) do
+        if n < 2 and m.online and not ns.sameName(name, me) and ns.addonStatus(db, name, G.myVersion) then
+            ns.catchAsked[ns.shortName(name)] = true
+            courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
+            n = n + 1
+        end
+    end
+    return n
+end
+
+function G.onCatchup(counts)
+    if type(counts) ~= "table" or counts.kos + counts.marks == 0 then return end
+    G.alert("catchup", ("While you were away: %d new Kill on Sight name%s, %d gank mark%s. Enemy intelligence shows them"):format(
+        counts.kos, counts.kos == 1 and "" or "s", counts.marks, counts.marks == 1 and "" or "s"), {subject = "catchup" .. time()})
+end
+
+-- The Blood Moon.
+function G.bloodMoonStart()
+    assert(courier and not G.muSample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("bloodmoon"), "The Blood Moon is off in Settings, Feature switches.")
+    assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers start a Blood Moon")
+    assert(G.guildOK(), "Guild messages are not ready")
+    local now = G.serverNow()
+    local json = ns.buildBloodMoon(me, now)
+    local kind, why = ns.receiveBloodMoon(db, json, ns.decode(json), me, roster, now)
+    assert(kind == "bloodmoon", why or "Not started")
+    courier.broadcast(json)
+    G.onBloodMoon()
+    return "The Blood Moon rises for 1 hour. The guild is told"
+end
+
+function G.onBloodMoon()
+    local m = ns.bloodMoonNow(db, G.serverNow())
+    if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
+    if G.nav and G.nav.view == "warroom" and frame:IsShown() then pcall(refresh) end
+    if not (m and G.featureOn("bloodmoon")) or m.told then return end
+    m.told = true
+    G.alert("bloodmoon", ("The Blood Moon rises. 1 hour of war in the open world, started by %s. Each kill pays %d Soul more"):format(m.by, ns.BLOODMOON_SOULS), {subject = "moon" .. m.at})
+end
+
+-- The enemy tooltip line and the nameplate marks.
+function G.enemyTooltip(tt, unit)
+    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    local name = G.enemyIn(unit)
+    if not name then return end
+    for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today())) do
+        if i == 1 then tt:AddLine(line, 1, .25, .25, true) else tt:AddLine(line, .85, .65, .45, true) end
+    end
+end
+
+-- The welcome: a Recruit's tour, Mentor and first three Oaths at the top of First Steps.
+function G.welcomeRows(lines)
+    if not G.featureOn("welcome") then return end
+    lines[#lines+1] = "Welcome. A short tour of the Black Ledger."
+    for _, l in ipairs(ns.WELCOME_TOUR) do lines[#lines+1] = "  " .. l end
+    local mentor = db.mentor
+    local knights = {}
+    for name, m in pairs(roster) do if m.rank == "Knight" and m.online and #knights < 3 then knights[#knights+1] = ns.shortName(name) end end
+    table.sort(knights)
+    lines[#lines+1] = type(mentor) == "string" and mentor ~= "" and ("Your Mentor: " .. safeText(mentor) .. ".")
+        or ("Your Mentor: named when you plan your Path." .. (#knights > 0 and (" Knights online now: " .. table.concat(knights, ", ") .. ".") or " Any Knight will help until then."))
+    local oaths = ns.firstOaths(3)
+    if #oaths > 0 then lines[#lines+1] = "Your first three Oaths as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
+    lines[#lines+1] = ""
+end
+
+function G.welcomeAlert(force)
+    if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
+    db.welcomeTold = true
+    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three Oaths", {force = force})
+    return true
+end
+
+function G.muCheckLines(out)
+    local marks = G.can.plateMarks
+    out[#out+1] = marks == "attached" and "  Nameplate marks: the skull and coin sit on enemy nameplates."
+        or marks == "blocked" and "  Nameplate marks: blocked here. The mark shows beside your target frame instead."
+        or "  Nameplate marks: not checked yet. Stand near a Kill on Sight or bounty enemy and check again."
+    out[#out+1] = (G.can.petKills or 0) > 0 and ("  Pet kills: %d credited through your pet's target this session."):format(G.can.petKills)
+        or G.can.petTarget and "  Pet kills: your pet's target is readable. None credited yet."
+        or "  Pet kills: nothing seen yet. If a kill by your pet or a mind controlled enemy never shows here, the game gives nothing and none is credited."
+    out[#out+1] = G.can.rareClass and "  Rare calls: the game tells rares apart. They are called to guildmates in the zone."
+        or "  Rare calls: not checked yet. Target any creature outside a dungeon and check again."
+end
+
+function G.muTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.muTickAt or 0) > now - 10 then return end
+    G.muTickAt = now
+    G.muStart = G.muStart or now
+    if roster[me] and not G.muAsked and now - G.muStart >= 30 then G.muAsked = true; pcall(G.catchAsk) end
+    if G.muAsked then db.catchSeen = G.serverNow() end
+    pcall(G.welcomeAlert)
+    local snow = G.serverNow()
+    local m = ns.bloodMoon(db)
+    if m and not m.endTold and snow >= m.at + ns.BLOODMOON_SECONDS then
+        m.endTold = true
+        if G.featureOn("bloodmoon") and snow < m.at + ns.BLOODMOON_SECONDS + 3600 then
+            local board, total = ns.bloodMoonBoard(db)
+            G.alert("bloodmoon", ("The Blood Moon sets: %d guild kill%s.%s"):format(total, total == 1 and "" or "s",
+                board[1] and (" Most: %s, %d"):format(board[1].name, board[1].kills) or ""), {subject = "moonend" .. m.at})
+        end
+        if G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
+    elseif ns.bloodMoonNow(db, snow) then pcall(G.onBloodMoon) end
+    if G.featureOn("premades") then
+        for _, p in ipairs(ns.premadeList(db, snow)) do
+            if p.signed[ns.shortName(me)] and not p.soon and p.start - snow <= 300 and p.start > snow - 60 then
+                p.soon = true
+                G.alert("premade", ("Premade starts in %d min: %s, led by %s"):format(math.max(0, math.ceil((p.start - snow) / 60)), p.bg, p.by), {subject = p.id .. "soon"})
+            end
+        end
+    end
+end
+
+function G.muCmd(word, rest)
+    if word == "rare" then return G.rareCmd() end
+    if word == "bloodmoon" then
+        if tostring(rest or ""):match("^%s*start") then return G.bloodMoonStart() end
+        for _, l in ipairs(ns.bloodMoonLines(db, G.serverNow())) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+        return "Officers start one with /bl bloodmoon start"
+    end
+    if word == "catchup" then
+        local n = G.catchAsk(true)
+        return n == 0 and "No guildmate with the Black Ledger is online to ask" or ("Asked %d guildmate%s for what you missed"):format(n, n == 1 and "" or "s")
+    end
+    local sub, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if sub == "invite" then return G.premadeInvite() end
+    if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no premade"); G.premadeSend("cancel", {id = p.id}); return "Premade cancelled" end
+    if sub == "join" or sub == "leave" then
+        local list = ns.premadeList(db, G.serverNow())
+        for _, p in ipairs(list) do
+            if not ns.sameName(p.by, me) and (p.signed[ns.shortName(me)] ~= nil) == (sub == "leave") then return G.premadeToggle(p) end
+        end
+        error(sub == "join" and "No premade to sign up for" or "You are signed up for no premade", 0)
+    end
+    if sub ~= "" then return G.premadePost(rest) end
+    local list = ns.premadeList(db, G.serverNow())
+    for _, p in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.premadeLine(p, G.serverNow(), me)) end
+    G.openView("lfg")
+    return #list == 0 and "No premades. Post one with /bl premade Warsong Gulch 20" or (#list .. " premade" .. (#list == 1 and "" or "s"))
+end
+
+function G.refreshSteps()
+    local rows, done, all = ns.firstSteps(db, me)
+    G.stepsHeading:SetText(("Welcome to <Undead Lords> - %d of %d first steps"):format(done, all))
+    local lines = {"Recruits earn no Favor. These steps help you find your way. Each ticks itself when the Black Ledger sees it done.", ""}
+    pcall(G.welcomeRows, lines)
+    for _, r in ipairs(rows) do lines[#lines+1] = (r.done and "[x] " or "[  ] ") .. r.text end
+    lines[#lines+1] = "\nWhen you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
+    G.stepsDetails(table.concat(lines, "\n"))
+end
+
+-- A Recruit opening the Black Ledger for the first time is welcomed on First Steps.
+function G.welcome()
+    if not (db and myRank() == "Recruit") or db.welcomed then return end
+    db.welcomed = true
+    G.notice("guild", "Black Ledger: welcome to <Undead Lords>! Your first steps are under Path, First Steps.")
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    G.showView("firststeps")
+end
+
+-- A table like the Guild Roster's, for any screen: groups under shaded headers that fold, columns
+-- that sort when their heading is selected and resize by dragging, cells cut off with the whole row
+-- on hover. Widths, sort and folds are remembered under db.ui.tables[store].
+function G.newTable(opts)
+    local t = {opts = opts, rows = {}, heads = {}}
+    local v = opts.view
+    t.area = CreateFrame("ScrollFrame", opts.name, v, "UIPanelScrollFrameTemplate")
+    t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, opts.top or -50)
+    t.area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, opts.bottom or 48)
+    t.content = CreateFrame("Frame", nil, t.area)
+    t.content:SetSize(1, 1)
+    t.area:SetScrollChild(t.content)
+    t.font = label(t.content, 0)
+    detailTexts[#detailTexts+1] = t.font
+    t.font:Hide()
+    t.rule = v:CreateTexture(nil, "ARTWORK")
+    t.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    t.rule:SetVertexColor(.73, .64, .57, .5)
+    t.rule:SetHeight(1)
+    t.rule:SetPoint("TOPLEFT", v, "TOPLEFT", 0, (opts.top or -50) + 4)
+    t.rule:SetPoint("TOPRIGHT", v, "TOPRIGHT", -26, (opts.top or -50) + 4)
+    function t.state()
+        db.ui.tables = type(db.ui.tables) == "table" and db.ui.tables or {}
+        local st = db.ui.tables[opts.store]
+        if type(st) ~= "table" then st = {widths = {}, sort = {key = opts.sortKey, desc = opts.sortDesc}, folded = {}}; db.ui.tables[opts.store] = st end
+        return st
+    end
+    function t.layout()
+        local st = t.state()
+        local total, out = 0, {}
+        for _, col in ipairs(opts.columns) do
+            out[col[1]] = math.max(.04, tonumber(st.widths[col[1]]) or col[2])
+            total = total + out[col[1]]
+        end
+        local x, layout = 0, {}
+        for _, col in ipairs(opts.columns) do
+            layout[col[1]] = {x = x, w = out[col[1]] / total}
+            x = x + out[col[1]] / total
+        end
+        return layout
+    end
+    for i, col in ipairs(opts.columns) do
+        local h = CreateFrame("Button", nil, v)
+        h:SetHeight(16)
+        h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        h.text:SetPoint("LEFT", 0, 0)
+        h.text:SetPoint("RIGHT", -8, 0)
+        h.text:SetJustifyH("LEFT")
+        if h.text.SetWordWrap then h.text:SetWordWrap(false) end
+        h.key = col[1]
+        h.hl = h:CreateTexture(nil, "HIGHLIGHT")
+        h.hl:SetAllPoints(h)
+        h.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        h.hl:SetVertexColor(.83, .72, .55, .10)
+        h:SetScript("OnClick", function(self, button)
+            local st = t.state()
+            if button == "RightButton" then st.widths = {}
+            elseif st.sort.key == self.key then st.sort.desc = not st.sort.desc
+            else st.sort.key, st.sort.desc = self.key, false end
+            t.keep = true
+            t.redraw()
+        end)
+        if i < #opts.columns then
+            local grip = CreateFrame("Frame", nil, h)
+            grip:SetSize(8, 18)
+            grip:SetPoint("RIGHT", h, "RIGHT", 4, 0)
+            grip:EnableMouse(true)
+            grip.line = grip:CreateTexture(nil, "OVERLAY")
+            grip.line:SetTexture("Interface\\Buttons\\WHITE8X8")
+            grip.line:SetVertexColor(.73, .64, .57, .45)
+            grip.line:SetWidth(1)
+            grip.line:SetPoint("TOP", 0, 0)
+            grip.line:SetPoint("BOTTOM", 0, 0)
+            grip:SetScript("OnMouseDown", function(self)
+                local layout = t.layout()
+                local a, b = opts.columns[i][1], opts.columns[i + 1][1]
+                t.drag = {a = a, b = b, wa = layout[a].w, wb = layout[b].w, x = GetCursorPosition and GetCursorPosition() or 0, layout = layout}
+                self:SetScript("OnUpdate", function() t.dragTo(GetCursorPosition and GetCursorPosition() or 0) end)
+            end)
+            grip:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil); t.drag = nil end)
+            h.grip = grip
+        end
+        t.heads[i] = h
+    end
+    function t.dragTo(x)
+        local d = t.drag
+        if not d then return end
+        local scale = (v.GetEffectiveScale and v:GetEffectiveScale()) or 1
+        local width = math.max(300, (tonumber(t.area:GetWidth()) or 600) - 4)
+        local wa = math.max(.04, math.min(d.wa + d.wb - .04, d.wa + ((x - d.x) / (tonumber(scale) or 1)) / width))
+        local st = t.state()
+        st.widths = {}
+        for k, l in pairs(d.layout) do st.widths[k] = l.w end
+        st.widths[d.a], st.widths[d.b] = wa, d.wa + d.wb - wa
+        t.keep = true
+        t.redraw()
+    end
+    function t.row(i)
+        local r = t.rows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, t.content)
+        r.cells = {}
+        for _, col in ipairs(opts.columns) do
+            local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            fs:SetJustifyH("LEFT")
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if fs.SetMaxLines then fs:SetMaxLines(1) end
+            r.cells[col[1]] = fs
+        end
+        r.detail = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.detail:SetJustifyH("LEFT")
+        r.detail:SetJustifyV("TOP")
+        r.band = r:CreateTexture(nil, "BACKGROUND")
+        r.band:SetAllPoints(r)
+        r.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .12)
+        r:SetScript("OnEnter", function(self)
+            if type(self.member) ~= "string" or not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+            for k, col in ipairs(opts.columns) do
+                local text = self.cells[col[1]]:GetText()
+                if text and text ~= "" then
+                    if k == 1 then GameTooltip:AddLine(text) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+                end
+            end
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        r:SetScript("OnClick", function(self)
+            local st = t.state()
+            if type(self.group) == "string" then st.folded[self.group] = not (st.folded[self.group] == true)
+            elseif type(self.member) == "string" then
+                t.open = t.open or {}
+                t.open[self.member] = not t.open[self.member]
+                if opts.onSelect then t.keep = true; opts.onSelect(self.itemId); return end
+            end
+            t.keep = true
+            t.redraw()
+        end)
+        t.rows[i] = r
+        return r
+    end
+    -- groups: {title, empty, rows = {{id, cells = {key = {text, color}}, sort = {key = value}, detail}}}
+    function t.draw(groups, footer)
+        t.last = {groups, footer}
+        local st = t.state()
+        local width = math.max(300, (tonumber(t.area:GetWidth()) or 600) - 4)
+        t.content:SetWidth(width)
+        local layout = t.layout()
+        local sortKey = st.sort.key or opts.columns[1][1]
+        for i, col in ipairs(opts.columns) do
+            local h, at = t.heads[i], layout[col[1]]
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + math.floor(at.x * width), (opts.top or -50) + 20)
+            h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
+            h.text:SetText(col[3] .. (col[1] == sortKey and (st.sort.desc and " v" or " ^") or ""))
+            if col[1] == sortKey then h.text:SetTextColor(1, .82, 0) else h.text:SetTextColor(.73, .64, .57) end
+        end
+        local font, size, flags = t.font:GetFont()
+        local function fontFor(fs, d) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) + (d or -1)), flags) end end
+        local y, used = 0, 0
+        local function place(r, h)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", t.content, "TOPLEFT", 0, -y)
+            r:SetPoint("RIGHT", t.content, "RIGHT", 0, 0)
+            r:SetHeight(h)
+            r:Show()
+            y = y + h
+        end
+        for _, g in ipairs(groups) do
+            local list = g.rows
+            table.sort(list, function(a, b)
+                local va, vb = a.sort[sortKey], b.sort[sortKey]
+                if va == nil then va = "" end
+                if vb == nil then vb = "" end
+                if type(va) ~= type(vb) then va, vb = tostring(va), tostring(vb) end
+                if va ~= vb then if st.sort.desc then return va > vb end return va < vb end
+                return tostring(a.id) < tostring(b.id)
+            end)
+            used = used + 1
+            local head = t.row(used)
+            head.group, head.member = g.title, false
+            for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+            head.detail:Hide()
+            local hc = head.cells[opts.columns[1][1]]
+            hc:Show()
+            hc:ClearAllPoints()
+            hc:SetPoint("LEFT", head, "LEFT", 2, 0)
+            hc:SetPoint("RIGHT", head, "RIGHT", -2, 0)
+            hc:SetWidth(width - 4)
+            fontFor(hc, 1)
+            local folded = st.folded[g.title] == true
+            hc:SetText((folded and "+ " or "- ") .. g.title .. ("   %d"):format(#list))
+            hc:SetTextColor(.90, .80, .62)
+            head.band:SetVertexColor(.30, .22, .16, .55)
+            place(head, 22)
+            if not folded then
+                if #list == 0 then
+                    used = used + 1
+                    local e = t.row(used)
+                    e.group, e.member = false, false
+                    for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
+                    e.detail:Hide()
+                    local c = e.cells[opts.columns[1][1]]
+                    c:Show(); c:ClearAllPoints(); c:SetPoint("LEFT", e, "LEFT", 18, 0); c:SetWidth(width - 24)
+                    fontFor(c)
+                    c:SetText(g.empty or "none")
+                    c:SetTextColor(.55, .52, .48)
+                    e.band:SetVertexColor(0, 0, 0, 0)
+                    place(e, 20)
+                end
+                local shade = false
+                for _, item in ipairs(list) do
+                    used = used + 1
+                    local r = t.row(used)
+                    r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
+                    r.itemId = item.id
+                    for _, col in ipairs(opts.columns) do
+                        local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
+                        fs:Show()
+                        fontFor(fs)
+                        fs:ClearAllPoints()
+                        fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), -3)
+                        fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
+                        fs:SetHeight(14)
+                        fs:SetText(cell[1] or "")
+                        local c = cell[2] or {.92, .88, .82}
+                        fs:SetTextColor(c[1], c[2], c[3])
+                    end
+                    local h = 20
+                    if t.open and t.open[r.member] and item.detail then
+                        fontFor(r.detail)
+                        r.detail:ClearAllPoints()
+                        r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
+                        r.detail:SetWidth(width - 24)
+                        r.detail:SetText(item.detail)
+                        r.detail:SetTextColor(.80, .76, .70)
+                        r.detail:Show()
+                        h = 24 + (tonumber(r.detail:GetStringHeight()) or 14)
+                    else r.detail:Hide() end
+                    shade = not shade
+                    if item.selected then r.band:SetVertexColor(.55, .38, .12, .35)
+                    else r.band:SetVertexColor(1, 1, 1, shade and .035 or 0) end
+                    place(r, h)
+                end
+            end
+            y = y + 4
+        end
+        if footer then
+            used = used + 1
+            local f = t.row(used)
+            f.group, f.member = false, false
+            for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
+            fontFor(f.detail)
+            f.detail:ClearAllPoints()
+            f.detail:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -8)
+            f.detail:SetWidth(width - 4)
+            f.detail:SetText(footer)
+            f.detail:SetTextColor(.6, .56, .5)
+            f.detail:Show()
+            f.band:SetVertexColor(0, 0, 0, 0)
+            place(f, 24 + (tonumber(f.detail:GetStringHeight()) or 14))
+        end
+        for i = 1, used do t.rows[i]:EnableMouse(t.rows[i].group ~= false or t.rows[i].member ~= false) end
+        for i = used + 1, #t.rows do t.rows[i]:Hide() end
+        t.content:SetHeight(math.max(1, y + 8))
+        t.area:UpdateScrollChildRect()
+        if not t.keep then t.area:SetVerticalScroll(0) end
+        t.keep = nil
+    end
+    function t.redraw() if t.last then t.draw(t.last[1], t.last[2]) end end
+    return t
+end
+
+-- The same columns for a member wherever a table lists them.
+function G.memberCells(name, issue, issueSort)
+    local m = roster[name] or {}
+    local cc = G.classColor(m)
+    local ledger = ns.addonStatus(db, name, G.myVersion)
+    local _, cmp = ns.addonStatus(db, name, G.myVersion)
+    local away = tonumber(m.daysAway)
+    local where = m.online and ("Online" .. (m.zone and m.zone ~= "" and (" - " .. safeText(m.zone)) or ""))
+        or ("Offline" .. (away and away > 0 and (" - %d day%s"):format(away, away == 1 and "" or "s") or ""))
+    local version = ledger and tostring(ledger):gsub(" %(.*%)$", "") or nil
+    return {
+        name = {safeText(m.display or name), cc},
+        rank = {safeText(m.seat or m.rankName or m.rank or "no UDL rank")},
+        issue = {issue},
+        where = {where, m.online and {.45, .85, .45} or {.55, .52, .48}},
+        ledger = {version and (version .. ((cmp or 0) < 0 and " (old)" or "")) or "none",
+            version and ((cmp or 0) < 0 and {1, .72, .25} or {.45, .85, .45}) or {.45, .42, .40}},
+    }, {
+        name = tostring(m.display or name):lower(), rank = tostring(m.seat or m.rankName or m.rank or ""):lower(),
+        issue = issueSort, where = (m.online and "0" or "1") .. ("%05d"):format(away or 0),
+        ledger = version or "~",
+    }
+end
+
+function G.refreshWatch()
+    local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
+    G.watchHeading:SetText("Members to look after")
+    local known = {}
+    for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
+    local function group(title, empty, list, describe)
+        local rows = {}
+        for _, a in ipairs(list) do
+            local text, sortValue = describe(a)
+            local cells, sort = G.memberCells(a.name, text, sortValue)
+            local detail = known[a.name] and ns.rosterDetail(known[a.name]) or {}
+            rows[#rows+1] = {id = a.name, cells = cells, sort = sort, detail = #detail > 0 and table.concat(detail, "\n") or "Nothing more on record."}
+        end
+        return {title = title, empty = empty, rows = rows}
+    end
+    local recruits = {}
+    for name, m in pairs(roster) do if m.rank == "Recruit" then recruits[#recruits+1] = {name = name} end end
+    G.watchTable.draw({
+        group("Away 14 days or more", "nobody", away, function(a) return a.days .. " days away", a.days end),
+        group("Paths with no new deed evidence for 21 days or more", "none", stalled,
+            function(a) return a.days .. " days without evidence", a.days end),
+        group("Weekly Progress Report missing last week", "none", overdue,
+            function(a) return a.last and ("last report " .. a.last) or "no report yet", a.last and (1000 - (tonumber(a.last:match("W(%d+)")) or 0)) or 9999 end),
+        group("Recruits' first steps", "no Recruits", recruits, function(a)
+            local h = db.hellos and db.hellos[a.name:lower()]
+            local done, all = tostring(h and h.steps or ""):match("(%d+)/(%d+)")
+            return h and h.steps and ("first steps " .. h.steps) or "no Black Ledger seen", done and tonumber(done) or -1
+        end),
+    }, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
+end
+
+-- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
+function G.callToArms()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(time() - (G.lastCall or 0) >= 60, "You called the guild less than a minute ago")
+    G.lastCall = time()
+    local pos = G.gm and G.gm.myPosition()
+    local zone = GetRealZoneText and GetRealZoneText() or ""
+    local json = ns.buildCall(me, zone, pos)
+    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    pcall(ns.bondCallHeard, db, me, zone, time(), pos)
+    courier.broadcast(json)
+    return "Call to arms sent to the guild" .. (zone ~= "" and (" from " .. safeText(zone)) or "") .. "."
+end
+
+function G.onCallNow(sender, onWatch)
+    local c = db.calls and db.calls[tostring(sender):lower()]
+    if not c then return end
+    local text = "Black Ledger: " .. (onWatch and "WARDEN, " or "") .. "CALL TO ARMS! " .. tostring(c.by) .. " needs help" .. (c.zone ~= "" and (" in " .. tostring(c.zone)) or "") .. "."
+    G.vcCall = true
+    G.notice("calls", text)
+    G.vcCall = nil
+    if not (db.ui.notices.calls == false) and not db.ui.bigAlerts and db.ui.callAlerts ~= false then pcall(G.bigAlert, text) end
+    if G.gm and c.mapID and c.mapID > 0 then
+        G.gm.members["Call: " .. c.by] = {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
+            at = time() + ns.CALL_LASTS - ns.POS_EXPIRE}
+    end
+end
+
+function G.choosePlace(kind, place)
+    UDLBlackLedgerEventPlace:SetText(place.name)
+    G.placePick:SetText(place.name)
+    for i, k in ipairs(ns.EVENT_KINDS) do if k == kind then G.kind = i end end
+    local size = place.size or (kind == "Dungeon" and 5) or nil
+    if size then for i, s in ipairs(ns.EVENT_SIZES) do if s == size then G.size = i end end end
+    G.placeMenu:Hide()
+    refresh()
+end
+
+function G.fillPlaceMenu()
+    local kinds = {"Dungeon", "Raid", "Battleground"}
+    local chosen = UDLBlackLedgerEventPlace:GetText()
+    local y, used = 0, 0
+    local function item(text, isHeader, onClick, name)
+        used = used + 1
+        local b = G.placeItems[used]
+        if not b then
+            b = CreateFrame("Button", nil, G.placeContent)
+            b:SetHeight(18)
+            b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            b.text:SetPoint("LEFT", 6, 0)
+            b.text:SetJustifyH("LEFT")
+            b.hl = b:CreateTexture(nil, "HIGHLIGHT")
+            b.hl:SetAllPoints(b)
+            b.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+            b.hl:SetVertexColor(.83, .72, .55, .18)
+            G.placeItems[used] = b
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", G.placeContent, "TOPLEFT", 0, -y)
+        b:SetPoint("RIGHT", G.placeContent, "RIGHT", 0, 0)
+        b.text:SetText(text)
+        if isHeader then b.text:SetTextColor(.73, .64, .57)
+        elseif name and name == chosen then b.text:SetTextColor(1, .82, 0)
+        else b.text:SetTextColor(.95, .90, .82) end
+        b:EnableMouse(not isHeader)
+        b.place = text
+        b:SetScript("OnClick", onClick)
+        b:Show()
+        y = y + 18
+    end
+    for _, k in ipairs(kinds) do
+        item(k == "Dungeon" and "Dungeons" or k == "Raid" and "Raids" or "Battlegrounds", true)
+        for _, p in ipairs(ns.EVENT_PLACES[k] or {}) do
+            if p.group then item("  " .. p.group, true)
+            else item("    " .. p.name .. (p.size and (" (" .. p.size .. ")") or ""), false, function() G.choosePlace(k, p) end, p.name) end
+        end
+    end
+    for i = used + 1, #G.placeItems do G.placeItems[i]:Hide() end
+    G.placeContent:SetHeight(math.max(1, y))
+    G.placeArea:UpdateScrollChildRect()
+end
+
+-- Right-click puts Where, Kind and Group size back to how a new event starts.
+function G.clearPlace()
+    UDLBlackLedgerEventPlace:SetText("")
+    G.placePick:SetText(G.PLACE_PROMPT)
+    G.kind, G.size = 1, 1
+    G.placeMenu:Hide()
+    refresh()
+end
+
+-- Post Event's Date and Time: a small calendar pops up for the day, and a list gives the time.
+function G.popupSkin(f)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(f)
+    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    bg:SetVertexColor(.05, .045, .04, .98)
+    for _, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
+        local e = f:CreateTexture(nil, "OVERLAY")
+        e:SetTexture("Interface\\Buttons\\WHITE8X8")
+        e:SetPoint(spec[1], 0, 0)
+        e:SetPoint(spec[2], 0, 0)
+        if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
+        e:SetVertexColor(.73, .64, .57, 1)
+    end
+end
+
+function G.closePopups(except)
+    for _, f in ipairs({G.placeMenu, G.dateMenu, G.timeMenu, G.memberMenu}) do if f and f ~= except then f:Hide() end end
+end
+
+function G.dateLabel(text)
+    local y, m, d = tostring(text or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    if not y then return "Choose a day" end
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    return ("%s, %s %d, %d"):format(ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3), ns.MONTH_NAMES[m]:sub(1, 3), d, y)
+end
+
+function G.timeLabel(text)
+    local h, mi = tostring(text or ""):match("^(%d%d?):(%d%d)$")
+    if not h then return "Choose a time" end
+    h = tonumber(h)
+    return ("%d:%s %s"):format((h % 12 == 0) and 12 or h % 12, mi, h < 12 and "AM" or "PM")
+end
+
+function G.shiftDateMonth(step)
+    local m = G.dateMonth.m + step
+    G.dateMonth = {y = G.dateMonth.y + math.floor((m - 1) / 12), m = (m - 1) % 12 + 1}
+    G.fillDateMenu()
+end
+
+function G.fillDateMenu()
+    local y, m = G.dateMonth.y, G.dateMonth.m
+    G.dateTitle:SetText(ns.MONTH_NAMES[m] .. " " .. y)
+    local today = G.realmNow():sub(1, 10)
+    local chosen = (G.dateTarget or UDLBlackLedgerEventDate):GetText()
+    for i, cell in ipairs(ns.monthGrid(y, m)) do
+        local b = G.dateDays[i]
+        b.date = cell.date
+        b.text:SetText(cell.d)
+        local past = cell.date < today
+        b.past = past
+        b:EnableMouse(not past)
+        if cell.date == chosen then b.mark:SetVertexColor(.55, .38, .12, .9)
+        elseif cell.date == today then b.mark:SetVertexColor(.30, .22, .16, .9)
+        else b.mark:SetVertexColor(0, 0, 0, 0) end
+        if past then b.text:SetTextColor(.35, .32, .30)
+        elseif cell.date == chosen then b.text:SetTextColor(1, .82, 0)
+        elseif cell.inMonth then b.text:SetTextColor(.95, .90, .82)
+        else b.text:SetTextColor(.55, .50, .45) end
+    end
+end
+
+-- Recruitment: ten messages, each with its own box and a button for each channel. The guild's wording is
+-- sealed by Inner Council; each member may change their own copy, which stays on their character.
+-- Inner Council may also propose a message's wording for the whole guild.
+function G.recruitText(i)
+    local own = db.myRecruit and db.myRecruit[i]
+    local line = G.lines()[i]
+    return own or (line and line.text) or "", own ~= nil
+end
+
+function G.recruitTitle(i)
+    local own = db.myRecruitTitle and db.myRecruitTitle[i]
+    local line = G.lines()[i]
+    return own or (line and line.topic) or ("Message " .. i)
+end
+
+function G.postRecruit(i, key)
+    local spec
+    for _, c in ipairs(ns.RECRUIT_CHANNELS) do if c.key == key then spec = c end end
+    local text = (G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " ")
+    assert(#text >= 10, "Write the message first")
+    assert(#text <= 255, "A message must be 255 characters or fewer")
+    assert(not G.practice, "Practice is on. End practice to post for real")
+    local last = G.lastPost[key]
+    assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. spec.label .. " again")
+    if key == "Party" then
+        local inGroup = (IsInGroup and IsInGroup()) or ((GetNumPartyMembers and GetNumPartyMembers() or 0) > 0) or (IsInRaid and IsInRaid())
+        assert(inGroup, "You are not in a party")
+        SendChatMessage(text, "PARTY")
+    elseif key == "Raid" then
+        local inRaid = (IsInRaid and IsInRaid()) or ((GetNumRaidMembers and GetNumRaidMembers() or 0) > 0)
+        assert(inRaid, "You are not in a raid")
+        SendChatMessage(text, "RAID")
+    elseif spec.chat then
+        SendChatMessage(text, spec.chat)
+    else
+        local id = ns.findChannel(spec.channel, GetChannelName)
+        assert(id, "You are not in the " .. spec.label .. " channel here")
+        SendChatMessage(text, "CHANNEL", nil, id)
+    end
+    G.lastPost[key] = time()
+    return "Posted to " .. spec.label .. "."
+end
+
+function G.proposeRecruit(i)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council changes the guild's wording")
+    local lines = {}
+    for k, l in ipairs(G.lines()) do lines[k] = {channel = l.channel, topic = l.topic, text = l.text} end
+    lines[i].text = ((G.recruitText(i)):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[\r\n]+", " "))
+    lines[i].topic = ((G.recruitTitle(i)):gsub("^%s+", ""):gsub("%s+$", ""))
+    local json = ns.buildRecruitmentLines(lines, me, UDLBlackLedgerRecruitReference:GetText())
+    propose(json, {}, "Recruitment lines")
+    UDLBlackLedgerRecruitReference:SetText("")
+    return sealMessage("The new wording")
+end
+
+function G.recruitButton(parent, text, width, fn)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width, 22)
+    b:SetText(text)
+    b:SetScript("OnClick", function()
+        local ok, message = pcall(fn)
+        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        status:SetText(safeText(message or ""))
+        refresh()
+    end)
+    return b
+end
+
+function G.buildRecruit()
+    if G.recruitCards then return end
+    G.recruitCards = {}
+    G.recruitContent = CreateFrame("Frame", nil, G.recruitArea)
+    G.recruitContent:SetSize(1, 1)
+    G.recruitArea:SetScrollChild(G.recruitContent)
+    for i = 1, 12 do
+        local c = G.styledButton(G.recruitContent)
+        c:EnableMouse(false)
+        -- The title is a box too: a member's own title stays on their character, like their wording.
+        c.num = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        c.num:SetPoint("TOPLEFT", 8, -6)
+        c.num:SetTextColor(.90, .80, .62)
+        c.num:SetText(i .. ".")
+        c.title = CreateFrame("EditBox", "UDLBlackLedgerRecruitTitle" .. i, c, "InputBoxTemplate")
+        c.title:SetSize(240, 18)
+        c.title:SetPoint("TOPLEFT", 30, -4)
+        c.title:SetAutoFocus(false)
+        c.title:SetMaxLetters(40)
+        c.title:SetScript("OnEscapePressed", c.title.ClearFocus)
+        c.title:SetScript("OnEnterPressed", c.title.ClearFocus)
+        c.title:SetScript("OnTextChanged", function(self, userInput)
+            if not userInput then return end
+            local text = self:GetText()
+            local line = G.lines()[i]
+            db.myRecruitTitle = db.myRecruitTitle or {}
+            if line and text == line.topic then db.myRecruitTitle[i] = nil else db.myRecruitTitle[i] = text end
+        end)
+        c.tag = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.tag:SetPoint("TOPRIGHT", -8, -8)
+        c.boxBg = c:CreateTexture(nil, "ARTWORK")
+        c.boxBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        c.boxBg:SetVertexColor(.10, .08, .09, 1)
+        c.boxBg:SetPoint("TOPLEFT", 8, -24)
+        c.boxBg:SetPoint("TOPRIGHT", -8, -24)
+        c.boxBg:SetHeight(44)
+        c.box = CreateFrame("EditBox", "UDLBlackLedgerRecruitBox" .. i, c)
+        c.box:SetMultiLine(true)
+        c.box:SetFontObject(ChatFontNormal)
+        c.box:SetAutoFocus(false)
+        c.box:SetMaxLetters(255)
+        c.box:SetPoint("TOPLEFT", c.boxBg, "TOPLEFT", 4, -4)
+        c.box:SetPoint("BOTTOMRIGHT", c.boxBg, "BOTTOMRIGHT", -4, 4)
+        c.box:SetScript("OnEscapePressed", c.box.ClearFocus)
+        c.box:SetScript("OnEnterPressed", c.box.ClearFocus)
+        c.box:SetScript("OnTextChanged", function(self, userInput)
+            if not userInput then return end
+            local text = self:GetText()
+            local line = G.lines()[i]
+            db.myRecruit = db.myRecruit or {}
+            if line and text == line.text then db.myRecruit[i] = nil else db.myRecruit[i] = text end
+            c.count:SetText(#text .. " / 255")
+            c.tag:SetText(db.myRecruit[i] and "your wording" or (text == "" and "blank: write your message" or "guild wording"))
+        end)
+        c.count = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.count:SetPoint("TOPRIGHT", c.boxBg, "BOTTOMRIGHT", 0, -4)
+        c.count:SetTextColor(.62, .56, .5)
+        c.post = {}
+        local x = 8
+        for _, ch in ipairs(ns.RECRUIT_CHANNELS) do
+            local b = G.recruitButton(c, ch.label, 72, function() return G.postRecruit(i, ch.key) end)
+            b:SetPoint("TOPLEFT", c.boxBg, "BOTTOMLEFT", x - 8, -4)
+            c.post[ch.key] = b
+            x = x + 76
+        end
+        c.reset = G.recruitButton(c, "Guild wording", 110, function()
+            if db.myRecruit then db.myRecruit[i] = nil end
+            if db.myRecruitTitle then db.myRecruitTitle[i] = nil end
+            c.box:SetText((G.lines()[i] or {}).text or "")
+            c.title:SetText((G.lines()[i] or {}).topic or ("Message " .. i))
+            return "Back to the guild's wording."
+        end)
+        c.reset:SetPoint("LEFT", c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key], "RIGHT", 12, 0)
+        c.propose = G.recruitButton(c, "Propose for the guild", 160, function() return G.proposeRecruit(i) end)
+        c.propose:SetPoint("LEFT", c.reset, "RIGHT", 4, 0)
+        G.recruitCards[i] = c
+    end
+end
+
+function G.refreshRecruit(rank)
+    G.buildRecruit()
+    local lines = G.lines()
+    local council = rank == "Inner Council"
+    G.recruitHeading:SetText(("Recruitment - %d messages"):format(#lines)
+        .. (db.recruitLinesAt and (" - guild wording set " .. db.recruitLinesAt:sub(1, 10)) or ""))
+    G.recruitRefLabel:SetShown(council)
+    UDLBlackLedgerRecruitReference:SetShown(council)
+    local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
+    G.recruitContent:SetWidth(width)
+    local y = 0
+    for i, c in ipairs(G.recruitCards) do
+        local line = lines[i]
+        c:SetShown(line ~= nil)
+        if line then
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -y)
+            G.paint(c, false)
+            local title = G.recruitTitle(i)
+            if not c.title:HasFocus() and c.title:GetText() ~= title then c.title:SetText(title) end
+            local text, own = G.recruitText(i)
+            if not c.box:HasFocus() and c.box:GetText() ~= text then c.box:SetText(text) end
+            c.count:SetText(#text .. " / 255")
+            c.tag:SetText(own and "your wording" or (text == "" and "blank: write your message" or "guild wording"))
+            if own then c.tag:SetTextColor(1, .82, 0) else c.tag:SetTextColor(.62, .56, .5) end
+            local ownTitle = db.myRecruitTitle and db.myRecruitTitle[i] ~= nil
+            c.reset:SetShown(own or ownTitle)
+            c.propose:SetShown(council)
+            -- Guild wording and Propose follow the last channel button. When the row would run past the
+            -- card (or into the character count), they take a second row under the channel buttons.
+            local extras = {}
+            if c.reset:IsShown() then extras[#extras+1] = c.reset end
+            if c.propose:IsShown() then extras[#extras+1] = c.propose end
+            local rowWidth = #ns.RECRUIT_CHANNELS * 76 + 70
+            for _, b in ipairs(extras) do rowWidth = rowWidth + (tonumber(b:GetWidth()) or 0) + 8 end
+            local wrap = #extras > 0 and rowWidth > width - 16
+            local last = c.post[ns.RECRUIT_CHANNELS[#ns.RECRUIT_CHANNELS].key]
+            local prev
+            for k, b in ipairs(extras) do
+                b:ClearAllPoints()
+                if k > 1 then b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+                elseif wrap then b:SetPoint("TOPLEFT", c.post[ns.RECRUIT_CHANNELS[1].key], "BOTTOMLEFT", 0, -4)
+                else b:SetPoint("LEFT", last, "RIGHT", 12, 0) end
+                prev = b
+            end
+            c.wrapped = wrap
+            local h = wrap and 132 or 106
+            c:SetSize(width, h)
+            y = y + h + 6
+        end
+    end
+    G.recruitContent:SetHeight(math.max(1, y))
+    G.recruitArea:UpdateScrollChildRect()
+end
+
+function G.whatDoLines()
+    if not (ns.whatDo and G.featureOn("whatdo")) then return {} end
+    local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
+    return ns.whatDo[rank] or ns.whatDo.Recruit or {}
+end
+
+function G.drawHomeTiles(parent, rowsTop)
+    if not (db and me) then return 0 end
+    local whatDo
+    rowsTop, whatDo = G.drawWhatDo(parent, rowsTop)
+    if not G.homeTiles then
+        G.homeTiles = {}
+        for i, spec in ipairs(G.HOME_TILES) do
+            local t = G.styledButton(parent)
+            t.icon = t:CreateTexture(nil, "ARTWORK")
+            t.icon:SetSize(30, 30)
+            t.icon:SetPoint("LEFT", 8, 0)
+            G.setIcon(t.icon, spec.icon)
+            t.value = t:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            t.value:SetPoint("TOPLEFT", t.icon, "TOPRIGHT", 8, 0)
+            t.value:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+            t.value:SetJustifyH("LEFT")
+            t.value:SetTextColor(1, .82, 0)
+            t.label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            t.label:SetPoint("BOTTOMLEFT", t.icon, "BOTTOMRIGHT", 8, 0)
+            t.label:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+            t.label:SetJustifyH("LEFT")
+            t.label:SetTextColor(.75, .69, .61)
+            for _, fs in ipairs({t.value, t.label}) do
+                if fs.SetWordWrap then fs:SetWordWrap(false) end
+                if fs.SetMaxLines then fs:SetMaxLines(1) end
+            end
+            -- A progress bar along the tile's foot (the guild goal).
+            t.barBg = t:CreateTexture(nil, "ARTWORK")
+            t.barBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+            t.barBg:SetPoint("BOTTOMLEFT", 8, 4); t.barBg:SetPoint("BOTTOMRIGHT", -8, 4); t.barBg:SetHeight(4)
+            t.barFill = t:CreateTexture(nil, "OVERLAY")
+            t.barFill:SetTexture("Interface\\Buttons\\WHITE8X8")
+            t.barFill:SetPoint("BOTTOMLEFT", t.barBg, "BOTTOMLEFT", 0, 0)
+            t.barFill:SetHeight(4)
+            t.key = spec.key
+            t:SetScript("OnClick", function(self) if type(self.open) == "string" then showView(self.open) end end)
+            G.homeTiles[i] = t
+        end
+    end
+    local data = G.homeTileData()
+    local width = tonumber(parent:GetWidth()) or 600
+    if width < 200 then width = 600 end
+    local shown = {}
+    for _, t in ipairs(G.homeTiles) do
+        if data[t.key] then shown[#shown+1] = t else t:Hide() end
+    end
+    -- Five or six tiles sit three to a row.
+    local cols = width < 520 and 2 or (#shown > 4 and 3 or 4)
+    local tileW = math.floor((width - (cols - 1) * 8) / cols)
+    local rowsUsed = 0
+    for i, t in ipairs(shown) do
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        rowsUsed = math.max(rowsUsed, row + 1)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", parent, "TOPLEFT", col * (tileW + 8), rowsTop - row * 52)
+        t:SetSize(tileW, 46)
+        local d = data[t.key]
+        t.value:SetText(d.value)
+        t.label:SetText(d.label)
+        t.open = d.open or false
+        G.paint(t, false)
+        t.barBg:SetShown(d.bar ~= nil)
+        t.barFill:SetShown(d.bar ~= nil and d.bar > 0)
+        if d.bar then
+            t.barBg:SetVertexColor(.16, .11, .09, 1)
+            t.barFill:SetVertexColor(.70, .15, .12, 1)
+            t.barFill:SetWidth(math.max(1, (tileW - 16) * d.bar))
+        end
+        t:Show()
+    end
+    return rowsUsed * 52 + 6 + whatDo
+end
+
+function G.drawHomeNews(parent, contentHeight)
+    G.homeNewsRows = G.homeNewsRows or {}
+    local function row(i)
+        local r = G.homeNewsRows[i]
+        if r then return r end
+        r = CreateFrame("Button", nil, parent)
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(16, 16)
+        r.icon:SetPoint("LEFT", 4, 0)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+        r.text:SetPoint("RIGHT", r, "RIGHT", -90, 0)
+        r.text:SetJustifyH("LEFT")
+        r.date = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.date:SetPoint("RIGHT", -6, 0)
+        r.date:SetJustifyH("RIGHT")
+        r.date:SetTextColor(.62, .56, .5)
+        for _, fs in ipairs({r.text, r.date}) do
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if fs.SetMaxLines then fs:SetMaxLines(1) end
+        end
+        r.band = r:CreateTexture(nil, "BACKGROUND")
+        r.band:SetAllPoints(r)
+        r.band:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints(r)
+        r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+        r.hl:SetVertexColor(.83, .72, .55, .12)
+        r:SetScript("OnClick", function(self)
+            local k = self.openKey or "news"
+            if cards[k] and cards[k]:IsShown() then showView(k) end
+        end)
+        G.homeNewsRows[i] = r
+        return r
+    end
+    local items = db and db.news or {}
+    local used = 0
+    local y = 12
+    local function place(r, h)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", G.homeHint, "BOTTOMLEFT", 0, -y)
+        r:SetPoint("RIGHT", G.homeHint, "RIGHT", 0, 0)
+        r:SetHeight(h)
+        r:Show()
+        y = y + h
+    end
+    -- Most Wanted and Looking for group, when there is anything to show.
+    local function section(title, link, key, lines)
+        if #lines == 0 then return end
+        used = used + 1
+        local h = row(used)
+        h.icon:Hide()
+        h.openKey = key
+        h.text:SetText(title)
+        h.text:SetTextColor(.90, .80, .62)
+        h.date:SetText(link)
+        h.band:SetVertexColor(.30, .22, .16, .55)
+        place(h, 22)
+        for i, line in ipairs(lines) do
+            used = used + 1
+            local r = row(used)
+            r.openKey = key
+            r.icon:Show()
+            G.setIcon(r.icon, line.icon)
+            r.text:SetText(line.text)
+            r.text:SetTextColor(line.color[1], line.color[2], line.color[3])
+            r.date:SetText(line.right or "")
+            r.band:SetVertexColor(1, 1, 1, i % 2 == 0 and .035 or 0)
+            place(r, 20)
+        end
+        y = y + 8
+    end
+    if db then
+        -- Home follows the same Top 3, 5 or 10 the member chose on the World PvP screen.
+        local wanted, topN = {}, G.wantedCount()
+        local numerals = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
+        for i, e in ipairs(ns.mostWanted(db, time(), false, topN)) do
+            wanted[#wanted+1] = {icon = "Ability_Rogue_Eviscerate", color = e.kos and {1, .45, .40} or {.95, .88, .75},
+                text = ("%s. %s%s - killed %d of us"):format(numerals[i] or tostring(i), safeText(e.name), e.kos and " (kill on sight)" or "", e.killedUs),
+                right = e.lastZone and safeText(e.lastZone) or ""}
+        end
+        if cards.worldpvp and cards.worldpvp:IsShown() then section("Most Wanted this week - top " .. topN, "World PvP >", "worldpvp", wanted) end
+        local ready = {}
+        for i, e in ipairs(ns.lfgList(db, time(), me)) do
+            if i > 3 then break end
+            ready[#ready+1] = {icon = "Ability_Warrior_BattleShout", color = {.92, .88, .82},
+                text = safeText(e.name) .. " - " .. e.kind .. (e.note ~= "" and (" - " .. safeText(e.note)) or ""), right = "whisper >"}
+        end
+        if cards.lfg and cards.lfg:IsShown() then section("Looking for group", "all >", "lfg", ready) end
+    end
+    used = used + 1
+    local head = row(used)
+    head.icon:Hide()
+    head.openKey = "news"
+    head.text:SetText("Guild News")
+    head.text:SetTextColor(.90, .80, .62)
+    head.date:SetText(#items > 0 and "all news >" or "")
+    head.band:SetVertexColor(.30, .22, .16, .55)
+    place(head, 22)
+    if #items == 0 then
+        used = used + 1
+        local r = row(used)
+        r.icon:Hide()
+        r.openKey = "news"
+        r.text:SetText("Nothing yet. Promotions, deeds, bounties, events and new members appear here.")
+        r.text:SetTextColor(.6, .56, .5)
+        r.date:SetText("")
+        r.band:SetVertexColor(0, 0, 0, 0)
+        place(r, 20)
+    end
+    for i, item in ipairs(items) do
+        if i > 6 or (G.homeRoom and i > 1 and y + 20 > G.homeRoom) then break end
+        used = used + 1
+        local r = row(used)
+        r.openKey = "news"
+        r.icon:Show()
+        G.setIcon(r.icon, G.NEWS_ICONS[item.kind] or "INV_Scroll_03")
+        r.text:SetText(safeText(item.text))
+        local kc = G.NEWS_COLORS and G.NEWS_COLORS[item.kind]
+        if kc then r.text:SetTextColor(kc[1], kc[2], kc[3]) else r.text:SetTextColor(.92, .88, .82) end
+        local at = G.newsLocal and G.newsLocal(item.at) or tostring(item.at or ""):sub(1, 10)
+        local mo, dd = tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
+        r.date:SetText(at == date("%Y-%m-%d") and "today" or ((mo and dd) and (ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or at))
+        r.band:SetVertexColor(1, 1, 1, i % 2 == 0 and .035 or 0)
+        place(r, 20)
+    end
+    for i = used + 1, #G.homeNewsRows do G.homeNewsRows[i]:Hide() end
+end
+
+function G.remind()
+    if not (db and db.ui) or db.ui.reminder == 0 then return end
+    local now = ns.whenToMinutes(G.realmNow())
+    local mine = tostring(me):lower()
+    for _, e in ipairs(G.events()) do
+        local signup = db.signups and db.signups[e.id] and db.signups[e.id][mine]
+        local going = ns.sameName(e.organizer, me) or (signup and signup.status ~= "Declined")
+        local left = ns.whenToMinutes(e.startsAt) - now
+        local key = e.id .. "|" .. e.startsAt
+        if going and not e.cancelled and left >= 0 and left <= db.ui.reminder and not db.ui.reminded[key] then
+            db.ui.reminded[key] = true
+            G.notice("events", ("Black Ledger: %s starts in %d minutes (%s, %s)."):format(tostring(e.title), left, e.startsAt, tostring(e.place)))
+        end
+        -- Not signed up yet: one nudge two hours before, with how many are coming.
+        if not going and not (signup and signup.status == "Declined") and not e.cancelled and left >= 0 and left <= 120
+            and not db.ui.reminded[key .. "|open"] then
+            db.ui.reminded[key .. "|open"] = true
+            local r = ns.eventRoster(db, e)
+            G.notice("events", ("Black Ledger: %s starts in %d minutes; %d signed up. Join them from the Calendar."):format(tostring(e.title), left, r.confirmed))
+        end
+    end
+end
+
+function G.makeMinimapButton()
+    if G.minimapButton or not Minimap then return end
+    pcall(G.makeLauncher)
+    if G.ldbIcon then G.updateMinimapButton(); return end
+    local b = CreateFrame("Button", "UDLBlackLedgerMinimapButton", Minimap)
+    b:SetSize(31, 31)
+    b:SetFrameStrata("MEDIUM")
+    b:SetFrameLevel(8)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForDrag("LeftButton")
+    local icon = b:CreateTexture(nil, "BACKGROUND")
+    icon:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
+    icon:SetSize(22, 22)
+    icon:SetPoint("CENTER", 0, 1)
+    local ring = b:CreateTexture(nil, "OVERLAY")
+    ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    ring:SetSize(53, 53)
+    ring:SetPoint("TOPLEFT")
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    b.badge = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.badge:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.badge:SetTextColor(1, .35, .30)
+    b:SetScript("OnClick", function(_, mouse)
+        if mouse == "RightButton" then
+            if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+            G.openTab("settings")
+        else
+            SlashCmdList.UDLBLACKLEDGER()
+        end
+    end)
+    b:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local cx, cy = GetCursorPosition()
+            local scale = Minimap:GetEffectiveScale()
+            local angle = math.deg((math.atan2 or atan2)(cy / scale - my, cx / scale - mx))
+            db.ui.minimapAngle = angle
+            G.updateMinimapButton()
+        end)
+    end)
+    b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("The Black Ledger")
+        local total = 0
+        for _, n in pairs(G.counts or {}) do total = total + n end
+        GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", 1, 1, 1)
+        GameTooltip:AddLine("Click to open, right-click for Settings, drag to move.", .8, .8, .8)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    G.minimapButton = b
+    G.updateMinimapButton()
+end
+
+function G.updateMinimapButton()
+    if G.ldbIcon and db and db.ui then
+        db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
+        if db.ui.minimapHidden then G.ldbIcon:Hide("UDLBlackLedger") else G.ldbIcon:Show("UDLBlackLedger") end
+        local total = 0
+        for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+        if G.launcher then G.launcher.text = total > 0 and tostring(total) or "" end
+        return
+    end
+    local b = G.minimapButton
+    if not (b and db and db.ui) then return end
+    b:SetShown(not db.ui.minimapHidden)
+    local x, y = G.minimapSpot(db.ui.minimapAngle or 225)
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", Minimap, "CENTER", x, y)
+    local total = 0
+    for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+    b.badge:SetText(total > 0 and tostring(total) or "")
+end
+
+function G.minimapSpot(degrees)
+    local angle = math.rad(degrees)
+    local x, y = math.cos(angle), math.sin(angle)
+    local quarter = 1
+    if x < 0 then quarter = quarter + 1 end
+    if y > 0 then quarter = quarter + 2 end
+    local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
+    local round = (G.MINIMAP_SHAPES[shape] or G.MINIMAP_SHAPES.ROUND)[quarter]
+    local w = ((Minimap and Minimap:GetWidth() or 140) / 2) + 10
+    if round then return x * w, y * w end
+    local diagonal = math.sqrt(2 * w * w) - 10
+    return math.max(-w, math.min(x * diagonal, w)), math.max(-w, math.min(y * diagonal, w))
+end
+
+function refreshRoster()
+    if G.practice then return end
+    local duplicates
+    local ok, r, d = pcall(ns.readRoster, me)
+    roster, duplicates = ok and r or {}, ok and d or {}
+    G.rosterRead = 0
+    for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end
+    G.addSelf(roster)
+    if db then
+        local ch = ns.rosterChanges(db, roster, time())
+        local function cls(name) local m = roster[name]; return m and (m.classFile or m.class) or nil end
+        local function shown(name) local m = roster[name]; return m and m.display or name end
+        for _, name in ipairs(ch.joined) do
+            if ns.addNews(db, {key = "joined:" .. name:lower(), kind = "joined", subject = name, class = cls(name), text = shown(name) .. " joined the guild."}) then
+                G.notice("guild", "Black Ledger: " .. shown(name) .. " joined the guild. Say welcome from Guild News.")
+                db.joinedOn = db.joinedOn or {}
+                db.joinedOn[name:lower()] = {name = name, day = G.today()}
+            end
+        end
+        -- Anniversaries of joining, from the day this addon saw each member join.
+        local today = G.today()
+        for k, j in pairs(db.joinedOn or {}) do
+            local years = tonumber(today:sub(1, 4)) - (tonumber(tostring(j.day):sub(1, 4)) or 9999)
+            if years >= 1 and tostring(j.day):sub(6, 10) == today:sub(6, 10) and roster[j.name] then
+                ns.addNews(db, {key = "anniversary:" .. k .. ":" .. today:sub(1, 4), kind = "anniversary", subject = j.name, class = cls(j.name),
+                    text = ("%s joined <Undead Lords> %d year%s ago today."):format(shown(j.name), years, years == 1 and "" or "s")})
+            end
+        end
+        for _, c in ipairs(ch.promoted) do
+            local text = ("%s was promoted to %s%s."):format(shown(c.name), tostring(c.to), c.from and (" (was " .. tostring(c.from) .. ")") or "")
+            if ns.addNews(db, {key = "promoted:" .. c.name:lower() .. ":" .. tostring(c.to) .. ":" .. G.today(), kind = "promoted", subject = c.name, class = cls(c.name), text = text}) then
+                G.notice("guild", "Black Ledger: " .. text)
+            end
+        end
+        for _, c in ipairs(ch.demoted) do
+            local text = ("%s's guild rank is now %s%s."):format(shown(c.name), tostring(c.to), c.from and (" (was " .. tostring(c.from) .. ")") or "")
+            if ns.addNews(db, {key = "demoted:" .. c.name:lower() .. ":" .. tostring(c.to) .. ":" .. G.today(), kind = "demoted", subject = c.name, class = cls(c.name), text = text}) then
+                G.notice("guild", "Black Ledger: " .. text)
+            end
+        end
+        for _, name in ipairs(ch.leveled) do
+            if ns.addNews(db, {key = "level60:" .. name:lower(), kind = "level60", subject = name, class = cls(name), text = shown(name) .. " reached level 60!"}) then
+                G.notice("guild", "Black Ledger: " .. shown(name) .. " reached level 60!")
+            end
+        end
+        for _, c in ipairs(ch.left) do
+            local nice = c.name:gsub("(%a)([%w']*)", function(a, b) return a:upper() .. b end)
+            if ns.addNews(db, {key = "left:" .. c.name .. ":" .. G.today(), kind = "left", subject = nice, class = c.class, text = nice .. " left the guild."}) then
+                G.notice("guild", "Black Ledger: " .. nice .. " left the guild.")
+            end
+        end
+        -- The Roster Book (Inner Council) and your own record.
+        pcall(G.rosterBookTick, ch)
+    end
+    ns.applySeats(db or {}, roster, duplicates)
+    G.duplicates = duplicates
+    if courier then courier.pump() end
+    if frame:IsShown() then refresh(); G.layout() end
+end
+
+function startCourier()
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX) end
+    courier = ns.newCourier(db, {
+        now = time,
+        random = function(n) return math.random(n) end,
+        roster = function() return roster end,
+        send = function(prefix, text, target)
+            if not G.guildOK() then return "throttled" end
+            if G.chatLocked() then return "throttled" end
+            local ctl = G.libs().ctl
+            if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "WHISPER", target); return end
+            local result = C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target)
+            local codes = Enum and Enum.SendAddonMessageResult
+            if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
+        end,
+        sendGuild = function(prefix, text)
+            if not G.guildOK() then return "held" end
+            if G.holdGuild() then return "held" end
+            local ctl = G.libs().ctl
+            if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "GUILD"); return end
+            local result = C_ChatInfo.SendAddonMessage(prefix, text, "GUILD")
+            local codes = Enum and Enum.SendAddonMessageResult
+            if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
+        end,
+    }, function(json, sender)
+        local kind, reason = ns.receive(db, json, sender, me, roster)
+        afterReceive(kind, reason)
+        if kind == "witness-query" then
+            courier.post(reason, {[sender] = true}, "Witness answer")
+            return kind
+        end
+        if kind == "recover-request" then
+            courier.post(reason, {[sender] = true}, "Recovered records")
+            return kind
+        end
+        if kind == "hunted-ask" then
+            courier.post(reason, {[sender] = true}, "Hierarchy catch-up")
+            return kind
+        end
+        if kind == "hunted-ladder" and G.drawTracker then pcall(G.drawTracker, "hunted") end
+        if kind == "crown-grade" or kind == "crown-wraith" or kind == "crown-status" or kind == "rally" then pcall(G.onCrownHeard, kind, reason) end
+        if type(kind) == "string" and kind:find("^bond%-") then pcall(G.onBondHeard, kind, reason) end
+        if type(kind) == "string" and kind:find("^rite%-") then pcall(G.onRiteHeard, kind, reason, sender) end
+        if type(kind) == "string" and kind:find("^game%-") then pcall(G.onGameHeard, kind, reason) end
+        if kind == "questlog" then pcall(G.questDraw) end
+        if kind == "rare" then pcall(G.onRareHeard, reason) end
+        if kind == "banner-raise" or kind == "banner-lower" then pcall(G.onBannerHeard, kind) end
+        if kind == "layer-ask" then pcall(G.onLayerAsk, reason); return kind end
+        if kind == "ghost" then pcall(G.onGhostHeard, reason) end
+        if kind == "ghost-clear" and G.drawTracker then pcall(G.drawTracker, "run") end
+        if type(kind) == "string" and kind:find("^lastword%-") then
+            pcall(G.onLastWordHeard, kind, reason, sender)
+            if kind == "lastword-ask" or kind == "lastword-old" then return kind end
+        end
+        if type(kind) == "string" and kind:find("^camp%-") then pcall(G.onCampHeard, kind) end
+        if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
+        if kind == "catchup-ask" then pcall(G.onCatchAsk, reason, sender); return kind end
+        if kind == "catchup" then pcall(G.onCatchup, reason) end
+        if kind == "bloodmoon" then pcall(G.onBloodMoon) end
+        if kind == "keys" or kind == "briefing" then G.kyCache = nil; pcall(G.kyDraw) end
+        if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end
+        if kind == "ferry" then pcall(G.onFerryAsk, reason); return kind end
+        if kind == "soul" then pcall(G.onSoulHeard, reason) end
+        if kind == "roster-log" then pcall(G.rosterNotice, reason) end
+        if kind == "warfront" then pcall(G.onWarfrontHeard, reason) end
+        if kind == "recover-bundle" and (reason or 0) > 0 then
+            G.notice("records", ("Black Ledger: %d official records restored with Inner Council's help (latest from %s)."):format(reason, sender))
+        end
+        if kind == "plan" then G.notice("records", "Black Ledger: Path received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "note" then G.notice("records", "Black Ledger: Mentor note received from " .. sender .. ".")
+        elseif kind == "decision" then G.notice("records", "Black Ledger: Inner Council decision received from " .. sender .. ".")
+        elseif kind == "petition" then G.notice("records", "Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "examination-request" then G.notice("records", "Black Ledger: deed evidence from " .. sender .. " awaits your examination. Open /blackledger.")
+        elseif kind == "examination" then G.notice("records", "Black Ledger: Knight examination received from " .. sender .. ".")
+        elseif kind == "judgment" then G.notice("records", "Black Ledger: deed judgment received from " .. sender .. ".")
+        elseif kind == "credit" then G.notice("records", "Black Ledger: Favor authorized by " .. sender .. ".")
+        elseif kind == "campaign-assignment" and reason and reason:find("|" .. me:lower() .. "|", 1, true) then G.notice("records", "Black Ledger: you have a Grand Campaign quest from " .. sender .. ". Open /blackledger.")
+        elseif kind == "campaign-petition" then G.notice("records", "Black Ledger: campaign evidence received from " .. sender .. ".")
+        elseif kind == "chronicle" then G.notice("records", "Black Ledger: weekly Progress Report received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "epic" then G.notice("records", "Black Ledger: Epic Quest update received from " .. sender .. ". Open /blackledger.")
+        elseif kind == "witness-answer" then G.notice("records", "Black Ledger: witness answer received from " .. sender .. ".")
+        elseif kind == "admission" and reason == me:lower() then G.notice("records", "Black Ledger: Inner Council admitted you as an Initiate. Plan your Path with /blackledger.")
+        elseif kind == "promotion" and reason == me:lower() then G.notice("records", "Black Ledger: Inner Council promoted you to " .. tostring(db.udlRank) .. ". Plan your new Path with /blackledger.") end
+        if frame:IsShown() then refresh() end
+        return kind, reason
+    end)
+    C_Timer.NewTicker(1, function() if G.practice then pcall(G.practiceTick) else courier.flush(1) end end)
+    -- The guild map.
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.POS_PREFIX) end
+    G.gm = ns.newGuildMap(G.mapApi())
+    G.painter = ns.newMapPainter(G.gm, G.mapApi())
+    ns.guildMap, ns.mapTick = G.gm, G.mapTick
+    C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick); pcall(G.vcTick); pcall(G.mkTick) end)
+    C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
+    -- Load the game's calendar, and ask the guild for its events once logged in.
+    if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
+    C_Timer.After(15, function() pcall(G.sendHello); courier.broadcast(ns.buildCalendarSync(me)) end)
+    C_Timer.After(60, function() pcall(G.shareWeek, true) end)
+    C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
+    C_Timer.NewTicker(30, function()
+        local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
+        if request then request() end
+        courier.pump()
+        if frame:IsShown() then refresh() end
+    end)
+end
+
+-- The last session, kept at logout and shown once at the next login (sessions under five minutes are not kept).
+function G.endSession()
+    if not (db and G.sessionStart) or time() - G.sessionStart < 300 then return end
+    db.lastSession = ns.sessionSummary(db, G.sessionStart, time())
+end
+
+function G.showLastSession()
+    local s = db and db.lastSession
+    if not s or s.shown or db.ui.sessionSummary == false then return end
+    s.shown = true
+    G.notice("records", "Black Ledger: " .. ns.sessionText(s))
+end
+
+-- A guildmate back after a week or more away: a nudge to say hello, at most once a day each. Off by default.
+function G.checkReturns()
+    if not (db and me) then return end
+    db.awayMemo = type(db.awayMemo) == "table" and db.awayMemo or {}
+    local back = ns.returningMembers(db.awayMemo, roster, me, 7)
+    if db.ui.welcomeBack ~= true then return end   -- off unless the member turns it on
+    db.welcomed = type(db.welcomed) == "table" and db.welcomed or {}
+    for _, b in ipairs(back) do
+        local key = b.name:lower()
+        if (db.welcomed[key] or 0) < time() - 86400 then
+            db.welcomed[key] = time()
+            G.notice("guild", ("Black Ledger: %s is back after %d days away. Say welcome back!"):format(b.name, b.days))
+        end
+    end
+end
+
+-- Leaving an instance: messages may have been missed there, so ask the guild again, and add to attendance.
+function G.onZone()
+    G.recapDone = nil
+    if G.lastHK == nil then G.lastHK = G.honorKills() end
+    pcall(G.trackRun)
+    local inside = IsInInstance()
+    if G.wasInside and not inside and courier then
+        C_Timer.After(8, function()
+            pcall(G.sendHello)
+            courier.broadcast(ns.buildCalendarSync(me))
+            G.lastAuto = {}
+            pcall(G.autoAttendance)
+        end)
+    end
+    G.wasInside = inside and true or false
+end
+
+function G.pendingAlts()
+    local out = {}
+    for _, name in ipairs(ns.altClaims(db, me)) do
+        if not (db.refusedAlts and db.refusedAlts[name:lower()]) then out[#out+1] = name end
+    end
+    return out
+end
+
+function G.altsText()
+    local alts = ns.altsOf(db, me)
+    local claims = G.pendingAlts()
+    local mine = G.account().characters or {}
+    for i, c in ipairs(claims) do if mine[c:lower()] then claims[i] = c .. " (your account)" end end
+    return "Alts: " .. (#alts > 0 and table.concat(alts, ", ") or "none") .. (#claims > 0 and (" - waiting: " .. table.concat(claims, ", ")) or "")
+end
+
+-- Guildmates' tooltips: their guild rank, their main, and their Black Ledger.
+function G.tooltipLines(tt, unit)
+    if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
+    if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
+    if G.featureOn("enemytooltip") then pcall(G.enemyTooltip, tt, unit) end
+    if G.featureOn("hunted") then pcall(G.huntedTooltip, tt, unit) end
+    if G.featureOn("crown") then pcall(G.crownTooltip, tt, unit) end
+    if G.featureOn("pacts") then pcall(G.pactTooltip, tt, unit) end
+    local name = UnitName(unit)
+    if not (G.readable(name) and name) then return end
+    local m = roster[name]
+    if not m then return end
+    tt:AddLine("Undead Lords - " .. tostring(m.rankName or m.rank), .73, .64, .57)
+    local main = ns.mainOf(db, name)
+    if not ns.sameName(main, name) then tt:AddLine("Alt of " .. main, .73, .64, .57) end
+    local alts = ns.altsOf(db, name)
+    if #alts > 0 then tt:AddLine("Alts: " .. table.concat(alts, ", "), .62, .55, .48) end
+    local st = ns.addonStatus(db, name, G.myVersion)
+    if st then tt:AddLine("Black Ledger " .. st, .62, .55, .48) end
+    pcall(G.rosterTooltip, tt, name)
+end

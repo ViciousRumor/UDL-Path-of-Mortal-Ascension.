@@ -1,0 +1,310 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: the Council tab (0.103.0). Function definitions only. See PanelStart.lua.
+
+-- The guild rank of each guildmate in the group, by the name the group shows.
+function G.groupRanks()
+    local out = {}
+    for _, name in ipairs(G.groupGuildmates()) do
+        local entry = roster[name]
+        if not entry then
+            local low = name:lower()
+            for rname, r in pairs(roster) do
+                if (tostring(rname):match("^(%S+)") or ""):lower() == low then entry = r; break end
+            end
+        end
+        if entry and type(entry.rank) == "string" then out[name] = entry.rank end
+    end
+    return out
+end
+
+function petitionRows()
+    local rows = {}
+    for key, entry in pairs(db.petitions or {}) do rows[#rows+1] = {key = key, entry = entry} end
+    table.sort(rows, function(a, b)
+        local aw, bw = a.entry.status and 1 or 0, b.entry.status and 1 or 0
+        if aw ~= bw then return aw < bw end
+        return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0)
+    end)
+    return rows
+end
+
+function describePetition(entry)
+    local ok, p = pcall(ns.decode, entry.json or "")
+    local quest = ns.catalog[entry.questId]
+    local rows = {}
+    rows[#rows+1] = safeText(quest and quest.name or entry.questId) .. " - " .. safeText(entry.questId)
+        .. (quest and (" - " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " - " .. quest.favor .. " Favor") or "")
+    rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it. Check the Black Ledger first."
+    if quest then
+        rows[#rows+1] = "Objectives:"
+        for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "  • " .. safeText(objective) end
+    end
+    rows[#rows+1] = "\nEvidence: " .. (ok and safeText(p.evidence) or "unreadable")
+    local logged = ok and ns.parseLogLines(p.evidence) or {}
+    -- 0.98.0: match lines the member's addon added from guildmates' shared records. Never verification.
+    local matches = ok and G.featureOn("proofmatch") and ns.parseMatches(p.evidence) or {}
+    local matchNote = ok and G.featureOn("proofmatch") and ns.matchSummary(p.evidence)
+    if matchNote then rows[#rows+1] = "|cffe8c27a" .. matchNote .. "|r" end
+    if #logged > 0 then
+        rows[#rows+1] = "\nWitnesses for the attached game log:"
+        for _, item in ipairs(logged) do
+            local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
+            local parts = {}
+            for _, name in ipairs(item.with) do
+                if not ns.sameName(name, entry.character) then
+                    local answer = answers[name]
+                    parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
+                end
+            end
+            rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "no UDL witness")
+                .. (matches[item.id] and (". Matched by " .. safeText(table.concat(matches[item.id], ", "))) or "")
+        end
+    end
+    local knights = {}
+    for name in pairs(entry.examinations or {}) do knights[#knights+1] = name end
+    table.sort(knights)
+    if #knights > 0 then rows[#rows+1] = "\nKnight examinations (advice, Inner Council judges):" end
+    for _, name in ipairs(knights) do
+        local okE, e = pcall(ns.decode, entry.examinations[name])
+        if okE then
+            rows[#rows+1] = "  • " .. safeText(e.examiner.knight) .. ": " .. safeText(e.recommendation) .. " - " .. safeText(e.observations)
+                .. " (" .. safeText(e.examiner.reference) .. ")"
+        end
+    end
+    local checks = ns.integrityReport(db, entry, G.allPetitions(), roster)
+    if #checks > 0 then
+        rows[#rows+1] = "\nIntegrity checks (warnings, Inner Council judges):"
+        for _, line in ipairs(checks) do rows[#rows+1] = "  • " .. safeText(line) end
+    end
+    if entry.status then rows[#rows+1] = "\nJudgment: " .. safeText(entry.status) end
+    if entry.credit then rows[#rows+1] = "Favor authorized." end
+    return table.concat(rows, "\n")
+end
+
+function refreshCouncil()
+    local rows = entries("asCouncil")
+    councilIndex = math.max(1, math.min(councilIndex, #rows))
+    local row = rows[councilIndex]
+    councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
+        .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
+    local recruitNote = row and ns.unadmittedRecruit(db, row.entry.character, roster)
+        and ("\n\n" .. safeText(row.entry.character) .. " is still a Recruit, not yet admitted.\n• You may approve the Path now. It carries over at admission\n• Deed evidence waits until then") or ""
+    G.showReviewCells(G.councilCells, views.council, row and row.entry)
+    councilDetails(row and (describePlan(row.entry, G.reviewCellsShown) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
+    views.council.outcome:SetText("Decision: " .. outcomes[outcomeIndex])
+end
+
+function refreshDeeds()
+    local rows = petitionRows()
+    deedIndex = math.max(1, math.min(deedIndex, #rows))
+    local row = rows[deedIndex]
+    deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
+        .. (" (%d of %d)"):format(deedIndex, #rows)) or "No deeds received")
+    deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
+    views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
+    views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
+    views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
+end
+
+function refreshReadiness()
+    local rank = (db.path and db.path.rank) or db.udlRank or myRank()
+    if rank ~= "Initiate" and rank ~= "Squire" then
+        readinessHeading:SetText("Promotion Readiness")
+        readinessDetails("Readiness applies to Initiates and Squires.")
+        return
+    end
+    readinessHeading:SetText("Promotion Readiness - " .. (rank == "Initiate" and "Tier 2 Initiate to Tier 3 Squire" or "Tier 3 Squire to Knighthood"))
+    local entry = db.rankEntry and ("Rank entry: " .. db.rankEntry .. "\n\n") or ""
+    readinessDetails(entry .. describeReadiness(ns.myReadiness(db, rank)) .. G.conductText(me))
+end
+
+function refreshRanks()
+    local rows = rankRows()
+    rankIndex = math.max(1, math.min(rankIndex, #rows))
+    local row = rows[rankIndex]
+    views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
+    views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
+    views.ranks.confirm:SetShown(row and row.rank ~= "Recruit" or false)
+    views.ranks.confirm:SetText(rankConfirmed and "Confirmed: yes" or "Confirmed: no")
+    rankMentorLabel:SetShown(row and row.rank == "Initiate" or false)
+    rankMentor:SetShown(row and row.rank == "Initiate" or false)
+    if not row then
+        ranksHeading:SetText("No Recruits, Initiates or Squires")
+        ranksDetails("Members with those guild ranks appear here.")
+        return
+    end
+    ranksHeading:SetText(safeText(row.name) .. " - " .. row.rank .. (" (%d of %d)"):format(rankIndex, #rows))
+    if row.rank == "Recruit" then
+        ranksDetails("A Recruit.\n• Inner Council admits Recruits as Initiates with no requirements\n• Admitting records today as the Initiate's entry date\n• Then change their guild rank to Initiate")
+    else
+        local member = db.members and db.members[row.name:lower()]
+        local entry = member and member.entry and ("Rank entry: " .. member.entry .. "\n\n") or "Rank entry not recorded in this addon.\n\n"
+        ranksDetails(entry .. describeReadiness(ns.councilReadiness(db, row.name, row.rank)))
+    end
+end
+
+function refreshTrials()
+    local rows = trialRows()
+    trialIndex = math.max(1, math.min(trialIndex, #rows))
+    local row = rows[trialIndex]
+    local offered = row and (row.entry.status == "Offered" or row.entry.status == "Verified")
+    local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
+    trialOutcome = math.max(1, math.min(trialOutcome, #choices))
+    views.trials.outcome:SetText((offered and "Judgment: " or "Decision: ") .. choices[trialOutcome])
+    views.trials.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
+    if not row then
+        trialsHeading:SetText("No Epic Quests")
+        trialsDetails("Customized Epic Quests from Mentors, and Squires' final offerings, arrive here automatically.")
+        return
+    end
+    trialsHeading:SetText(safeText(row.entry.character) .. "'s Epic Quest" .. (" (%d of %d)"):format(trialIndex, #rows))
+    local text = describeEpic({draftId = row.draftId, own = false})
+    if row.entry.petition then
+        local okP, p = pcall(ns.decode, row.entry.petition)
+        if okP then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
+    end
+    trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text)
+end
+
+function refreshOperations()
+    local rows = operationRows()
+    local total = #rows + 1
+    opIndex = math.max(1, math.min(opIndex, total))
+    local row = rows[opIndex]
+    local isNew = row == nil
+    views.operations.prepare:SetShown(isNew)
+    views.operations.campaignName:SetShown(isNew)
+    views.operations.advance:SetShown(not isNew)
+    views.operations.assign:SetShown(not isNew)
+    views.operations.quest:SetShown(not isNew)
+    if isNew then
+        opsHeading:SetText("New Grand Campaign" .. (" (%d of %d)"):format(opIndex, total))
+        views.operations.campaignName:SetText(ns.CAMPAIGNS[newCampaign])
+        opsDetails("• Choose the campaign\n• Enter its dates (YYYY-MM-DD) and the appointed Knight leader\n• Describe its objectives and enter a reference\n• Select Prepare campaign. It is sent to the whole guild")
+        return
+    end
+    local op = row.op
+    local nextState = ns.CAMPAIGN_STATES[({Prepared = 2, Scheduled = 3, Active = 4, ["Under Review"] = 5})[op.status] or 6]
+    views.operations.advance:SetText(nextState and ("Advance to " .. nextState) or "Concluded")
+    local rank = memberRank(UDLBlackLedgerOpMember:GetText())
+    local quests = (rank == "Initiate" or rank == "Squire") and ns.campaignQuests(op.campaign, rank) or {}
+    campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
+    local quest = ns.catalog[quests[campaignQuestIndex] or ""]
+    views.operations.quest:SetText(quest and ("Quest: " .. quest.name) or "Quest: enter a member")
+    local assigned = 0
+    for _, deed in pairs(db.campaignDeeds or {}) do if deed.operationCreatedAt == row.key then assigned = assigned + 1 end end
+    opsHeading:SetText(safeText(op.campaign) .. (" (%d of %d)"):format(opIndex, total))
+    opsDetails(("Status: %s - %s to %s - appointed Knight %s\n%d quest(s) assigned.\n\n%s"):format(op.status, op.start or "?",
+        op["end"] or "?", safeText(op.leader), assigned, safeText(op.objectives or ""))
+        .. (quest and ("\n\nTo assign: " .. safeText(quest.name) .. " - " .. quest.favor .. " Campaign Favor") or ""))
+end
+
+function refreshCampaignDeeds()
+    local rows = deedRowsWhere(function(d) return d.petition ~= nil end)
+    cdeedIndex = math.max(1, math.min(cdeedIndex, #rows))
+    local row = rows[cdeedIndex]
+    local outcomes = {"Verified", "Revision required", "Rejected"}
+    views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
+    views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
+    cdeedsHeading:SetText(row and ("Campaign deed" .. (" (%d of %d)"):format(cdeedIndex, #rows)) or "No campaign deeds")
+    cdeedsDetails(row and describeCampaignDeed(row.deed) or "Members' campaign petitions, with the appointed Knight's testimony, arrive here automatically.")
+end
+
+function refreshSeals()
+    local rows = ns.pendingSeals(db)
+    sealIndex = math.max(1, math.min(sealIndex, #rows))
+    local row = rows[sealIndex]
+    local seat = roster[me] and roster[me].seat
+    sealHeading:SetText(row and ("Awaiting seals" .. (" (%d of %d)"):format(sealIndex, #rows)) or "Nothing awaiting seals")
+    sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or ""))
+        or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
+            .. tostring(seat or "none") .. "."))
+    views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+    if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
+        :format(tostring(seat or "none"), G.seatText())) end
+end
+
+-- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
+-- shared: afterReceive
+function propose(json, to, label)
+    local wrapper, recipients, kind, reason = ns.seal(db, json, to, me, roster)
+    courier.post(wrapper, recipients, label)
+    if afterReceive then afterReceive(kind, reason) end
+    return kind
+end
+
+-- This character's own rank comes straight from the game too, so the Black Ledger knows it even when the
+-- roster list has not loaded or hides this character's row.
+function G.addSelf(r)
+    if not me or r[me] then return end
+    local okG, guild, rankName, rankIndex = pcall(GetGuildInfo, "player")
+    if not (okG and guild) then return end
+    if issecretvalue and (issecretvalue(rankName) or issecretvalue(rankIndex)) then return end
+    if IsGuildLeader and IsGuildLeader() then rankIndex = 0 end
+    r[me] = {full = me, rank = ns.udlRank(rankName, rankIndex), online = true, rankName = rankName, index = rankIndex,
+        seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = UnitLevel and UnitLevel("player"),
+        fromSelf = true}
+    G.selfOnly = true
+end
+
+function G.startPractice(who)
+    if G.practice then return G.playAs(who or G.practice.as.name) end
+    if not db then return false, "The Black Ledger is still loading." end
+    if not G.canPractice() then return false, "Practice is for Inner Council." end
+    local store = G.practiceStore()
+    local P = {real = {db = db, me = me, roster = roster, courier = courier}, roster = ns.practiceRoster(),
+        dbs = {}, couriers = {}, wire = {}}
+    G.practice = P
+    for _, c in ipairs(ns.PRACTICE_CAST) do
+        local pdb = type(store.personas[c.name]) == "table" and store.personas[c.name] or {judgments = {}}
+        store.personas[c.name] = pdb
+        pdb.judgments = pdb.judgments or {}
+        pdb.ui = P.real.db.ui      -- the same look and window as the real character
+        P.dbs[c.name] = pdb
+        ns.applySeats(pdb, P.roster, {})
+        P.couriers[c.name] = ns.newCourier(pdb, G.practiceEnv(c.name), G.practiceReceiver(c.name))
+    end
+    return G.playAs(who or "Initiate")
+end
+
+function G.allPetitions()
+    local list = {}
+    for _, entry in pairs(db.petitions or {}) do list[#list+1] = entry end
+    return list
+end
+
+-- The witness rule: evidence that names guildmates needs a Knight's or Inner Council's confirmation.
+function G.assertWitnessRule(entry)
+    local _, needed, met = ns.integrityReport(db, entry, G.allPetitions(), roster)
+    assert(not needed or met, "Witness rule: this evidence names guildmates, so a Knight or Inner Council member must confirm it "
+        .. "(a witness answer, or attendance they took) before it can be verified")
+end
+
+-- The petition's evidence with its evidence code, added if the member did not type it.
+function G.withCode(text)
+    local key = db.path and current() and (db.path.id .. "/" .. current())
+    local code = key and db.evidenceCodes and db.evidenceCodes[key]
+    if code and not ns.evidenceCodeIn(text) then text = text:gsub("%s+$", "") .. "\n\nEvidence code: " .. code end
+    return text
+end
+
+function G.seatText()
+    local list = db.seatList
+    local lines = {}
+    if list then
+        local officers = {}
+        for _, n in pairs(list.officers) do officers[#officers+1] = n end
+        table.sort(officers)
+        lines[1] = ("Sealed seat list (%s): Arch Lich %s. Officers %s. Only those on it hold seats. The Guild Master always holds the Arch Lich's."):format(
+            safeText(list.recordedAt:sub(1, 10)), safeText(list.archLich), safeText(table.concat(officers, ", ")))
+    else
+        lines[1] = "No sealed seat list yet: seats come from guild rank names. Propose seat list fixes the seats so renaming a rank cannot create one."
+    end
+    for name, m in pairs(roster) do
+        if m.unlisted and not m.duplicate then lines[#lines+1] = safeText(name) .. " holds the " .. m.unlisted .. " rank but is not on the sealed list: no seat." end
+        if m.duplicate then lines[#lines+1] = safeText(name) .. ": two guild members share this name, so neither holds a seat." end
+    end
+    return table.concat(lines, "\n")
+end

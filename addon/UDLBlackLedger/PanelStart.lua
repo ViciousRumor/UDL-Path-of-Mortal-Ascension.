@@ -1,0 +1,21 @@
+local addonName, ns = ...
+
+-- The panel files (0.103.0). The panel was one file of 20,000 lines at the game's limit of 200 local names.
+-- It is now split, and its files share one environment, ns.panelEnv:
+--   PanelStart.lua    this file: the shared environment and G, the panel's own table
+--   PanelShared.lua   functions every screen uses
+--   PanelPath.lua, PanelGuild.lua, PanelPvP.lua, PanelPvE.lua, PanelOrder.lua, PanelCouncil.lua
+--                     the functions of each tab's screens
+--   Panel.lua         everything that runs as the addon loads, in its first order
+-- Rules for these files:
+--   Each starts with setfenv(1, ns.panelEnv). A name set at the top level of any of them is shared by all.
+--   Game globals are read through the environment. A game global is written as _G.NAME.
+--   The screen files hold only plain function definitions, each defined once and never set again.
+--   They load before Panel.lua, so nothing in them may run at load or lean on a table Panel.lua makes.
+ns.panelEnv = setmetatable({}, {__index = getfenv(1)})
+setfenv(1, ns.panelEnv)
+
+G = {filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
+-- The panel files, in load order.
+ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua",
+    "PanelOrder.lua", "PanelCouncil.lua", "Panel.lua"}

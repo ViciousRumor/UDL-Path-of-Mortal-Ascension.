@@ -21,8 +21,34 @@ test('The TOC loads files that exist, for the Forever interface',()=>{
  assert.match(toc,/^## Interface: 16001(, \d+)*$/m);
  assert.match(toc,/^## Version: \d+\.\d+\.\d+$/m);
  const files=toc.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
- assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Tree.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Practice.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Community.lua','Handbook.lua','Amendments.lua','Entries.lua','Backup.lua','Social.lua','WarRecord.lua','Runs.lua','Sacrifice.lua','Proof.lua','Intel.lua','Recap.lua','Souls.lua','Roster.lua','Warfront.lua','Features.lua','WarRoom.lua','Wars.lua','Grounds.lua','Season.lua','Valor.lua','Reviews.lua','Warbands.lua','Duels.lua','Blooding.lua','Words.lua','Hunted.lua','Crown.lua','Bonds.lua','Rites.lua','Myrkul.lua','Scribe.lua','Games.lua', 'Quests.lua','DungeonData.lua','Keys.lua','Muster.lua','Ease.lua','Banner.lua','Match.lua','Ghost.lua','Voice.lua','Marks.lua','Inbox.lua','Panel.lua','Trackers.lua']);
+ assert.deepEqual(files,['Libs\\LibStub\\LibStub.lua','Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua','Libs\\HereBeDragons\\HereBeDragons-2.0.lua','Libs\\HereBeDragons\\HereBeDragons-Pins-2.0.lua','Json.lua','Ledger.lua','Catalog.lua','Tree.lua','Records.lua','Courier.lua','Observer.lua','Ranks.lua','Epic.lua','Chronicle.lua','Campaign.lua','Knight.lua','Seal.lua','Practice.lua','Guild.lua','Calendar.lua','Bounty.lua','Map.lua','Hall.lua','Integrity.lua','Community.lua','Handbook.lua','Amendments.lua','Entries.lua','Backup.lua','Social.lua','WarRecord.lua','Runs.lua','Sacrifice.lua','Proof.lua','Intel.lua','Recap.lua','Souls.lua','Roster.lua','Warfront.lua','Features.lua','WarRoom.lua','Wars.lua','Grounds.lua','Season.lua','Valor.lua','Reviews.lua','Warbands.lua','Duels.lua','Blooding.lua','Words.lua','Hunted.lua','Crown.lua','Bonds.lua','Rites.lua','Myrkul.lua','Scribe.lua','Games.lua', 'Quests.lua','DungeonData.lua','Keys.lua','Muster.lua','Ease.lua','Banner.lua','Match.lua','Ghost.lua','Voice.lua','Marks.lua','Inbox.lua','PanelStart.lua','PanelShared.lua','PanelPath.lua','PanelGuild.lua','PanelPvP.lua','PanelPvE.lua','PanelOrder.lua','PanelCouncil.lua','Panel.lua','Trackers.lua']);
  for(const f of files)assert.ok(fs.existsSync(path.join(root,addon,...f.split('\\'))),f);
+});
+
+test('The panel files share one environment and the screen files only define functions',()=>{
+ const start=read(addon+'PanelStart.lua');
+ assert.match(start,/^ns\.panelEnv = setmetatable\(\{\}, \{__index = getfenv\(1\)\}\)$/m,'PanelStart.lua makes the shared environment');
+ const screens=['PanelShared.lua','PanelPath.lua','PanelGuild.lua','PanelPvP.lua','PanelPvE.lua','PanelOrder.lua','PanelCouncil.lua'];
+ const seen=new Map();
+ for(const f of [...screens,'Panel.lua']){
+  const lines=read(addon+f).split(/\r?\n/);
+  assert.equal(lines[0],'local addonName, ns = ...',f+' takes the addon table');
+  assert.ok(lines.slice(1,8).includes('setfenv(1, ns.panelEnv)'),f+' enters the shared environment');
+  lines.forEach((l,i)=>{if(i>0&&/^local /.test(l))assert.fail(f+':'+(i+1)+' a top-level local is not shared between the panel files');});
+  if(f==='Panel.lua')continue;
+  lines.forEach((l,i)=>{
+   if(i===0||l===''||/^(--|\s|end\b|setfenv\(1, ns\.panelEnv\)$)/.test(l))return;
+   const m=/^function ((?:G\.|ns\.)?[A-Za-z_]\w*)\(/.exec(l);
+   assert.ok(m,f+':'+(i+1)+' a screen file holds only function definitions: '+l.slice(0,60));
+   assert.ok(!seen.has(m[1]),m[1]+' is defined in '+seen.get(m[1])+' and '+f);
+   seen.set(m[1],f);
+  });
+ }
+ const panel=read(addon+'Panel.lua');
+ for(const name of seen.keys()){
+  if(new RegExp('^function '+name.replace('.','\\.')+'\\(','m').test(panel))assert.fail(name+' is defined again in Panel.lua');
+ }
+ assert.ok(seen.size>700,'the screen files hold the panel\'s functions');
 });
 
 test('The addon catalog matches the site catalog quest for quest',()=>{

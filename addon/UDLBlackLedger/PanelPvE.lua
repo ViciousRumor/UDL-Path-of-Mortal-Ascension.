@@ -1,0 +1,1174 @@
+local addonName, ns = ...
+setfenv(1, ns.panelEnv)
+
+-- The Black Ledger panel: the PvE tab (0.103.0). Function definitions only. See PanelStart.lua.
+
+function G.onRunEvent(event, a, b, c, d, e)
+    if not db or not ns.runs(db).active then return end
+    if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
+        G.can.bossEvents = (G.can.bossEvents or 0) + 1
+        if ns.runBoss(db, tostring(b), time()) then pcall(G.onDungeonBoss, tostring(b)); pcall(G.whisperEvent, "boss", {}) end
+    elseif event == "CHAT_MSG_LOOT" then
+        local item, quality = ns.lootFromMessage(a)
+        if item then ns.runLoot(db, item, quality) end
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
+        ns.runGroup(db, G.groupGuildmates())
+        ns.runRanks(db, G.groupRanks())
+    end
+end
+
+-- The party as the game shows it now: place, size, races, levels and the guild record here.
+function G.riteCtx()
+    local a = ns.runs(db).active
+    local ctx = {place = a and ns.dungeonName(a.place) or nil, size = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1), races = {}, levels = {}}
+    local units = {"player"}
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, raid and 40 or 4 do units[#units+1] = (raid and "raid" or "party") .. i end
+    for _, unit in ipairs(units) do
+        if unit == "player" or (UnitExists and UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player"))) then
+            local race = UnitRace and select(2, UnitRace(unit))
+            if race then ctx.races[#ctx.races+1] = race end
+            local level = UnitLevel and UnitLevel(unit)
+            if level and level > 0 then ctx.levels[#ctx.levels+1] = level end
+        end
+    end
+    if a then
+        for _, g in ipairs(ns.guildRecords(db)) do if g.place == a.place then ctx.record = {minutes = g.minutes, bosses = #g.bosses} end end
+    end
+    return ctx, a
+end
+
+-- Potions and healthstones in your bags. nil when the bags cannot be read.
+function G.potionCount()
+    local slots = C_Container and C_Container.GetContainerNumSlots
+    local info = C_Container and C_Container.GetContainerItemInfo
+    local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not (slots and info and instant) then return nil end
+    local n, read = 0, false
+    for bag = 0, 4 do
+        local okSlots, count = pcall(slots, bag)
+        for slot = 1, okSlots and tonumber(count) or 0 do
+            local ok, item = pcall(info, bag, slot)
+            read = read or ok
+            if ok and type(item) == "table" and item.itemID then
+                local _, _, _, _, _, class, sub = instant(item.itemID)
+                local name = tostring(item.itemName or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item.itemID)) or "")
+                if (class == 0 and sub == 1) or name:find("Healthstone", 1, true) then n = n + (tonumber(item.stackCount) or 1) end
+            end
+        end
+    end
+    if not read then return nil end
+    G.can.bagCount = true
+    return n
+end
+
+-- Forever fallback (0.90.0 review): where whispers are held inside instances, the hand locks at the door.
+function G.riteDoor() return db.ui.riteAtDoor == true end
+
+function G.riteInside() return IsInInstance and select(1, IsInInstance()) == true end
+
+function G.riteFlasksWitnessed(hand) return db.ui.riteFlasksWitnessed == true or hand.potions == nil end
+
+function G.riteSay(kind, fields)
+    local hand = ns.rites(db).hand
+    if not (hand and courier) then return end
+    local to = {}
+    for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
+    if next(to) then courier.post(ns.buildBoneRite(me, kind, fields, time()), to, "Bone Deck") end
+end
+
+function G.riteRevealed(hand)
+    local a = ns.runs(db).active
+    return hand.revealed == true or (a ~= nil and #a.bosses > 0)
+end
+
+function G.riteBreakAlert(hand, key, why)
+    if key == hand.coin and not G.riteRevealed(hand) then return end
+    G.alert("ritebroken", ("%s is broken: %s"):format(ns.riteCard(key).name, why), {subject = hand.id .. key})
+    G.riteDraw()
+end
+
+-- Break a card yourself and tell the party. Returns true the first time.
+function G.riteBroke(key, why)
+    local hand = ns.rites(db).hand
+    if not ns.riteLive(hand) then return false end
+    if not ns.riteBreak(hand, key, ns.shortName(me), why, time()) then return false end
+    G.riteSay("break", {id = hand.id, card = key, why = why})
+    G.riteBreakAlert(hand, key, why)
+    return true
+end
+
+function G.riteDied()
+    local hand = db and ns.rites(db).hand
+    if not (ns.riteLive(hand) and ns.runs(db).active) then return end
+    hand.deaths = (hand.deaths or 0) + 1
+    local why = ns.shortName(me) .. " died"
+    G.riteSay("death", {id = hand.id})
+    if ns.riteBreak(hand, "chain", ns.shortName(me), why, time()) then G.riteBreakAlert(hand, "chain", why) end
+end
+
+function G.riteLock()
+    assert(G.featureOn("bonedeck"), "The Bone Deck is switched off")
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local r = ns.rites(db)
+    assert(not r.hand, "A hand is already locked")
+    local ctx, a = G.riteCtx()
+    local door = G.riteDoor()
+    if door then
+        assert(not a and not G.riteInside(), "Lock the hand at the dungeon door, before you go in")
+    else
+        assert(a, "Lock the hand inside the dungeon, at the entrance")
+        assert(#a.bosses == 0, "The hand locks before the first boss")
+        assert(G.chatLocked() ~= true, "Messages are held in here. Leave, set Settings, Hand locks to At the door, and lock before you go in")
+    end
+    assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"), "Only the party leader locks the hand")
+    local mates = G.groupGuildmates()
+    assert(ctx.size - 1 <= #mates, "Everyone in the party must be a guild member with the Black Ledger")
+    local d = r.draft
+    assert(#d.cards > 0, "Pick at least one card first")
+    for _, k in ipairs(d.cards) do
+        -- At the door the dungeon is not known yet: its cards are checked on the way in.
+        if not (door and G.RITE_PLACE_CARDS[k]) then
+            local ok, why = ns.riteCanPick(k, d.cards, ctx)
+            assert(ok, ns.riteCard(k).name .. ": " .. tostring(why))
+        end
+    end
+    local now = time()
+    local week, replay
+    local w = d.week and ns.weeklyRite(d.week)
+    if w and ns.sameCards(w.cards, d.cards) and (door or ctx.place == w.place) then week, replay = d.week, d.week ~= ns.riteWeek(now) end
+    local party = {ns.shortName(me)}
+    for _, n in ipairs(mates) do party[#party+1] = n end
+    local id = ns.shortName(me) .. "-" .. now
+    local place = a and a.place or ""
+    r.hand = ns.riteNewHand(id, ns.shortName(me), d.cards, place, party, now, week, replay, door)
+    r.hand.mine = true
+    r.hand.potions = G.potionCount()
+    G.riteSay("hand", {id = id, place = place, cards = table.concat(d.cards, ","), party = table.concat(party, ","), week = week, replay = replay and 1 or nil,
+        door = door and 1 or nil})
+    G.riteDraw()
+    if door then return r.hand.live and "Hand locked at the door. Go in." or "Hand sent. Wait at the door until the party accepts." end
+    return r.hand.live and "Hand locked. The Rite has begun." or "Hand sent. Waiting for the party to accept."
+end
+
+function G.riteAccept()
+    local hand = ns.rites(db).hand
+    local mine = ns.shortName(me)
+    assert(hand and not hand.mine, "No hand waits for you")
+    assert(not hand.accepted[mine], "You already accepted")
+    hand.accepted[mine] = true
+    hand.potions = G.potionCount()
+    if #ns.riteWaiting(hand) == 0 then hand.live, hand.liveAt = true, time() end
+    G.riteSay("accept", {id = hand.id})
+    G.riteDraw()
+    return hand.live and "Accepted. The Rite has begun." or "Accepted. Waiting for the rest of the party."
+end
+
+function G.riteDecline()
+    local r = ns.rites(db)
+    local hand = r.hand
+    assert(hand and (hand.mine or not hand.live), "No hand waits for you")
+    G.riteSay(hand.mine and "drop" or "decline", {id = hand.id})
+    r.hand = nil
+    G.riteDraw()
+    return "The hand is dropped. No Rite this run."
+end
+
+function G.riteReward(rec)
+    G.addSouls(rec.souls)
+    pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
+    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec), {subject = rec.id})
+    if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
+    G.riteDraw()
+end
+
+-- The leader closes the hand into a Rite Record: on leaving the dungeon, or by hand.
+function G.riteClose(recap)
+    local r = ns.rites(db)
+    local hand = r.hand
+    assert(hand and hand.mine, "Only the leader closes the Rite")
+    local now = time()
+    if not hand.live or (hand.door and not hand.bound) then return G.riteDecline() end
+    recap = recap or hand.closing
+    local a = ns.runs(db).active
+    local run = recap and {minutes = recap.minutes, bosses = recap.bosses, start = recap.start}
+        or a and {minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)), bosses = a.bosses, start = a.start}
+    assert(run, "No run to close")
+    local record
+    for _, g in ipairs(ns.guildRecords(db)) do if g.place == hand.place then record = {minutes = g.minutes, bosses = #g.bosses} end end
+    local rec = ns.riteClose(hand, run, record, now)
+    local json = ns.buildBoneRite(me, "record", ns.riteRecordFields(rec), now)
+    local to = {}
+    for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
+    if next(to) then courier.post(json, to, "Rite Record") end
+    r.hand = nil
+    ns.riteKeep(db, rec, now)
+    ns.riteMine(db, rec)
+    if G.guildOK() then pcall(courier.broadcast, json) end
+    G.riteReward(rec)
+    return "Rite Record kept: " .. ns.riteRecordLine(rec)
+end
+
+-- A party member reports a witnessed card broken.
+function G.riteWitnessed(hand)
+    local out = {}
+    for _, k in ipairs(ns.riteCards(hand)) do
+        local hidden = k == hand.coin and not G.riteRevealed(hand)
+        if not hand.broken[k] and not hidden and (ns.riteCard(k).witnessed or (k == "flasks" and G.riteFlasksWitnessed(hand))) then out[#out+1] = k end
+    end
+    return out
+end
+
+function G.riteReport(key)
+    local hand = ns.rites(db).hand
+    assert(ns.riteLive(hand), "No Rite is running")
+    local open = G.riteWitnessed(hand)
+    key = key ~= "" and key or open[1]
+    assert(key and ns.riteHas(open, key), "No witnessed card to report")
+    G.riteBroke(key, ns.shortName(me) .. " reported it broken")
+    return ns.riteCard(key).name .. " is reported broken. The party is told."
+end
+
+-- Forever fallback: the leader marks each boss by hand when the game sends no boss kill.
+function G.riteBoss()
+    local hand = ns.rites(db).hand
+    assert(ns.riteLive(hand) and hand.mine, "Only the leader of a running Rite marks a boss")
+    assert(db.ui.riteBossByHand, "Settings, Boss kills must be set to Leader marks")
+    local a = ns.runs(db).active
+    assert(a, "You are not in a run")
+    local name = (UnitName and UnitName("target")) or ("Boss " .. (#a.bosses + 1))
+    assert(ns.runBoss(db, name, time()), "That boss is already down")
+    pcall(G.onDungeonBoss, name)
+    G.riteSay("boss", {id = hand.id, name = name})
+    G.riteDraw()
+    return name .. " is marked down. The party is told."
+end
+
+function G.riteDrawCards()
+    assert(not ns.rites(db).hand, "A hand is already locked")
+    local cards = ns.riteDraw(db, (G.riteCtx()), function(n) return math.random(1, n) end)
+    refresh()
+    return #cards .. " cards drawn"
+end
+
+function G.riteTakeWeekly(week)
+    assert(not ns.rites(db).hand, "A hand is already locked")
+    week = week or ns.riteWeek(time())
+    local w = assert(ns.weeklyRite(week), "No Weekly Rite")
+    local d = ns.rites(db).draft
+    d.cards, d.week = {}, week
+    for _, k in ipairs(w.cards) do d.cards[#d.cards+1] = k end
+    refresh()
+    return "Your hand holds the Weekly Rite: " .. ns.weeklyLine(w)
+end
+
+function G.onRiteHeard(kind, info, sender)
+    local r = ns.rites(db)
+    if kind == "rite-hand" then
+        if not G.featureOn("bonedeck") then pcall(G.riteDecline); return end
+        G.alert("ritehand", ("%s asks you to accept a Bone Deck hand. %s. Type /bl rite accept"):format(info.leader, ns.riteHandLine(info)), {subject = info.id})
+    elseif kind == "rite-live" then
+        G.alert("ritehand", "The hand is locked. The Rite has begun. " .. ns.riteHandLine(info), {subject = info.id .. "live"})
+    elseif kind == "rite-decline" then
+        G.alert("ritehand", info.by .. " declined the hand. No Rite this run", {subject = info.hand.id .. "no"})
+    elseif kind == "rite-drop" then
+        G.alert("ritehand", info.by .. " dropped the hand. No Rite this run", {subject = info.hand.id .. "no"})
+    elseif kind == "rite-break" then
+        G.riteBreakAlert(info.hand, info.card, info.why)
+    elseif kind == "rite-boss" then
+        if ns.runs(db).active and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
+    elseif kind == "rite-record" then
+        local rec = info.rec
+        if info.mine then G.riteReward(rec)
+        elseif info.new and rec.week == ns.riteWeek(time()) and not rec.replay and G.featureOn("weeklyrite") then
+            G.alert("weeklyrite", ("Weekly Rite: %s finished. %d of %d cards kept, %d min"):format(ns.riteParty(rec), #rec.kept, #rec.cards, rec.minutes), {subject = rec.id})
+        end
+    end
+    G.riteDraw()
+end
+
+function G.riteTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.riteTickAt or 0) > now - 2 then return end
+    G.riteTickAt = now
+    local r = ns.rites(db)
+    local dropped = ns.riteExpire(db, now)
+    if dropped then
+        G.alert("ritehand", dropped.live and "The Rite ran out of time. No Rite Record" or (dropped.door or not G.riteInside()) and "The hand was not accepted in time. No Rite this run"
+            or "The hand was not accepted in time. If this keeps happening, set Settings, Hand locks to At the door", {subject = dropped.id .. "late"})
+        G.riteDraw()
+    end
+    local hand = r.hand
+    -- Whispers inside an instance: the game says when messaging is locked there.
+    if G.riteInside() and G.chatLocked() == true and not G.can.instLocked then
+        G.can.instLocked = true
+        if not db.ui.riteAtDoor and db.ui.riteDoorTold ~= true then
+            db.ui.riteAtDoor, db.ui.riteDoorTold = true, true
+            G.notice("records", "Black Ledger: messages are held inside this instance. Bone Deck hands now lock at the door. Settings, Hand locks changes it back.")
+        end
+    end
+    -- A door hand meets its dungeon on the way in, and closes once the party is out.
+    if hand and hand.door then
+        local a = ns.runs(db).active
+        if a and not hand.bound then
+            if not hand.live or #a.bosses > 0 then
+                G.alert("ritehand", "The hand was not accepted before going in. No Rite this run", {subject = hand.id .. "late"})
+                if hand.mine then pcall(G.riteDecline) else r.hand = nil end
+                hand = nil
+            else
+                local ctx = G.riteCtx()
+                ns.riteBind(hand, a.place, ctx.place)
+                hand.potions = G.potionCount()
+                if hand.mine then
+                    for k in pairs(G.RITE_PLACE_CARDS) do
+                        if ns.riteHas(ns.riteCards(hand), k) and not hand.broken[k] then
+                            local ok, why = ns.riteCanPick(k, ns.riteCards(hand), ctx)
+                            if not ok then G.riteBroke(k, why) end
+                        end
+                    end
+                end
+            end
+            G.riteDraw()
+        elseif hand.mine and hand.closing and (#ns.riteStillIn(hand) == 0 or now - hand.closing.at > ns.RITE_DOOR_WAIT) then
+            pcall(G.riteClose, hand.closing)
+            hand = nil
+        end
+    end
+    if ns.riteLive(hand) and not (hand.door and (not hand.bound or hand.closing or hand.left)) then
+        local cards = ns.riteCards(hand)
+        local a = ns.runs(db).active
+        if hand.coin and not hand.revealed and a and #a.bosses > 0 then
+            hand.revealed = true
+            local b = hand.broken[hand.coin]
+            G.alert("ritecoin", ("Myrkul's Coin shows %s%s"):format(ns.riteCardName(hand.coin), b and (". Already broken: " .. b.why) or ""), {subject = hand.id})
+            G.riteDraw()
+        end
+        if ns.riteHas(cards, "flasks") and not hand.broken.flasks and not G.riteFlasksWitnessed(hand) then
+            local n = G.potionCount()
+            if n and n < hand.potions then G.riteBroke("flasks", ns.shortName(me) .. " used a potion")
+            elseif n and n > hand.potions then hand.potions = n end
+        end
+        if hand.mine and a then
+            local ctx = G.riteCtx()
+            if ns.riteHas(cards, "four") and ctx.size > 4 then G.riteBroke("four", "A fifth player joined") end
+            for _, k in ipairs({"bloodline", "bare"}) do
+                if ns.riteHas(cards, k) and not hand.broken[k] then
+                    local ok, why = ns.riteCanPick(k, cards, ctx)
+                    if not ok then G.riteBroke(k, why) end
+                end
+            end
+            if ns.riteHas(cards, "reverse") and not hand.broken.reverse and ns.riteOrderBroken(hand.place, a.bosses) then
+                G.riteBroke("reverse", "A boss fell out of order")
+            end
+        end
+    end
+    -- Each minute: the week's turn, and last week's Rite Champion.
+    if (G.riteSlowAt or 0) > now - 60 then return end
+    G.riteSlowAt = now
+    if not G.featureOn("weeklyrite") then return end
+    local week = ns.riteWeek(now)
+    if r.seenWeek ~= week then
+        r.seenWeek = week
+        local w = ns.weeklyRite(week)
+        if w then G.alert("weeklyrite", "This week's Rite: " .. ns.weeklyLine(w), {subject = "week" .. week}) end
+    end
+    local champ = ns.riteChampion(db, week - 1)
+    if champ then
+        local mine = ns.sameName(champ.leader, me)
+        for _, n in ipairs(champ.with) do if ns.sameName(n, me) then mine = true end end
+        if mine then
+            local line = ns.earnMark(db, "ritechampion", now, "week" .. (week - 1))
+            if line then G.markEarned(line); G.alert("ritechampion", "Your party is Rite Champion for the " .. ns.riteWeekName(week - 1), {subject = "champ" .. week}) end
+        end
+    end
+end
+
+-- The hand as short lines, for the screen and the tracker.
+function G.riteHandLines(rdb, compact)
+    local hand = ns.rites(rdb).hand
+    local out = {}
+    if not hand then return out end
+    local sample = G.riteSampleDb ~= nil
+    local a = not sample and ns.runs(db).active or nil
+    local bosses = sample and 2 or (a and #a.bosses or 0)
+    local revealed = sample or G.riteRevealed(hand)
+    out[#out+1] = (hand.live and "Rite running: " or "Hand waits: ") .. ns.riteHandLine(hand)
+    if hand.door and not hand.bound then out[#out+1] = hand.live and "Locked at the door. It binds to the dungeon you enter" or "Stay at the door until everyone accepts" end
+    if hand.closing then out[#out+1] = "Waiting for the party to leave and report: " .. table.concat(ns.riteStillIn(hand), ", ") end
+    local kept = {}
+    for _, k in ipairs(hand.cards) do
+        local b = hand.broken[k]
+        local c = ns.riteCard(k)
+        local text = (compact and c.name or ns.riteCardName(k)) .. ": " .. (b and ("broken. " .. b.why) or "kept")
+        if k == "coin" and hand.coin then
+            local hb = hand.broken[hand.coin]
+            text = (compact and c.name or ns.riteCardName(k)) .. ": " .. (revealed and ("shows " .. ns.riteCard(hand.coin).name .. (hb and (", broken. " .. hb.why) or ", kept")) or "hidden until the first boss")
+            if revealed and not hb then kept[#kept+1] = hand.coin end
+            if not (revealed and hb) then kept[#kept+1] = k end
+        elseif not b then kept[#kept+1] = k end
+        out[#out+1] = text
+    end
+    if hand.live then
+        local souls = ns.riteSouls({bosses = bosses, kept = kept})
+        out[#out+1] = ("%d boss%s down, %d Souls so far. Each boss pays %d, plus %d%% for the cards kept"):format(bosses, bosses == 1 and "" or "es", souls, ns.RITE_BOSS_SOULS, ns.riteBonus(kept))
+    else
+        out[#out+1] = "Waiting for: " .. table.concat(ns.riteWaiting(hand), ", ")
+        if not hand.mine and not hand.accepted[ns.shortName(me)] then out[#out+1] = "Select Accept the hand, or type /bl rite decline" end
+    end
+    return out
+end
+
+function G.refreshBoneDeck()
+    local rdb = G.riteDb()
+    local r = ns.rites(rdb)
+    local now = time()
+    local sample = G.riteSampleDb ~= nil
+    G.bdHeading:SetText(sample and "Bone Deck: sample" or "Bone Deck")
+    local rows, go = {}, {}
+    local hand = r.hand
+    if not G.featureOn("bonedeck") then rows[#rows+1] = "The Bone Deck is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
+    for i, l in ipairs(G.riteHandLines(rdb)) do rows[#rows+1] = (i == 1 and "" or "  ") .. safeText(l) end
+    if hand then rows[#rows+1] = "" end
+    local ctx = G.riteCtx()
+    if not hand then
+        rows[#rows+1] = ("Your hand: %d of %d cards. Select a card to add it or take it out. The leader locks the hand inside, before the first boss."):format(#r.draft.cards, ns.RITE_HAND_MAX)
+        for _, c in ipairs(ns.RITE_CARDS) do
+            local chosen = ns.riteHas(r.draft.cards, c.key)
+            local ok, why = ns.riteCanPick(c.key, r.draft.cards, ctx)
+            local text = safeText(("%s (%s): %s. +%d%% Souls. %s%s"):format(c.name, c.plain, c.rule, c.bonus, c.check, (ctx.place and not ok) and (". Not here: " .. why) or ""))
+            rows[#rows+1] = (chosen and "> " or "• ") .. text
+            go[text] = function()
+                local done, err = pcall(ns.riteToggle, db, c.key)
+                if not done then status:SetText(safeText(tostring(err):match(":%d+: (.*)$") or tostring(err))) end
+                refresh()
+            end
+        end
+        rows[#rows+1] = ""
+    end
+    local week = ns.riteWeek(now) - G.bd.back
+    local w = ns.weeklyRite(week)
+    if G.featureOn("weeklyrite") and w then
+        rows[#rows+1] = ("Weekly Rite, %s. The same dungeon and cards for the whole guild:"):format(ns.riteWeekName(week))
+        rows[#rows+1] = "  " .. safeText(ns.weeklyLine(w))
+        if G.bd.back == 0 then
+            local left = ns.riteWeekStart(week + 1) - now
+            rows[#rows+1] = left >= 86400 and ("  Ends in %d day%s"):format(math.floor(left / 86400), math.floor(left / 86400) == 1 and "" or "s") or ("  Ends in %d hours"):format(math.max(1, math.floor(left / 3600)))
+        end
+        local board, replays = ns.riteBoard(rdb, week)
+        if #board == 0 then rows[#rows+1] = "  No party has run it yet." end
+        for i, g in ipairs(board) do
+            if i > 8 then break end
+            rows[#rows+1] = ("  %d. %s: %d of %d cards kept, %d boss%s, %d min%s"):format(i, safeText(ns.riteParty(g)), #g.kept, #g.cards, g.bosses, g.bosses == 1 and "" or "es", g.minutes,
+                (i == 1 and G.bd.back > 0) and ". Rite Champion" or "")
+        end
+        for i, g in ipairs(replays) do
+            if i > 4 then break end
+            rows[#rows+1] = ("  Replay. %s: %d of %d cards kept, %d min"):format(safeText(ns.riteParty(g)), #g.kept, #g.cards, g.minutes)
+        end
+        local champ = G.bd.back == 0 and ns.riteChampion(rdb, week - 1)
+        if champ then rows[#rows+1] = "  Last week's Rite Champion: " .. safeText(ns.riteParty(champ)) end
+        rows[#rows+1] = ""
+    end
+    rows[#rows+1] = "Your Rite Records:"
+    if #r.records == 0 then rows[#rows+1] = "  None yet. A locked hand becomes a Rite Record when the leader leaves the dungeon." end
+    for i, rec in ipairs(r.records) do
+        if i > 10 then break end
+        rows[#rows+1] = "  " .. date("%d %b", rec.start) .. "  " .. safeText(ns.riteRecordLine(rec))
+    end
+    G.bdDetails(table.concat(rows, "\n"), function(line) return go[line] end)
+    -- Buttons follow the hand.
+    local mineShort = ns.shortName(me)
+    local live = ns.riteLive(r.hand) and not sample
+    local byHand = live and r.hand.mine and db.ui.riteBossByHand
+    G.bdDraw:SetText(byHand and "Boss down" or "Draw 3")
+    G.bdDraw:SetShown(byHand or not r.hand)
+    local main
+    if not r.hand then main = "Lock the hand"
+    elseif sample then main = nil
+    elseif r.hand.mine then main = live and "Close the Rite" or "Drop the hand"
+    elseif not r.hand.accepted[mineShort] then main = "Accept the hand" end
+    G.bdMain:SetShown(main ~= nil)
+    if main then G.bdMain:SetText(main) end
+    G.bdWeekly:SetShown(not r.hand and G.featureOn("weeklyrite") and w ~= nil)
+    G.bdWeekly:SetText(G.bd.back == 0 and "Take the Weekly Rite" or "Replay this Rite")
+    G.bdWeek:SetShown(G.featureOn("weeklyrite"))
+    G.bdWeek:SetText(G.bd.back == 0 and "Week: this" or ("Week: %d ago"):format(G.bd.back))
+    local open = live and G.riteWitnessed(r.hand) or {}
+    G.bdReport:SetShown(#open > 0)
+    if #open > 0 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name) end
+end
+
+function G.riteCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "" then G.openView("bonedeck"); return "Bone Deck opened" end
+    if word == "accept" then return G.riteAccept() end
+    if word == "decline" or word == "drop" then return G.riteDecline() end
+    if word == "lock" then return G.riteLock() end
+    if word == "draw" then return G.riteDrawCards() end
+    if word == "weekly" then return G.riteTakeWeekly() end
+    if word == "close" then return G.riteClose() end
+    if word == "boss" then return G.riteBoss() end
+    if word == "broke" or word == "broken" then
+        local key = ""
+        for _, c in ipairs(ns.RITE_CARDS) do
+            if arg ~= "" and (c.key == arg or c.name:lower():find(arg, 1, true)) then key = c.key end
+        end
+        return G.riteReport(key)
+    end
+    for _, c in ipairs(ns.RITE_CARDS) do
+        if c.key == word or c.name:lower() == (word .. " " .. arg):gsub("%s+$", "") then
+            ns.riteToggle(db, c.key)
+            G.riteDraw()
+            return ns.riteHas(ns.rites(db).draft.cards, c.key) and (c.name .. " is in your hand") or (c.name .. " is out of your hand")
+        end
+    end
+    error("Try /bl rite, then accept, decline, lock, draw, weekly, close, boss or broke")
+end
+
+function G.buildRiteSettings(ui)
+    G.settingRow("Bone Deck", true)
+    G.settingChoice("Boss kills", "Automatic", function() ui().riteBossByHand = not ui().riteBossByHand or nil end,
+        function() return "How a Rite counts bosses. Leader marks if the game sends no boss kill here", ui().riteBossByHand and "Leader marks" or "Automatic" end)
+    G.settingChoice("Empty Flasks", "Bag counts", function() ui().riteFlasksWitnessed = not ui().riteFlasksWitnessed or nil end,
+        function() return "How Empty Flasks is checked. Witnessed if bag counts cannot be read", ui().riteFlasksWitnessed and "Witnessed" or "Bag counts" end)
+    G.settingChoice("Hand locks", "Inside the dungeon", function() ui().riteAtDoor = not ui().riteAtDoor or nil; ui().riteDoorTold = true end,
+        function() return "Where the leader locks the hand. At the door if messages are held inside", ui().riteAtDoor and "At the door" or "Inside the dungeon" end)
+end
+
+-- Keys, attunements, lockouts, boss briefings and the checks before a pull (0.94.0, Keys.lua).
+function G.kyDb() return G.kySample and G.kySample.db or db end
+
+function G.kyDraw()
+    if G.drawTracker then pcall(G.drawTracker, "keys"); pcall(G.drawTracker, "run") end
+    if G.nav and G.nav.view == "runs" and frame:IsShown() then pcall(refresh) end
+end
+
+function G.kyHasItem(w)
+    if G.kySample then return G.kySample.items[w.key] == true end
+    if not w.item then return false end
+    local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if not count then return false end
+    for _, id in ipairs({w.itemId or false, w.item}) do
+        local ok, n = pcall(count, id)
+        if id and ok and G.readable(n) and (tonumber(n) or 0) > 0 then return true end
+    end
+    return false
+end
+
+-- Your own walkthroughs: {[key] = state}. Kept for a few seconds.
+function G.kyStates(fresh)
+    local now = time()
+    if not fresh and G.kyCache and G.kyCacheAt == now and G.kyCacheSample == G.kySample then return G.kyCache end
+    local log = G.kySample and G.kySample.log or G.questLog() or {}
+    local out = {}
+    for _, w in ipairs(ns.ATTUNEMENTS) do out[w.key] = ns.attuneState(G.kyDb(), w, log, G.kyHasItem(w)) end
+    G.kyCache, G.kyCacheAt, G.kyCacheSample = out, now, G.kySample
+    return out
+end
+
+-- What you are saved to: {{place, reset}}. nil when the game does not tell.
+function G.kyLocks()
+    if G.kySample then return G.kySample.locks end
+    if not (GetNumSavedInstances and GetSavedInstanceInfo) then return nil end
+    local ok, n = pcall(GetNumSavedInstances)
+    if not ok then return nil end
+    local out, now = {}, G.serverNow()
+    for i = 1, tonumber(n) or 0 do
+        local okInfo, name, _, reset, _, locked = pcall(GetSavedInstanceInfo, i)
+        if okInfo and type(name) == "string" and locked and (tonumber(reset) or 0) > 0 then
+            -- Rounded to the hour, so the record only changes when a lock does.
+            out[#out+1] = {place = name, reset = math.floor((now + reset) / 3600 + 0.5) * 3600}
+        end
+    end
+    G.can.savedInstances = true
+    return out
+end
+
+function G.kyGone(name)
+    if G.kySample then return false end
+    for rname in pairs(roster) do if ns.shortName(rname) == name then return false end end
+    return true
+end
+
+-- Tell the guild your keys, attunements and lockouts when they changed. Held inside instances.
+function G.kyTell(force)
+    if not (db and me and courier and roster[me]) or G.kySample then return end
+    if not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then return end
+    local now = time()
+    local json = ns.buildKeys(me, G.kyStates(), G.featureOn("lockouts") and G.kyLocks() or {}, G.serverNow())
+    local key = json:gsub('"at":%d+', "")
+    local book = ns.keyBook(db)
+    if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
+    if now - (G.kyToldAt or 0) < (force and 60 or ns.KEYS_GAP) then return end
+    if not G.guildOK() or G.holdGuild() then return end
+    G.kyToldAt, book.toldKey = now, key
+    ns.receiveKeys(db, ns.decode(json), me, roster, G.serverNow())
+    courier.broadcast(json)
+end
+
+-- A step ticked itself: say so once.
+function G.kySteps()
+    if G.kySample or not (db and G.featureOn("attunements")) then return end
+    local b = ns.keyBook(db)
+    b.seen = type(b.seen) == "table" and b.seen or {}
+    for _, w in ipairs(ns.ATTUNEMENTS) do
+        local s = G.kyStates()[w.key]
+        local old = b.seen[w.key]
+        if old and s.count > old then
+            local nxt = s.nextStep and w.steps[s.nextStep]
+            G.alert("attunestep", s.done and ("%s: done. %s"):format(w.name, w.opens)
+                or ("%s: step %d of %d done. Next: %s"):format(w.name, s.count, s.total, nxt and nxt.text or ""), {subject = w.key .. s.count})
+        end
+        b.seen[w.key] = s.count
+    end
+end
+
+function G.kyTickStep(key, step)
+    assert(not G.kySample, "This is sample data")
+    local on = ns.attuneTick(db, key, step)
+    G.kyCache = nil
+    G.kyDirty = true
+    return on and "Step ticked" or "Step unticked"
+end
+
+-- Boss briefings.
+function G.kyPlaceNow()
+    if G.kySample then return G.kySample.place end
+    local a = db and ns.runs(db).active
+    return (a and ns.briefingDungeon(a.place)) or G.kyPlace or (G.questPlace and ns.briefingDungeon(G.questPlace)) or nil
+end
+
+function G.briefingSave(dungeon, boss, text)
+    assert(courier and not G.kySample, "Not ready yet. Try again in a moment.")
+    assert(G.featureOn("briefings"), "Boss briefings are off in Settings, Feature switches.")
+    assert(ns.huntedSeat(roster, me), "Only the Arch Lich and Officers change a boss card")
+    local lines = ns.briefingLines(text)
+    local old = (ns.keyBook(db).cards[dungeon] or {})[boss]
+    local json = ns.buildBriefing(dungeon, boss, lines, me, math.max(G.serverNow(), (old and old.at or 0) + 1))
+    local kind, why = ns.receiveBriefing(db, json, ns.decode(json), me, roster)
+    assert(kind == "briefing", why or "Not saved")
+    courier.broadcast(json)
+    -- Guild messages wait inside an instance: guildmates in the group get the card by whisper at once.
+    local group = {}
+    for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
+    if next(group) then courier.post(json, group, "Boss card") end
+    G.kyDraw()
+    return #lines == 0 and (boss .. ": back to the built-in card. The guild is told.") or (boss .. ": card saved. The guild is told.")
+end
+
+-- A boss is in front of you: show its card once.
+function G.kyReach(name)
+    if not (db and G.featureOn("briefings")) or not G.readable(name) or type(name) ~= "string" then return end
+    local a = ns.runs(db).active
+    local dungeon = a and ns.briefingDungeon(a.place)
+    if not dungeon then return end
+    local boss = ns.briefingMatch(db, dungeon, name)
+    if not boss or boss == G.kyBoss then return end
+    for _, b in ipairs(a.bosses) do if b.name == boss then return end end
+    local lines = ns.briefing(db, dungeon, boss)
+    if #lines == 0 then return end
+    G.kyBoss = boss
+    G.alert("briefing", boss .. ": " .. lines[1], {subject = dungeon .. boss})
+    G.kyDraw()
+    return boss
+end
+
+function G.kyUnit(unit)
+    if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    local ok, name = pcall(UnitName, unit)
+    if ok then return G.kyReach(name) end
+end
+
+-- Summon line: who in the group is not here, and the warlocks who are.
+function G.kyMapKind(unit)
+    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
+    local ok, id = pcall(C_Map.GetBestMapForUnit, unit)
+    if not ok or not G.readable(id) or not id then return nil end
+    local okInfo, info = pcall(C_Map.GetMapInfo, id)
+    return id, okInfo and type(info) == "table" and tonumber(info.mapType) or nil
+end
+
+function G.summonState()
+    if G.kySample then return G.kySample.need, G.kySample.warlocks end
+    if not (db and G.featureOn("summonline") and ns.runs(db).active) then return {}, {} end
+    local now = time()
+    if G.kySummonAt == now then return G.kySummonNeed, G.kySummonLocks end
+    local units = {}
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    local raid = IsInRaid and IsInRaid()
+    local mine = G.kyMapKind("player")
+    for i = 1, raid and n or math.max(0, n - 1) do
+        local unit = (raid and "raid" or "party") .. i
+        if UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player")) then
+            local name = UnitName(unit)
+            local id, kind = G.kyMapKind(unit)
+            if id then G.can.groupMaps = true end
+            -- Here: in sight, on your map, or on another floor of a dungeon. Unknown counts as here.
+            local here = (UnitIsVisible and UnitIsVisible(unit)) or id == nil or id == mine or (kind or 0) >= 4
+            if G.readable(name) and name then
+                units[#units+1] = {name = name, here = here and true or false, online = not UnitIsConnected or UnitIsConnected(unit),
+                    class = UnitClass and select(2, UnitClass(unit)) or nil}
+            end
+        end
+    end
+    G.kySummonNeed, G.kySummonLocks = ns.summonNeed(units)
+    G.kySummonAt = now
+    return G.kySummonNeed, G.kySummonLocks
+end
+
+function G.summonAsk()
+    assert(not G.kySample, "This is sample data")
+    local need, locks = G.summonState()
+    assert(#need > 0, "Everyone is here")
+    assert(#locks > 0, "No warlock in the group is here")
+    SendChatMessage(("%s, please summon %s."):format(locks[1], table.concat(need, ", ")), (IsInRaid and IsInRaid()) and "RAID" or "PARTY")
+    return "Asked " .. locks[1]
+end
+
+function G.summonAction()
+    local need, locks = G.summonState()
+    return #need > 0 and #locks > 0 and "Ask a warlock" or nil
+end
+
+-- Ready check plus and the Repair warning.
+function G.kyDurability()
+    if G.kySample then return G.kySample.durability end
+    if not GetInventoryItemDurability then return nil end
+    local low
+    for slot = 1, 18 do
+        pcall(function()
+            local cur, max = GetInventoryItemDurability(slot)
+            if G.readable(cur) and G.readable(max) and tonumber(cur) and tonumber(max) and max > 0 then
+                local p = math.floor(cur / max * 100)
+                if not low or p < low then low = p end
+            end
+        end)
+    end
+    if low then G.can.durability = true end
+    return low
+end
+
+function G.kyBags()
+    if G.kySample then return G.kySample.free, G.kySample.potions end
+    local c = C_Container
+    if not (c and c.GetContainerNumFreeSlots and c.GetContainerNumSlots) then return nil end
+    local free, potions = 0, 0
+    for bag = 0, 4 do
+        local ok, n, family = pcall(c.GetContainerNumFreeSlots, bag)
+        if ok and tonumber(n) and (family == nil or family == 0) then free = free + n end
+        local okSlots, slots = pcall(c.GetContainerNumSlots, bag)
+        for slot = 1, okSlots and tonumber(slots) or 0 do
+            local okInfo, info = pcall(c.GetContainerItemInfo, bag, slot)
+            local link = okInfo and type(info) == "table" and info.hyperlink
+            local name = type(link) == "string" and link:match("%[(.-)%]")
+            if name and (name:find("Healing Potion", 1, true) or name:find("Healthstone", 1, true)) then potions = potions + (tonumber(info.stackCount) or 1) end
+        end
+    end
+    return free, potions
+end
+
+-- true, false, or nil when auras cannot be read (in combat they are secret).
+function G.kyFood()
+    if G.kySample then return G.kySample.food end
+    if (InCombatLockdown and InCombatLockdown()) or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+    local found, readable = false, true
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok then readable = false; break end
+        if not aura then break end
+        if not G.readable(aura.name) then readable = false; break end
+        if type(aura.name) == "string" and (aura.name:find("Well Fed", 1, true) or aura.name == "Food") then found = true end
+    end
+    if not readable then return nil end
+    G.can.aurasOut = true
+    return found
+end
+
+function G.readyCheck(force, why)
+    if not (db and db.ui) or not (force or G.featureOn("readycheck")) then return nil end
+    local free, potions = G.kyBags()
+    local problems = ns.readyProblems({durability = G.kyDurability(), free = free, potions = potions, food = G.kyFood()},
+        {potions = db.ui.readyPotions ~= false, food = db.ui.readyFood ~= false})
+    if #problems == 0 and not force then return problems end
+    G.alert("readycheck", #problems == 0 and "Ready check: no problems" or ((why or "Ready check") .. ": " .. table.concat(problems, ". ")),
+        {force = force, subject = "ready" .. math.floor(time() / 20)})
+    return problems
+end
+
+-- A pull timer started: DBM, BigWigs or the game's own countdown.
+function G.kyPull(source, seconds)
+    if not (db and G.featureOn("pulltimer")) then return end
+    if tonumber(seconds) and tonumber(seconds) <= 0 then return end
+    G.can.pullTimer = source
+    if time() - (G.kyPullAt or 0) < 5 then return end
+    G.kyPullAt = time()
+    return G.readyCheck(false, "Pull timer")
+end
+
+function G.kyHookTimers()
+    if not G.kyDbm and type(DBM) == "table" and type(DBM.RegisterCallback) == "function" then
+        G.kyDbm = pcall(DBM.RegisterCallback, DBM, "DBM_TimerStart", function(_, id, msg, duration)
+            if tostring(id):lower():find("pull", 1, true) or tostring(msg):lower():find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
+        end)
+    end
+    if not G.kyBigWigs and type(BigWigsLoader) == "table" and type(BigWigsLoader.RegisterMessage) == "function" then
+        G.kyBigWigsOwner = G.kyBigWigsOwner or {}
+        G.kyBigWigs = pcall(BigWigsLoader.RegisterMessage, G.kyBigWigsOwner, "BigWigs_StartPull", function(_, _, seconds) pcall(G.kyPull, "BigWigs", seconds) end)
+    end
+end
+
+function G.repairWarn(why, force)
+    if not (db and db.ui) or not (force or G.featureOn("repairwarn")) then return nil end
+    local d = G.kyDurability()
+    if not d or (d >= ns.REPAIR_AT and not force) then return d end
+    G.alert("repair", d >= ns.REPAIR_AT and ("Repair: nothing is worn. Lowest piece %d%%"):format(d)
+        or ("Repair before you go: your most worn piece is at %d%%"):format(d), {force = force, subject = tostring(why or "")})
+    return d
+end
+
+-- Rows for the Dungeons and raids screen.
+function G.kyRunRows(rows, go)
+    local kdb, now = G.kyDb(), G.serverNow()
+    local place = G.kyPlaceNow()
+    if place and G.featureOn("briefings") then
+        rows[#rows+1] = ("Boss briefings, %s (select a boss for its card):"):format(safeText(place))
+        local bosses = ns.briefingBosses(kdb, place)
+        local any = false
+        for _, boss in ipairs(bosses) do
+            local lines, by = ns.briefing(kdb, place, boss)
+            if #lines > 0 then any = true end
+            local line = safeText(boss) .. (#lines == 0 and " (no card yet)" or "")
+            local open = G.kyCard == boss
+            rows[#rows+1] = (open and "> " or "• ") .. line
+            go[line] = function() G.kyCard = (not open) and boss or nil; G.kyCardSet = nil; refresh() end
+            if open then
+                for _, l in ipairs(lines) do rows[#rows+1] = "      " .. safeText(l) end
+                if by then rows[#rows+1] = "      Changed by " .. safeText(by) .. "." end
+            end
+        end
+        if not any then rows[#rows+1] = "  No cards yet for this dungeon. The Arch Lich and Officers can write them here." end
+        rows[#rows+1] = ""
+    end
+    local showWalk, showRoster, showKeys = G.featureOn("attunements"), G.featureOn("attuneroster"), G.featureOn("keyholders")
+    if showWalk or showRoster or showKeys then
+        local states = G.kyStates()
+        rows[#rows+1] = showWalk and "Keys and attunements (select one for its steps):" or "Keys and attunements:"
+        for _, w in ipairs(ns.ATTUNEMENTS) do
+            local s = states[w.key]
+            local holders, near = ns.keyHolders(kdb, w.key, me, s, G.kyGone)
+            local isAtt = w.kind == "Attunement"
+            local parts = {("%s, %s: %s"):format(w.name, isAtt and "attunement" or (w.item or w.kind), s.done and "done" or (showWalk and ("%d of %d"):format(s.count, s.total) or "not yet"))}
+            if (isAtt and showRoster) or (not isAtt and showKeys) then
+                if #holders > 0 then parts[#parts+1] = (isAtt and "Attuned: " or "Holders: ") .. table.concat(holders, ", ", 1, math.min(#holders, 6)) .. (#holders > 6 and (" and %d more"):format(#holders - 6) or "") end
+                local close = {}
+                for i, c in ipairs(near) do if i <= 3 and not ns.sameName(c.name, me) then close[#close+1] = ("%s %d of %d"):format(c.name, c.have, c.need) end end
+                if #close > 0 then parts[#parts+1] = "Close: " .. table.concat(close, ", ") end
+            end
+            local line = safeText(table.concat(parts, ". "))
+            local open = G.kyOpen == w.key
+            if showWalk then
+                rows[#rows+1] = (open and "> " or "• ") .. line
+                go[line] = function() G.kyOpen = (not open) and w.key or nil; refresh() end
+            else
+                rows[#rows+1] = "  " .. line
+            end
+            if open and showWalk then
+                rows[#rows+1] = "      " .. safeText(w.opens) .. (" Level %d."):format(w.level)
+                if w.note then rows[#rows+1] = "      " .. safeText(w.note) end
+                for i, st in ipairs(w.steps) do
+                    local stepLine = safeText(("%s %d. %s%s"):format(s.steps[i] and "[x]" or "[  ]", i, st.text, st.where and (" (" .. st.where .. ")") or ""))
+                    rows[#rows+1] = "• " .. stepLine
+                    go[stepLine] = function() status:SetText(G.kyTickStep(w.key, i)); refresh() end
+                end
+                rows[#rows+1] = "      Steps tick themselves from your quest log and bags. Select a step to tick it yourself."
+            end
+        end
+        rows[#rows+1] = ""
+    end
+    if G.featureOn("lockouts") then
+        local board = ns.lockBoard(kdb, me, G.kyLocks() or {}, now, G.kyGone)
+        if #board > 0 then
+            rows[#rows+1] = "Saved this week (lockout board):"
+            for _, p in ipairs(board) do
+                rows[#rows+1] = ("  %s: %s. Resets in %s"):format(safeText(p.place), safeText(table.concat(p.names, ", ")), ns.spanDays(p.reset - now))
+            end
+            rows[#rows+1] = ""
+        end
+    end
+end
+
+function G.kyRosterFilter(rows)
+    local w = G.featureOn("attuneroster") and ns.ATTUNEMENTS[G.kyFilter or 0]
+    views.roster.keys:SetShown(G.featureOn("attuneroster"))
+    views.roster.keys:SetText(w and ("Has: " .. w.name) or "Keys: everyone")
+    if not w then return rows end
+    local out = {}
+    local members = ns.keyBook(db).members
+    for _, r in ipairs(rows) do
+        local m = members[ns.shortName(r.name)]
+        if m and m.done[w.key] then r.keyNote = w.kind == "Attunement" and "Attuned" or "Has the key"; out[#out+1] = r
+        elseif m and m.near[w.key] then r.keyNote = ("Step %d of %d"):format(m.near[w.key][1], m.near[w.key][2]); out[#out+1] = r end
+    end
+    return out
+end
+
+function G.kyCheckLines(out)
+    local locks = G.kyLocks()
+    out[#out+1] = locks and ("  Saved instances: readable, %d lock%s. The Lockout board uses it."):format(#locks, #locks == 1 and "" or "s")
+        or "  Saved instances: not readable here. The Lockout board shows only what guildmates tell."
+    local d = G.kyDurability()
+    out[#out+1] = d and ("  Durability: readable, lowest piece %d%%. The Repair warning and Ready check plus use it."):format(d)
+        or "  Durability: not readable here. The Repair warning stays quiet and Ready check plus skips it."
+    local hooks = {}
+    if G.kyDbm then hooks[#hooks+1] = "DBM" end
+    if G.kyBigWigs then hooks[#hooks+1] = "BigWigs" end
+    if G.kyCountdown then hooks[#hooks+1] = "the game's countdown" end
+    out[#out+1] = #hooks == 0 and "  Pull timers: none to listen to. Ready check plus runs on the ready check only."
+        or ("  Pull timers: listening to %s. %s"):format(table.concat(hooks, ", "), G.can.pullTimer and ("Last seen from " .. G.can.pullTimer .. ".") or "None seen yet: start one in a group and check again.")
+    out[#out+1] = G.can.groupMaps and "  Group positions: readable. The Summon line names who is not here."
+        or "  Group positions: not seen yet. Enter a dungeon with a group and check again. Unknown counts as here."
+end
+
+function G.kyTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.kyTickAt or 0) > now - 5 then return end
+    G.kyTickAt = now
+    if not G.kyHooked or now - G.kyHooked > 60 then G.kyHooked = now; pcall(G.kyHookTimers) end
+    if not G.kyAsked then G.kyAsked = true; if RequestRaidInfo then pcall(RequestRaidInfo) end end
+    if G.kyDirty then
+        G.kyDirty = nil
+        G.kyCache = nil
+        pcall(G.kySteps)
+        pcall(G.kyTell)
+        G.kyDraw()
+    end
+    if (G.kyTrimAt or 0) < now - 600 then G.kyTrimAt = now; ns.keysTrim(db, G.serverNow()); G.kyDirty = true end
+end
+
+function G.kyCmd(rest)
+    local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if word == "ready" then
+        local problems = G.readyCheck(true)
+        return #problems == 0 and "Ready check: no problems" or ("Ready check: %d problem%s"):format(#problems, #problems == 1 and "" or "s")
+    end
+    if word == "repair" then
+        local d = G.repairWarn("asked", true)
+        return d and ("Lowest piece %d%%"):format(d) or "Durability cannot be read here"
+    end
+    if word == "summon" then return G.summonAsk() end
+    if word == "briefing" or word == "card" then
+        assert(G.featureOn("briefings"), "Boss briefings are off in Settings, Feature switches.")
+        local want = G.placeKey(arg)
+        assert(want ~= "", "Name a dungeon or a boss, like /bl keys briefing deadmines")
+        local found, boss
+        for place in pairs(ns.BRIEFINGS) do if G.placeKey(place):find(want, 1, true) then found = found or place end end
+        if not found then
+            for place in pairs(ns.BRIEFINGS) do
+                for _, b in ipairs(ns.briefingBosses(db, place)) do if not found and G.placeKey(b):find(want, 1, true) then found, boss = place, b end end
+            end
+        end
+        assert(found, "No dungeon or boss by that name")
+        G.kyPlace, G.kyCard, G.kyCardSet = found, boss, nil
+        G.openView("runs")
+        return boss and (boss .. ", " .. found) or ("Boss briefings: " .. found)
+    end
+    if word == "tell" then G.kyCache = nil; G.kyTell(true); return "Your keys, attunements and lockouts are told to the guild" end
+    local states, n = G.kyStates(true), 0
+    for _, w in ipairs(ns.ATTUNEMENTS) do
+        local s = states[w.key]
+        if s.done or s.count > 0 then
+            n = n + 1
+            print(("|cffbb9a6eBlack Ledger:|r %s: %s"):format(w.name, s.done and "done" or ("%d of %d. Next: %s"):format(s.count, s.total, w.steps[s.nextStep].text)))
+        end
+    end
+    G.openView("runs")
+    return n == 0 and "No key or attunement started. Dungeons and raids lists them all" or ("%d started or done. Dungeons and raids lists them all"):format(n)
+end
+
+-- 0.99.0 (Ghost.lua): Ghost run and Battle replay. -----------------------------------------------------------
+-- The ghost lives on the Current run tracker and the alert center. The replay starts from the War Chronicle,
+-- plays on the world map and lists the fight on the Guild Map screen, with a tracker to pause and step.
+function G.gtDb() return G.gtSample or db end
+
+-- Inner Council clears one boss time for the whole guild: /bl ghost clear Stratholme, Baron.
+function G.ghostClear(text)
+    assert(G.council(), "Only Inner Council clears a guild time")
+    assert(courier and G.guildOK(), "Guild messages are not ready")
+    local placeText, bossText = tostring(text or ""):match("^(.-),%s*(.+)$")
+    assert(placeText and bossText ~= "", "Type /bl ghost clear, the place, a comma and the boss")
+    local place = assert(G.ghostPlace(placeText), "No guild times for that place")
+    local want, found = bossText:lower(), nil
+    for _, b in ipairs(ns.ghostBoard(db, place)) do
+        if b.name:lower():find(want, 1, true) and (not found or b.name < found.name) then found = b end
+    end
+    assert(found, "No guild time for that boss in " .. place)
+    local now = G.serverNow()
+    local json = ns.buildGhostClear(me, place, found.name, found, now)
+    local k, why = ns.receiveGhostClear(db, ns.decode(json), me, roster, now)
+    assert(k == "ghost-clear", type(why) == "string" and why or "Nothing to clear")
+    courier.broadcast(json)
+    if G.drawTracker then pcall(G.drawTracker, "run") end
+    return ("Cleared: %s in %s, %s by %s. The next real time takes its place"):format(found.name, place, ns.clock(found.s), found.by)
+end
+
+function G.ghostPlace(text)
+    local want = tostring(text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    local a = ns.runs(db).active
+    if want == "" then return a and a.place or (ns.runs(db).list[1] and ns.runs(db).list[1].place) end
+    local found
+    for place in pairs(ns.ghosts(db)) do if place:lower():find(want, 1, true) and (not found or place < found) then found = place end end
+    return found
+end
+
+function G.rpList() return G.gtSample and G.gtSample.replays or ns.replays(db) end
+
+function G.rpDrain()
+    local got = false
+    for _, rec in ipairs(G.rpState.done) do if ns.replayKeep(db, rec) then got = rec end end
+    G.rpState.done = {}
+    if got and G.featureOn("replay") then
+        G.alert("replay", ("A fight in %s is kept: %d kills, %d deaths. Replay fight on the War Chronicle plays it"):format(got.zone, got.kills, got.deaths), {subject = got.id})
+    end
+end
+
+function G.rpPositions()
+    local pos = {}
+    for name, p in pairs(G.gm and G.gm.members or {}) do if p.mapID and p.x and p.y and not tostring(name):find(":", 1, true) then pos[name] = p end end
+    if not G.instanceKind() then
+        local map, x, y = G.myMapSpot()
+        if map then pos[ns.shortName(me)] = {mapID = map, x = x, y = y}; G.can.replaySpot = true end
+    end
+    return pos
+end
+
+-- Battle replay: playing one back.
+function G.rpNow()
+    local list = G.rpList()
+    return G.rp.sel and list[G.rp.sel] or nil
+end
+
+function G.rpPaint()
+    local rec = G.rpNow()
+    local marks = rec and ns.replayAt(rec, G.rp.t or 0) or {}
+    local n = 0
+    if G.painter and G.painter.marks then
+        local size = ({Small = 7, Medium = 10, Large = 14})[db.ui.dotSize] or 10
+        local ok, used = pcall(G.painter.marks, "replay-world", rec and WorldMapFrame or nil, marks, size + 2)
+        n = ok and used or 0
+    end
+    if rec and n > 0 then G.can.replayMap = true end
+    G.rp.shown = n
+    return n
+end
+
+function G.rpDraw()
+    pcall(G.rpPaint)
+    if G.drawTracker then pcall(G.drawTracker, "replay") end
+    if G.nav and G.nav.view == "guildmap" and frame:IsShown() then pcall(refresh) end
+end
+
+function G.rpStop()
+    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rp = {}
+    G.gtSample = nil
+    G.rpDraw()
+    return "The replay is closed"
+end
+
+function G.rpStep()
+    local rec = G.rpNow()
+    if not rec then return G.rpStop() end
+    if G.rp.playing then
+        G.rp.t = (G.rp.t or 0) + ns.REPLAY_SPEED / 4
+        if G.rp.t >= rec.length then G.rp.t, G.rp.playing = rec.length, false end
+    end
+    G.rpDraw()
+end
+
+function G.rpPlay(i)
+    assert(G.featureOn("replay"), "Battle replay is off in Settings, Feature switches.")
+    local list = G.rpList()
+    assert(#list > 0, "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world")
+    i = math.max(1, math.min(#list, math.floor(tonumber(i) or 1)))
+    local rec = list[i]
+    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rp = {sel = i, t = 0, playing = true}
+    if C_Timer and C_Timer.NewTicker then G.rp.ticker = C_Timer.NewTicker(0.25, function() pcall(G.rpStep) end) end
+    -- The world map opens on the fight's zone. If the game refuses, the Guild Map screen still lists the fight.
+    if rec.mapID and WorldMapFrame then
+        if not InCombatLockdown or not InCombatLockdown() then
+            if WorldMapFrame.IsShown and not WorldMapFrame:IsShown() and ToggleWorldMap then pcall(ToggleWorldMap) end
+            if WorldMapFrame.SetMapID then pcall(WorldMapFrame.SetMapID, WorldMapFrame, rec.mapID) end
+        end
+    end
+    if cards.guildmap and cards.guildmap:IsShown() then G.openView("guildmap") end
+    G.rpDraw()
+    return ns.replayTitle(rec, i, #list) .. ". It plays on the world map. The Battle replay tracker pauses it"
+end
+
+function G.rpToggle()
+    local rec = G.rpNow()
+    if not rec then return G.rpPlay(1) end
+    if not G.rp.playing and (G.rp.t or 0) >= rec.length then G.rp.t = 0 end
+    G.rp.playing = not G.rp.playing
+    G.rpDraw()
+    return G.rp.playing and "The replay plays" or "The replay is paused"
+end
+
+function G.rpTrackerLines()
+    local rec = G.rpNow()
+    if not rec then return {} end
+    local list = G.rpList()
+    local _, latest = ns.replayAt(rec, G.rp.t or 0)
+    local out = {{("%s. Fight %d of %d"):format(rec.zone, G.rp.sel, #list), "gold"},
+        {("%s of %s%s"):format(ns.clock(G.rp.t or 0), ns.clock(rec.length), G.rp.playing and "" or ". Paused")},
+        {latest and ns.replayEventText(latest) or "Before the first blow"}}
+    if (G.rp.shown or 0) == 0 then out[#out+1] = {"Open the world map on " .. rec.zone .. ", or read it on the Guild Map screen"} end
+    return out
+end
+
+function G.gtCheckLines(out)
+    out[#out+1] = ((G.can.replayMap and "  Battle replay: dots painted on the world map. ")
+        or (G.can.replaySpot and "  Battle replay: your place is readable. No replay has painted the world map yet. ")
+        or "  Battle replay: the game has given no map place yet. A replay then lists the fight on the Guild Map screen. ")
+        .. ("%d fights kept."):format(#ns.replays(db))
+end
+
+function G.gtTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    if (G.gtTickAt or 0) > now - ns.REPLAY_STEP then return end
+    G.gtTickAt = now
+    if G.featureOn("replay") then
+        pcall(ns.replaySample, G.rpState, G.rpPositions(), now)
+        pcall(G.rpDrain)
+    end
+    if G.featureOn("ghostrun") and ns.runs(db).active and G.drawTracker then pcall(G.drawTracker, "run") end
+end
+
+function G.gtCmd(word, rest)
+    rest = tostring(rest or "")
+    local sub = rest:match("^%s*(%S*)")
+    if word == "ghost" then
+        assert(G.featureOn("ghostrun"), "Ghost run is off in Settings, Feature switches.")
+        if sub:lower() == "clear" then return G.ghostClear(rest:match("^%s*%S+%s*(.-)%s*$")) end
+        local place = assert(G.ghostPlace(rest), "No guild times for that place yet. Finish a run with a boss down and the times are shared when you leave")
+        local board = ns.ghostBoard(db, place)
+        assert(#board > 0, "No guild times in " .. place .. " yet. Yours will be the first")
+        for _, b in ipairs(board) do print(("|cffbb9a6eBlack Ledger:|r %s %s, %s"):format(b.name, ns.clock(b.s), b.by)) end
+        return ("The guild's best time to each boss in %s, from the start of the run"):format(place)
+            .. (G.council() and ". /bl ghost clear, the place, a comma and the boss clears a bad time" or "")
+    end
+    if sub == "stop" then return G.rpStop() end
+    if sub == "pause" or sub == "play" then return G.rpToggle() end
+    if sub == "next" then return G.rpPlay((G.rp.sel or 0) + 1) end
+    if sub == "" and not G.rp.sel then
+        local list = G.rpList()
+        for i, r in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. ns.replayTitle(r, i, #list)) end
+        if #list == 0 then return "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world" end
+        return "/bl replay 1 plays the newest. /bl replay pause, next, stop"
+    end
+    return G.rpPlay(tonumber(sub) or G.rp.sel or 1)
+end
