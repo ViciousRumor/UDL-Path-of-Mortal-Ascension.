@@ -905,7 +905,7 @@ function G.refreshWords()
         for _, w in ipairs(groups[where]) do rows[#rows+1] = "  " .. w[1] .. ": " .. w[2] end
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Type any of these in Find a screen. The ? on each screen lists the names it uses."
+    rows[#rows+1] = "Type any of these in Search. The ? on each screen lists the names it uses."
     G.wdDetails(table.concat(rows, "\n"))
 end
 

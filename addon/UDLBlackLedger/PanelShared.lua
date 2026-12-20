@@ -923,9 +923,11 @@ end
 
 function G.findSearch(text)
     local seen, out = {}, {}
+    -- 0.105.0: a typed action comes first.
+    for _, it in ipairs(ns.searchActions(text)) do if #out < 3 then out[#out+1] = it end end
     for _, it in ipairs(ns.findItems(G.findIndex(), text, 20)) do
         local id = it.kind .. "|" .. tostring(it.key) .. "|" .. tostring(it.label or it.text)
-        if not seen[id] and #out < 8 then seen[id] = true; out[#out+1] = it end
+        if not seen[id] and #out < 10 then seen[id] = true; out[#out+1] = it end
     end
     return out
 end

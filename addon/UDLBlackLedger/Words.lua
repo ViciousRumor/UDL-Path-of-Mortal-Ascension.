@@ -1,5 +1,5 @@
 -- The Black Ledger: every name it uses, in one plain line (0.86.1).
--- Shown on Guild, Words and names; found by Find a screen; and listed under the ? of each screen that uses them.
+-- Shown on Guild, Words and names; found by Search; and listed under the ? of each screen that uses them.
 local _, ns = ...
 
 -- {term, what it means, where it lives}
@@ -10,7 +10,7 @@ ns.WORDS = {
     {"Feature switches", "Turn any part of the Black Ledger off", "Settings"},
     {"Profiles", "One-click setups of trackers and alerts, like Hunter or Quiet", "Settings"},
     {"Alert center", "Each alert's sound, banner, chat line and how often it may repeat", "Settings"},
-    {"Find a screen", "The search box at the top of the side menu", "Side menu"},
+    {"Search", "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", "Side menu"},
     -- Rank and glory
     {"Favor", "Progress toward your next rank. Only from quests and Oaths Inner Council judges", "Path"},
     {"War Oath", "A Sworn Oath for PvP deeds. Earns Favor when Inner Council verifies it", "Path"},
