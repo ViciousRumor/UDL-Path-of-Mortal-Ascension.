@@ -9,6 +9,15 @@ The owner's picks for every screen, tracker and name are on the Take stock tab o
 - The owner says the Test in game tab is far enough along. Nothing is redesigned on top of untested screens.
 - The owner has gone through the Take stock tab. A blank answer means the pick in its column F.
 
+## The owner's priorities, December 20, 2026
+
+- The overhaul happens as soon as possible. How much testing comes first is the owner's pick on Decide row 128.
+- Every part of the addon gets a full check for anything missed in development. The Full check tab of the spreadsheet lists the areas and where each stands.
+- The Path comes first in the overhaul. Its look and its working must be right: plan, track, prove, send, read the judgment.
+- The evidence system is thought through end to end before any screen of it is redrawn.
+- Nothing goes to CurseForge until the addon is built, checked and overhauled.
+- Public and in-game text never makes the guild sound weak. Say what the guild does to its enemies, not what they do to it.
+
 ## The golden rule
 
 A member must understand what is going on. Everything is customizable, convenient and explained.
