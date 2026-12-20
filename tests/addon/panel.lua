@@ -6393,8 +6393,25 @@ do
     local asked
     local oldParty = vigil.env.C_PartyInfo
     vigil.env.C_PartyInfo = {RequestInviteFromUnit = function(name) asked = name end}
+    -- 0.102.2: a run link acts only for the member who posted it.
+    local sh, sn, sruns = vns.linkify("join [UDL Run Morth: Deadmines]", "Morth-Realm")
+    check(sn == 1 and sruns[1] == "Morth" and sh:find("|Haddon:UDLBlackLedger:Run:Morth|h", 1, true), "a run link from its own leader shows as a link")
+    sh, sn = vns.linkify("join [UDL Run Bone: Deadmines]", "Morth")
+    check(sn == 0 and sh == "join [UDL Run Bone: Deadmines]" and select(2, vns.linkify("join [UDL Run Bone: Deadmines]")) == 0, "a run link that names someone else stays plain words")
+    VP.linkRuns = nil
+    local refused = VP.linkClick("addon:UDLBlackLedger:Run:Morth")
+    check(asked == nil and refused:find("Nothing was sent", 1, true), "a run link nobody posted sends nothing")
+    VP.chatFilter(nil, "CHAT_MSG_GUILD", "join [UDL Run Bone: Deadmines]", "Morth")
+    VP.linkClick("addon:UDLBlackLedger:Run:Bone")
+    check(asked == nil, "nor does one posted in another member's name")
+    local _, runMsg = VP.chatFilter(nil, "CHAT_MSG_GUILD", "join [UDL Run Morth: Deadmines]", "Morth")
+    check(type(runMsg) == "string" and runMsg:find("|Haddon:UDLBlackLedger:Run:Morth|h", 1, true), "guild chat shows the leader's own run link")
     VP.linkClick("addon:UDLBlackLedger:Run:Morth")
     check(asked == "Morth", "selecting a run link asks its leader for an invite")
+    asked = nil
+    VP.linkRuns.morth = vigil.env.time() - vns.LINK_RUN_SECONDS - 1
+    VP.linkClick("addon:UDLBlackLedger:Run:Morth")
+    check(asked == nil, "an old run link sends nothing")
     vigil.env.C_PartyInfo = oldParty
     check(VP.linkClick("item:123") == nil, "other links are left alone")
     vns.setFeature(vdb.ui, "chatlinks", false)
