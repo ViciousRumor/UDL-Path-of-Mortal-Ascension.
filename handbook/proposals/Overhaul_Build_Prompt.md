@@ -99,9 +99,11 @@ The owner wants the polished look of the newest addons. Build it as skins, so th
 - Motion is short and optional: a fade in for windows and alerts, a slide for the splash, a soft pulse on what waits for you.
 - Icons come from one set, drawn at one weight. Game icons stay for spells, items and classes.
 - Offer skins: Bone (the current look), Rounded, Flat, Glass and Minimal. The theme colors work with each.
+- Rounded is the default skin. The owner chose it on December 20, 2026 (Decide tab, row 122). A member can switch to any other skin in Settings.
+- Rounded means: 14 px window corners, 10 px card corners, 8 px buttons and tabs, pill shaped tier chips, a soft shadow under the window and each card, and a crimson main button with a gold edge.
 - Keep the guild emblem, Cinzel and Crimson Pro. Do not change them.
 - Settings: skin, accent color, corner size, shadow on or off, motion on or off, window opacity, scale and text size.
-- Show the owner three mockups of one screen in the new look before building it into every screen.
+- The owner has seen the War Room, Settings, the login splash and a tracker in each look: claude.ai/artifact/J4Z7cLaoVZFHqLSMNQPk88. Match those mockups.
 
 ### Stage 4. Move every screen onto the frame
 
