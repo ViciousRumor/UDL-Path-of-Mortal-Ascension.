@@ -223,8 +223,106 @@ ns.SPLASH_PLACES = {{key = "top", name = "Top", point = "TOP", y = -120}, {key =
 ns.SPLASH_SOUNDS = {{key = "none", name = "No sound"}, {key = "horn", name = "Horn"}, {key = "rush", name = "Rush"}, {key = "legendary", name = "Legendary"}}
 ns.SPLASH_COLORS = {{key = "bone", name = "Bone", rgb = {.92, .88, .82}}, {key = "gold", name = "Gold", rgb = {1, .84, .45}},
     {key = "crimson", name = "Crimson", rgb = {.95, .40, .35}}, {key = "white", name = "White", rgb = {1, 1, 1}}}
-ns.SPLASH_PIECES = {{key = "emblem", name = "Emblem"}, {key = "you", name = "You"}, {key = "waiting", name = "Waiting"},
-    {key = "next", name = "Next step"}, {key = "news", name = "News"}}
+-- The lines in the order they show. full: the name in chat and in the guide.
+ns.SPLASH_PIECES = {{key = "emblem", name = "Emblem"}, {key = "you", name = "You"},
+    {key = "away", name = "Away", full = "Since you were away"}, {key = "waiting", name = "Waiting"},
+    {key = "council", name = "Council", full = "Inner Council work"}, {key = "next", name = "Next step"},
+    {key = "event", name = "Event", full = "Today's event"}, {key = "oath", name = "Oath", full = "Oath closest to done"},
+    {key = "whispers", name = "Whispers", full = "Today's Whispers"}, {key = "omens", name = "Omens", full = "Tonight's Omens"},
+    {key = "rite", name = "Rite", full = "Weekly Rite"}, {key = "locks", name = "Lockouts", full = "Lockouts and keys"},
+    {key = "online", name = "Online", full = "Guildmates on now"}, {key = "games", name = "Games", full = "Open games"},
+    {key = "repair", name = "Repair", full = "Repair and bags"}, {key = "tip", name = "Tip", full = "Tip of the day"},
+    {key = "news", name = "News"}}
+ns.SPLASH_AWAY = 3600           -- seconds offline before Since you were away has anything to say
+ns.SPLASH_REPAIR = 30           -- percent: a lower piece is worth a line
+ns.SPLASH_BAGS = 4              -- free slots: fewer is worth a line
+-- Tip of the day: one a day, in turn. Each opens the screen it is about.
+ns.SPLASH_TIPS = {
+    {"Home shows What should I do now: your best next step in one line", nil},
+    {"A Call to Arms from World PvP tells the whole guild where you fight", "worldpvp"},
+    {"Name a camper Kill on Sight and every member is warned when they are near", "intel"},
+    {"Bank your Souls at a town, a graveyard or the rally point before you risk them", "souls"},
+    {"Lock a Bone Deck hand at the dungeon door for more Souls from the run", "bonedeck"},
+    {"Keep all of today's Whispers to grow your streak", "whispers"},
+    {"The Guild map shows guildmates in your zone and where enemies were seen", "guildmap"},
+    {"A bounty is claimed when the target dies with you targeting them", "bounties"},
+    {"Looking for group lists guildmates who need the same dungeon", "lfg"},
+    {"Every alert has its own sound, banner and voice in Settings, Alert center", "settings"},
+    {"Streamer mode hides member names. /bl streamer turns it on or off", "settings"},
+    {"Each nameplate mark has its own icon, size and place in Settings", "settings"},
+    {"The Calendar lists guild events. Sign up so the leader can plan", "calendar"},
+    {"The War Room shows who holds the Crown of Bones and where the Blood Moon rises", "warroom"},
+}
+function ns.splashTip(day)
+    local t = ns.SPLASH_TIPS[(math.floor(tonumber(day) or 0) % #ns.SPLASH_TIPS) + 1]
+    return {text = t[1], view = t[2]}
+end
+local function plural(n, word) return ("%d %s%s"):format(n, word, n == 1 and "" or "s") end
+-- The Oath closest to done. items: {{name, st (open, sent, fix), have, need}}. Counted progress first, then one
+-- that only waits on its judges. An Oath with nothing to report says nothing.
+function ns.splashOath(items)
+    local best, bestScore
+    for _, it in ipairs(items or {}) do
+        local score
+        if tonumber(it.have) and tonumber(it.need) and it.need > 0 and it.have > 0 then score = math.min(1, it.have / it.need)
+        elseif it.st == "sent" then score = 1.5 end
+        if score and (not bestScore or score > bestScore) then best, bestScore = it, score end
+    end
+    if not best then return nil end
+    if best.st == "sent" then return ("Oath closest to done: %s. Proof sent, Inner Council judges it"):format(best.name) end
+    return ("Oath closest to done: %s, %d of %d"):format(best.name, best.have, best.need)
+end
+-- The text of each added line, or nil when it has nothing to say.
+ns.SPLASH_TEXT = {
+    away = function(d)
+        local parts = {}
+        if (d.kos or 0) > 0 then parts[#parts+1] = plural(d.kos, "Kill on Sight name") end
+        if (d.bounties or 0) > 0 then parts[#parts+1] = d.bounties == 1 and "1 bounty" or (d.bounties .. " bounties") end
+        if (d.marks or 0) > 0 then parts[#parts+1] = plural(d.marks, "gank mark") end
+        if (d.events or 0) > 0 then parts[#parts+1] = plural(d.events, "event") end
+        return #parts > 0 and ("Since you were away: " .. table.concat(parts, ", ")) or nil
+    end,
+    council = function(d) return (d.n or 0) > 0 and ("Inner Council work: " .. table.concat(d.parts, ", ")) or nil end,
+    event = function(d)
+        if not d.title then return nil end
+        return ("Today's event: %s at %s%s"):format(d.title, d.time, (d.more or 0) > 0 and (", and %d more"):format(d.more) or "")
+    end,
+    oath = function(d) return d.text end,
+    whispers = function(d) return (d.all or 0) > 0 and d.kept < d.all and ("Today's Whispers: %d of %d kept"):format(d.kept, d.all) or nil end,
+    omens = function(d) return d.text and ("Tonight's Omens: " .. d.text) or nil end,
+    rite = function(d)
+        if not d.place or d.done then return nil end
+        return ("Weekly Rite: %s with %s"):format(d.place, table.concat(d.cards or {}, ", "))
+    end,
+    locks = function(d)
+        local parts = {}
+        if (d.saved or 0) > 0 then parts[#parts+1] = ("%d saved, %s resets first"):format(d.saved, d.first or "one") end
+        if d.key then parts[#parts+1] = d.key end
+        return #parts > 0 and ("Lockouts and keys: " .. table.concat(parts, ". ")) or nil
+    end,
+    online = function(d) return (d.n or 0) > 0 and ("Guildmates on now: %d"):format(d.n) or nil end,
+    games = function(d) return d.text and ("Open games: " .. d.text) or nil end,
+    repair = function(d)
+        local parts = {}
+        if tonumber(d.durability) and d.durability < ns.SPLASH_REPAIR then parts[#parts+1] = ("lowest piece %d%%"):format(d.durability) end
+        if tonumber(d.free) and d.free < ns.SPLASH_BAGS then parts[#parts+1] = d.free == 1 and "1 bag slot free" or (d.free .. " bag slots free") end
+        return #parts > 0 and ("Repair and bags: " .. table.concat(parts, ", ")) or nil
+    end,
+    tip = function(d) return d.text and ("Tip of the day: " .. d.text) or nil end,
+}
+function ns.splashPieceFlip(ui, key)
+    local c = ns.splashConf(ui)
+    c.pieces[key] = not (c.pieces[key] ~= false)
+    return c.pieces[key]
+end
+function ns.splashPieceFind(word)
+    word = tostring(word or ""):lower()
+    if word == "" then return nil end
+    for _, p in ipairs(ns.SPLASH_PIECES) do
+        if p.key == word or p.name:lower() == word or (p.full and p.full:lower() == word) then return p end
+    end
+    return nil
+end
 function ns.splashConf(ui)
     ui.splash = type(ui.splash) == "table" and ui.splash or {}
     local c = ui.splash
@@ -252,28 +350,42 @@ function ns.splashDue(ui, day, on)
     c.lastDay = day
     return true
 end
--- The lines, five at most. info: {guild, name, rank, favor, target, waiting = {{title, n, view}}, step = {text, view},
--- news = {text, view}}. Each line: {text, view, kind}.
+-- The lines. info: {guild, name, rank, favor, target, waiting = {{title, n, view}}, step = {text, view},
+-- news = {text, view}, and one table for each added line: its facts, view and open}. Each line: {text, view, kind}.
+-- Every line can be turned off, and an added line shows only when it has something to say.
 function ns.splashLines(ui, info)
     local out = {}
-    if ns.splashPieceOn(ui, "emblem") then out[#out+1] = {text = info.guild or "Undead Lords", kind = "title"} end
-    if ns.splashPieceOn(ui, "you") and info.name then
+    local made = {}
+    made.emblem = function() return {text = info.guild or "Undead Lords", kind = "title"} end
+    made.you = function()
+        if not info.name then return nil end
         local you = info.name .. (info.rank and (", " .. info.rank) or "")
         if tonumber(info.favor) and tonumber(info.target) and info.target > 0 then
             local left = math.max(0, info.target - info.favor)
             you = you .. (left > 0 and (". %d Favor to your next rank"):format(left) or ". Your Favor is complete")
         end
-        out[#out+1] = {text = you, view = info.youView, kind = "you"}
+        return {text = you, view = info.youView}
     end
-    if ns.splashPieceOn(ui, "waiting") then
+    made.waiting = function()
         local parts, first = {}, nil
         for i, w in ipairs(info.waiting or {}) do
             if i <= 3 then parts[#parts+1] = ("%d %s"):format(w[2], w[1]) end
             first = first or w[3]
         end
-        out[#out+1] = {text = #parts > 0 and ("Waiting for you: " .. table.concat(parts, ", ")) or "Nothing is waiting for you", view = first, kind = "waiting"}
+        return {text = #parts > 0 and ("Waiting for you: " .. table.concat(parts, ", ")) or "Nothing is waiting for you", view = first}
     end
-    if ns.splashPieceOn(ui, "next") and info.step then out[#out+1] = {text = "Next: " .. info.step.text, view = info.step.view, kind = "next"} end
-    if ns.splashPieceOn(ui, "news") and info.news then out[#out+1] = {text = info.news.text, view = info.news.view, kind = "news"} end
+    made.next = function() return info.step and {text = "Next: " .. info.step.text, view = info.step.view} or nil end
+    made.news = function() return info.news and {text = info.news.text, view = info.news.view} or nil end
+    for _, p in ipairs(ns.SPLASH_PIECES) do
+        if ns.splashPieceOn(ui, p.key) then
+            local line
+            if made[p.key] then line = made[p.key]()
+            elseif type(info[p.key]) == "table" then
+                local text = ns.SPLASH_TEXT[p.key](info[p.key])
+                if text then line = {text = text, view = info[p.key].view, open = info[p.key].open} end
+            end
+            if line then line.kind = line.kind or p.key; out[#out+1] = line end
+        end
+    end
     return out
 end

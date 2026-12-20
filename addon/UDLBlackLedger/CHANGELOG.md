@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.102.0
+- **Twelve more splash lines** (Login splash; owner's pick, Decide row 112): Since you were away, Inner Council work (Council only), Today's event, Oath closest to done, Today's Whispers, Tonight's Omens, Weekly Rite, Lockouts and keys, Guildmates on now, Open games, Repair and bags, Tip of the day.
+- Each line has its own on or off in Settings, Login splash, and all are on from the start. **/bl splash online** turns one line on or off. **/bl splash lines** lists them.
+- A line shows only when it has something to say: nothing new since you left, no event today, every Whisper kept, an unclear omen, the Weekly Rite already done, no lockout, nobody on, no game waiting, sound gear and roomy bags all stay silent.
+- Selecting a line opens its screen. Repair and bags opens your character window or your bags.
+- Since you were away counts new Kill on Sight names, bounties, gank marks and events after an hour or more offline. Repair and bags speaks under 30 percent on a piece or under 4 free slots.
+- The spoken greeting is not built (Decide row 105).
+- **The Crown and Warden War Oaths** are in the catalog: The Crown Kept I to IV, The Crown Reclaimed I to V and The Warden's Watch I to V, approved by the owner.
+- **/bl test splash** shows every line with sample facts.
+- **Fix, The last word** (review of 0.99.0, Decide row 117): a member's addon now speaks only for that member. A stake or a claim passed on for someone else is refused, and an addon pays Souls back only for a last word it staked itself. Before, a forged stake in another member's name could be paid back or claimed for Souls nobody paid.
+- An open last word now reaches a member who logs in later only from its owner. When the avenger was offline as your Souls came back, their kill is told again at their next login and the stake goes to them then.
+- **Fix, Ghost run** (Decide row 118, built on the suggested pick): Inner Council can clear a bad boss time with **/bl ghost clear**, the place, a comma and the boss. The time is cleared on every addon, and its reporter cannot send that time again.
+
 ## 0.101.0
 - **Login splash** (a short window at login; its own small window): when a character logs in, a splash shows the emblem and guild name, your name, rank and Favor to your next rank, what waits for you, your next step, and one line of guild news: the war score or who holds the Crown. Selecting a line opens its screen. It fades after 8 seconds or on a click, and waits until you are out of combat. It shows once a day for each character.
 - **Splash settings** (Settings, Login splash): once a day, every login or off. 5, 8, 12 or 20 seconds. Small, Normal or Large. Top, Center or Bottom. No sound, Horn, Rush or Legendary. Bone, Gold, Crimson or White lines. Each of the five lines can be turned off. Streamer mode hides names on it.

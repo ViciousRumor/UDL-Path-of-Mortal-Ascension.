@@ -1,6 +1,6 @@
 # Into the Dark: the dungeon and raid guide
 
-Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.101.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
+Draft for the owner, December 19, 2026. Covers the Black Ledger through 0.102.0. Shown in the addon as a chapter of the Handbook screen; lines marked (coming) stay hidden there until the mark is removed. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for.
 
@@ -51,7 +51,7 @@ Don't know a word? Select it.
 - Inner Council verifies it and authorizes Favor. The addon never awards Favor.
 - No evidence. No verification. No Favor.
 - Dungeons and raids shows your runs, the guild's runs and the fastest clears.
-- Ghost run: the Current run tracker shows how far ahead or behind the guild's best time you are at each boss.
+- Ghost run: the Current run tracker shows how far ahead or behind the guild's best time you are at each boss. Inner Council can clear a wrong time.
 
 ## Bone Deck and the Weekly Rite
 

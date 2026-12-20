@@ -58,12 +58,49 @@ function ns.receiveGhost(db, record, sender, roster, now)
     end
     for i, name in ipairs(record.bosses) do
         local s, old = tonumber(record.secs[i]), place[name]
-        if not old or s < old.s or (s == old.s and who < old.by) then
+        -- A time Inner Council cleared does not come back from the member who reported it.
+        local c = ns.ghostCleared(db)[record.place .. "\n" .. name]
+        if c and c.who == who and s <= c.s then
+        elseif not old or s < old.s or (s == old.s and who < old.by) then
             if not old or s < old.s then new = new + 1 end
             place[name] = {s = s, by = who, at = tonumber(record.at) or now}
         end
     end
     return "ghost", {place = record.place, by = who, new = new}
+end
+-- Inner Council clears a bad time (0.102.0). The addon cannot check a reported time, so a wrong one stays the
+-- guild's best until an officer clears it. The cleared time is remembered so its reporter cannot send it again.
+ns.GHOST_CLEARED = 100
+function ns.ghostCleared(db)
+    db.ghostCleared = type(db.ghostCleared) == "table" and db.ghostCleared or {}
+    return db.ghostCleared
+end
+-- best: the time to clear, as the board shows it: {s, by}.
+function ns.buildGhostClear(me, place, boss, best, now)
+    return '{"schema":"udl.ghostclear","version":1,"by":' .. ns.quote(me) .. ',"place":' .. ns.quote(place) .. ',"boss":' .. ns.quote(boss)
+        .. ',"who":' .. ns.quote(best.by) .. ',"s":' .. math.floor(best.s) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
+end
+function ns.receiveGhostClear(db, record, sender, roster, now)
+    local m = roster[sender]
+    if not m then return nil, "not a guild member" end
+    if m.rank ~= "Inner Council" then return nil, "only Inner Council clears a time" end
+    if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    local s, at = tonumber(record.s), tonumber(record.at)
+    if type(record.place) ~= "string" or record.place == "" or #record.place > 60 or type(record.boss) ~= "string" or record.boss == "" or #record.boss > 60
+        or type(record.who) ~= "string" or record.who == "" or #record.who > 40 or not s or s ~= math.floor(s) or not at then return nil, "invalid clear" end
+    local cleared = ns.ghostCleared(db)
+    local key = record.place .. "\n" .. record.boss
+    local c = cleared[key]
+    if c and c.at >= at then return "ghost-old", c end
+    local n, oldest = 0, nil
+    for k, v in pairs(cleared) do n = n + 1; if not oldest or v.at < cleared[oldest].at then oldest = k end end
+    if not c and n >= ns.GHOST_CLEARED and oldest then cleared[oldest] = nil end
+    cleared[key] = {who = short(record.who), s = s, at = at, by = short(sender)}
+    local place = ns.ghosts(db)[record.place]
+    local best = place and place[record.boss]
+    local gone = false
+    if best and best.by == short(record.who) and best.s <= s then place[record.boss] = nil; gone = true end
+    return "ghost-clear", {place = record.place, boss = record.boss, who = short(record.who), by = short(sender), gone = gone}
 end
 -- One boss against the guild's best: "Baron Rivendare 24:10. 1:52 ahead of Morth."
 function ns.ghostText(db, place, boss, s, me)
