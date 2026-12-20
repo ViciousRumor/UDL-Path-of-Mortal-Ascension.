@@ -7,6 +7,9 @@ local _, ns = ...
 -- most once a day (placeholder rules, Claude's picks in the Policy Register). Souls only. Nothing earns Favor.
 
 ns.RARE_GAP = 600               -- seconds before the same rare is called again
+ns.RARE_NAME = 60               -- characters in a rare's name or zone: longer is refused
+ns.RARE_KEEP = 50               -- rares kept: the oldest goes first
+ns.RARE_MEMBER_GAP = 60         -- seconds before one member's next call of another rare is heard
 ns.RARE_KINDS = {rare = "Rare", rareelite = "Rare elite", worldboss = "World boss"}
 ns.PREMADE_AHEAD = 86400        -- a premade starts at most this far ahead
 ns.PREMADE_KEEP = 1800          -- and stays listed this long after its start
@@ -28,7 +31,7 @@ function ns.rares(db)
 end
 function ns.buildRare(me, name, kind, zone, map, x, y, now)
     return '{"schema":"udl.rare","version":1,"by":' .. ns.quote(me) .. ',"name":' .. ns.quote(clean(name, 60)) .. ',"kind":' .. ns.quote(kind)
-        .. ',"zone":' .. ns.quote(zone or "") .. ',"map":' .. math.floor(tonumber(map) or 0)
+        .. ',"zone":' .. ns.quote(clean(zone or "", ns.RARE_NAME)) .. ',"map":' .. math.floor(tonumber(map) or 0)
         .. ',"x":' .. math.floor((tonumber(x) or 0) * 10000 + 0.5) .. ',"y":' .. math.floor((tonumber(y) or 0) * 10000 + 0.5)
         .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
@@ -40,12 +43,25 @@ function ns.receiveRare(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member calls only what they saw" end
     if type(record.name) ~= "string" or record.name == "" or not ns.RARE_KINDS[record.kind] or type(record.zone) ~= "string" or record.zone == "" then return nil, "invalid rare" end
+    if #record.name > ns.RARE_NAME or #record.zone > ns.RARE_NAME then return nil, "invalid rare" end
     local fresh = ns.rareFresh(db, record.name, now)
     local map, x, y = tonumber(record.map) or 0, tonumber(record.x) or 0, tonumber(record.y) or 0
     local rares = ns.rares(db)
+    -- One call a minute for each member (0.102.1), so no addon can flood the guild with alerts.
+    local who = short(sender)
+    for name, r in pairs(rares) do
+        if name ~= record.name and r.by == who and r.at > now - ns.RARE_MEMBER_GAP then return nil, "one rare call a minute" end
+    end
     rares[record.name] = {by = short(sender), kind = record.kind, zone = record.zone, at = now,
         pin = map > 0 and x >= 0 and x <= 10000 and y >= 0 and y <= 10000 and {mapID = map, x = x / 10000, y = y / 10000, name = record.name} or nil}
-    for name, r in pairs(rares) do if r.at < now - 86400 then rares[name] = nil end end
+    local n = 0
+    for name, r in pairs(rares) do if r.at < now - 86400 then rares[name] = nil else n = n + 1 end end
+    while n > ns.RARE_KEEP do
+        local oldest
+        for name, r in pairs(rares) do if not oldest or r.at < rares[oldest].at or (r.at == rares[oldest].at and name < oldest) then oldest = name end end
+        rares[oldest] = nil
+        n = n - 1
+    end
     return fresh and "rare-again" or "rare", record.name
 end
 
