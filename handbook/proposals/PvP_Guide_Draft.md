@@ -1,6 +1,6 @@
 # War for the Dead: the PvP guide
 
-Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.100.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
+Draft for the owner, December 18, 2026. Covers the Black Ledger through 0.101.0. Shown in the addon as a chapter of the Handbook screen. Not yet part of the handbook or the websites.
 
 How it is read: the five lines under "What do I do" are all a member sees at first. Each line opens the section named after it. Everything below stays folded until asked for. Any name with a Words entry can be selected for its one-line meaning.
 
@@ -40,6 +40,9 @@ Don't know a word? Select it.
 - Same layer?: a guildmate beside you but not in sight is likely on another layer. Ask for an invite to join theirs.
 - War Camp: a plan for a guild campfire. Tick the piece you bring.
 - Battle replay: the last 20 open world fights are kept. Replay fight on the War Chronicle plays one on the world map.
+- Nearby enemies: each enemy shows race, guild, likely spec, stealth, rough range, targeting you and your guild's history with them. Hide any piece in Settings.
+- Nameplate mark: choose the icon, size, place, tint and glow for each kind of marked enemy in Settings, Nameplate marks.
+- A bounty enemy in sight raises an alert. With Big alerts on, it and Kill on Sight alerts flash mid-screen.
 - Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume and a Voice button for each alert.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
 - The last word: stake 5 to 50 banked Souls on your killer. The guildmate who kills them in the open world takes the stake.

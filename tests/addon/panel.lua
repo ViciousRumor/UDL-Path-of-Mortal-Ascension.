@@ -171,7 +171,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1367,7 +1367,7 @@ do
         "an overview row opens its screen under a header with its title and caption")
     G2.openTab("settings")
     do
-        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
+        local want = {"This character", "Game check", "Feature switches", "Profiles", "Records", "Trackers", "Alerts", "Alert center", "Myrkul speaks", "Login splash", "Nearby enemies card", "Nameplate marks", "War Room", "Wars", "Claimed Grounds and seasons", "Valor and reviews", "Fights", "Hierarchy of the Hunted", "Crown, Phylactery and Wraith Walk", "Pacts, Wardens and the Lure", "Bone Deck", "Myrkul's Omens", "Enemy intelligence", "Souls of the Slain", "Roster", "Maps and war fronts", "Window"}
         local okList = #G2.settingLinks >= #want
         for i, w in ipairs(want) do okList = okList and G2.settingLinks[i] and G2.settingLinks[i].label.text == w end
         check(okList, "Settings lists its sections on the left")
@@ -1427,7 +1427,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 42, "the check names the game interface and twenty nine things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 44, "the check names the game interface and twenty nine things")
 check(checkLines[20]:find("Boss kills: ", 1, true) and checkLines[21]:find("Bag counts: not readable", 1, true), "0.90.0: boss kills and bag counts are in the check")
 check(checkLines[10]:find("Zone: ", 1, true) and checkLines[11]:find("Nameplates", 1, true) and checkLines[12]:find("Enemy guild names", 1, true)
     and checkLines[14]:find("Duel results: not checked yet", 1, true) and checkLines[15]:find("Group invites", 1, true), "0.82.0: the war features' live tests are in the check")
@@ -1442,7 +1442,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 42, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 44, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -6111,7 +6111,9 @@ do
     check(#vns.enemyTipLines(vdb, "Nobodyknown", now, VP.today()) == 0, "an unknown enemy gets no line")
     check(vns.plateMark(vdb, "Catchme", now, VP.today()) == "skull" and vns.plateMark(vdb, "Nobodyknown", now, VP.today()) == nil, "a Kill on Sight enemy gets a skull")
     local plate = {CreateTexture = function() local t = {}; t.SetSize = function() end; t.SetPoint = function() end; t.SetTexture = function(_, x) t.tex = x end
-        t.Show = function() t.shown = true end; t.Hide = function() t.shown = false end; return t end}
+        t.Show = function() t.shown = true end; t.Hide = function() t.shown = false end
+        t.SetVertexColor = function() end; t.ClearAllPoints = function() end; t.SetTexCoord = function() end
+        t.SetBlendMode = function() end; t.SetShown = function(_, on) t.shown = on and true or false end; return t end}
     vigil.env.UnitExists = function(u) return u == "nameplate1" or saved[vigil][3](u) end
     vigil.env.UnitIsPlayer = function(u) return u == "nameplate1" or saved[vigil][2](u) end
     vigil.env.UnitIsEnemy = function(a, u) return u == "nameplate1" or saved[vigil][5](a, u) end
@@ -7089,6 +7091,226 @@ do
     check(env.printed[#env.printed]:find("Morth", 1, true), "names are back when it is off")
     vdb.ui.features.streamer = nil
     VP.stSync()
+    VP.openView("home")
+end
+do
+    -- 0.101.0: the login splash, the full enemy card and the nameplate icon picker.
+    local vns, VP = vigil.ns, vigil.ns.panel
+    local vdb, env = vigil.env.UDLBlackLedgerCharDB, vigil.env
+    local function slash(c, text) return c.env.SlashCmdList.UDLBLACKLEDGER(text) end
+    local now = env.time()
+    check(vns.wordFind("Login splash") ~= nil, "Words explains the Login splash")
+    check(vns.FEATURE_BY.splash and vns.FEATURE_BY.enemycard and vns.ALERT_BY.bountynear and vns.alertConf({}, "bountynear").banner == false
+        and vns.alertConf({}, "test").banner == true, "switches for the splash and the card, and a bounty-near alert whose banner waits for Big alerts")
+
+    -- Nameplate marks: the settings of a kind.
+    local ui = {}
+    local c = vns.markConf(ui, "kos")
+    check(c.on and c.icon == "raid8" and c.size == 22 and c.place == "above" and c.tint == "none" and c.glow == false and vns.markConf(ui, "nosuch") == nil,
+        "a mark starts as it always was: the skull, above the nameplate")
+    check(vns.markTexture(c) == "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" and vns.markTexture(vns.markConf(ui, "bounty")) == "Interface\\Icons\\INV_Misc_Coin_01",
+        "the skull and the coin are the first icons")
+    check(#vns.markIconList() == 21 and vns.markIconList()[1] == "raid1" and vns.markIconList()[9] == "class:WARRIOR" and vns.markIconList()[18] == "own",
+        "the Icon button steps through the 8 raid marks, the class icons and Their own class")
+    check(vns.markSet(ui, "kos", "icon", "star") == "Kill on Sight mark icon: Star" and c.icon == "raid1" and vns.markIconName(c) == "Star", "/bl mark kos icon star")
+    check(vns.markSet(ui, "kos", "icon", "mage") and c.icon == "class:MAGE" and vns.markTexture(c) == "Interface\\Icons\\ClassIcon_Mage", "a class icon by name")
+    local tex, coords = vns.markTexture(c, nil, {MAGE = {.25, .5, 0, .25}})
+    check(tex == "Interface\\WorldStateFrame\\Icons-Classes" and coords[1] == .25, "class icons come from the game's own sheet when it has one")
+    check(vns.markSet(ui, "kos", "icon", "own") and vns.markTexture(c, "Rogue") == "Interface\\Icons\\ClassIcon_Rogue" and vns.markIconName(c) == "Their own class"
+        and vns.markTexture(c, nil) == "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", "Their own class follows the enemy, and falls back to the skull")
+    check(vns.markSet(ui, "kos", "size", "30") and c.size == 30 and vns.markSet(ui, "kos", "size", "") and c.size == 16 and vns.markSet(ui, "kos", "size", "900") and c.size == 48, "a size is set or stepped, inside limits")
+    check(vns.markSet(ui, "kos", "place", "left") and c.place == "left" and vns.markSet(ui, "kos", "place", "") and c.place == "right", "a place is set or stepped")
+    check(vns.markSet(ui, "kos", "tint", "red") and vns.markTint(c)[1] == 1 and vns.markSet(ui, "kos", "glow") and c.glow == true, "a tint and a glow")
+    check(vns.markSet(ui, "kos", "off") and c.on == false and vns.markSet(ui, "kos", "reset") and vns.markConf(ui, "kos").icon == "raid8" and vns.markConf(ui, "kos").on, "off hides one kind, reset puts the skull back")
+    local line, why = vns.markSet(ui, "kos", "icon", "Frostbolt")
+    check(line == nil and why == "typed" and select(2, vns.markSet(ui, "nosuch", "on")):find("No such mark", 1, true), "any other icon name is looked up in the game")
+
+    -- Which kind an enemy is.
+    local mdb = {}
+    vns.guildWar(mdb).kos.Markfoe = {note = "", by = "Rumor", at = now}
+    mdb.bounties = {b1 = {status = "Open", target = "Coinfoe", expiresOn = "2999-01-01", placedAt = "2026-12-01"}, b2 = {status = "Open", target = "Markfoe", expiresOn = "2999-01-01", placedAt = "2026-12-01"}}
+    local kinds = vns.plateKinds(mdb, "Markfoe", now, "2026-12-20")
+    check(kinds[1] == "bounty" and kinds[2] == "kos" and #kinds == 2 and #vns.plateKinds(mdb, "Nobody", now, "2026-12-20") == 0, "an enemy can be several kinds, the bounty first")
+    local mui = {}
+    check(vns.plateKind(mdb, mui, "Markfoe", now, "2026-12-20") == "bounty", "the nameplate carries the best kind")
+    vns.markConf(mui, "bounty").on = false
+    check(vns.plateKind(mdb, mui, "Markfoe", now, "2026-12-20") == "kos" and vns.plateKind(mdb, mui, "Coinfoe", now, "2026-12-20") == nil, "a kind turned off hides just that mark")
+    vns.crown(mdb).thief = "Markfoe"
+    check(vns.plateKinds(mdb, "Markfoe", now, "2026-12-20")[1] == "crownthief" and vns.plateKinds(mdb, "Markfoe", now, "2026-12-20", {crownthief = false})[1] == "bounty", "the Crown-thief comes first while the Crown feature is on")
+
+    -- In game: the mark is painted as chosen.
+    local saved = {UnitExists = env.UnitExists, UnitIsPlayer = env.UnitIsPlayer, UnitIsEnemy = env.UnitIsEnemy, UnitName = env.UnitName, UnitClass = env.UnitClass,
+        plates = env.C_NamePlate, marks = vdb.ui.plateMarks, GetSpellTexture = env.GetSpellTexture, big = VP.bigAlert, bigAlerts = vdb.ui.bigAlerts, UnitRace = env.UnitRace,
+        Check = env.CheckInteractDistance, UnitBuff = env.UnitBuff, auras = env.C_UnitAuras}
+    local plate = env.CreateFrame("Frame")
+    env.C_NamePlate = {GetNamePlateForUnit = function(u) if u == "nameplate1" then return plate end end}
+    env.UnitExists = function(u) return u == "nameplate1" or saved.UnitExists(u) end
+    env.UnitIsPlayer = function(u) if u == "nameplate1" then return true end return saved.UnitIsPlayer(u) end
+    env.UnitIsEnemy = function(a, u) if u == "nameplate1" then return true end return saved.UnitIsEnemy(a, u) end
+    env.UnitName = function(u) if u == "nameplate1" then return "Paintfoe" end return saved.UnitName(u) end
+    env.UnitClass = function(u) if u == "nameplate1" then return "Rogue", "ROGUE" end return saved.UnitClass(u) end
+    vns.guildWar(vdb).kos.Paintfoe = {note = "", by = "Rumor", at = now}
+    vdb.ui.plateMarks = nil
+    check(VP.muPlate("nameplate1") == "kos" and plate.udlMark.shown and plate.udlMark.texturePath == "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+        and plate.udlMark.width == 22 and plate.udlMark.point[1] == "BOTTOM" and plate.udlGlow.shown == false, "untouched, a Kill on Sight enemy carries the skull above the nameplate")
+    slash(vigil, "mark kos icon own")
+    slash(vigil, "mark kos size 36")
+    slash(vigil, "mark kos place left")
+    slash(vigil, "mark kos tint gold")
+    slash(vigil, "mark kos glow")
+    check(plate.udlMark.texturePath == "Interface\\Icons\\ClassIcon_Rogue" and plate.udlMark.width == 36 and plate.udlMark.point[1] == "RIGHT" and plate.udlMark.color[2] == .82
+        and plate.udlGlow.shown == true, "each change repaints the nameplates in sight: icon, size, place, tint and glow")
+    env.GetSpellTexture = function(name) if name == "Frostbolt" then return 135846 end end
+    slash(vigil, "mark kos icon Frostbolt")
+    check(vdb.ui.plateMarks.kos.icon == "typed" and vdb.ui.plateMarks.kos.tex == 135846 and plate.udlMark.texturePath == 135846 and vns.markIconName(vdb.ui.plateMarks.kos) == "Frostbolt",
+        "a typed spell name uses that spell's icon")
+    local n = #env.printed
+    slash(vigil, "mark kos icon Nosuchspellatall")
+    check(vdb.ui.plateMarks.kos.tex == 135846 and env.printed[#env.printed]:find("knows no spell or item", 1, true), "an unknown name changes nothing and says so: " .. tostring(env.printed[#env.printed]))
+    if not env.UDLBlackLedgerFrame.shown then slash(vigil, "") end
+    VP.openTab("settings")
+    check(VP.mkPreviews.kos.tex.texturePath == 135846 and VP.mkPreviews.kos.tex.width == 26 and VP.mkPreviews.bounty.tex.texturePath == "Interface\\Icons\\INV_Misc_Coin_01",
+        "Settings shows a live preview of each mark")
+    VP.mkNameKind = "bounty"
+    env.UDLBlackLedgerMarkName:SetText("Frostbolt")
+    check(pcall(VP.mkTyped, VP.mkNameKind, env.UDLBlackLedgerMarkName:GetText()) and vdb.ui.plateMarks.bounty.tex == 135846, "the name box sets a kind's icon")
+    slash(vigil, "mark kos off")
+    check(plate.udlMark.shown == false, "off for one kind hides just that mark")
+    slash(vigil, "mark reset")
+    check(plate.udlMark.shown and plate.udlMark.texturePath == "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" and plate.udlMark.width == 22 and vdb.ui.plateMarks.bounty == nil, "Reset puts the skull and coin back")
+    slash(vigil, "test marks")
+    check(VP.mkSample == "kos" and VP.muTargetIcon and VP.muTargetIcon.shown, "/bl test marks shows a mark beside the target frame")
+    VP.mkSampleUntil = 0
+    VP.mkTick()
+    check(VP.mkSample == nil and VP.muTargetIcon.shown == false, "and it leaves by itself")
+
+    -- The full enemy card.
+    local e = {name = "Cardfoe", class = "ROGUE", level = 60, band = "High", kos = true, race = "Orc", guild = "Bad Company", spec = "Subtlety", range = "under 30 yd", rangeAt = now, targetingMe = now}
+    local first, second = vns.enemyCard(e, {killedUs = 3, weKilled = 1}, {}, now)
+    check(first == "Cardfoe  Orc Rogue 60  High  KOS" and second == "  <Bad Company>, likely Subtlety, can stealth, under 30 yd, targeting you, killed 3 of us, we killed them 1", "the card: " .. first .. " / " .. tostring(second))
+    local cui = {}
+    for _, p in ipairs(vns.CARD_PIECES) do vns.cardPieceFlip(cui, p.key) end
+    first, second = vns.enemyCard(e, {killedUs = 3, weKilled = 1}, cui, now)
+    check(first == "Cardfoe  Rogue 60  High  KOS" and second == nil and vns.cardPieceFlip(cui, "race") == true, "every piece can be hidden")
+    first, second = vns.enemyCard({name = "Plain", class = "WARRIOR", level = -1}, nil, {}, now)
+    check(first == "Plain  Warrior ??  Low" and second == nil, "nothing is claimed that the game did not show")
+    check(vns.rangeWord(true, true) == "under 10 yd" and vns.rangeWord(false, true) == "under 30 yd" and vns.rangeWord(false, false) == "over 30 yd" and vns.rangeWord(nil, nil) == nil, "rough range in three steps")
+    check(vns.specSign("Shadowform") == "Shadow" and vns.specSign("Fireball") == nil, "a telling buff or cast names a likely spec")
+    -- In game.
+    env.UnitRace = function(u) if u == "nameplate1" then return "Orc", "Orc" end end
+    env.CheckInteractDistance = function(u, i) return i == 4 end
+    env.C_UnitAuras = nil
+    env.UnitBuff = function(u, i) if u == "nameplate1" and i == 1 then return "Shadowform" end end
+    VP.nearby = {}
+    local seen = VP.intelSee("nameplate1", "nameplate")
+    check(seen and seen.race == "Orc" and seen.range == "under 30 yd" and seen.spec == "Shadow" and VP.can.enemyRange == "readable" and VP.can.enemyAuras == "readable",
+        "an enemy in sight is read: race, range and a telling buff")
+    VP.intelList = vns.intelNearby(VP.nearby, vdb, env.time(), 60)
+    local lines = VP.ecLines(10)
+    check(#lines == 2 and lines[1][1]:find("Paintfoe  Orc Rogue", 1, true) and lines[1][2] == "red" and lines[2][1]:find("likely Shadow", 1, true) and lines[2][1]:find("under 30 yd", 1, true),
+        "the Nearby enemies tracker shows the card on two lines: " .. tostring(lines[2] and lines[2][1]))
+    check(#VP.ecLines(1) == 1, "and never more lines than the tracker holds")
+    slash(vigil, "card range")
+    check(not VP.ecLines(10)[2][1]:find("yd", 1, true), "/bl card range hides the range")
+    slash(vigil, "card range")
+    vns.setFeature(vdb.ui, "enemycard", false)
+    lines = VP.ecLines(10)
+    check(#lines == 1 and lines[1][1] == vns.enemyLine(VP.intelList[1]), "with the switch off the line is as it was")
+    vdb.ui.features.enemycard = nil
+    env.CheckInteractDistance = function() error("blocked") end
+    VP.nearby = {}
+    seen = VP.intelSee("nameplate1", "nameplate")
+    check(seen.range == nil and VP.can.enemyRange == "closed", "a closed range call leaves range out")
+    local chk = {}
+    VP.mkCheckLines(chk)
+    check(#chk == 2 and chk[1]:find("closed here", 1, true) and chk[2]:find("readable out of combat", 1, true), "the check has a line for range and one for buffs")
+    -- Bounty near, and Big alerts.
+    local bigs = {}
+    VP.bigAlert = function(text) bigs[#bigs+1] = text end
+    vdb.bounties = vdb.bounties or {}
+    vdb.bounties.sightTest = {status = "Open", target = "Paintfoe", expiresOn = "2999-01-01", placedAt = "2026-12-01"}
+    vdb.ui.bigAlerts = false
+    VP.nearby, VP.alertLast = {}, {}
+    n = #env.printed
+    VP.intelSee("nameplate1", "nameplate")
+    check(env.printed[#env.printed]:find("Bounty: Paintfoe is near you", 1, true) and #bigs == 0, "an enemy with a bounty raises one alert, with no flash while Big alerts is off")
+    VP.intelSee("nameplate1", "nameplate")
+    check(#env.printed == n + 1, "once, not every second")
+    vdb.ui.bigAlerts = true
+    VP.nearby, VP.alertLast = {}, {}
+    VP.intelSee("nameplate1", "nameplate")
+    check(#bigs == 1 and bigs[1]:find("Bounty: Paintfoe", 1, true), "with Big alerts on it flashes mid-screen")
+    VP.intelAlert("Kill on Sight: Paintfoe near you", "kos", "Paintfoe")
+    check(#bigs == 2 and bigs[2]:find("Kill on Sight", 1, true), "and so does a Kill on Sight alert")
+    VP.intelAlert("High: Other near you", "threat", "Other")
+    check(#bigs == 2, "other threat alerts stay on the tracker")
+    vdb.bounties.sightTest = nil
+    vns.guildWar(vdb).kos.Paintfoe = nil
+    VP.bigAlert, vdb.ui.bigAlerts = saved.big, saved.bigAlerts
+    slash(vigil, "test card")
+    check(VP.nearby.Samplefoe and VP.nearby.Samplefoe.spec == "Subtlety" and #VP.ecLines(10) >= 3, "/bl test card shows two sample enemies")
+    VP.nearby, VP.intelList, VP.intelLast, VP.can.enemyRange, VP.can.enemyAuras, VP.can.enemySpecs = {}, nil, nil, nil, nil, nil
+    env.UnitExists, env.UnitIsPlayer, env.UnitIsEnemy, env.UnitName, env.UnitClass, env.C_NamePlate = saved.UnitExists, saved.UnitIsPlayer, saved.UnitIsEnemy, saved.UnitName, saved.UnitClass, saved.plates
+    env.GetSpellTexture, env.UnitRace, env.CheckInteractDistance, env.UnitBuff, env.C_UnitAuras = saved.GetSpellTexture, saved.UnitRace, saved.Check, saved.UnitBuff, saved.auras
+    vdb.ui.plateMarks = saved.marks
+
+    -- The login splash.
+    local sui = {}
+    local sc = vns.splashConf(sui)
+    check(sc.when == "day" and sc.seconds == 8 and sc.size == "normal" and sc.place == "top" and sc.sound == "none" and sc.color == "bone", "the splash starts as once a day, 8 seconds, at the top, silent")
+    check(vns.splashDue(sui, "2026-12-20") and not vns.splashDue(sui, "2026-12-20") and vns.splashDue(sui, "2026-12-21"), "once a day for each character")
+    sc.when = "login"
+    check(vns.splashDue(sui, "2026-12-21") and vns.splashDue(sui, "2026-12-21"), "or every login")
+    sc.when = "off"
+    check(not vns.splashDue(sui, "2026-12-22") and not vns.splashDue({}, "2026-12-22", false), "or never, by its setting or its switch")
+    local info = {guild = "Undead Lords", name = "Vigil", rank = "Squire", favor = 240, target = 380, waiting = {{"Seals", 2, "seals"}, {"Reviews", 1, "reviews"}},
+        step = {text = "Your next Oath: Bane of Casters", view = "quests"}, news = {text = "Morth holds the Crown of Bones", view = "warroom"}}
+    local sl = vns.splashLines({}, info)
+    check(#sl == 5 and sl[1].text == "Undead Lords" and sl[2].text == "Vigil, Squire. 140 Favor to your next rank" and sl[3].text == "Waiting for you: 2 Seals, 1 Reviews" and sl[3].view == "seals"
+        and sl[4].text == "Next: Your next Oath: Bane of Casters" and sl[5].text == "Morth holds the Crown of Bones", "five lines at most: " .. sl[2].text .. " / " .. sl[3].text)
+    local pui = {}
+    vns.splashConf(pui).pieces.news = false
+    vns.splashConf(pui).pieces.emblem = false
+    sl = vns.splashLines(pui, {name = "Vigil", waiting = {}})
+    check(#sl == 2 and sl[1].text == "Vigil" and sl[2].text == "Nothing is waiting for you", "each line can be turned off, and a quiet day says so")
+    -- In game.
+    local savedSplash, savedTried, savedStart = vdb.ui.splash, VP.spTried, VP.spStart
+    vdb.ui.splash = nil
+    VP.spTried, VP.spStart = nil, env.time() - 10
+    VP.inCombat = true
+    VP.spTick()
+    check(not (VP.spFrame and VP.spFrame.shown) and not VP.spTried, "the splash waits while you are in combat")
+    VP.inCombat = false
+    VP.spTick()
+    check(VP.spTried and VP.spFrame and VP.spFrame.shown and VP.spFrame.title.text == "Undead Lords" and VP.spFrame.rows[1].text.text:find("Vigil", 1, true), "out of combat it shows at login: " .. tostring(VP.spFrame and VP.spFrame.rows[1].text.text))
+    VP.spFrame.rows[2].view = "roster"
+    VP.spFrame.rows[2].scripts.OnClick(VP.spFrame.rows[2])
+    check(VP.spFrame.shown == false and VP.nav.view == "roster", "selecting a line closes it and opens that screen")
+    VP.spTried = nil
+    VP.spTick()
+    check(VP.spFrame.shown == false and VP.spTried, "it does not show a second time that day")
+    slash(vigil, "test splash")
+    check(VP.spFrame.shown and VP.spFrame.rows[1].text.text:find("140 Favor to your next rank", 1, true) and VP.spFrame.rows[4].text.text:find("War with <Sample Guild>", 1, true), "/bl test splash shows sample lines")
+    VP.spUntil = env.time() - 1
+    VP.spTick()
+    check(VP.spFrame.shown == false and VP.spSample == nil, "it fades by itself")
+    vns.splashConf(vdb.ui).place = "center"
+    vns.splashConf(vdb.ui).size = "large"
+    slash(vigil, "splash")
+    check(VP.spFrame.shown and VP.spFrame.point[1] == "CENTER", "/bl splash shows it where the member placed it")
+    vns.setFeature(vdb.ui, "streamer", true)
+    VP.stSync()
+    VP.spShow()
+    check(not VP.spFrame.rows[1].text.text:find("Vigil", 1, true), "Streamer mode hides names on it")
+    vdb.ui.features.streamer = nil
+    VP.stSync()
+    VP.spFrame.scripts.OnClick(VP.spFrame)
+    check(VP.spFrame.shown == false, "a click closes it")
+    vns.setFeature(vdb.ui, "splash", false)
+    slash(vigil, "splash")
+    check(VP.spFrame.shown == false, "with its switch off it does not show")
+    vdb.ui.features.splash = nil
+    vdb.ui.splash, VP.spTried, VP.spStart = savedSplash, true, savedStart
     VP.openView("home")
 end
 do

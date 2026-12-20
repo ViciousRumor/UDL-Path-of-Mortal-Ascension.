@@ -80,7 +80,7 @@ function ns.alertConf(ui, key)
     ui.alerts[key] = c
     if c.on == nil then c.on = true end
     if c.sound == nil then c.sound = true end
-    if c.banner == nil then c.banner = true end
+    if c.banner == nil then c.banner = def.banner ~= false end
     if c.chat == nil then c.chat = true end
     if c.speech == nil then c.speech = false end
     if c.voice == nil then c.voice = true end
@@ -412,4 +412,8 @@ ns.addAlert({key = "escort", name = "Escort requests", feature = "escorts", grou
 -- 0.100.0: Myrkul speaks and Streamer mode (Voice.lua).
 ns.addFeature({key = "myrkulvoice", name = "Myrkul speaks", line = "Each alert plays Myrkul's recorded line in place of its sound", group = "General"})
 ns.addFeature({key = "streamer", name = "Streamer mode", line = "Hides member names, notes, evidence and Council screens while you stream", group = "General", default = false})
+-- 0.101.0: the login splash, the full enemy card and the nameplate icon picker (Marks.lua).
+ns.addFeature({key = "splash", name = "Login splash", line = "A short window at login: you, what waits, your next step and guild news", group = "General"})
+ns.addFeature({key = "enemycard", name = "Nearby enemies: full card", line = "Race, guild, history, stealth, range and likely spec on each nearby enemy", group = "PvP"})
+ns.addAlert({key = "bountynear", name = "Bounty enemy near", group = "PvP", sound = "legendary", cooldown = 300, banner = false})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})

@@ -4912,7 +4912,7 @@ function G.playSound(name)
     if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
 end
 -- Every alert of the new modules goes through here: its switch, quiet hours, its cooldown, then banner, chat,
--- sound and speech as the member chose. opt: {subject (for the cooldown), sound, force (for /bl test)}.
+-- sound and speech as the member chose. opt: {subject (for the cooldown), sound, force (for /bl test), noChat}.
 G.alertLast = {}
 function G.alert(key, text, opt)
     opt = opt or {}
@@ -4925,7 +4925,7 @@ function G.alert(key, text, opt)
     if not c then return nil, why end
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
     if c.banner and not held then pcall(G.bigAlert, text) end
-    if c.chat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    if c.chat and not opt.noChat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
     if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
         G.playSound(opt.sound or (def and def.sound) or "rush")
     end
@@ -6794,7 +6794,10 @@ function G.refreshIntel()
     if #list == 0 then rows[#rows+1] = "  No enemy players in sight." end
     for i, e in ipairs(list) do
         if i > 10 then break end
-        rows[#rows+1] = ("  %s, threat %d%s"):format(safeText(ns.enemyLine(e)), e.score, e.together > 0 and (", with " .. e.together .. " other" .. (e.together == 1 and "" or "s")) or "")
+        local first, second = ns.enemyLine(e), nil
+        if G.featureOn("enemycard") then first, second = G.ecCard(e) end
+        rows[#rows+1] = ("  %s, threat %d%s"):format(safeText(first), e.score, e.together > 0 and (", with " .. e.together .. " other" .. (e.together == 1 and "" or "s")) or "")
+        if second then rows[#rows+1] = "  " .. safeText(second) end
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Kill on Sight (add or remove names on the World PvP screen):"
@@ -13562,6 +13565,543 @@ ns.addTest({key = "voice", about = "Myrkul speaks a sample line, and a sample of
         or "The game did not play the voice file, so alerts keep their old sounds. /bl streamer turns Streamer mode on or off"
 end})
 
+-- 0.101.0 (Marks.lua): the nameplate icon picker, the full enemy card and the login splash. --------------------
+-- Nameplate marks: each of the six kinds has its own icon, size, place, tint and glow.
+function G.mkFlags()
+    return {crownthief = G.featureOn("crown"), blacklist = G.featureOn("blacklist"), hunted = G.featureOn("hunted")}
+end
+function G.mkKindFor(unit)
+    if G.mkSample and unit == "target" then return G.mkSample, "ROGUE" end
+    if not (db and db.ui and G.featureOn("platemarks")) then return nil end
+    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return nil end
+    local name = UnitName(unit)
+    if not G.readable(name) then return nil end
+    local kind = ns.plateKind(db, db.ui, name, time(), G.today(), G.mkFlags())
+    if not kind then return nil end
+    local ok, _, class = pcall(UnitClass or error, unit)
+    return kind, ok and G.readable(class) and class or nil
+end
+G.muMarkFor = G.mkKindFor
+G.MK_GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
+-- Paint one mark: its icon, size, tint and glow. cap keeps the Settings preview inside its row.
+function G.mkPaint(tex, glow, kind, class, cap)
+    local c = ns.markConf(db.ui, kind)
+    local path, coords = ns.markTexture(c, class, CLASS_ICON_TCOORDS)
+    tex:SetTexture(path)
+    if tex.SetTexCoord then
+        if coords then tex:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) else tex:SetTexCoord(0, 1, 0, 1) end
+    end
+    local size = cap and math.min(cap, c.size) or c.size
+    tex:SetSize(size, size)
+    local rgb = ns.markTint(c)
+    tex:SetVertexColor(rgb and rgb[1] or 1, rgb and rgb[2] or 1, rgb and rgb[3] or 1, 1)
+    if glow then
+        glow:SetShown(c.glow and true or false)
+        glow:SetSize(size * 1.8, size * 1.8)
+        local g = rgb or {1, .82, .2}
+        glow:SetVertexColor(g[1], g[2], g[3], 1)
+    end
+    return c
+end
+function G.mkMake(parent)
+    local tex = parent:CreateTexture(nil, "OVERLAY")
+    local glow = parent:CreateTexture(nil, "ARTWORK")
+    glow:SetTexture(G.MK_GLOW)
+    if glow.SetBlendMode then glow:SetBlendMode("ADD") end
+    glow:SetPoint("CENTER", tex, "CENTER", 0, 0)
+    glow:Hide()
+    return tex, glow
+end
+function G.muPlate(unit, gone)
+    local get = C_NamePlate and C_NamePlate.GetNamePlateForUnit
+    local ok, plate = pcall(get or error, unit)
+    local kind, class
+    if not gone then kind, class = G.mkKindFor(unit) end
+    if not ok or not plate or (plate.IsForbidden and plate:IsForbidden()) then
+        if kind then G.can.plateMarks = "blocked" end
+        return
+    end
+    local tex = plate.udlMark
+    if not kind then
+        if tex then tex:Hide() end
+        if plate.udlGlow then plate.udlGlow:Hide() end
+        return
+    end
+    local okTex = pcall(function()
+        if not tex then
+            tex, plate.udlGlow = G.mkMake(plate)
+            plate.udlMark = tex
+        end
+        local c = G.mkPaint(tex, plate.udlGlow, kind, class)
+        tex:ClearAllPoints()
+        if c.place == "left" then tex:SetPoint("RIGHT", plate, "LEFT", -2, 0)
+        elseif c.place == "right" then tex:SetPoint("LEFT", plate, "RIGHT", 2, 0)
+        else tex:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
+        tex:Show()
+    end)
+    G.can.plateMarks = okTex and "attached" or "blocked"
+    return okTex and kind or nil
+end
+function G.muTargetMark()
+    local kind, class
+    if G.mkSample or G.can.plateMarks == "blocked" or (db and db.ui and db.ui.markOnTarget) then kind, class = G.mkKindFor("target") end
+    if not kind then if G.muTargetIcon then G.muTargetIcon:Hide() end return nil end
+    if not G.muTargetIcon then
+        local f = CreateFrame("Frame", "UDLBlackLedgerTargetMark", UIParent)
+        f:SetSize(26, 26)
+        if TargetFrame then f:SetPoint("BOTTOMLEFT", TargetFrame, "TOPLEFT", 4, -6) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 180) end
+        f.tex, f.glow = G.mkMake(f)
+        f.tex:SetPoint("CENTER", f, "CENTER", 0, 0)
+        G.muTargetIcon = f
+    end
+    G.mkPaint(G.muTargetIcon.tex, G.muTargetIcon.glow, kind, class)
+    G.muTargetIcon:Show()
+    return kind
+end
+-- Every nameplate in sight again, after a setting changed or a name joined a list.
+function G.mkRepaint()
+    if not (db and db.ui) then return end
+    for i = 1, 40 do
+        local unit = "nameplate" .. i
+        if UnitExists and UnitExists(unit) then pcall(G.muPlate, unit) end
+    end
+    pcall(G.muTargetMark)
+end
+-- A typed spell or item name: its icon, from whatever the game answers.
+function G.mkResolve(text)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then return nil end
+    local function good(v) return G.readable(v) and (type(v) == "number" or (type(v) == "string" and v ~= "")) and v or nil end
+    local tex
+    if C_Spell and C_Spell.GetSpellTexture then local ok, t = pcall(C_Spell.GetSpellTexture, text); tex = ok and good(t) or nil end
+    if not tex and GetSpellTexture then local ok, t = pcall(GetSpellTexture, text); tex = ok and good(t) or nil end
+    if not tex and GetSpellInfo then local ok, _, _, t = pcall(GetSpellInfo, text); tex = ok and good(t) or nil end
+    if not tex and GetItemInfoInstant then local ok, _, _, _, _, t = pcall(GetItemInfoInstant, text); tex = ok and good(t) or nil end
+    if not tex and GetItemInfo then local ok, _, _, _, _, _, _, _, _, _, t = pcall(GetItemInfo, text); tex = ok and good(t) or nil end
+    return tex, text
+end
+function G.mkTyped(kind, text)
+    local c = assert(ns.markConf(db.ui, kind), "No such mark. Try kos, wanted, bounty, blacklist, hunted or crownthief")
+    local tex, clean = G.mkResolve(text)
+    assert(tex, "The game knows no spell or item by that name. An item must have been seen this session")
+    c.icon, c.tex, c.label = "typed", tex, clean
+    G.mkRepaint()
+    return ns.MARK_KIND[kind].name .. " mark icon: " .. clean
+end
+
+-- The full enemy card: race, guild, history, stealth and targeting on the Nearby enemies tracker and the Enemy
+-- intelligence screen. Range and likely spec only when the game answers. Never an enemy the game does not show.
+function G.ecAuraName(unit, i)
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok then return nil, "closed" end
+        if data == nil then return nil, "end" end
+        if not (type(data) == "table" and G.readable(data.name)) then return nil, "secret" end
+        return data.name
+    end
+    if UnitBuff then
+        local ok, name = pcall(UnitBuff, unit, i)
+        if not ok then return nil, "closed" end
+        if name == nil then return nil, "end" end
+        if not G.readable(name) then return nil, "secret" end
+        return name
+    end
+    return nil, "closed"
+end
+function G.ecRead(e, unit, fresh)
+    local now = time()
+    if UnitRace then
+        local ok, race = pcall(UnitRace, unit)
+        if ok and G.readable(race) and type(race) == "string" and race ~= "" then e.race = race end
+    end
+    if fresh and ns.openBountiesOn and #ns.openBountiesOn(db, e.name, G.today()) > 0 then pcall(G.ecBountyNear, e, unit == "target") end
+    if not G.featureOn("enemycard") then return end
+    if InCombatLockdown and InCombatLockdown() or G.inCombat then return end
+    -- Range: the game answers two distances, out of combat only.
+    if CheckInteractDistance and ns.cardPieceOn(db.ui, "range") then
+        local okN, near = pcall(CheckInteractDistance, unit, 3)
+        local okM, mid = pcall(CheckInteractDistance, unit, 4)
+        if okN and okM and G.readable(near) and G.readable(mid) then
+            G.can.enemyRange = "readable"
+            e.range, e.rangeAt = ns.rangeWord(near and true or false, mid and true or false), now
+        else
+            G.can.enemyRange = "closed"
+        end
+    end
+    -- Likely spec: a buff that gives it away. Read at most every 5 seconds for each enemy.
+    if ns.cardPieceOn(db.ui, "spec") and now - (e.auraAt or 0) >= 5 then
+        e.auraAt = now
+        for i = 1, 16 do
+            local name, why = G.ecAuraName(unit, i)
+            if not name then
+                if why == "secret" or why == "closed" then G.can.enemyAuras = why end
+                break
+            end
+            G.can.enemyAuras = "readable"
+            local spec = ns.specSign(name)
+            if spec then e.spec = spec; G.can.enemySpecs = (G.can.enemySpecs or 0) + 1 end
+        end
+    end
+end
+G.ecOldSee = G.intelSee
+function G.intelSee(unit, source)
+    local e, fresh = G.ecOldSee(unit, source)
+    if e and source ~= "cast" then pcall(G.ecRead, e, unit, fresh) end
+    return e, fresh
+end
+-- A cast the game shows from an enemy can give a spec away too.
+G.ecOldCast = G.onIntelCast
+function G.onIntelCast(unit, a, b)
+    local r = G.ecOldCast(unit, a, b)
+    if not (db and db.ui) or db.ui.intelOff or type(unit) ~= "string" or not G.featureOn("enemycard") then return r end
+    if not (unit == "target" or unit == "focus" or unit == "mouseover" or unit:find("^nameplate")) then return r end
+    if not (UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return r end
+    local spellID = tonumber(b) or tonumber(a)
+    local name
+    if C_Spell and C_Spell.GetSpellName and spellID then name = select(2, pcall(C_Spell.GetSpellName, spellID)) end
+    if not name and GetSpellInfo and spellID then name = select(2, pcall(GetSpellInfo, spellID)) end
+    local spec = G.readable(name) and ns.specSign(name)
+    if spec then
+        local who = UnitName(unit)
+        local e = G.readable(who) and G.nearby[ns.shortName(who)]
+        if e then e.spec = spec; G.can.enemySpecs = (G.can.enemySpecs or 0) + 1 end
+    end
+    return r
+end
+function G.ecCard(e)
+    local ge = ns.guildWar(db).enemies[e.name]
+    return ns.enemyCard(e, ge, db.ui, time())
+end
+-- The tracker's lines: one for each enemy, and a second under it when the card has more to say.
+function G.ecLines(limit)
+    local out = {}
+    local full = G.featureOn("enemycard")
+    for _, e in ipairs(G.intelList or {}) do
+        if #out >= limit then break end
+        local color = (e.kos or e.band == "Deadly") and "red" or e.band == "High" and "gold" or nil
+        if full then
+            local first, second = G.ecCard(e)
+            out[#out+1] = {first, color}
+            if second and #out < limit then out[#out+1] = {second} end
+        else
+            out[#out+1] = {ns.enemyLine(e), color}
+        end
+    end
+    return out
+end
+-- A targeted bounty already gets its sighting line in chat, so this alert keeps to banner and sound then.
+function G.ecBountyNear(e, targeted)
+    local text = ("Bounty: %s is near you. A guild bounty is on their head"):format(e.name)
+    local c = ns.alertConf(db.ui, "bountynear")
+    local shown = G.alert("bountynear", text, {subject = e.name, force = e.sample, noChat = targeted})
+    if shown and db.ui.bigAlerts and not c.banner then pcall(G.bigAlert, text) end
+    return shown
+end
+-- Kill on Sight alerts flash mid-screen when Big alerts is on.
+G.ecOldIntelAlert = G.intelAlert
+function G.intelAlert(text, kind, name)
+    local r = G.ecOldIntelAlert(text, kind, name)
+    if kind == "kos" and db.ui.bigAlerts then pcall(G.bigAlert, ns.streamText(text)) end
+    return r
+end
+
+-- The login splash: a small window over the game, shown once a day for each character unless set otherwise.
+function G.spInfo()
+    if G.spSample then return G.spSample end
+    local fav = ns.favorSummary(db)
+    local info = {guild = "Undead Lords", name = me, rank = myRank(), youView = db.path and "favor" or nil,
+        favor = fav and fav.total, target = fav and fav.target and fav.target.total, waiting = {}}
+    local counts = G.badgeCounts()
+    for _, key in ipairs(ns.NOW_ORDER) do
+        if (counts[key] or 0) > 0 then info.waiting[#info.waiting+1] = {G.titles[key] or key, counts[key], key} end
+    end
+    local ok, step = pcall(G.whatNow)
+    info.step = ok and step or nil
+    local wars = ns.activeWars(db)
+    local crown = ns.crown and ns.crown(db)
+    if wars[1] and G.featureOn("wars") then
+        info.news = {text = ("War with <%s>: we %d, they %d"):format(wars[1].guild, wars[1].us.total, wars[1].them.total), view = "wars"}
+    elseif crown and crown.holder and G.featureOn("crown") then
+        info.news = {text = ns.shortName(crown.holder) .. " holds the Crown of Bones", view = "warroom"}
+    elseif crown and crown.thief and G.featureOn("crown") then
+        info.news = {text = "The Crown of Bones is stolen by " .. ns.shortName(crown.thief), view = "warroom"}
+    end
+    return info
+end
+function G.spMake()
+    if G.spFrame then return G.spFrame end
+    local f = CreateFrame("Button", "UDLBlackLedgerSplash", UIParent)
+    f:SetSize(440, 150)
+    if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.067, .063, .055, .94)
+    f.rule = f:CreateTexture(nil, "ARTWORK")
+    f.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.rule:SetVertexColor(.55, .12, .12, 1)
+    f.rule:SetHeight(2)
+    f.rule:SetPoint("TOPLEFT", 0, 0)
+    f.rule:SetPoint("TOPRIGHT", 0, 0)
+    f.emblem = f:CreateTexture(nil, "ARTWORK")
+    f.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
+    f.emblem:SetSize(44, 44)
+    f.emblem:SetPoint("TOPLEFT", 12, -12)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title:SetTextColor(.86, .79, .69)
+    f.rows = {}
+    for i = 1, 4 do
+        local r = CreateFrame("Button", nil, f)
+        r:SetHeight(20)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.text:SetPoint("LEFT", 0, 0)
+        r.text:SetPoint("RIGHT", 0, 0)
+        r.text:SetJustifyH("LEFT")
+        r:SetScript("OnClick", function(self)
+            local view = self.view
+            G.spHide()
+            if view then pcall(G.openView, view) end
+        end)
+        f.rows[i] = r
+    end
+    f:SetScript("OnClick", function() G.spHide() end)
+    f:Hide()
+    G.spFrame = f
+    return f
+end
+function G.spHide()
+    G.spUntil, G.spFadeEnd = nil, nil
+    if G.spFrame then G.spFrame:Hide(); if G.spFrame.SetAlpha then G.spFrame:SetAlpha(1) end end
+    G.spSample = nil
+end
+-- Draw and show it. Returns the lines shown.
+function G.spShow()
+    local c = ns.splashConf(db.ui)
+    local lines = ns.splashLines(db.ui, G.spInfo())
+    if #lines == 0 then return lines end
+    local f = G.spMake()
+    local size, place, color = ns.splashPick(ns.SPLASH_SIZES, c.size), ns.splashPick(ns.SPLASH_PLACES, c.place), ns.splashPick(ns.SPLASH_COLORS, c.color).rgb
+    local emblem = lines[1].kind == "title"
+    f.emblem:SetShown(emblem)
+    f.title:SetShown(emblem)
+    f.title:ClearAllPoints()
+    f.title:SetPoint("TOPLEFT", 66, -24)
+    if emblem then f.title:SetText(ns.streamText(lines[1].text)) end
+    local y, n = emblem and -64 or -12, 0
+    for i = emblem and 2 or 1, #lines do
+        n = n + 1
+        local r, line = f.rows[n], lines[i]
+        if r then
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 14, y)
+            r:SetPoint("TOPRIGHT", -14, y)
+            r.text:SetText(ns.streamText(line.text))
+            r.text:SetTextColor(color[1], color[2], color[3])
+            r.view = line.view
+            r:Show()
+            y = y - 20
+        end
+    end
+    for i = n + 1, #f.rows do f.rows[i]:Hide() end
+    f:SetSize(440, -y + 10)
+    f:ClearAllPoints()
+    f:SetPoint(place.point, UIParent, place.point, 0, place.y)
+    if f.SetScale then f:SetScale(size.scale) end
+    if f.SetAlpha then f:SetAlpha(1) end
+    f:Show()
+    G.spUntil, G.spFadeEnd = time() + c.seconds, nil
+    if c.sound ~= "none" then pcall(G.playSound, c.sound) end
+    return lines
+end
+function G.spTick()
+    if not (db and db.ui and me) then return end
+    local now = time()
+    G.spStart = G.spStart or now
+    -- At login: once the roster is known, a few seconds in, and never in combat.
+    if not G.spTried and roster[me] and now - G.spStart >= 6 and not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
+        G.spTried = true
+        if ns.splashDue(db.ui, G.today(), G.featureOn("splash")) then pcall(G.spShow) end
+    end
+    if G.spFadeEnd and now >= G.spFadeEnd then G.spHide() end
+    if G.spUntil and now >= G.spUntil then
+        G.spUntil = nil
+        if UIFrameFadeOut and G.spFrame then pcall(UIFrameFadeOut, G.spFrame, 1, 1, 0); G.spFadeEnd = now + 1 else G.spHide() end
+    end
+end
+
+-- Shared: the tick, the check lines, the commands, the samples and the Settings rows.
+function G.mkTick()
+    pcall(G.spTick)
+    if not (db and db.ui) then return end
+    local now = time()
+    if G.mkSampleUntil and now >= G.mkSampleUntil then G.mkSample, G.mkSampleUntil = nil, nil; pcall(G.muTargetMark) end
+    if (G.mkTickAt or 0) > now - 3 then return end
+    G.mkTickAt = now
+    if G.featureOn("platemarks") then pcall(G.mkRepaint) end
+end
+function G.mkCheckLines(out)
+    out[#out+1] = (G.can.enemyRange == "readable" and "  Enemy range: readable out of combat. The enemy card shows it.")
+        or (G.can.enemyRange == "closed" and "  Enemy range: closed here. The enemy card leaves it out.")
+        or "  Enemy range: not tried yet. Stand near an enemy player out of combat and check again."
+    out[#out+1] = ((G.can.enemyAuras == "readable" and "  Enemy buffs: readable out of combat. ")
+        or (G.can.enemyAuras == "secret" and "  Enemy buffs: secret here. Likely spec comes from casts alone. ")
+        or (G.can.enemyAuras == "closed" and "  Enemy buffs: closed here. Likely spec comes from casts alone. ")
+        or "  Enemy buffs: not tried yet. Target an enemy player out of combat and check again. ")
+        .. ("%d likely specs read."):format(G.can.enemySpecs or 0)
+end
+function G.mkCmd(word, rest)
+    rest = tostring(rest or "")
+    if word == "splash" then
+        assert(G.featureOn("splash"), "The login splash is off in Settings, Feature switches.")
+        local lines = G.spShow()
+        assert(#lines > 0, "Every line of the splash is turned off in Settings, Login splash")
+        return "The login splash shows. A click closes it"
+    end
+    if word == "card" then
+        local piece = rest:match("^%s*(%S*)")
+        for _, p in ipairs(ns.CARD_PIECES) do
+            if p.key == piece or p.name:lower() == piece then
+                local on = ns.cardPieceFlip(db.ui, p.key)
+                if G.drawTracker then pcall(G.drawTracker, "nearby") end
+                return "Enemy card, " .. p.name .. ": " .. G.onOff(on)
+            end
+        end
+        local parts = {}
+        for _, p in ipairs(ns.CARD_PIECES) do parts[#parts+1] = p.key .. " " .. G.onOff(ns.cardPieceOn(db.ui, p.key)) end
+        return "Enemy card pieces: " .. table.concat(parts, ", ") .. ". /bl card and a piece turns it on or off"
+    end
+    local kind, what, more = rest:match("^%s*(%S*)%s*(%S*)%s*(.-)%s*$")
+    kind, what = kind:lower(), what:lower()
+    if kind == "reset" or (kind == "" and what == "") then
+        if kind == "reset" then ns.markReset(db.ui); G.mkRepaint(); return "Every nameplate mark is back to its first look: the skull and the coin" end
+        for _, k in ipairs(ns.MARK_KINDS) do
+            local c = ns.markConf(db.ui, k.key)
+            print(("|cffbb9a6eBlack Ledger:|r %s (%s): %s, %s, size %d, %s, tint %s, glow %s"):format(k.name, k.key, G.onOff(c.on), ns.markIconName(c), c.size, c.place, c.tint, G.onOff(c.glow)))
+        end
+        return "/bl mark kos icon skull, size 28, place left, tint red, glow, off or reset"
+    end
+    local line, why = ns.markSet(db.ui, kind, what, more)
+    if not line and why == "typed" then return G.mkTyped(kind, more) end
+    assert(line, why)
+    G.mkRepaint()
+    return line
+end
+ns.addTest({key = "splash", about = "The login splash with sample lines", run = function()
+    G.spSample = {guild = "Undead Lords", name = me, rank = "Squire", favor = 240, target = 380, youView = "favor",
+        waiting = {{"Seals", 2, "seals"}, {"Reviews", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
+        news = {text = "War with <Sample Guild>: we 12, they 9", view = "wars"}}
+    G.spShow()
+    return "The login splash shows with sample lines. It fades by itself, or a click closes it"
+end})
+ns.addTest({key = "card", about = "Two sample enemies with the full card, and a bounty-near alert", run = function()
+    local now = time()
+    local a = ns.noteEnemy(G.nearby, {name = "Samplefoe", class = "ROGUE", level = 60, guild = "Sample Guild", source = "nameplate"}, now)
+    a.race, a.spec, a.range, a.rangeAt, a.targetingMe = "Orc", "Subtlety", "under 30 yd", now, now
+    local b = ns.noteEnemy(G.nearby, {name = "Samplemage", class = "MAGE", level = 58, source = "nameplate"}, now)
+    b.race, b.spec = "Troll", "Frost"
+    G.intelList = ns.intelNearby(G.nearby, db, now, G.intelLevel("player"))
+    if G.drawTracker then pcall(G.drawTracker, "nearby") end
+    G.ecBountyNear({name = "Samplefoe", sample = true})
+    return "Nearby enemies shows Samplefoe and Samplemage with the full card for a minute. An alert says a bounty is near"
+end})
+ns.addTest({key = "marks", about = "Each nameplate mark beside your target frame in turn", run = function()
+    local now = time()
+    G.mkSample, G.mkSampleUntil = "kos", now + 12
+    G.muTargetMark()
+    if C_Timer and C_Timer.After then
+        for i, k in ipairs({"bounty", "blacklist", "wanted", "hunted", "crownthief"}) do
+            C_Timer.After(i * 2, function() if G.mkSample then G.mkSample = k; pcall(G.muTargetMark) end end)
+        end
+    end
+    return "Your six nameplate marks show beside the target frame, one every 2 seconds, as you set them"
+end})
+function G.buildSightSettings(ui)
+    local function redraw() pcall(G.mkRepaint) end
+    G.settingRow("Login splash", true)
+    local function sp() return ns.splashConf(ui()) end
+    G.settingChoice("Login splash", "Once a day", function() sp().when = ns.cycleNext(ns.SPLASH_WHEN, sp().when, "key") end,
+        function() return "A short splash when this character logs in", ns.splashPick(ns.SPLASH_WHEN, sp().when).name end)
+    G.settingChoice("Splash time", "8 seconds", function() sp().seconds = ns.cycleNext(ns.SPLASH_SECONDS, sp().seconds) end,
+        function() return "It fades by itself, or on a click", sp().seconds .. " seconds" end)
+    G.settingChoice("Splash size", "Normal", function() sp().size = ns.cycleNext(ns.SPLASH_SIZES, sp().size, "key") end,
+        function() return "Splash size", ns.splashPick(ns.SPLASH_SIZES, sp().size).name end)
+    G.settingChoice("Splash place", "Top", function() sp().place = ns.cycleNext(ns.SPLASH_PLACES, sp().place, "key") end,
+        function() return "Where on the screen it shows", ns.splashPick(ns.SPLASH_PLACES, sp().place).name end)
+    G.settingChoice("Splash sound", "No sound", function() sp().sound = ns.cycleNext(ns.SPLASH_SOUNDS, sp().sound, "key"); if sp().sound ~= "none" then pcall(G.playSound, sp().sound) end end,
+        function() return "A sound when it shows", ns.splashPick(ns.SPLASH_SOUNDS, sp().sound).name end)
+    G.settingChoice("Splash color", "Bone", function() sp().color = ns.cycleNext(ns.SPLASH_COLORS, sp().color, "key") end,
+        function() return "The color of its lines", ns.splashPick(ns.SPLASH_COLORS, sp().color).name end)
+    local _, rLines = G.settingRow("Splash lines")
+    local lineButtons = {}
+    for i, p in ipairs(ns.SPLASH_PIECES) do
+        lineButtons[i] = G.settingButton(rLines, 106 + (i - 1) * 90, 88, p.name, function() sp().pieces[p.key] = not ns.splashPieceOn(ui(), p.key) end)
+    end
+    local _, rShow = G.settingRow("See it now")
+    G.settingButton(rShow, 300, 220, "Show the splash", function() pcall(G.spShow) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for i, p in ipairs(ns.SPLASH_PIECES) do lineButtons[i]:SetText(ns.splashPieceOn(ui(), p.key) and p.name or ("No " .. p.name:lower())) end
+    end
+
+    G.settingRow("Nearby enemies card", true)
+    local cardButtons = {}
+    local _, rCard1 = G.settingRow("Card pieces")
+    local _, rCard2 = G.settingRow("Range and spec need the game's answer")
+    for i, p in ipairs(ns.CARD_PIECES) do
+        local row, slot = i <= 5 and rCard1 or rCard2, i <= 5 and i or i - 5
+        local x = i <= 5 and (106 + (slot - 1) * 90) or (376 + (slot - 1) * 90)
+        cardButtons[i] = G.settingButton(row, x, 88, p.name, function() ns.cardPieceFlip(ui(), p.key); if G.drawTracker then pcall(G.drawTracker, "nearby") end end)
+    end
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        for i, p in ipairs(ns.CARD_PIECES) do cardButtons[i]:SetText(ns.cardPieceOn(ui(), p.key) and p.name or ("No " .. p.name:lower())) end
+    end
+
+    G.settingRow("Nameplate marks", true)
+    G.mkPreviews = {}
+    for _, k in ipairs(ns.MARK_KINDS) do
+        local _, row = G.settingRow(k.name)
+        local function conf() return ns.markConf(ui(), k.key) end
+        local holder = CreateFrame("Frame", nil, G.settingsContent)
+        holder:SetSize(26, 26)
+        holder:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 112, -5 - (row - 1) * 30)
+        local tex, glow = G.mkMake(holder)
+        tex:SetPoint("CENTER", holder, "CENTER", 0, 0)
+        G.mkPreviews[k.key] = {tex = tex, glow = glow}
+        local bOn = G.settingButton(row, 144, 40, "On", function() conf().on = not conf().on; redraw() end)
+        local bIcon = G.settingButton(row, 186, 122, "Skull", function() local c = conf(); c.icon = ns.cycleNext(ns.markIconList(), c.icon); redraw() end)
+        local bSize = G.settingButton(row, 310, 40, "22", function() local c = conf(); c.size = ns.cycleNext(ns.MARK_SIZES, c.size); redraw() end)
+        local bPlace = G.settingButton(row, 352, 56, "Above", function() local c = conf(); c.place = ns.cycleNext(ns.MARK_PLACES, c.place, "key"); redraw() end)
+        local bTint = G.settingButton(row, 410, 62, "No tint", function() local c = conf(); c.tint = ns.cycleNext(ns.MARK_TINTS, c.tint, "key"); redraw() end)
+        local bGlow = G.settingButton(row, 474, 62, "No glow", function() local c = conf(); c.glow = not c.glow; redraw() end)
+        G.settingRefresh[#G.settingRefresh+1] = function()
+            local c = conf()
+            bOn:SetText(c.on and "On" or "Off")
+            bIcon:SetText(ns.markIconName(c))
+            bSize:SetText(tostring(c.size))
+            bPlace:SetText(ns.splashPick(ns.MARK_PLACES, c.place).name)
+            bTint:SetText(ns.splashPick(ns.MARK_TINTS, c.tint).name)
+            bGlow:SetText(c.glow and "Glow" or "No glow")
+            -- The live preview: the mark as it will sit on a nameplate, shown on a Rogue for Their own class.
+            pcall(G.mkPaint, tex, glow, k.key, "ROGUE", 26)
+            if tex.SetAlpha then tex:SetAlpha(c.on and 1 or .25) end
+        end
+    end
+    local _, rName = G.settingRow("Icon by name")
+    local box = CreateFrame("EditBox", "UDLBlackLedgerMarkName", G.settingsContent, "InputBoxTemplate")
+    box:SetSize(170, 22)
+    box:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 150, -7 - (rName - 1) * 30)
+    if box.SetAutoFocus then box:SetAutoFocus(false) end
+    G.mkNameBox, G.mkNameKind = box, "kos"
+    local bKind = G.settingButton(rName, 328, 130, "For Kill on Sight", function() G.mkNameKind = ns.cycleNext(ns.MARK_KINDS, G.mkNameKind, "key") end)
+    G.settingButton(rName, 460, 76, "Use icon", function()
+        local ok, line = pcall(G.mkTyped, G.mkNameKind, box:GetText())
+        print("|cffbb9a6eBlack Ledger:|r " .. tostring(line):gsub("^.-:%d+: ", ""))
+        if ok then box:SetText("") end
+    end)
+    G.settingChoice("Reset the marks", "Reset", function() ns.markReset(ui()); redraw() end,
+        function() return "Type a spell or item name above. Reset puts the skull and coin back", "Reset" end)
+    G.settingRefresh[#G.settingRefresh+1] = function() bKind:SetText("For " .. ns.MARK_KIND[G.mkNameKind].name) end
+end
+
 -- First Steps: a Recruit's first week, found from what the addon sees.
 G.stepsHeading = label(views.firststeps, 0, "GameFontNormalLarge")
 G.stepsDetails = scrollText(views.firststeps, "UDLBlackLedgerStepsScroll", -26, 48)
@@ -17978,6 +18518,7 @@ function G.buildSettings()
         function() return "On-screen alert when a guildmate calls for help", "Calls: " .. G.onOff(ui().callAlerts ~= false) end)
 
     G.buildAlertCenter(ui)
+    G.buildSightSettings(ui)
     G.buildWarRoomSettings(ui)
     G.buildWarSettings(ui)
     G.buildGroundSettings(ui)
@@ -19256,7 +19797,7 @@ local function startCourier()
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
     C_Timer.NewTicker(2, function() pcall(G.mapTick) end)
-    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick); pcall(G.vcTick) end)
+    C_Timer.NewTicker(1, function() pcall(G.intelScan); pcall(G.fightScan); pcall(G.soulTick); pcall(G.warfrontTick); pcall(G.warTickUi); pcall(G.groundsTick); pcall(G.crownTick); pcall(G.bondTick); pcall(G.riteTick); pcall(G.myrkulTick); pcall(G.gamesTick); pcall(G.questTick); pcall(G.kyTick); pcall(G.muTick); pcall(G.ezTick); pcall(G.bfTick); pcall(G.pfTick); pcall(G.gtTick); pcall(G.vcTick); pcall(G.mkTick) end)
     C_Timer.NewTicker(0.1, function() pcall(G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
@@ -19959,6 +20500,7 @@ function G.checkLines()
     pcall(G.pfCheckLines, out)
     pcall(G.gtCheckLines, out)
     pcall(G.vcCheckLines, out)
+    pcall(G.mkCheckLines, out)
     return out
 end
 
@@ -19966,7 +20508,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
-    if G.slash and G.slash[word] and word ~= "note" and word ~= "shop" and word ~= "link" and word ~= "lastword" then rest = rest:lower() end
+    if G.slash and G.slash[word] and word ~= "note" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end

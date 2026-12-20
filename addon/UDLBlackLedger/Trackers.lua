@@ -311,12 +311,7 @@ G.TRACKERS = {
     {key = "nearby", title = "Nearby enemies", view = "intel", default = true,
         only = function(db) return db.ui.intelOff ~= true and G.intelList ~= nil and #G.intelList > 0 end,
         lines = function()
-        local out = {}
-        for i, e in ipairs(G.intelList or {}) do
-            if i > LINES then break end
-            out[#out+1] = {ns.enemyLine(e), (e.kos or e.band == "Deadly") and "red" or e.band == "High" and "gold" or nil}
-        end
-        return out
+        return G.ecLines(LINES)
     end},
     -- The alert banner: the last warning, for eight seconds.
     {key = "intelalert", title = "Enemy alert", view = "intel", default = true,
@@ -1093,6 +1088,7 @@ G.slash = {
             "/bl banner raise, lower - the Banner. /bl layer and a name - ask for an invite to their layer. /bl camp plan, bring, go, strike - the War Camp",
             "/bl ghost and a dungeon - the guild's best boss times. /bl replay 1, pause, next, stop - Battle replay",
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
+            "/bl splash - the login splash. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
             "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
@@ -1218,6 +1214,9 @@ G.slash.ghost = function(rest) return say(G.gtCmd, "ghost", rest) end
 G.slash.replay = function(rest) return say(G.gtCmd, "replay", rest) end
 G.slash.voice = function(rest) return say(G.vcCmd, "voice", rest) end
 G.slash.streamer = function(rest) return say(G.vcCmd, "streamer", rest) end
+G.slash.splash = function(rest) return say(G.mkCmd, "splash", rest) end
+G.slash.card = function(rest) return say(G.mkCmd, "card", rest) end
+G.slash.mark = function(rest) return say(G.mkCmd, "mark", rest) end
 BINDING_NAME_UDLBLACKLEDGER_STREAMER = "Streamer mode on or off"
 function UDLBlackLedger_Streamer() G.slash.streamer("") end
 G.slash.lastword = function(rest) return say(G.pfCmd, "lastword", rest) end
