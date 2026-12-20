@@ -811,7 +811,11 @@ function G.drawTracker(key)
     if not ui then return end
     local def, s = G.TRACKER_BY[key], ui.trackers[key]
     local f = G.trackerFrames[key]
-    local o = function(name) return G.trackerOpt(ui, s, name) end
+    local quiet = s.quiet and ns.levelsOn(ui)
+    local o = function(name)
+        if quiet and (name == "hideCombat" or name == "hideInstance") then return true end
+        return G.trackerOpt(ui, s, name)
+    end
     local db = G.state()
     local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
         or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls" and key ~= "mapmembers")
@@ -1043,6 +1047,14 @@ function G.setTracker(key, shown)
     if not (ui and ui.trackers[key]) then return end
     ui.trackers[key].shown = shown
     G.drawTracker(key)
+end
+
+function G.setTrackerLevel(key, level)
+    local ui = G.trackerUi()
+    if not (ui and ui.trackers[key]) then return end
+    ns.setTrackerLevel(ui.trackers[key], level)
+    G.drawTracker(key)
+    return level
 end
 
 function G.resetTrackers()

@@ -43,10 +43,9 @@ function G.gearFlip(row)
         ns.setFeature(db.ui, row.key, not ns.featureOn(db.ui, row.key))
         G.saveShared()
     elseif row.kind == "tracker" then
-        G.setTracker(row.key, not G.shapeTrackersShown()[row.key])
+        G.setTrackerLevel(row.key, ns.nextLevel(ns.trackerLevel(db.ui, db.ui.trackers[row.key]), not ns.levelsOn(db.ui)))
     elseif row.kind == "alert" then
-        local c = ns.alertConf(db.ui, row.key)
-        c.on = not c.on
+        ns.setAlertLevel(db.ui, row.key, ns.nextLevel(ns.alertLevel(db.ui, row.key), not ns.levelsOn(db.ui)))
         G.saveShared()
     elseif row.kind == "own" and row.set then
         pcall(row.set, db)
@@ -62,8 +61,20 @@ function G.gearRowText(row)
         local ok, v = pcall(row.get, db)
         return row.name .. ": " .. tostring(ok and v or "")
     end
-    local word = row.kind == "tracker" and (on and "Shown" or "Hidden") or (on and "On" or "Off")
-    return row.name .. ": " .. word
+    return row.name .. ": " .. (row.level or (on and "On" or "Off"))
+end
+
+-- Its own choices: a tracker's look and place, an alert's sound, banner, chat line, speech and cooldown.
+function G.gearOwn(row, anchor)
+    if row.kind == "tracker" then
+        if not G.shapeTrackersShown()[row.key] then G.setTrackerLevel(row.key, "Full"); G.gearDraw() end
+        return G.showTrackerOptions(row.key, G.trackerFrames[row.key] or anchor)
+    elseif row.kind == "alert" then
+        G.gearClose()
+        G.openTab("settings")
+        return G.settingsGoto("Alert center")
+    end
+    return G.gearFlip(row)
 end
 
 -- The gear's panel: only the open screen's switches, trackers and alerts.
@@ -162,7 +173,13 @@ function G.shapeBuild()
         b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         b.label:SetPoint("LEFT", 0, 0)
         b.label:SetJustifyH("LEFT")
-        b:SetScript("OnClick", function(self) if self.row then status:SetText(safeText(G.gearRowText(self.row):gsub(": .*$", "") .. " changed.")) G.gearFlip(self.row) end end)
+        if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+        b:SetScript("OnClick", function(self, button)
+            if not self.row then return end
+            if button == "RightButton" then return G.gearOwn(self.row, self) end
+            status:SetText(safeText(G.gearRowText(self.row):gsub(": .*$", "") .. " changed."))
+            G.gearFlip(self.row)
+        end)
         b:SetScript("OnEnter", function(self)
             if not (GameTooltip and self.row and self.row.line) then return end
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -298,15 +315,14 @@ function G.searchFlip(it)
         ns.setFeature(db.ui, it.key, not ns.featureOn(db.ui, it.key))
         G.saveShared()
     elseif it.kind == "Tracker" then
-        G.setTracker(it.key, not G.shapeTrackersShown()[it.key])
+        G.setTrackerLevel(it.key, ns.nextLevel(ns.trackerLevel(db.ui, db.ui.trackers[it.key]), not ns.levelsOn(db.ui)))
     elseif it.kind == "Alert" then
-        local c = ns.alertConf(db.ui, it.key)
-        c.on = not c.on
+        ns.setAlertLevel(db.ui, it.key, ns.nextLevel(ns.alertLevel(db.ui, it.key), not ns.levelsOn(db.ui)))
         G.saveShared()
     end
     refresh()
     pcall(G.refreshFind)
-    status:SetText(safeText(it.text .. " changed. Select it again to put it back."))
+    status:SetText(safeText(it.text .. " changed. Select it again for the next level."))
     return it.key
 end
 

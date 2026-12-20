@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.107.0
+- **The frame, part 5: one settings model.** Every tracker and every alert has one of three levels: Off, Quiet or Full.
+- **Quiet alert:** a chat line only. No banner, no sound, no speech. Its own choices are kept for when it is Full again.
+- **Quiet tracker:** shown, but hidden in combat and in instances.
+- **Change the level where you are.** Select a tracker or alert row in a screen's gear, or in Search. It goes Off, Quiet, Full.
+- **Its own choices behind the gear.** Right-click a tracker row for its size, look and place. Right-click an alert row for the alert center.
+- The alert center's first button on each row is now the level.
+- Settings saved before this version read as Off or Full. Nothing is converted.
+- It has its own switch: Settings, Feature switches, Off, Quiet, Full. With it off each is only on or off. Test command: **/bl test levels**.
+- This ends stage 2 of the overhaul. The frame is laid.
+
 ## 0.106.0
 - **The frame, part 4: one layout mode.** Type **/bl layout**, search for layout, or bind Layout mode in the game's key bindings.
 - **Every tracker shows at once,** open, with sample lines where it has nothing to say. Trackers you keep hidden show only while you place them.

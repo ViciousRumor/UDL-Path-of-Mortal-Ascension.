@@ -10,6 +10,7 @@ ns.WORDS = {
     {"Feature switches", "Turn any part of the Black Ledger off", "Settings"},
     {"Profiles", "One-click setups of trackers and alerts, like Hunter or Quiet", "Settings"},
     {"Alert center", "Each alert's sound, banner, chat line and how often it may repeat", "Settings"},
+    {"Off, Quiet, Full", "Three levels for a tracker or alert. Quiet is a chat line, or a tracker out of combat only", "The gear"},
     {"Layout mode", "Every tracker shows at once to drag into place, with one Done and one Undo", "/bl layout"},
     {"Search", "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", "Side menu"},
     -- Rank and glory
