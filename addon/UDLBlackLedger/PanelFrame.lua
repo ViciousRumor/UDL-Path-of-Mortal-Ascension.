@@ -70,9 +70,7 @@ function G.gearOwn(row, anchor)
         if not G.shapeTrackersShown()[row.key] then G.setTrackerLevel(row.key, "Full"); G.gearDraw() end
         return G.showTrackerOptions(row.key, G.trackerFrames[row.key] or anchor)
     elseif row.kind == "alert" then
-        G.gearClose()
-        G.openTab("settings")
-        return G.settingsGoto("Alert center")
+        return G.showAlertOptions(row.key, anchor)
     end
     return G.gearFlip(row)
 end

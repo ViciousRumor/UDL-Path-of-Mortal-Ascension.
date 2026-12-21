@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.132.0
+- **Alert choices** (overhaul stage 6, customize everything). Choices beside each alert opens a small window: its level, sound, Myrkul's line, banner, banner color, chat line, speech, and seconds before it may repeat.
+- **Pick the sound.** Eight recorded sounds, its own, or none. Each plays as you choose it. A chosen sound plays in place of Myrkul's line.
+- **Pick the banner color**, with a live preview. **Alert banner** in the Alert center moves the banner to the top, upper middle or lower middle, in three sizes. The game's own warning line stays the default.
+- **Try it and Reset** on every alert. Reset every alert keeps your settings as a backup first.
+- The Alert center's rows are four buttons where they were seven, so long alert names are no longer covered.
+- Right-click an alert behind the gear for its choices, or /bl alert and its name. New switch in Settings, Feature switches: Alert choices. /bl test alertlook.
+
 ## 0.131.0
 - **Guild setup** (overhaul stage 5). Inner Council publishes its setup in Settings, Your setup, Publish my setup. First-time setup offers it first: Guild setup, or Choose my own for the two questions.
 - **Settings backups.** Your settings are kept once a day at login, ten copies, newest first. Restore settings puts one back in a click and keeps the settings you had as the newest backup. Back up now and Older are beside it.

@@ -8916,11 +8916,12 @@ do
     check(opened == trow.row.key and VP.shapeTrackersShown()[opened], "right-click on a tracker row opens that tracker's own choices")
     if arow then
         arow.scripts.OnClick(arow, "RightButton")
-        check(not VP.gearPanel.shown and VP.nav.tab == "settings", "right-click on an alert row opens the alert center")
+        check(VP.alertMenu.shown and VP.alertMenu.key == arow.row.key, "right-click on an alert row opens that alert's own choices")
+        VP.alertMenu:Hide()
     end
     -- The alert center's first button is the level.
     VP.openTab("settings")
-    check(anyText(vigil, "Each alert: Off, Quiet or Full, sound, banner, chat line, speech, voice, and seconds between two of it."), "the alert center names the three levels")
+    check(anyText(vigil, "Each alert: Off, Quiet or Full. Choices has its sound, banner, color and the rest."), "the alert center names the three levels")
     local n = ns.levelCounts(ui, VP.TRACKERS)
     check(n.Off + n.Quiet + n.Full == #VP.TRACKERS + #ns.ALERTS, "every tracker and alert has a level")
     check(VP.runTest("levels"), "/bl test levels runs")
@@ -10619,6 +10620,67 @@ do
     rumor.ns.councilReadiness, RP.alert = keepReady, keepAlert
     check(rumor.ns.TEST_BY.rankready.run():find("sample rank ready alert", 1, true), "/bl test rankready sends a sample")
     check(vigil.ns.TEST_BY.backups.run() ~= nil, "/bl test backups says how many backups there are")
+    for k in pairs(vdb.ui) do vdb.ui[k] = nil end
+    for k, v in pairs(keepUi) do vdb.ui[k] = v end
+    vigil.ns.panelEnv.refresh()
+end
+
+-- 0.132.0: each alert's own sound, banner color and banner place, with Try it and Reset.
+do
+    local VP, vdb, vns, env = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
+    local keepUi = vns.copyTable(vdb.ui)
+    local ui = vdb.ui
+    vns.setFeature(ui, "alertlook", true)
+    ui.dndUntil, ui.quietHours, ui.pvpQuiet, ui.alertHoldCombat, ui.alertHoldInstance, ui.bannerPlace, ui.bannerSize = nil, 1, nil, nil, nil, nil, nil
+    vns.resetAlert(ui)
+    check(not vns.alertChanged(ui, "warhorn") and vns.alertsChanged(ui) == 0 and vns.alertSound(ui, "warhorn") == nil and vns.alertColor(ui, "warhorn") == nil,
+        "with nothing chosen an alert keeps its first sound and color")
+    -- Every recorded sound is offered once, then none, then its own again.
+    local seen, n = {}, 0
+    repeat vns.alertSoundNext(ui, "warhorn"); n = n + 1; local c = vns.alertConf(ui, "warhorn"); if c.snd then seen[c.snd] = true end until not c.sound or n > 20
+    check(n == #vns.ALERT_SOUNDS + 1 and seen.horn and seen.cheated and vns.alertSoundName(ui, "warhorn") == "No sound", "Sound steps through every sound, then none")
+    vns.alertSoundNext(ui, "warhorn")
+    check(vns.alertSoundName(ui, "warhorn") == "Its own: Horn" and not vns.alertChanged(ui, "warhorn"), "and back to its own")
+    -- The choices window: every row works, and the alert follows it.
+    local played, big = {}, {}
+    local keepSound, keepNotice = VP.playSound, env.RaidNotice_AddMessage
+    VP.playSound = function(s) played[#played+1] = s end
+    env.RaidNotice_AddMessage = function(_, text, color) big[#big+1] = {text, color} end
+    local m = VP.showAlertOptions("warhorn")
+    check(m.shown and m.title.text == "War horn" and m.rows[2].text == "Its own: Horn" and not m.reset.shown, "an alert's choices open with its first look and no Reset")
+    m.rows[2].scripts.OnClick(m.rows[2]); m.rows[2].scripts.OnClick(m.rows[2])
+    check(m.rows[2].text == "Rush" and played[#played] == "rush" and m.rows[3].text == "Off" and m.reset.shown, "a chosen sound plays as you choose it, in place of Myrkul's line")
+    m.rows[5].scripts.OnClick(m.rows[5]); m.rows[5].scripts.OnClick(m.rows[5])
+    check(m.rows[5].text == "Gold" and m.preview.text == "Its banner looks like this", "the banner color shows in the preview")
+    m.try.scripts.OnClick(m.try)
+    check(big[1] and big[1][2].g == .84 and played[#played] == "rush", "Try it raises the alert with your color and sound")
+    m.rows[1].scripts.OnClick(m.rows[1])
+    check(m.rows[1].text == "Off" and VP.tryAlert("warhorn"):find("is Off", 1, true), "Try it says so when the alert is Off")
+    m.reset.scripts.OnClick(m.reset)
+    check(m.rows[1].text == "Full" and m.rows[2].text == "Its own: Horn" and m.rows[5].text == "The game's own" and not m.reset.shown, "Reset puts the alert's first look back")
+    -- The switch off: the first look, and your choices are kept.
+    vns.alertConf(ui, "warhorn").snd, vns.alertConf(ui, "warhorn").color = "rush", "gold"
+    vns.setFeature(ui, "alertlook", false)
+    check(vns.alertSound(ui, "warhorn") == nil and vns.alertColor(ui, "warhorn") == nil, "with the switch off an alert has its first look")
+    vns.setFeature(ui, "alertlook", true)
+    check(vns.alertSound(ui, "warhorn") == "rush", "and your choice is there when it is on again")
+    -- The banner's place and size.
+    local before = #big
+    ui.bannerPlace, ui.bannerSize = "low", "large"
+    VP.bigAlert("Sample banner", {1, .84, .45})
+    check(#big == before and VP.bannerFrame.shown and VP.bannerFrame.text.text == "Sample banner" and VP.bannerFrame.point[1] == "CENTER", "the banner sits where you put it")
+    ui.bannerPlace = nil
+    VP.bigAlert("Sample banner")
+    check(#big == before + 1, "and on the game's own line until you choose a place")
+    check(VP.alertCmd("war horn"):find("choices are open", 1, true) and VP.alertCmd("zzz"):find("No alert is called that", 1, true), "/bl alert opens an alert by name")
+    ui.bannerPlace = "top"
+    check(VP.resetAlerts():find("first look", 1, true) and vns.alertsChanged(ui) == 0 and ui.bannerPlace == nil and vdb.settingsBackups[1].ui.bannerPlace == "top",
+        "Reset every alert keeps your settings as a backup first")
+    check(vns.TEST_BY.alertlook.run():find("choices are open", 1, true), "/bl test alertlook opens the War horn alert's choices")
+    -- Every alert's first sound is one the choices know.
+    for _, a in ipairs(vns.ALERTS) do check(vns.pickOf(vns.ALERT_SOUNDS, a.sound), "the sound of " .. a.key .. " is on the list") end
+    m:Hide(); VP.bannerFrame:Hide()
+    VP.playSound, env.RaidNotice_AddMessage = keepSound, keepNotice
     for k in pairs(vdb.ui) do vdb.ui[k] = nil end
     for k, v in pairs(keepUi) do vdb.ui[k] = v end
     vigil.ns.panelEnv.refresh()

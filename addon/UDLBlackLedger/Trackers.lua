@@ -1177,6 +1177,7 @@ local function menuButton(parent, text, width, fn)
     if G.paintSkin then pcall(G.paintSkin, b) end
     return b
 end
+G.menuButton = menuButton
 function G.showTrackerOptions(key, anchor)
     local m = G.trackerMenu
     if not m then
@@ -1297,6 +1298,7 @@ G.slash = {
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
             "/bl splash - the login splash. /bl splash lines, /bl splash and a line - its lines. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
             "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
+            "/bl alert and a name - that alert's sound, banner, color and more. /bl alert reset puts every alert back",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
             "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel. /bl bloodmoon, start. /bl catchup",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
@@ -1426,6 +1428,7 @@ G.slash.saga = function(rest) return say(G.sagaCmd, rest) end
 G.slash.games = function() return say(G.oracleCmd, "") end
 G.slash.groupquests = function(rest) return say(G.questCmd, rest) end
 G.slash.gq = G.slash.groupquests
+G.slash.alert = function(rest) return say(G.alertCmd, rest) end
 G.slash.banner = function(rest) return say(G.bfCmd, "banner", rest) end
 G.slash.layer = function(rest) return say(G.bfCmd, "layer", rest) end
 G.slash.camp = function(rest) return say(G.bfCmd, "camp", rest) end

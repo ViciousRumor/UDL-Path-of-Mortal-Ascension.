@@ -1283,10 +1283,10 @@ function G.alert(key, text, opt)
     if not c then return nil, why end
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
         or (c.quiet and ns.levelsOn(db.ui))
-    if c.banner and not held then pcall(G.bigAlert, text) end
+    if c.banner and not held then pcall(G.bigAlert, text, ns.alertColor(db.ui, key)) end
     if c.chat and not opt.noChat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
     if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
-        G.playSound(opt.sound or (def and def.sound) or "rush")
+        G.playSound(ns.alertSound(db.ui, key) or opt.sound or (def and def.sound) or "rush")
     end
     if c.speech and not held then pcall(G.speak, text) end
     return true
@@ -3897,6 +3897,11 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "alertlook", about = "Alert choices: the War horn alert's own choices open, and a sample of it goes out as you set it", run = function()
+    G.showAlertOptions("warhorn")
+    G.tryAlert("warhorn")
+    return "The War horn alert's choices are open. Try it sends a sample, Reset puts its first look back"
+end})
 ns.addTest({key = "rankready", about = "Rank ready: a sample alert that a member meets every gate for the next rank", run = function()
     G.alert("rankready", "Sample: Mournel meets every gate for Squire. Open Council, Ranks", {force = true})
     return "A sample rank ready alert went out. Inner Council hears it once for each member and rank"
@@ -6033,12 +6038,15 @@ G.SHARED_KEYS = {"scale", "opacity", "textSize", "theme", "themeChosen", "locked
     "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
     "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons"}
 G.buildSettings()
-function G.bigAlert(text)
+function G.bigAlert(text, color)
     text = tostring(text):gsub("^Black Ledger: ", "")
+    -- 0.132.0: a banner in the place and size the member chose. The first choice is the game's own warning line.
+    if G.ownBanner(text, color) then return end
     if RaidNotice_AddMessage and RaidWarningFrame then
-        RaidNotice_AddMessage(RaidWarningFrame, text, (ChatTypeInfo and ChatTypeInfo.RAID_WARNING) or {r = .95, g = .30, b = .25})
+        RaidNotice_AddMessage(RaidWarningFrame, text, color and {r = color[1], g = color[2], b = color[3]}
+            or (ChatTypeInfo and ChatTypeInfo.RAID_WARNING) or {r = .95, g = .30, b = .25})
     elseif UIErrorsFrame then
-        UIErrorsFrame:AddMessage(text, .95, .30, .25)
+        UIErrorsFrame:AddMessage(text, color and color[1] or .95, color and color[2] or .30, color and color[3] or .25)
     end
 end
 G.oldEzWhatDo = G.drawWhatDo
@@ -6115,7 +6123,7 @@ function G.apply()
     return r
 end
 G.stOldBig = G.bigAlert
-function G.bigAlert(text) return G.stOldBig(ns.streamText(text)) end
+function G.bigAlert(text, color) return G.stOldBig(ns.streamText(text), color) end
 -- Search also finds dungeons and enemies.
 G.oldEzFindIndex = G.findIndex
 function G.findIndex()
@@ -6162,7 +6170,7 @@ G.PRACTICE_UNIT = "nameplate40"
 G.oldPracticeAlert, G.oldPracticeNotice, G.oldPracticeBig = G.alert, G.notice, G.bigAlert
 function G.alert(key, text, opt) if G.practice and G.practice.acting then return nil, "practice guildmate" end return G.oldPracticeAlert(key, text, opt) end
 function G.notice(kind, text) if G.practice and G.practice.acting then return end return G.oldPracticeNotice(kind, text) end
-function G.bigAlert(text) if G.practice and G.practice.acting then return end return G.oldPracticeBig(text) end
+function G.bigAlert(text, color) if G.practice and G.practice.acting then return end return G.oldPracticeBig(text, color) end
 ns.addTest({key = "practice", about = "In practice: an enemy comes near, you kill it, the next kills you, and your practice guildmate avenges you", run = function()
     if not G.practice then return "Practice is off. Type /bl practice first. For Inner Council" end
     G.practiceEnemy("")
