@@ -4156,6 +4156,7 @@ function G.sendHello()
 end
 
 function G.onHello(sender)
+    if courier and courier.hello then courier.hello(sender); pcall(courier.pump) end
     local newer = ns.newestVersion(db, G.myVersion)
     if newer and G.warnedVersion ~= newer then
         G.warnedVersion = newer

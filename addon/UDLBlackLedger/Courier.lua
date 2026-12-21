@@ -13,6 +13,8 @@ ns.PREFIX = "UDLBL1"
 local CHUNK = 200          -- characters of record per message, under the 255-character limit
 local MAX_PARTS = 160      -- about 32 KB per record; Epic Quest records carry the earlier ones
 local RETRY = 120          -- seconds before sending again to a recipient who has not confirmed
+local RETRY_MAX = 3600     -- after a few tries with no answer, the wait doubles up to an hour
+local FAST_TRIES = 3       -- tries at the plain wait before it starts to grow
 local EXPIRE = 14 * 86400  -- give up after two weeks
 local PARTIAL = 600        -- forget an incomplete record after ten minutes
 
@@ -30,10 +32,19 @@ function ns.characterName(name)
 end
 
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
+--      hasAddon(name), optional: true once that member's addon has said hello. A record waits for a member
+--      until then, so nothing goes out to guildmates who do not run the Black Ledger.
 local GUILD = "\0GUILD"
 
+-- How long to wait before trying a recipient again, after `tries` unanswered tries.
+function ns.courierWait(tries)
+    tries = tonumber(tries) or 0
+    if tries < FAST_TRIES then return RETRY end
+    return math.min(RETRY * 2 ^ (tries - FAST_TRIES + 1), RETRY_MAX)
+end
+
 function ns.newCourier(db, env, onReceive)
-    local courier = {queue = {}, partial = {}, pending = {}, heard = {}}
+    local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}}
     db.outbox = db.outbox or {}
     db.seen = db.seen or {}
 
@@ -67,8 +78,10 @@ function ns.newCourier(db, env, onReceive)
                     local member = roster[name]
                     -- No new copy while the last one is still waiting to go out; the retry clock
                     -- starts when its final part is sent.
-                    if not state.done and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
-                        and now - state.last >= RETRY then
+                    local ready = not env.hasAddon or courier.known[name] or env.hasAddon(name)
+                    state.noAddon = not ready or nil
+                    if not state.done and ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
+                        and now - state.last >= ns.courierWait(state.attempts) then
                         state.attempts = (state.attempts or 0) + 1
                         courier.pending[id .. "|" .. name] = parts
                         for part = 1, parts do
@@ -138,6 +151,8 @@ function ns.newCourier(db, env, onReceive)
     function courier.onMessage(prefix, text, sender)
         if prefix ~= ns.PREFIX or type(text) ~= "string" then return end
         local from = short(sender)
+        -- Any Black Ledger message from a member shows their addon is running.
+        courier.known[from] = true
         local kind = text:sub(1, 1)
         if kind == "B" then
             local id, part, parts, body = text:match("^B:(%x+):(%d+):(%d+):(.*)$")
@@ -194,6 +209,16 @@ function ns.newCourier(db, env, onReceive)
                 state.done = true
                 state.refused = kind == "R" and reason or nil
             end
+        end
+    end
+
+    -- A member's addon said hello: what waits for them goes at the next pump, without the grown wait.
+    function courier.hello(name)
+        name = short(name)
+        courier.known[name] = true
+        for _, item in pairs(db.outbox) do
+            local state = item.to[name]
+            if state and not state.done then state.attempts, state.last, state.noAddon = 0, 0, nil end
         end
     end
 

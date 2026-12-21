@@ -1196,6 +1196,46 @@ do
     check(#sentNow == queued and #pacedCourier.queue == 0, "every part goes out once")
 end
 
+-- 28. Hello first (0.126.1). A record goes only to members whose addon has said hello; the rest wait and go
+-- when the hello comes. Unanswered tries slow down after a few.
+do
+    local box, sentTo, t0 = {}, {}, 1765900000
+    local hellos = {Morth = true}
+    local c = ns.newCourier(box, {
+        now = function() return t0 end, random = function() return 7 end,
+        roster = function() return {Morth = {rank = "Knight", online = true, full = "Morth-Forever"},
+            Grave = {rank = "Inner Council", online = true, full = "Grave-Forever"}} end,
+        hasAddon = function(name) return hellos[name] == true end,
+        send = function(_, text, target) sentTo[#sentTo+1] = ns.shortName(target) end,
+    }, function() end)
+    local id = c.post("{}", {Morth = true, Grave = true}, "Roster Book")
+    c.flush(10)
+    local to = {}
+    for _, n in ipairs(sentTo) do to[n] = (to[n] or 0) + 1 end
+    check(to.Morth == 1 and not to.Grave, "a record goes only to members whose addon said hello")
+    check(box.outbox[id].to.Grave.noAddon and not box.outbox[id].to.Grave.done, "the record waits for the member without the addon")
+    for _ = 1, 20 do t0 = t0 + 120; c.pump(); c.flush(10) end
+    to = {}
+    for _, n in ipairs(sentTo) do to[n] = (to[n] or 0) + 1 end
+    check(not to.Grave, "no retries go to a member who has not said hello")
+    check(to.Morth and to.Morth < 10, "retries with no answer slow down: " .. tostring(to.Morth) .. " tries in 40 minutes")
+    check(ns.courierWait(0) == 120 and ns.courierWait(2) == 120 and ns.courierWait(3) == 240 and ns.courierWait(20) == 3600,
+        "the wait is 2 minutes for the first 3 tries, then doubles up to an hour")
+    local before = #sentTo
+    c.hello("Grave-Forever")
+    c.pump(); c.flush(10)
+    check(sentTo[#sentTo] == "Grave" and #sentTo == before + 1, "the record goes as soon as the member says hello")
+    c.onMessage(ns.PREFIX, "A:" .. id, "Grave-Forever")
+    check(box.outbox[id].to.Grave.done, "and is confirmed")
+    -- Without the hello check (an older caller), every online member is tried as before.
+    local plain, n2 = {}, 0
+    local c2 = ns.newCourier(plain, {now = function() return t0 end, random = function() return 7 end,
+        roster = function() return {Grave = {rank = "Inner Council", online = true, full = "Grave-Forever"}} end,
+        send = function() n2 = n2 + 1 end}, function() end)
+    c2.post("{}", {Grave = true}, "Test"); c2.flush(10)
+    check(n2 == 1, "a courier with no hello check sends as before")
+end
+
 for _, name in ipairs({"Vigil", "Morth", "Rumor"}) do
     write("SavedVariables-" .. name .. ".lua", "\nUDLBlackLedgerCharDB = " .. serialize(clients[name].db) .. "\n")
 end
