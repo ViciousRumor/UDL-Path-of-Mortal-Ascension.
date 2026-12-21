@@ -490,7 +490,7 @@ end
 -- The Sacrifice button now: its state, label and hint. The target rule is on unless Settings, The Path turns it off.
 function G.sacrificeTargetRule() return G.featureOn("sacbutton") and db.ui.sacrificeTarget ~= false end
 function G.sacrificeButton()
-    local dead = UnitExists and UnitExists("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target") and UnitName("target") or nil
+    local dead = UnitExists and UnitExists("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target") and G.readableOr(UnitName("target")) or nil
     local key = _G.GetBindingKey and _G.GetBindingKey("UDLBLACKLEDGER_SACRIFICE") or nil
     return ns.sacrificeButton(db, dead, G.sacrificeTargetRule(), key)
 end

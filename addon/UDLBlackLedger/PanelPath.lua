@@ -220,7 +220,7 @@ function G.groupGuildmates()
     for i = 1, count do
         local unit = raid and ("raid" .. i) or ("party" .. i)
         local name = UnitName(unit)
-        if name and G.inGuild(name) and not ns.sameName(name, me) then names[#names+1] = ns.shortName(name) end
+        if G.readable(name) and name and G.inGuild(name) and not ns.sameName(name, me) then names[#names+1] = ns.shortName(name) end
     end
     return names
 end
@@ -1931,10 +1931,12 @@ function G.memberYards(name)
     for i = 1, 4 do units[#units+1] = "party" .. i end
     for i = 1, 40 do units[#units+1] = "raid" .. i end
     for _, unit in ipairs(units) do
-        if UnitExists and UnitExists(unit) and ns.sameName(UnitName(unit) or "", name) then
+        local who = UnitExists and UnitExists(unit) and UnitName(unit)
+        if G.readable(who) and who and ns.sameName(who, name) then
             if UnitInRange then
+                -- Forever marks what UnitInRange returns as secret: read it only when the game lets us.
                 local inRange, checked = UnitInRange(unit)
-                if checked then G.can.rangeChecked = true; return inRange and 30 or 999 end
+                if G.readable(checked) and G.readable(inRange) and checked then G.can.rangeChecked = true; return inRange and 30 or 999 end
             end
             break
         end

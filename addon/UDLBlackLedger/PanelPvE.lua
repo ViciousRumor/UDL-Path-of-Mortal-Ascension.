@@ -25,9 +25,9 @@ function G.riteCtx()
     local raid = IsInRaid and IsInRaid()
     for i = 1, raid and 40 or 4 do units[#units+1] = (raid and "raid" or "party") .. i end
     for _, unit in ipairs(units) do
-        if unit == "player" or (UnitExists and UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player"))) then
+        if unit == "player" or (UnitExists and UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player")))) then
             local race = UnitRace and select(2, UnitRace(unit))
-            if race then ctx.races[#ctx.races+1] = race end
+            if G.readable(race) and race then ctx.races[#ctx.races+1] = race end
             local level = UnitLevel and UnitLevel(unit)
             if level and level > 0 then ctx.levels[#ctx.levels+1] = level end
         end
@@ -236,7 +236,7 @@ function G.riteBoss()
     assert(db.ui.riteBossByHand, "Settings, Boss kills must be set to Leader marks")
     local a = ns.runs(db).active
     assert(a, "You are not in a run")
-    local name = (UnitName and UnitName("target")) or ("Boss " .. (#a.bosses + 1))
+    local name = G.readableOr(UnitName and UnitName("target")) or ("Boss " .. (#a.bosses + 1))
     assert(ns.runBoss(db, name, time()), "That boss is already down")
     pcall(G.onDungeonBoss, name)
     G.riteSay("boss", {id = hand.id, name = name})
@@ -700,7 +700,7 @@ function G.summonState()
     local mine = G.kyMapKind("player")
     for i = 1, raid and n or math.max(0, n - 1) do
         local unit = (raid and "raid" or "party") .. i
-        if UnitExists(unit) and not (UnitIsUnit and UnitIsUnit(unit, "player")) then
+        if UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player"))) then
             local name = UnitName(unit)
             local id, kind = G.kyMapKind(unit)
             if id then G.can.groupMaps = true end
@@ -708,7 +708,7 @@ function G.summonState()
             local here = (UnitIsVisible and UnitIsVisible(unit)) or id == nil or id == mine or (kind or 0) >= 4
             if G.readable(name) and name then
                 units[#units+1] = {name = name, here = here and true or false, online = not UnitIsConnected or UnitIsConnected(unit),
-                    class = UnitClass and select(2, UnitClass(unit)) or nil}
+                    class = G.readableOr(UnitClass and select(2, UnitClass(unit)))}
             end
         end
     end

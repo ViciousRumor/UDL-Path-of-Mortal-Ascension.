@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.125.1
+- **Secret values kept closed.** Forever marks some answers secret. The addon now checks each before it reads it.
+- The guildmate range check no longer reads the game's secret range answer as in range.
+- Group names, races and classes, the boss name from your target, and the Sacrifice target's name are read only when readable.
+- Checks of whether a unit is you skip a secret answer instead of testing it.
+- Found by checking every game call against the Forever API reference for build 1.60.1.71427.
+
 ## 0.125.0
 - **Compact fits.** Every screen fits 736 by 484, measured screen by screen in the test harness for every rank.
 - **Tabs in the title bar.** Settings, Window, Menu now steps through down the side, across the top, and in the title bar.
