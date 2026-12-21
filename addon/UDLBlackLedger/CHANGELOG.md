@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.116.0
+- **The Path settings.** From the Path mockup, screens C3 and C7. All of it is in Settings, The Path.
+- **Tile size:** Small, Medium or Large tiles in Plan my Path.
+- **Sacrifice hotkey:** shows your key and says where the game sets it.
+- **Sacrifice sound:** Quest bell, Level up, Raid warning or Off. It plays when you sacrifice in a dungeon.
+- **My Path tracker:** show or hide it, list 3, 5 or 9 quests, set its own size and lock it.
+- **Alerts:** one switch for a row of Sworn Oaths opening, one for a deed verified by Inner Council.
+- A verified deed now names the quest in chat, once.
+- **Branch icons:** change the icon on each branch tab, or reset all three.
+- **Clear** empties your plan. Select Undo clear to bring it back, until your next pick. Nothing is sent.
+- **Save my plan** shows for a Recruit. The plan stays on this character. Proof opens at Initiate.
+- `/bl test pathset` says each Path setting in chat.
+
 ## 0.115.0
 - **The Sacrifice button.** From the Path mockup, tracker screen 3. The Dungeon bosses tracker always shows its button.
 - **Before the kill** it is grey and says why: Lights up when you target the dead final boss.

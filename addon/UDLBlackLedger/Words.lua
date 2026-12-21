@@ -17,6 +17,8 @@ ns.WORDS = {
     {"Report from the game log", "The weekly Progress Report is filled in from your game log. You add one line", "Progress Report"},
     {"Sacrifice button", "On the Dungeon bosses tracker. Grey with a reason, lit when ready, then Add your screenshot", "Trackers"},
     {"Prepare for Ascension", "The ready check on Plan my Path. It lists what your Path still needs before it is sent", "Plan my Path"},
+    {"Save my plan", "A Recruit's button in Plan my Path. The plan stays on this character. Proof opens at Initiate", "Settings"},
+    {"Branch icons", "The icon on each branch tab of Plan my Path. Change one in Settings, The Path, or reset all three", "Settings"},
     {"Tile click", "What selecting a tile in Plan my Path does: opens the quest on a card, or picks it at once", "Settings"},
     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},
     {"Merged screens", "A screen that belongs inside another opens from that screen's main button. Search still finds it", "Settings"},

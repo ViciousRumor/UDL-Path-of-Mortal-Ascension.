@@ -501,6 +501,17 @@ function G.sacrificeAct()
     return G.sacrifice()
 end
 
+-- 0.116.0: the sound of a sacrifice, the member's choice in Settings, The Path.
+function G.sacrificeSound()
+    local kit = G.SAC_SOUNDS[db.ui.sacrificeSound or "Quest bell"]
+    if kit and PlaySound then pcall(PlaySound, kit) end
+    return kit
+end
+
+function G.sacrificeKey()
+    return _G.GetBindingKey and _G.GetBindingKey("UDLBLACKLEDGER_SACRIFICE") or nil
+end
+
 function G.sacrifice()
     if not db then return end
     local pending = ns.huntPending(db, time())
@@ -514,6 +525,7 @@ function G.sacrifice()
     if SendChatMessage and not G.practice then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordSacrifice(db, time(), line)
     if entry then
+        G.sacrificeSound()
         G.notice("records", "Black Ledger: " .. ns.sacrificeText(entry) .. ". Add your screenshot to the evidence.")
         G.autoProof(G.pathQuest(function(q) local d = ns.questDungeon(q); return d and d:gsub("^The ", "") == tostring(entry.place):gsub("^The ", "") end), "sacrifice")
     end
