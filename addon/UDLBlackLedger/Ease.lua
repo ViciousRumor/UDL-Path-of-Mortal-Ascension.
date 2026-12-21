@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.119.0"] = "The PvE tab is on the new frame. Dungeon bosses now shows inside the Current run tracker",
     ["0.118.0"] = "The title bar is slimmer, so every screen gains a row. Pick the emblem's size in Settings, Look",
     ["0.117.0"] = "Inner Council and Mentors read a Path one branch at a time. Seal this Path, Ask for changes and Reject are one click each",
     ["0.116.0"] = "Settings, The Path holds the tracker, tile size, alerts, branch icons and the Sacrifice sound. Clear can be undone",

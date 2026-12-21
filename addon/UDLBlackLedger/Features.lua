@@ -14,7 +14,42 @@ function ns.addFeature(def)
     ns.FEATURE_BY[def.key] = def
     return def
 end
+-- 0.119.0: switches that Take stock merged. While Merged parts is on, a merged switch reads and sets its host.
+-- Add each tab's merges here as it is moved.
+ns.SWITCH_MERGES = {attuneroster = "attunements", keyholders = "attunements", lockouts = "attunements", repairwarn = "readycheck"}
+-- Trackers that Take stock merged: the first shows inside the second.
+ns.TRACKER_MERGES = {dungeon = "run"}
+function ns.partsMerged(ui)
+    local v = ui and type(ui.features) == "table" and ui.features.partmerge
+    if v == nil then return true end
+    return v == true
+end
+function ns.switchHost(ui, key)
+    if ns.SWITCH_MERGES[key] and ns.partsMerged(ui) then return ns.SWITCH_MERGES[key] end
+    return nil
+end
+function ns.trackerHost(ui, key)
+    if ns.TRACKER_MERGES[key] and ns.partsMerged(ui) then return ns.TRACKER_MERGES[key] end
+    return nil
+end
+-- The one-time move, by the Take stock rule: the kept switch is on if any of its parts was on, and the kept tracker
+-- is shown if either was shown. The old keys stay in the saved file, untouched, so a rollback loses nothing.
+function ns.mergeParts(ui)
+    if not ui or ui.partsMoved or not ns.partsMerged(ui) then return false end
+    ui.partsMoved = true
+    ui.features = type(ui.features) == "table" and ui.features or {}
+    for part, host in pairs(ns.SWITCH_MERGES) do
+        if ui.features[part] == true and ui.features[host] == false then ui.features[host] = true end
+    end
+    for part, host in pairs(ns.TRACKER_MERGES) do
+        local t = type(ui.trackers) == "table" and ui.trackers or {}
+        if t[part] and t[host] and t[part].shown and not t[host].shown then t[host].shown = true end
+    end
+    return true
+end
+
 function ns.featureOn(ui, key)
+    key = ns.switchHost(ui, key) or key
     local def = ns.FEATURE_BY[key]
     if not def then return true end
     local v = nil
@@ -45,6 +80,7 @@ end
 -- Login shows the splash or the chat line, never both.
 function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
 function ns.setFeature(ui, key, on)
+    key = ns.switchHost(ui, key) or key
     ui.features = type(ui.features) == "table" and ui.features or {}
     ui.features[key] = on and true or false
 end
@@ -84,6 +120,7 @@ ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Cal
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its button: grey with a reason, lit when ready, then your screenshot", group = "PvE"})
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time, with named tiles. Off, the three branches side by side", group = "Getting around"})
+ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together are one. Off, each stands alone", group = "Getting around"})
 ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time, with one button for each answer", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
@@ -385,13 +422,13 @@ ns.addFeature({key = "queststarters", name = "Quest starters in bags", line = "F
 ns.addFeature({key = "beforeyougo", name = "Before you go", line = "Dungeon quests you lack and where to get them. Needs Questie", group = "PvE"})
 ns.addFeature({key = "turnin", name = "Turn-in reminder", line = "After a run: quests to turn in, and where. Needs Questie", group = "PvE"})
 ns.addFeature({key = "questie", name = "Questie quest givers", line = "Read quest giver places from Questie when it is installed", group = "PvE"})
-ns.addFeature({key = "attunements", name = "Attunement walkthroughs", line = "Raid attunements and dungeon keys, step by step. Steps tick themselves", group = "PvE", trackers = {"keys"}})
+ns.addFeature({key = "attunements", name = "Keys and attunements", line = "Attunements and keys step by step, who is attuned, who holds a key, who is saved", group = "PvE", trackers = {"keys"}})
 ns.addFeature({key = "attuneroster", name = "Guild attunement roster", line = "Who is attuned to what, and who is close", group = "PvE"})
 ns.addFeature({key = "keyholders", name = "Key holder list", line = "Who carries each dungeon key", group = "PvE"})
 ns.addFeature({key = "lockouts", name = "Lockout board", line = "Who is saved to what this week", group = "PvE"})
 ns.addFeature({key = "briefings", name = "Boss briefings", line = "A short tactics card when you reach a boss", group = "PvE"})
 ns.addFeature({key = "summonline", name = "Summon line", line = "Who still needs a summon, with Ask a warlock", group = "PvE"})
-ns.addFeature({key = "readycheck", name = "Ready check plus", line = "At a ready check: durability, bags, potions, food. Problems only", group = "PvE"})
+ns.addFeature({key = "readycheck", name = "Ready check plus", line = "At a ready check, and when you enter or join: durability, bags, potions, food. Problems only", group = "PvE"})
 ns.addFeature({key = "pulltimer", name = "Pull timers", line = "A DBM, BigWigs or game pull timer starts Ready check plus", group = "PvE"})
 ns.addFeature({key = "repairwarn", name = "Repair warning", line = "Low durability when you enter a dungeon or join a group", group = "PvE"})
 ns.addFeature({key = "samelayer", name = "Same layer?", line = "Flags a guildmate beside you but not in sight, and asks them for an invite", group = "Guild life", trackers = {"samelayer"}})
