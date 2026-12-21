@@ -2930,6 +2930,8 @@ function startCourier()
         now = time,
         random = function(n) return math.random(n) end,
         roster = function() return roster end,
+        -- Records go only to members whose addon has said hello (0.126.1).
+        hasAddon = function(name) return ns.addonStatus(db, name) ~= nil end,
         send = function(prefix, text, target)
             if not G.guildOK() then return "throttled" end
             if G.chatLocked() then return "throttled" end

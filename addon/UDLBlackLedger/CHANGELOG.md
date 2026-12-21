@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.126.1
+- **Records go only to guildmates with the Black Ledger.** A record waits for a member until their addon says hello, then goes at once.
+- **Fewer retries.** A record still unanswered after 3 tries waits longer each time, up to an hour, instead of every 2 minutes.
+- Delivery lines say a record waits for members until they are online with the Black Ledger.
+
 ## 0.126.0
 - **The owner's evidence answers, first part** (Decide rows 146 to 154).
 - **Full Oath Favor for every pick-15 Path.** 200 for an Initiate and 275 for a Squire, whenever the Path was drafted. Paths with the fixed Mandatory list keep 30 and 80.
