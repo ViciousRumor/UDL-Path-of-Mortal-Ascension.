@@ -171,7 +171,7 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1427,8 +1427,8 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 45, "the check names the game interface and twenty nine things")
-check(checkLines[45]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 46, "the check names the game interface and twenty nine things")
+check(checkLines[46]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
 check(morth.env.SLASH_UDLBLACKLEDGER2 == "/bl" and type(morth.env.UDLBlackLedger_Toggle) == "function", "0.103.0: slash commands and key bindings are still game globals")
@@ -1446,7 +1446,7 @@ check(checkLines[2]:find("from honorable kills", 1, true), "the check says how b
 check(checkLines[3]:find("Guild Map", 1, true) and checkLines[4]:find("Calendar: Blizzard", 1, true), "it reports the map and calendar")
 local printedBefore = #morth.env.printed
 morth.env.SlashCmdList.UDLBLACKLEDGER("check")
-check(#morth.env.printed == printedBefore + 45, "/blackledger check prints it in chat")
+check(#morth.env.printed == printedBefore + 46, "/blackledger check prints it in chat")
 
 -- More customization: fonts, compact cards, hiding and ordering cards, the emblem, behavior, reminders,
 -- the Guild Map, recruitment lines and settings shared across characters.
@@ -8930,4 +8930,121 @@ do
     network()
 end
 
+do
+    -- 0.109.0: skins. Rounded is the default look, drawn from art in the addon. Bone is the old look.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    local ui = VP.state().ui
+    local slash = env.SlashCmdList.UDLBLACKLEDGER
+    ns.setFeature(ui, "skins", true)
+    ui.skin, ui.accent, ui.skinCorner, ui.skinShadow, ui.skinMotion = nil, nil, nil, nil, nil
+    check(ns.FEATURE_BY.skins and ns.wordFind("Skins") ~= nil, "skins have a switch and a name")
+    local s = ns.skinOf({}, true)
+    check(s.name == "Rounded" and s.window == 14 and s.card == 10 and s.button == 8 and s.shadow and s.motion and s.art,
+        "Rounded is the default: 14, 10 and 8 corners with a shadow")
+    local b = ns.skinOf({skin = "Glass"}, false)
+    check(b.name == "Bone" and b.window == 0 and not b.art and not b.shadow, "with the switch off the look is Bone, square")
+    check(#ns.SKIN_ORDER == 5, "five skins")
+    for _, name in ipairs(ns.SKIN_ORDER) do
+        local k = ns.SKINS[name]
+        check(k and #k.line <= 110 and not k.line:find("%.$") and ns.skinOf({skin = name}, true).name == name, name .. " is a skin with one line")
+    end
+    check(ns.skinOf({skin = "Flat"}, true).edge == 0 and ns.skinOf({skin = "Glass"}, true).fill < 1 and ns.skinOf({skin = "Minimal"}, true).window == 6
+        and not ns.skinOf({skin = "Minimal"}, true).shadow, "Flat has no border lines, Glass is see-through, Minimal has small corners and no shadow")
+    local half = ns.skinOf({skinCorner = 50}, true)
+    check(half.window == 7 and half.card == 5 and half.button == 4, "corner size scales every corner")
+    check(ns.skinOf({skinShadow = false}, true).shadow == false and ns.skinOf({skin = "Minimal", skinShadow = true}, true).shadow == true
+        and ns.skinOf({skin = "Bone", skinShadow = true}, true).shadow == false, "the shadow is the member's choice, where the skin has art")
+    check(ns.skinOf({skinMotion = false}, true).motion == false, "motion turns off")
+    check(ns.skinOf({skin = "Nope"}, true).name == "Rounded", "an unknown skin reads as the default")
+    -- The art ships inside the addon.
+    for _, file in ipairs({"Fill", "Edge", "EdgeSmall", "Button", "Shadow"}) do
+        local h = io.open("addon/UDLBlackLedger/Media/Skin/" .. file .. ".tga", "rb")
+        local head = h and h:read(18)
+        if h then h:close() end
+        check(head and head:byte(3) == 2 and head:byte(17) == 32 and head:byte(13) == head:byte(15), file .. ".tga is square, uncompressed art with alpha")
+    end
+    -- A box of nine pieces follows a flat texture.
+    local host = env.CreateFrame("Frame")
+    local flat = host:CreateTexture()
+    local box = ns.skinMirror(flat, ns.skinBox(host, flat, "BACKGROUND", 0, "Fill"))
+    check(#box.parts == 9 and box.parts[1].texturePath:find("Media\\Skin\\Fill", 1, true) and box.parts[1].shown == false, "a box is nine pieces of the art, hidden until wanted")
+    flat:SetVertexColor(.2, .3, .4, .5)
+    check(box.color[1] == .2 and box.color[4] == .5 and box.parts[5].color[2] == .3, "it takes the flat texture's color")
+    ns.skinSwap(box, true)
+    check(box.parts[9].shown == true, "art on: the box shows")
+    flat:Hide()
+    check(box.parts[9].shown == false, "and hides when the flat texture is hidden")
+    flat:Show()
+    check(box.parts[9].shown == true, "and shows with it again")
+    box:Fit(10); local key = box.fit; box:Fit(10)
+    check(key == "10:0:0:" and box.fit == key and box.size == 10, "it is laid out once for each size")
+    ns.skinSwap(box, false)
+    check(box.parts[1].shown == false, "art off: the flat texture again")
+    -- The window.
+    if not env.UDLBlackLedgerFrame.shown then slash("") end
+    VP.layout()
+    local L = VP.lookParts
+    check(L and L.fill.parts[1].shown and L.edge.parts[1].shown and L.shadow.parts[1].shown and L.band.parts[1].shown, "the window is drawn from the art, with a shadow")
+    local t = VP.theme()
+    check(L.fill.color and math.abs(L.fill.color[1] - t.background[1]) < .001, "in the theme's own colors")
+    check(L.band.color and L.band.color[1] == VP.THEMES["Knight's Codex"].active[1], "the crimson band stays, with round top corners")
+    check(VP.lookFailed == nil, "the skin drew without an error")
+    -- Settings, Look.
+    VP.openTab("settings")
+    check(anyText(vigil, "Skin: Rounded. Round corners and a soft shadow") and anyText(vigil, "Corner size: 100%") and anyText(vigil, "Shadow under the window and trackers")
+        and anyText(vigil, "Motion: windows fade in, the splash slides, counts pulse") and anyText(vigil, "Accent color: the theme's own"), "Settings has the skin, accent, corners, shadow and motion")
+    -- /bl skin.
+    local before = #env.printed
+    slash("skin bone")
+    local line = tostring(env.printed[#env.printed])
+    check(#env.printed == before + 1 and line:find("Skin: Bone. Corners 100%, shadow off", 1, true), "/bl skin bone picks Bone and says so")
+    check(ui.skin == "Bone" and not L.fill.parts[1].shown and not L.shadow.parts[1].shown and not L.edge.parts[1].shown, "Bone is the old square look: no art")
+    slash("skin")
+    check(ui.skin == "Flat", "/bl skin alone steps to the next skin")
+    slash("skin nothing")
+    check(ui.skin == "Flat" and tostring(env.printed[#env.printed]):find("Skins: Rounded, Bone, Flat, Glass, Minimal", 1, true), "an unknown name lists the skins")
+    slash("skin glass")
+    check(L.fill.parts[1].shown and L.fill.alpha < 1, "Glass is see-through art")
+    -- The switch.
+    ns.setFeature(ui, "skins", false)
+    VP.layout()
+    check(VP.lookNow().name == "Bone" and not L.fill.parts[1].shown, "the switch off: the Bone look")
+    slash("skin rounded")
+    check(ui.skin == "Glass" and tostring(env.printed[#env.printed]):find("Skins are off", 1, true), "and /bl skin says skins are off")
+    ns.setFeature(ui, "skins", true)
+    ui.skin = nil
+    VP.layout()
+    check(VP.lookNow().name == "Rounded" and L.fill.parts[1].shown, "the switch on: Rounded again")
+    -- The accent color.
+    local base = VP.theme()
+    ui.accent = "Blue"
+    check(VP.theme().accent == ns.ACCENTS.Blue and VP.theme().activeBorder == ns.ACCENTS.Blue and VP.theme().card == base.card, "an accent color replaces the theme's accent only")
+    ui.accent = nil
+    check(VP.theme() == base, "and the theme's own returns")
+    -- A game button.
+    local button = env.CreateFrame("Button")
+    rawset(button, "Left", button:CreateTexture())
+    VP.skin(button)
+    check(button.udlBox and button.udlBox.parts[1].shown and button.udlBox.parts[1].texturePath:find("Button", 1, true), "a button is drawn from the button art")
+    ui.skin = "Bone"; VP.layout()
+    check(not button.udlBox.parts[1].shown, "and is square again with Bone")
+    ui.skin = nil; VP.layout()
+    -- A tracker.
+    VP.setTracker("daily", true)
+    VP.drawTrackers()
+    local tf = VP.trackerFrames.daily
+    check(tf and tf.lookFill and tf.lookFill.parts[1].shown and tf.lookBar.parts[1].shown and tf.lookShadow.parts[1].shown, "a tracker wears the skin too")
+    ui.skinShadow = false
+    VP.drawTrackers(); VP.layout()
+    check(not tf.lookShadow.parts[1].shown and not L.shadow.parts[1].shown and tf.lookFill.parts[1].shown, "shadow off: no shadow under the window or a tracker")
+    ui.skinShadow = nil
+    VP.drawTrackers(); VP.layout()
+    -- The test command and the check.
+    check(VP.runTest("skin"), "/bl test skin runs")
+    VP.lookForce = nil
+    local lines = VP.check()
+    check(lines[45] and lines[45]:find("Skin: Rounded", 1, true) and lines[45]:find("pick Bone", 1, true), "the check names the skin and its fallback")
+    check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

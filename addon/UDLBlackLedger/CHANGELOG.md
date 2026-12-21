@@ -1,5 +1,21 @@
 # The Black Ledger: changes
 
+## 0.109.0
+- **Skins.** Overhaul stage 3, the look. A skin is how panels are drawn. The theme still picks the colors.
+- **Rounded is the new look:** 14 px window corners, 10 px cards, 8 px buttons and tabs, a soft shadow and a crimson main button with a gold edge. The owner chose it on Decide row 122.
+- **Bone** is the look the Black Ledger began with. **Flat** is square with no border lines. **Glass** is see-through with a deep shadow. **Minimal** has small corners and a faint border.
+- The crimson banner and footer stay in every skin, with round corners.
+- The art ships inside the addon, in Media\Skin. No other addon is needed.
+- The window, its buttons, tabs, cards, the main button, the gear list, search results, the splash, tracker choices and every tracker wear the skin.
+- **Settings, Look:** Skin, Accent color, Corner size, Shadow and Motion, beside Text size, Theme, opacity and scale.
+- **Accent color:** the theme's own, or Gold, Crimson, Ivory, Orange, Blue, Green or Purple. It marks the chosen tab, the main button and live values.
+- **Motion,** short and optional: the window fades in, the splash slides down, a count that waits for you pulses softly.
+- **/bl skin** steps to the next skin. **/bl skin glass** picks one by name.
+- If a skin fails to draw, the window keeps the square look and says so once.
+- Forever check: /blackledger check names your skin. If corners draw wrong on Forever, pick Bone.
+- It has its own switch: Settings, Feature switches, Skins. Off, the look is Bone. Test command: **/bl test skin**.
+- Path and evidence screens are not redrawn. That waits for the owner's mockups.
+
 ## 0.108.0
 - **Test alone: a bigger practice mode.** Owner request of December 20. For Inner Council, as practice mode always was.
 - **Practice enemies.** **/bl practice enemy** puts one near you. Nearby enemies, the enemy card and sightings see it like any nameplate.

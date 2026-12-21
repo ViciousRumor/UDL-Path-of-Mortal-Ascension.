@@ -1330,6 +1330,21 @@ function G.buildSettings()
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[r3]:SetText(("Text size: %d"):format(ui().textSize)) end
     G.settingChoice("Theme", "Next theme", function() ui().theme = G.cycle(G.THEME_ORDER, ui().theme); ui().themeChosen = true end,
         function() return "Theme: " .. ui().theme, nil end)
+    G.settingChoice("Skin", "Next skin", function() ui().skin = G.cycle(ns.SKIN_ORDER, G.lookNow().name); G.lookRedraw() end,
+        function() local s = G.lookNow(); return "Skin: " .. s.name .. ". " .. s.line, "Next skin" end)
+    G.settingChoice("Accent color", "Next color", function()
+        ui().accent = G.cycle(ns.ACCENT_ORDER, ui().accent or "Theme")
+        if ui().accent == "Theme" then ui().accent = nil end
+        G.lookRedraw()
+    end, function() return "Accent color: " .. (ui().accent or "the theme's own"), "Next color" end)
+    local _, rc = G.settingRow("Corner size")
+    G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
+    G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)
+    G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rc]:SetText(("Corner size: %d%%"):format(tonumber(ui().skinCorner) or 100)) end
+    G.settingChoice("Shadow", "Shadow: on", function() ui().skinShadow = not G.lookNow().shadow; G.lookRedraw() end,
+        function() return "Shadow under the window and trackers", "Shadow: " .. G.onOff(G.lookNow().shadow) end)
+    G.settingChoice("Motion", "Motion: on", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
+        function() return "Motion: windows fade in, the splash slides, counts pulse", "Motion: " .. G.onOff(ui().skinMotion ~= false) end)
     G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
         function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
     G.settingChoice("Menu", "Menu: side", function() ui().menu = ui().menu == "top" and "side" or "top" end,
