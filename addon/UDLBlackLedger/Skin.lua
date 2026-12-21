@@ -14,9 +14,9 @@ ns.SKINS = {
 }
 ns.SKIN_DEFAULT = "Rounded"
 -- One accent color marks the chosen tab, the main button and live values. Theme: the theme's own.
-ns.ACCENT_ORDER = {"Theme", "Gold", "Crimson", "Ivory", "Orange", "Blue", "Green", "Purple"}
-ns.ACCENTS = {Gold = {.85, .71, .42}, Crimson = {.78, .16, .13}, Ivory = {.91, .85, .76}, Orange = {.90, .50, .22},
-    Blue = {.45, .68, .90}, Green = {.47, .76, .38}, Purple = {.64, .48, .86}}
+ns.ACCENT_ORDER = {"Theme", "Gold", "Bone", "Crimson"}
+-- UDL colours only (the overhaul plan, December 20): heading gold D8C5A7, text bone E8D9C1, banner crimson 6B0301.
+ns.ACCENTS = {Gold = {.847, .773, .655}, Bone = {.910, .851, .757}, Crimson = {.420, .012, .004}}
 ns.SKIN_CORNERS = {50, 75, 100, 125, 150}
 
 -- One icon set, drawn at one weight: the cells of Media\Skin\Icons, four to a row.

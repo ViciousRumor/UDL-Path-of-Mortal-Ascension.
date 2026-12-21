@@ -176,12 +176,7 @@ function ns.omenSnapshot(db, day, from, to)
     local o = ns.omens(db)
     -- A night is kept once, and never one before the last.
     if o.night and day <= o.night.day then return o.night, false end
-    -- A night with a Bloodtide you did not attend ends the streak.
-    if o.night then
-        local had = false
-        for _, f in ipairs(o.night.list) do if f.level >= 4 then had = true end end
-        if had and o.attended ~= o.night.day then o.streak = 0 end
-    end
+    -- 0.112.0 (Decide row 138): a night you did not attend pauses the streak. It does not end it.
     local list = {}
     for _, om in ipairs(ns.omensBetween(db, from, to, 6)) do
         if om.level >= 3 then list[#list+1] = {zone = om.zone, t = om.t, level = om.level} end
@@ -378,8 +373,7 @@ function ns.whisperDeal(db, day, now, roll, dayStart)
     if w.day and day <= w.day then return false end
     if dayStart and w.dayStart and dayStart < w.dayStart + ns.WHISPER_DAY_MIN then return false end
     w.dayStart = dayStart or w.dayStart
-    -- A day missed ends the streak. Refusing days in a row hardens the easy whisper.
-    if w.lastDone and w.lastDone < day - 1 then w.streak = 0 end
+    -- 0.112.0 (Decide row 138): a day missed pauses the streak. Refusing days in a row hardens the easy whisper.
     w.refuseRun = (w.refusedOn == (w.day or -1) and w.day == day - 1) and w.refuseRun + 1 or 0
     local gaps = ns.whisperGaps(db, now)
     local mood = ns.whisperMood(gaps)
@@ -457,7 +451,7 @@ function ns.whisperEvent(db, kind, info, now)
         if hit then
             wsp.done = now
             if w.lastDone ~= w.day then
-                w.streak = (w.lastDone == (w.day or 0) - 1) and w.streak + 1 or 1
+                w.streak = w.streak + 1
                 w.lastDone = w.day
                 w.bestStreak = math.max(w.bestStreak or 0, w.streak)
             end

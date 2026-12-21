@@ -672,6 +672,13 @@ function G.trackerUi()
         end
         s.slot = s.slot or i
     end
+    -- A new install starts on the Quiet profile (Decide row 142). The others stay one click away in Settings, Profiles.
+    if ui.startQuiet then
+        ui.startQuiet = nil
+        local keys = {}
+        for _, t in ipairs(G.TRACKERS) do keys[#keys+1] = t.key end
+        ns.applyProfile(ui, ns.PROFILE_BY.quiet, keys)
+    end
     return ui
 end
 

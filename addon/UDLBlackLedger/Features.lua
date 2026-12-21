@@ -19,9 +19,31 @@ function ns.featureOn(ui, key)
     if not def then return true end
     local v = nil
     if ui and type(ui.features) == "table" then v = ui.features[key] end
-    if v == nil then return def.default end
+    if v == nil then
+        -- Start small (0.112.0): a new member's switches for PvP, PvE and guild life wait until they are turned on.
+        if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] then return false end
+        return def.default
+    end
     return v == true
 end
+-- Start small: what a new member sees. The Path tab, Calendar, Guild Roster and Guild Notices stay. Order and Council
+-- screens are duties and are never held back. Everything else is one switch away.
+ns.STARTER_GROUPS = {PvP = true, PvE = true, ["Guild life"] = true, Guild = true, ["Other addons"] = true}
+ns.STARTER_TABS = {guild = true, pvp = true, pve = true}
+ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true}
+-- A screen under Start small: kept, or opened by a switch the member turned on. open: screen -> true.
+function ns.starterShows(tab, key, open) return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or (open and open[key]) == true end
+-- A new install (a character with no saved settings): Start small, the Quiet profile, and Guild Map sharing asked once.
+function ns.startNew(db)
+    local ui = db.ui
+    ui.features = type(ui.features) == "table" and ui.features or {}
+    ui.features.starter = true
+    ui.profile, ui.pvpQuiet, ui.startQuiet = "quiet", true, true
+    ui.shareAsk = true
+    db.shareLocation = false
+end
+-- Login shows the splash or the chat line, never both.
+function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
 function ns.setFeature(ui, key, on)
     ui.features = type(ui.features) == "table" and ui.features or {}
     ui.features[key] = on and true or false
@@ -58,6 +80,8 @@ ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's 
 ns.addFeature({key = "find", name = "Search", line = "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
+ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
+ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
 ns.addFeature({key = "skins", name = "Skins", line = "Rounded, Flat, Glass and Minimal looks, an accent color and motion. Off, the Bone look", group = "Getting around"})
 ns.addFeature({key = "layout", name = "Layout mode", line = "Every tracker shows at once to drag into place, with one Done and one Undo", group = "Getting around"})

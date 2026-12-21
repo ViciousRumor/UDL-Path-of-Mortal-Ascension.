@@ -1396,6 +1396,8 @@ function G.buildSettings()
     end
 
     G.settingRow("Guild Map", true)
+    G.settingChoice("Share my place", "Sharing: on", function() G.shareAnswer(db.shareLocation == false) end,
+        function() return "Share my place on the Guild Map with the guild", "Sharing: " .. G.onOff(db.shareLocation ~= false) end)
     G.settingChoice("Dots", "Dot size: Medium", function() ui().dotSize = G.cycle({"Small", "Medium", "Large"}, ui().dotSize) end,
         function() return "Size of the dots", "Dot size: " .. ui().dotSize end)
     G.settingChoice("Names", "Names: on mouse-over", function() ui().mapNames = not ui().mapNames end,

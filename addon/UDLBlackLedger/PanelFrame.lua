@@ -347,6 +347,7 @@ function G.searchDo(key)
     if key == "proof" then return _G.UDLBlackLedger_CaptureProof() end
     if key == "check" then return G.check() end
     if key == "settings" then return G.openTab("settings") end
+    if key == "sees" then return G.openHandbook(-3) end
     if key == "layout" then return G.slash.layout("") end
     if key == "quiet" then return G.searchSay(G.dndToggle()) end
     if key == "plan" then

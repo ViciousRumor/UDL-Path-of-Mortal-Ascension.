@@ -3358,7 +3358,7 @@ function G.spTick()
     -- At login: once the roster is known, a few seconds in, and never in combat.
     if not G.spTried and roster[me] and now - G.spStart >= 6 and not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
         G.spTried = true
-        if ns.splashDue(db.ui, G.today(), G.featureOn("splash")) then pcall(G.spShow) end
+        if ns.splashDue(db.ui, G.today(), G.featureOn("splash")) then G.spLoginShown = true; pcall(G.spShow) end
     end
     if G.spFadeEnd and now >= G.spFadeEnd then G.spHide() end
     if G.spUntil and now >= G.spUntil then

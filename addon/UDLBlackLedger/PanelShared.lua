@@ -836,11 +836,71 @@ function G.featureOn(key) return ns.featureOn(db and db.ui, key) end
 
 -- A module switched off leaves the menus: its screens are hidden wherever they would show.
 function G.applyFeatureCards()
+    local open = {}
     for _, f in ipairs(ns.FEATURES) do
         if not G.featureOn(f.key) then
             for _, c in ipairs(f.cards or {}) do if cards[c] then cards[c]:SetShown(false) end end
+        else
+            for _, c in ipairs(f.cards or {}) do open[c] = true end
         end
     end
+    -- Start small: the Guild, PvP and PvE tabs keep Calendar and Notices, and any screen whose switch is on.
+    if G.featureOn("starter") then
+        for _, tab in ipairs(G.TABS) do
+            for _, c in ipairs(tab.cards or {}) do
+                if cards[c] and not ns.starterShows(tab.key, c, open) then cards[c]:SetShown(false) end
+            end
+        end
+    end
+end
+
+-- Guild Map sharing asks once, on a new install (Decide row 141). The switch stays in Settings, Guild Map.
+function G.shareAnswer(yes)
+    db.shareLocation = yes and true or false
+    db.ui.shareAsk = nil
+    if G.shareFrame then G.shareFrame:Hide() end
+    pcall(G.mapTick)
+    if frame:IsShown() then refresh() end
+    return yes and "Your place is shared on the Guild Map. Settings, Guild Map turns it off"
+        or "Your place stays private. Settings, Guild Map turns sharing on"
+end
+
+function G.shareAsk()
+    if not (db and db.ui and db.ui.shareAsk) then return nil end
+    local f = G.shareFrame
+    if not f then
+        f = CreateFrame("Frame", "UDLBlackLedgerShareAsk", UIParent)
+        f:SetSize(420, 96)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+        if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
+        f:EnableMouse(true)
+        f.bg = f:CreateTexture(nil, "BACKGROUND")
+        f.bg:SetAllPoints(f)
+        f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        f.bg:SetVertexColor(.051, .047, .043, .96)
+        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        f.title:SetPoint("TOP", 0, -10)
+        f.title:SetText("Share your place on the Guild Map?")
+        f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
+        f.line:SetWidth(390)
+        f.line:SetText("Guild members see your dot on their map. Asked once. Settings, Guild Map changes it later")
+        f.yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        f.yes:SetSize(150, 22)
+        f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 10)
+        f.yes:SetText("Share my place")
+        f.yes:SetScript("OnClick", function() print("|cffbb9a6eBlack Ledger:|r " .. G.shareAnswer(true)) end)
+        f.no = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        f.no:SetSize(150, 22)
+        f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 10)
+        f.no:SetText("Keep it private")
+        f.no:SetScript("OnClick", function() print("|cffbb9a6eBlack Ledger:|r " .. G.shareAnswer(false)) end)
+        G.shareFrame = f
+    end
+    pcall(G.lookPanel, f, f.bg)
+    pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    f:Show()
+    return f
 end
 
 function G.trackerFeatureOff(key)
@@ -2575,6 +2635,13 @@ end
 function G.defaults()
     db.ui = db.ui or {}
     local ui = db.ui
+    -- 0.112.0: a character with no saved settings, on an account with none, is a new install. Members who
+    -- already use the Black Ledger keep what they see.
+    if ui.startSet == nil then
+        local account = type(UDLBlackLedgerAccountDB) == "table" and UDLBlackLedgerAccountDB or {}
+        ui.startSet = (next(ui) == nil and next(account) == nil) and "new" or "old"
+        if ui.startSet == "new" then ns.startNew(db) end
+    end
     ui.width, ui.height = math.max(810, ui.width or 860), math.max(590, ui.height or 680)
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
     if not ui.themeChosen then ui.theme = "Knight's Codex" end
@@ -3510,7 +3577,12 @@ function G.ezTick()
     if (G.ezTickAt or 0) > now - 5 then return end
     G.ezTickAt = now
     G.ezStart = G.ezStart or now
-    if not G.ezLogin and roster[me] and now - G.ezStart >= 15 then G.ezLogin = true; pcall(G.loginLine) end
+    -- Login shows the splash or the chat line, never both (Decide row 142).
+    if not G.ezLogin and roster[me] and now - G.ezStart >= 15 then
+        G.ezLogin = true
+        if ns.loginShows(G.spLoginShown, true) then pcall(G.loginLine) end
+        if not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then pcall(G.shareAsk) end
+    end
     pcall(G.drawDataBar)
     pcall(G.tourOffer)
     if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
