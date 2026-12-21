@@ -122,6 +122,7 @@ ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time, with named tiles. Off, the three branches side by side", group = "Getting around"})
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council chooses which Knights and Squires recruit. Off, Knights and Inner Council do", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together are one. Off, each stands alone", group = "Getting around"})
+ns.addFeature({key = "winsize", name = "Window sizes", line = "A Standard or Compact window in Settings, Window, and a test of which screens fit. Off, 810 by 590 at least", group = "Getting around"})
 ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time, with one button for each answer", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})

@@ -2642,7 +2642,8 @@ function G.defaults()
         ui.startSet = (next(ui) == nil and next(account) == nil) and "new" or "old"
         if ui.startSet == "new" then ns.startNew(db) end
     end
-    ui.width, ui.height = math.max(810, ui.width or 860), math.max(590, ui.height or 680)
+    local floorW, floorH = G.windowFloor(ui)
+    ui.width, ui.height = math.max(floorW, ui.width or 860), math.max(floorH, ui.height or 680)
     ui.scale, ui.opacity, ui.textSize = ui.scale or 1, ui.opacity or 1, ui.textSize or 12
     if not ui.themeChosen then ui.theme = "Knight's Codex" end
     ui.theme = G.THEMES[ui.theme or ""] and ui.theme or "Knight's Codex"
@@ -4297,4 +4298,85 @@ function G.checkLines()
     pcall(G.vcCheckLines, out)
     pcall(G.mkCheckLines, out)
     return out
+end
+
+-- 0.124.0: the window's smallest size. With Window sizes on, Compact is allowed.
+function G.windowFloor(ui)
+    if ns.featureOn(ui, "winsize") then return G.WINDOW_SIZES.Compact[1], G.WINDOW_SIZES.Compact[2] end
+    return 810, 590
+end
+
+function G.windowSizeName(ui)
+    for _, name in ipairs(G.WINDOW_SIZE_NAMES) do
+        local s = G.WINDOW_SIZES[name]
+        if ui and ui.width == s[1] and ui.height == s[2] then return name end
+    end
+    return "Custom"
+end
+
+-- What on an open screen does not fit: text or a box below the screen's bottom edge, or over one of its buttons.
+-- Uses the game's own measures, so it says nothing outside the game. Lists inside scroll frames may run long.
+function G.fitProblems(key)
+    local view = views[key]
+    local floor = view and body.GetBottom and body:GetBottom()
+    if not floor then return nil end
+    local buttons, found = {}, {}
+    local function rect(w)
+        local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
+        if l and r and b and t then return l, r, b, t end
+    end
+    local function walk(w, depth, fn)
+        local parts = {}
+        for _, x in ipairs({w:GetRegions()}) do parts[#parts+1] = x end
+        for _, x in ipairs({w:GetChildren()}) do parts[#parts+1] = x end
+        for _, x in ipairs(parts) do
+            if x.IsShown and x:IsShown() then
+                fn(x)
+                local kind = x.GetObjectType and x:GetObjectType()
+                if depth < 4 and kind ~= "ScrollFrame" and x.GetChildren then walk(x, depth + 1, fn) end
+            end
+        end
+    end
+    walk(view, 0, function(x) if x.helpName then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t} end end end)
+    walk(view, 0, function(x)
+        local kind = x.GetObjectType and x:GetObjectType()
+        local text = kind == "FontString" and x:GetText() or nil
+        if not (kind == "EditBox" or kind == "CheckButton" or (kind == "Button" and not x.helpName) or (text and text ~= "")) then return end
+        local l, r, b, t = rect(x)
+        if not l or t - b < 1 then return end
+        local name = tostring(text or (x.GetText and x:GetText()) or kind):sub(1, 30)
+        if b < floor - 2 then found[#found+1] = name .. " runs past the bottom"; return end
+        for _, a in ipairs(buttons) do
+            if l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then found[#found+1] = name .. " sits over a button"; return end
+        end
+    end)
+    return found
+end
+
+-- Opens every screen the member has at a size, measures it, and puts the window back as it was.
+function G.fitCheck(width, height)
+    local ui = db.ui
+    local keepW, keepH, keepView = ui.width, ui.height, G.nav and G.nav.view
+    -- Opening a screen to measure it is not reading it: read marks, Recently opened and First steps are put back.
+    local function copy(t) if type(t) ~= "table" then return t end local c = {} for k, v in pairs(t) do c[k] = copy(v) end return c end
+    local keepSeen, keepRecent, keepSteps, keepHistory = copy(ui.seen), copy(ui.recent), copy(db.firstSteps), copy(G.history)
+    G.measuring = true
+    ui.width, ui.height = width, height
+    pcall(G.layout)
+    local fit, bad, unmeasured = {}, {}, 0
+    for _, key in ipairs(order) do
+        if cards[key] and cards[key]:IsShown() and views[key] then
+            pcall(showView, key)
+            local ok, found = pcall(G.fitProblems, key)
+            if not ok or found == nil then unmeasured = unmeasured + 1
+            elseif #found == 0 then fit[#fit+1] = key
+            else bad[#bad+1] = {key = key, title = G.titles[key] or key, why = table.concat(found, ", ", 1, math.min(2, #found))} end
+        end
+    end
+    ui.width, ui.height = keepW, keepH
+    G.measuring = nil
+    pcall(G.layout)
+    if keepView then pcall(showView, keepView) end
+    ui.seen, ui.recent, db.firstSteps, G.history = keepSeen, keepRecent, keepSteps, keepHistory or {}
+    return fit, bad, unmeasured
 end

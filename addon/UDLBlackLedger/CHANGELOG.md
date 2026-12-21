@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.124.0
+- **Window sizes.** Overhaul stage 4 ends with the window. Settings, Window, Window size picks Standard or Compact.
+- Standard is 860 by 680, as before, and stays the default. Compact is 736 by 484, the overhaul's size.
+- The window may now be dragged down to 736 by 484.
+- **`/bl test fit`** opens every screen you have at 736 by 484. It names each screen with text below its bottom edge or over a button.
+- The test puts your window, open screen, read marks and Recently opened back. It sends nothing to the guild.
+- Compact becomes the default only once every screen fits.
+- Switch: Window sizes, under Getting around. Off, the window is 810 by 590 at least, as before.
+
 ## 0.123.0
 - **The Council tab on the frame.** Overhaul stage 4. All 11 Council screens state their one line.
 - **Four merges,** from Take stock:
