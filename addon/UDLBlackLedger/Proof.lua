@@ -29,7 +29,7 @@ end
 function ns.newProof(db, p, at, format)
     local list = ns.proofs(db)
     local rec = {id = ("P%d-%d"):format(at, #list + 1), questId = p.questId, questName = p.questName, branch = p.branch,
-        character = p.character, rank = p.rank, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
+        character = p.character, rank = p.rank, code = p.code, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
         state = "Pending"}
     table.insert(list, 1, rec)
     while #list > ns.PROOF_MAX do table.remove(list) end

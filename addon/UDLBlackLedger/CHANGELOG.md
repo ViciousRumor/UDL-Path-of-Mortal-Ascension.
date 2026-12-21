@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.126.0
+- **The owner's evidence answers, first part** (Decide rows 146 to 154).
+- **Full Oath Favor for every pick-15 Path.** 200 for an Initiate and 275 for a Squire, whenever the Path was drafted. Paths with the fixed Mandatory list keep 30 and 80.
+- **The proof channel.** A saved proof now says to post it in the guild's proof channel, by hand.
+- **Code on the stamp.** The proof stamp shows the deed's evidence code, so one screenshot carries both. Say code stays as a small button.
+- **Whole log at send.** Send evidence attaches every game log line for the deed. The Attach game log button is gone, and typed lines that look like the log are dropped.
+- **No capture warning.** Deed evidence says in red when no proof was captured. You may still send.
+- Each has its own switch in Settings, Feature switches. /bl test proofsend shows a sample stamp.
+
 ## 0.125.1
 - **Secret values kept closed.** Forever marks some answers secret. The addon now checks each before it reads it.
 - The guildmate range check no longer reads the game's secret range answer as in range.

@@ -230,7 +230,55 @@ function G.proofQuestFor(questId)
     local b = q and ns.TREE_BRANCHES[ns.branchOf(q.activity)]
     local rank = (db.path and db.path.rank) or G.huntRank() or "Member"
     return {questId = questId, questName = q and q.name or "General proof", branch = b and b.name or (q and q.category) or "No branch",
-        character = me, rank = rank}
+        character = me, rank = rank, code = G.featureOn("stampcode") and G.proofCode(questId) or nil}
+end
+
+-- The evidence code of a quest on your approved Path, made the first time it is asked for. nil off the Path.
+function G.proofCode(questId)
+    local path = db and db.path
+    if not (path and path.id and questId) then return nil end
+    local on = false
+    for _, q in ipairs(path.quests or {}) do if q == questId then on = true end end
+    if not on then return nil end
+    local key = path.id .. "/" .. questId
+    db.evidenceCodes = db.evidenceCodes or {}
+    db.evidenceCodes[key] = db.evidenceCodes[key] or ns.newEvidenceCode(math.random)
+    return db.evidenceCodes[key]
+end
+
+-- Whether a screenshot for this quest saved (Proof Capture).
+function G.hasCapture(questId)
+    for _, r in ipairs(ns.proofsFor(db, questId)) do if r.state == "Captured" then return true end end
+    return false
+end
+
+-- What Send evidence sends: the code, and with Whole log at send, every game log line for the deed. Lines typed
+-- to look like the addon's own are dropped first, so the log goes as the game recorded it and none can be left out.
+function G.sendEvidenceText(text, questId)
+    text = G.withCode(text)
+    if not G.featureOn("fulllog") then return text end
+    local kept = {}
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        if not line:find("^%s*%[BL%-") and line ~= "Game log:" then kept[#kept+1] = line end
+    end
+    text = table.concat(kept, "\n"):gsub("%s+$", "")
+    local lines = ns.logLines(db, questId, db.path and db.path.storedAt or 0)
+    if #lines > 0 then text = text .. "\n\nGame log:\n" .. table.concat(lines, "\n") end
+    return text
+end
+
+-- The one line above the petition: what goes with it at send, and a warning when no proof was captured.
+function G.evidenceSendLine(questId)
+    if not questId then return "Petition to copy" end
+    local parts = {}
+    if G.featureOn("fulllog") then
+        local n = #ns.logLines(db, questId, db.path and db.path.storedAt or 0)
+        parts[#parts+1] = n > 0 and ("At send: %d game log line%s go with it."):format(n, n == 1 and "" or "s") or "At send: no game log lines yet."
+    end
+    if G.featureOn("nocapture") and not G.hasCapture(questId) then
+        parts[#parts+1] = "|cffe07060No proof captured. You may still send.|r"
+    end
+    return #parts > 0 and table.concat(parts, " ") or "Petition to copy"
 end
 
 function G.captureProof(questId, source)
@@ -269,7 +317,7 @@ function G.proofDone(ok)
     if p.shown.frame then frame:Show() end
     if G.drawTrackers then G.drawTrackers() end
     if ok then
-        print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it to Voice of Myrkul.")
+        print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it in the proof channel in Discord.")
     else
         print("|cffbb9a6eBlack Ledger:|r the screenshot did not save. Nothing was recorded as proof. Try again.")
     end

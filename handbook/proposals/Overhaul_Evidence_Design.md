@@ -23,7 +23,7 @@ This document covers the evidence system end to end: how a member proves a deed,
 |---|---|---|---|
 | 1. Do the deed | Member | Game log entry (Observer.lua) | Quest journal, My Path tracker |
 | 2. Capture proof | Member | db.proofs, a screenshot file | Capture Proof button, Proof tracker, auto capture |
-| 3. Upload the screenshot | Member | Outside the game | Voice of Myrkul |
+| 3. Upload the screenshot | Member | Outside the game | The guild's proof channel, posted by hand (owner, Decide row 146) |
 | 4. Write and send evidence | Member | udl.deed-petition | Deed evidence |
 | 5. Examine (advice only) | Knights | udl.knight-examination | Examinations |
 | 6. Ask witnesses | Inner Council | udl.witness-query, udl.witness-answer | Deeds |
