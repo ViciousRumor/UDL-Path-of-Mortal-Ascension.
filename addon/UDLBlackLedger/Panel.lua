@@ -3897,6 +3897,10 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "setup", about = "First-time setup: the three steps open. Your answers change your setup only if you pick them", run = function()
+    G.setupAsk(true)
+    return "Setup is open at step 1 of 3. Close it with x to keep your setup as it is"
+end})
 ns.addTest({key = "councilqueue", about = "Council queue: the deed count, a sample proof strength line for each word, and Seal all waiting", run = function()
     local parts = {G.councilCountLine() .. "."}
     for _, word in ipairs({"witnessed", "matched", "log only", "picture only"}) do parts[#parts+1] = "Proof strength: " .. word .. "." end
@@ -5911,6 +5915,13 @@ G.homeNews:SetJustifyH("LEFT")
 G.homeNews:SetJustifyV("TOP")
 detailTexts[#detailTexts+1] = G.homeNews
 G.homeHint:SetJustifyV("TOP")
+-- 0.129.0: Run setup asks the first-time setup's questions again.
+G.runSetupButton = action(G.tabFrames.home, 0, 96, "Run setup", function()
+    assert(G.featureOn("setup"), "First-time setup is off in Settings, Feature switches")
+    G.setupAsk(true)
+    return "Setup is open: two questions, then done."
+end)
+G.runSetupButton:SetHeight(22)
 views.settings = CreateFrame("Frame", nil, body)
 views.settings:SetAllPoints(body)
 views.settings:Hide()

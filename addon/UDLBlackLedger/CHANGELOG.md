@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.129.0
+- **First-time setup** (overhaul stage 5, the front door). A new install asks two questions after the Guild Map question: what do you do most (PvP, Dungeons and raids, Roleplay, All of it), and how much on screen (Quiet, Normal, Everything). Step 3 says what was set.
+- **The answers pick a profile.** Quiet and Normal keep Start small with the groups you chose. Everything shows every screen your rank has. Trackers follow the matching profile. Nothing else is asked.
+- **Run setup** on Home asks again. Closing with x changes nothing.
+- New switch in Settings, Feature switches: First-time setup. /bl test setup opens it.
+
 ## 0.128.0
 - **One deed queue for Inner Council.** Campaign Deeds joins Deeds: the main button leads across and names how many campaign deeds wait. Both screens open with the Council count, deeds and campaign deeds together.
 - **Proof strength** (Decide row 153). The judge's page shows one line: witnessed (a guildmate confirmed it), matched (shared records agree), log only, or picture only.

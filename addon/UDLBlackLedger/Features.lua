@@ -56,7 +56,9 @@ function ns.featureOn(ui, key)
     if ui and type(ui.features) == "table" then v = ui.features[key] end
     if v == nil then
         -- Start small (0.112.0): a new member's switches for PvP, PvE and guild life wait until they are turned on.
-        if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] then return false end
+        -- First-time setup (0.129.0) opens the groups the member chose, Start small or not.
+        local chosen = type(ui and ui.setupGroups) == "table" and ui.setupGroups[def.group] == true
+        if key ~= "starter" and ui and type(ui.features) == "table" and ui.features.starter == true and ns.STARTER_GROUPS[def.group] and not chosen then return false end
         return def.default
     end
     return v == true
@@ -75,6 +77,7 @@ function ns.startNew(db)
     ui.features.starter = true
     ui.profile, ui.pvpQuiet, ui.startQuiet = "quiet", true, true
     ui.shareAsk = true
+    ui.setupAsk = true
     db.shareLocation = false
     -- 0.125.0: a new install opens at the overhaul's size, 736 by 484, with the tabs in the title bar.
     ui.width, ui.height, ui.menu, ui.menuBefore = 736, 484, "bar", "side"
@@ -118,6 +121,7 @@ ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's 
 ns.addFeature({key = "find", name = "Search", line = "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
+ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Run setup on Home asks again", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its button: grey with a reason, lit when ready, then your screenshot", group = "PvE"})
@@ -261,6 +265,38 @@ function ns.applyProfile(ui, p, allKeys)
     end
     ui.pvpQuiet = p.quietPvp == true
     ui.profile = p.key
+end
+
+-- First-time setup (0.129.0, overhaul stage 5): two questions pick a profile. Nothing else is asked.
+ns.SETUP_FOCUS = {
+    {key = "pvp", name = "PvP", groups = {PvP = true}, profile = "hunter"},
+    {key = "dungeons", name = "Dungeons and raids", groups = {PvE = true}, profile = "dungeon"},
+    {key = "roleplay", name = "Roleplay", groups = {Guild = true, ["Guild life"] = true}, profile = "quiet"},
+    {key = "all", name = "All of it", groups = {PvP = true, PvE = true, Guild = true, ["Guild life"] = true}, profile = "hunter"},
+}
+ns.SETUP_AMOUNT = {
+    {key = "quiet", name = "Quiet", line = "Start small, and one tracker: what waits for you"},
+    {key = "normal", name = "Normal", line = "Start small, with what you chose and its trackers"},
+    {key = "everything", name = "Everything", line = "Every screen your rank has, with what you chose and its trackers"},
+}
+ns.SETUP_FOCUS_BY, ns.SETUP_AMOUNT_BY = {}, {}
+for _, f in ipairs(ns.SETUP_FOCUS) do ns.SETUP_FOCUS_BY[f.key] = f end
+for _, a in ipairs(ns.SETUP_AMOUNT) do ns.SETUP_AMOUNT_BY[a.key] = a end
+
+-- Apply the two answers. allKeys: every tracker key. Switches the member set by hand stay as they are.
+function ns.applySetup(ui, focusKey, amountKey, allKeys)
+    local focus, amount = ns.SETUP_FOCUS_BY[focusKey], ns.SETUP_AMOUNT_BY[amountKey]
+    assert(focus and amount, "Choose what you do most and how much you want on screen")
+    ui.features = type(ui.features) == "table" and ui.features or {}
+    ui.setupGroups = {}
+    for g in pairs(focus.groups) do ui.setupGroups[g] = true end
+    ui.features.starter = amountKey ~= "everything"
+    local p = ns.PROFILE_BY[amountKey == "quiet" and "quiet" or focus.profile]
+    ns.applyProfile(ui, p, allKeys or {})
+    if not focus.groups.PvP then ui.pvpQuiet = true end
+    ui.setup = {focus = focusKey, amount = amountKey, at = time and time() or 0}
+    ui.setupAsk = nil
+    return focus, amount, p
 end
 
 -- Search (Find a screen until 0.105.0) ----------------------------------------------------------------------------------------------------
