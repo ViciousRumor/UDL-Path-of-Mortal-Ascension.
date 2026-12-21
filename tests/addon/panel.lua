@@ -171,8 +171,9 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     -- The clients are members who already use the Black Ledger. A new install is tested on its own (0.112.0).
-    -- The older checks walk the three-branch tree. The compact planner (0.113.0) is switched on for its own checks at the end.
-    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false}}}
+    -- The older checks walk the three-branch tree and the old Sacrifice button. The compact planner (0.113.0) and the
+    -- stated Sacrifice button (0.115.0) are switched on for their own checks at the end.
+    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false}}}
     local ns = {}
     for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
@@ -9496,6 +9497,69 @@ do
     check(not page.shown and VP.planSend.shown and not vigil.button("Prepare for Ascension").shown, "with Compact planner off, Send is back and no card shows")
     ns.setFeature(ui, "pathtiles", true)
     check(ns.WHATS_NEW["0.114.0"] ~= nil, "What's new has a line for it")
+end
+
+-- 0.115.0: the Sacrifice button on the Dungeon bosses tracker.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local db, ui = pe.db, pe.db.ui
+    local game = vigil.env.game
+    local saved = {game.inInstance, game.kind, game.instanceName, game.party, game.target, game.targetDead}
+    local wasActive = ns.runs(db).active
+    ns.runs(db).active = nil
+    ns.setFeature(ui, "sacbutton", true)
+    game.inInstance, game.kind, game.instanceName = true, "party", "Shadowfang Keep"
+    game.party = {"Morth", "Rumor"}
+    game.target, game.targetDead = nil, nil
+    vigil.event("PLAYER_ENTERING_WORLD")
+    local p = ns.dungeonProgress(db)
+    check(p and p.final == "Archmage Arugal" and not p.finalDown, "a new run of Shadowfang Keep starts")
+    VP.drawTracker("dungeon")
+    local tf = VP.trackerFrames.dungeon
+    check(tf.shown and tf.actionButton.shown and tf.actionButton.off and tf.actionButton.text == "Sacrifice to Myrkul"
+        and tf.actionHint.shown and tf.actionHint.text == "Lights up when you target the dead final boss",
+        "before the kill the button is grey and says why")
+    vigil.env.chat = {}
+    tf.actionButton.scripts.OnClick(tf.actionButton)
+    check(#vigil.env.chat == 0, "a grey button sends nothing")
+    for _, boss in ipairs({"Rethilgore", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher",
+        "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal"}) do
+        vigil.event("ENCOUNTER_END", 1, boss, 1, 5, 1)
+    end
+    VP.drawTracker("dungeon")
+    check(tf.actionButton.off and tf.actionHint.text == "Target the body of Archmage Arugal. The button lights up", "with the boss down, it asks for the body as the target")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("sacrifice")
+    check(#vigil.env.chat == 0, "the slash command and the hotkey follow the target rule")
+    game.target, game.targetDead = "Archmage Arugal", true
+    VP.sacWatch.scripts.OnEvent(VP.sacWatch, "PLAYER_TARGET_CHANGED")
+    check(not tf.actionButton.off and tf.actionHint.text:find("Target: Archmage Arugal, dead", 1, true), "with the dead boss targeted the button lights up")
+    local b = ns.sacrificeButton(db, "Archmage Arugal", true, "SHIFT-F")
+    check(b.state == "ready" and b.hint == "Target: Archmage Arugal, dead. Hotkey: SHIFT-F", "the hint names the hotkey when one is bound")
+    check(ns.sacrificeButton(db, "Rethilgore", true).state == "before", "another dead body is not the final boss")
+    tf.actionButton.scripts.OnClick(tf.actionButton)
+    local said = vigil.env.chat[#vigil.env.chat]
+    check(said and said.kind == "EMOTE" and ns.dungeonProgress(db).sacrificed, "the lit button sends the emote and records the sacrifice")
+    VP.drawTracker("dungeon")
+    check(tf.actionButton.text == "Add your screenshot" and not tf.actionButton.off and tf.actionHint.text == "Last step. Then it goes to Inner Council",
+        "once offered, the button becomes Add your screenshot")
+    local n = #vigil.env.chat
+    tf.actionButton.scripts.OnClick(tf.actionButton)
+    check(#vigil.env.chat == n, "and it sends no second emote")
+    -- The target rule off: the button lights when the boss falls.
+    ui.sacrificeTarget = false
+    check(ns.sacrificeButton(db, nil, false).state == "done", "the rule off changes nothing once offered")
+    ui.sacrificeTarget = nil
+    check(ns.TEST_BY.sacrifice.run():find("Now: Add your screenshot", 1, true), "/bl test sacrifice says the three states")
+    -- The switch off: the old button, shown only when the sacrifice can be made.
+    ns.setFeature(ui, "sacbutton", false)
+    VP.drawTracker("dungeon")
+    check(not tf.actionButton.shown and not tf.actionHint.shown, "with Sacrifice button off, the tracker is as before")
+    ns.setFeature(ui, "sacbutton", true)
+    game.inInstance, game.kind, game.instanceName, game.party, game.target, game.targetDead = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+    vigil.event("PLAYER_ENTERING_WORLD")
+    ns.runs(db).active = wasActive
+    check(ns.WHATS_NEW["0.115.0"] ~= nil, "What's new has a line for it")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

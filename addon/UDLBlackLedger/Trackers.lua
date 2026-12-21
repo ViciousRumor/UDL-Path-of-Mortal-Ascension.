@@ -167,7 +167,9 @@ G.TRACKERS = {
     {key = "dungeon", title = "Dungeon bosses", view = "runs", default = true,
         only = function(db) return ns.dungeonProgress(db) ~= nil end,
         action = function(db) return ns.canSacrifice(db) and "Sacrifice to Myrkul" or nil end,
-        onAction = function() G.sacrifice() end,
+        -- 0.115.0: the button always shows. Grey with a reason, lit when ready, then Add your screenshot.
+        button = function() return G.featureOn("sacbutton") and G.sacrificeButton() or nil end,
+        onAction = function() if G.featureOn("sacbutton") then G.sacrificeAct() else G.sacrifice() end end,
         lines = function(db)
         local p = ns.dungeonProgress(db)
         if not p then return {{"Not in a listed dungeon."}} end
@@ -896,6 +898,9 @@ function G.drawTracker(key)
     f.title:SetShown(not mini)
     f.minButton.tip = mini and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
     local action = not mini and not sample and def.action and def.action(db)
+    -- A tracker may state its button in full: label, whether it can be used now, and one hint line under it.
+    local stated = not mini and not sample and def.button and def.button(db) or nil
+    if stated then action = stated.label end
     if f.actionButton then
         f.actionButton:SetShown(action and true or false)
         if action then
@@ -904,8 +909,27 @@ function G.drawTracker(key)
             f.actionButton:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26 - n * lineHeight)
             f.actionButton:SetWidth(width - 16)
         end
+        local off = stated ~= nil and not stated.enabled
+        f.actionButton.off = off or nil
+        if f.actionButton.SetEnabled then f.actionButton:SetEnabled(not off) end
+        if f.actionButton.SetAlpha then f.actionButton:SetAlpha(off and .5 or 1) end
+        if stated and stated.hint then
+            if not f.actionHint then
+                f.actionHint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                f.actionHint:SetJustifyH("CENTER")
+            end
+            f.actionHint:ClearAllPoints()
+            f.actionHint:SetPoint("TOPLEFT", f.actionButton, "BOTTOMLEFT", 0, -2)
+            f.actionHint:SetWidth(width - 16)
+            f.actionHint:SetText(stated.hint)
+            local U = ns.UDL
+            local c = stated.state == "ready" and U.gold or U.muted
+            f.actionHint:SetTextColor(c[1], c[2], c[3])
+            f.actionHint:Show()
+        elseif f.actionHint then f.actionHint:Hide() end
     end
-    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + n * lineHeight + (action and 28 or 0)))
+    local hintH = stated and stated.hint and 26 or 0
+    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + n * lineHeight + (action and 28 or 0) + hintH))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     local p = s.point

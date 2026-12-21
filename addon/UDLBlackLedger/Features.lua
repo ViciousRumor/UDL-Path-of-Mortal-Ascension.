@@ -82,6 +82,7 @@ ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 scr
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
+ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its button: grey with a reason, lit when ready, then your screenshot", group = "PvE"})
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time, with named tiles. Off, the three branches side by side", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
 ns.addFeature({key = "skins", name = "Skins", line = "Rounded, Flat, Glass and Minimal looks, an accent color and motion. Off, the Bone look", group = "Getting around"})

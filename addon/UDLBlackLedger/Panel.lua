@@ -6132,6 +6132,19 @@ ns.shape("whispers", {line = "Three daily contracts written from your own record
 ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you"})
 ns.shape("myactivities", {line = "Activities your Knights gave you, and how each went"})
 ns.shape("myrecord", {line = "Your rank changes, alts and birthday, as the guild holds them"})
+-- The Sacrifice button follows the target: the tracker is drawn again when the target changes inside a listed dungeon.
+G.sacWatch = CreateFrame("Frame")
+pcall(G.sacWatch.RegisterEvent, G.sacWatch, "PLAYER_TARGET_CHANGED")
+G.sacWatch:SetScript("OnEvent", function()
+    if db and G.drawTracker and G.featureOn("sacbutton") and ns.dungeonProgress(db) then pcall(G.drawTracker, "dungeon") end
+end)
+ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said in chat, as the Dungeon bosses tracker shows them", run = function()
+    print("|cffbb9a6eBlack Ledger:|r 1. Before the kill: Sacrifice to Myrkul, grey. Lights up when you target the dead final boss")
+    print("|cffbb9a6eBlack Ledger:|r 2. Ready: Sacrifice to Myrkul, lit. Target: the final boss, dead")
+    print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
+    local b = G.sacrificeButton()
+    return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
 ns.addTest({key = "planner", about = "Compact planner: Plan my Path opens on each branch tab for 2 seconds, then yours returns", run = function()
     if not G.featureOn("pathtiles") then return "Compact planner is off in Settings, Feature switches" end
     if not (cards.plan and cards.plan:IsShown()) then return "Plan my Path opens for Recruits, Initiates and Squires" end

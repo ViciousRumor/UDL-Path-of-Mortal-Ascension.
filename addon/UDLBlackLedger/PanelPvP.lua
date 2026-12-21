@@ -487,12 +487,29 @@ function G.onScore()
 end
 
 -- The sacrifice to Myrkul (Sacrifice.lua): one approved emote at random, recorded for the member's evidence.
+-- The Sacrifice button now: its state, label and hint. The target rule is on unless Settings, The Path turns it off.
+function G.sacrificeTargetRule() return G.featureOn("sacbutton") and db.ui.sacrificeTarget ~= false end
+function G.sacrificeButton()
+    local dead = UnitExists and UnitExists("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target") and UnitName("target") or nil
+    local key = _G.GetBindingKey and _G.GetBindingKey("UDLBLACKLEDGER_SACRIFICE") or nil
+    return ns.sacrificeButton(db, dead, G.sacrificeTargetRule(), key)
+end
+-- The tracker's button: sacrifice, or once offered, capture the proof.
+function G.sacrificeAct()
+    local b = G.sacrificeButton()
+    if b and b.state == "done" then return _G.UDLBlackLedger_CaptureProof() end
+    return G.sacrifice()
+end
+
 function G.sacrifice()
     if not db then return end
     local pending = ns.huntPending(db, time())
     if pending and (pending.leader or pending.bounty or G.inBattleground()) then return G.huntSacrifice() end
     local ok, why = ns.canSacrifice(db)
     if not ok then G.notice("records", "Black Ledger: " .. why); return end
+    -- The target rule: the dead final boss is the target. The hotkey and the slash command follow it too.
+    local b = G.sacrificeButton()
+    if b and not b.enabled then G.notice("records", "Black Ledger: " .. b.hint .. "."); return end
     local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
     if SendChatMessage and not G.practice then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordSacrifice(db, time(), line)

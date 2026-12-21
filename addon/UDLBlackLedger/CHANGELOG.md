@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.115.0
+- **The Sacrifice button.** From the Path mockup, tracker screen 3. The Dungeon bosses tracker always shows its button.
+- **Before the kill** it is grey and says why: Lights up when you target the dead final boss.
+- **Ready:** target the body of the final boss and it lights up. The hint names the boss and your hotkey.
+- **Sacrificed:** the button becomes Add your screenshot. Last step, then it goes to Inner Council.
+- The hotkey and `/blackledger sacrifice` follow the same rule as the button.
+- Settings, The Path, Sacrifice: Target the dead boss, or When the boss falls. Use the second if the game will not let you target the body.
+- Switch: Sacrifice button, under PvE. Off, the tracker is as before.
+- `/bl test sacrifice` says the three states in chat.
+- The battleground hunt, Alliance leaders and bounty sacrifices are unchanged.
+
 ## 0.114.0
 - **The Path tab on the frame, part 2.** From the Path mockup, screens C2 and C4.
 - **A quest open.** A tile in Plan my Path opens its quest on a card: what to do, the proof, good to know and one next step.
