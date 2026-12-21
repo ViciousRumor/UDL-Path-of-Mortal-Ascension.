@@ -98,7 +98,21 @@ end
 -- Merged screens (0.111.0, overhaul stage 4): a screen that belongs inside another leaves the side menu and
 -- opens from its host's main button. Its own content, records and links are untouched, and search still finds it.
 -- Tabs are added here as each is moved onto the frame.
-ns.MERGES = {placebounty = "bounties", intel = "worldpvp", warfront = "grounds"}
+-- 0.113.0: the Path tab. Plan my Path and Readiness go into My Path, and Judgments into Deed evidence.
+ns.MERGE_LIST = {{"placebounty", "bounties"}, {"intel", "worldpvp"}, {"warfront", "grounds"},
+    {"plan", "path"}, {"readiness", "path"}, {"judgments", "evidence"}}
+ns.MERGES = {}
+for _, m in ipairs(ns.MERGE_LIST) do ns.MERGES[m[1]] = m[2] end
+-- A screen's group: its host, then the screens merged into it, in order. Nil when it has no group.
+-- A host with two screens or more merged in shows the group as tabs inside the screen.
+function ns.mergeGroup(ui, key)
+    if not (key and ns.featureOn(ui, "merges")) then return nil end
+    local host = ns.MERGES[key] or key
+    local group = {host}
+    for _, m in ipairs(ns.MERGE_LIST) do if m[2] == host then group[#group+1] = m[1] end end
+    if #group < 2 then return nil end
+    return group
+end
 function ns.mergeHost(ui, key)
     if key and ns.MERGES[key] and ns.featureOn(ui, "merges") then return ns.MERGES[key] end
     return nil

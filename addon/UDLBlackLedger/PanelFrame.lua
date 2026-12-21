@@ -232,6 +232,25 @@ function G.shapeBuild()
     m:Hide()
     G.mainButton = m
 
+    -- Group tabs (0.113.0): a host with two merged screens or more shows them as tabs, in place of the main button.
+    G.groupTabs = {}
+    for i = 1, 4 do
+        local b = CreateFrame("Button", nil, G.header)
+        b:SetHeight(22)
+        b.edge = b:CreateTexture(nil, "BACKGROUND")
+        b.edge:SetAllPoints(b)
+        b.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.fill = b:CreateTexture(nil, "BORDER")
+        b.fill:SetPoint("TOPLEFT", 1, -1)
+        b.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+        b.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+        b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        b.label:SetPoint("CENTER")
+        b:SetScript("OnClick", function(self) if self.key then showView(self.key) end end)
+        b:Hide()
+        G.groupTabs[i] = b
+    end
+
     -- The empty state: over the screen's body, with one thing to do.
     local e = CreateFrame("Frame", nil, body)
     e:SetAllPoints(body)
@@ -264,6 +283,30 @@ function G.shapeDraw(open)
     if G.gearKey and (G.gearKey ~= open or not G.featureOn("gear")) then G.gearClose() end
     local label, run
     if on then label, run = G.shapeMainNow(open) end
+    -- The group's screens the member has, as tabs.
+    local group, tabs = on and ns.mergeGroup(db.ui, open) or nil, {}
+    for _, key in ipairs(group or {}) do if cards[key] and cards[key]:IsShown() then tabs[#tabs+1] = key end end
+    if #tabs < 3 then tabs = {} else label, run = nil, nil end
+    local U, x = ns.UDL, 86
+    for i, b in ipairs(G.groupTabs) do
+        local key = tabs[i]
+        b.key = key
+        if key then
+            local picked = key == open
+            b.label:SetText(G.titles[key] or key)
+            b:SetWidth(math.max(70, (b.label.GetStringWidth and b.label:GetStringWidth() or #b.label:GetText() * 6) + 20))
+            b:ClearAllPoints()
+            b:SetPoint("BOTTOMLEFT", G.header, "BOTTOMLEFT", x, 0)
+            x = x + b:GetWidth() + 4
+            -- The picked tab: the window's ground with a gold edge. The others: a control with a border.
+            local edge, fill, text = picked and U.gold or U.border, picked and U.ground or U.control, picked and U.gold or U.text
+            b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
+            b.fill:SetVertexColor(fill[1], fill[2], fill[3], 1)
+            b.label:SetTextColor(text[1], text[2], text[3])
+            b.picked = picked
+        end
+        b:SetShown(key ~= nil)
+    end
     local m = G.mainButton
     m.run = run
     if label then

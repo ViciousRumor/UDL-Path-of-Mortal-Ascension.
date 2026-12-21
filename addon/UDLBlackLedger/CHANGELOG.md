@@ -1,5 +1,20 @@
 # The Black Ledger: changes
 
+## 0.113.0
+- **The Path tab on the frame.** Overhaul stage 4, part 2, from the Path mockup (C1).
+- **Three screens merge,** as Take stock set out. Plan my Path and Readiness are tabs on My Path. Judgments opens from the Judgments main button on Deed evidence.
+- A screen with two merged screens or more shows them as tabs under its title. The picked tab has a gold edge.
+- **The compact planner.** Plan my Path shows one branch at a time. Three tabs name each branch, say it plainly and count its Favor.
+- Each quest is a named tile on a grid of four. A tile is Open, On your Path, Locked, Proof sent or Verified, each with its own icon.
+- Each section says its Favor once in its header. A locked row says how much more Favor opens it.
+- The final step sits at the bottom of every branch. It is always on your Path and comes last.
+- **Your next step** is named at the bottom left of the planner.
+- The planner is drawn in the UDL colours only. The favor rules and numbers are the ones the Black Ledger already had.
+- Switch: Compact planner. Off, the three branches show side by side as before.
+- **Every Path screen states its one line.**
+- `/bl test planner` opens Plan my Path and shows each branch for 2 seconds.
+- Still to come on the Path tab: a quest open on its own card, Prepare for Ascension, the review and Mentor screens, Path settings and the tracker's Sacrifice button.
+
 ## 0.112.0
 - **The player review.** The owner's answers on Decide rows 137 to 144.
 - **Start small (row 137).** A new member sees only the Path, Calendar, Guild Roster and Guild Notices. Every other screen and tracker is one switch away in Settings, Feature switches. Start small off brings everything at once.

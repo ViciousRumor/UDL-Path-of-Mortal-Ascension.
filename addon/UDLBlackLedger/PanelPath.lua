@@ -415,6 +415,7 @@ end
 
 function G.treeClick(n)
     local id = n.questId
+    if n.finalTile then status:SetText("The final step is always on your Path. It comes last."); return end
     if G.treeProgress() then
         for index, q in ipairs(db.path.quests) do
             if q == id then selected = index; G.showView("quests"); return end
@@ -639,7 +640,355 @@ function G.treeLabel(key, font)
     return f
 end
 
+-- The planner draws one of two ways. Compact planner on: one branch at a time, as tabs, with named tiles (0.113.0,
+-- the Path mockup C1). Off: the three branches side by side, as before.
 function G.drawPlanTree()
+    if G.featureOn("pathtiles") then return G.drawPlanTiles() end
+    for _, b in ipairs(G.planTabs or {}) do b:Hide() end
+    if G.planCard then G.planCard:Hide(); G.planCardEdge:Hide() end
+    if G.planNext then G.planNext:Hide() end
+    for _, n in ipairs(G.treeNodes) do G.tileParts(n, false) end
+    return G.drawPlanTreeFull()
+end
+
+-- A node's tile parts: a ground, a name and one state icon. off: back to the icon node of the full tree.
+function G.tileParts(n, on)
+    if on and not n.bg then
+        n.bg = n:CreateTexture(nil, "BORDER")
+        n.bg:SetPoint("TOPLEFT", 1, -1)
+        n.bg:SetPoint("BOTTOMRIGHT", -1, 1)
+        n.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        n.name = n:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        n.name:SetPoint("LEFT", 18, 0)
+        n.name:SetPoint("RIGHT", -18, 0)
+        n.name:SetJustifyH("CENTER")
+        if n.name.SetMaxLines then n.name:SetMaxLines(2) end
+        n.state = n:CreateTexture(nil, "OVERLAY")
+        n.state:SetSize(11, 11)
+        n.state:SetPoint("LEFT", 4, 0)
+    end
+    if not n.bg then return end
+    n.bg:SetShown(on)
+    n.name:SetShown(on)
+    n.state:SetShown(on)
+    n.tile = on or nil
+    if on then
+        n.icon:Hide(); n.favor:Hide(); n.favorBg:Hide(); n.check:Hide(); n.lock:Hide()
+    else
+        n.icon:Show(); n.favor:Show(); n.favorBg:Show()
+    end
+end
+
+function G.tileIcon(tex, icon, color)
+    local art = ns.SKIN_ART
+    if tex.SetTexCoord then tex:SetTexCoord(0, 1, 0, 1) end
+    if tex.SetDesaturated then tex:SetDesaturated(false) end
+    if icon == "dot" then tex:SetTexture(art .. "Fill")
+    elseif icon == "ring" then tex:SetTexture(art .. "EdgeSmall")
+    elseif icon == "check" then
+        tex:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+        if tex.SetDesaturated then tex:SetDesaturated(true) end
+    else
+        tex:SetTexture(art .. "Icons")
+        local l, r, t, b = ns.skinIconCoords(icon == "lock" and "lock" or "right")
+        if l and tex.SetTexCoord then tex:SetTexCoord(l, r, t, b) end
+    end
+    tex:SetVertexColor(color[1], color[2], color[3], 1)
+    tex.tileIcon = icon
+end
+function G.tilePaint(n, key)
+    local U, st = ns.UDL, G.TILE_STATES[key]
+    n.stateName = st.say
+    n.edge:SetVertexColor(U[st.edge][1], U[st.edge][2], U[st.edge][3], 1)
+    n.bg:SetVertexColor(U[st.ground][1], U[st.ground][2], U[st.ground][3], 1)
+    n.name:SetTextColor(U[st.text][1], U[st.text][2], U[st.text][3])
+    G.tileIcon(n.state, st.icon, key == "path" and U.text or key == "verified" and U.gold or U.muted)
+end
+
+-- One branch's Favor: planning, what is picked and chosen there. On an approved Path, what Inner Council verified.
+function G.branchFavor(rank, branch, progress)
+    local sum, verified = 0, G.verifiedSet()
+    if progress then
+        for _, id in ipairs(db.path.quests) do
+            local q = ns.catalog[id]
+            if q and verified[id] and not q.finalStep and ns.branchOf(q.activity) == branch then
+                sum = sum + (q.category == "Mandatory" and ns.questFavor(id, db.path.picks) or q.favor)
+            end
+        end
+        return sum
+    end
+    for _, id in ipairs(ns.pickable(rank)) do
+        if G.planPicks()[id] and ns.branchOf(ns.catalog[id].activity) == branch then sum = sum + ns.questFavor(id, true) end
+    end
+    for _, id in ipairs(ns.questsFor(rank, "Elective")) do
+        if planChoices()[id] and ns.branchOf(ns.catalog[id].activity) == branch then sum = sum + ns.catalog[id].favor end
+    end
+    return sum
+end
+
+-- The one next step, named at the bottom left of the planner.
+function G.planNextStep(rank, progress)
+    if progress then return "Open a quest on your Path and send its proof" end
+    local rule, target = ns.PICK_RULES[rank], ns.pathTarget(rank, true)
+    local picked = G.pickCount(rank)
+    if picked < rule.picks then
+        local n = rule.picks - picked
+        return ("Pick %d more Mandatory quest%s"):format(n, n == 1 and "" or "s")
+    end
+    local set = {}
+    for _, id in ipairs(ns.pickable(rank)) do if G.planPicks()[id] then set[id] = true end end
+    local ok, why = ns.picksValid(rank, set)
+    if not ok then return (tostring(why):gsub("%.$", "")) end
+    local oaths = electiveFavor(rank)
+    if oaths < target.oath then return ("Add %d more Favor in Sworn Oaths"):format(target.oath - oaths) end
+    if rank == "Squire" and mentorInput:GetText() == "" then return "Name your Mentor" end
+    return "Send your Path to Inner Council"
+end
+
+function G.planTab(i)
+    G.planTabs = G.planTabs or {}
+    local b = G.planTabs[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, views.plan)
+    b:SetHeight(34)
+    b.edge = b:CreateTexture(nil, "BACKGROUND")
+    b.edge:SetAllPoints(b)
+    b.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.fill = b:CreateTexture(nil, "BORDER")
+    b.fill:SetPoint("TOPLEFT", 1, -1)
+    b.fill:SetPoint("BOTTOMRIGHT", -1, 0)
+    b.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(18, 18)
+    b.icon:SetPoint("LEFT", 7, 0)
+    b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.name:SetPoint("TOPLEFT", 30, -5)
+    b.plain = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.plain:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
+    b.favor = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.favor:SetPoint("RIGHT", -8, 0)
+    b.favor:SetJustifyH("RIGHT")
+    b:SetScript("OnClick", function() G.planBranch = i; if electiveArea.SetVerticalScroll then electiveArea:SetVerticalScroll(0) end; refresh() end)
+    G.planTabs[i] = b
+    return b
+end
+
+function G.drawPlanTiles()
+    local rank = planRank or "Initiate"
+    local progress = G.treeProgress()
+    local U, rule = ns.UDL, ns.PICK_RULES[rank]
+    local onPath, verified = {}, G.verifiedSet()
+    if progress then for _, q in ipairs(db.path.quests) do onPath[q] = true end end
+    views.plan.treeMode:SetShown(db.path and db.path.rank == rank and true or false)
+    views.plan.treeMode:SetText(progress and "Show planner" or "Show my Path")
+    G.planBranch = math.max(1, math.min(G.planBranch or 1, #ns.TREE_BRANCHES))
+    local pi = G.planBranch
+    local picking = not progress
+    local counted = progress and verified or planChoices()
+    local width = math.max(300, electiveArea:GetWidth() - 4)
+    electiveContent:SetWidth(width)
+    for k in pairs(G.treeDecor) do G.treeDecor[k]:Hide() end
+    for k in pairs(G.treeLabels) do G.treeLabels[k]:Hide() end
+    for k in pairs(G.treeLabelHelp) do G.treeLabelHelp[k]:Hide() end
+    -- The branch tabs, above the card. Each names its branch, says it plainly and counts its Favor.
+    local top = (G.planTreeTop or 60) - 38
+    local tabW = math.floor((width + 26 - 8) / 3)
+    for i, branch in ipairs(ns.TREE_BRANCHES) do
+        local b = G.planTab(i)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", views.plan, "TOPLEFT", (i - 1) * (tabW + 4), -top)
+        b:SetWidth(tabW)
+        local on = i == pi
+        local edge, fill = on and U.gold or U.divider, on and U.panel or U.ground
+        b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
+        b.fill:SetVertexColor(fill[1], fill[2], fill[3], 1)
+        G.setIcon(b.icon, G.TREE_ICONS[G.BRANCH_ICON[i]])
+        b.name:SetText(branch.name)
+        b.name:SetTextColor((on and U.gold or U.muted)[1], (on and U.gold or U.muted)[2], (on and U.gold or U.muted)[3])
+        b.plain:SetText(branch.plain)
+        b.plain:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
+        b.favor:SetText(G.branchFavor(rank, i, progress) .. " Favor")
+        b.favor:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
+        b.picked = on
+        b:Show()
+    end
+    -- The card behind the scrolling tiles.
+    if not G.planCard then
+        G.planCardEdge = views.plan:CreateTexture(nil, "BACKGROUND")
+        G.planCardEdge:SetTexture("Interface\\Buttons\\WHITE8X8")
+        G.planCard = views.plan:CreateTexture(nil, "BORDER")
+        G.planCard:SetTexture("Interface\\Buttons\\WHITE8X8")
+        G.planCard:SetPoint("TOPLEFT", G.planCardEdge, "TOPLEFT", 1, -1)
+        G.planCard:SetPoint("BOTTOMRIGHT", G.planCardEdge, "BOTTOMRIGHT", -1, 1)
+    end
+    G.planCardEdge:ClearAllPoints()
+    G.planCardEdge:SetPoint("TOPLEFT", electiveArea, "TOPLEFT", -3, 4)
+    G.planCardEdge:SetPoint("BOTTOMRIGHT", electiveArea, "BOTTOMRIGHT", 26, -2)
+    G.planCardEdge:SetVertexColor(U.gold[1], U.gold[2], U.gold[3], 1)
+    G.planCard:SetVertexColor(U.panel[1], U.panel[2], U.panel[3], 1)
+    G.planCardEdge:Show(); G.planCard:Show()
+    -- Gather this branch's quests by section: 0 is the Mandatory quests, then each row of Oaths by Favor.
+    local sections = {}
+    local marrowIds = progress and (G.pathMarrow() or ns.questsFor(rank, "Mandatory")) or ns.pickable(rank)
+    for _, kind in ipairs({"Mandatory", "Elective"}) do
+        for _, id in ipairs(kind == "Mandatory" and marrowIds or ns.questsFor(rank, kind)) do
+            local q = ns.catalog[id]
+            if not q.finalStep and ns.branchOf(q.activity) == pi then
+                local tier = kind == "Mandatory" and 0 or q.favor
+                sections[tier] = sections[tier] or {}
+                table.insert(sections[tier], id)
+            end
+        end
+    end
+    local tiers = {}
+    for tier in pairs(sections) do tiers[#tiers+1] = tier end
+    table.sort(tiers)
+    local function text(key, x, y, w, justify, value, color, font)
+        local lab = G.treeLabel(key, font)
+        lab:ClearAllPoints()
+        lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", x, -y)
+        lab:SetWidth(w)
+        lab:SetJustifyH(justify)
+        if lab.SetWordWrap then lab:SetWordWrap(false) end
+        lab:SetText(value)
+        lab:SetTextColor(color[1], color[2], color[3])
+        return lab
+    end
+    -- The top row: this branch's Oath Favor and its kinds of deed, then a one-row key at the right.
+    local oathFavor = 0
+    for tier, ids in pairs(sections) do
+        if tier ~= 0 then for _, id in ipairs(ids) do if counted[id] then oathFavor = oathFavor + ns.catalog[id].favor end end end
+    end
+    local pad = 8
+    local inner = width - pad * 2
+    text("tileTop", pad, 6, inner - 250, "LEFT", ("Oaths: %d Favor   |cffc4b398%s|r"):format(oathFavor, ns.TREE_BRANCHES[pi].kinds), U.text)
+    local keys = progress and {"verified", "path", "off"} or {"path", "open", "locked"}
+    local kx = width - pad
+    for i = #keys, 1, -1 do
+        local st = G.TILE_STATES[keys[i]]
+        local lab = G.treeLabel("tileKey" .. i)
+        lab:ClearAllPoints()
+        lab:SetWidth(0)
+        lab:SetText(st.say)
+        lab:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
+        local w = math.ceil(tonumber(lab.GetStringWidth and lab:GetStringWidth() or nil) or 0)
+        if w < 10 then w = #st.say * 6 end
+        kx = kx - w
+        lab:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", kx, -6)
+        local sw = G.treeTexture("tileKeyIcon" .. i, "OVERLAY")
+        sw:ClearAllPoints()
+        sw:SetSize(11, 11)
+        kx = kx - 15
+        sw:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", kx, -6)
+        G.tileIcon(sw, st.icon, keys[i] == "path" and U.text or keys[i] == "verified" and U.gold or U.muted)
+        kx = kx - 12
+    end
+    local y, used = 26, 0
+    local cols, gap, tileH = 4, 4, 34
+    local tileW = math.floor((inner - gap * (cols - 1)) / cols)
+    local short = ns.TREE_BRANCHES[pi].name:gsub("^The Branch of ", "")
+    local function header(key, title, state, locked)
+        text(key, pad, y, inner, "LEFT", title, U.gold)
+        local st = text(key .. "s", pad, y, inner, "RIGHT", state, locked and U.muted or U.gold)
+        local rule = G.treeTexture(key .. "rule", "ARTWORK")
+        rule:SetTexture("Interface\\Buttons\\WHITE8X8")
+        if rule.SetTexCoord then rule:SetTexCoord(0, 1, 0, 1) end
+        rule:ClearAllPoints()
+        rule:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", pad, -(y + 14))
+        rule:SetSize(inner, 1)
+        rule:SetVertexColor(U.divider[1], U.divider[2], U.divider[3], 1)
+        y = y + 18
+        return st
+    end
+    local function tile(id, key, hint, flags)
+        used = used + 1
+        local n = G.treeNode(used)
+        G.tileParts(n, true)
+        local q = ns.catalog[id]
+        local col, row = (flags.index - 1) % cols, math.floor((flags.index - 1) / cols)
+        n.questId, n.treeOath = id, q.category == "Elective"
+        n:ClearAllPoints()
+        n:SetPoint("TOPLEFT", electiveContent, "TOPLEFT", pad + col * (tileW + gap), -(y + row * (tileH + gap)))
+        n:SetSize(tileW, tileH)
+        n.name:SetText(safeText(q.name) .. (db.ui.tileFavor and ("  " .. (q.category == "Mandatory" and ns.questFavor(id, true) or q.favor)) or ""))
+        G.tilePaint(n, key)
+        n.hint, n.lit = hint, flags.lit and true or false
+        n.rowLocked, n.workLocked, n.finalTile = flags.rowLocked or false, flags.workLocked or false, flags.final or nil
+        n.locked = n.rowLocked or n.workLocked
+        n:Show()
+        return n
+    end
+    for _, tier in ipairs(tiers) do
+        local ids = sections[tier]
+        local order = ns.TREE_BRANCHES[pi].activities
+        table.sort(ids, function(a, b)
+            local qa, qb = ns.catalog[a], ns.catalog[b]
+            local oa, ob = order[qa.activity] or 9, order[qb.activity] or 9
+            if oa ~= ob then return oa < ob end
+            return qa.name < qb.name
+        end)
+        local rowOpen = tier == 0 or ns.treeRowOpen(rank, pi, tier, counted)
+        if tier == 0 then
+            local n = 0
+            for _, id in ipairs(ids) do if (picking and G.planPicks()[id]) or (progress and verified[id]) then n = n + 1 end end
+            local need = rule.perBranch
+            local state = picking and (n >= need and (n .. " picked") or ("%d picked, need %d"):format(n, need))
+                or ("%d of %d verified"):format(n, #ids)
+            local each = ids[1] and ns.questFavor(ids[1], picking or G.pathMarrow() and true or false) or rule.favor
+            G.labelHelp("tsec0", header("tsec0", ("MANDATORY, %d FAVOR EACH"):format(each), state, false), "Mandatory")
+        else
+            local need = tier - ns.treeBelow(rank, pi, tier, counted)
+            local state = rowOpen and "Open" or ("Locked. %d more Favor in %s opens it"):format(need, short)
+            G.labelHelp("tsec" .. tier, header("tsec" .. tier, ((ns.treeCapstone(rank, pi, tier) and "CAPSTONE, " or "") .. "OATHS, %d FAVOR EACH"):format(tier),
+                state, not rowOpen), "Sworn Oaths")
+        end
+        for i, id in ipairs(ids) do
+            local oath = tier ~= 0
+            if progress then
+                local lit = onPath[id]
+                local sent = db.sentPetitions and db.sentPetitions[id]
+                local waits = oath and lit and not verified[id] and not ns.treeEvidenceOpen(id, verified)
+                local key = verified[id] and "verified" or not lit and "off" or waits and "locked" or sent and "sent" or "path"
+                tile(id, key, verified[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path.",
+                    {index = i, lit = lit, workLocked = waits})
+            elseif oath then
+                local lit = planChoices()[id] and true or false
+                local locked = not rowOpen and not lit
+                tile(id, lit and "path" or locked and "locked" or "open",
+                    lit and "On your Path. Click to remove it." or rowOpen and "Not on your Path. Click to add it." or "Not on your Path. Its row is still locked.",
+                    {index = i, lit = lit, rowLocked = locked})
+            else
+                local lit = G.planPicks()[id] and true or false
+                tile(id, lit and "path" or "open", lit and "Picked. Click to remove it." or "Not picked. Click to pick it.", {index = i, lit = lit})
+            end
+        end
+        y = y + math.ceil(#ids / cols) * (tileH + gap) + 4
+    end
+    -- The final step sits at the bottom of the scroll, on every branch. It is always on the Path and comes last.
+    local last = ns.finalStep(rank)
+    if last and ns.catalog[last] then
+        header("tsecLast", "THE FINAL STEP", "Always on your Path. It comes last", true)
+        tile(last, progress and verified[last] and "verified" or "locked", "The final step. It comes last, after everything else on your Path.", {index = 1, final = true})
+        y = y + tileH + gap + 4
+    end
+    for i = used + 1, #G.treeNodes do G.treeNodes[i]:Hide() end
+    electiveContent:SetHeight(math.max(1, y + 4))
+    G.planTreeTallest = y + 4
+    G.fitPlanTree()
+    -- The one next step, at the bottom left.
+    if not G.planNext then
+        G.planNext = views.plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        G.planNext:SetJustifyH("LEFT")
+    end
+    G.planNext:ClearAllPoints()
+    G.planNext:SetPoint("BOTTOMLEFT", G.planSend, "TOPLEFT", 2, 4)
+    G.planNext:SetText("|cffc4b398Your next step:|r " .. G.planNextStep(rank, progress))
+    G.planNext:SetTextColor(U.text[1], U.text[2], U.text[3])
+    G.planNext:Show()
+    electiveArea:UpdateScrollChildRect()
+end
+
+function G.drawPlanTreeFull()
     local rank = planRank or "Initiate"
     local progress = G.treeProgress()
     local onPath, verified = {}, {}
@@ -875,7 +1224,8 @@ end
 function G.fitPlanTree()
     local top, tallest = G.planTreeTop, G.planTreeTallest
     if not top or not tallest then return end
-    local room = (tonumber(views.plan:GetHeight()) or 0) - top - 48
+    local foot = G.featureOn("pathtiles") and 66 or 48
+    local room = (tonumber(views.plan:GetHeight()) or 0) - top - foot
     G.planTreeFitted = room > 0 and tallest + 4 < room
     electiveArea:ClearAllPoints()
     electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -top)
@@ -883,14 +1233,14 @@ function G.fitPlanTree()
         electiveArea:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", -26, -top)
         electiveArea:SetHeight(tallest + 4)
     else
-        electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
+        electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, foot)
     end
     for _, b in ipairs(G.PLAN_BUTTONS) do
         local button = b[1] == "planSend" and G.planSend or views.plan[b[1]]
         if button then
             button:ClearAllPoints()
             if G.planTreeFitted then
-                button:SetPoint("TOPLEFT", electiveArea, "BOTTOMLEFT", b[2] - 3, -6)
+                button:SetPoint("TOPLEFT", electiveArea, "BOTTOMLEFT", b[2] - 3, -(foot - 42))
             else
                 button:SetPoint("BOTTOMLEFT", views.plan, "BOTTOMLEFT", b[2], 5)
             end
@@ -1040,9 +1390,11 @@ function refreshPlan()
         y = y + 26
     end
     if G.kindLegendHead then G.kindLegendHead:ClearAllPoints(); G.kindLegendHead:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 2)) end
-    G.planTreeTop = y + 20
+    -- The compact planner keeps 38 for its branch tabs and 18 under the tiles for the next step.
+    local tiles = G.featureOn("pathtiles")
+    G.planTreeTop = y + 20 + (tiles and 42 or 0)
     electiveArea:ClearAllPoints()
-    electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -(y + 20))
+    electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -G.planTreeTop)
     electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
     G.planTreeWidth = nil
     G.drawPlanTree()
