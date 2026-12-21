@@ -36,6 +36,7 @@ function describePetition(entry)
     local rows = {}
     rows[#rows+1] = safeText(quest and quest.name or entry.questId) .. " - " .. safeText(entry.questId)
         .. (quest and (" - " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " - " .. quest.favor .. " Favor") or "")
+    if G.featureOn("proofstrength") then rows[#rows+1] = G.proofStrengthLine(entry) end
     rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it. Check the Black Ledger first."
     if quest then
         rows[#rows+1] = "Objectives:"
@@ -114,7 +115,8 @@ function refreshDeeds()
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. (" (%d of %d)"):format(deedIndex, #rows)) or "No deeds received")
-    deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
+    local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
+    deedsDetails(count .. (row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online."))
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
     views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
     views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
@@ -221,7 +223,8 @@ function refreshCampaignDeeds()
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
     views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
     cdeedsHeading:SetText(row and ("Campaign deed" .. (" (%d of %d)"):format(cdeedIndex, #rows)) or "No campaign deeds")
-    cdeedsDetails(row and describeCampaignDeed(row.deed) or "Members' campaign petitions, with the appointed Knight's testimony, arrive here automatically.")
+    local count = G.featureOn("deedqueue") and (G.councilCountLine() .. "\n\n") or ""
+    cdeedsDetails(count .. (row and describeCampaignDeed(row.deed) or "Members' campaign petitions, with the appointed Knight's testimony, arrive here automatically."))
 end
 
 function refreshSeals()
@@ -234,8 +237,76 @@ function refreshSeals()
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
     views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+    views.seals.sealAll:SetShown(G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1)
     if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
         :format(tostring(seat or "none"), G.seatText())) end
+end
+
+-- One seal by this character on one waiting record (0.128.0: shared by Seal and Seal all waiting).
+function G.sealRow(row)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local seat = roster[me] and roster[me].seat
+    assert(seat == "Arch Lich" or seat == "Officer", "Only the Arch Lich and Officers seal")
+    assert(not sealedByMe(row.entry), "You have already sealed this record")
+    local okR, rec = pcall(ns.decode, row.entry.json)
+    if okR and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
+        for _, p in pairs(db.petitions or {}) do
+            if ns.sameName(p.character, rec.petition.character) and p.questId == rec.petition.questId then G.assertWitnessRule(p) end
+        end
+    end
+    local wrapper, recipients, kind, reason = ns.seal(db, row.entry.json, row.entry.to, me, roster)
+    courier.post(wrapper, recipients, "Seal")
+    if afterReceive then afterReceive(kind, reason) end
+    return row.entry.done and "Sealed. The seals are complete and the record takes effect."
+        or ("Sealed. Still needs " .. ns.sealsWanted(row.entry) .. ".")
+end
+
+-- Records still waiting on this character's seal.
+function G.sealsWaitingOnMe()
+    local out = {}
+    for _, row in ipairs(ns.pendingSeals(db)) do if not sealedByMe(row.entry) then out[#out+1] = row end end
+    return out
+end
+
+-- Seal all waiting: this character seals each record still waiting on them. One that cannot be sealed yet is left.
+function G.sealAllWaiting()
+    local seat = roster[me] and roster[me].seat
+    assert(seat == "Arch Lich" or seat == "Officer", "Only the Arch Lich and Officers seal")
+    local rows = G.sealsWaitingOnMe()
+    assert(#rows > 0, "Nothing is waiting for your seal")
+    local sealed, left = 0, 0
+    for _, row in ipairs(rows) do
+        if pcall(G.sealRow, row) then sealed = sealed + 1 else left = left + 1 end
+    end
+    return ("You sealed %d record%s."):format(sealed, sealed == 1 and "" or "s")
+        .. (left > 0 and (" %d could not be sealed yet: open each for the reason."):format(left) or "")
+end
+
+-- Proof strength (0.128.0, owner, Decide row 153): one word for the judge. Witnessed, matched, log only, or picture only.
+function G.proofStrength(entry)
+    local ok, p = pcall(ns.decode, entry.json or "")
+    local evidence = ok and type(p) == "table" and p.evidence or ""
+    local logged = ns.parseLogLines(evidence)
+    for _, item in ipairs(logged) do
+        local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
+        for _, answer in pairs(answers) do if answer == true then return "witnessed" end end
+    end
+    for _ in pairs(ns.parseMatches(evidence)) do return "matched" end
+    if #logged > 0 then return "log only" end
+    return "picture only"
+end
+
+function G.proofStrengthLine(entry)
+    local word = G.proofStrength(entry)
+    local color = ({witnessed = "8fd18f", matched = "c8e07a", ["log only"] = "e0b85a", ["picture only"] = "e07a50"})[word]
+    return "|cff" .. color .. "Proof strength: " .. word .. "|r"
+end
+
+-- The Council count (0.128.0): what waits for Inner Council judgment, deeds and campaign deeds together.
+function G.councilCountLine()
+    local c = G.badgeCounts and G.badgeCounts() or {}
+    local d, cd = c.deeds or 0, c.cdeeds or 0
+    return ("Waiting for Inner Council: %d deed%s, %d campaign deed%s"):format(d, d == 1 and "" or "s", cd, cd == 1 and "" or "s")
 end
 
 -- Approvals and Favor go out as seals: the Arch Lich and two Officers must seal the same record.
