@@ -157,7 +157,8 @@ evidenceInput = editor(views.evidence, "UDLBlackLedgerEvidenceInput", -52, -138,
     if evidenceKey then evidenceDrafts[evidenceKey] = text end
     if petitionOutput and petitionOutput:GetText() ~= "" then petitionOutput:SetText("") end
 end)
-label(views.evidence, -153):SetText("Petition to copy")
+G.sendLine = label(views.evidence, -153)
+G.sendLine:SetText("Petition to copy")
 petitionOutput = editor(views.evidence, "UDLBlackLedgerPetitionOutput", -174, 48)
 
 judgmentHeading = label(views.judgments, 0, "GameFontNormalLarge")
@@ -1236,11 +1237,15 @@ function refresh()
         "\n\nCouncil feedback\n" .. safeText(judgment.notes) or "No imported judgment for this quest.")
     local key = id and path.id .. "/" .. id
     if key then
-        db.evidenceCodes = db.evidenceCodes or {}
-        db.evidenceCodes[key] = db.evidenceCodes[key] or ns.newEvidenceCode(math.random)
-        views.evidence.codeLabel:SetText("Evidence code " .. db.evidenceCodes[key] .. ": show it in your screenshots (Say code). Then describe the evidence:")
+        local code = G.proofCode(id) or "?"
+        views.evidence.codeLabel:SetText(G.featureOn("stampcode") and ("Evidence code " .. code .. " is on your proof stamp. Then describe the evidence:")
+            or ("Evidence code " .. code .. ": show it in your screenshots (Say code). Then describe the evidence:"))
+        G.sendLine:SetText(G.evidenceSendLine(id))
+        -- With Whole log at send, the log goes on by itself: no button to attach part of it.
+        if G.attachLogButton then G.attachLogButton:SetShown(not G.featureOn("fulllog")) end
     else
         views.evidence.codeLabel:SetText("Evidence reference and description")
+        G.sendLine:SetText("Petition to copy")
     end
     if evidenceKey ~= key then
         evidenceKey = key
@@ -1538,7 +1543,7 @@ G.trackPathButton:SetScript("OnShow", function(self)
     self:SetEnabled(db.path ~= nil)
 end)
 
-action(views.evidence, 156, 150, "Attach game log", function()
+G.attachLogButton = action(views.evidence, 156, 150, "Attach game log", function()
     assert(current(), "Import your approved Path first")
     local lines = ns.logLines(db, current(), db.path.storedAt or 0)
     assert(#lines > 0, "Your game log has nothing for this quest since your Path was approved")
@@ -1556,7 +1561,7 @@ action(views.evidence, 0, 150, "Send evidence", function()
     local treeOpen, why = G.gateFor(current())
     assert(treeOpen, why)
     assert(courier, "Not ready yet. Try again in a moment.")
-    local json = ns.exportPetition(ns.petition(db.path, current(), G.withCode(evidenceInput:GetText())))
+    local json = ns.exportPetition(ns.petition(db.path, current(), G.sendEvidenceText(evidenceInput:GetText(), current())))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
     local council = false
     for name in pairs(recipients) do if roster[name] and roster[name].rank == "Inner Council" then council = true end end
@@ -1567,10 +1572,13 @@ action(views.evidence, 0, 150, "Send evidence", function()
     db.sentAt[current()] = time()
     petitionOutput:SetText(json)
     refresh()
+    if G.featureOn("nocapture") and not G.hasCapture(current()) then
+        return "Evidence sent with no proof captured. Inner Council may ask you for a screenshot."
+    end
     return "Evidence sent to Inner Council and the Knights while online. Keep your proof ready."
 end)
 
-action(views.evidence, 466, 110, "Say code", function()
+action(views.evidence, 466, 80, "Say code", function()
     assert(current(), "Import your approved Path first")
     local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
     assert(code, "Open the quest's evidence first")
@@ -3888,6 +3896,19 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "proofsend", about = "Proof at send: a sample stamp with its evidence code for 5 seconds, and what Send evidence adds", run = function()
+    G.proof = {mode = "stamp", sample = true, at = time(), shown = {},
+        info = {questName = "Sample deed", branch = "Sample branch", character = me, rank = "Initiate", code = "AB12CD"}}
+    if G.drawTrackers then G.drawTrackers() end
+    C_Timer.After(5, function()
+        if G.proof and G.proof.sample then G.proof = nil; if G.drawTrackers then G.drawTrackers() end end
+    end)
+    local parts = {}
+    parts[#parts+1] = G.featureOn("stampcode") and "The stamp shows Evidence code AB12CD." or "Code on the stamp is off."
+    parts[#parts+1] = G.featureOn("fulllog") and "Send evidence adds every game log line for the deed." or "Whole log at send is off."
+    parts[#parts+1] = G.featureOn("nocapture") and "With no capture, Deed evidence warns and still sends." or "No capture warning is off."
+    return table.concat(parts, " ")
+end})
 ns.addTest({key = "proof", about = "A sample matched log line, an Oath suggestion on Home and a last word on Souls of the Slain and its tracker", run = function()
     local now = G.serverNow()
     G.pfSample = {ui = db.ui, oath = {id = "sample", name = "Bane of Casters", favor = 10, activity = "PvP", reason = "You killed 12 Mages this week"},

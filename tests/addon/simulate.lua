@@ -157,8 +157,8 @@ do
     -- A pick-15 Path needs the full Oath Favor: 200 for an Initiate, 275 for a Squire. Stored Paths stay.
     check(ns.oathFloor("Initiate", true) == 200 and ns.oathFloor("Squire", true) == 275, "a pick-15 Path asks 200 and 275 Oath Favor")
     check(ns.oathFloor("Initiate", false) == 30 and ns.oathFloor("Squire", false) == 80, "an older Path keeps 30 and 80")
-    check(ns.oathFloor("Squire", true, "2026-12-19T23:00:00Z") == 80 and ns.oathFloor("Squire", true, "2026-12-20T00:00:00Z") == 275,
-        "a pick-15 Path drafted before the fix keeps its old minimum")
+    check(ns.oathFloor("Squire", true, "2026-12-19T23:00:00Z") == 275 and ns.oathFloor("Initiate", true, "2026-01-01T00:00:00Z") == 200,
+        "a pick-15 Path asks the full Oath Favor whenever it was drafted")
     local some, sum = {}, 0
     for _, id in ipairs(electives) do
         if sum >= 80 then break end
@@ -183,7 +183,7 @@ do
         draft.createdAt = "2026-12-21T10:00:00Z"
         check(not pcall(ns.checkPlan, draft), "a new pick-15 Path under 275 Oath Favor is refused")
         draft.createdAt = "2026-12-18T10:00:00Z"
-        check(pcall(ns.checkPlan, draft), "a stored pick-15 Path from before the fix is still read")
+        check(not pcall(ns.checkPlan, draft), "a pick-15 Path under 275 Oath Favor is refused whenever it was drafted")
     end
 end
 do

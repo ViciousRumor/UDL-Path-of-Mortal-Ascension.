@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.126.0"] = "The proof stamp shows your evidence code, and Send evidence attaches the whole game log for the deed",
     ["0.125.1"] = "Values the game keeps secret are checked before they are read, so no screen errors on them",
     ["0.125.0"] = "Compact window puts the tabs in the title bar, and rows of buttons narrow to fit the screen",
     ["0.124.0"] = "Settings, Window has a Compact size, 736 by 484. /bl test fit names any screen that does not fit yet",

@@ -333,10 +333,12 @@ G.TRACKERS = {
         if not p then return {} end
         local i = p.info
         if p.mode == "stamp" then
-            return {{"Proof for the Black Ledger", "gold"}, {i.questName}, {i.branch}, {i.character .. ", " .. i.rank},
+            local out = {{"Proof for the Black Ledger", "gold"}, {i.questName}, {i.branch}, {i.character .. ", " .. i.rank},
                 {date("%Y-%m-%d %H:%M:%S", p.at)}, {"<Undead Lords>"}}
+            if i.code then table.insert(out, 3, {"Evidence code " .. i.code, "gold"}) end
+            return out
         elseif p.mode == "saved" then
-            return {{"Proof saved", "gold"}, {p.rec.file}, {"Upload it from your Screenshots folder."}, {"Post it to Voice of Myrkul."},
+            return {{"Proof saved", "gold"}, {p.rec.file}, {"Upload it from your Screenshots folder."}, {"Post it in the proof channel in Discord."},
                 {"Not verified until Inner Council says so."}}
         end
         return {{"The screenshot did not save.", "red"}, {"Nothing was recorded as proof."}, {"Try Capture Proof again."}}

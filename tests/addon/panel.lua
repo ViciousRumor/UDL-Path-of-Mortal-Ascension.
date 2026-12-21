@@ -667,9 +667,9 @@ while db.path.quests[1] and vigil.button("Next") and vigil.ns.catalog[db.path.qu
 end
 vigil.click("Prepare evidence")
 vigil.env.UDLBlackLedgerEvidenceInput:SetText("Ten dungeon runs with the guild; first run below.")
-vigil.click("Attach game log")
-check(vigil.env.UDLBlackLedgerEvidenceInput:GetText():find("Boss defeated: Edwin VanCleef", 1, true), "the log is attached to the evidence")
+check(not vigil.ns.panel.attachLogButton.shown, "with Whole log at send there is no button to attach part of the log")
 vigil.click("Send evidence")
+check(vigil.env.UDLBlackLedgerPetitionOutput:GetText():find("Boss defeated: Edwin VanCleef", 1, true), "the whole log goes with the evidence at send")
 network()
 
 -- Inner Council asks the witnesses; Morth's addon answers on its own.
@@ -8045,7 +8045,7 @@ do
     vigil.event("SCREENSHOT_SUCCEEDED")
     runTimers()
     check(rec.state == "Captured" and vigil.env.UDLBlackLedgerFrame.shown and VP.trackerFrames.path.shown, "once saved, the windows come back")
-    check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it to Voice of Myrkul."), "the notice names the file and Voice of Myrkul")
+    check(trackerHas("Proof saved") and trackerHas(rec.file) and trackerHas("Post it in the proof channel in Discord."), "the notice names the file and the proof channel")
     local told = false
     for _, l in ipairs(vigil.env.printed) do if l:find(rec.file, 1, true) and l:find("Screenshots folder", 1, true) then told = true end end
     check(told, "the chat says where the file is")
@@ -10304,6 +10304,40 @@ do
     check(seen ~= SECRET, "A secret target name never reaches the Sacrifice button")
     for k, v in pairs(keep) do e[k] = v end
     e.game.party = party
+end
+
+-- 0.126.0: the evidence code on the proof stamp, the whole log at send, and a warning with no capture.
+do
+    local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
+    local qid = vdb.path.quests[1]
+    local key = vdb.path.id .. "/" .. qid
+    local info = VP.proofQuestFor(qid)
+    check(info.code and info.code == vdb.evidenceCodes[key], "the proof stamp carries the deed's evidence code")
+    check(VP.proofQuestFor("NOT-ON-PATH").code == nil, "a quest off the Path gets no code on its stamp")
+    local keep = VP.proof
+    VP.proof = {mode = "stamp", at = 0, shown = {}, info = info}
+    local proofDef
+    for _, d in ipairs(VP.TRACKERS) do if d.key == "proof" then proofDef = d end end
+    local found = false
+    for _, l in ipairs(proofDef.lines()) do if l[1] == "Evidence code " .. info.code then found = true end end
+    check(found, "the stamp shows Evidence code and the code")
+    VP.proof = keep
+    local sent = VP.sendEvidenceText("What I did.\n[BL-LOG ffff] 2026-01-01 00:00 - Boss defeated: Made Up - X - with UDL: Nobody", qid)
+    check(not sent:find("Made Up", 1, true) and sent:find("What I did.", 1, true), "a typed line that looks like the log never goes with the evidence")
+    check(sent:find("Evidence code: " .. info.code, 1, true), "the code goes with the evidence")
+    local real = vns.logLines(vdb, qid, vdb.path.storedAt or 0)
+    if #real > 0 then check(sent:find(real[#real], 1, true), "every game log line for the deed goes at send") end
+    local proofs = vdb.proofs
+    vdb.proofs = {}
+    check(VP.evidenceSendLine(qid):find("No proof captured. You may still send.", 1, true), "with no capture, Deed evidence warns")
+    vdb.proofs = {{questId = qid, state = "Captured", at = 1, file = "x.jpg"}}
+    check(not VP.evidenceSendLine(qid):find("No proof captured", 1, true), "with a capture, no warning")
+    vdb.proofs = proofs
+    vns.setFeature(vdb.ui, "fulllog", false)
+    check(not VP.sendEvidenceText("Only words.", qid):find("Game log:", 1, true), "with Whole log at send off, only the member's words go")
+    vns.setFeature(vdb.ui, "fulllog", true)
+    check(vigil.ns.TEST_BY.proofsend.run():find("Evidence code AB12CD", 1, true), "/bl test proofsend shows a sample stamp")
+    VP.proof = keep
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
