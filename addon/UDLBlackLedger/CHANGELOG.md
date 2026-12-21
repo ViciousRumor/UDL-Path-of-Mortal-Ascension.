@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.119.0
+- **The PvE tab on the frame.** Overhaul stage 4. Dungeons and raids and Bone Deck each state their one line.
+- Dungeons and raids has a main button, Dungeon guide, and says what to do when no run is recorded.
+- Both gears lead to Settings, Bone Deck.
+- **Merged parts,** from Take stock:
+- The Dungeon bosses tracker shows inside Current run. In a listed dungeon it has the run's time, the boss list and the Sacrifice button.
+- Attunement roster, Key holders and Lockout board follow one switch: Keys and attunements.
+- Repair warning follows Ready check plus.
+- The kept switch is on if any of its parts was on. The kept tracker shows if either was shown.
+- Your old choices stay in the saved file, so a rollback loses nothing.
+- Switch: Merged parts, under Getting around. Off, each tracker and switch stands alone.
+- `/bl test pvetab` opens Dungeons and raids and says what is merged.
+
 ## 0.118.0
 - **Slim title bar.** From the overhaul plan. The title bar is 42 tall, down from 56.
 - Every screen gains 14 of height: the menu, the tabs and the screens all move up.

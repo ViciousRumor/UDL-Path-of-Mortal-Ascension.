@@ -173,7 +173,7 @@ local function newClient(player)
     -- The clients are members who already use the Black Ledger. A new install is tested on its own (0.112.0).
     -- The older checks walk the three-branch tree and the old Sacrifice button. The compact planner (0.113.0) and the
     -- stated Sacrifice button (0.115.0) are switched on for their own checks at the end.
-    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false}}}
+    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false}}}
     local ns = {}
     for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
@@ -9795,6 +9795,81 @@ do
     check(ns.TEST_BY.titlebar.run():find("The title bar is 42 tall", 1, true), "/bl test titlebar says the bar's height")
     check(ns.WHATS_NEW["0.118.0"] ~= nil, "What's new has a line for it")
     VP.openTab("mypath")
+end
+
+-- 0.119.0: overhaul stage 4, the PvE tab on the frame, and the merged parts of Take stock.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local db, ui = pe.db, pe.db.ui
+    local game = vigil.env.game
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    for _, key in ipairs({"runs", "bonedeck"}) do
+        local line = ns.shapeOf(key).line
+        check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
+    end
+    VP.openView("runs")
+    check(VP.headerTitle.text == "Dungeons and raids" and VP.headerCaption.text == "Your runs, the guild's best times, keys, lockouts and boss cards", "Dungeons and raids has its title and one line")
+    check(VP.mainButton.shown and VP.mainButton.label.text == "Dungeon guide", "its main button opens the Dungeon guide")
+    VP.gearToggle()
+    check(VP.gearPanel.shown and VP.gearPanel.all.label.text == "More in Settings: Bone Deck", "its gear links to its settings")
+    VP.gearClose()
+    local text = ns.shapeEmpty("runs", {runs = {list = {}}})
+    check(text and text:find("No run is recorded yet", 1, true), "with no run, the screen says what to do")
+    check(#VP.shapeProblems() == 0, "every screen still has a title and one line")
+    -- Merged switches.
+    check(ns.FEATURE_BY.partmerge and ns.wordFind("Merged parts") ~= nil, "merged parts have a switch and a name")
+    local keep = {}
+    for _, k in ipairs({"partmerge", "attunements", "attuneroster", "keyholders", "lockouts", "readycheck", "repairwarn"}) do keep[k] = ui.features[k] end
+    local keepMoved = ui.partsMoved
+    ui.features.partmerge = false
+    ns.setFeature(ui, "attunements", false); ns.setFeature(ui, "lockouts", true); ns.setFeature(ui, "readycheck", true); ns.setFeature(ui, "repairwarn", false)
+    check(ns.featureOn(ui, "lockouts") and not ns.featureOn(ui, "attunements") and not ns.featureOn(ui, "repairwarn"), "off, each switch stands alone")
+    ui.features.partmerge = true
+    ui.partsMoved = nil
+    check(ns.mergeParts(ui) and ui.features.attunements == true, "the kept switch is on if any of its parts was on")
+    check(ui.features.lockouts == true and not ns.mergeParts(ui), "the old choice stays in the saved file, and the move runs once")
+    check(ns.featureOn(ui, "repairwarn") and ns.switchHost(ui, "repairwarn") == "readycheck", "Repair warning follows Ready check plus")
+    ns.setFeature(ui, "keyholders", false)
+    check(ui.features.attunements == false and not ns.featureOn(ui, "attuneroster") and not ns.featureOn(ui, "lockouts"), "a merged switch sets the kept switch")
+    ns.setFeature(ui, "attunements", true)
+    local found = false
+    for _, it in ipairs(ns.searchToggles(ui, {}, {})) do if it.key == "lockouts" then found = true end end
+    check(not found, "search lists the kept switch only")
+    -- Merged trackers: Dungeon bosses inside Current run.
+    local saved = {game.inInstance, game.kind, game.instanceName, game.party, game.target, game.targetDead}
+    local wasActive = ns.runs(db).active
+    ns.runs(db).active = nil
+    ns.setFeature(ui, "sacbutton", true)
+    game.inInstance, game.kind, game.instanceName = true, "party", "Shadowfang Keep"
+    game.party = {"Morth", "Rumor"}
+    game.target, game.targetDead = nil, nil
+    vigil.event("PLAYER_ENTERING_WORLD")
+    local tu = VP.trackerUi()
+    local runShown, dunShown = tu.trackers.run.shown, tu.trackers.dungeon.shown
+    tu.trackers.run.shown, tu.trackers.dungeon.shown = false, true
+    VP.drawTracker("dungeon")
+    local rf, df = VP.trackerFrames.run, VP.trackerFrames.dungeon
+    check(rf and rf.shown and not (df and df.shown), "Dungeon bosses shows inside Current run, which shows if either was shown")
+    local lines = VP.mergedRunDef().lines(db, os.time())
+    local hasBoss, hasRun = false, lines[1] and lines[1][1]:find("Shadowfang Keep", 1, true)
+    for _, row in ipairs(lines) do if row[1]:find("bosses 0 / 8", 1, true) then hasBoss = true end end
+    check(hasRun and hasBoss and #lines <= 10, "it lists the run's time, then the bosses")
+    check(rf.actionButton.shown and rf.actionButton.text == "Sacrifice to Myrkul" and rf.actionButton.off, "the Sacrifice button moves with it")
+    ui.features.partmerge = false
+    tu.trackers.dungeon.shown = true
+    VP.drawTracker("dungeon"); VP.drawTracker("run")
+    check(VP.trackerFrames.dungeon.shown and not rf.shown, "off, Dungeon bosses is its own tracker again")
+    tu.trackers.run.shown, tu.trackers.dungeon.shown = runShown, dunShown
+    game.inInstance, game.kind, game.instanceName, game.party, game.target, game.targetDead = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
+    vigil.event("PLAYER_ENTERING_WORLD")
+    ns.runs(db).active = wasActive
+    ui.features.partmerge = true
+    check(ns.TEST_BY.pvetab.run():find("follow Keys and attunements", 1, true), "/bl test pvetab says what is merged")
+    for k in pairs({partmerge = 1, attunements = 1, attuneroster = 1, keyholders = 1, lockouts = 1, readycheck = 1, repairwarn = 1}) do ui.features[k] = keep[k] end
+    ui.partsMoved = keepMoved
+    VP.drawTrackers()
+    check(ns.WHATS_NEW["0.119.0"] ~= nil, "What's new has a line for it")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

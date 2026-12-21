@@ -6146,6 +6146,17 @@ ns.shape("intel", {line = "Nearby enemies, threat, gank map, after-action report
 ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", section = "Maps and war fronts", main = G.mergeBack("warfront")})
 -- 0.113.0: overhaul stage 4, the Path tab on the frame. Plan my Path and Readiness are tabs on My Path, and
 -- Judgments opens from Deed evidence. Each screen states its one line.
+-- 0.119.0: overhaul stage 4, the PvE tab on the frame.
+ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and boss cards", section = "Bone Deck",
+    main = {label = "Dungeon guide", show = function() return ns.pveGuide ~= nil and G.featureOn("pveguide") end,
+        run = function() return G.openGuide(nil, "pve") end},
+    empty = function(d)
+        local r = ns.runs(d)
+        if not r.active and #r.list == 0 and not (d.sacrifices and #d.sacrifices > 0) then
+            return "No run is recorded yet. Enter a dungeon and the Black Ledger times it and counts its bosses"
+        end
+    end})
+ns.shape("bonedeck", {line = "Dungeon rule cards: pick up to three, run by them, and take more Souls", section = "Bone Deck"})
 ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
 ns.shape("path", {line = "Your approved Path: what is done, what is next, and what the next rank needs"})
 ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
@@ -6175,6 +6186,14 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says which trackers and switches are merged", run = function()
+    if cards.runs and cards.runs:IsShown() then showView("runs") end
+    local on = ns.partsMerged(db.ui)
+    print("|cffbb9a6eBlack Ledger:|r Merged parts is " .. G.onOff(on) .. ". Dungeon bosses shows " .. (on and "inside Current run" or "as its own tracker"))
+    print("|cffbb9a6eBlack Ledger:|r Keys and attunements " .. G.onOff(G.featureOn("attunements")) .. ", Ready check plus " .. G.onOff(G.featureOn("readycheck")))
+    return on and "Attunement roster, Key holders and Lockout board follow Keys and attunements. Repair warning follows Ready check plus"
+        or "Each switch and tracker stands alone. Settings, Feature switches, Merged parts turns the merges on"
 end})
 ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium and Large for 2 seconds each, then yours returns", run = function()
     if not G.featureOn("titlebar") then return "Slim title bar is off in Settings, Feature switches" end

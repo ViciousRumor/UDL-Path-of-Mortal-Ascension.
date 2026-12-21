@@ -20,6 +20,7 @@ ns.WORDS = {
     {"Save my plan", "A Recruit's button in Plan my Path. The plan stays on this character. Proof opens at Initiate", "Settings"},
     {"Branch icons", "The icon on each branch tab of Plan my Path. Change one in Settings, The Path, or reset all three", "Settings"},
     {"Tile click", "What selecting a tile in Plan my Path does: opens the quest on a card, or picks it at once", "Settings"},
+    {"Merged parts", "Trackers and switches that belong together are one. Dungeon bosses shows inside Current run", "Settings"},
     {"Slim title bar", "The window's top bar at 42 tall. Its emblem is Small, Medium or Large in Settings, Look", "Settings"},
     {"Compact Path review", "A received Path shown one branch at a time, with Ask for changes, Reject and Seal this Path", "Council"},
     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},

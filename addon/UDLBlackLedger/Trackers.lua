@@ -681,6 +681,7 @@ function G.trackerUi()
         for _, t in ipairs(G.TRACKERS) do keys[#keys+1] = t.key end
         ns.applyProfile(ui, ns.PROFILE_BY.quiet, keys)
     end
+    ns.mergeParts(ui)
     return ui
 end
 
@@ -768,7 +769,7 @@ local function makeTracker(def)
     if def.action then
         f.actionButton = CreateFrame("Button", "UDLBlackLedgerTrackerAction_" .. def.key, f, "UIPanelButtonTemplate")
         f.actionButton:SetHeight(22)
-        f.actionButton:SetScript("OnClick", function() pcall(def.onAction) end)
+        f.actionButton:SetScript("OnClick", function() pcall((f.liveDef or def).onAction) end)
         f.actionButton:Hide()
     end
     -- A tracker whose lines name quests (My Path) has a small button on each line (Capture Proof).
@@ -815,18 +816,45 @@ local function makeTracker(def)
 end
 
 G.trackerFrames = {}
+-- 0.119.0: Dungeon bosses shows inside Current run while Merged parts is on. In a listed dungeon the run's own
+-- first line stays on top, then the boss list and the Sacrifice button.
+function G.mergedRunDef()
+    local run, dungeon = G.TRACKER_BY.run, G.TRACKER_BY.dungeon
+    if not ns.dungeonProgress(G.state()) then return run end
+    G.runMerged = G.runMerged or {key = "run", title = run.title, view = run.view,
+        action = dungeon.action, button = dungeon.button, onAction = dungeon.onAction,
+        lines = function(db, now)
+            local out = {}
+            local ok, mine = pcall(run.lines, db, now)
+            if ok and mine and mine[1] and ns.runs(db).active then out[1] = mine[1] end
+            local ok2, theirs = pcall(dungeon.lines, db, now)
+            for _, row in ipairs(ok2 and theirs or {}) do if #out < LINES then out[#out+1] = row end end
+            return out
+        end}
+    return G.runMerged
+end
+
 function G.drawTracker(key)
     local ui = G.trackerUi()
     if not ui then return end
     local def, s = G.TRACKER_BY[key], ui.trackers[key]
     local f = G.trackerFrames[key]
+    if ns.trackerHost(ui, key) then
+        if f then f:Hide() end
+        if key == "dungeon" and not G.drawingHost then G.drawingHost = true; pcall(G.drawTracker, "run"); G.drawingHost = nil end
+        return
+    end
+    if key == "run" and ns.trackerHost(ui, "dungeon") then def = G.mergedRunDef() end
+    if f then f.liveDef = def end
     local quiet = s.quiet and ns.levelsOn(ui)
     local o = function(name)
         if quiet and (name == "hideCombat" or name == "hideInstance") then return true end
         return G.trackerOpt(ui, s, name)
     end
     local db = G.state()
-    local hide = not s.shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
+    -- A merged tracker is shown if either was shown: a profile that shows Dungeon bosses still shows the boss list.
+    local shown = s.shown or (def == G.runMerged and ui.trackers.dungeon and ui.trackers.dungeon.shown)
+    local hide = not shown or (o("hideCombat") and G.inCombat) or (ui.trackersOff == true)
         or (o("hideInstance") and IsInInstance and select(1, IsInInstance()) and key ~= "run" and key ~= "dungeon" and key ~= "hunt" and key ~= "marking" and key ~= "leaders" and key ~= "proof" and key ~= "intelalert" and key ~= "bountykill" and key ~= "souls" and key ~= "mapmembers")
         or (def.only and not def.only(db))
         or (G.proofHiding and key ~= "proof")
@@ -839,6 +867,7 @@ function G.drawTracker(key)
     local mini = s.minimized and not G.layoutOn
     if hide then if f then f:Hide() end return end
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
+    f.liveDef = def
     local t = G.theme()
     f:SetScale(o("scale"))
     if G.lookTracker then pcall(G.lookTracker, f, o("alpha")) end

@@ -3225,7 +3225,12 @@ function G.buildFoundationSettings(ui)
     G.settingRow("A module switched off leaves the menus, trackers and alerts. Duties still reach Waiting for you.")
     for _, f in ipairs(ns.FEATURES) do
         G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
-            function() return f.name .. ": " .. f.line, ns.featureOn(ui(), f.key) and "On" or "Off" end)
+            function()
+                -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
+                local host = ns.switchHost(ui(), f.key)
+                if host then return f.name .. ": now part of " .. ns.FEATURE_BY[host].name, ns.featureOn(ui(), f.key) and "On" or "Off" end
+                return f.name .. ": " .. f.line, ns.featureOn(ui(), f.key) and "On" or "Off"
+            end)
     end
     G.settingRow("Profiles", true)
     local _, pr = G.settingRow("One-click setups")
