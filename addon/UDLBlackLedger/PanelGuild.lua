@@ -421,7 +421,7 @@ function G.refreshNotices()
         end
         lines[#lines+1] = ""
         -- Opening the screen marks each new notice read and tells the guild so.
-        if reading and not mine and not ns.sameName(n.author, me) and courier then
+        if reading and not G.measuring and not mine and not ns.sameName(n.author, me) and courier then
             local json = ns.buildNoticeRead(n.id, me)
             ns.receiveHall(db, json, ns.decode(json), me, me, roster)
             courier.broadcast(json)

@@ -5892,8 +5892,8 @@ G.grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 G.grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 G.grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 frame:SetResizable(true)
-if frame.SetResizeBounds then pcall(frame.SetResizeBounds, frame, 810, 590, 1500, 1050)
-elseif frame.SetMinResize then pcall(frame.SetMinResize, frame, 810, 590); pcall(frame.SetMaxResize, frame, 1500, 1050) end
+if frame.SetResizeBounds then pcall(frame.SetResizeBounds, frame, 736, 484, 1500, 1050)
+elseif frame.SetMinResize then pcall(frame.SetMinResize, frame, 736, 484); pcall(frame.SetMaxResize, frame, 1500, 1050) end
 G.grip:SetScript("OnMouseDown", function()
     if db and db.ui.locked then return end
     G.sizing = true
@@ -5903,8 +5903,9 @@ G.grip:SetScript("OnMouseUp", function()
     if not G.sizing then return end
     frame:StopMovingOrSizing()
     G.sizing = false
-    db.ui.width = math.max(810, math.min(1500, math.floor(frame:GetWidth() + 0.5)))
-    db.ui.height = math.max(590, math.min(1050, math.floor(frame:GetHeight() + 0.5)))
+    local floorW, floorH = G.windowFloor(db.ui)
+    db.ui.width = math.max(floorW, math.min(1500, math.floor(frame:GetWidth() + 0.5)))
+    db.ui.height = math.max(floorH, math.min(1050, math.floor(frame:GetHeight() + 0.5)))
     G.saveShared()
     G.layout()
 end)
@@ -6285,6 +6286,16 @@ ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says 
     print("|cffbb9a6eBlack Ledger:|r Keys and attunements " .. G.onOff(G.featureOn("attunements")) .. ", Ready check plus " .. G.onOff(G.featureOn("readycheck")))
     return on and "Attunement roster, Key holders and Lockout board follow Keys and attunements. Repair warning follows Ready check plus"
         or "Each switch and tracker stands alone. Settings, Feature switches, Merged parts turns the merges on"
+end})
+-- 0.124.0: the two window sizes. Standard stays the default until every screen fits Compact.
+G.WINDOW_SIZES = {Standard = {860, 680}, Compact = {736, 484}}
+G.WINDOW_SIZE_NAMES = {"Standard", "Compact"}
+ns.addTest({key = "fit", about = "Window sizes: opens every screen you have at 736 by 484 and names each one that does not fit", run = function()
+    if not G.featureOn("winsize") then return "Window sizes is off in Settings, Feature switches" end
+    local fit, bad, unmeasured = G.fitCheck(G.WINDOW_SIZES.Compact[1], G.WINDOW_SIZES.Compact[2])
+    if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
+    for _, b in ipairs(bad) do print("|cffbb9a6eBlack Ledger:|r " .. b.title .. ": " .. b.why) end
+    return ("%d of %d screens fit at 736 by 484.%s"):format(#fit, #fit + #bad, unmeasured > 0 and (" " .. unmeasured .. " could not be measured") or "")
 end})
 ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium and Large for 2 seconds each, then yours returns", run = function()
     if not G.featureOn("titlebar") then return "Slim title bar is off in Settings, Feature switches" end

@@ -1333,6 +1333,16 @@ function G.buildSettings()
         return "Folded window shows: " .. (ui().miniOnly and "only when the window is folded" or "always, even with the window open"),
             ui().miniOnly and "Show it always" or "Only when folded"
     end)
+    G.settingChoice("Window size", "Compact window", function()
+        assert(G.featureOn("winsize"), "Window sizes is off in Settings, Feature switches")
+        local name = G.cycle(G.WINDOW_SIZE_NAMES, G.windowSizeName(ui()))
+        ui().width, ui().height = G.WINDOW_SIZES[name][1], G.WINDOW_SIZES[name][2]
+        return "Window: " .. name .. ". Type /bl test fit to see which screens fit"
+    end, function()
+        if not G.featureOn("winsize") then return "Window size: Window sizes is off in Feature switches", "Compact window" end
+        local name = G.windowSizeName(ui())
+        return ("Window size: %d by %d, %s"):format(ui().width or 860, ui().height or 680, name), name == "Compact" and "Standard window" or "Compact window"
+    end)
     G.settingChoice("Size and place", "Reset window", function()
         ui().width, ui().height, ui().scale, ui().point = 860, 680, 1, nil
         frame:ClearAllPoints()

@@ -10060,4 +10060,56 @@ do
     check(ns.WHATS_NEW["0.123.0"] ~= nil, "What's new has a line for it")
     RP.openTab("home")
 end
+-- 0.124.0: the two window sizes, and the test of which screens fit.
+do
+    local RP, ns = rumor.ns.panel, rumor.ns
+    local re = rumor.ns.panelEnv
+    local ui = re.db.ui
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    check(ns.FEATURE_BY.winsize and ns.featureOn(ui, "winsize") and ns.wordFind("Window sizes") ~= nil, "a switch for Window sizes, on, and a Words entry")
+    check(RP.WINDOW_SIZES.Standard[1] == 860 and RP.WINDOW_SIZES.Compact[1] == 736 and RP.WINDOW_SIZES.Compact[2] == 484, "Standard is 860 by 680 and Compact is 736 by 484")
+    local w0, h0 = ui.width, ui.height
+    check(RP.windowSizeName(ui) == "Standard", "the window starts Standard: " .. tostring(ui.width) .. " by " .. tostring(ui.height))
+    RP.openTab("settings")
+    rumor.click("Compact window")
+    check(ui.width == 736 and ui.height == 484 and RP.windowSizeName(ui) == "Compact", "Compact window sets 736 by 484")
+    local fw, fh = RP.windowFloor(ui)
+    check(fw == 736 and fh == 484, "the window may be as small as Compact")
+    rumor.click("Standard window")
+    check(ui.width == 860 and ui.height == 680, "Standard window puts it back")
+    ns.setFeature(ui, "winsize", false)
+    fw, fh = RP.windowFloor(ui)
+    check(fw == 810 and fh == 590, "with Window sizes off the old smallest size holds")
+    check(tostring(ns.TEST_BY.fit.run()):find("off", 1, true), "/bl test fit says when the switch is off")
+    ns.setFeature(ui, "winsize", true)
+    -- Outside the game nothing can be measured, and the test says so.
+    check(tostring(ns.TEST_BY.fit.run()):find("needs the game", 1, true), "/bl test fit needs the game to measure")
+    -- With the game's measures: a line under the screen's bottom edge, and one over a button.
+    local body = re.body
+    rawset(body, "GetBottom", function() return 100 end)
+    local view = re.views.news
+    local spill = view:CreateFontString(); spill:SetText("A line too low")
+    rawset(spill, "GetObjectType", function() return "FontString" end)
+    for k, v in pairs({GetLeft = 10, GetRight = 200, GetBottom = 60, GetTop = 74}) do rawset(spill, k, function() return v end) end
+    local btn = rumor.env.CreateFrame("Button", nil, view); btn.helpName = "Say welcome"
+    rawset(btn, "GetObjectType", function() return "Button" end)
+    for k, v in pairs({GetLeft = 300, GetRight = 400, GetBottom = 105, GetTop = 133}) do rawset(btn, k, function() return v end) end
+    local over = view:CreateFontString(); over:SetText("Over the button")
+    rawset(over, "GetObjectType", function() return "FontString" end)
+    for k, v in pairs({GetLeft = 320, GetRight = 380, GetBottom = 110, GetTop = 124}) do rawset(over, k, function() return v end) end
+    local sent0, recent0 = #rumor.env.sent, table.concat(ui.recent or {}, ",")
+    local viewBefore = RP.nav.view
+    local fit, bad = RP.fitCheck(736, 484)
+    local why
+    for _, b in ipairs(bad) do if b.key == "news" then why = b.why end end
+    check(why and why:find("A line too low runs past the bottom", 1, true) and why:find("Over the button sits over a button", 1, true), "the test names what does not fit: " .. tostring(why))
+    check(ui.width == 860 and ui.height == 680 and RP.nav.view == viewBefore, "the window and the open screen come back after the test")
+    check(#rumor.env.sent == sent0 and table.concat(ui.recent or {}, ",") == recent0, "measuring sends nothing to the guild and leaves Recently opened alone")
+    spill:Hide(); over:Hide()
+    rawset(body, "GetBottom", nil)
+    btn:Hide()
+    check(ns.WHATS_NEW["0.124.0"] ~= nil, "What's new has a line for it")
+    ui.width, ui.height = w0, h0
+    RP.openTab("home")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
