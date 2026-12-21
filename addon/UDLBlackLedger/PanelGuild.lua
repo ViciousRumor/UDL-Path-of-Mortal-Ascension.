@@ -644,7 +644,10 @@ function G.refreshHandbook()
     local list = ns.handbook or {}
     if G.hbIndex == -1 and not (ns.pvpGuide and G.featureOn("guide")) then G.hbIndex = 0 end
     if G.hbIndex == -2 and not (ns.pveGuide and G.featureOn("pveguide")) then G.hbIndex = 0 end
-    G.hbIndex = math.max(-2, math.min(G.hbIndex, #list))
+    local extra = (ns.handbookPages or {})[1]
+    if G.hbIndex == -3 and not extra then G.hbIndex = 0 end
+    G.hbIndex = math.max(-3, math.min(G.hbIndex, #list))
+    if G.hbIndex == -3 then return G.refreshHandbookPage(extra) end
     if G.hbIndex < 0 then G.guideKind = G.hbIndex == -2 and "pve" or "pvp"; return G.refreshGuide() end
     if G.guideAllButton then G.guideAllButton:Hide() end
     local inSection = G.hbIndex > 0
@@ -665,6 +668,11 @@ function G.refreshHandbook()
         if ns.pveGuide and G.featureOn("pveguide") then
             rows[#rows+1] = "• Dungeon guide: what to do in dungeons and raids, in five lines"
             index["Dungeon guide: what to do in dungeons and raids, in five lines"] = -2
+        end
+        if extra then
+            -- The list mark the index already uses, written by its bytes.
+            rows[#rows+1] = string.char(226, 128, 162) .. " " .. extra.name
+            index[extra.name] = -3
         end
         for i, s in ipairs(list) do
             rows[#rows+1] = (db.handbookRead and db.handbookRead[i] and "  " or "• ") .. safeText(s.title)
@@ -704,6 +712,19 @@ function G.refreshHandbook()
         db.handbookRead = db.handbookRead or {}
         db.handbookRead[G.hbIndex] = true
     end
+end
+
+-- A page written for the addon, shown in the Handbook beside the Sovereign Archive (0.112.0).
+function G.refreshHandbookPage(page)
+    if G.guideAllButton then G.guideAllButton:Hide() end
+    G.hbBack:SetShown(true)
+    G.hbNext:SetShown(false)
+    local area = UDLBlackLedgerHandbookScroll
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 3, -54)
+    area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
+    G.hbHeading:SetText(safeText(page.name))
+    G.hbDetails(safeText(page.text), nil, true)
 end
 
 function G.bottomField(parent, name, x, y, width, labelText)

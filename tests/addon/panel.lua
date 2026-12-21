@@ -170,6 +170,8 @@ local function newClient(player)
     env.C_Calendar = {OpenCalendar = function() end,
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
+    -- The clients are members who already use the Black Ledger. A new install is tested on its own (0.112.0).
+    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old"}}
     local ns = {}
     for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
@@ -5146,7 +5148,7 @@ do
     vns.omenSnapshot(o, 102, t0 + 604800, t0 + 604800 + 3600)
     check(o.omens.streak == 1, "a night with no Bloodtide keeps the streak")
     vns.omenSnapshot(o, 103, t0 + 604800 + 86400, t0 + 604800 + 90000)
-    check(o.omens.streak == 0, "a Bloodtide night you missed ends it")
+    check(o.omens.streak == 1, "a Bloodtide night you missed pauses it (0.112.0)")
     o.omens.foes.Skarlok = {n = 6, at = {["Arathi Highlands|20"] = 5, ["Ashenvale|3"] = 1}}
     local fz, fh = vns.omenFoe(o, "Skarlok")
     check(fz == "Arathi Highlands" and fh == 20 and vns.omenFoe(o, "Nobody") == nil and vns.hour12(20) == "8 pm" and vns.hour12(0) == "12 am", "a ladder enemy gets a place and an hour")
@@ -5169,7 +5171,7 @@ do
     vns.whisperDeal(w, 501, clock + 86400, first)
     check(w.whispers.streak == 1 and #vns.whisperEvent(w, "kill", {class = "MAGE", zone = "Duskwood", enemy = "Foe"}, clock + 86400) >= 1 and w.whispers.streak == 2, "the next day's first whisper makes the streak 2")
     vns.whisperDeal(w, 503, clock + 3 * 86400, first)
-    check(w.whispers.streak == 0, "a day missed ends the Devotion streak")
+    check(w.whispers.streak == 2, "a day missed pauses the Devotion streak (0.112.0)")
     -- Refusing: one a day, and three days of it hardens the easy whisper.
     local old = w.whispers.list[1].text
     local fresh1 = vns.whisperRefuse(w, 1, first, clock)
@@ -9018,8 +9020,8 @@ do
     check(VP.lookNow().name == "Rounded" and L.fill.parts[1].shown, "the switch on: Rounded again")
     -- The accent color.
     local base = VP.theme()
-    ui.accent = "Blue"
-    check(VP.theme().accent == ns.ACCENTS.Blue and VP.theme().activeBorder == ns.ACCENTS.Blue and VP.theme().card == base.card, "an accent color replaces the theme's accent only")
+    ui.accent = "Bone"
+    check(VP.theme().accent == ns.ACCENTS.Bone and VP.theme().activeBorder == ns.ACCENTS.Bone and VP.theme().card == base.card, "an accent color replaces the theme's accent only")
     ui.accent = nil
     check(VP.theme() == base, "and the theme's own returns")
     -- A game button.
@@ -9132,5 +9134,125 @@ do
     ns.setFeature(ui, "merges", true)
     check(VP.runTest("merges"), "/bl test merges runs")
     check(ns.WHATS_NEW["0.111.0"] ~= nil, "What's new has a line for it")
+end
+do
+    -- 0.112.0: the player review, Decide rows 137 to 144.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    local pe = ns.panelEnv
+    local db = VP.state()
+    local ui = db.ui
+    local cards = pe.cards
+    check(ui.startSet == "old" and not ns.featureOn(ui, "starter"), "a member who already uses the Black Ledger keeps what they see")
+    -- 137, 141, 142: a new install.
+    local fresh = {}
+    local keepDb, keepAccount = pe.db, env.UDLBlackLedgerAccountDB
+    pe.db, env.UDLBlackLedgerAccountDB = fresh, {}
+    VP.defaults()
+    pe.db, env.UDLBlackLedgerAccountDB = keepDb, keepAccount
+    check(fresh.ui.startSet == "new" and fresh.ui.features.starter == true and fresh.ui.profile == "quiet" and fresh.ui.pvpQuiet == true
+        and fresh.ui.startQuiet == true, "a new install starts small, on the Quiet profile")
+    check(fresh.shareLocation == false and fresh.ui.shareAsk == true, "and Guild Map sharing waits to be asked")
+    local alt = {}
+    pe.db = alt; VP.defaults(); pe.db = keepDb
+    check(alt.ui.startSet == "old" and not (alt.ui.features and alt.ui.features.starter), "an alt on an account that has the Black Ledger is not a new install")
+    local nu = fresh.ui
+    check(ns.featureOn(nu, "starter") and not ns.featureOn(nu, "warroom") and ns.featureOn(nu, "find") and ns.featureOn(nu, "reviews"),
+        "Start small holds PvP, PvE and guild life switches. Search and Order duties stay")
+    ns.setFeature(nu, "warroom", true)
+    check(ns.featureOn(nu, "warroom"), "each part is one switch away")
+    ns.setFeature(nu, "starter", false)
+    check(ns.featureOn(nu, "souls") == ns.FEATURE_BY.souls.default, "Start small off: every switch reads as it did before")
+    check(ns.starterShows("guild", "calendar") and ns.starterShows("guild", "guildnotices") and ns.starterShows("order", "roster") and ns.starterShows("mypath", "path")
+        and not ns.starterShows("pvp", "worldpvp") and not ns.starterShows("guild", "polls") and ns.starterShows("pvp", "worldpvp", {worldpvp = true}),
+        "the Path, Calendar, Roster and Notices stay. Another screen shows once its switch is on")
+    -- On the window.
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER("") end
+    ns.setFeature(ui, "starter", true)
+    VP.openView("path")
+    check(cards.path.shown and cards.calendar.shown and cards.guildnotices.shown and cards.roster.shown, "with Start small the four stay on the menu")
+    check(not cards.worldpvp.shown and not cards.runs.shown and not cards.polls.shown and not cards.handbook.shown, "and the rest leave it")
+    ui.features.starter = nil
+    VP.openView("path")
+    check(cards.worldpvp.shown and cards.runs.shown and cards.polls.shown, "Start small off: every screen is back")
+    check(ns.wordFind("Start small") ~= nil and ns.wordFind("Report from the game log") ~= nil, "the new names are in Words and names")
+    -- The Quiet profile reaches the trackers of a new install.
+    local tui = {trackers = {}, startQuiet = true}
+    local keys = {}
+    for _, t in ipairs(VP.TRACKERS) do keys[#keys+1] = t.key end
+    ns.applyProfile(tui, ns.PROFILE_BY.quiet, keys)
+    local shown = 0
+    for _, s in pairs(tui.trackers) do if s.shown then shown = shown + 1 end end
+    check(shown <= 1 and tui.pvpQuiet == true, "the Quiet profile shows one tracker at most")
+    -- 142: login shows the splash or the chat line, never both.
+    check(ns.loginShows(true, true) == false and ns.loginShows(nil, true) == true and ns.loginShows(nil, false) == false, "login shows the splash or the chat line, never both")
+    -- 141: the question, and the switch in Settings.
+    local wasShare, wasAsk = db.shareLocation, ui.shareAsk
+    ui.shareAsk = true; db.shareLocation = false
+    local f = VP.shareAsk()
+    check(f and f.shown and f.title.text == "Share your place on the Guild Map?", "Guild Map sharing asks once")
+    f.yes.scripts.OnClick(f.yes)
+    check(db.shareLocation == true and ui.shareAsk == nil and not f.shown and VP.shareAsk() == nil, "the answer is kept and it never asks again")
+    check(VP.shareAnswer(false):find("stays private", 1, true) and db.shareLocation == false, "the switch turns sharing off later")
+    VP.openTab("settings")
+    check(anyText(vigil, "Share my place on the Guild Map with the guild"), "Settings, Guild Map has the sharing switch")
+    db.shareLocation, ui.shareAsk = wasShare, wasAsk
+    -- 138: a missed day pauses a streak.
+    local sdb = {}
+    local w = ns.whispers(sdb)
+    w.day, w.streak, w.lastDone, w.bestStreak = 100, 6, 100, 6
+    ns.whisperDeal(sdb, 104, 1000000, function() return 1 end)
+    check(ns.whispers(sdb).streak == 6, "three missed days pause the Devotion streak at 6")
+    local o = ns.omens(sdb)
+    o.streak, o.attended = 4, 10
+    o.night = {day = 12, list = {{level = 5, zone = "Ashenvale"}}}
+    ns.omenSnapshot(sdb, 13, 0, 1)
+    check(ns.omens(sdb).streak == 4, "a missed Bloodtide night pauses the Omen streak at 4")
+    -- 139: the Progress Report fills itself in.
+    ns.setFeature(ui, "autoreport", true)
+    VP.openView("chronicle")
+    -- A week already published keeps the log it was published with.
+    local sent = db.chronicles and db.chronicles[ns.chronicleKey("Vigil", ns.chronicleWeek())]
+    check(VP.chronicleHint.text == "Your week is filled in from the game log. Add one line and publish"
+        and ((sent and sent.delivery) or db.chronicleLog == ns.weekLogSummary(db)), "the Progress Report is filled in from the game log")
+    db.chronicleLog = nil
+    local keptWeek = sent
+    if sent then db.chronicles[ns.chronicleKey("Vigil", ns.chronicleWeek())] = nil end
+    VP.openView("path"); VP.openView("chronicle")
+    check(db.chronicleLog == ns.weekLogSummary(db), "an unpublished week takes its log from the game")
+    if keptWeek then db.chronicles[ns.chronicleKey("Vigil", ns.chronicleWeek())] = keptWeek end
+    ns.setFeature(ui, "autoreport", false)
+    VP.openView("path"); VP.openView("chronicle")
+    check(VP.chronicleHint.text:find("what you did, who you helped", 1, true), "the switch off: the member writes it by hand, as before")
+    ns.setFeature(ui, "autoreport", true)
+    -- 140: the handbook page.
+    local page = (ns.handbookPages or {})[1]
+    check(page and page.name == "What Inner Council can see" and page.text:find("WATCH", 1, true) and page.text:find("MEMBER NOTES", 1, true)
+        and page.text:find("READ RECEIPTS", 1, true) and page.text:find("ATTENDANCE", 1, true) and page.text:find("Who sees it", 1, true),
+        "the Handbook has a page on what Inner Council can see")
+    for _, s in ipairs(ns.handbook) do check(s.title ~= page.name, "the page is kept apart from the Sovereign Archive") end
+    VP.searchDo("sees")
+    check(VP.hbIndex == -3 and VP.hbHeading.text == "What Inner Council can see", "search opens the page in the Handbook")
+    check(ns.searchActions("privacy")[1] and ns.searchActions("privacy")[1].key == "sees", "typing privacy finds the page")
+    VP.openHandbook(0)
+    -- The test command opens the question again and says what a new member sees.
+    local was = db.shareLocation
+    local said = ns.TEST_BY.start.run()
+    check(said:find("Path, Calendar, Roster and Notices", 1, true) and env.UDLBlackLedgerShareAsk.shown, "/bl test start opens the Guild Map question")
+    VP.shareAnswer(was ~= false)
+    -- 144: nearby enemies and enemy alerts stay off the CurseForge page, and nothing reads the combat log.
+    local h = io.open("addon/CURSEFORGE.md", "r")
+    local cf = h:read("*a"):lower(); h:close()
+    check(not cf:find("nearby enem", 1, true) and not cf:find("enemy alert", 1, true) and not cf:find("enemy intelligence", 1, true),
+        "the CurseForge page does not list nearby enemies or enemy alerts")
+    for _, file in ipairs(ns.PANEL_FILES) do
+        local lh = io.open("addon/UDLBlackLedger/" .. file, "r")
+        local src = lh:read("*a"); lh:close()
+        check(not src:find("COMBAT_LOG_EVENT", 1, true) and not src:find("CombatLogGetCurrentEventInfo", 1, true), file .. " never reads the combat log")
+    end
+    check(VP.TRACKER_BY.nearby ~= nil and VP.TRACKER_BY.intelalert ~= nil, "nearby enemies are kept")
+    -- The accent colors are the UDL palette only.
+    check(#ns.ACCENT_ORDER == 4 and ns.ACCENTS.Crimson[1] == .420 and ns.ACCENTS.Blue == nil, "accent colors come from the UDL palette only")
+    check(ns.WHATS_NEW["0.112.0"] ~= nil, "What's new has a line for it")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

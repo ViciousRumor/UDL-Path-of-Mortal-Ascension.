@@ -265,7 +265,8 @@ ns.docks.note(views.trials, _G.UDLBlackLedgerTrialsScroll, -180, _G.UDLBlackLedg
 chronicleIndex = 1
 chronicleHeading = label(views.chronicle, 0, "GameFontNormalLarge")
 chronicleDetails = scrollText(views.chronicle, "UDLBlackLedgerChronicleScroll", -26, -170, "TOPRIGHT")
-label(views.chronicle, -182):SetText("This week's report: what you did, who you helped, what comes next")
+G.chronicleHint = label(views.chronicle, -182)
+G.chronicleHint:SetText("This week's report: what you did, who you helped, what comes next")
 chronicleEditor = editor(views.chronicle, "UDLBlackLedgerChronicleEditor", -202, 48, nil, function(text)
     -- Every change is kept in the addon as this week's draft, so nothing is lost on /reload or logout.
     if db and ns.chronDraftLoaded then
@@ -4864,6 +4865,7 @@ action(views.chronicle, 154, 100, "Publish", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local rank = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank() or "Recruit"
     local week = ns.chronicleWeek()
+    if G.featureOn("autoreport") then db.chronicleLog = ns.weekLogSummary(db) end
     local json = ns.buildChronicle({character = me, rank = rank, week = week, text = chronicleEditor:GetText(), log = db.chronicleLog})
     local readers = ns.chronicleReaders(roster, me)
     assert(next(readers), "No Knights or Inner Council members found in the guild roster")
@@ -6099,6 +6101,12 @@ ns.addTest({key = "merges", about = "Merged screens: Bounties opens with its Pla
     if not (cards.bounties and cards.bounties:IsShown()) then return "Bounties is not on your menu" end
     showView("bounties")
     return "Bounties is open. Place Bounty, Enemy intelligence and War fronts open from their screens' main buttons"
+end})
+ns.addTest({key = "start", about = "A new member's start: the Guild Map question opens, and a line says what a new member sees", run = function()
+    db.ui.shareAsk = true
+    G.shareAsk()
+    return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Start small is "
+        .. G.onOff(db.ui.features and db.ui.features.starter == true) .. " for you"
 end})
 ns.addTest({key = "skin", about = "Skins: the window and trackers wear each skin for 2 seconds, then yours returns", run = function()
     return G.lookTour()

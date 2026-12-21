@@ -14,6 +14,7 @@ ns.SEARCH_ACTIONS = {
     {key = "check", label = "Say what this game allows", phrases = {"check", "what works here"}},
     {key = "quiet", label = "Mute every alert for one hour, or bring them back", phrases = {"do not disturb", "quiet", "mute alerts"}},
     {key = "layout", label = "Place every tracker in Layout mode", phrases = {"layout", "move trackers", "place trackers", "unlock trackers"}},
+    {key = "sees", label = "Read what Inner Council can see", phrases = {"what inner council can see", "inner council can see", "what officers see", "privacy"}},
     {key = "settings", label = "Open Settings", phrases = {"settings", "options"}},
 }
 ns.SEARCH_ACTION_BY = {}

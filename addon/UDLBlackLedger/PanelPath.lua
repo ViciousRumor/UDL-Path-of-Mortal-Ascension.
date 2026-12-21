@@ -1143,6 +1143,13 @@ function refreshChronicle()
     end
     local lines = {}
     local current = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
+    -- 0.112.0 (Decide row 139): the report fills itself in from the game log. The member adds one line and publishes.
+    local auto = G.featureOn("autoreport")
+    if auto and not (current and current.delivery) then db.chronicleLog = ns.weekLogSummary(db) end
+    if G.chronicleHint then
+        G.chronicleHint:SetText(auto and "Your week is filled in from the game log. Add one line and publish"
+            or "This week's report: what you did, who you helped, what comes next")
+    end
     if db.chronicleLog and db.chronicleLog ~= "" then lines[#lines+1] = "This week's game log, to publish with it:\n" .. safeText(db.chronicleLog) .. "\n" end
     if current and current.delivery then lines[#lines+1] = "Published. " .. deliveryText(current.delivery) .. "\n" end
     lines[#lines+1] = "Knights and Inner Council read your Progress Report. Their feedback appears here once Inner Council shares it."

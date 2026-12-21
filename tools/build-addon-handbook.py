@@ -100,6 +100,12 @@ def main():
     for s in sections():
         lines.append(f'    {{id={lua(s["id"])}, title={lua(s["title"])}, text={lua(plain(s["text"]))}}},')
     lines.append('}')
+    # Pages written for the addon. They are kept apart from the Sovereign Archive, which stays word for word.
+    page = (ROOT / 'handbook/proposals/What_Inner_Council_Sees.md').read_text(encoding='utf-8').strip().split('\n')
+    name = page[0].lstrip('# ').strip()
+    body = '\n'.join(l[3:].upper() if l.startswith('## ') else l for l in page[1:]).strip()
+    lines.append('-- What Inner Council can see (Decide row 140). Generated from handbook/proposals/What_Inner_Council_Sees.md.')
+    lines.append(f'ns.handbookPages = {{{{page="council-sees", name={lua(name)}, text={lua(body)}}}}}')
     lines += guide_lua()
     lines += guide_lua('handbook/proposals/PvE_Guide_Draft.md', 'pveGuide', 'The dungeon and raid guide')
     lines += what_do_lua()

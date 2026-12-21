@@ -1,5 +1,19 @@
 # The Black Ledger: changes
 
+## 0.112.0
+- **The player review.** The owner's answers on Decide rows 137 to 144.
+- **Start small (row 137).** A new member sees only the Path, Calendar, Guild Roster and Guild Notices. Every other screen and tracker is one switch away in Settings, Feature switches. Start small off brings everything at once.
+- Members who already use the Black Ledger see no change. Order and Council duty screens are never held back.
+- **Streaks pause (row 138).** A missed day pauses the Devotion streak and a missed night pauses the Omen streak. Neither resets. Daily contracts are as they were.
+- **Progress Report (row 139).** The report fills itself in from the game log. You add one line and publish. Knights and Inner Council comment as before. Switch: Report from the game log.
+- **What Inner Council can see (row 140).** A new Handbook page lists Watch, Member Notes, read receipts and attendance: what is recorded and who sees it. Nothing is removed. Typing privacy in the search opens it.
+- **Guild Map sharing (row 141).** A new install is asked once, at first login. Until then your place is not shared. The switch is in Settings, Guild Map.
+- **A quiet start (row 142).** A new install starts on the Quiet profile. Login shows the splash or the chat line, never both. The other profiles are one click away in Settings, Profiles.
+- `/bl test start` opens the Guild Map question again and says what a new member sees.
+- **Sacrifice emote (row 143):** no change.
+- **Nearby enemies and enemy alerts (row 144)** are kept and stay off the CurseForge page. They read nameplates, target, focus and mouseover only. The Black Ledger never reads the combat log, and a test now holds that.
+- **Accent colors** are the UDL palette only: the theme's own, Gold, Bone or Crimson.
+
 ## 0.111.0
 - **The PvP tab on the frame.** Overhaul stage 4, part 1. The Path tab waits for the owner's mockups, so PvP goes first.
 - **Three screens merge,** as Take stock set out. The PvP menu is three rows shorter.
