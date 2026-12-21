@@ -63,7 +63,7 @@ Don't know a word? Select it.
 - Hierarchy of the Hunted: one guild ladder of the enemies who killed us most, from Marked up to Bane of the Dead. Killing one gives bonus Souls.
 - Black List: up to 10 players a season that Inner Council names as top targets.
 - Bounties: a member pledges gold for a kill and pays it by mail. The addon never moves gold.
-- Myrkul's Omens: a forecast of how busy each zone will be, on Enemy intelligence. A kill in a Bloodtide gives 2 more Souls.
+- Myrkul's Omens: a forecast of how busy each zone will be, on Enemy intelligence (World PvP, then Enemies near you). A kill in a Bloodtide gives 2 more Souls.
 
 ## Prizes you can lose
 

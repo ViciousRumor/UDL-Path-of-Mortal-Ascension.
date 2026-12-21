@@ -9073,4 +9073,64 @@ do
     check(lines[45] and lines[45]:find("Skin: Rounded", 1, true) and lines[45]:find("pick Bone", 1, true), "the check names the skin and its fallback")
     check(vigil.ns.WHATS_NEW["0.109.0"] ~= nil, "What's new has a line for it")
 end
+do
+    -- 0.111.0: overhaul stage 4, the PvP tab on the frame. Three screens merge into their hosts.
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local env = vigil.env
+    local pe = ns.panelEnv
+    local ui = VP.state().ui
+    ns.setFeature(ui, "merges", true)
+    check(ns.FEATURE_BY.merges and ns.wordFind("Merged screens") ~= nil, "merged screens have a switch and a name")
+    check(ns.MERGES.placebounty == "bounties" and ns.MERGES.intel == "worldpvp" and ns.MERGES.warfront == "grounds", "the three PvP merges of Take stock")
+    check(ns.mergeHost(ui, "intel") == "worldpvp" and ns.mergeHost(ui, "worldpvp") == nil and ns.mergeHost({features = {merges = false}}, "intel") == nil,
+        "a merged screen has a host, while the switch is on")
+    check(ns.mergeTitle(ui, "intel", VP.titles) == "World PvP: Enemy intelligence" and ns.mergeTitle(ui, "wars", VP.titles) == "Wars", "its title names the host first")
+    check(ns.mergeCount(ui, "worldpvp", {worldpvp = 1, intel = 2}) == 3 and ns.mergeCount(ui, "intel", {intel = 2}) == 2, "what waits on it counts on the host")
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER("") end
+    ui.hidden.intel = true
+    VP.openView("worldpvp")
+    local cards = pe.cards
+    check(cards.intel.shown and cards.intel.offMenu and not cards.worldpvp.offMenu, "Enemy intelligence leaves the side menu but stays the member's to open")
+    check(ui.hidden.intel == nil, "a hidden choice on a merged screen is dropped")
+    check(VP.headerTitle.text == "World PvP" and VP.headerCaption.text == "Most Wanted, kill on sight, your kills and deaths", "World PvP has its title and one line")
+    check(VP.mainButton.shown and VP.mainButton.label.text == "Enemies near you", "its main button opens Enemy intelligence")
+    VP.mainButton.scripts.OnClick(VP.mainButton)
+    check(VP.nav.view == "intel" and VP.headerTitle.text == "World PvP: Enemy intelligence", "the merged screen opens under its host's name")
+    check(VP.mainButton.shown and VP.mainButton.label.text == "World PvP", "and its main button leads back")
+    VP.mainButton.scripts.OnClick(VP.mainButton)
+    check(VP.nav.view == "worldpvp", "back on the host")
+    -- Bounties: the main button and the empty state.
+    VP.openView("bounties")
+    check(VP.headerCaption.text == "Enemies marked for death, and the members who hunt them", "Bounties has a plain line")
+    if #VP.boardRows() == 0 then
+        check(VP.emptyState.shown and VP.emptyState.text.text:find("No bounty is open", 1, true), "with no bounty, the screen says what to do")
+    end
+    -- The Hunted: a themed name with a plain line.
+    VP.openView("hunted")
+    check(VP.headerTitle.text == "The Hunted" and VP.headerCaption.text == "The enemies the guild hunts first, and the Ossuary of those it brought down",
+        "The Hunted carries a plain line that says what the guild does")
+    -- The gear leads to the screen's own part of Settings.
+    VP.gearToggle()
+    check(VP.gearPanel.shown and VP.gearPanel.all.label.text == "More in Settings: Hierarchy of the Hunted", "the gear links to that screen's settings")
+    VP.gearPanel.all.scripts.OnClick(VP.gearPanel.all)
+    check(VP.nav.view == "settings" and not VP.gearPanel.shown, "and opens Settings there")
+    VP.openView("duels"); VP.gearToggle()
+    check(VP.gearPanel.all.label.text == "All settings", "a screen with no section of its own links to all settings")
+    VP.gearClose()
+    -- Every PvP screen passes the One line test.
+    check(#VP.shapeProblems() == 0, "every screen still has a title and one line")
+    for _, key in ipairs({"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "souls", "battlegrounds", "placebounty", "intel", "warfront"}) do
+        local line = ns.shapeOf(key).line
+        check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
+    end
+    -- The switch.
+    ns.setFeature(ui, "merges", false)
+    VP.openView("worldpvp")
+    check(not cards.intel.offMenu and cards.intel.shown, "the switch off: each screen has its own menu row again")
+    VP.openView("intel")
+    check(VP.headerTitle.text == "Enemy intelligence" and not VP.mainButton.shown, "under its own name, with no button back")
+    ns.setFeature(ui, "merges", true)
+    check(VP.runTest("merges"), "/bl test merges runs")
+    check(ns.WHATS_NEW["0.111.0"] ~= nil, "What's new has a line for it")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

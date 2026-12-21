@@ -6064,6 +6064,42 @@ ns.addTest({key = "levels", about = "Count the trackers and alerts at each level
     local n = ns.levelCounts(db.ui, G.TRACKERS or {})
     return ("%d Off, %d Quiet, %d Full. Open a gear and select a tracker or alert row to change its level"):format(n.Off, n.Quiet, n.Full)
 end})
+-- 0.111.0: overhaul stage 4, the PvP tab on the frame. Each screen states its one line, its main button, its empty
+-- state and the Settings section behind its gear. Themed names carry a plain line.
+ns.shape("warroom", {line = "Everything happening in PvP, at a glance", section = "War Room"})
+ns.shape("worldpvp", {line = "Most Wanted, kill on sight, your kills and deaths", section = "Enemy intelligence",
+    main = {label = "Enemies near you", show = function() return cards.intel:IsShown() end, run = function() showView("intel") end}})
+ns.shape("hunted", {line = "The enemies the guild hunts first, and the Ossuary of those it brought down", section = "Hierarchy of the Hunted",
+    empty = function(d)
+        if #ns.huntedLadder(d) == 0 and next(ns.hunted(d).skulls) == nil then
+            return "No enemy is on the ladder yet. The Black Ledger names them as members meet them in the field"
+        end
+    end})
+ns.shape("wars", {line = "War Declarations, war scoreboards and the Black List", section = "Wars"})
+ns.shape("grounds", {line = "The places the guild holds this week, and where it presses the enemy", section = "Claimed Grounds and seasons",
+    main = {label = "War fronts", show = function() return cards.warfront:IsShown() end, run = function() showView("warfront") end}})
+ns.shape("season", {line = "The season's goal, the guild's record, your marks", section = "Claimed Grounds and seasons"})
+ns.shape("duels", {line = "Practice duels, tournaments and battle drills"})
+ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt them",
+    main = {label = "Place bounty", show = function() return cards.placebounty:IsShown() end, run = function() showView("placebounty") end},
+    empty = function()
+        if #G.boardRows() > 0 then return nil end
+        if cards.placebounty:IsShown() then
+            return "No bounty is open. Mark an enemy for death and the guild hunts them", "Place bounty", function() showView("placebounty") end
+        end
+        return "No bounty is open. Those Inner Council allows mark enemies for death here"
+    end})
+ns.shape("souls", {line = "Souls taken from enemy kills: rarity, your pot, Myrkul's Hunger and guild fights", section = "Souls of the Slain"})
+ns.shape("battlegrounds", {line = "Your recap after every match"})
+ns.shape("placebounty", {line = "Mark an enemy for death", main = G.mergeBack("placebounty")})
+ns.shape("intel", {line = "Nearby enemies, threat, gank map, after-action reports", section = "Enemy intelligence", main = G.mergeBack("intel")})
+ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", section = "Maps and war fronts", main = G.mergeBack("warfront")})
+ns.addTest({key = "merges", about = "Merged screens: Bounties opens with its Place bounty main button and the PvP menu is three rows shorter", run = function()
+    if not G.featureOn("merges") then return "Merged screens are off in Settings, Feature switches" end
+    if not (cards.bounties and cards.bounties:IsShown()) then return "Bounties is not on your menu" end
+    showView("bounties")
+    return "Bounties is open. Place Bounty, Enemy intelligence and War fronts open from their screens' main buttons"
+end})
 ns.addTest({key = "skin", about = "Skins: the window and trackers wear each skin for 2 seconds, then yours returns", run = function()
     return G.lookTour()
 end})

@@ -102,6 +102,9 @@ function G.gearDraw()
         end
     end
     p.none:SetShown(n == 0)
+    local section = ns.shapeOf(key).section
+    p.all.section = section
+    p.all.label:SetText(section and ("More in Settings: " .. section) or "All settings")
     p.all:ClearAllPoints()
     p.all:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -(30 + math.max(n, 1) * 22 + 4))
     p:SetHeight(30 + math.max(n, 1) * 22 + 4 + 22 + 8)
@@ -196,7 +199,11 @@ function G.shapeBuild()
     p.all.label = p.all:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     p.all.label:SetPoint("LEFT", 0, 0)
     p.all.label:SetText("All settings")
-    p.all:SetScript("OnClick", function() G.gearClose(); G.openTab("settings") end)
+    p.all:SetScript("OnClick", function(self)
+        local section = self.section
+        G.gearClose()
+        if section then G.settingsGoto(section) else G.openTab("settings") end
+    end)
     p:Hide()
     G.gearPanel = p
 

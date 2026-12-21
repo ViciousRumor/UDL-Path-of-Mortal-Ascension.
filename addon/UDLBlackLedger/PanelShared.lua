@@ -913,6 +913,24 @@ function G.saveProfile()
     return p.name .. " saved: " .. #p.trackers .. " trackers."
 end
 
+-- A merged screen's row: kept, so every check that the member has the screen still holds, but unseen and unclickable.
+function G.offMenu(item, off)
+    if off then
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, 4000)
+    end
+    if item.SetAlpha then item:SetAlpha(off and 0 or 1) end
+    if item.EnableMouse then item:EnableMouse(not off) end
+    item.offMenu = off or nil
+end
+
+-- A merged screen's main button leads back to its host.
+function G.mergeBack(key)
+    return {label = function() return G.titles[ns.MERGES[key]] end,
+        show = function() return ns.mergeHost(db.ui, key) ~= nil and cards[ns.MERGES[key]]:IsShown() end,
+        run = function() showView(ns.MERGES[key]) end}
+end
+
 -- Settings, by section name.
 function G.settingsGoto(text)
     G.openTab("settings")
@@ -2816,12 +2834,17 @@ function G.layout()
         sf:SetShown(tab.key == currentTab.key)
         local index = 0
         for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
-            if cards[key]:IsShown() then
+            local host = ns.mergeHost(ui, key)
+            -- A merged screen is still the member's to open, so its row stays shown, but off the menu.
+            -- A hidden choice on it is dropped: its content now lives on a screen the member may want.
+            if host and ui.hidden[key] then ui.hidden[key] = nil end
+            G.offMenu(cards[key], host ~= nil)
+            if cards[key]:IsShown() and not host then
                 if ui.hidden[key] then cards[key]:Hide() else index = index + 1; placeSide(cards[key], index) end
             end
-            local n = counts[key] or 0
+            local n = ns.mergeCount(ui, key, counts)
             cards[key].badge:SetText(n > 0 and tostring(n) or "")
-            G.paintRow(cards[key], G.nav.view == key)
+            G.paintRow(cards[key], G.nav.view == key or ns.mergeHost(ui, G.nav.view) == key)
         end
     end
     -- Home's list: every tab and how much waits there.
@@ -2969,8 +2992,8 @@ function G.layout()
         G.header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -12, top)
         G.header:SetHeight(58)
         G.setIcon(G.headerIcon, G.ICONS[open])
-        G.headerTitle:SetText(G.titles[open] or "")
-        G.headerCaption:SetText(open == "settings" and G.TABS[#G.TABS].caption or (cards[open] and cards[open].caption:GetText()) or "")
+        G.headerTitle:SetText(ns.mergeTitle(ui, open, G.titles))
+        G.headerCaption:SetText(open == "settings" and G.TABS[#G.TABS].caption or ns.shapeLine(open, cards[open] and cards[open].caption:GetText()))
         local tools = open ~= "settings" and ui.screenTools and true or false
         G.toolsToggle:SetShown(open ~= "settings")
         G.toolsToggle:SetText(ui.screenTools and "Options -" or "Options +")

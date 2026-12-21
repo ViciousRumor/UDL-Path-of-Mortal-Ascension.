@@ -95,6 +95,29 @@ function ns.gearRows(key, ui, trackers, shown)
     return rows
 end
 
+-- Merged screens (0.111.0, overhaul stage 4): a screen that belongs inside another leaves the side menu and
+-- opens from its host's main button. Its own content, records and links are untouched, and search still finds it.
+-- Tabs are added here as each is moved onto the frame.
+ns.MERGES = {placebounty = "bounties", intel = "worldpvp", warfront = "grounds"}
+function ns.mergeHost(ui, key)
+    if key and ns.MERGES[key] and ns.featureOn(ui, "merges") then return ns.MERGES[key] end
+    return nil
+end
+-- The header title: a merged screen is named after its host.
+function ns.mergeTitle(ui, key, titles)
+    local host = ns.mergeHost(ui, key)
+    if host then return tostring(titles[host] or "") .. ": " .. tostring(titles[key] or "") end
+    return titles[key] or ""
+end
+-- What waits on a screen and on the screens merged into it.
+function ns.mergeCount(ui, key, counts)
+    local n = counts[key] or 0
+    for page, host in pairs(ns.MERGES) do
+        if host == key and ns.featureOn(ui, "merges") then n = n + (counts[page] or 0) end
+    end
+    return n
+end
+
 -- The One line test: every screen has a title and one line of at most 110 characters with no end period.
 -- screens: {{key, title, caption}}. Returns the lines that fail.
 function ns.shapeProblems(screens)
