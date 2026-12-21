@@ -58,6 +58,7 @@ ns.addFeature({key = "warchronicle", name = "War Chronicle", line = "The week's 
 ns.addFeature({key = "find", name = "Search", line = "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", group = "Getting around"})
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
+ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})
 ns.addFeature({key = "skins", name = "Skins", line = "Rounded, Flat, Glass and Minimal looks, an accent color and motion. Off, the Bone look", group = "Getting around"})
 ns.addFeature({key = "layout", name = "Layout mode", line = "Every tracker shows at once to drag into place, with one Done and one Undo", group = "Getting around"})
 ns.addFeature({key = "practiceworld", name = "Practice world", line = "In practice: enemies to see, kill and be killed by, and a guildmate that answers", group = "Getting around"})

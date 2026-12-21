@@ -1,6 +1,18 @@
 # The Black Ledger: changes
 
-## 0.110.0
+## 0.111.0
+- **The PvP tab on the frame.** Overhaul stage 4, part 1. The Path tab waits for the owner's mockups, so PvP goes first.
+- **Three screens merge,** as Take stock set out. The PvP menu is three rows shorter.
+- **Place Bounty** opens from the Place bounty main button on Bounties.
+- **Enemy intelligence** opens from the Enemies near you main button on World PvP.
+- **War fronts** opens from the War fronts main button on Claimed Grounds.
+- A merged screen keeps everything it showed. Its title names its host first, like World PvP: Enemy intelligence, and its main button leads back.
+- Search, trackers, alerts and the splash still open a merged screen. A hidden choice on one is dropped, and what waits on it counts on its host.
+- **Every PvP screen states its one line.** The Hunted reads: the enemies the guild hunts first, and the Ossuary of those it brought down.
+- **Empty states:** Bounties and The Hunted say what to do when they have nothing to show.
+- **The gear** on a PvP screen links to that screen's own part of Settings.
+- It has its own switch: Settings, Feature switches, Merged screens. Off, each screen has its own menu row. Test command: **/bl test merges**.
+
 - **One icon set.** Overhaul stage 3, the look, part 2. The small buttons are drawn from one set at one weight: close, fold, gear, ?, a tracker's choices and its top list, and the calendar's month arrows.
 - The icons ship inside the addon, in Media\Skin\Icons. Game icons stay for spells, items, classes and the side menu.
 - **Settings, Look, Icons:** drawn or letters. The Bone skin keeps its letters.
