@@ -10453,4 +10453,50 @@ do
     check(rumor.ns.TEST_BY.councilqueue.run():find("Proof strength: witnessed", 1, true), "/bl test councilqueue shows the four words")
 end
 
+-- 0.129.0: the front door. First-time setup in three steps, its answers pick a profile, and Run setup on Home asks again.
+do
+    local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
+    local fresh = {ui = {}}
+    vns.startNew(fresh)
+    check(fresh.ui.setupAsk == true, "a new install asks the first-time setup")
+    local keys = {"nearby", "run", "dungeon", "waiting", "warband"}
+    local ui = {features = {starter = true}}
+    vns.applySetup(ui, "dungeons", "normal", keys)
+    check(ui.features.starter == true and ui.trackers.run.shown and ui.trackers.dungeon.shown and not ui.trackers.nearby.shown,
+        "Dungeons and raids, Normal: Start small with the dungeon trackers")
+    check(vns.featureOn(ui, "bonedeck") == vns.FEATURE_BY.bonedeck.default and vns.featureOn(ui, "souls") == false,
+        "the chosen group opens under Start small, the others wait")
+    check(ui.pvpQuiet == true and ui.setup.focus == "dungeons" and ui.setupAsk == nil, "PvP alerts stay quiet and the answers are kept")
+    vns.applySetup(ui, "pvp", "quiet", keys)
+    check(ui.trackers.waiting.shown and not ui.trackers.nearby.shown and not ui.trackers.run.shown, "Quiet keeps one tracker")
+    vns.applySetup(ui, "all", "everything", keys)
+    check(ui.features.starter == false and ui.trackers.nearby.shown, "Everything turns Start small off")
+    check(not pcall(vns.applySetup, ui, "nothing", "quiet", keys), "an unknown answer is refused")
+    -- The dialog: step 1, step 2, done.
+    local keepUi = {}
+    for k, v in pairs(vdb.ui) do keepUi[k] = v end
+    local keepFeatures = {}
+    for k, v in pairs(vdb.ui.features or {}) do keepFeatures[k] = v end
+    local keepTrackers = {}
+    for k, v in pairs(vdb.ui.trackers or {}) do keepTrackers[k] = v and v.shown end
+    local f = VP.setupAsk(true)
+    check(f and f.shown and f.title.text:find("1 of 3", 1, true) and f.buttons[1].text == "PvP" and f.buttons[4].text == "All of it", "Run setup opens step 1 with four answers")
+    f.buttons[2].scripts.OnClick(f.buttons[2])
+    check(f.title.text:find("2 of 3", 1, true) and f.buttons[3].text == "Everything" and not f.buttons[4].shown, "step 2 asks how much on screen")
+    f.buttons[1].scripts.OnClick(f.buttons[1])
+    check(f.title.text:find("3 of 3", 1, true) and f.line.text:find("Dungeons and raids, Quiet", 1, true) and f.buttons[1].text == "Done", "step 3 says what was set")
+    f.buttons[1].scripts.OnClick(f.buttons[1])
+    check(not f.shown and vdb.ui.setup.amount == "quiet", "Done closes it and the answers are kept")
+    check(VP.setupAsk() == nil, "it does not ask again by itself")
+    check(VP.runSetupButton and vigil.ns.TEST_BY.setup.run():find("step 1 of 3", 1, true) and f.shown, "Run setup and /bl test setup open it again")
+    f.close.scripts.OnClick(f.close)
+    check(not f.shown, "x closes it and changes nothing")
+    -- Put Vigil's setup back as it was.
+    for k in pairs(vdb.ui) do vdb.ui[k] = nil end
+    for k, v in pairs(keepUi) do vdb.ui[k] = v end
+    vdb.ui.features = keepFeatures
+    for k, shown in pairs(keepTrackers) do if vdb.ui.trackers[k] then vdb.ui.trackers[k].shown = shown end end
+    vigil.ns.panelEnv.refresh()
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -861,6 +861,7 @@ function G.shareAnswer(yes)
     db.shareLocation = yes and true or false
     db.ui.shareAsk = nil
     if G.shareFrame then G.shareFrame:Hide() end
+    pcall(G.setupAsk)
     pcall(G.mapTick)
     if frame:IsShown() then refresh() end
     return yes and "Your place is shared on the Guild Map. Settings, Guild Map turns it off"
@@ -903,6 +904,101 @@ function G.shareAsk()
     pcall(G.skin, f.yes); pcall(G.skin, f.no)
     f:Show()
     return f
+end
+
+-- First-time setup (0.129.0): three steps, under a minute. 1 what you do most, 2 how much on screen, 3 done.
+function G.setupFrameMake()
+    if G.setupFrame then return G.setupFrame end
+    local f = CreateFrame("Frame", "UDLBlackLedgerSetup", UIParent)
+    f:SetSize(440, 104)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+    if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
+    f:EnableMouse(true)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(.051, .047, .043, .96)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("TOP", 0, -10)
+    f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
+    f.line:SetWidth(410)
+    f.buttons = {}
+    for i = 1, 4 do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetSize(102, 22)
+        b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12 + (i - 1) * 106, 10)
+        b:SetScript("OnClick", function(self) local ok, msg = pcall(G.setupPick, self.pick); if msg then status:SetText(safeText(tostring(msg):gsub("^.-:%d+: ", ""))) end end)
+        f.buttons[i] = b
+    end
+    f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+    f.close:SetScript("OnClick", function() G.setupClose() end)
+    G.setupFrame = f
+    return f
+end
+
+-- Draw the step: its title, its line and its answers.
+function G.setupDraw()
+    local f, st = G.setupFrameMake(), G.setupState
+    local list
+    if st.step == 1 then
+        f.title:SetText("Setup, 1 of 3: what do you do most?")
+        f.line:SetText("Your answer picks your screens and trackers. You can change any of it later")
+        list = ns.SETUP_FOCUS
+    elseif st.step == 2 then
+        f.title:SetText("Setup, 2 of 3: how much do you want on screen?")
+        f.line:SetText("Quiet: one tracker. Normal: what you chose. Everything: every screen your rank has")
+        list = ns.SETUP_AMOUNT
+    else
+        f.title:SetText("Setup, 3 of 3: done")
+        f.line:SetText(st.done or "")
+        list = {{key = "done", name = "Done"}}
+    end
+    for i, b in ipairs(f.buttons) do
+        local it = list[i]
+        b.pick = it and it.key
+        if it then b:SetText(it.name) end
+        b:SetShown(it ~= nil)
+    end
+    pcall(G.lookPanel, f, f.bg)
+    for _, b in ipairs(f.buttons) do pcall(G.skin, b) end
+    f:Show()
+    return f
+end
+
+-- Open the setup. force: Run setup on Home, asked again whatever the saved answer.
+function G.setupAsk(force)
+    if not (db and db.ui) then return nil end
+    if not force and not (db.ui.setupAsk and G.featureOn("setup")) then return nil end
+    G.setupState = {step = 1}
+    return G.setupDraw()
+end
+
+function G.setupPick(key)
+    local st = G.setupState
+    assert(st, "Setup is not open")
+    if st.step == 1 then st.focus = key; st.step = 2
+    elseif st.step == 2 then
+        local focus, amount, p = ns.applySetup(db.ui, st.focus, key, G.allTrackerKeys())
+        st.step = 3
+        st.done = ("%s, %s. %s. Run setup on Home asks again"):format(focus.name, amount.name,
+            key == "everything" and "Every screen your rank has shows" or "Start small is on: Settings turns it off")
+        if G.drawTrackers then G.drawTrackers() end
+        if frame and frame:IsShown() then refresh() end
+    else
+        G.setupClose()
+        return "Setup done. Run setup on Home asks again."
+    end
+    G.setupDraw()
+    return nil
+end
+
+-- Closing the setup keeps what a new install starts with. It does not ask again by itself.
+function G.setupClose()
+    if G.setupFrame then G.setupFrame:Hide() end
+    G.setupState = nil
+    if db and db.ui then db.ui.setupAsk = nil end
 end
 
 function G.trackerFeatureOff(key)
@@ -3628,7 +3724,11 @@ function G.ezTick()
     if not G.ezLogin and roster[me] and now - G.ezStart >= 15 then
         G.ezLogin = true
         if ns.loginShows(G.spLoginShown, true) then pcall(G.loginLine) end
-        if not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then pcall(G.shareAsk) end
+        if not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
+            pcall(G.shareAsk)
+            -- First-time setup waits for the Guild Map question to be answered.
+            if not db.ui.shareAsk then pcall(G.setupAsk) end
+        end
     end
     pcall(G.drawDataBar)
     pcall(G.tourOffer)
