@@ -43,7 +43,7 @@ Don't know a word? Select it.
 - Nearby enemies: each enemy shows race, guild, likely spec, stealth, rough range, targeting you and your guild's history with them. Hide any piece in Settings.
 - Nameplate mark: choose the icon, size, place, tint and glow for each kind of marked enemy in Settings, Nameplate marks.
 - A bounty enemy in sight raises an alert. With Big alerts on, it and Kill on Sight alerts flash mid-screen.
-- Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume and a Voice button for each alert.
+- Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume. Choices on each alert has its sound, banner color and voice line.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
 - The last word: stake 5 to 50 banked Souls on your killer. The guildmate who kills them in the open world takes the stake.
 - Proof that confirms itself: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.

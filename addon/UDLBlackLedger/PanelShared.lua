@@ -3573,6 +3573,154 @@ function G.buildFoundationSettings(ui)
         function() return "Where your own profiles are kept", ui().profilesShared == false and "This character" or "All characters" end)
 end
 
+-- Alert choices (0.132.0, overhaul stage 6): one alert's own sound, banner, color, chat line, speech, voice and
+-- seconds, with a live preview, a Try it and a Reset. Opened from the alert center, a gear row or /bl alert.
+function G.tryAlert(key)
+    local def = ns.ALERT_BY[key]
+    if not def then return "No such alert" end
+    if ns.alertLevel(db.ui, key) == "Off" then
+        local line = def.name .. " is Off, so it is never raised"
+        print("|cffbb9a6eBlack Ledger:|r " .. line)
+        return line
+    end
+    G.alert(key, "Sample: " .. def.name, {force = true})
+    return "A sample of " .. def.name .. " went out"
+end
+
+function G.resetAlerts()
+    if G.featureOn("setupbackups") then ns.backupSettings(db, time()) end
+    ns.resetAlert(db.ui)
+    if G.alertMenu and G.alertMenu:IsShown() then G.alertMenuDraw() end
+    return "Every alert has its first look again." .. (G.featureOn("setupbackups") and " Settings, Restore settings brings yours back." or "")
+end
+
+-- The banner in the member's own place and size. False: the game's own warning line is used.
+function G.ownBanner(text, color)
+    local ui = db and db.ui
+    if not (ui and ns.featureOn(ui, "alertlook")) then return false end
+    local place = ns.pickOf(ns.BANNER_PLACES, ui.bannerPlace)
+    if not (place and place.point) then return false end
+    local f = G.bannerFrame
+    if not f then
+        f = CreateFrame("Frame", "UDLBlackLedgerBanner", UIParent)
+        f:SetSize(700, 60)
+        f:SetFrameStrata("HIGH")
+        f:EnableMouse(false)
+        f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        f.text:SetPoint("CENTER")
+        f.text:SetWidth(700)
+        G.bannerFrame = f
+    end
+    local size = ns.pickOf(ns.BANNER_SIZES, ui.bannerSize) or ns.BANNER_SIZES[2]
+    f:ClearAllPoints()
+    f:SetPoint(place.point, UIParent, place.point, 0, place.y)
+    f.text:SetFont((G.fontFiles()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size.px, "OUTLINE")
+    color = color or ns.ALERT_COLORS[4].rgb
+    f.text:SetTextColor(color[1], color[2], color[3])
+    f.text:SetText(text)
+    f:Show()
+    f.shows = (f.shows or 0) + 1
+    local mine = f.shows
+    if C_Timer and C_Timer.After then C_Timer.After(5, function() if f.shows == mine then f:Hide() end end) end
+    return true
+end
+
+function G.alertMenuRows()
+    local ui = db.ui
+    local function flip(field) return function(c) c[field] = not c[field] end end
+    return {
+        {"Level", function(_, key) return ns.levelsOn(ui) and ns.alertLevel(ui, key) or (ns.alertConf(ui, key).on and "On" or "Off") end,
+            function(_, key) ns.setAlertLevel(ui, key, ns.nextLevel(ns.alertLevel(ui, key), not ns.levelsOn(ui))) end},
+        {"Sound", function(_, key) return ns.alertSoundName(ui, key) end,
+            function(_, key) local s = ns.alertSoundNext(ui, key); if s then G.playSound(s) end end},
+        {"Myrkul's spoken line", function(c, key) return not (ns.VOICE[key] or key == "wraithwalk") and "None recorded" or c.voice ~= false and "On" or "Off" end,
+            function(c) c.voice = c.voice == false end},
+        {"Banner", function(c) return c.banner and "On" or "Off" end, flip("banner")},
+        {"Banner color", function(c) return (ns.pickOf(ns.ALERT_COLORS, c.color) or ns.ALERT_COLORS[1]).name end,
+            function(c) c.color = ns.nextPick(ns.ALERT_COLORS, c.color or "game") end},
+        {"Chat line", function(c) return c.chat and "On" or "Off" end, flip("chat")},
+        {"Read aloud by the game", function(c) return c.speech and "On" or "Off" end, flip("speech")},
+        {"Seconds before it may repeat", function(c) return tostring(tonumber(c.cd) or 0) end, function(c) c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end},
+    }
+end
+
+function G.alertMenuDraw()
+    local m = G.alertMenu
+    if not (m and m.key) then return end
+    local c, def = ns.alertConf(db.ui, m.key), ns.ALERT_BY[m.key]
+    m.title:SetText(def.name)
+    for i, r in ipairs(G.alertMenuRows()) do m.rows[i]:SetText(r[2](c, m.key)) end
+    local color = ns.alertColor(db.ui, m.key) or ns.ALERT_COLORS[4].rgb
+    local quiet = ns.alertLevel(db.ui, m.key) ~= "Full"
+    m.preview:SetText((quiet or not c.banner) and "No banner is shown" or "Its banner looks like this")
+    m.preview:SetTextColor(color[1], color[2], color[3], (quiet or not c.banner) and .5 or 1)
+    m.reset:SetShown(ns.alertChanged(db.ui, m.key))
+    if G.lookPanel then pcall(G.lookPanel, m, m.bg) end
+end
+
+function G.showAlertOptions(key, anchor)
+    if not ns.ALERT_BY[key] then return nil end
+    local m = G.alertMenu
+    local function changed() G.saveShared(); G.alertMenuDraw(); G.refreshSettings(); G.gearDraw() end
+    if not m then
+        m = CreateFrame("Frame", "UDLBlackLedgerAlertOptions", UIParent)
+        m:SetFrameStrata("DIALOG")
+        m:SetClampedToScreen(true)
+        m:EnableMouse(true)
+        m.bg = m:CreateTexture(nil, "BACKGROUND")
+        m.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        m.bg:SetAllPoints(m)
+        m.bg:SetVertexColor(.06, .05, .05, .96)
+        m.title = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        m.title:SetPoint("TOPLEFT", 10, -8)
+        m.rows = {}
+        local y = -30
+        for i, r in ipairs(G.alertMenuRows()) do
+            local fs = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            fs:SetPoint("TOPLEFT", 10, y - 4)
+            fs:SetText(r[1])
+            local b = G.menuButton(m, "", 136, function() G.alertMenuRows()[i][3](ns.alertConf(db.ui, m.key), m.key); changed() end)
+            b:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y)
+            m.rows[i] = b
+            y = y - 24
+        end
+        m.preview = m:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        m.preview:SetPoint("TOP", m, "TOP", 0, y - 4)
+        y = y - 26
+        m.try = G.menuButton(m, "Try it", 100, function() G.tryAlert(m.key) end)
+        m.try:SetPoint("TOPLEFT", 10, y)
+        m.reset = G.menuButton(m, "Reset", 100, function() ns.resetAlert(db.ui, m.key); changed() end)
+        m.reset:SetPoint("TOPLEFT", 114, y)
+        m.close = G.menuButton(m, "Close", 80, function() m:Hide() end)
+        m.close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, y)
+        m:SetSize(360, 30 - y)
+        m:Hide()
+        G.alertMenu = m
+    end
+    if m:IsShown() and m.key == key and anchor then m:Hide() return m end
+    m.key = key
+    m:ClearAllPoints()
+    if anchor then m:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2) else m:SetPoint("CENTER") end
+    m:Show()
+    G.alertMenuDraw()
+    return m
+end
+
+-- /bl alert and a few letters of its name: opens that alert's choices.
+function G.alertCmd(rest)
+    local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if want == "reset" then return G.resetAlerts() end
+    if want ~= "" then
+        for _, a in ipairs(ns.ALERTS) do
+            if a.key == want or a.name:lower():find(want, 1, true) then G.showAlertOptions(a.key); return a.name .. ": its choices are open" end
+        end
+        return "No alert is called that. Settings, Alert center lists them all"
+    end
+    G.openTab("settings")
+    G.settingsGoto("Alert center")
+    return "The Alert center is open"
+end
+
 function G.buildAlertCenter(ui)
     G.settingRow("Alert center", true)
     local _, dnd = G.settingRow("Do not disturb")
@@ -3588,28 +3736,32 @@ function G.buildAlertCenter(ui)
         function() return "In combat, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldCombat == true) end)
     G.settingChoice("Hold in instances", "Hold: off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
         function() return "In dungeons and raids, alerts are only a chat line", "Hold: " .. G.onOff(ui().alertHoldInstance == true) end)
-    G.settingRow("Each alert: Off, Quiet or Full, sound, banner, chat line, speech, voice, and seconds between two of it.")
+    -- 0.132.0: where the banner sits and its size, a sample, and one Reset for every alert.
+    local _, rBan = G.settingRow("Alert banner")
+    local bPlace = G.settingButton(rBan, 186, 140, "The game's own", function() ui().bannerPlace = ns.nextPick(ns.BANNER_PLACES, ui().bannerPlace or "game") end)
+    local bSize = G.settingButton(rBan, 328, 80, "Normal", function()
+        -- The game's own line has one size, so a size moves the banner to the top.
+        if (ui().bannerPlace or "game") == "game" then ui().bannerPlace = "top" end
+        ui().bannerSize = ns.nextPick(ns.BANNER_SIZES, ui().bannerSize or "normal")
+    end)
+    G.settingButton(rBan, 410, 100, "Try the banner", function() G.bigAlert("Sample: the war horn sounds") end)
+    G.settingChoice("Alerts you changed", "Reset every alert", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetAlerts()) end,
+        function() local n = ns.alertsChanged(ui()); return n == 0 and (ui().bannerPlace and "The banner is where you put it" or "Every alert has its first look") or (n .. (n == 1 and " alert" or " alerts") .. " changed by you"), nil end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        bPlace:SetText((ns.pickOf(ns.BANNER_PLACES, ui().bannerPlace) or ns.BANNER_PLACES[1]).name)
+        bSize:SetText((ns.pickOf(ns.BANNER_SIZES, ui().bannerSize) or ns.BANNER_SIZES[2]).name)
+    end
+    G.settingRow("Each alert: Off, Quiet or Full. Choices has its sound, banner, color and the rest.")
     for _, a in ipairs(ns.ALERTS) do
         local _, row = G.settingRow(a.name)
-        local function flip(field) return function() local c = ns.alertConf(ui(), a.key); c[field] = not c[field] end end
-        local bOn = G.settingButton(row, 186, 40, "Full", function() ns.setAlertLevel(ui(), a.key, ns.nextLevel(ns.alertLevel(ui(), a.key), not ns.levelsOn(ui()))) end)
-        local bSnd = G.settingButton(row, 228, 64, "Sound", flip("sound"))
-        local bBan = G.settingButton(row, 294, 66, "Banner", flip("banner"))
-        local bChat = G.settingButton(row, 362, 54, "Chat", flip("chat"))
-        local bSpk = G.settingButton(row, 418, 64, "Speech", flip("speech"))
-        -- Myrkul's line for this alert, where one was recorded.
-        local line = ns.VOICE[a.key] or a.key == "wraithwalk"
-        local bVoice = line and G.settingButton(row, 484, 58, "Voice", flip("voice"))
-        local bCd = G.settingButton(row, 544, 34, "30", function() local c = ns.alertConf(ui(), a.key); c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end)
+        local bOn = G.settingButton(row, 300, 60, "Full", function() ns.setAlertLevel(ui(), a.key, ns.nextLevel(ns.alertLevel(ui(), a.key), not ns.levelsOn(ui()))) end)
+        local bLook
+        bLook = G.settingButton(row, 362, 80, "Choices", function() G.showAlertOptions(a.key, bLook) end)
+        G.settingButton(row, 444, 56, "Try it", function() G.tryAlert(a.key) end)
+        local bReset = G.settingButton(row, 502, 60, "Reset", function() ns.resetAlert(ui(), a.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
-            local c = ns.alertConf(ui(), a.key)
-            bOn:SetText(ns.levelsOn(ui()) and ns.alertLevel(ui(), a.key) or (c.on and "On" or "Off"))
-            bSnd:SetText(c.sound and "Sound" or "No sound")
-            bBan:SetText(c.banner and "Banner" or "No banner")
-            bChat:SetText(c.chat and "Chat" or "No chat")
-            bSpk:SetText(c.speech and "Speech" or "No speech")
-            if bVoice then bVoice:SetText(c.voice ~= false and "Voice" or "No voice") end
-            bCd:SetText(tostring(tonumber(c.cd) or 0))
+            bOn:SetText(ns.levelsOn(ui()) and ns.alertLevel(ui(), a.key) or (ns.alertConf(ui(), a.key).on and "On" or "Off"))
+            bReset:SetShown(ns.alertChanged(ui(), a.key))
         end
     end
     G.settingRow("Myrkul speaks", true)

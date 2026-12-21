@@ -124,6 +124,7 @@ ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen
 ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Run setup on Home asks again", group = "Getting around"})
 ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens you never opened. One click brings one back", group = "Getting around"})
 ns.addFeature({key = "guildsetup", name = "Guild setup", line = "Inner Council publishes a setup. New members are offered it first in First-time setup", group = "Getting around"})
+ns.addFeature({key = "alertlook", name = "Alert choices", line = "Each alert's own sound and banner color, and where the banner sits. Off: every alert keeps its first look", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies. Settings, Your setup restores one in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
@@ -169,6 +170,71 @@ function ns.alertConf(ui, key)
     if c.voice == nil then c.voice = true end
     if c.cd == nil then c.cd = def.cooldown end
     return c
+end
+-- 0.132.0 (overhaul stage 6): each alert's own sound and banner color. Nothing chosen means the alert's first look.
+ns.ALERT_SOUNDS = {{key = "horn", name = "Horn"}, {key = "rush", name = "Rush"}, {key = "legendary", name = "Legendary"},
+    {key = "executioner", name = "Executioner"}, {key = "revenant", name = "Revenant"}, {key = "hunger", name = "Hunger"},
+    {key = "heartbeat", name = "Heartbeat"}, {key = "cheated", name = "Cheated"}}
+ns.ALERT_COLORS = {{key = "game", name = "The game's own"}, {key = "bone", name = "Bone", rgb = {.92, .88, .82}},
+    {key = "gold", name = "Gold", rgb = {1, .84, .45}}, {key = "crimson", name = "Crimson", rgb = {.95, .40, .35}},
+    {key = "green", name = "Green", rgb = {.35, .9, .35}}, {key = "blue", name = "Blue", rgb = {.4, .65, 1}},
+    {key = "purple", name = "Purple", rgb = {.75, .45, 1}}, {key = "white", name = "White", rgb = {1, 1, 1}}}
+ns.BANNER_PLACES = {{key = "game", name = "The game's own"}, {key = "top", name = "Top", point = "TOP", y = -110},
+    {key = "upper", name = "Upper middle", point = "CENTER", y = 180}, {key = "low", name = "Lower middle", point = "CENTER", y = -160}}
+ns.BANNER_SIZES = {{key = "small", name = "Small", px = 16}, {key = "normal", name = "Normal", px = 22}, {key = "large", name = "Large", px = 30}}
+function ns.pickOf(list, key)
+    for _, p in ipairs(list) do if p.key == key then return p end end
+    return nil
+end
+local function nextPick(list, key, step)
+    for i, p in ipairs(list) do if p.key == key then return list[(i - 1 + (step or 1)) % #list + 1].key end end
+    return list[1].key
+end
+ns.nextPick = nextPick
+-- The sound the member chose for an alert, or nil for its own.
+function ns.alertSound(ui, key)
+    if not ns.featureOn(ui, "alertlook") then return nil end
+    local p = ns.pickOf(ns.ALERT_SOUNDS, ns.alertConf(ui, key).snd)
+    return p and p.key or nil
+end
+function ns.alertColor(ui, key)
+    if not ns.featureOn(ui, "alertlook") then return nil end
+    local p = ns.pickOf(ns.ALERT_COLORS, ns.alertConf(ui, key).color)
+    return p and p.rgb or nil
+end
+function ns.alertSoundName(ui, key)
+    local c, def = ns.alertConf(ui, key), ns.ALERT_BY[key]
+    if not c.sound then return "No sound" end
+    local own = ns.pickOf(ns.ALERT_SOUNDS, c.snd)
+    if own then return own.name end
+    local first = ns.pickOf(ns.ALERT_SOUNDS, def and def.sound)
+    return "Its own" .. (first and (": " .. first.name) or "")
+end
+-- The next sound: its own, each recorded one, then none. A chosen sound plays in place of Myrkul's line.
+function ns.alertSoundNext(ui, key)
+    local c = ns.alertConf(ui, key)
+    if not c.sound then c.sound, c.snd, c.voice = true, nil, true
+    elseif not ns.pickOf(ns.ALERT_SOUNDS, c.snd) then c.snd, c.voice = ns.ALERT_SOUNDS[1].key, false
+    elseif c.snd == ns.ALERT_SOUNDS[#ns.ALERT_SOUNDS].key then c.sound, c.snd = false, nil
+    else c.snd = nextPick(ns.ALERT_SOUNDS, c.snd) end
+    return c.sound and (c.snd or (ns.ALERT_BY[key] or {}).sound) or nil
+end
+-- True when any of an alert's choices differ from the ones it starts with.
+function ns.alertChanged(ui, key)
+    local c, first = ns.alertConf(ui, key), ns.alertConf({}, key)
+    for _, f in ipairs({"on", "sound", "banner", "chat", "speech", "voice", "cd", "quiet", "snd"}) do
+        if (c[f] or false) ~= (first[f] or false) then return true end
+    end
+    return c.color ~= nil and c.color ~= "game"
+end
+function ns.alertsChanged(ui)
+    local n = 0
+    for _, a in ipairs(ns.ALERTS) do if ns.alertChanged(ui, a.key) then n = n + 1 end end
+    return n
+end
+function ns.resetAlert(ui, key)
+    if key then ns.alertConf(ui, key); ui.alerts[key] = nil return end
+    ui.alerts, ui.bannerPlace, ui.bannerSize = {}, nil, nil
 end
 -- Quiet: do not disturb until a time, or quiet hours by the hour of day (from 22 to 7 crosses midnight).
 ns.QUIET_HOURS = {{nil, nil, "Off"}, {22, 7, "22:00 to 7:00"}, {23, 8, "23:00 to 8:00"}, {0, 8, "0:00 to 8:00"}, {1, 9, "1:00 to 9:00"}}
