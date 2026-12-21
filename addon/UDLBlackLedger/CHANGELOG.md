@@ -1,6 +1,12 @@
 # The Black Ledger: changes
 
-## 0.109.0
+## 0.110.0
+- **One icon set.** Overhaul stage 3, the look, part 2. The small buttons are drawn from one set at one weight: close, fold, gear, ?, a tracker's choices and its top list, and the calendar's month arrows.
+- The icons ship inside the addon, in Media\Skin\Icons. Game icons stay for spells, items, classes and the side menu.
+- **Settings, Look, Icons:** drawn or letters. The Bone skin keeps its letters.
+- The Layout mode bar wears the skin.
+- Tier chips and the text boxes wait for stage 4, with each screen.
+
 - **Skins.** Overhaul stage 3, the look. A skin is how panels are drawn. The theme still picks the colors.
 - **Rounded is the new look:** 14 px window corners, 10 px cards, 8 px buttons and tabs, a soft shadow and a crimson main button with a gold edge. The owner chose it on Decide row 122.
 - **Bone** is the look the Black Ledger began with. **Flat** is square with no border lines. **Glass** is see-through with a deep shadow. **Minimal** has small corners and a faint border.

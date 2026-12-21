@@ -1345,6 +1345,8 @@ function G.buildSettings()
         function() return "Shadow under the window and trackers", "Shadow: " .. G.onOff(G.lookNow().shadow) end)
     G.settingChoice("Motion", "Motion: on", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", "Motion: " .. G.onOff(ui().skinMotion ~= false) end)
+    G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
+        function() return "Small buttons: icons from one set, or letters. Bone keeps letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
     G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
         function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
     G.settingChoice("Menu", "Menu: side", function() ui().menu = ui().menu == "top" and "side" or "top" end,

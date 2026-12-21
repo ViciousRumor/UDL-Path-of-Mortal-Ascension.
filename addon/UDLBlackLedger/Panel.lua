@@ -5920,7 +5920,7 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
 G.SHARED_KEYS = {"scale", "opacity", "textSize", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
     "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
-    "skin", "accent", "skinCorner", "skinShadow", "skinMotion"}
+    "skin", "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons"}
 G.buildSettings()
 function G.bigAlert(text)
     text = tostring(text):gsub("^Black Ledger: ", "")

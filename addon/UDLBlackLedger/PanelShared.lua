@@ -1036,7 +1036,7 @@ end
 function G.lookNow()
     local ui = db and db.ui or {}
     local on = not G.featureOn or G.featureOn("skins")
-    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(on)
+    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(ui.skinIcons) .. "|" .. tostring(on)
     if G.lookKey ~= key or not G.lookCached then
         local from = ui
         if G.lookForce then from = setmetatable({skin = G.lookForce}, {__index = ui}) end
@@ -1062,6 +1062,33 @@ function G.lookItem(item)
     if art then item.lookFill:Fit(math.max(1, radius - 1)); item.lookEdge:Fit(radius) end
     ns.skinSwap(item.lookFill, art)
     ns.skinSwap(item.lookEdge, art, look.edge > 0 and 1 or 0)
+end
+
+-- One icon set: a drawn icon stands in for the letter or game icon on a small button. old: what it replaces.
+function G.lookIcon(b, name, old, size)
+    if not b then return end
+    local on = G.lookNow().icons and ns.skinIconCoords(name) ~= nil
+    if on and not b.lookIcon then
+        local t = b:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(ns.SKIN_ART .. "Icons")
+        t:SetTexCoord(ns.skinIconCoords(name))
+        t:SetSize(size or 14, size or 14)
+        t:SetPoint("CENTER")
+        t:SetVertexColor(.86, .79, .69, 1)
+        b.lookIcon = t
+    end
+    if b.lookIcon then b.lookIcon:SetShown(on) end
+    if old and old.SetAlpha then old:SetAlpha(on and 0 or 1) end
+end
+
+-- The window's small buttons.
+function G.lookIcons()
+    G.lookIcon(G.close, "close", G.close and G.close.label)
+    G.lookIcon(G.minimize, "minimize", G.minimize and G.minimize.label)
+    G.lookIcon(G.gear, "gear", G.gear and G.gear.icon, 16)
+    G.lookIcon(G.calPrev, "left", G.calPrev and G.calPrev.label)
+    G.lookIcon(G.calNext, "right", G.calNext and G.calNext.label)
+    for _, b in pairs(G.helpButtons or {}) do G.lookIcon(b, "help", b.text) end
 end
 
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
@@ -1096,6 +1123,10 @@ end
 function G.lookTracker(f, alpha)
     local look = G.lookNow()
     local art = look.art
+    G.lookIcon(f.closeButton, "close", f.closeButton and f.closeButton.text, 12)
+    G.lookIcon(f.minButton, "minimize", f.minButton and f.minButton.text, 12)
+    G.lookIcon(f.optButton, "sliders", f.optButton and f.optButton.text, 12)
+    G.lookIcon(f.topButton, "list", f.topButton and f.topButton.text, 12)
     if art and not f.lookFill then
         f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
         f.lookFill = ns.skinMirror(f.bg, ns.skinBox(f, f.bg, "BACKGROUND", -7, "Fill"))
@@ -1163,6 +1194,7 @@ function G.lookApply()
     end
     if G.gearPanel then G.lookPanel(G.gearPanel, G.gearPanel.bg, G.gearPanel.edges) end
     if G.findPanel then G.lookPanel(G.findPanel, G.findPanel.bg, G.findPanel.edges) end
+    G.lookIcons()
 end
 
 -- Motion, short and optional: a window or an alert fades in, the splash slides down.

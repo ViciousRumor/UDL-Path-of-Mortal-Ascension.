@@ -1007,7 +1007,9 @@ function G.layoutStart()
     local window = UDLBlackLedgerFrame
     G.layoutReopen = window and window:IsShown() or false
     if G.layoutReopen then window:Hide() end
-    G.layoutBarBuild():Show()
+    local bar = G.layoutBarBuild()
+    if G.lookPanel then pcall(G.lookPanel, bar, bar.bg, {bar.edge}) end
+    bar:Show()
     G.drawTrackers()
     return layoutSay("Layout mode: every tracker shows. Drag each to its place, then select Done.")
 end
