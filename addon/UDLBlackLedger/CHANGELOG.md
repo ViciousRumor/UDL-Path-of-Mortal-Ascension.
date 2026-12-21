@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.117.0
+- **Compact Path review.** From the Path mockup, screens C5 and C6.
+- **Inner Council, Paths to seal.** A received Path reads one branch at a time: Dread, War, Skulls, each with its counts and Favor.
+- **Three seals:** one line says where the Arch Lich's seal and the two Officers' seals stand.
+- **One button for each answer:** Ask for changes, Reject, Seal this Path. Changes and a refusal need a reason.
+- An answered Path offers no second answer.
+- **Mentors, My Squire.** Where the work stands by branch, then your note to Inner Council.
+- Open the full tree lists every quest on the Squire's Path. Select it again for the summary.
+- Send note and Let my Squire read this note do what they did before.
+- Sealing is unchanged: the Arch Lich and two Officers. The addon awards no Favor.
+- Switch: Compact Path review, under Getting around. Off, both screens are as before.
+- `/bl test pathreview` shows your own sent Path as Inner Council reads it.
+
 ## 0.116.0
 - **The Path settings.** From the Path mockup, screens C3 and C7. All of it is in Settings, The Path.
 - **Tile size:** Small, Medium or Large tiles in Plan my Path.

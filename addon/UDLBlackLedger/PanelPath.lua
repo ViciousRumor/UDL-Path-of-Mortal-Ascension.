@@ -348,6 +348,48 @@ function describePlan(entry, withCells)
     return table.concat(rows, "\n")
 end
 
+-- 0.117.0: a received Path one branch at a time, for Inner Council and the Mentor. full lists every quest.
+function G.describePlanBranches(entry, full)
+    local ok, draft = pcall(ns.decode, entry.plan)
+    if not ok then return "This Path could not be read." end
+    local rows = {}
+    for b, branch in ipairs(ns.TREE_BRANCHES) do
+        local oaths, favor, marrow, names = 0, 0, 0, {}
+        for _, id in ipairs(draft.mandatoryQuestIds or {}) do
+            local q = ns.catalog[id]
+            if q and not q.finalStep and ns.branchOf(q.activity) == b then
+                marrow = marrow + 1
+                if full then names[#names+1] = "  " .. safeText(q.name) .. ", Mandatory" end
+            end
+        end
+        for _, id in ipairs(draft.electiveQuestIds or {}) do
+            local q = ns.catalog[id]
+            if q and ns.branchOf(q.activity) == b then
+                oaths, favor = oaths + 1, favor + q.favor
+                names[#names+1] = "  " .. safeText(q.name) .. ", " .. q.favor .. " Favor"
+            end
+        end
+        rows[#rows+1] = ("|cffd8c5a7%s|r  %s: %d Mandatory, %d Oath%s, %d Favor"):format(branch.name:gsub("^The Branch of ", ""):upper(),
+            branch.plain or "", marrow, oaths, oaths == 1 and "" or "s", favor)
+        for _, line in ipairs(names) do rows[#rows+1] = line end
+    end
+    if type(draft.mentor) == "string" then rows[#rows+1] = "Assigned Mentor: " .. safeText(draft.mentor) end
+    if entry.asCouncil then
+        rows[#rows+1] = "\n|cffd8c5a7THREE SEALS|r"
+        rows[#rows+1] = entry.status and ("Decision sent: " .. safeText(entry.status)) or (ns.pathSealLine(db, draft.character))
+    end
+    if entry.note then
+        local okNote, note = pcall(ns.decode, entry.note)
+        if okNote then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
+        local share = entry.asCouncil and ns.noteShare(entry)
+        if share then
+            rows[#rows+1] = "Sharing with the Squire: Mentor " .. (share.consent and "allows it" or "has not allowed it")
+                .. ", Inner Council " .. (share.approved and "approved (sealed)" or "has not approved") .. (share.released and ", shared" or "")
+        end
+    end
+    return table.concat(rows, "\n")
+end
+
 function deliveryText(id)
     if not (courier and id) then return "" end
     local delivered, waiting, refused = courier.status(id)

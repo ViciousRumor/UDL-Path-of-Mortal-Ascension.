@@ -173,6 +173,19 @@ function ns.seal(db, recordJson, to, me, roster)
 end
 
 -- Seals awaiting this Inner Council member, oldest first.
+-- 0.117.0: where the three seals stand on one member's Path, as one line.
+function ns.pathSealLine(db, character)
+    for _, entry in pairs(db.seals or {}) do
+        local ok, r = pcall(ns.decode, entry.json)
+        if ok and not entry.done and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
+            local arch, officers = ns.sealCount(entry)
+            return ("Arch Lich %d of %d, Officers %d of %d"):format(math.min(arch, ns.SEALS.archLich), ns.SEALS.archLich,
+                math.min(officers, ns.SEALS.officers), ns.SEALS.officers), arch + officers
+        end
+    end
+    return "None yet. It needs the Arch Lich and two Officers", 0
+end
+
 function ns.pendingSeals(db)
     local rows = {}
     for key, entry in pairs(db.seals or {}) do

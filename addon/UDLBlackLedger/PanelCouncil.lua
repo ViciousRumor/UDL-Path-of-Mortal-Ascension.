@@ -89,10 +89,22 @@ function refreshCouncil()
     local row = rows[councilIndex]
     councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. (" (%d of %d)"):format(councilIndex, #rows)) or "No Paths received")
+    local compact = G.featureOn("pathreview")
+    if compact then
+        councilHeading:SetText(row and ("Paths to seal (%d of %d): %s, %s"):format(councilIndex, #rows, safeText(row.entry.character), safeText(row.entry.rank))
+            or "Paths to seal: none")
+    end
+    ns.docks.labels.councilNoteLabel:SetText(compact and "Reason, for the member" or "Decision notes for the member")
+    local open = compact and row ~= nil and not row.entry.status
+    views.council.outcome:SetShown(not compact)
+    views.council.send:SetShown(not compact)
+    views.council.ask:SetShown(open)
+    views.council.reject:SetShown(open)
+    views.council.sealPath:SetShown(open)
     local recruitNote = row and ns.unadmittedRecruit(db, row.entry.character, roster)
         and ("\n\n" .. safeText(row.entry.character) .. " is still a Recruit, not yet admitted.\n• You may approve the Path now. It carries over at admission\n• Deed evidence waits until then") or ""
     G.showReviewCells(G.councilCells, views.council, row and row.entry)
-    councilDetails(row and (describePlan(row.entry, G.reviewCellsShown) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
+    councilDetails(row and ((compact and G.describePlanBranches(row.entry, false) or describePlan(row.entry, G.reviewCellsShown)) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
     views.council.outcome:SetText("Decision: " .. outcomes[outcomeIndex])
 end
 
