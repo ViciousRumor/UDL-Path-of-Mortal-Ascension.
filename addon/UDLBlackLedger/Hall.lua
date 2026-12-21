@@ -198,6 +198,57 @@ function ns.attendanceCitation(a)
     return ("Attendance: %s on %s, taken from the group by %s (%s)."):format(a.title, a.startsAt, a.by, a.eventId)
 end
 
+-- Who may recruit (0.121.0, New ideas row 29) ----------------------------------------------------------
+-- Not a guild rank. Officers and the Arch Lich always recruit. Knights recruit unless Inner Council turns it
+-- off, for all Knights or for one. A Squire recruits only when Inner Council turns it on for that Squire.
+-- The addon never invites anyone by itself, and recruiting earns no Favor and no Souls.
+function ns.buildRecruitRights(input)
+    local off, on = {}, {}
+    for name in pairs(input.knightOff or {}) do off[#off+1] = ns.quote(name) end
+    for name in pairs(input.squireOn or {}) do on[#on+1] = ns.quote(name) end
+    table.sort(off); table.sort(on)
+    return "{" .. table.concat({'"schema":"udl.recruit-rights"', '"version":1', '"author":' .. ns.quote(input.author),
+        '"knights":' .. (input.knights == false and "false" or "true"), '"knightOff":[' .. table.concat(off, ",") .. "]",
+        '"squireOn":[' .. table.concat(on, ",") .. "]", '"seq":' .. math.floor(tonumber(input.seq) or 1),
+        '"setAt":' .. ns.quote(ns.timestamp(input.clock))}, ",") .. "}"
+end
+
+-- The guild's choice now. Before Inner Council sets anything: every Knight recruits, no Squire does.
+function ns.recruitRights(db)
+    local r = db and db.recruitRights
+    if type(r) ~= "table" then return {knights = true, knightOff = {}, squireOn = {}} end
+    return r
+end
+
+-- May this member recruit? rank is the member's guild rank as the roster gives it. Returns yes, and why.
+function ns.mayRecruit(db, name, rank)
+    local r, k = ns.recruitRights(db), key(name)
+    if rank == "Inner Council" then return true, "Officers and the Arch Lich always recruit" end
+    if rank == "Knight" then
+        if r.knights == false then return false, "Inner Council has turned recruiting off for Knights" end
+        if r.knightOff[k] then return false, "Inner Council has turned recruiting off for you" end
+        return true, "Knights recruit unless Inner Council turns it off"
+    end
+    if rank == "Squire" then
+        if r.squireOn[k] then return true, "Inner Council has let you recruit" end
+        return false, "A Squire recruits only when Inner Council turns it on"
+    end
+    return false, "Knights, Officers and the Arch Lich recruit. A Squire may when Inner Council allows it"
+end
+
+-- One line for Inner Council: the rule as it stands.
+function ns.recruitRightsLine(db)
+    local r = ns.recruitRights(db)
+    local off, on = {}, {}
+    for name in pairs(r.knightOff) do off[#off+1] = name end
+    for name in pairs(r.squireOn) do on[#on+1] = name end
+    table.sort(off); table.sort(on)
+    local parts = {r.knights == false and "Knights: none recruit" or "Knights: all recruit"}
+    if r.knights ~= false and #off > 0 then parts[#parts+1] = "except " .. table.concat(off, ", ") end
+    parts[#parts+1] = #on > 0 and ("Squires allowed: " .. table.concat(on, ", ")) or "Squires allowed: none"
+    return table.concat(parts, ". ")
+end
+
 -- Receiving ----------------------------------------------------------------------------------------
 function ns.receiveHall(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
@@ -233,6 +284,23 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         db.guildNotices[record.id] = {json = ns.minify(json), id = record.id, author = record.author, text = record.text,
             postedAt = record.postedAt, withdrawn = record.withdrawn == true}
         return "guild-notice", record.id
+    elseif record.schema == "udl.recruit-rights" then
+        if not (type(record.setAt) == "string" and type(record.knightOff) == "table" and type(record.squireOn) == "table") then
+            return nil, "invalid recruit rights"
+        end
+        if not ns.sameName(record.author, sender) then return nil, "not the sender's own choice" end
+        if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council sets who may recruit" end
+        -- The newest choice wins: by time, then by its count, so two changes in one second keep their order.
+        local old, seq = db.recruitRights, tonumber(record.seq) or 0
+        if old and old.setAt and (old.setAt > record.setAt or (old.setAt == record.setAt and (old.seq or 0) >= seq)) then
+            return "recruit-rights", sender
+        end
+        local off, on = {}, {}
+        for _, n in ipairs(record.knightOff) do if type(n) == "string" then off[key(n)] = true end end
+        for _, n in ipairs(record.squireOn) do if type(n) == "string" then on[key(n)] = true end end
+        db.recruitRights = {json = ns.minify(json), author = record.author, setAt = record.setAt, seq = seq, knights = record.knights ~= false,
+            knightOff = off, squireOn = on}
+        return "recruit-rights", sender
     elseif record.schema == "udl.notice-read" then
         if not (type(record.noticeId) == "string" and type(record.readAt) == "string") then return nil, "invalid receipt" end
         if not ns.sameName(record.reader, sender) then return nil, "not the sender's own receipt" end
@@ -276,6 +344,7 @@ function ns.myHallRecords(db, me, today)
     for _, n in pairs(db.guildNotices or {}) do
         if ns.sameName(n.author, me) and n.postedAt:sub(1, 10) >= noticeCutoff() then out[#out+1] = n.json end
     end
+    if db.recruitRights and db.recruitRights.json and ns.sameName(db.recruitRights.author, me) then out[#out+1] = db.recruitRights.json end
     for id, reads in pairs(db.noticeReads or {}) do
         local r = reads[key(me)]
         if r and db.guildNotices and db.guildNotices[id] then out[#out+1] = r.json end

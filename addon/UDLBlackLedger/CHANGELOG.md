@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.121.0
+- **Who may recruit.** From New ideas row 29. It is not a guild rank.
+- Officers and the Arch Lich always recruit.
+- Knights recruit unless Inner Council turns it off, for all Knights or for one.
+- A Squire recruits only when Inner Council turns it on for that Squire. Their Recruitment screen then opens.
+- **One setting,** at the top of the Recruitment screen: Knights: all recruit, and Change for this member.
+- Every member sees one line saying whether they may recruit, and why.
+- A member away hears the choice when they log in. A member whose right changes is told once.
+- Recruiting earns no Favor and no Souls. The addon never invites anyone by itself.
+- Switch: Who may recruit, under Guild. Off, Knights and Inner Council recruit, as before.
+- `/bl test recruit` says the rule for you and the guild's choice now.
+
 ## 0.120.0
 - **The Guild tab on the frame.** Overhaul stage 4. All 16 Guild screens state their one line.
 - **Three merges,** from Take stock. Each merged screen leaves the menu and opens from its host's main button:

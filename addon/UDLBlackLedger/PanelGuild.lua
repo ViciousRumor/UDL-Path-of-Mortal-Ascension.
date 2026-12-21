@@ -2271,6 +2271,10 @@ function G.postRecruit(i, key)
     assert(#text >= 10, "Write the message first")
     assert(#text <= 255, "A message must be 255 characters or fewer")
     assert(not G.practice, "Practice is on. End practice to post for real")
+    if G.featureOn("recruitrights") then
+        local may, why = ns.mayRecruit(db, me, myRank())
+        assert(may, why)
+    end
     local last = G.lastPost[key]
     assert(not last or time() - last >= ns.RECRUITMENT_COOLDOWN, "Wait a minute before posting to " .. spec.label .. " again")
     if key == "Party" then
@@ -2397,6 +2401,94 @@ function G.buildRecruit()
     end
 end
 
+-- 0.121.0: who may recruit. One setting for Inner Council at the top of the Recruitment screen.
+function G.buildRecruitRights()
+    if G.rr then return end
+    local c = G.styledButton(G.recruitContent)
+    c:EnableMouse(false)
+    c.head = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    c.head:SetPoint("TOPLEFT", 8, -6)
+    c.head:SetText("WHO MAY RECRUIT")
+    c.head:SetTextColor(ns.UDL.gold[1], ns.UDL.gold[2], ns.UDL.gold[3])
+    c.line = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.line:SetPoint("TOPLEFT", 8, -22)
+    c.line:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    c.line:SetJustifyH("LEFT")
+    c.knights = G.recruitButton(c, "Knights: all recruit", 170, function() return G.recruitRightsSet("knights") end)
+    c.knights:SetPoint("TOPLEFT", 8, -40)
+    c.name = CreateFrame("EditBox", "UDLBlackLedgerRecruitMember", c, "InputBoxTemplate")
+    c.name:SetSize(140, 20)
+    c.name:SetPoint("LEFT", c.knights, "RIGHT", 14, 0)
+    c.name:SetAutoFocus(false)
+    c.name:SetMaxLetters(40)
+    c.name:SetScript("OnEscapePressed", c.name.ClearFocus)
+    c.name:SetScript("OnEnterPressed", c.name.ClearFocus)
+    c.member = G.recruitButton(c, "Change for this member", 170, function() return G.recruitRightsSet("member", c.name:GetText()) end)
+    c.member:SetPoint("LEFT", c.name, "RIGHT", 6, 0)
+    G.rr = c
+end
+
+-- Inner Council changes who may recruit. what: "knights" flips every Knight; "member" flips one Knight or Squire.
+function G.recruitRightsSet(what, name)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Inner Council sets who may recruit")
+    local r = ns.recruitRights(db)
+    local input = {author = me, knights = r.knights, knightOff = {}, squireOn = {}, seq = (r.seq or 0) + 1}
+    for n in pairs(r.knightOff) do input.knightOff[n] = true end
+    for n in pairs(r.squireOn) do input.squireOn[n] = true end
+    local said
+    if what == "knights" then
+        input.knights = r.knights == false
+        said = input.knights and "Knights recruit again, except any you turned off one by one" or "Knights no longer recruit. Officers and the Arch Lich still do"
+    else
+        name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        assert(name ~= "", "Write the member's name first")
+        local found
+        for rname, m in pairs(roster) do
+            if ns.sameName(rname, name) or (tostring(rname):match("^(%S+)") or ""):lower() == name:lower() then found = m; name = tostring(rname):gsub("%-.*$", "") end
+        end
+        assert(found, "No member of that name in the guild roster")
+        local k = name:lower()
+        if found.rank == "Knight" then
+            input.knightOff[k] = not r.knightOff[k] or nil
+            said = input.knightOff[k] and (name .. " no longer recruits") or (name .. " recruits again")
+        elseif found.rank == "Squire" then
+            input.squireOn[k] = not r.squireOn[k] or nil
+            said = input.squireOn[k] and (name .. " may recruit now") or (name .. " no longer recruits")
+        elseif found.rank == "Inner Council" then
+            error("Officers and the Arch Lich always recruit")
+        else
+            error("Only a Knight or a Squire can be changed one by one")
+        end
+    end
+    local json = ns.buildRecruitRights(input)
+    local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
+    courier.broadcast(json)
+    return said .. ". The guild hears it now. Members away hear it when they log in"
+end
+
+function G.refreshRecruitRights(rank, width)
+    G.buildRecruitRights()
+    local c = G.rr
+    local on = G.featureOn("recruitrights")
+    local council = rank == "Inner Council"
+    c:SetShown(on)
+    if not on then return 0 end
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, 0)
+    G.paint(c, false)
+    local may, why = ns.mayRecruit(db, me, rank)
+    c.line:SetText(council and safeText(ns.recruitRightsLine(db)) or ((may and "You may recruit. " or "You may not recruit. ") .. why))
+    c.knights:SetShown(council)
+    c.name:SetShown(council)
+    c.member:SetShown(council)
+    c.knights:SetText(ns.recruitRights(db).knights == false and "Knights: none recruit" or "Knights: all recruit")
+    local h = council and 68 or 40
+    c:SetSize(width, h)
+    return h + 6
+end
+
 function G.refreshRecruit(rank)
     G.buildRecruit()
     local lines = G.lines()
@@ -2407,7 +2499,7 @@ function G.refreshRecruit(rank)
     UDLBlackLedgerRecruitReference:SetShown(council)
     local width = math.max(300, (tonumber(G.recruitArea:GetWidth()) or 600) - 4)
     G.recruitContent:SetWidth(width)
-    local y = 0
+    local y = G.refreshRecruitRights(rank, width)
     for i, c in ipairs(G.recruitCards) do
         local line = lines[i]
         c:SetShown(line ~= nil)
@@ -2890,6 +2982,13 @@ function startCourier()
         if type(kind) == "string" and kind:find("^premade%-") then pcall(G.onPremadeHeard, kind, reason) end
         if kind == "catchup-ask" then pcall(G.onCatchAsk, reason, sender); return kind end
         if kind == "catchup" then pcall(G.onCatchup, reason) end
+        if kind == "recruit-rights" then
+            local may = ns.mayRecruit(db, me, myRank())
+            if G.mayRecruitWas ~= nil and may ~= G.mayRecruitWas then
+                G.notice("records", may and "Black Ledger: Inner Council has let you recruit. Recruitment is on the Guild tab." or "Black Ledger: Inner Council has turned recruiting off for you.")
+            end
+            G.mayRecruitWas = may
+        end
         if kind == "bloodmoon" then pcall(G.onBloodMoon) end
         if kind == "keys" or kind == "briefing" then G.kyCache = nil; pcall(G.kyDraw) end
         if kind == "fight" then if G.drawTracker then pcall(G.drawTracker, "fights") end return kind end

@@ -9918,4 +9918,66 @@ do
     VP.openTab("mypath")
 end
 
+-- 0.121.0: who may recruit (New ideas row 29). Inner Council's one setting on the Recruitment screen.
+do
+    local vns, rns, mns = vigil.ns, rumor.ns, morth.ns
+    local vdb, rdb, mdb = vigil.env.UDLBlackLedgerCharDB, rumor.env.UDLBlackLedgerCharDB, morth.env.UDLBlackLedgerCharDB
+    local RP, VP = rumor.ns.panel, vigil.ns.panel
+    local keepR, keepV, keepM = rdb.recruitRights, vdb.recruitRights, mdb.recruitRights
+    rdb.recruitRights, vdb.recruitRights, mdb.recruitRights = nil, nil, nil
+    check(vns.mayRecruit(vdb, "Rumor", "Inner Council") and vns.mayRecruit(vdb, "Morth", "Knight") and not vns.mayRecruit(vdb, "Vigil", "Squire")
+        and not vns.mayRecruit(vdb, "Ghoul", "Initiate"), "by default Officers, the Arch Lich and Knights recruit, a Squire does not")
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vigil.ns.panelEnv.refresh()
+    check(not vigil.ns.panelEnv.cards.recruitment.shown, "a Squire has no Recruitment screen")
+    -- A Knight cannot set it.
+    local forged = mns.buildRecruitRights({author = "Morth", knights = true, knightOff = {}, squireOn = {vigil = true}})
+    check(vns.receiveHall(vdb, forged, vns.decode(forged), "Morth", "Vigil", {Morth = {rank = "Knight"}}) == nil and not vdb.recruitRights,
+        "only Inner Council sets who may recruit")
+    -- Inner Council lets the Squire recruit.
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    RP.openTab("guild"); RP.openView("recruitment")
+    local rr = RP.rr
+    check(rr and rr.shown and rr.knights.shown and rr.member.shown and anyText(rumor, "WHO MAY RECRUIT")
+        and rr.line.text == "Knights: all recruit. Squires allowed: none", "Inner Council sees the one setting and the rule as it stands")
+    rr.name:SetText("Vigil")
+    rr.member.scripts.OnClick(rr.member)
+    network()
+    check(vdb.recruitRights and vdb.recruitRights.squireOn.vigil and vns.mayRecruit(vdb, "Vigil", "Squire"), "a Squire recruits once Inner Council turns it on for them")
+    vigil.ns.panelEnv.refresh()
+    check(vigil.ns.panelEnv.cards.recruitment.shown, "and the Recruitment screen opens for them")
+    VP.openTab("guild"); VP.openView("recruitment")
+    check(VP.rr.shown and not VP.rr.knights.shown and VP.rr.line.text == "You may recruit. Inner Council has let you recruit", "the Squire reads why, with no setting")
+    -- Knights off, then one Knight off.
+    rr.knights.scripts.OnClick(rr.knights)
+    network()
+    check(not mns.mayRecruit(mdb, "Morth", "Knight") and rr.knights.text == "Knights: none recruit", "Inner Council can turn recruiting off for all Knights")
+    rr.knights.scripts.OnClick(rr.knights)
+    rr.name:SetText("Morth")
+    rr.member.scripts.OnClick(rr.member)
+    network()
+    local may, why = mns.mayRecruit(mdb, "Morth", "Knight")
+    check(not may and why == "Inner Council has turned recruiting off for you" and mns.mayRecruit(mdb, "Other", "Knight"), "or for one Knight")
+    check(rdb.recruitRights.squireOn.vigil and rns.recruitRightsLine(rdb) == "Knights: all recruit. except morth. Squires allowed: vigil", "each change keeps the others")
+    rr.name:SetText("Rumor")
+    rr.member.scripts.OnClick(rr.member)
+    check(rumor.ns.panelEnv.status.text:find("Officers and the Arch Lich always recruit", 1, true), "Officers and the Arch Lich are never turned off")
+    -- A member away hears it at login: Inner Council resends its choice.
+    local resent = false
+    for _, json in ipairs(rns.myHallRecords(rdb, "Rumor")) do if json:find("udl.recruit-rights", 1, true) then resent = true end end
+    check(resent, "Inner Council resends its choice when a member comes online")
+    -- An older choice does not undo a newer one.
+    local old = rns.buildRecruitRights({author = "Rumor", knights = false, knightOff = {}, squireOn = {}, clock = 1})
+    vns.receiveHall(vdb, old, vns.decode(old), "Rumor", "Vigil", vigil.ns.panelEnv.roster)
+    check(vdb.recruitRights.squireOn.vigil, "an older choice does not undo a newer one")
+    check(vns.TEST_BY.recruit.run():find("You may recruit", 1, true), "/bl test recruit says the rule")
+    -- Put things back.
+    rr.name:SetText("Morth"); rr.member.scripts.OnClick(rr.member)
+    rr.name:SetText("Vigil"); rr.member.scripts.OnClick(rr.member)
+    network()
+    rdb.recruitRights, vdb.recruitRights, mdb.recruitRights = keepR, keepV, keepM
+    check(vns.WHATS_NEW["0.121.0"] ~= nil, "What's new has a line for it")
+    VP.openTab("mypath"); RP.openTab("home")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
