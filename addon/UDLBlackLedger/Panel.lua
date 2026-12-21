@@ -1161,7 +1161,7 @@ function refresh()
     cards.activities:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.myactivities:SetShown(myRank() == "Recruit" or #G.activityRows(function(a) return ns.sameName(a.recruit, me) end) > 0)
     -- Recruitment is for Knights and above (owner decision, December 12, 2026).
-    cards.recruitment:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
+    cards.recruitment:SetShown(G.featureOn("recruitrights") and (ns.mayRecruit(db, me, myRank()) or false) or myRank() == "Knight" or myRank() == "Inner Council")
     cards.decree:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.memberrecord:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
     cards.evaluation:SetShown(myRank() == "Knight" or myRank() == "Inner Council")
@@ -6212,6 +6212,11 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "recruit", about = "Who may recruit: the rule for you and the guild's choice now, said in chat", run = function()
+    local may, why = ns.mayRecruit(db, me, myRank())
+    print("|cffbb9a6eBlack Ledger:|r " .. ns.recruitRightsLine(db))
+    return (may and "You may recruit. " or "You may not recruit. ") .. why
 end})
 ns.addTest({key = "guildtab", about = "Guild tab: opens Calendar, Guild News and the Handbook for 2 seconds each, with what merged into them", run = function()
     if not G.featureOn("merges") then return "Merged screens are off in Settings, Feature switches" end
