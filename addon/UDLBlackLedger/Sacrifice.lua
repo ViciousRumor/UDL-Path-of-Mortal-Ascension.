@@ -179,6 +179,35 @@ function ns.canSacrifice(db)
     return true, p
 end
 
+-- The Sacrifice button on the Dungeon bosses tracker (0.115.0, the Path mockup, tracker screen 3). Three states:
+--   before  grey, with a line that says why
+--   ready   lit: the final boss is down and, where the target rule is on, its body is the target
+--   done    offered on this run: the button becomes Add your screenshot
+-- target: the name of the dead unit targeted, or nil. needTarget: the target rule (Settings, The Path).
+-- Returns nil outside a listed dungeon.
+function ns.sacrificeButton(db, target, needTarget, hotkey)
+    local p = ns.dungeonProgress(db)
+    if not p then return nil end
+    if p.sacrificed and not p.wings then
+        return {state = "done", label = "Add your screenshot", enabled = true, hint = "Last step. Then it goes to Inner Council"}
+    end
+    local ok, why = ns.canSacrifice(db)
+    local b = {state = "before", label = "Sacrifice to Myrkul", enabled = false}
+    if not ok then
+        b.hint = p.allOffered and "Every wing is offered to Myrkul"
+            or needTarget and "Lights up when you target the dead final boss" or (tostring(why):gsub("%.$", ""))
+        return b
+    end
+    if needTarget and target ~= p.final then
+        b.hint = "Target the body of " .. p.final .. ". The button lights up"
+        return b
+    end
+    b.state, b.enabled = "ready", true
+    b.hint = (needTarget and ("Target: " .. p.final .. ", dead") or (p.final .. " is down"))
+        .. (hotkey and hotkey ~= "" and (". Hotkey: " .. hotkey) or "")
+    return b
+end
+
 -- One of the approved lines, never the one used last. roll picks the line (1 to the number of lines left).
 function ns.sacrificeLine(db, boss, roll)
     local choices = {}

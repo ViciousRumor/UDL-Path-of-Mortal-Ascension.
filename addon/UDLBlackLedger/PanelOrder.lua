@@ -1365,6 +1365,8 @@ function G.buildSettings()
     G.settingRow("The Path", true)
     G.settingChoice("Tile click", "Opens the quest", function() ui().tileClick = ui().tileClick ~= "pick" and "pick" or nil end,
         function() return "What selecting a tile in Plan my Path does", ui().tileClick == "pick" and "Picks at once" or "Opens the quest" end)
+    G.settingChoice("Sacrifice", "Target the dead boss", function() ui().sacrificeTarget = ui().sacrificeTarget == false and nil or false end,
+        function() return "When the Sacrifice button lights up in a dungeon", ui().sacrificeTarget == false and "When the boss falls" or "Target the dead boss" end)
     G.settingChoice("Favor on tiles", "Favor on tiles: off", function() ui().tileFavor = not ui().tileFavor or nil end,
         function() return "Show each quest's Favor on its tile too", "Favor on tiles: " .. G.onOff(ui().tileFavor) end)
 

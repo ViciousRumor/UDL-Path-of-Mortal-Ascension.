@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.115.0"] = "The Sacrifice button always shows in a dungeon. It lights up when you target the dead final boss",
     ["0.114.0"] = "A tile in Plan my Path opens its quest on a card. Prepare for Ascension checks your Path before it is sent",
     ["0.113.0"] = "Plan my Path shows one branch at a time with named tiles. Readiness and Judgments moved inside their screens",
     ["0.112.0"] = "A missed day now pauses your streaks. Your Progress Report fills itself in from the game log",
