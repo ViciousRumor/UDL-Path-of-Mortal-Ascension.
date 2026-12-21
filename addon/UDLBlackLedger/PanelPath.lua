@@ -415,6 +415,7 @@ end
 
 function G.treeClick(n)
     local id = n.questId
+    G.planCleared = nil
     if n.finalTile then status:SetText("The final step is always on your Path. It comes last."); return end
     if G.treeProgress() then
         for index, q in ipairs(db.path.quests) do
@@ -491,12 +492,24 @@ function G.checkGates()
     if rank ~= "Initiate" and rank ~= "Squire" then return end
     db.gatesOpened = db.gatesOpened or {}
     local verified = G.verifiedSet()
+    -- 0.116.0: each alert has its own switch in Settings, The Path. Off, the record is still kept.
+    local gateSay = db.ui.pathGateAlert ~= false
+    local first = db.verifiedSeen == nil
+    db.verifiedSeen = db.verifiedSeen or {}
+    for id in pairs(verified) do
+        if not db.verifiedSeen[id] then
+            db.verifiedSeen[id] = true
+            if not first and db.ui.pathVerifiedAlert ~= false and ns.catalog[id] then
+                G.notice("records", ("Black Ledger: %s is verified by Inner Council."):format(safeText(ns.catalog[id].name)))
+            end
+        end
+    end
     for b, branch in ipairs(ns.TREE_BRANCHES) do
         local _, total, rooted = ns.treeRoots(rank, b, verified, G.pathMarrow())
         local key = rank .. ":" .. b
         if rooted and total > 0 and not db.gatesOpened[key] then
             db.gatesOpened[key] = true
-            G.notice("records", ("Black Ledger: the Marrow of %s holds. Its first Sworn Oaths are open."):format(branch.name))
+            if gateSay then G.notice("records", ("Black Ledger: the Marrow of %s holds. Its first Sworn Oaths are open."):format(branch.name)) end
         end
         if rooted then
             local rows = ns.treeRows(rank, b)
@@ -504,7 +517,7 @@ function G.checkGates()
                 local rowKey = key .. ":" .. rows[r]
                 if not db.gatesOpened[rowKey] and ns.treeRowOpen(rank, b, rows[r], verified) then
                     db.gatesOpened[rowKey] = true
-                    G.notice("records", ("Black Ledger: %s grows. Its %d Favor Oaths are open."):format(branch.name, rows[r]))
+                    if gateSay then G.notice("records", ("Black Ledger: %s grows. Its %d Favor Oaths are open."):format(branch.name, rows[r])) end
                 end
             end
         end
@@ -928,6 +941,70 @@ function G.planNextStep(rank, progress)
     return "Send your Path to Inner Council"
 end
 
+-- 0.116.0: the branch tab's icon, the member's own choice or the default.
+function G.branchIcon(i)
+    local own = db and db.ui and type(db.ui.branchIcons) == "table" and db.ui.branchIcons[i]
+    return (own and G.BRANCH_ICON_CHOICES[own]) or G.TREE_ICONS[G.BRANCH_ICON[i]]
+end
+
+function G.branchIconName(i)
+    local own = db and db.ui and type(db.ui.branchIcons) == "table" and db.ui.branchIcons[i]
+    return (own and G.BRANCH_ICON_CHOICES[own]) and own or "Default"
+end
+
+function G.branchIconNext(i)
+    db.ui.branchIcons = type(db.ui.branchIcons) == "table" and db.ui.branchIcons or {}
+    local now = G.branchIconName(i)
+    local nextName = G.cycle(G.BRANCH_ICON_NAMES, now)
+    db.ui.branchIcons[i] = nextName ~= "Default" and nextName or nil
+end
+
+-- Clear empties the plan and can be undone until the next pick. Nothing is sent either way.
+function G.planClear()
+    if G.treeProgress() then return "Your Path is approved. There is no plan to clear" end
+    if G.planCleared then
+        db.planPicks, db.planChoices = G.planCleared.picks, G.planCleared.choices
+        G.planCleared = nil
+        refresh()
+        return "Your plan is back"
+    end
+    local n = 0
+    for _ in pairs(G.planPicks()) do n = n + 1 end
+    for _ in pairs(planChoices()) do n = n + 1 end
+    if n == 0 then return "Your plan is already empty" end
+    G.planCleared = {picks = db.planPicks, choices = db.planChoices}
+    db.planPicks, db.planChoices = {}, {}
+    refresh()
+    return ("Cleared %d picks. Select Undo clear to bring them back"):format(n)
+end
+
+function G.planSave()
+    db.planSavedAt = time()
+    refresh()
+    return "Plan saved on this character. Proof opens at Initiate"
+end
+
+function G.planIsRecruit()
+    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    return rankNow == "Recruit"
+end
+
+-- The footer of the compact planner: Clear while you plan, and Save my plan for a Recruit.
+function G.planFooter(rank, picking)
+    local clear, save = views.plan.clear, views.plan.savePlan
+    if not (clear and save) then return end
+    local squire = rank == "Squire"
+    local free = not (views.plan.treeMode and views.plan.treeMode:IsShown())
+    clear.planX = squire and 346 or 198
+    clear:SetText(G.planCleared and "Undo clear" or "Clear")
+    clear:SetShown(picking and (not squire or free))
+    save:SetShown(picking and not squire and free and G.planIsRecruit())
+    if G.planNext and picking and G.planIsRecruit() and G.planNextStep(rank, false) == "Send your Path to Inner Council" then
+        G.planNext:SetText("|cffc4b398Your next step:|r Plan ahead. Proof opens at Initiate")
+    end
+    G.fitPlanTree()
+end
+
 function G.planTab(i)
     G.planTabs = G.planTabs or {}
     local b = G.planTabs[i]
@@ -985,7 +1062,7 @@ function G.drawPlanTiles()
         local edge, fill = on and U.gold or U.divider, on and U.panel or U.ground
         b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
         b.fill:SetVertexColor(fill[1], fill[2], fill[3], 1)
-        G.setIcon(b.icon, G.TREE_ICONS[G.BRANCH_ICON[i]])
+        G.setIcon(b.icon, G.branchIcon(i))
         b.name:SetText(branch.name)
         b.name:SetTextColor((on and U.gold or U.muted)[1], (on and U.gold or U.muted)[2], (on and U.gold or U.muted)[3])
         b.plain:SetText(branch.plain)
@@ -1067,7 +1144,7 @@ function G.drawPlanTiles()
         kx = kx - 12
     end
     local y, used = 26, 0
-    local cols, gap, tileH = 4, 4, 34
+    local cols, gap, tileH = 4, 4, G.TILE_SIZES[db.ui.tileSize or "Medium"] or 34
     local tileW = math.floor((inner - gap * (cols - 1)) / cols)
     local short = ns.TREE_BRANCHES[pi].name:gsub("^The Branch of ", "")
     local function header(key, title, state, locked)
@@ -1177,6 +1254,7 @@ function G.drawPlanTiles()
         views.plan.prepare:SetShown(picking)
         G.planSend:SetShown(not picking)
     end
+    G.planFooter(rank, picking)
     G.planPageDraw()
     electiveArea:UpdateScrollChildRect()
 end
@@ -1431,11 +1509,12 @@ function G.fitPlanTree()
     for _, b in ipairs(G.PLAN_BUTTONS) do
         local button = b[1] == "planSend" and G.planSend or views.plan[b[1]]
         if button then
+            local x = button.planX or b[2]
             button:ClearAllPoints()
             if G.planTreeFitted then
-                button:SetPoint("TOPLEFT", electiveArea, "BOTTOMLEFT", b[2] - 3, -(foot - 42))
+                button:SetPoint("TOPLEFT", electiveArea, "BOTTOMLEFT", x - 3, -(foot - 42))
             else
-                button:SetPoint("BOTTOMLEFT", views.plan, "BOTTOMLEFT", b[2], 5)
+                button:SetPoint("BOTTOMLEFT", views.plan, "BOTTOMLEFT", x, 5)
             end
         end
     end

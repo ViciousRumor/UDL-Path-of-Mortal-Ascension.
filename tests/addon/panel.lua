@@ -9562,4 +9562,107 @@ do
     check(ns.WHATS_NEW["0.115.0"] ~= nil, "What's new has a line for it")
 end
 
+-- 0.116.0: the Path settings and the planner's footer.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local db, ui = pe.db, pe.db.ui
+    ns.setFeature(ui, "pathtiles", true)
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    local savePicks, saveChoices, wasPlanning, wasBranch = db.planPicks, db.planChoices, VP.treePlanning, VP.planBranch
+    db.planPicks, db.planChoices = {}, {}
+    VP.treePlanning, VP.planBranch = true, 1
+    VP.openTab("mypath"); VP.openView("plan")
+    local plan = pe.views.plan
+    local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
+    local function anyNode() for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId and not n.finalTile then return n end end end
+    -- Tile size.
+    local h0 = anyNode().height
+    ui.tileSize = "Large"; pe.refresh()
+    check(h0 == 34 and anyNode().height == 42, "Tile size Large makes the tiles taller")
+    ui.tileSize = "Small"; pe.refresh()
+    check(anyNode().height == 30, "Tile size Small makes them shorter")
+    ui.tileSize = nil; pe.refresh()
+    -- Clear and its undo.
+    local rows = ns.treeRows("Squire", 1)
+    local first
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do
+        local q = ns.catalog[id]
+        if ns.branchOf(q.activity) == 1 and q.favor == rows[1] and not first then first = id end
+    end
+    check(VP.planClear() == "Your plan is already empty", "Clear on an empty plan says so")
+    db.planChoices[first] = true
+    pe.refresh()
+    if not (plan.treeMode and plan.treeMode.shown) then
+        check(plan.clear.shown and plan.clear.text == "Clear", "Clear shows while you plan")
+        plan.clear.scripts.OnClick(plan.clear)
+        check(not db.planChoices[first] and plan.clear.text == "Undo clear", "Clear empties the plan and offers the undo")
+        plan.clear.scripts.OnClick(plan.clear)
+        check(db.planChoices[first] and plan.clear.text == "Clear", "Undo clear brings the plan back")
+    end
+    VP.planClear()
+    VP.treeClick({questId = first, treeOath = true})
+    check(VP.planCleared == nil and db.planChoices[first], "a new pick ends the undo")
+    check(not plan.savePlan.shown, "Save my plan is for Recruits only")
+    check(VP.planSave():find("Proof opens at Initiate", 1, true) and db.planSavedAt, "Save my plan keeps the plan and says when proof opens")
+    -- Branch icons.
+    check(VP.branchIconName(1) == "Default" and VP.branchIcon(1) == VP.TREE_ICONS.Terror, "a branch starts on its default icon")
+    VP.branchIconNext(1)
+    check(VP.branchIconName(1) == "Skull" and VP.branchIcon(1) == "INV_Misc_Bone_HumanSkull_01", "Change moves a branch to the next icon")
+    pe.refresh()
+    ui.branchIcons = nil
+    check(VP.branchIconName(1) == "Default", "Reset to defaults puts it back")
+    -- Alerts.
+    local printed = {}
+    local oldNotice = VP.notice
+    VP.notice = function(kind, text) printed[#printed+1] = text end
+    local keepPath, keepJ, keepSeen, keepGates = db.path, db.judgments, db.verifiedSeen, db.gatesOpened
+    db.path = db.path or {rank = "Squire", quests = {first}}
+    db.judgments = {}
+    db.verifiedSeen = nil
+    VP.checkGates()
+    check(type(db.verifiedSeen) == "table", "the first look at verified deeds says nothing")
+    local quiet = #printed
+    db.judgments[first] = {status = "Verified"}
+    VP.checkGates()
+    local named = false
+    for i = quiet + 1, #printed do if printed[i]:find("is verified by Inner Council", 1, true) then named = true end end
+    check(named, "a newly verified deed is named once")
+    local n = #printed
+    VP.checkGates()
+    check(#printed == n, "and not twice")
+    db.verifiedSeen = {}
+    ui.pathVerifiedAlert = false
+    VP.checkGates()
+    named = false
+    for i = n + 1, #printed do if printed[i]:find("is verified by Inner Council", 1, true) then named = true end end
+    check(not named and db.verifiedSeen[first], "with the alert off it is recorded and not said")
+    ui.pathVerifiedAlert = nil
+    VP.notice = oldNotice
+    db.path, db.judgments, db.verifiedSeen, db.gatesOpened = keepPath, keepJ, keepSeen, keepGates
+    -- The tracker and the sound.
+    check(VP.sacrificeSound() == 878, "the Sacrifice sound defaults to the quest bell")
+    ui.sacrificeSound = "Off"
+    check(VP.sacrificeSound() == false, "and Off plays nothing")
+    ui.sacrificeSound = nil
+    local s = VP.trackerUi().trackers.path
+    local wasShown = s.shown
+    VP.setTrackerOpt("path", "scale", 1.2)
+    check(VP.trackerOpt(VP.trackerUi(), s, "scale") == 1.2, "the My Path tracker takes its own size")
+    s.opts.scale = nil
+    VP.setTracker("path", wasShown)
+    -- Settings lists every row.
+    VP.openTab("settings")
+    for _, line in ipairs({"How tall the tiles in Plan my Path are", "The sound when you sacrifice in a dungeon", "The My Path tracker on your screen",
+        "How many quests the My Path tracker lists", "Size of the My Path tracker only", "Tell me when a row of Sworn Oaths opens",
+        "Tell me when Inner Council verifies a deed", "Branch icon: Dread", "Put the three branch icons back"}) do
+        check(anyText(vigil, line), "Settings, The Path has the row: " .. line)
+    end
+    check(anyText(vigil, "Sacrifice hotkey: not set"), "Settings shows the Sacrifice hotkey")
+    check(ns.TEST_BY.pathset.run():find("Branch icons: Default, Default, Default", 1, true), "/bl test pathset says the settings")
+    check(ns.WHATS_NEW["0.116.0"] ~= nil, "What's new has a line for it")
+    db.planPicks, db.planChoices, VP.treePlanning, VP.planBranch = savePicks, saveChoices, wasPlanning, wasBranch
+    VP.openTab("mypath")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -293,7 +293,7 @@ G.TRACKERS = {
         end)
         local out = {{("Favor %d / %d - %d of %d verified"):format(summary.oathFavor, summary.target.oathFavor, verified, #items), "gold"}}
         for i, it in ipairs(items) do
-            if i > LINES - 1 then break end
+            if i > (tonumber(db.ui and db.ui.pathLines) or LINES - 1) then break end
             out[#out+1] = {tags[it.st] .. it.name .. (it.marrow and " (Marrow)" or ""), nil, it.id}
         end
         return out

@@ -1369,6 +1369,56 @@ function G.buildSettings()
         function() return "When the Sacrifice button lights up in a dungeon", ui().sacrificeTarget == false and "When the boss falls" or "Target the dead boss" end)
     G.settingChoice("Favor on tiles", "Favor on tiles: off", function() ui().tileFavor = not ui().tileFavor or nil end,
         function() return "Show each quest's Favor on its tile too", "Favor on tiles: " .. G.onOff(ui().tileFavor) end)
+    -- 0.116.0: the rest of the Path settings from the mockup.
+    G.settingChoice("Tile size", "Tile size: Medium", function() ui().tileSize = G.cycle({"Small", "Medium", "Large"}, ui().tileSize or "Medium") end,
+        function() return "How tall the tiles in Plan my Path are", "Tile size: " .. (ui().tileSize or "Medium") end)
+    G.settingChoice("Sacrifice hotkey", "Where to set it", function()
+            print("|cffbb9a6eBlack Ledger:|r Game menu, Options, Keybindings, Black Ledger, Sacrifice to Myrkul")
+        end,
+        function() return "Sacrifice hotkey: " .. (G.sacrificeKey() or "not set"), "Where to set it" end)
+    G.settingChoice("Sacrifice sound", "Sound: Quest bell", function()
+            ui().sacrificeSound = G.cycle(G.SAC_SOUND_NAMES, ui().sacrificeSound or "Quest bell"); G.sacrificeSound()
+        end,
+        function() return "The sound when you sacrifice in a dungeon", "Sound: " .. (ui().sacrificeSound or "Quest bell") end)
+    G.settingChoice("My Path tracker", "Hide the tracker", function()
+            local s = G.trackerUi().trackers.path
+            if s then G.setTracker("path", not s.shown) end
+        end,
+        function()
+            local s = G.trackerUi().trackers.path
+            return "The My Path tracker on your screen", (s and s.shown) and "Hide the tracker" or "Show the tracker"
+        end)
+    G.settingChoice("Quests in the tracker", "Showing 9", function() ui().pathLines = G.cycle({3, 5, 9}, ui().pathLines or 9) end,
+        function() return "How many quests the My Path tracker lists", "Showing " .. (ui().pathLines or 9) end)
+    G.settingChoice("Tracker size", "Size: 100%", function()
+            local s = G.trackerUi().trackers.path
+            local now = s and G.trackerOpt(G.trackerUi(), s, "scale") or 1
+            G.setTrackerOpt("path", "scale", G.cycle({0.8, 1, 1.2, 1.4}, math.floor(now * 10 + 0.5) / 10))
+        end,
+        function()
+            local s = G.trackerUi().trackers.path
+            return "Size of the My Path tracker only", ("Size: %d%%"):format(math.floor((s and G.trackerOpt(G.trackerUi(), s, "scale") or 1) * 100 + 0.5))
+        end)
+    G.settingChoice("Lock the tracker", "Lock it", function()
+            local s = G.trackerUi().trackers.path
+            G.setTrackerOpt("path", "locked", not (s and G.trackerOpt(G.trackerUi(), s, "locked")))
+        end,
+        function()
+            local s = G.trackerUi().trackers.path
+            local locked = s and G.trackerOpt(G.trackerUi(), s, "locked")
+            return "My Path tracker: " .. (locked and "locked in place" or "movable"), locked and "Unlock it" or "Lock it"
+        end)
+    G.settingChoice("Alert: a section opens", "Alert: on", function() ui().pathGateAlert = ui().pathGateAlert == false and nil or false end,
+        function() return "Tell me when a row of Sworn Oaths opens", "Alert: " .. G.onOff(ui().pathGateAlert ~= false) end)
+    G.settingChoice("Alert: a deed is verified", "Alert: on", function() ui().pathVerifiedAlert = ui().pathVerifiedAlert == false and nil or false end,
+        function() return "Tell me when Inner Council verifies a deed", "Alert: " .. G.onOff(ui().pathVerifiedAlert ~= false) end)
+    for i, branch in ipairs(ns.TREE_BRANCHES) do
+        local short = branch.name:gsub("^The Branch of ", "")
+        G.settingChoice("Branch icon", "Icon: Default", function() G.branchIconNext(i) end,
+            function() return "Branch icon: " .. short, "Icon: " .. G.branchIconName(i) end)
+    end
+    G.settingChoice("Branch icons", "Reset to defaults", function() ui().branchIcons = nil end,
+        function() return "Put the three branch icons back", "Reset to defaults" end)
 
     G.settingRow("Behavior", true)
     G.settingChoice("Combat", "Hide in combat: off", function() ui().hideInCombat = not ui().hideInCombat end,

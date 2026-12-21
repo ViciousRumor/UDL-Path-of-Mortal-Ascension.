@@ -1000,6 +1000,14 @@ G.TREE_ICONS = {Legacy = "INV_Misc_Bone_HumanSkull_01", Roleplay = "INV_Misc_Boo
 G.treeNodes, G.treeDecor, G.treeLabels = {}, {}, {}
 -- The icon on each branch tab of the compact planner: Dread, War, Skulls.
 G.BRANCH_ICON = {"Terror", "PvP", "Legacy"}
+-- 0.116.0: icons a member may put on a branch tab instead, and the three tile sizes.
+G.BRANCH_ICON_CHOICES = {Skull = "INV_Misc_Bone_HumanSkull_01", Sword = "INV_Sword_04", Scream = "Spell_Shadow_DeathScream",
+    Banner = "INV_Banner_02", Book = "INV_Misc_Book_11", Dragon = "INV_Misc_Head_Dragon_01", Spyglass = "INV_Misc_Spyglass_02",
+    Crown = "INV_Crown_01"}
+G.BRANCH_ICON_NAMES = {"Default", "Skull", "Sword", "Scream", "Banner", "Book", "Dragon", "Spyglass", "Crown"}
+G.TILE_SIZES = {Small = 30, Medium = 34, Large = 42}
+G.SAC_SOUNDS = {Off = false, ["Quest bell"] = 878, ["Level up"] = 888, ["Raid warning"] = 8959}
+G.SAC_SOUND_NAMES = {"Quest bell", "Level up", "Raid warning", "Off"}
 -- The five tile states. Each has its own icon, so state is never colour alone.
 G.TILE_STATES = {
     path = {say = "On your Path", icon = "dot", ground = "crimson", edge = "gold", text = "text"},
@@ -1073,7 +1081,7 @@ G.KIND_ORDER = {"Legacy", "Roleplay", "PvP", "PvE", "Reconnaissance", "Guild ser
 
 -- A short tree ends where its rows end and the buttons sit right under it, so no empty space opens up
 -- between them. A tree taller than the screen keeps scrolling with the buttons at the bottom.
-G.PLAN_BUTTONS = {{"planSend", 0}, {"epicPrev", 198}, {"epicNext", 272}, {"treeMode", 346}, {"guide", 490}}
+G.PLAN_BUTTONS = {{"planSend", 0}, {"epicPrev", 198}, {"epicNext", 272}, {"treeMode", 346}, {"guide", 490}, {"clear", 198}, {"savePlan", 288}}
 
 -- Score cells: a small label, the number, and one short line under it. Used by Plan my Path and Favor.
 G.planCells, G.favorCells = {}, {}
@@ -4629,6 +4637,11 @@ views.plan.prepare = action(views.plan, 0, 190, "Prepare for Ascension", functio
     refresh()
 end)
 views.plan.prepare:Hide()
+-- 0.116.0: the planner's footer. Clear can be undone until the next pick. Save my plan is for Recruits.
+views.plan.clear = action(views.plan, 198, 86, "Clear", function() return G.planClear() end)
+views.plan.clear:Hide()
+views.plan.savePlan = action(views.plan, 288, 110, "Save my plan", function() return G.planSave() end)
+views.plan.savePlan:Hide()
 views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
     epicIndex = epicIndex > 0 and epicIndex - 1 or #epicIds()
     refresh()
@@ -6144,6 +6157,15 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "pathset", about = "Path settings: each choice under Settings, The Path said in chat", run = function()
+    local u, s = db.ui, G.trackerUi().trackers.path
+    print("|cffbb9a6eBlack Ledger:|r Tile size " .. (u.tileSize or "Medium") .. ". Sacrifice sound " .. (u.sacrificeSound or "Quest bell")
+        .. ". Hotkey " .. (G.sacrificeKey() or "not set"))
+    print("|cffbb9a6eBlack Ledger:|r My Path tracker " .. ((s and s.shown) and "shown" or "hidden") .. ", " .. (u.pathLines or 9) .. " quests")
+    print("|cffbb9a6eBlack Ledger:|r Alerts: a section opens " .. G.onOff(u.pathGateAlert ~= false) .. ", a deed is verified " .. G.onOff(u.pathVerifiedAlert ~= false))
+    G.sacrificeSound()
+    return "Branch icons: " .. G.branchIconName(1) .. ", " .. G.branchIconName(2) .. ", " .. G.branchIconName(3)
 end})
 ns.addTest({key = "planner", about = "Compact planner: Plan my Path opens on each branch tab for 2 seconds, then yours returns", run = function()
     if not G.featureOn("pathtiles") then return "Compact planner is off in Settings, Feature switches" end
