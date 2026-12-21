@@ -1005,6 +1005,7 @@ G.BRANCH_ICON_CHOICES = {Skull = "INV_Misc_Bone_HumanSkull_01", Sword = "INV_Swo
     Banner = "INV_Banner_02", Book = "INV_Misc_Book_11", Dragon = "INV_Misc_Head_Dragon_01", Spyglass = "INV_Misc_Spyglass_02",
     Crown = "INV_Crown_01"}
 G.BRANCH_ICON_NAMES = {"Default", "Skull", "Sword", "Scream", "Banner", "Book", "Dragon", "Spyglass", "Crown"}
+G.EMBLEM_SIZES = {Small = 26, Medium = 34, Large = 40}
 G.TILE_SIZES = {Small = 30, Medium = 34, Large = 42}
 G.SAC_SOUNDS = {Off = false, ["Quest bell"] = 878, ["Level up"] = 888, ["Raid warning"] = 8959}
 G.SAC_SOUND_NAMES = {"Quest bell", "Level up", "Raid warning", "Off"}
@@ -6174,6 +6175,15 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "titlebar", about = "Title bar: the emblem at Small, Medium and Large for 2 seconds each, then yours returns", run = function()
+    if not G.featureOn("titlebar") then return "Slim title bar is off in Settings, Feature switches" end
+    local mine = db.ui.emblemSize
+    for i, size in ipairs({"Small", "Medium", "Large"}) do
+        if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After((i - 1) * 2, function() db.ui.emblemSize = size; pcall(G.layout) end) end
+    end
+    if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(6, function() db.ui.emblemSize = mine; pcall(G.layout) end) end
+    return ("The title bar is %d tall. The emblem shows at 26, 34 and 40, then returns to %s"):format(G.barHeight or 42, mine or "Medium")
 end})
 ns.addTest({key = "pathreview", about = "Compact Path review: your own sent Path as Inner Council reads it, one branch at a time", run = function()
     if not G.featureOn("pathreview") then return "Compact Path review is off in Settings, Feature switches" end

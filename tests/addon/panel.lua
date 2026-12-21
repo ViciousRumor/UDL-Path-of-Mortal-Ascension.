@@ -9766,4 +9766,35 @@ do
     check(rns.WHATS_NEW["0.117.0"] ~= nil, "What's new has a line for it")
 end
 
+-- 0.118.0: the slim title bar and the emblem's size.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local ui = pe.db.ui
+    local f = vigil.env.UDLBlackLedgerFrame
+    if not f.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    ns.setFeature(ui, "titlebar", true)
+    ui.emblemSize = nil
+    VP.layout()
+    check(VP.barHeight == 42 and f.bannerFill.height == 42 and f.emblem.width == 34 and f.emblem.height == 34, "the title bar is 42 tall with the emblem at 34")
+    local h, up = VP.titleBar()
+    check(h == 42 and up == 14, "everything under the bar moves up by 14")
+    ui.emblemSize = "Small"; VP.layout()
+    check(f.emblem.width == 26, "Small is 26")
+    ui.emblemSize = "Large"; VP.layout()
+    check(f.emblem.width == 40 and f.emblem.width < VP.barHeight, "Large is 40 and still inside the bar")
+    ui.emblemSize = nil
+    ns.setFeature(ui, "titlebar", false)
+    VP.layout()
+    h, up = VP.titleBar()
+    check(h == 56 and up == 0 and f.emblem.width == 46 and f.bannerFill.height == 56, "with Slim title bar off, the tall bar and the 46 emblem return")
+    ns.setFeature(ui, "titlebar", true)
+    VP.layout()
+    VP.openTab("settings")
+    check(anyText(vigil, "The emblem in the title bar: 26, 34 or 40"), "Settings, Look has the Title emblem row")
+    check(ns.TEST_BY.titlebar.run():find("The title bar is 42 tall", 1, true), "/bl test titlebar says the bar's height")
+    check(ns.WHATS_NEW["0.118.0"] ~= nil, "What's new has a line for it")
+    VP.openTab("mypath")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

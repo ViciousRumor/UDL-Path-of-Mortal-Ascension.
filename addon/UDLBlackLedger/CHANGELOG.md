@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.118.0
+- **Slim title bar.** From the overhaul plan. The title bar is 42 tall, down from 56.
+- Every screen gains 14 of height: the menu, the tabs and the screens all move up.
+- **Title emblem:** Small 26, Medium 34 or Large 40, in Settings, Look. Medium is the default.
+- Switch: Slim title bar, under Getting around. Off, the tall bar and the 46 emblem.
+- `/bl test titlebar` shows the emblem at each size for 2 seconds.
+- This is the last piece of the Path mockup. The window's size is unchanged for now.
+
 ## 0.117.0
 - **Compact Path review.** From the Path mockup, screens C5 and C6.
 - **Inner Council, Paths to seal.** A received Path reads one branch at a time: Dread, War, Skulls, each with its counts and Favor.
