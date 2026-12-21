@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.122.0"] = "The Order tab is on the new frame. Member Record and Mentor Evaluation are tabs on the Guild Roster",
     ["0.121.0"] = "Inner Council chooses who may recruit, on the Recruitment screen. A Squire may recruit when it allows",
     ["0.120.0"] = "The Guild tab is on the new frame. New event, War Chronicle and Words and names open from their host screens",
     ["0.119.0"] = "The PvE tab is on the new frame. Dungeon bosses now shows inside the Current run tracker",

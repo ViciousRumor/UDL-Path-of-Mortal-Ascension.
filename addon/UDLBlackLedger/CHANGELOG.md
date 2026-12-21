@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.122.0
+- **The Order tab on the frame.** Overhaul stage 4. All 14 Order screens state their one line.
+- **Four merges,** from Take stock:
+- Member Record and Mentor Evaluation are tabs on the Guild Roster, for Knights and Inner Council.
+- Examinations opens from Inner Council's Order Examinations, as My examinations.
+- Mentor opens from My Squires, for Inner Council.
+- A Knight keeps Examinations and Mentor on the menu, because the host screen is Inner Council's.
+- A merge now happens only when you can see the host screen.
+- The Roster gear links to its settings. Search and every ? still reach each merged screen.
+- `/bl test ordertab` lists the merges.
+
 ## 0.121.0
 - **Who may recruit.** From New ideas row 29. It is not a guild rank.
 - Officers and the Arch Lich always recruit.
