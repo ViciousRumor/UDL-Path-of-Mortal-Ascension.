@@ -9980,4 +9980,45 @@ do
     VP.openTab("mypath"); RP.openTab("home")
 end
 
+-- 0.122.0: overhaul stage 4, the Order tab on the frame.
+do
+    local RP, ns = rumor.ns.panel, rumor.ns
+    local re = rumor.ns.panelEnv
+    local ui = re.db.ui
+    local cards = re.cards
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    ns.setFeature(ui, "merges", true)
+    re.refresh()
+    for _, key in ipairs({"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "roster",
+        "activities", "decree", "memberrecord", "evaluation"}) do
+        local line = ns.shapeOf(key).line
+        check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
+    end
+    check(ns.MERGES.examine == "orderexams" and ns.MERGES.mentor == "ordermentor" and ns.MERGES.memberrecord == "roster" and ns.MERGES.evaluation == "roster",
+        "the four Order merges of Take stock")
+    -- Inner Council: Member Record and Mentor Evaluation are tabs on the Guild Roster.
+    RP.openTab("order"); RP.openView("roster")
+    check(cards.memberrecord.offMenu and cards.evaluation.offMenu and not cards.roster.offMenu, "Member Record and Mentor Evaluation leave the menu")
+    local names = {}
+    for _, b in ipairs(RP.groupTabs) do if b.shown then names[#names+1] = b.label.text end end
+    check(table.concat(names, ",") == "Guild Roster,Member Record,Mentor Evaluation", "the Guild Roster shows them as tabs: " .. table.concat(names, ","))
+    RP.groupTabs[3].scripts.OnClick(RP.groupTabs[3])
+    check(RP.nav.view == "evaluation" and RP.headerTitle.text == "Guild Roster: Mentor Evaluation", "a tab opens the screen under the Roster's name")
+    RP.gearToggle()
+    RP.openView("roster"); RP.gearToggle()
+    check(RP.gearPanel.all.label.text == "More in Settings: Roster", "the Roster gear links to its settings")
+    RP.gearClose()
+    -- A Knight's own Examinations stays on the menu: they cannot open Inner Council's.
+    local mns, mcards = morth.ns, morth.ns.panelEnv.cards
+    if not morth.env.UDLBlackLedgerFrame.shown then morth.env.SlashCmdList.UDLBLACKLEDGER() end
+    ns.setFeature(morth.ns.panelEnv.db.ui, "merges", true)
+    morth.ns.panelEnv.refresh()
+    check(mcards.examine.shown and not mcards.orderexams.shown and mns.mergeHost(morth.ns.panelEnv.db.ui, "examine") == nil and not mcards.examine.offMenu,
+        "a Knight's Examinations keeps its menu row, because the host is Inner Council's")
+    check(mns.mergeHost(morth.ns.panelEnv.db.ui, "memberrecord") == "roster", "a Knight still gets Member Record inside the Roster")
+    check(#RP.shapeProblems() == 0, "every screen still has a title and one line")
+    check(ns.TEST_BY.ordertab.run():find("Member Record in Guild Roster", 1, true), "/bl test ordertab says what is merged")
+    check(ns.WHATS_NEW["0.122.0"] ~= nil, "What's new has a line for it")
+    RP.openTab("home")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

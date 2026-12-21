@@ -6146,6 +6146,24 @@ ns.shape("intel", {line = "Nearby enemies, threat, gank map, after-action report
 ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", section = "Maps and war fronts", main = G.mergeBack("warfront")})
 -- 0.113.0: overhaul stage 4, the Path tab on the frame. Plan my Path and Readiness are tabs on My Path, and
 -- Judgments opens from Deed evidence. Each screen states its one line.
+-- 0.122.0: overhaul stage 4, the Order tab on the frame. Four screens merge into their hosts, where the member has them.
+ns.mergeShown = function(key) return cards[key] ~= nil and cards[key]:IsShown() end
+ns.shape("reviews", {line = "Ask your Mentor or a Knight about a death. Knights answer here"})
+ns.shape("blooding", {line = "Knights lead Recruits through their first world PvP, and sign each rite"})
+ns.shape("examine", {line = "Examine a member's deed evidence and recommend. Inner Council judges", main = G.mergeBack("examine")})
+ns.shape("orderexams", {line = "Every Knight's examinations, to approve or suggest a change",
+    main = {label = "My examinations", show = function() return ns.mergeHost(db.ui, "examine") ~= nil end, run = function() showView("examine") end}})
+ns.shape("service", {line = "Your Knightly service: deeds examined, Squires mentored, campaigns led"})
+ns.shape("mentor", {line = "The Paths of the Squires you mentor, and your note to Inner Council", main = G.mergeBack("mentor")})
+ns.shape("ordermentor", {line = "Every Mentor's Squires, to approve or suggest a change",
+    main = {label = "My Squires", show = function() return ns.mergeHost(db.ui, "mentor") ~= nil end, run = function() showView("mentor") end}})
+ns.shape("chronicles", {line = "Members' Progress Reports, to read and comment on"})
+ns.shape("witness", {line = "Testify as the leader of a Grand Campaign stage. Inner Council judges"})
+ns.shape("roster", {line = "Every member, their rank and progress. Select one for their record", section = "Roster"})
+ns.shape("activities", {line = "Give Recruits an activity, and review what they did. It earns no Favor"})
+ns.shape("decree", {line = "The Board of Unfinished Deaths: name the enemy the guild answers next"})
+ns.shape("memberrecord", {line = "The Black Ledger record of an Initiate or Squire", main = G.mergeBack("memberrecord")})
+ns.shape("evaluation", {line = "Score a Squire or Initiate from their record", main = G.mergeBack("evaluation")})
 -- 0.120.0: overhaul stage 4, the Guild tab on the frame. Three screens merge into their hosts.
 ns.shape("daily", {line = "Three small tasks a day, and thanks for the members who helped you"})
 ns.shape("lfg", {line = "Who is up for a run right now, and what they are up for"})
@@ -6212,6 +6230,14 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "ordertab", about = "Order tab: opens the Roster with its tabs, and says which Order screens are merged for you", run = function()
+    local merged = {}
+    for _, key in ipairs({"examine", "mentor", "memberrecord", "evaluation"}) do
+        if cards[key]:IsShown() and ns.mergeHost(db.ui, key) then merged[#merged+1] = G.titles[key] .. " in " .. G.titles[ns.MERGES[key]] end
+    end
+    if cards.roster:IsShown() then showView("roster") end
+    return #merged > 0 and ("Merged for you: " .. table.concat(merged, ", ")) or "No Order screen is merged for you: each one you have keeps its menu row"
 end})
 ns.addTest({key = "recruit", about = "Who may recruit: the rule for you and the guild's choice now, said in chat", run = function()
     local may, why = ns.mayRecruit(db, me, myRank())

@@ -101,7 +101,11 @@ end
 -- 0.113.0: the Path tab. Plan my Path and Readiness go into My Path, and Judgments into Deed evidence.
 ns.MERGE_LIST = {{"placebounty", "bounties"}, {"intel", "worldpvp"}, {"warfront", "grounds"},
     {"plan", "path"}, {"readiness", "path"}, {"judgments", "evidence"},
-    {"postevent", "calendar"}, {"warchronicle", "news"}, {"words", "handbook"}}
+    {"postevent", "calendar"}, {"warchronicle", "news"}, {"words", "handbook"},
+    {"examine", "orderexams"}, {"mentor", "ordermentor"}, {"memberrecord", "roster"}, {"evaluation", "roster"}}
+-- 0.122.0: a screen folds into its host only when the member can open the host. A Knight has Examinations but not
+-- Inner Council's Examinations (Order), so theirs stays on the menu. The panel sets this; nil means every host shows.
+ns.mergeShown = nil
 ns.MERGES = {}
 for _, m in ipairs(ns.MERGE_LIST) do ns.MERGES[m[1]] = m[2] end
 -- A screen's group: its host, then the screens merged into it, in order. Nil when it has no group.
@@ -109,13 +113,14 @@ for _, m in ipairs(ns.MERGE_LIST) do ns.MERGES[m[1]] = m[2] end
 function ns.mergeGroup(ui, key)
     if not (key and ns.featureOn(ui, "merges")) then return nil end
     local host = ns.MERGES[key] or key
+    if ns.mergeShown and not ns.mergeShown(host) then return nil end
     local group = {host}
     for _, m in ipairs(ns.MERGE_LIST) do if m[2] == host then group[#group+1] = m[1] end end
     if #group < 2 then return nil end
     return group
 end
 function ns.mergeHost(ui, key)
-    if key and ns.MERGES[key] and ns.featureOn(ui, "merges") then return ns.MERGES[key] end
+    if key and ns.MERGES[key] and ns.featureOn(ui, "merges") and not (ns.mergeShown and not ns.mergeShown(ns.MERGES[key])) then return ns.MERGES[key] end
     return nil
 end
 -- The header title: a merged screen is named after its host.
@@ -128,7 +133,7 @@ end
 function ns.mergeCount(ui, key, counts)
     local n = counts[key] or 0
     for page, host in pairs(ns.MERGES) do
-        if host == key and ns.featureOn(ui, "merges") then n = n + (counts[page] or 0) end
+        if host == key and ns.mergeHost(ui, page) == key then n = n + (counts[page] or 0) end
     end
     return n
 end
