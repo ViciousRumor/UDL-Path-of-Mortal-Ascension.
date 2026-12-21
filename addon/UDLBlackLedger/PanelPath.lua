@@ -1703,10 +1703,10 @@ function refreshPlan()
         mentorInput:ClearAllPoints(); mentorInput:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 160, -y)
         y = y + 26
     end
-    if G.kindLegendHead then G.kindLegendHead:ClearAllPoints(); G.kindLegendHead:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 2)) end
+    local legendExtra = G.placeKindLegend(y)
     -- The compact planner keeps 38 for its branch tabs and 18 under the tiles for the next step.
     local tiles = G.featureOn("pathtiles")
-    G.planTreeTop = y + 20 + (tiles and 42 or 0)
+    G.planTreeTop = y + 20 + legendExtra + (tiles and 42 or 0)
     electiveArea:ClearAllPoints()
     electiveArea:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 3, -G.planTreeTop)
     electiveArea:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", -26, 48)
@@ -2522,4 +2522,26 @@ function G.setMain(name)
     end
     if G.mainBox then G.mainBox:SetText("") end
     pcall(G.sendHello)
+end
+
+-- 0.125.0: the kinds of deed on one line, or on two when the screen is too narrow for one (Rows that fit).
+-- Returns how much lower the tree starts.
+function G.placeKindLegend(y)
+    local head = G.kindLegendHead
+    if not head then return 0 end
+    head:ClearAllPoints()
+    head:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -(y + 2))
+    local W = views.plan.GetLeft and views.plan:GetLeft() and views.plan:GetRight() and (views.plan:GetRight() - views.plan:GetLeft()) or views.plan:GetWidth()
+    if not G.featureOn("fitrows") or type(W) ~= "number" or W <= 0 then W = math.huge end
+    local hw = head.GetStringWidth and head:GetStringWidth()
+    if type(hw) ~= "number" or hw <= 0 then hw = 90 end
+    local x, rowY, extra = hw + 10, -(y + 2) + 2, 0
+    for _, b in ipairs(G.kindLegend or {}) do
+        local w = b:GetWidth()
+        if x + w > W - 4 and x > hw + 10 then x, rowY, extra = hw + 10, rowY - 18, extra + 18 end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", views.plan, "TOPLEFT", x, rowY)
+        x = x + w + 10
+    end
+    return extra
 end

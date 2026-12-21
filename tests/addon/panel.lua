@@ -26,9 +26,15 @@ local function newClient(player)
     setmetatable(env, {__index = _G})
     env._G = env
 
+    -- With env.geometry on, GetLeft, GetRight, GetBottom and GetTop work out the widget's place from its anchors.
+    local rectOf
     local function widget(kind, name)
         local w = {kind = kind, name = name, scripts = {}, shown = true, text = "", checked = false, width = 400, height = 300}
         local methods = {}
+        function methods:GetLeft() if rectOf then return (rectOf(self)) end end
+        function methods:GetRight() if rectOf then local _, r = rectOf(self); return r end end
+        function methods:GetBottom() if rectOf then local _, _, b = rectOf(self); return b end end
+        function methods:GetTop() if rectOf then local _, _, _, t = rectOf(self); return t end end
         function methods:GetName() return self.name end
         function methods:SetScript(event, fn) self.scripts[event] = fn end
         function methods:HookScript(event, fn) self.scripts[event] = fn end
@@ -41,11 +47,17 @@ local function newClient(player)
         function methods:Hide() self.shown = false end
         function methods:SetShown(value) self.shown = value and true or false end
         function methods:IsShown() return self.shown end
-        function methods:GetWidth() return self.width end
-        function methods:GetHeight() return self.height end
-        function methods:SetWidth(v) self.width = v end
-        function methods:SetHeight(v) self.height = v end
-        function methods:SetSize(wd, ht) self.width, self.height = wd, ht end
+        function methods:GetWidth()
+            if rectOf and self.kind ~= "FontString" then local l, r = rectOf(self); if l then return r - l end end
+            return self.width
+        end
+        function methods:GetHeight()
+            if rectOf and self.kind ~= "FontString" then local _, _, b, t = rectOf(self); if b then return t - b end end
+            return self.height
+        end
+        function methods:SetWidth(v) self.width = v; rawset(self, "sizedW", true) end
+        function methods:SetHeight(v) self.height = v; rawset(self, "sizedH", true) end
+        function methods:SetSize(wd, ht) self.width, self.height = wd, ht; rawset(self, "sizedW", true); rawset(self, "sizedH", true) end
         function methods:GetStringHeight() return 14 end
         function methods:CreateFontString()
             local f = widget("FontString"); f.parent = self
@@ -57,7 +69,28 @@ local function newClient(player)
         function methods:GetChildren() return unpack(rawget(self, "kids") or {}) end
         function methods:GetObjectType() return self.kind end
         function methods:CreateTexture() local t = widget("Texture"); rawset(t, "parentFrame", self); return t end
-        function methods:SetPoint(...) rawset(self, "point", {...}) end
+        -- Every anchor is kept, as the game keeps them, so a test can work out where a widget is drawn.
+        function methods:SetPoint(...)
+            rawset(self, "point", {...})
+            local pts = rawget(self, "points") or {}; rawset(self, "points", pts)
+            local p1 = ...
+            for i = #pts, 1, -1 do if pts[i][1] == p1 then table.remove(pts, i) end end
+            pts[#pts+1] = {...}
+        end
+        function methods:ClearAllPoints() rawset(self, "points", {}) end
+        function methods:GetNumPoints() return #(rawget(self, "points") or {}) end
+        function methods:GetPoint(i)
+            local p = (rawget(self, "points") or {})[i or 1]
+            if not p then return nil end
+            local a2, a3, a4, a5 = p[2], p[3], p[4], p[5]
+            local parent = rawget(self, "parentFrame"); if type(parent) ~= "table" then parent = self.parent end
+            if type(a2) == "number" then return p[1], parent, p[1], a2, a3 end
+            if a2 == nil and a3 == nil then return p[1], parent, p[1], 0, 0 end
+            if a2 == "parent" then a2 = parent end
+            if type(a3) == "string" then return p[1], a2, a3, a4 or 0, a5 or 0 end
+            return p[1], a2, p[1], a3 or 0, a4 or 0
+        end
+        function methods:SetAllPoints(rel) rawset(self, "points", {{"TOPLEFT", rel or "parent", "TOPLEFT", 0, 0}, {"BOTTOMRIGHT", rel or "parent", "BOTTOMRIGHT", 0, 0}}) end
         function methods:SetTexture(path) rawset(self, "texturePath", path) end
         function methods:SetFont(path, size) rawset(self, "fontPath", path); rawset(self, "fontSize", size) end
         function methods:SetFontObject(obj) rawset(self, "fontObject", obj); rawset(self, "fontPath", nil) end
@@ -79,6 +112,63 @@ local function newClient(player)
 
     env.UIParent = widget("Frame")
     env.UIParent.width, env.UIParent.height = 1920, 1080
+    local function parentOf(w) local p = rawget(w, "parentFrame"); if type(p) == "table" then return p end return w.parent end
+    local function refOf(w, rel)
+        if rel == nil or rel == "parent" then return parentOf(w) or env.UIParent end
+        if type(rel) == "string" then return env[rel] or env.UIParent end
+        return rel
+    end
+    local function textLines(w, width)
+        local text = tostring(w.text or "")
+        if text == "" then return 0 end
+        local n = 0
+        for line in (text .. "\n"):gmatch("(.-)\n") do
+            local chars = #line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            n = n + ((width and width > 0) and math.max(1, math.ceil(chars * 6 / width)) or 1)
+        end
+        return n
+    end
+    local depth = 0
+    rectOf = function(w)
+        if not env.geometry then return nil end
+        if w == env.UIParent then return 0, 1920, 0, 1080 end
+        local pts = rawget(w, "points")
+        if not pts or #pts == 0 then return nil end
+        depth = depth + 1
+        if depth > 60 then depth = depth - 1; return nil end
+        local L, R, B, T, cx, cy
+        for _, p in ipairs(pts) do
+            local point, a2, a3, a4, a5 = p[1], p[2], p[3], p[4], p[5]
+            local rel, relPoint, x, y
+            if type(a2) == "number" then rel, relPoint, x, y = nil, point, a2, a3
+            elseif a2 == nil and a3 == nil then rel, relPoint, x, y = nil, point, 0, 0
+            elseif type(a3) == "string" then rel, relPoint, x, y = a2, a3, a4, a5
+            else rel, relPoint, x, y = a2, point, a3, a4 end
+            local ref = refOf(w, rel)
+            local l, r, b, t = rectOf(ref)
+            if not l then depth = depth - 1; return nil end
+            local ax = relPoint:find("LEFT") and l or relPoint:find("RIGHT") and r or (l + r) / 2
+            local ay = relPoint:find("TOP") and t or relPoint:find("BOTTOM") and b or (b + t) / 2
+            ax, ay = ax + (tonumber(x) or 0), ay + (tonumber(y) or 0)
+            if point:find("LEFT") then L = ax elseif point:find("RIGHT") then R = ax else cx = ax end
+            if point:find("TOP") then T = ay elseif point:find("BOTTOM") then B = ay else cy = ay end
+        end
+        depth = depth - 1
+        local isText = w.kind == "FontString"
+        local width = (L and R) and (R - L) or nil
+        if not width then
+            if isText and not rawget(w, "sizedW") then width = math.min(#tostring(w.text or "") * 6, 2000) else width = w.width or 0 end
+        end
+        local height = (T and B) and (T - B) or nil
+        if not height then
+            if isText and not rawget(w, "sizedH") then height = textLines(w, rawget(w, "sizedW") and w.width or nil) * 14 else height = w.height or 0 end
+        end
+        if not L then L = R and (R - width) or ((cx or 0) - width / 2) end
+        if not R then R = L + width end
+        if not B then B = T and (T - height) or ((cy or 0) - height / 2) end
+        if not T then T = B + height end
+        return L, R, B, T
+    end
     env.UISpecialFrames = {}
     env.tinsert = table.insert
     env.ChatFontNormal = {}
@@ -10110,6 +10200,76 @@ do
     btn:Hide()
     check(ns.WHATS_NEW["0.124.0"] ~= nil, "What's new has a line for it")
     ui.width, ui.height = w0, h0
+    RP.openTab("home")
+end
+-- 0.125.0: tabs in the title bar, rows that fit, and every screen measured at 736 by 484.
+do
+    local RP, ns = rumor.ns.panel, rumor.ns
+    local re = rumor.ns.panelEnv
+    local ui = re.db.ui
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    local keepMenu, keepW, keepH = ui.menu, ui.width, ui.height
+    check(ns.FEATURE_BY.fitrows and ns.featureOn(ui, "fitrows") and ns.wordFind("Rows that fit") ~= nil, "a switch for Rows that fit, on, and a Words entry")
+    -- Compact puts the tabs in the title bar, and Standard gives the old menu back.
+    ui.menu = "top"; ui.width, ui.height = 860, 680
+    RP.openTab("settings")
+    rumor.click("Compact window")
+    check(ui.menu == "bar" and ui.menuBefore == "top" and ui.width == 736, "Compact window puts the tabs in the title bar")
+    RP.layout()
+    local home = RP.tabButtons.home
+    local p = home.point
+    check(p and p[1] == "TOPLEFT" and p[5] == -9 and home.height == 24 and not RP.tabRule.shown and not RP.railBg.shown, "the tabs sit in the 42 tall title bar, with no rail and no tab row")
+    check(RP.find.point[1] == "TOPLEFT" and RP.side.point and true, "Find a screen heads the list of screens")
+    rumor.click("Standard window")
+    check(ui.menu == "top" and ui.menuBefore == nil and ui.width == 860, "Standard window gives the menu back")
+    ui.menu = "side"; re.refresh()
+    rumor.click("Menu: side"); re.refresh(); check(ui.menu == "top", "Menu steps to the top")
+    rumor.click("Menu: top"); re.refresh(); check(ui.menu == "bar", "then to the title bar")
+    rumor.click("Menu: bar"); re.refresh(); check(ui.menu == "side", "then back down the side")
+    -- Measured with the harness's own layout: every screen of each rank fits Compact and the old sizes.
+    ns.setFeature(ui, "merges", true)
+    for _, c in ipairs({rumor, vigil, ghoul}) do
+        local cui = c.ns.panelEnv.db.ui
+        if not c.env.UDLBlackLedgerFrame.shown then c.env.SlashCmdList.UDLBLACKLEDGER() end
+        -- The switches a member has on by default; the harness starts some off for the older checks.
+        for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, true) end
+        c.env.geometry = true
+        local cm = cui.menu
+        for _, set in ipairs({{"bar", 736, 484}, {"side", 860, 680}}) do
+            cui.menu = set[1]
+            local fit, bad = c.ns.panel.fitCheck(set[2], set[3])
+            local names = {}
+            for _, b in ipairs(bad) do names[#names+1] = b.key .. ": " .. b.why end
+            check(#fit > 30 and #bad == 0, c.ns.panelEnv.me .. "'s screens fit at " .. set[2] .. " by " .. set[3] .. ": " .. table.concat(names, "; "))
+        end
+        cui.menu = cm
+        c.env.geometry = nil
+        for _, k in ipairs({"pathtiles", "pathreview", "partmerge", "sacbutton"}) do c.ns.setFeature(cui, k, false) end
+    end
+    -- A row too wide packs and narrows; wide again, it goes back where it was drawn. Off, it stays as drawn.
+    rumor.env.geometry = true
+    ui.menu, ui.width, ui.height = "bar", 736, 484
+    RP.layout(); RP.openView("wars")
+    local truce
+    for _, x in ipairs(rawget(re.views.wars, "kids")) do if x.text == "Truce" then truce = x end end
+    local narrow = truce.points[1][4]
+    check(truce.udlFit and (narrow < 486 or truce.width < 70) and narrow + truce.width <= 544, "a row too wide for Compact packs and narrows: Truce at " .. tostring(narrow) .. ", " .. tostring(truce.width) .. " wide")
+    ui.menu, ui.width = "top", 900
+    RP.layout()
+    check(truce.points[1][4] == 486 and truce.width == 70, "a wider window puts Truce back where it was drawn")
+    ns.setFeature(ui, "fitrows", false)
+    ui.menu, ui.width = "bar", 736
+    RP.layout()
+    check(truce.points[1][4] == 486, "with Rows that fit off the row stays as drawn")
+    ns.setFeature(ui, "fitrows", true)
+    rumor.env.geometry = nil
+    -- A new install opens Compact.
+    local fresh = {ui = {}}
+    ns.startNew(fresh)
+    check(fresh.ui.width == 736 and fresh.ui.height == 484 and fresh.ui.menu == "bar" and fresh.ui.menuBefore == "side", "a new install opens at 736 by 484 with the tabs in the title bar")
+    check(ns.WHATS_NEW["0.125.0"] ~= nil, "What's new has a line for it")
+    ui.menu, ui.width, ui.height = keepMenu, keepW, keepH
+    RP.layout()
     RP.openTab("home")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -1,5 +1,19 @@
 # The Black Ledger: changes
 
+## 0.125.0
+- **Compact fits.** Every screen fits 736 by 484, measured screen by screen in the test harness for every rank.
+- **Tabs in the title bar.** Settings, Window, Menu now steps through down the side, across the top, and in the title bar.
+- Compact window puts the tabs in the title bar, as the overhaul drew it. Standard window gives back the menu you had.
+- With the tabs in the title bar, Find a screen heads the list of screens. The guild's name gives way when the tabs need its room.
+- **Rows that fit.** A row of buttons too wide for the screen packs to the left, then narrows to what its words need.
+- A text box moves left only up to its label. Each button gets its place and width back once the window is wide enough.
+- This also mends rows that ran past the edge in the old window: Campaigns, Place Bounty, Wars, Death Review and Duel Grounds.
+- The Path planner's kinds of deed take two lines when one is too narrow.
+- Looking for group: your own line sits above the escort list. War Chronicle: Replay fight sits beside the line box.
+- A new install opens Compact. Members who use the Black Ledger already keep their window and menu.
+- Switches: Rows that fit, under Getting around. The title-bar menu goes with Window sizes.
+- `/bl test fit` now also names text past the right edge.
+
 ## 0.124.0
 - **Window sizes.** Overhaul stage 4 ends with the window. Settings, Window, Window size picks Standard or Compact.
 - Standard is 860 by 680, as before, and stays the default. Compact is 736 by 484, the overhaul's size.
