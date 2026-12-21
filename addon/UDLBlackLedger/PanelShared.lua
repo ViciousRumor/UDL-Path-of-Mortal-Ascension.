@@ -2770,6 +2770,29 @@ end
 
 -- Whatever is open, sized to the window: the banner, the tabs, the list on the left, and on the right
 -- the open screen, a tab's overview or Home.
+-- 0.118.0: the title bar. Slim, it is 42 tall and the emblem is the member's size: Small 26, Medium 34, Large 40.
+-- Off, the bar is 56 tall with the emblem at 46. Returns the bar's height and how far everything under it moves up.
+function G.titleBar()
+    local slim = G.featureOn("titlebar")
+    local barH = slim and 42 or 56
+    local size = slim and (G.EMBLEM_SIZES[db.ui.emblemSize or "Medium"] or 34) or 46
+    frame.banner:SetHeight(barH)
+    frame.bannerFill:SetHeight(barH)
+    frame.ledgerRule:ClearAllPoints()
+    frame.ledgerRule:SetPoint("TOPLEFT", 1, -(barH + 1))
+    frame.ledgerRule:SetPoint("TOPRIGHT", -1, -(barH + 1))
+    frame.emblem:SetSize(size, size)
+    frame.emblem:ClearAllPoints()
+    frame.emblem:SetPoint("TOPLEFT", 10, -(math.floor((barH - size) / 2) + 1))
+    G.close:ClearAllPoints()
+    G.close:SetPoint("TOPRIGHT", -10, slim and -9 or -10)
+    G.railBg:ClearAllPoints()
+    G.railBg:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -(barH + 2))
+    G.railBg:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 23)
+    G.barHeight, G.emblemSize = barH, size
+    return barH, 56 - barH
+end
+
 function G.layout()
     if not (db and db.ui and G.nav) then return end
     local ui = db.ui
@@ -2789,7 +2812,8 @@ function G.layout()
     G.paintWindow()
     for _, b in ipairs(G.skinned or {}) do G.paintSkin(b) end
     -- The banner picture keeps its shape: as the window widens, less of its height shows.
-    local frac = math.min(1, (1024 / 128) / ((width - 2) / 56))
+    local barH, up = G.titleBar()
+    local frac = math.min(1, (1024 / 128) / ((width - 2) / barH))
     frame.banner:SetTexCoord(0, 1, (1 - frac) / 2, (1 + frac) / 2)
     G.applyFonts()
     G.grip:SetShown(not ui.locked)
@@ -2800,7 +2824,7 @@ function G.layout()
     -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
     local x, compact = 10, ui.compact
     local rail = ui.menu ~= "top"
-    local railW, railY = 120, (rail and G.featureOn("find")) and -92 or -66
+    local railW, railY = 120, ((rail and G.featureOn("find")) and -92 or -66) + up
     for _, tab in ipairs(G.TABS) do
         local any = not tab.cards
         local waiting = 0
@@ -2826,10 +2850,10 @@ function G.layout()
                 w = railW
                 b:SetSize(railW, 30)
             elseif tab.key == "settings" then
-                b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -64)
+                b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -64 + up)
                 b:SetSize(w, 28)
             else
-                b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -64)
+                b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -64 + up)
                 x = x + w + 4
                 b:SetSize(w, 28)
             end
@@ -2844,14 +2868,14 @@ function G.layout()
         end
     end
     G.find:ClearAllPoints()
-    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66) else G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -68) end
+    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66 + up) else G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -68 + up) end
     G.find:SetShown(G.featureOn("find"))
     if not G.featureOn("find") then G.findPanel:Hide() end
     pcall(G.layoutRecent, rail, railY)
     for _, b in pairs(G.helpButtons) do b:SetShown(G.featureOn("help")) end
     G.tabRule:ClearAllPoints()
-    G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96)
-    G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96)
+    G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96 + up)
+    G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96 + up)
     G.tabRule:SetShown(not rail)
     G.railBg:SetShown(rail)
     G.railLine:SetShown(rail)
@@ -2874,7 +2898,7 @@ function G.layout()
     local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
     G.sideLine:SetShown(not sideOff)
-    local top, bottom = rail and -66 or -100, 52
+    local top, bottom = (rail and -66 or -100) + up, 52
     G.side:ClearAllPoints()
     G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
     G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX, bottom)

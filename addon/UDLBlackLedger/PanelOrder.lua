@@ -1369,6 +1369,8 @@ function G.buildSettings()
         function() return "Menu: " .. (ui().menu == "top" and "tabs across the top" or "down the left side"), "Menu: " .. (ui().menu == "top" and "top" or "side") end)
     G.settingChoice("Lists", "Compact lists: off", function() ui().compact = not ui().compact end,
         function() return "Lists: " .. (ui().compact and "compact" or "full size"), "Compact lists: " .. G.onOff(ui().compact) end)
+    G.settingChoice("Title emblem", "Emblem size: Medium", function() ui().emblemSize = G.cycle({"Small", "Medium", "Large"}, ui().emblemSize or "Medium") end,
+        function() return "The emblem in the title bar: 26, 34 or 40", "Emblem size: " .. (ui().emblemSize or "Medium") end)
     G.settingChoice("Emblem on Home", "Emblem: Large", function() ui().emblem = G.cycle({"Large", "Small", "Hidden"}, ui().emblem) end,
         function() return "Emblem on Home", "Emblem: " .. ui().emblem end)
     G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
