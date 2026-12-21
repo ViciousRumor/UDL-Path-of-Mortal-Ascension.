@@ -122,6 +122,7 @@ ns.addFeature({key = "find", name = "Search", line = "One box for screens, setti
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Run setup on Home asks again", group = "Getting around"})
+ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens you never opened. One click brings one back", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its button: grey with a reason, lit when ready, then your screenshot", group = "PvE"})
@@ -297,6 +298,102 @@ function ns.applySetup(ui, focusKey, amountKey, allKeys)
     ui.setup = {focus = focusKey, amount = amountKey, at = time and time() or 0}
     ui.setupAsk = nil
     return focus, amount, p
+end
+
+-- 0.130.0 (stage 5): screens opened, the monthly fold-away offer, setups kept by name or copied as text, and reset.
+ns.FOLD_EVERY = 30 * 86400
+function ns.noteOpened(ui, key, now)
+    ui.opened = type(ui.opened) == "table" and ui.opened or {}
+    ui.opened[key] = now
+    ui.openedSince = ui.openedSince or now
+end
+
+-- Screens on the menu never opened since the count began, once a month has gone by. shownKeys: on the menu now.
+-- keep: screens never offered (duties and the screens Start small keeps).
+function ns.foldCandidates(ui, shownKeys, now, keep)
+    local since = tonumber(ui.openedSince)
+    if not since or now - since < ns.FOLD_EVERY then return {} end
+    if tonumber(ui.foldAskedAt) and now - ui.foldAskedAt < ns.FOLD_EVERY then return {} end
+    local out = {}
+    for _, key in ipairs(shownKeys) do
+        local hidden = type(ui.hidden) == "table" and ui.hidden[key]
+        local opened = type(ui.opened) == "table" and ui.opened[key]
+        if not hidden and not opened and not (keep and keep[key]) and not ns.STARTER_KEEP[key] then out[#out+1] = key end
+    end
+    table.sort(out)
+    return out
+end
+
+function ns.foldAway(ui, keys, now)
+    ui.hidden = type(ui.hidden) == "table" and ui.hidden or {}
+    ui.folded = type(ui.folded) == "table" and ui.folded or {}
+    for _, key in ipairs(keys) do ui.hidden[key] = true; ui.folded[key] = true end
+    ui.foldAskedAt = now
+end
+
+-- Bring folded screens back: one, or all when key is nil.
+function ns.unfold(ui, key)
+    local n = 0
+    for k in pairs(type(ui.folded) == "table" and ui.folded or {}) do
+        if key == nil or k == key then
+            ui.folded[k] = nil
+            if type(ui.hidden) == "table" then ui.hidden[k] = nil end
+            n = n + 1
+        end
+    end
+    return n
+end
+
+-- A setup: switches, the groups setup opened, trackers shown, hidden screens, and quiet PvP. Not the look.
+function ns.setupRecord(ui, name)
+    local r = {name = name, features = {}, groups = {}, trackers = {}, hidden = {}, quietPvp = ui.pvpQuiet == true}
+    for k, v in pairs(type(ui.features) == "table" and ui.features or {}) do if type(v) == "boolean" then r.features[k] = v end end
+    for k, v in pairs(type(ui.setupGroups) == "table" and ui.setupGroups or {}) do if v then r.groups[#r.groups+1] = k end end
+    for k, s in pairs(type(ui.trackers) == "table" and ui.trackers or {}) do if type(s) == "table" and s.shown then r.trackers[#r.trackers+1] = k end end
+    for k, v in pairs(type(ui.hidden) == "table" and ui.hidden or {}) do if v then r.hidden[#r.hidden+1] = k end end
+    table.sort(r.groups); table.sort(r.trackers); table.sort(r.hidden)
+    return r
+end
+
+function ns.applySetupRecord(ui, r, allKeys)
+    ui.features = {}
+    for k, v in pairs(r.features or {}) do ui.features[k] = v end
+    ui.setupGroups = {}
+    for _, g in ipairs(r.groups or {}) do ui.setupGroups[g] = true end
+    ui.hidden = {}
+    for _, k in ipairs(r.hidden or {}) do ui.hidden[k] = true end
+    ns.applyProfile(ui, {key = r.key or "setup", trackers = r.trackers or {}, quietPvp = r.quietPvp}, allKeys or {})
+end
+
+-- As text, one line, for an alt or a guildmate. Names are letters, digits and spaces only.
+local function csv(list) return table.concat(list, ",") end
+function ns.setupText(r)
+    local f = {}
+    for k, v in pairs(r.features) do f[#f+1] = k .. ":" .. (v and "1" or "0") end
+    table.sort(f)
+    return ("BLSETUP1|%s|f=%s|g=%s|t=%s|h=%s|q=%s"):format(tostring(r.name or "Setup"):gsub("[^%w ]", ""), csv(f), csv(r.groups),
+        csv(r.trackers), csv(r.hidden), r.quietPvp and "1" or "0")
+end
+
+function ns.readSetupText(text)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local name, f, g, t, h, q = text:match("^BLSETUP1|([%w ]*)|f=([%w_:,]*)|g=([%w ,]*)|t=([%w_,]*)|h=([%w_,]*)|q=([01])$")
+    if not name then return nil, "That is not a Black Ledger setup. Copy one with Copy setup as text" end
+    local r = {name = name ~= "" and name or "Pasted setup", features = {}, groups = {}, trackers = {}, hidden = {}, quietPvp = q == "1"}
+    for k, v in f:gmatch("([%w_]+):([01])") do if ns.FEATURE_BY[k] then r.features[k] = v == "1" end end
+    for x in g:gmatch("[^,]+") do r.groups[#r.groups+1] = x end
+    for x in t:gmatch("[^,]+") do r.trackers[#r.trackers+1] = x end
+    for x in h:gmatch("[^,]+") do r.hidden[#r.hidden+1] = x end
+    return r
+end
+
+-- Reset to the start: what a new install has, and the setup asked again. The look and the records stay.
+function ns.resetSetup(ui, allKeys)
+    ui.features = {starter = true}
+    ui.setupGroups, ui.setup, ui.folded = nil, nil, nil
+    ui.hidden, ui.order = {}, {}
+    ns.applyProfile(ui, ns.PROFILE_BY.quiet, allKeys or {})
+    ui.setupAsk = true
 end
 
 -- Search (Find a screen until 0.105.0) ----------------------------------------------------------------------------------------------------

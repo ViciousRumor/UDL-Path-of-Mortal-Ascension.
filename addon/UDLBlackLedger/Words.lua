@@ -26,6 +26,8 @@ ns.WORDS = {
     {"Code on the stamp", "The deed's evidence code printed on the proof stamp, so one screenshot shows both. Say code stays", "Settings"},
     {"Whole log at send", "Send evidence attaches every game log line for the deed by itself. No line can be left out or edited", "Settings"},
     {"No capture warning", "A red line on Deed evidence when no proof was captured for the deed. Sending is still allowed", "Settings"},
+    {"Fold away unused screens", "Once a month, asks to hide screens you never opened. Settings, Folded screens brings them back", "Settings"},
+    {"Your setup", "Switches, trackers and hidden screens, saved by name, copied as text, or reset to the start", "Settings"},
     {"First-time setup", "Two questions on a new install: what you do most, and Quiet, Normal or Everything on screen", "Settings"},
     {"Council deed count", "How many deeds and campaign deeds wait for Inner Council, on Deeds and Campaign Deeds", "Settings"},
     {"Proof strength", "Witnessed: a guildmate confirmed it. Matched: shared records agree. Log only. Picture only", "Settings"},

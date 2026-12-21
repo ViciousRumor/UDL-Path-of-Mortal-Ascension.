@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.130.0
+- **Fold away unused screens** (overhaul stage 5). Once a month the Black Ledger asks to fold away screens you never opened. It asks first, never offers Order or Council duties, and Settings, Folded screens brings them back in one click.
+- **Setups by name.** Save current setup keeps your switches, trackers and hidden screens under a name. /bl setup save Raid night, then /bl setup use Raid night. The same name saves over the old one.
+- **Copy setup as text** for an alt or a guildmate: one line. **Paste a setup** puts one in use. Your look and records are not in it.
+- **Reset to the start** gives you a new install's setup and asks the setup questions again. Your look and records stay.
+- New switch in Settings, Feature switches: Fold away unused screens. /bl test foldaway and /bl test setupcopy.
+
 ## 0.129.0
 - **First-time setup** (overhaul stage 5, the front door). A new install asks two questions after the Guild Map question: what do you do most (PvP, Dungeons and raids, Roleplay, All of it), and how much on screen (Quiet, Normal, Everything). Step 3 says what was set.
 - **The answers pick a profile.** Quiet and Normal keep Start small with the groups you chose. Everything shows every screen your rank has. Trackers follow the matching profile. Nothing else is asked.

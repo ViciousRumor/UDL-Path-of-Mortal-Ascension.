@@ -1369,6 +1369,17 @@ function UDLBlackLedger_OpenPvp() G.openView("worldpvp") end
 -- 0.81.0: profiles, do not disturb, and /bl test.
 G.slash.test = function(rest) return G.runTest(rest) end
 G.slash.profile = function(rest) local ok, msg = pcall(rest ~= "" and G.useProfile or G.nextProfile, rest); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end
+-- 0.130.0: /bl setup, then save Name, use Name, copy, paste or reset. Alone, it asks the setup questions.
+G.slash.setup = function(rest)
+    local verb, name = tostring(rest or ""):match("^(%S*)%s*(.-)$")
+    verb = verb:lower()
+    local run = ({save = function() return G.saveProfile(name) end, use = function() return G.useProfile(name) end,
+        copy = G.copySetup, paste = function() G.openPasteSetup(); return "Paste a setup, then select Use this setup." end,
+        reset = G.resetSetup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
+    local ok, msg = pcall(run)
+    print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+    return ok
+end
 G.slash.dnd = function() print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle()); return "dnd" end
 BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
 BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
