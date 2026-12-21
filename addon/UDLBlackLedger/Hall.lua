@@ -202,6 +202,13 @@ end
 -- Not a guild rank. Officers and the Arch Lich always recruit. Knights recruit unless Inner Council turns it
 -- off, for all Knights or for one. A Squire recruits only when Inner Council turns it on for that Squire.
 -- The addon never invites anyone by itself, and recruiting earns no Favor and no Souls.
+-- 0.131.0: Inner Council's guild setup, the start new members are offered. setup: one line of ns.setupText.
+function ns.buildGuildSetup(input)
+    assert(ns.readSetupText(input.setup), "That is not a Black Ledger setup")
+    return "{" .. table.concat({'"schema":"udl.guild-setup"', '"version":1', '"author":' .. ns.quote(input.author),
+        '"setup":' .. ns.quote(input.setup), '"setAt":' .. ns.quote(ns.timestamp(input.clock))}, ",") .. "}"
+end
+
 function ns.buildRecruitRights(input)
     local off, on = {}, {}
     for name in pairs(input.knightOff or {}) do off[#off+1] = ns.quote(name) end
@@ -284,6 +291,16 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         db.guildNotices[record.id] = {json = ns.minify(json), id = record.id, author = record.author, text = record.text,
             postedAt = record.postedAt, withdrawn = record.withdrawn == true}
         return "guild-notice", record.id
+    elseif record.schema == "udl.guild-setup" then
+        if not (type(record.setup) == "string" and #record.setup <= 4000 and type(record.setAt) == "string" and ns.readSetupText(record.setup)) then
+            return nil, "invalid guild setup"
+        end
+        if not ns.sameName(record.author, sender) then return nil, "not the sender's own guild setup" end
+        if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council publishes the guild setup" end
+        local old = db.guildSetup
+        if old and old.setAt and old.setAt >= record.setAt then return "guild-setup", sender end
+        db.guildSetup = {setup = record.setup, author = record.author, setAt = record.setAt}
+        return "guild-setup", sender
     elseif record.schema == "udl.recruit-rights" then
         if not (type(record.setAt) == "string" and type(record.knightOff) == "table" and type(record.squireOn) == "table") then
             return nil, "invalid recruit rights"

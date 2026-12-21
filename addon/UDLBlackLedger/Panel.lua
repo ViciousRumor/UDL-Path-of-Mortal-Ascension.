@@ -3897,6 +3897,15 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "rankready", about = "Rank ready: a sample alert that a member meets every gate for the next rank", run = function()
+    G.alert("rankready", "Sample: Mournel meets every gate for Squire. Open Council, Ranks", {force = true})
+    return "A sample rank ready alert went out. Inner Council hears it once for each member and rank"
+end})
+ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
+    local list = db.settingsBackups or {}
+    return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
+        or ("%d settings backups. Newest %s. Settings, Your setup restores one"):format(#list, date("%d %b %H:%M", list[1].at))
+end})
 ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen. Your screens stay", run = function()
     G.foldOffer(true)
     return "The fold away question is open. Keep them closes it. Settings, Folded screens brings folded ones back"

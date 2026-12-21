@@ -123,6 +123,8 @@ ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 scr
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "setup", name = "First-time setup", line = "Two questions on a new install pick your screens and trackers. Run setup on Home asks again", group = "Getting around"})
 ns.addFeature({key = "foldaway", name = "Fold away unused screens", line = "Once a month, asks to fold away screens you never opened. One click brings one back", group = "Getting around"})
+ns.addFeature({key = "guildsetup", name = "Guild setup", line = "Inner Council publishes a setup. New members are offered it first in First-time setup", group = "Getting around"})
+ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies. Settings, Your setup restores one in a click", group = "Getting around"})
 ns.addFeature({key = "starter", name = "Start small", line = "Only the Path, Calendar, Roster and Notices show. Off, every screen your rank has shows", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its button: grey with a reason, lit when ready, then your screenshot", group = "PvE"})
@@ -396,6 +398,39 @@ function ns.resetSetup(ui, allKeys)
     ui.setupAsk = true
 end
 
+-- 0.131.0: automatic backups of settings, ten at most, newest first. The backups themselves are not in a backup.
+ns.SETTINGS_BACKUPS = 10
+local function copyTable(t, seen)
+    if type(t) ~= "table" then return t end
+    seen = seen or {}
+    if seen[t] then return nil end
+    seen[t] = true
+    local out = {}
+    for k, v in pairs(t) do out[k] = copyTable(v, seen) end
+    seen[t] = nil
+    return out
+end
+ns.copyTable = copyTable
+function ns.backupSettings(db, now, every)
+    db.settingsBackups = type(db.settingsBackups) == "table" and db.settingsBackups or {}
+    local list = db.settingsBackups
+    if every and list[1] and now - (tonumber(list[1].at) or 0) < every then return false end
+    table.insert(list, 1, {at = now, ui = copyTable(db.ui)})
+    while #list > ns.SETTINGS_BACKUPS do table.remove(list) end
+    return true
+end
+-- Restore one: the settings now are kept first as the newest backup, so a restore can be undone.
+function ns.restoreSettings(db, index, now)
+    local list = type(db.settingsBackups) == "table" and db.settingsBackups or {}
+    local b = list[index]
+    assert(b and type(b.ui) == "table", "No backup of your settings there")
+    local ui = copyTable(b.ui)
+    ns.backupSettings(db, now)
+    for k in pairs(db.ui) do db.ui[k] = nil end
+    for k, v in pairs(ui) do db.ui[k] = v end
+    return b.at
+end
+
 -- Search (Find a screen until 0.105.0) ----------------------------------------------------------------------------------------------------
 -- items: {text, kind, key}. Matches the start of a word first, then anywhere. Returns at most limit.
 function ns.findItems(items, query, limit)
@@ -576,6 +611,7 @@ ns.addFeature({key = "replay", name = "Battle replay", line = "Keeps the last 20
 ns.addFeature({key = "stampcode", name = "Code on the stamp", line = "Your proof stamp shows the deed's evidence code, so one screenshot carries both", group = "General"})
 ns.addFeature({key = "fulllog", name = "Whole log at send", line = "Send evidence attaches every game log line for the deed. None can be left out", group = "General"})
 ns.addFeature({key = "nocapture", name = "No capture warning", line = "Deed evidence says when no proof was captured. You may still send it", group = "General"})
+ns.addFeature({key = "rankready", name = "Rank ready alert", line = "Inner Council hears at once when a member's record meets every gate for the next rank", group = "General"})
 ns.addFeature({key = "deedqueue", name = "Council deed count", line = "Deeds and Campaign Deeds show how many wait for Inner Council, both together", group = "General"})
 ns.addFeature({key = "proofstrength", name = "Proof strength", line = "Each deed shows its judge one line: witnessed, matched, log only, or picture only", group = "General"})
 ns.addFeature({key = "sealall", name = "Seal all waiting", line = "Seals has a button that seals every record still waiting on you, each as your own seal", group = "General"})
@@ -680,5 +716,6 @@ ns.addFeature({key = "streamer", name = "Streamer mode", line = "Hides member na
 ns.addFeature({key = "splash", name = "Login splash", line = "A short window at login: you, what waits, your next step and guild news", group = "General"})
 ns.addFeature({key = "enemycard", name = "Nearby enemies: full card", line = "Race, guild, history, stealth, range and likely spec on each nearby enemy", group = "PvP"})
 ns.addAlert({key = "bountynear", name = "Bounty enemy near", group = "PvP", sound = "legendary", cooldown = 300, banner = false})
+ns.addAlert({key = "rankready", name = "Member ready for the next rank", feature = "rankready", group = "General", sound = "rush", cooldown = 0})
 ns.addAlert({key = "deedjudged", name = "Deed judged", feature = "deedpage", group = "General", sound = "rush", cooldown = 0})
 ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rush", cooldown = 0})
