@@ -1939,6 +1939,10 @@ G.lfgHelp = label(views.lfg, -26)
 G.lfgHelp:SetTextColor(.80, .76, .70)
 G.lfgRows = G.rowList(views.lfg, -70, 10)
 G.lfgMine = label(views.lfg, -320)
+-- 0.125.0: your own line sits just above the escort list, so a short window keeps it in view.
+G.lfgMine:ClearAllPoints()
+G.lfgMine:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 2, 112)
+G.lfgMine:SetPoint("RIGHT", views.lfg, "RIGHT", -4, 0)
 function G.refreshLfg()
     local list = ns.lfgList(db, time(), me)
     G.lfgHeading:SetText("Looking for group - " .. #list .. " ready")
@@ -3948,11 +3952,12 @@ function ns.noteWarEvent(d, record, sender, now)
     end
     return a, b
 end
-G.rpButton = action(views.warchronicle, 586, 110, "Replay fight", function()
+-- 0.125.0: beside the line box, so the bottom row fits a 736 by 484 window.
+G.rpButton = action(views.warchronicle, 450, 92, "Replay fight", function()
     local list = G.rpList()
     local nextOne = G.rp.sel and G.rp.sel < #list and G.rp.sel + 1 or 1
     return G.rpPlay(nextOne)
-end)
+end, 34)
 G.oldRpChronicle = G.refreshWarChronicle
 function G.refreshWarChronicle()
     G.oldRpChronicle()
@@ -6290,6 +6295,7 @@ end})
 -- 0.124.0: the two window sizes. Standard stays the default until every screen fits Compact.
 G.WINDOW_SIZES = {Standard = {860, 680}, Compact = {736, 484}}
 G.WINDOW_SIZE_NAMES = {"Standard", "Compact"}
+G.MENU_PLACES = {side = "down the left side", top = "tabs across the top", bar = "tabs in the title bar"}
 ns.addTest({key = "fit", about = "Window sizes: opens every screen you have at 736 by 484 and names each one that does not fit", run = function()
     if not G.featureOn("winsize") then return "Window sizes is off in Settings, Feature switches" end
     local fit, bad, unmeasured = G.fitCheck(G.WINDOW_SIZES.Compact[1], G.WINDOW_SIZES.Compact[2])

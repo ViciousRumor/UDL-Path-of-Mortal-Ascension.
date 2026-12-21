@@ -1337,6 +1337,13 @@ function G.buildSettings()
         assert(G.featureOn("winsize"), "Window sizes is off in Settings, Feature switches")
         local name = G.cycle(G.WINDOW_SIZE_NAMES, G.windowSizeName(ui()))
         ui().width, ui().height = G.WINDOW_SIZES[name][1], G.WINDOW_SIZES[name][2]
+        -- Compact puts the tabs in the title bar, as the overhaul drew it. Standard gives back the menu you had.
+        if name == "Compact" then
+            if ui().menu ~= "bar" then ui().menuBefore = ui().menu or "side" end
+            ui().menu = "bar"
+        elseif ui().menu == "bar" and ui().menuBefore then
+            ui().menu, ui().menuBefore = ui().menuBefore, nil
+        end
         return "Window: " .. name .. ". Type /bl test fit to see which screens fit"
     end, function()
         if not G.featureOn("winsize") then return "Window size: Window sizes is off in Feature switches", "Compact window" end
@@ -1375,8 +1382,13 @@ function G.buildSettings()
         function() return "Small buttons: icons from one set, or letters. Bone keeps letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
     G.settingChoice("Fonts", "Next font", function() ui().fonts = G.cycle(G.FONT_ORDER, ui().fonts); G.appliedText = nil; if G.drawTrackers then G.drawTrackers() end end,
         function() return "Fonts: " .. (G.FONT_SETS[ui().fonts] or G.FONT_SETS.Guild).name, "Next font" end)
-    G.settingChoice("Menu", "Menu: side", function() ui().menu = ui().menu == "top" and "side" or "top" end,
-        function() return "Menu: " .. (ui().menu == "top" and "tabs across the top" or "down the left side"), "Menu: " .. (ui().menu == "top" and "top" or "side") end)
+    G.settingChoice("Menu", "Menu: side", function()
+        local places = G.featureOn("winsize") and {"side", "top", "bar"} or {"side", "top"}
+        ui().menu = G.cycle(places, ui().menu or "side")
+    end, function()
+        local m = ui().menu == "bar" and G.featureOn("winsize") and "bar" or ui().menu == "top" and "top" or "side"
+        return "Menu: " .. G.MENU_PLACES[m], "Menu: " .. m
+    end)
     G.settingChoice("Lists", "Compact lists: off", function() ui().compact = not ui().compact end,
         function() return "Lists: " .. (ui().compact and "compact" or "full size"), "Compact lists: " .. G.onOff(ui().compact) end)
     G.settingChoice("Title emblem", "Emblem size: Medium", function() ui().emblemSize = G.cycle({"Small", "Medium", "Large"}, ui().emblemSize or "Medium") end,

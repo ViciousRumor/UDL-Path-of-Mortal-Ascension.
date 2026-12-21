@@ -23,6 +23,7 @@ ns.WORDS = {
     {"Who may recruit", "Officers and the Arch Lich always. Knights unless Inner Council says no. Squires only if it says yes", "Recruitment"},
     {"Merged parts", "Trackers and switches that belong together are one. Dungeon bosses shows inside Current run", "Settings"},
     {"Window sizes", "Standard is 860 by 680 and Compact is 736 by 484. /bl test fit names any screen that does not fit", "Settings"},
+    {"Rows that fit", "A row of buttons too wide for the window packs and narrows until every button shows", "Settings"},
     {"Slim title bar", "The window's top bar at 42 tall. Its emblem is Small, Medium or Large in Settings, Look", "Settings"},
     {"Compact Path review", "A received Path shown one branch at a time, with Ask for changes, Reject and Seal this Path", "Council"},
     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},

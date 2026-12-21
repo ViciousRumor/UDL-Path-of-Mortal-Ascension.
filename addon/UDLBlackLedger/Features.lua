@@ -76,6 +76,8 @@ function ns.startNew(db)
     ui.profile, ui.pvpQuiet, ui.startQuiet = "quiet", true, true
     ui.shareAsk = true
     db.shareLocation = false
+    -- 0.125.0: a new install opens at the overhaul's size, 736 by 484, with the tabs in the title bar.
+    ui.width, ui.height, ui.menu, ui.menuBefore = 736, 484, "bar", "side"
 end
 -- Login shows the splash or the chat line, never both.
 function ns.loginShows(splashShown, lineOn) return (not splashShown) and lineOn ~= false end
@@ -123,6 +125,7 @@ ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path
 ns.addFeature({key = "recruitrights", name = "Who may recruit", line = "Inner Council chooses which Knights and Squires recruit. Off, Knights and Inner Council do", group = "Guild"})
 ns.addFeature({key = "partmerge", name = "Merged parts", line = "Trackers and switches that belong together are one. Off, each stands alone", group = "Getting around"})
 ns.addFeature({key = "winsize", name = "Window sizes", line = "A Standard or Compact window in Settings, Window, and a test of which screens fit. Off, 810 by 590 at least", group = "Getting around"})
+ns.addFeature({key = "fitrows", name = "Rows that fit", line = "A row of buttons too wide for the window packs and narrows to fit. Off, rows stay as drawn", group = "Getting around"})
 ns.addFeature({key = "titlebar", name = "Slim title bar", line = "The title bar is 42 tall and the emblem takes the size you choose. Off, the tall bar", group = "Getting around"})
 ns.addFeature({key = "pathreview", name = "Compact Path review", line = "Inner Council and Mentors read a Path one branch at a time, with one button for each answer", group = "Getting around"})
 ns.addFeature({key = "merges", name = "Merged screens", line = "Screens that belong together share one menu entry. Off, each has its own", group = "Getting around"})

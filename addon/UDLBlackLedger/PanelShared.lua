@@ -2824,8 +2824,11 @@ function G.layout()
     G.paint(G.close, false)
     -- Tabs: down the left side (the default) or across the top, each as wide as its name; Settings at the end.
     local x, compact = 10, ui.compact
-    local rail = ui.menu ~= "top"
+    -- 0.125.0: a third place for the tabs, in the title bar, as on the overhaul's 736 by 484 frame.
+    local bar = ui.menu == "bar" and G.featureOn("winsize")
+    local rail = ui.menu ~= "top" and not bar
     local railW, railY = 120, ((rail and G.featureOn("find")) and -92 or -66) + up
+    local barTabs = {}
     for _, tab in ipairs(G.TABS) do
         local any = not tab.cards
         local waiting = 0
@@ -2841,7 +2844,11 @@ function G.layout()
             if type(textWidth) ~= "number" or textWidth <= 0 then textWidth = #tab.title * 7 end
             local w = math.floor(textWidth + 44 + (waiting > 0 and 18 or 0))
             b:ClearAllPoints()
-            if rail then
+            if bar then
+                w = math.floor(textWidth + 16 + (waiting > 0 and 16 or 0))
+                b:SetSize(w, 24)
+                barTabs[#barTabs+1] = b
+            elseif rail then
                 if tab.key == "settings" then
                     b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 10, 52)
                 else
@@ -2860,16 +2867,21 @@ function G.layout()
             end
             local active = G.nav.tab == tab.key
             -- Down the side, tabs are names only, the open one in crimson; across the top they keep their icons and boxes.
-            b.icon:SetShown(not rail)
+            b.icon:SetShown(not rail and not bar)
             b.title:ClearAllPoints()
-            if rail then b.title:SetPoint("LEFT", 14, 0) else b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0) end
+            if rail then b.title:SetPoint("LEFT", 14, 0) elseif bar then b.title:SetPoint("LEFT", 8, 0) else b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0) end
             if rail then G.paintRail(b, active) else G.paint(b, active) end
             b.underline:SetShown(active and not rail)
             b.underline:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
         end
     end
+    -- In the title bar the tabs line up from the right, left of the fold and close buttons. The guild's name and
+    -- the reader's line give way when the tabs need their room.
+    local barLeft = G.placeBarTabs(barTabs, bar, width)
     G.find:ClearAllPoints()
-    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66 + up) else G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -68 + up) end
+    if rail then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -66 + up)
+    elseif bar then G.find:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -64 + up)
+    else G.find:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -68 + up) end
     G.find:SetShown(G.featureOn("find"))
     if not G.featureOn("find") then G.findPanel:Hide() end
     pcall(G.layoutRecent, rail, railY)
@@ -2877,7 +2889,7 @@ function G.layout()
     G.tabRule:ClearAllPoints()
     G.tabRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -96 + up)
     G.tabRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -96 + up)
-    G.tabRule:SetShown(not rail)
+    G.tabRule:SetShown(not rail and not bar)
     G.railBg:SetShown(rail)
     G.railLine:SetShown(rail)
     G.bannerSub:SetText(G.bannerWho())
@@ -2899,9 +2911,11 @@ function G.layout()
     local sideOff = rail and G.nav.tab ~= "settings" and (G.nav.tab == "home" or not G.nav.view)
     G.side:SetShown(not sideOff)
     G.sideLine:SetShown(not sideOff)
-    local top, bottom = (rail and -66 or -100) + up, 52
+    local top, bottom = ((rail or bar) and -66 or -100) + up, 52
+    -- With the tabs in the title bar, Find a screen heads the list of screens.
+    local sideTop = (bar and G.featureOn("find")) and (top - 26) or top
     G.side:ClearAllPoints()
-    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, top)
+    G.side:SetPoint("TOPLEFT", frame, "TOPLEFT", sideX, sideTop)
     G.side:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sideX, bottom)
     G.side:SetWidth(sideWidth)
     G.sideLine:ClearAllPoints()
@@ -3101,6 +3115,7 @@ function G.layout()
     body:SetPoint("TOPLEFT", frame, "TOPLEFT", left, top - 64)
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, bottom + 4)
     body:SetShown(open ~= nil)
+    if open then pcall(G.fitView, open) end
     if G.updateMinimapButton then G.updateMinimapButton() end
 end
 
@@ -4320,6 +4335,7 @@ function G.fitProblems(key)
     local view = views[key]
     local floor = view and body.GetBottom and body:GetBottom()
     if not floor then return nil end
+    local edge = body.GetRight and body:GetRight()
     local buttons, found = {}, {}
     local function rect(w)
         local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
@@ -4341,11 +4357,13 @@ function G.fitProblems(key)
     walk(view, 0, function(x)
         local kind = x.GetObjectType and x:GetObjectType()
         local text = kind == "FontString" and x:GetText() or nil
-        if not (kind == "EditBox" or kind == "CheckButton" or (kind == "Button" and not x.helpName) or (text and text ~= "")) then return end
+        if not (kind == "EditBox" or kind == "CheckButton" or kind == "Button" or (text and text ~= "")) then return end
         local l, r, b, t = rect(x)
         if not l or t - b < 1 then return end
         local name = tostring(text or (x.GetText and x:GetText()) or kind):sub(1, 30)
         if b < floor - 2 then found[#found+1] = name .. " runs past the bottom"; return end
+        if edge and r > edge + 2 then found[#found+1] = name .. " runs past the right edge"; return end
+        if x.helpName then return end
         for _, a in ipairs(buttons) do
             if l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then found[#found+1] = name .. " sits over a button"; return end
         end
@@ -4379,4 +4397,156 @@ function G.fitCheck(width, height)
     if keepView then pcall(showView, keepView) end
     ui.seen, ui.recent, db.firstSteps, G.history = keepSeen, keepRecent, keepSteps, keepHistory or {}
     return fit, bad, unmeasured
+end
+
+-- 0.125.0: the tabs in the title bar, right to left from the fold button. Returns where the row starts, or nil.
+function G.placeBarTabs(list, bar, width)
+    G.bannerTitle:SetShown(true)
+    G.bannerSub:SetShown(true)
+    if not bar then return nil end
+    local total = 0
+    for _, b in ipairs(list) do total = total + b:GetWidth() + 2 end
+    local right = 10 + 2 * 24 + 8
+    local x = width - right - total
+    for _, b in ipairs(list) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -math.floor(((G.barHeight or 42) - 24) / 2))
+        x = x + b:GetWidth() + 2
+    end
+    local start = width - right - total
+    G.bannerSub:SetShown(false)
+    local titleW = G.bannerTitle.GetStringWidth and G.bannerTitle:GetStringWidth()
+    if type(titleW) ~= "number" or titleW <= 0 then titleW = #tostring(G.bannerTitle:GetText() or "") * 11 end
+    local titleRight = 10 + (G.emblemSize or 34) + 12 + titleW
+    G.bannerTitle:SetShown(titleRight + 8 <= start)
+    return start
+end
+
+-- 0.125.0: a row of buttons too wide for the screen packs to the left, then narrows its text boxes and buttons
+-- down to what their words need. A text box never moves left, so its label stays beside it. Each piece keeps its
+-- drawn place and width, and gets them back once the window is wide enough again.
+function G.fitView(key)
+    local view = views[key]
+    if not view then return end
+    local on = G.featureOn("fitrows")
+    local W = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or view:GetWidth()
+    if type(W) ~= "number" or W <= 0 then return end
+    local rows, forms = {}, {}
+    for _, x in ipairs({view:GetChildren()}) do
+        local kind = x.GetObjectType and x:GetObjectType()
+        if (kind == "Button" or kind == "EditBox") and x.GetPoint and x:IsShown() then
+            local p, rel, rp, px, py = x:GetPoint(1)
+            local set = x.udlFitSet
+            -- The addon placed it again since we last moved it: that is its drawn place now.
+            if set and not (px == set[1] and py == set[2] and math.abs(x:GetWidth() - set[3]) < .5) then x.udlFit, x.udlFitSet = nil, nil end
+            if not x.udlFit and rel == view and p == rp and (p == "BOTTOMLEFT" or (p == "TOPLEFT" and kind == "EditBox"))
+                and type(px) == "number" and type(py) == "number" and (not x.GetNumPoints or x:GetNumPoints() == 1) then
+                x.udlFit = {px, py, x:GetWidth(), p}
+            end
+            local f = x.udlFit
+            if f then
+                -- One row: pieces whose bottoms sit within 8 of each other, as a text box sits 3 above its buttons.
+                local list = f[4] == "BOTTOMLEFT" and rows or forms
+                local home
+                for _, r in ipairs(list) do if math.abs(r.y - f[2]) <= 8 then home = r end end
+                if not home then home = {y = f[2]}; list[#list+1] = home end
+                table.insert(home, x)
+            end
+        end
+    end
+    local function place(x, px, w)
+        local f = x.udlFit
+        x:ClearAllPoints()
+        x:SetPoint(f[4], view, f[4], px, f[2])
+        x:SetWidth(w)
+        x.udlFitSet = {px, f[2], w}
+    end
+    local function need(x)
+        if x:GetObjectType() == "EditBox" then return 60 end
+        local fs = x.GetFontString and x:GetFontString()
+        local tw = fs and fs.GetStringWidth and fs:GetStringWidth()
+        if type(tw) ~= "number" or tw <= 0 then tw = #tostring(x:GetText() or "") * 6 end
+        return math.max(40, math.floor(tw + 18))
+    end
+    -- What else is on the screen, so a piece moves left only up to its label or a neighbour, and 4 past it.
+    local VL = view.GetLeft and view:GetLeft()
+    local others = {}
+    if VL then
+        local parts = {}
+        for _, x in ipairs({view:GetRegions()}) do parts[#parts+1] = x end
+        for _, x in ipairs({view:GetChildren()}) do parts[#parts+1] = x end
+        for _, x in ipairs(parts) do
+            if x.IsShown and x:IsShown() and not x.udlFit and x.GetLeft and x:GetLeft() then
+                local kind = x.GetObjectType and x:GetObjectType()
+                if kind ~= "FontString" or (x:GetText() or "") ~= "" then
+                    others[#others+1] = {x:GetLeft() - VL, x:GetRight() - VL, x:GetBottom() - view:GetBottom(), x:GetTop() - view:GetBottom()}
+                end
+            end
+        end
+    end
+    for _, row in ipairs(rows) do
+        table.sort(row, function(a, b) return a.udlFit[1] < b.udlFit[1] end)
+        local widths, right, low, high = {}, 0, math.huge, -math.huge
+        for i, x in ipairs(row) do
+            widths[i] = x.udlFit[3]; right = math.max(right, x.udlFit[1] + x.udlFit[3])
+            low, high = math.min(low, x.udlFit[2]), math.max(high, x.udlFit[2] + (x:GetHeight() or 20))
+        end
+        local floorX = {}
+        for i, x in ipairs(row) do
+            local f = x.udlFit
+            floorX[i] = VL and 0 or f[1]
+            for _, o in ipairs(others) do
+                if o[3] < high - 1 and o[4] > low + 1 and o[2] <= f[1] + 1 then floorX[i] = math.max(floorX[i], o[2] + 4) end
+            end
+            floorX[i] = math.min(floorX[i], f[1])
+        end
+        local start = row[1].udlFit[1]
+        local function lay(apply)
+            local cursor, last = start, 0
+            for i, x in ipairs(row) do
+                local px = math.max(floorX[i], cursor)
+                if i == 1 then px = start end
+                if apply then place(x, px, widths[i]) end
+                cursor, last = px + widths[i] + 4, px + widths[i]
+            end
+            return last
+        end
+        if not on or right <= W - 2 then
+            for i, x in ipairs(row) do if x.udlFitSet then place(x, x.udlFit[1], x.udlFit[3]) end end
+        else
+            -- Narrow from the right: the last piece first, so a text box held in place still makes room.
+            for _ = 1, 3 * #row do
+                local over = lay(false) - (W - 2)
+                if over <= 0 then break end
+                local done = true
+                for i = #row, 1, -1 do
+                    local slack = widths[i] - need(row[i])
+                    if slack > 0 then widths[i] = widths[i] - math.min(slack, over); done = false; break end
+                end
+                if done then break end
+            end
+            -- Still too wide: the row starts further left, where nothing else stands.
+            local over = lay(false) - (W - 2)
+            if over > 0 then start = math.max(floorX[1], start - over) end
+            lay(true)
+        end
+    end
+    -- A text box in a form keeps its place and narrows to end at the edge, with any button hung on its right.
+    for _, list in ipairs(forms) do
+        for _, x in ipairs(list) do
+            local f = x.udlFit
+            local hung = 0
+            local near = {view:GetChildren()}
+            for _, y in ipairs({x:GetChildren()}) do near[#near+1] = y end
+            for _, y in ipairs(near) do
+                if y ~= x and y.GetPoint and y:IsShown() then
+                    local _, rel = y:GetPoint(1)
+                    if rel == x then hung = math.max(hung, y:GetWidth() + 4) end
+                end
+            end
+            local w = f[3]
+            if on and f[1] + f[3] + hung > W - 2 then w = math.max(60, W - 2 - f[1] - hung) end
+            if w ~= f[3] or x.udlFitSet then place(x, f[1], w) end
+        end
+    end
 end
