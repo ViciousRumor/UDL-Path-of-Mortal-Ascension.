@@ -5,6 +5,7 @@ local _, ns = ...
 
 -- One headline a version, shown once in the login line.
 ns.WHATS_NEW = {
+    ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
     ["0.106.0"] = "Layout mode shows every tracker at once: drag each to its place, then Done",
     ["0.105.0"] = "Find a screen is now Search: it changes settings in place and does what you type",

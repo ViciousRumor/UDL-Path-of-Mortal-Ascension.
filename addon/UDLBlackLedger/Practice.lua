@@ -66,3 +66,51 @@ function ns.practiceSend(wire, from, to, prefix, text)
     if #wire >= ns.PRACTICE_WIRE_MAX then return "throttled" end
     wire[#wire+1] = {from = from, to = ns.shortName(to), prefix = prefix, text = text}
 end
+
+-- Practice world (0.108.0, owner request of December 20, 2026): one person tests nearly everything alone.
+-- Practice enemies can be seen, killed and can kill. A practice guildmate answers a Call to Arms, joins a
+-- warband, swears a Blood Pact and avenges. All of it lands in the practice records only.
+ns.PRACTICE_ENEMIES = {
+    {name = "Dawnbrand", class = "Paladin", classFile = "PALADIN", race = "Human", level = 60, guild = "Silver Oath"},
+    {name = "Stillwater", class = "Rogue", classFile = "ROGUE", race = "Night Elf", level = 60, guild = "Silver Oath"},
+    {name = "Emberlock", class = "Mage", classFile = "MAGE", race = "Gnome", level = 58, guild = ""},
+}
+-- A practice enemy by name, or the one after the last.
+function ns.practiceEnemy(word, last)
+    word = tostring(word or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    local pick
+    for i, e in ipairs(ns.PRACTICE_ENEMIES) do
+        if word ~= "" and e.name:lower() == word then pick = e end
+        if word == "" and last and e.name == last then pick = ns.PRACTICE_ENEMIES[i % #ns.PRACTICE_ENEMIES + 1] end
+    end
+    pick = pick or (word == "" and ns.PRACTICE_ENEMIES[1]) or nil
+    if not pick then return nil end
+    local e = {}
+    for k, v in pairs(pick) do e[k] = v end
+    return e
+end
+function ns.practiceEnemyLine(e)
+    return ("%s, a level %d %s %s%s"):format(e.name, e.level, e.race, e.class, e.guild ~= "" and (" of <" .. e.guild .. ">") or "")
+end
+-- The practice guildmate: the Knight, or an Officer while you play the Knight.
+function ns.practiceMate(playing)
+    return playing == "Duskhelm" and "Graveth" or "Duskhelm"
+end
+-- What the practice guildmate does about a record from the member being played. Returns the deed and its detail.
+function ns.practiceMateDeed(record, mate, from)
+    if type(record) ~= "table" or not ns.sameName(record.by, from) then return nil end
+    if record.schema == "udl.call" then return "call", {zone = tostring(record.zone or "")} end
+    if record.schema == "udl.warband" then return "warband", {id = record.id} end
+    if record.schema == "udl.bond" and record.kind == "pact" and ns.sameName(record.to, mate) then return "pact", {} end
+    if record.schema == "udl.war-event" and record.kind == "death" and tostring(record.enemy or "") ~= "" then
+        return "avenge", {enemy = record.enemy, class = record.class, guild = record.guild, zone = tostring(record.zone or "")}
+    end
+    return nil
+end
+-- How each kind of check can be done alone, for the Test in game tab.
+ns.PRACTICE_WAYS = {
+    enemy = "/bl practice enemy puts a practice enemy near you",
+    kill = "/bl practice kill kills the practice enemy near you",
+    death = "/bl practice death lets the practice enemy kill you",
+    mate = "The practice guildmate answers your Call to Arms, joins your warband, accepts your pact and avenges you",
+}

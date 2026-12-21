@@ -6045,6 +6045,20 @@ ns.addTest({key = "search", about = "Search for bank: the action, and a switch y
     G.searchOpen("souls")
     return n .. " results for bank, " .. #(G.findResults or {}) .. " for souls. Select a Switch, Tracker or Alert row to change it there"
 end})
+-- 0.108.0: while a practice guildmate acts, nothing of theirs shows on your screen.
+G.PRACTICE_UNIT = "nameplate40"
+G.oldPracticeAlert, G.oldPracticeNotice, G.oldPracticeBig = G.alert, G.notice, G.bigAlert
+function G.alert(key, text, opt) if G.practice and G.practice.acting then return nil, "practice guildmate" end return G.oldPracticeAlert(key, text, opt) end
+function G.notice(kind, text) if G.practice and G.practice.acting then return end return G.oldPracticeNotice(kind, text) end
+function G.bigAlert(text) if G.practice and G.practice.acting then return end return G.oldPracticeBig(text) end
+ns.addTest({key = "practice", about = "In practice: an enemy comes near, you kill it, the next kills you, and your practice guildmate avenges you", run = function()
+    if not G.practice then return "Practice is off. Type /bl practice first. For Inner Council" end
+    G.practiceEnemy("")
+    G.practiceKill()
+    G.practiceEnemy("")
+    local _, line = G.practiceDeath()
+    return tostring(line) .. " Your practice guildmate acts within a few seconds"
+end})
 ns.addTest({key = "levels", about = "Count the trackers and alerts at each level: Off, Quiet and Full", run = function()
     local n = ns.levelCounts(db.ui, G.TRACKERS or {})
     return ("%d Off, %d Quiet, %d Full. Open a gear and select a tracker or alert row to change its level"):format(n.Off, n.Quiet, n.Full)

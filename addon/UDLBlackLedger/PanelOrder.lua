@@ -1443,9 +1443,15 @@ function G.buildSettings()
         local _, why = G.resetPractice()
         status:SetText(why)
     end)
+    -- 0.108.0: the practice world. An enemy to see, kill and be killed by. The practice guildmate acts by itself.
+    local worldLabel, rWorld = G.settingRow("Practice enemy")
+    local function world(fn) return function() if not G.practice then status:SetText("Start practice first."); return end local _, why = fn(); status:SetText(tostring(why)) end end
+    local worldNear = G.settingButton(rWorld, 300, 100, "Enemy near", world(function() return G.practiceEnemy("") end))
+    local worldKill = G.settingButton(rWorld, 404, 80, "Kill it", world(function() return G.practiceKill() end))
+    local worldDie = G.settingButton(rWorld, 488, 110, "It kills you", world(function() return G.practiceDeath() end))
     G.settingRefresh[#G.settingRefresh+1] = function()
         local can = G.canPractice and G.canPractice() or false
-        for _, w in ipairs({practiceHead, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton}) do w:SetShown(can) end
+        for _, w in ipairs({practiceHead, practiceLabel, practiceToggle, asLabel, asButton, wipeLabel, wipeButton, worldLabel, worldNear, worldKill, worldDie}) do w:SetShown(can) end
         -- The rows are last, so members' Settings end where their own rows do.
         G.settingsContent:SetHeight(20 + (can and G.settingRows or rPHead - 1) * 30)
         if not can then return end

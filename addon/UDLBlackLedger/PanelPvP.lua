@@ -494,7 +494,7 @@ function G.sacrifice()
     local ok, why = ns.canSacrifice(db)
     if not ok then G.notice("records", "Black Ledger: " .. why); return end
     local line = ns.sacrificeLine(db, why.final, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
-    if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
+    if SendChatMessage and not G.practice then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordSacrifice(db, time(), line)
     if entry then
         G.notice("records", "Black Ledger: " .. ns.sacrificeText(entry) .. ". Add your screenshot to the evidence.")
@@ -579,7 +579,7 @@ function G.huntSacrifice()
     local ok, k = ns.canHuntSacrifice(db, time())
     if not ok then G.notice("records", "Black Ledger: " .. k); return end
     local line = ns.sacrificeLine(db, k.name, math.random(1, #ns.SACRIFICE_LINES - (db.lastSacrificeLine and 1 or 0)))
-    if SendChatMessage then pcall(SendChatMessage, line, "EMOTE") end
+    if SendChatMessage and not G.practice then pcall(SendChatMessage, line, "EMOTE") end
     local entry = ns.recordHuntSacrifice(db, time(), line)
     -- A bounty kill: offered, so now it claims the bounty.
     local bounty = entry and entry.bounty and db.bounties and db.bounties[entry.bounty]
