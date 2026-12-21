@@ -41,7 +41,23 @@ function refreshMentor()
     mentorHeading:SetText(row and (safeText(row.entry.character) .. (" (%d of %d)"):format(mentorIndex, #rows)) or "No Squire Paths received")
     local rv = row and ns.orderReview(db, "mentor", row.key, me)
     G.showReviewCells(G.mentorCells, views.mentor, row and row.entry)
-    mentorDetails(row and (describePlan(row.entry, G.reviewCellsShown) .. (rv and ("\n\n" .. safeText(ns.orderReviewText(rv))) or ""))
+    local compact = G.featureOn("pathreview")
+    if compact then
+        mentorHeading:SetText(row and ("My Squire (%d of %d): %s"):format(mentorIndex, #rows, safeText(row.entry.character)) or "My Squire: no Paths received")
+    end
+    mentorNoteLabel:SetText(compact and "YOUR NOTE TO INNER COUNCIL (advice only, it approves nothing)" or "Note for Inner Council (advice only, it approves nothing)")
+    views.mentor.full:SetShown(compact and row ~= nil)
+    -- Compact, the three buttons share the row: Send note, the consent, the full tree.
+    local send, consent = views.mentor.send, views.mentor.consent
+    send:SetText(compact and "Send note" or "Send note to Inner Council")
+    send:SetWidth(compact and 100 or 230)
+    consent:SetText(compact and "Let my Squire read this note" or "Let Squire read note")
+    consent:SetWidth(compact and 200 or 180)
+    consent:ClearAllPoints()
+    consent:SetPoint("BOTTOMLEFT", views.mentor, "BOTTOMLEFT", compact and 252 or 382, 5)
+    views.mentor.full:SetText(G.mentorFull and "Back to the summary" or "Open the full tree")
+    mentorDetails(row and ((compact and ("|cffd8c5a7WHERE THE WORK STANDS|r\n" .. G.describePlanBranches(row.entry, G.mentorFull)) or describePlan(row.entry, G.reviewCellsShown))
+        .. (rv and ("\n\n" .. safeText(ns.orderReviewText(rv))) or ""))
         or "Paths from the Squires you mentor arrive here automatically. Inner Council alone approves them.")
 end
 

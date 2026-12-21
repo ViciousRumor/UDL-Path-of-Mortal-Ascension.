@@ -4669,7 +4669,7 @@ views.council.outcome = action(views.council, 148, 170, "Decision: Approved", fu
     outcomeIndex = outcomeIndex % #outcomes + 1
     refresh()
 end)
-action(views.council, 322, 140, "Send decision", function()
+G.councilSend = function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
     local row = entries("asCouncil")[councilIndex]
@@ -4693,7 +4693,24 @@ action(views.council, 322, 140, "Send decision", function()
     row.entry.delivery = courier.post(json, to, "Decision")
     refresh()
     return "Decision sent to " .. safeText(draft.character) .. ". Record it in the Black Ledger."
+end
+views.council.send = action(views.council, 322, 140, "Send decision", G.councilSend)
+-- 0.117.0: the Path mockup's C5. One button for each answer. Changes and a refusal need a reason.
+G.councilAnswer = function(index, needReason)
+    if needReason then assert((decisionNotes:GetText() or ""):gsub("%s", "") ~= "", "Write the reason first, in the box above") end
+    outcomeIndex = index
+    return G.councilSend()
+end
+views.council.ask = action(views.council, 148, 130, "Ask for changes", function() return G.councilAnswer(2, true) end)
+views.council.reject = action(views.council, 282, 70, "Reject", function() return G.councilAnswer(3, true) end)
+views.council.sealPath = action(views.council, 356, 106, "Seal this Path", function() return G.councilAnswer(1) end)
+for _, b in ipairs({views.council.ask, views.council.reject, views.council.sealPath}) do b:Hide() end
+-- 0.117.0: C6. The Mentor's summary, or every quest on the Squire's Path.
+views.mentor.full = action(views.mentor, 456, 140, "Open the full tree", function()
+    G.mentorFull = not G.mentorFull
+    refresh()
 end)
+views.mentor.full:Hide()
 
 -- Inner Council deed actions
 action(views.deeds, 0, 64, "Previous", function() deedIndex = deedIndex - 1; refresh() end)
@@ -5453,7 +5470,7 @@ end)
 -- Mentor actions
 action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1; refresh() end)
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
-action(views.mentor, 148, 230, "Send note to Inner Council", function()
+views.mentor.send = action(views.mentor, 148, 230, "Send note to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
     assert(row, "No Squire Path selected")
@@ -5464,7 +5481,7 @@ action(views.mentor, 148, 230, "Send note to Inner Council", function()
     refresh()
     return "Note sent to Inner Council. It approves nothing."
 end)
-action(views.mentor, 382, 180, "Let Squire read note", function()
+views.mentor.consent = action(views.mentor, 382, 180, "Let Squire read note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = entries("asMentor")[mentorIndex]
     assert(row and row.entry.myNote, "Send a note to Inner Council first")
@@ -6157,6 +6174,12 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "pathreview", about = "Compact Path review: your own sent Path as Inner Council reads it, one branch at a time", run = function()
+    if not G.featureOn("pathreview") then return "Compact Path review is off in Settings, Feature switches" end
+    if not (db.myPlan and db.myPlan.json) then return "Send a Path first. Then this shows it as Inner Council reads it" end
+    for line in G.describePlanBranches({plan = db.myPlan.json, asCouncil = true}, false):gmatch("[^\n]+") do print("|cffbb9a6eBlack Ledger:|r " .. line) end
+    return "That is your Path as Inner Council reads it. Nothing was sent"
 end})
 ns.addTest({key = "pathset", about = "Path settings: each choice under Settings, The Path said in chat", run = function()
     local u, s = db.ui, G.trackerUi().trackers.path

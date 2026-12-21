@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.117.0"] = "Inner Council and Mentors read a Path one branch at a time. Seal this Path, Ask for changes and Reject are one click each",
     ["0.116.0"] = "Settings, The Path holds the tracker, tile size, alerts, branch icons and the Sacrifice sound. Clear can be undone",
     ["0.115.0"] = "The Sacrifice button always shows in a dungeon. It lights up when you target the dead final boss",
     ["0.114.0"] = "A tile in Plan my Path opens its quest on a card. Prepare for Ascension checks your Path before it is sent",
@@ -325,6 +326,10 @@ ns.BUTTON_HELP = {
     ["Save birthday"] = "Saves the day and month in the box.", ["Clear birthday"] = "Removes your birthday.",
     ["Import judgment"] = "Reads the judgment pasted in the box.", ["Update evidence"] = "Opens Evidence to send more for this quest.",
     ["Send to Inner Council"] = "Sends your planned Path to Inner Council to approve.",
+    ["Ask for changes"] = "Sends the Path back with your reason. The member changes it and sends it again.",
+    ["Reject"] = "Refuses this Path with your reason. The member is told.",
+    ["Seal this Path"] = "Proposes the approval and adds your seal. It needs the Arch Lich and two Officers.",
+    ["Open the full tree"] = "Lists every quest on the Squire's Path by branch. Select again for the summary.",
     ["Clear"] = "Empties your plan. Select it again to undo, until your next pick. Nothing is sent.",
     ["Save my plan"] = "Keeps your plan on this character. Proof opens once you are an Initiate.",
     ["Prepare for Ascension"] = "Opens the ready check: what your Path still needs before it is sent.",

@@ -173,7 +173,7 @@ local function newClient(player)
     -- The clients are members who already use the Black Ledger. A new install is tested on its own (0.112.0).
     -- The older checks walk the three-branch tree and the old Sacrifice button. The compact planner (0.113.0) and the
     -- stated Sacrifice button (0.115.0) are switched on for their own checks at the end.
-    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false}}}
+    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false}}}
     local ns = {}
     for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
@@ -9663,6 +9663,107 @@ do
     check(ns.WHATS_NEW["0.116.0"] ~= nil, "What's new has a line for it")
     db.planPicks, db.planChoices, VP.treePlanning, VP.planBranch = savePicks, saveChoices, wasPlanning, wasBranch
     VP.openTab("mypath")
+end
+
+-- 0.117.0: the compact Path review for Inner Council and the Mentor.
+do
+    local RP, rns = rumor.ns.panel, rumor.ns
+    local re = rumor.ns.panelEnv
+    local rdb = re.db
+    local rule, picks, perBranch, legacy = rns.PICK_RULES.Initiate, {}, {0, 0, 0}, 0
+    local function pickWhere(want)
+        for _, id in ipairs(rns.pickable("Initiate")) do
+            local q = rns.catalog[id]
+            if #picks < rule.picks and want(q) then
+                local seen = false
+                for _, p in ipairs(picks) do if p == id then seen = true end end
+                if not seen then
+                    picks[#picks+1] = id
+                    local br = rns.branchOf(q.activity)
+                    perBranch[br] = perBranch[br] + 1
+                    if q.activity == "Legacy" then legacy = legacy + 1 end
+                end
+            end
+        end
+    end
+    pickWhere(function(q) return q.activity == "Legacy" and legacy < rule.legacy end)
+    pickWhere(function(q) return perBranch[rns.branchOf(q.activity)] < rule.perBranch end)
+    pickWhere(function() return true end)
+    local chosen, electives, favor, grew = {}, {}, 0, true
+    local need = rns.pathTarget("Initiate", true).oath
+    while favor < need and grew do
+        grew = false
+        for _, id in ipairs(rns.questsFor("Initiate", "Elective")) do
+            if favor < need and not chosen[id] and rns.treeCanAdd("Initiate", id, chosen) then
+                chosen[id] = true; electives[#electives+1] = id; favor = favor + rns.catalog[id].favor; grew = true
+            end
+        end
+    end
+    local plan = rns.buildPlan({rank = "Initiate", character = "Vigil", picks = picks, electives = electives})
+    rdb.received = rdb.received or {}
+    local KEY = rns.decode(plan).draftId
+    local keepEntry = rdb.received and rdb.received[KEY]
+    rdb.received = rdb.received or {}
+    rdb.received[KEY] = {plan = plan, asCouncil = true, asMentor = true, character = "Vigil", rank = "Initiate", receivedAt = 2 ^ 40}
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    local keepIndex, keepMentor = re.councilIndex, re.mentorIndex
+    re.councilIndex = 999
+    -- Off: the screen as before.
+    rns.setFeature(rdb.ui, "pathreview", false)
+    RP.openTab("council"); RP.openView("council")
+    local cv = re.views.council
+    check(cv.send.shown and cv.outcome.shown and not cv.sealPath.shown and anyText(rumor, "Decision notes for the member"), "with Compact Path review off, the Council screen is as before")
+    rns.setFeature(rdb.ui, "pathreview", true)
+    re.refresh()
+    check(anyText(rumor, "Paths to seal (") and anyText(rumor, "Reason, for the member"), "Inner Council's screen reads Paths to seal and asks for a reason")
+    local details = rumor.env.UDLBlackLedgerCouncilScroll
+    local text = RP.describePlanBranches(rdb.received[KEY], false)
+    check(text:find("DREAD", 1, true) and text:find("WAR", 1, true) and text:find("SKULLS", 1, true) and text:find("The guild's blade", 1, true)
+        and text:find("THREE SEALS", 1, true) and text:find("None yet. It needs the Arch Lich and two Officers", 1, true),
+        "the Path is shown one branch at a time, with where the three seals stand")
+    check(not text:find(", Mandatory\n", 1, true) and RP.describePlanBranches(rdb.received[KEY], true):find(", Mandatory", 1, true), "the full view lists the Mandatory quests too")
+    check(not cv.send.shown and not cv.outcome.shown and cv.ask.shown and cv.reject.shown and cv.sealPath.shown, "one button for each answer stands in for the cycling button")
+    rumor.env.UDLBlackLedgerDecisionNotes:SetText("")
+    cv.reject.scripts.OnClick(cv.reject)
+    check(not rdb.received[KEY].status and re.status.text:find("Write the reason first", 1, true), "Reject needs a reason")
+    local singleLine = {}
+    for _, w in ipairs(rumor.env.frames) do
+        if w.kind == "EditBox" and w.scripts.OnEnterPressed then singleLine[#singleLine+1] = w end
+    end
+    singleLine[2]:SetText("BL-TEST-117")
+    rumor.env.UDLBlackLedgerDecisionNotes:SetText("Too few Legacy quests.")
+    cv.ask.scripts.OnClick(cv.ask)
+    check(rdb.received[KEY].status == "Revision required", "Ask for changes sends the Path back")
+    check(not cv.sealPath.shown and RP.describePlanBranches(rdb.received[KEY], false):find("Decision sent: Revision required", 1, true), "an answered Path offers no second answer")
+    -- Seal this Path proposes the approval, and the line counts the seals.
+    rdb.received[KEY].status = nil
+    re.refresh()
+    singleLine[2]:SetText("BL-TEST-117")
+    rumor.env.UDLBlackLedgerDecisionNotes:SetText("Approved.")
+    local before = {}
+    for k in pairs(rdb.seals or {}) do before[k] = true end
+    cv.sealPath.scripts.OnClick(cv.sealPath)
+    local line, n = rns.pathSealLine(rdb, "Vigil")
+    check(n >= 1 and line:find("Officers 1 of 2", 1, true) and re.status.text:find("proposed", 1, true), "Seal this Path proposes the approval and the line counts the seals")
+    for k in pairs(rdb.seals or {}) do if not before[k] then rdb.seals[k] = nil end end
+    -- The Mentor.
+    re.mentorIndex = 999
+    RP.mentorFull = nil
+    re.refreshMentor()
+    local mv = re.views.mentor
+    check(re.mentorHeading.text:find("My Squire (", 1, true) and mv.full.shown and mv.full.text == "Open the full tree" and mv.send.text == "Send note"
+        and mv.consent.text == "Let my Squire read this note", "the Mentor's screen reads My Squire, with the three buttons on one row")
+    mv.full.scripts.OnClick(mv.full)
+    check(RP.mentorFull and mv.full.text == "Back to the summary", "Open the full tree lists every quest, and goes back")
+    RP.mentorFull = nil
+    rns.setFeature(rdb.ui, "pathreview", false)
+    re.refreshMentor()
+    check(not mv.full.shown and mv.send.text == "Send note to Inner Council" and mv.consent.text == "Let Squire read note", "off, the Mentor screen is as before")
+    rns.setFeature(rdb.ui, "pathreview", true)
+    rdb.received[KEY] = keepEntry
+    re.councilIndex, re.mentorIndex = keepIndex, keepMentor
+    re.refresh()
+    check(rns.WHATS_NEW["0.117.0"] ~= nil, "What's new has a line for it")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
