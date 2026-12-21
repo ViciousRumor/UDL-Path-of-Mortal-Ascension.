@@ -154,12 +154,22 @@ evidenceHeading = label(views.evidence, 0, "GameFontNormalLarge")
 views.evidence.codeLabel = label(views.evidence, -31)
 -- shared: petitionOutput
 evidenceInput = editor(views.evidence, "UDLBlackLedgerEvidenceInput", -52, -138, "TOPRIGHT", function(text)
-    if evidenceKey then evidenceDrafts[evidenceKey] = text end
+    if evidenceKey then
+        evidenceDrafts[evidenceKey] = text
+        -- Deed page (0.127.0): the draft is kept in saved data until it is sent.
+        if db and G.featureOn("deedpage") then
+            db.evidenceDrafts = db.evidenceDrafts or {}
+            db.evidenceDrafts[evidenceKey] = text:find("%S") and text or nil
+        end
+    end
     if petitionOutput and petitionOutput:GetText() ~= "" then petitionOutput:SetText("") end
 end)
 G.sendLine = label(views.evidence, -153)
 G.sendLine:SetText("Petition to copy")
 petitionOutput = editor(views.evidence, "UDLBlackLedgerPetitionOutput", -174, 48)
+-- The deed page (0.127.0): Inner Council's answer where the petition box was. The website route folds under By hand.
+G.answerDetails = scrollText(views.evidence, "UDLBlackLedgerAnswerScroll", -174, 48)
+G.answerArea = _G.UDLBlackLedgerAnswerScroll
 
 judgmentHeading = label(views.judgments, 0, "GameFontNormalLarge")
 judgmentDetails = scrollText(views.judgments, "UDLBlackLedgerJudgmentFeedbackScroll", -48, -149, "TOPRIGHT")
@@ -1215,7 +1225,7 @@ function refresh()
     questHeading:SetText(heading)
     evidenceHeading:SetText(heading)
     judgmentHeading:SetText(heading)
-    questMeta:SetText(quest and ("%d / %d - %s"):format(selected, #path.quests, id) or "")
+    questMeta:SetText(quest and (G.deedChipOf(id) .. ("%d / %d - %s"):format(selected, #path.quests, id)) or "")
     local rows = {}
     if quest then
         for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "• " .. safeText(objective) end
@@ -1249,11 +1259,13 @@ function refresh()
     end
     if evidenceKey ~= key then
         evidenceKey = key
-        evidenceInput:SetText(evidenceDrafts[key] or "")
+        evidenceInput:SetText(evidenceDrafts[key] or (G.featureOn("deedpage") and db.evidenceDrafts and db.evidenceDrafts[key]) or "")
         petitionOutput:SetText("")
     end
     cards.quests.caption:SetText(path and (#path.quests .. " assigned quests") or "Browse assigned quests")
-    cards.judgments.caption:SetText(judgment and safeText(judgment.status) or "Read Council feedback")
+    cards.judgments.caption:SetText(id and G.featureOn("deedstates") and G.deedStateOf(id)
+        or judgment and safeText(judgment.status) or "Read Council feedback")
+    if G.drawDeedPage then G.drawDeedPage(id) end
     views.judgments.revise:SetShown(judgment and judgment.status == "Revision required" or false)
 end
 G.showView = showView
@@ -1554,29 +1566,7 @@ G.attachLogButton = action(views.evidence, 156, 150, "Attach game log", function
     return #lines .. " log entries attached. Inner Council can ask the guild members named in them to confirm." .. (G.mtAttachNote and G.mtAttachNote(lines) or "")
 end)
 
-action(views.evidence, 0, 150, "Send evidence", function()
-    assert(current(), "Import your approved Path first")
-    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
-    assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
-    local treeOpen, why = G.gateFor(current())
-    assert(treeOpen, why)
-    assert(courier, "Not ready yet. Try again in a moment.")
-    local json = ns.exportPetition(ns.petition(db.path, current(), G.sendEvidenceText(evidenceInput:GetText(), current())))
-    local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
-    local council = false
-    for name in pairs(recipients) do if roster[name] and roster[name].rank == "Inner Council" then council = true end end
-    assert(council, "No Inner Council members found in the guild roster")
-    db.sentPetitions = db.sentPetitions or {}
-    db.sentPetitions[current()] = courier.post(json, recipients, "Deed")
-    db.sentAt = db.sentAt or {}
-    db.sentAt[current()] = time()
-    petitionOutput:SetText(json)
-    refresh()
-    if G.featureOn("nocapture") and not G.hasCapture(current()) then
-        return "Evidence sent with no proof captured. Inner Council may ask you for a screenshot."
-    end
-    return "Evidence sent to Inner Council and the Knights while online. Keep your proof ready."
-end)
+G.sendButton = action(views.evidence, 0, 150, "Send evidence", function() return G.sendEvidence() end)
 
 action(views.evidence, 466, 80, "Say code", function()
     assert(current(), "Import your approved Path first")
@@ -1585,6 +1575,17 @@ action(views.evidence, 466, 80, "Say code", function()
     SendChatMessage("Black Ledger evidence code " .. code, "SAY")
     return "Code said in /say. Take your screenshot with it showing in chat."
 end)
+G.byHandButton = action(views.evidence, 0, 84, "By hand", function() return G.toggleByHand() end)
+G.byHandButton:ClearAllPoints()
+G.byHandButton:SetPoint("TOPRIGHT", views.evidence, "TOPRIGHT", 0, -148)
+G.byHandButton:SetHeight(22)
+G.pasteJudgmentButton = action(views.evidence, 0, 120, "Paste judgment", function()
+    showView("judgments")
+    judgmentInput:SetFocus()
+end)
+G.pasteJudgmentButton:ClearAllPoints()
+G.pasteJudgmentButton:SetPoint("TOPRIGHT", views.evidence, "TOPRIGHT", -88, -148)
+G.pasteJudgmentButton:SetHeight(22)
 action(views.evidence, 312, 150, "Cite attendance", function()
     assert(current(), "Import your approved Path first")
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
@@ -3896,6 +3897,11 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "deedstates", about = "Deed states: the eight state words as chips, with the next step for each", run = function()
+    local parts = {}
+    for _, st in ipairs(ns.DEED_STATES) do parts[#parts+1] = ns.deedChip(st) end
+    return table.concat(parts, " ") .. " Your deeds show theirs on Deed evidence, the Favor ledger and My Path."
+end})
 ns.addTest({key = "proofsend", about = "Proof at send: a sample stamp with its evidence code for 5 seconds, and what Send evidence adds", run = function()
     G.proof = {mode = "stamp", sample = true, at = time(), shown = {},
         info = {questName = "Sample deed", branch = "Sample branch", character = me, rank = "Initiate", code = "AB12CD"}}
@@ -6234,9 +6240,21 @@ ns.shape("path", {line = "Your approved Path: what is done, what is next, and wh
 ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
 ns.shape("readiness", {line = "What is left before your next rank"})
 ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs"})
+-- With Deed page on, the main button follows the deed's state (G.evidenceMain).
 ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read the answer",
-    main = {label = "Judgments", show = function() return ns.mergeHost(db.ui, "judgments") ~= nil and cards.judgments:IsShown() end,
-        run = function() showView("judgments") end}})
+    main = {label = function()
+            if G.featureOn("deedpage") and current() then return (G.evidenceMain()) end
+            return "Judgments"
+        end,
+        show = function()
+            if G.featureOn("deedpage") and current() then return G.evidenceMain() ~= nil end
+            return ns.mergeHost(db.ui, "judgments") ~= nil and cards.judgments:IsShown()
+        end,
+        run = function()
+            local _, run = G.evidenceMain()
+            if run then return run() end
+            showView("judgments")
+        end}})
 ns.shape("judgments", {line = "What Inner Council said about the proof you sent", main = G.mergeBack("judgments")})
 ns.shape("favor", {line = "The Favor that Inner Council authorized, quest by quest"})
 ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and judged by Inner Council"})

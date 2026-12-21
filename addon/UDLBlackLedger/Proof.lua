@@ -78,3 +78,35 @@ function ns.proofLogLines(db, questId, since)
     end
     return lines
 end
+
+-- One deed, one state (0.127.0, owner, Decide row 152). The same eight words everywhere a deed's state shows.
+-- Each is read from a record that exists: no state is invented.
+ns.DEED_STATES = {"Open", "Proof taken", "Sent", "Revision asked", "Rejected", "Verified", "Favor authorized", "Closed"}
+ns.DEED_STATE_COLOR = {["Open"] = "e0b85a", ["Proof taken"] = "d8c5a7", ["Sent"] = "c4b398", ["Revision asked"] = "e07a50",
+    ["Rejected"] = "d04848", ["Verified"] = "8fd18f", ["Favor authorized"] = "6fe06f", ["Closed"] = "8a7f70"}
+ns.DEED_NEXT = {["Open"] = "Capture proof, then send it", ["Proof taken"] = "Send your evidence",
+    ["Sent"] = "Inner Council has it", ["Revision asked"] = "Inner Council asks for more: read the answer below",
+    ["Rejected"] = "Inner Council refused it: read the answer below", ["Verified"] = "Verified. Favor waits on Inner Council",
+    ["Favor authorized"] = "Done. The Favor is authorized", ["Closed"] = "Finish the row below on the Bone Tree first"}
+
+-- gateOpen: false when the deed's Bone Tree row is not open yet (G.gateFor), nil when not known.
+function ns.deedState(db, id, gateOpen)
+    if db.credits and db.credits[id] then return "Favor authorized" end
+    local j = db.judgments and db.judgments[id]
+    local sentAt = db.sentAt and tonumber(db.sentAt[id]) or nil
+    local sent = db.sentPetitions and db.sentPetitions[id] ~= nil
+    if j and j.status == "Verified" then return "Verified" end
+    -- Evidence sent again after Inner Council answered is Sent once more.
+    local resent = j and sent and sentAt and j.storedAt and sentAt > j.storedAt
+    if j and j.status == "Revision required" and not resent then return "Revision asked" end
+    if j and j.status == "Rejected" and not resent then return "Rejected" end
+    if sent then return "Sent" end
+    if gateOpen == false then return "Closed" end
+    for _, r in ipairs(ns.proofsFor(db, id)) do if r.state == "Captured" then return "Proof taken" end end
+    return "Open"
+end
+
+-- The state as a chip in its color, for text lines.
+function ns.deedChip(state)
+    return "|cff" .. (ns.DEED_STATE_COLOR[state] or "c4b398") .. "[" .. tostring(state) .. "]|r"
+end

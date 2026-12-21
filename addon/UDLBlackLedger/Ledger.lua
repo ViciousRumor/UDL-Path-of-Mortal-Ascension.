@@ -98,6 +98,8 @@ function ns.storeJudgment(db, id, judgment)
     if previous and previous.recordedAt >= judgment.recordedAt then
         return false
     end
+    -- When it reached this character, so evidence sent again after it reads Sent (ns.deedState).
+    judgment.storedAt = judgment.storedAt or time()
     db.judgments[id] = judgment
     return true
 end

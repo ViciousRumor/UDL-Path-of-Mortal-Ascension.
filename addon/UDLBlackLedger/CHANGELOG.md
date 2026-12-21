@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.127.0
+- **Eight deed states** (Decide row 152). Open, Proof taken, Sent, Revision asked, Rejected, Verified, Favor authorized, Closed, as a colored chip on Deed evidence, the Quest journal, the Favor ledger, My Path and the Judgments card.
+- **The deed page.** Deed evidence shows Inner Council's answer below your words, with the next step for the deed's state.
+- **One main button.** The header button follows the state: Capture Proof, Send evidence or Send again. The page's own Send evidence steps aside while it sends.
+- **Website route folded** (Decide row 149). The petition box and the paste box fold under By hand. Paste judgment opens the paste box.
+- **Kept drafts.** What you type for a deed stays in saved data until you send it, across a reload.
+- New alert, Deed judged, when Inner Council answers your deed evidence.
+- New switches in Settings, Feature switches: Deed states, Deed page, Website route folded. /bl test deedstates lists the eight states.
+
 ## 0.126.1
 - **Records go only to guildmates with the Black Ledger.** A record waits for a member until their addon says hello, then goes at once.
 - **Fewer retries.** A record still unanswered after 3 tries waits longer each time, up to an hour, instead of every 2 minutes.
