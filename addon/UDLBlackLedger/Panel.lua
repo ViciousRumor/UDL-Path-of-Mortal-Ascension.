@@ -6146,6 +6146,32 @@ ns.shape("intel", {line = "Nearby enemies, threat, gank map, after-action report
 ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", section = "Maps and war fronts", main = G.mergeBack("warfront")})
 -- 0.113.0: overhaul stage 4, the Path tab on the frame. Plan my Path and Readiness are tabs on My Path, and
 -- Judgments opens from Deed evidence. Each screen states its one line.
+-- 0.120.0: overhaul stage 4, the Guild tab on the frame. Three screens merge into their hosts.
+ns.shape("daily", {line = "Three small tasks a day, and thanks for the members who helped you"})
+ns.shape("lfg", {line = "Who is up for a run right now, and what they are up for"})
+ns.shape("ask", {line = "Ask the guild anything, and answer the questions of others"})
+ns.shape("news", {line = "What the guild did lately, and the week's fighting told as a story",
+    main = {label = "War Chronicle", show = function() return cards.warchronicle:IsShown() end, run = function() showView("warchronicle") end},
+    empty = function(d)
+        if #(d.news or {}) == 0 then return "No news yet. Kills, promotions and events are written here as they happen" end
+    end})
+ns.shape("guildnotices", {line = "What Inner Council tells the whole guild"})
+ns.shape("calendar", {line = "Guild events, who signed up, and new events", section = "Calendar",
+    main = {label = "New event", show = function() return cards.postevent:IsShown() end, run = function() showView("postevent") end}})
+ns.shape("guildmap", {line = "Guild members on your maps, and what you share of your own place", section = "Guild Map"})
+ns.shape("polls", {line = "Questions Inner Council puts to the guild. Every member may vote",
+    empty = function(d)
+        if #ns.polls(d) == 0 and myRank() ~= "Inner Council" then return "No poll is open. Inner Council asks the guild here, and every member may vote" end
+    end})
+ns.shape("standings", {line = "This week's best, the guild goal, bounties and attendance"})
+ns.shape("handbook", {line = "The Sovereign Archive: the guild's rules and guides, and what every name means",
+    main = {label = "Words and names", show = function() return cards.words:IsShown() end, run = function() showView("words") end}})
+ns.shape("recruitment", {line = "Lines that call the living to the guild, and who may post them"})
+ns.shape("bonegames", {line = "Guessing games: prophecies staked with Souls, and the weekly Draft of guildmates"})
+ns.shape("saga", {line = "The guild's story, written from what its members did, and the epithets they earned"})
+ns.shape("postevent", {line = "Post a dungeon, raid or battleground to the Calendar", section = "Calendar", main = G.mergeBack("postevent")})
+ns.shape("warchronicle", {line = "The week's fighting as a story to share", main = G.mergeBack("warchronicle")})
+ns.shape("words", {line = "What every name in the Black Ledger means, in one line", main = G.mergeBack("words")})
 -- 0.119.0: overhaul stage 4, the PvE tab on the frame.
 ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and boss cards", section = "Bone Deck",
     main = {label = "Dungeon guide", show = function() return ns.pveGuide ~= nil and G.featureOn("pveguide") end,
@@ -6186,6 +6212,17 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "guildtab", about = "Guild tab: opens Calendar, Guild News and the Handbook for 2 seconds each, with what merged into them", run = function()
+    if not G.featureOn("merges") then return "Merged screens are off in Settings, Feature switches" end
+    local shown = {}
+    for i, key in ipairs({"calendar", "news", "handbook"}) do
+        if cards[key] and cards[key]:IsShown() then
+            shown[#shown+1] = G.titles[key]
+            if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After((#shown - 1) * 2, function() pcall(showView, key) end) else pcall(showView, key) end
+        end
+    end
+    return "Opening " .. table.concat(shown, ", ") .. ". New event, War Chronicle and Words and names are their main buttons"
 end})
 ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says which trackers and switches are merged", run = function()
     if cards.runs and cards.runs:IsShown() then showView("runs") end

@@ -8573,6 +8573,8 @@ do
     check(VP.gear.shown, "and on shows it")
     -- A screen states its parts: one line, a main button, an empty state.
     local ran = 0
+    local keepHandbook = ns.SHAPES.handbook   -- 0.120.0: the Handbook has its own shape. It is put back below.
+    ns.SHAPES.handbook = nil
     ns.shape("handbook", {main = {label = "Open the guide", run = function() ran = ran + 1; return "Guide opened." end, show = function() return true end}})
     VP.openView("handbook")
     check(VP.mainButton.shown and VP.mainButton.label.text == "Open the guide", "a screen's main button shows beside Back")
@@ -8595,6 +8597,7 @@ do
     check(not VP.emptyState.shown, "a screen with something to show has no empty state")
     ns.SHAPES.handbook = nil
     check(ns.shapeLine("x", "A caption.") == "A caption" and ns.shapeLine("handbook", nil) == "", "the one line is the caption without its end period")
+    ns.SHAPES.handbook = keepHandbook
     check(#ns.shapeProblems({{key = "a", title = "A", caption = string.rep("x", 111)}, {key = "b", title = "", caption = "ok"}, {key = "c", title = "C"}}) == 3,
         "the One line test names a long line, a missing title and a missing line")
     -- /bl test shape: a sample on the open screen.
@@ -9870,6 +9873,49 @@ do
     ui.partsMoved = keepMoved
     VP.drawTrackers()
     check(ns.WHATS_NEW["0.119.0"] ~= nil, "What's new has a line for it")
+end
+
+-- 0.120.0: overhaul stage 4, the Guild tab on the frame.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local ui = pe.db.ui
+    local cards = pe.cards
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    ns.setFeature(ui, "merges", true)
+    check(ns.MERGES.postevent == "calendar" and ns.MERGES.warchronicle == "news" and ns.MERGES.words == "handbook", "the three Guild merges of Take stock")
+    for _, key in ipairs({"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "guildmap", "polls", "standings", "handbook", "recruitment",
+        "bonegames", "warchronicle", "saga", "words"}) do
+        local line = ns.shapeOf(key).line
+        check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
+    end
+    for _, pair in ipairs({{"calendar", "postevent", "New event"}, {"news", "warchronicle", "War Chronicle"}, {"handbook", "words", "Words and names"}}) do
+        local host, part, label = pair[1], pair[2], pair[3]
+        if cards[host].shown and cards[part].shown then
+            ui.hidden[part] = true
+            VP.openView(host)
+            check(cards[part].offMenu and not cards[host].offMenu and ui.hidden[part] == nil, label .. " leaves the menu, and a hidden choice on it is dropped")
+            check(VP.mainButton.shown and VP.mainButton.label.text == label, VP.titles[host] .. " has the main button " .. label)
+            VP.mainButton.scripts.OnClick(VP.mainButton)
+            check(VP.nav.view == part and VP.headerTitle.text == VP.titles[host] .. ": " .. VP.titles[part], label .. " opens under its host's name")
+            check(VP.mainButton.shown and VP.mainButton.label.text == VP.titles[host], "and its main button leads back")
+            VP.mainButton.scripts.OnClick(VP.mainButton)
+            check(VP.nav.view == host, "back on " .. VP.titles[host])
+        end
+    end
+    local text = ns.shapeEmpty("news", {news = {}})
+    check(text and text:find("No news yet", 1, true) and not ns.shapeEmpty("news", {news = {{}}}), "Guild News says what to expect when it is empty")
+    VP.openView("guildmap"); VP.gearToggle()
+    check(VP.gearPanel.all.label.text == "More in Settings: Guild Map", "the Guild Map gear links to its settings")
+    VP.gearClose()
+    check(#VP.shapeProblems() == 0, "every screen still has a title and one line")
+    ns.setFeature(ui, "merges", false)
+    VP.openView("calendar")
+    check(not cards.postevent.offMenu, "the switch off: New event has its own menu row again")
+    ns.setFeature(ui, "merges", true)
+    check(ns.TEST_BY.guildtab.run():find("Opening ", 1, true), "/bl test guildtab runs")
+    check(ns.WHATS_NEW["0.120.0"] ~= nil, "What's new has a line for it")
+    VP.openTab("mypath")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

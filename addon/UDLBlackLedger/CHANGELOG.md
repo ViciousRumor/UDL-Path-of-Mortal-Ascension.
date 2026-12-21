@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.120.0
+- **The Guild tab on the frame.** Overhaul stage 4. All 16 Guild screens state their one line.
+- **Three merges,** from Take stock. Each merged screen leaves the menu and opens from its host's main button:
+- New event opens from Calendar.
+- War Chronicle opens from Guild News (Decide row 129).
+- Words and names opens from the Handbook. Search and every ? still reach it.
+- A hidden choice on a merged screen is dropped, so it shows again (Decide row 131).
+- Guild News says what to expect when there is no news. Polls does the same for members.
+- The gears of Calendar and Guild Map lead to their own part of Settings.
+- Bone Games and the Saga Book carry a plain line beside the themed name.
+- Switch: Merged screens, as before. Off, each screen has its own menu row.
+- `/bl test guildtab` opens the three host screens in turn.
+
 ## 0.119.0
 - **The PvE tab on the frame.** Overhaul stage 4. Dungeons and raids and Bone Deck each state their one line.
 - Dungeons and raids has a main button, Dungeon guide, and says what to do when no run is recorded.
