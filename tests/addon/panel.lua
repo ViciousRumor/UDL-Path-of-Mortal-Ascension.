@@ -10573,4 +10573,55 @@ do
     vigil.ns.panelEnv.refresh()
 end
 
+-- 0.131.0: the guild setup, settings backups, and the rank ready alert.
+do
+    local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
+    local RP, rdb = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB
+    -- Only Inner Council publishes; the guild hears it.
+    check(not pcall(VP.publishGuildSetup), "a Squire cannot publish the guild setup")
+    check(RP.publishGuildSetup():find("guild setup", 1, true) and rdb.guildSetup, "Inner Council publishes its setup as the guild setup")
+    network()
+    check(vdb.guildSetup and vdb.guildSetup.author == rdb.guildSetup.author, "members receive the guild setup")
+    local forged = vns.buildGuildSetup({author = "Vigil", setup = rdb.guildSetup.setup})
+    check(vns.receiveHall(vdb, forged, vns.decode(forged), "Vigil", "Vigil", vigil.ns.panelEnv.roster) == nil, "a guild setup from anyone else is refused")
+    -- First-time setup offers it first.
+    local keepUi = vns.copyTable(vdb.ui)
+    local f = VP.setupAsk(true)
+    check(f.title.text:find("start with the guild setup", 1, true) and f.buttons[1].text == "Guild setup" and f.buttons[2].text == "Choose my own" and not f.buttons[3].shown,
+        "with a guild setup, setup offers it first")
+    f.buttons[2].scripts.OnClick(f.buttons[2])
+    check(f.title.text:find("1 of 3", 1, true), "Choose my own goes to the two questions")
+    f.close.scripts.OnClick(f.close)
+    f = VP.setupAsk(true)
+    f.buttons[1].scripts.OnClick(f.buttons[1])
+    check(f.title.text:find("3 of 3", 1, true) and f.line.text:find("guild setup is in use", 1, true) and vdb.ui.setup.guild, "Guild setup puts it in use")
+    f.buttons[1].scripts.OnClick(f.buttons[1])
+    -- Settings backups: ten at most, once a day, restore keeps the settings you had.
+    local db = {ui = {width = 700, features = {souls = false}}}
+    check(vns.backupSettings(db, 1000, 72000) and not vns.backupSettings(db, 2000, 72000), "one backup a day")
+    for i = 1, 12 do vns.backupSettings(db, 1000 + i * 100000) end
+    check(#db.settingsBackups == 10 and db.settingsBackups[1].at > db.settingsBackups[2].at, "ten backups at most, newest first")
+    db.settingsBackups[3].ui.width = 512
+    db.ui.width = 900
+    vns.restoreSettings(db, 3, 99999999)
+    check(db.ui.width == 512 and db.settingsBackups[1].ui.width == 900 and #db.settingsBackups == 10, "Restore puts a backup back and keeps the settings you had as the newest")
+    check(db.settingsBackups[1].ui.settingsBackups == nil, "a backup never holds the backups")
+    -- Rank ready: Inner Council hears once for each member and rank.
+    local keepReady, alerts = rumor.ns.councilReadiness, {}
+    local keepAlert = RP.alert
+    rumor.ns.councilReadiness = function(_, name, rank) return {ready = true, next = rank == "Initiate" and "Squire" or "Knight"} end
+    RP.alert = function(key, text) if key == "rankready" then alerts[#alerts+1] = text end end
+    rdb.rankReadyNoted = {}
+    local n = RP.rankReadyTick()
+    check(n > 0 and #alerts == n and alerts[1]:find("meets every gate for", 1, true), "Inner Council hears when a member is ready for the next rank")
+    check(RP.rankReadyTick() == 0, "and hears it once")
+    check(VP.rankReadyTick() == 0, "a Squire's addon never sends it")
+    rumor.ns.councilReadiness, RP.alert = keepReady, keepAlert
+    check(rumor.ns.TEST_BY.rankready.run():find("sample rank ready alert", 1, true), "/bl test rankready sends a sample")
+    check(vigil.ns.TEST_BY.backups.run() ~= nil, "/bl test backups says how many backups there are")
+    for k in pairs(vdb.ui) do vdb.ui[k] = nil end
+    for k, v in pairs(keepUi) do vdb.ui[k] = v end
+    vigil.ns.panelEnv.refresh()
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

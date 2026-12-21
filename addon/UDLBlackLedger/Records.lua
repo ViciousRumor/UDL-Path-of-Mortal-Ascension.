@@ -557,7 +557,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         or record.schema == "udl.council-note" or record.schema == "udl.conduct-warning" then
         return ns.receiveCommunity(db, json, record, sender, me, roster)
     elseif record.schema == "udl.hello" or record.schema == "udl.guild-notice" or record.schema == "udl.notice-read" or record.schema == "udl.recruit-rights"
-        or record.schema == "udl.attendance" then
+        or record.schema == "udl.attendance" or record.schema == "udl.guild-setup" then
         return ns.receiveHall(db, json, record, sender, me, roster)
     elseif record.schema == "udl.recruit-activity" or record.schema == "udl.recruit-report" or record.schema == "udl.recruit-ack" then
         return ns.receiveRecruit(db, json, record, sender, me, roster)

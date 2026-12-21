@@ -1375,7 +1375,8 @@ G.slash.setup = function(rest)
     verb = verb:lower()
     local run = ({save = function() return G.saveProfile(name) end, use = function() return G.useProfile(name) end,
         copy = G.copySetup, paste = function() G.openPasteSetup(); return "Paste a setup, then select Use this setup." end,
-        reset = G.resetSetup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
+        reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(db, time()); return "Your settings are backed up." end,
+        restore = G.restoreSettingsBackup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
     local ok, msg = pcall(run)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
     return ok

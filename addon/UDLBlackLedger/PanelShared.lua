@@ -942,7 +942,11 @@ end
 function G.setupDraw()
     local f, st = G.setupFrameMake(), G.setupState
     local list
-    if st.step == 1 then
+    if st.step == 0 then
+        f.title:SetText("Setup: start with the guild setup?")
+        f.line:SetText(("Inner Council (%s) set a start for new members. Choose my own asks two questions"):format(safeText(db.guildSetup.author)))
+        list = {{key = "guild", name = "Guild setup"}, {key = "own", name = "Choose my own"}}
+    elseif st.step == 1 then
         f.title:SetText("Setup, 1 of 3: what do you do most?")
         f.line:SetText("Your answer picks your screens and trackers. You can change any of it later")
         list = ns.SETUP_FOCUS
@@ -971,14 +975,26 @@ end
 function G.setupAsk(force)
     if not (db and db.ui) then return nil end
     if not force and not (db.ui.setupAsk and G.featureOn("setup")) then return nil end
-    G.setupState = {step = 1}
+    -- 0.131.0: Inner Council's guild setup is offered first, when there is one.
+    local guild = G.featureOn("guildsetup") and db.guildSetup and ns.readSetupText(db.guildSetup.setup)
+    G.setupState = {step = guild and 0 or 1}
     return G.setupDraw()
 end
 
 function G.setupPick(key)
     local st = G.setupState
     assert(st, "Setup is not open")
-    if st.step == 1 then st.focus = key; st.step = 2
+    if st.step == 0 then
+        if key == "guild" then
+            local r = ns.readSetupText(db.guildSetup.setup)
+            ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
+            db.ui.setup, db.ui.setupAsk = {guild = true, at = time()}, nil
+            st.step = 3
+            st.done = "The guild setup is in use: " .. #r.trackers .. " trackers. Run setup on Home asks again"
+            if G.drawTrackers then G.drawTrackers() end
+            if frame and frame:IsShown() then refresh() end
+        else st.step = 1 end
+    elseif st.step == 1 then st.focus = key; st.step = 2
     elseif st.step == 2 then
         local focus, amount, p = ns.applySetup(db.ui, st.focus, key, G.allTrackerKeys())
         st.step = 3
@@ -1095,6 +1111,52 @@ function G.usePastedSetup()
     if G.drawTrackers then G.drawTrackers() end
     refresh(); G.apply()
     return "Setup " .. r.name .. " is in use: " .. #r.trackers .. " trackers."
+end
+
+-- Inner Council publishes this character's setup as the guild setup.
+function G.publishGuildSetup()
+    assert(courier, "Not ready yet. Try again in a moment.")
+    assert(myRank() == "Inner Council", "Only Officers and the Arch Lich publish the guild setup")
+    local json = ns.buildGuildSetup({author = me, setup = ns.setupText(ns.setupRecord(db.ui, "Guild setup"))})
+    local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
+    courier.broadcast(json)
+    return "Your setup is now the guild setup. New members are offered it first"
+end
+
+-- Backups of settings: once a day at login, ten kept. G.backupPick is the one Restore uses.
+function G.settingsBackupTick()
+    if not (db and db.ui and G.featureOn("setupbackups")) then return false end
+    return ns.backupSettings(db, time(), 20 * 3600)
+end
+
+function G.restoreSettingsBackup()
+    local list = db.settingsBackups or {}
+    local i = math.max(1, math.min(G.backupPick or 1, #list))
+    local at = ns.restoreSettings(db, i, time())
+    G.backupPick = 1
+    if G.drawTrackers then G.drawTrackers() end
+    refresh(); G.apply()
+    return "Settings from " .. date("%d %b %H:%M", at) .. " restored. Your settings before it are the newest backup"
+end
+
+-- Rank ready (0.131.0): Inner Council hears once when a member's record meets every gate for the next rank.
+function G.rankReadyTick()
+    if not (db and myRank() == "Inner Council" and G.featureOn("rankready")) then return 0 end
+    db.rankReadyNoted = type(db.rankReadyNoted) == "table" and db.rankReadyNoted or {}
+    local n = 0
+    for _, row in ipairs(rankRows()) do
+        if row.rank == "Initiate" or row.rank == "Squire" then
+            local ok, r = pcall(ns.councilReadiness, db, row.name, row.rank)
+            local noteKey = row.name:lower() .. "|" .. row.rank
+            if ok and r and r.ready and not db.rankReadyNoted[noteKey] then
+                db.rankReadyNoted[noteKey] = time()
+                n = n + 1
+                G.alert("rankready", ("%s meets every gate for %s. Open Council, Ranks"):format(safeText(row.name), tostring(r.next or "the next rank")), {subject = noteKey})
+            end
+        end
+    end
+    return n
 end
 
 function G.resetSetup()
@@ -3477,6 +3539,24 @@ function G.buildFoundationSettings(ui)
     G.settingButton(ps, 150, 150, "Copy setup as text", function() print("|cffbb9a6eBlack Ledger:|r " .. G.copySetup()) end)
     G.settingButton(ps, 304, 120, "Paste a setup", function() G.openPasteSetup() end)
     G.settingButton(ps, 428, 130, "Reset to the start", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetSetup()) end)
+    local _, pb = G.settingRow("Settings backups")
+    G.settingButton(pb, 274, 60, "Older", function()
+        local n = #(db.settingsBackups or {})
+        G.backupPick = n > 0 and (G.backupPick or 1) % n + 1 or 1
+    end)
+    G.settingButton(pb, 338, 120, "Restore settings", function() local ok, msg = pcall(G.restoreSettingsBackup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
+    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(db, time()); G.backupPick = 1 end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local list = db.settingsBackups or {}
+        local b = list[math.max(1, math.min(G.backupPick or 1, #list))]
+        G.settingLabels[pb]:SetText(b and ("Settings backups: %d. Restore picks %s"):format(#list, date("%d %b %H:%M", b.at)) or "Settings backups: none yet")
+    end
+    local _, pg = G.settingRow("Guild setup")
+    G.settingButton(pg, 304, 150, "Publish my setup", function() local ok, msg = pcall(G.publishGuildSetup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local g = db.guildSetup
+        G.settingLabels[pg]:SetText(g and ("Guild setup: by %s, %s"):format(safeText(g.author), safeText(g.setAt:sub(1, 10))) or "Guild setup: none yet. Inner Council publishes one")
+    end
     local _, pf = G.settingRow("Folded screens")
     G.settingButton(pf, 304, 120, "Bring them back", function()
         local n = ns.unfold(ui())
@@ -3858,10 +3938,12 @@ function G.ezTick()
             -- First-time setup waits for the Guild Map question to be answered.
             if not db.ui.shareAsk then pcall(G.setupAsk) end
             if not (db.ui.shareAsk or G.setupState) then pcall(G.foldOffer) end
+            pcall(G.settingsBackupTick)
         end
     end
     pcall(G.drawDataBar)
     pcall(G.tourOffer)
+    if (G.rankReadyAt or 0) < now - 60 then G.rankReadyAt = now; pcall(G.rankReadyTick) end
     if G.tour and not frame:IsShown() and not G.tour.offer then G.tourEnd(false) end
 end
 

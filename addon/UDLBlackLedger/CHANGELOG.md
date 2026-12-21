@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.131.0
+- **Guild setup** (overhaul stage 5). Inner Council publishes its setup in Settings, Your setup, Publish my setup. First-time setup offers it first: Guild setup, or Choose my own for the two questions.
+- **Settings backups.** Your settings are kept once a day at login, ten copies, newest first. Restore settings puts one back in a click and keeps the settings you had as the newest backup. Back up now and Older are beside it.
+- **Rank ready alert.** Inner Council hears once, at once, when an Initiate or Squire meets every gate for the next rank. Promotion is still Inner Council's act.
+- New switches in Settings, Feature switches: Guild setup, Settings backups, Rank ready alert. /bl test rankready and /bl test backups. /bl setup publish, backup and restore.
+
 ## 0.130.0
 - **Fold away unused screens** (overhaul stage 5). Once a month the Black Ledger asks to fold away screens you never opened. It asks first, never offers Order or Council duties, and Settings, Folded screens brings them back in one click.
 - **Setups by name.** Save current setup keeps your switches, trackers and hidden screens under a name. /bl setup save Raid night, then /bl setup use Raid night. The same name saves over the old one.
