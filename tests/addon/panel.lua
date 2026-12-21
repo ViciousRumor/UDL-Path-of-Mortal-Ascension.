@@ -47,8 +47,14 @@ local function newClient(player)
         function methods:Hide() self.shown = false end
         function methods:SetShown(value) self.shown = value and true or false end
         function methods:IsShown() return self.shown end
-        function methods:GetWidth() return self.width end
-        function methods:GetHeight() return self.height end
+        function methods:GetWidth()
+            if rectOf and self.kind ~= "FontString" then local l, r = rectOf(self); if l then return r - l end end
+            return self.width
+        end
+        function methods:GetHeight()
+            if rectOf and self.kind ~= "FontString" then local _, _, b, t = rectOf(self); if b then return t - b end end
+            return self.height
+        end
         function methods:SetWidth(v) self.width = v; rawset(self, "sizedW", true) end
         function methods:SetHeight(v) self.height = v; rawset(self, "sizedH", true) end
         function methods:SetSize(wd, ht) self.width, self.height = wd, ht; rawset(self, "sizedW", true); rawset(self, "sizedH", true) end
