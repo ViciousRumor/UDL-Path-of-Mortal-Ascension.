@@ -103,7 +103,7 @@ ns.MERGE_LIST = {{"placebounty", "bounties"}, {"intel", "worldpvp"}, {"warfront"
     {"plan", "path"}, {"readiness", "path"}, {"judgments", "evidence"},
     {"postevent", "calendar"}, {"warchronicle", "news"}, {"words", "handbook"},
     {"examine", "orderexams"}, {"mentor", "ordermentor"}, {"memberrecord", "roster"}, {"evaluation", "roster"},
-    {"postnotice", "guildnotices"}, {"watch", "rosterbook"}, {"membernotes", "rosterbook"}, {"mentornotes", "myactivities"}}
+    {"postnotice", "guildnotices"}, {"cdeeds", "deeds"}, {"watch", "rosterbook"}, {"membernotes", "rosterbook"}, {"mentornotes", "myactivities"}}
 -- 0.122.0: a screen folds into its host only when the member can open the host. A Knight has Examinations but not
 -- Inner Council's Examinations (Order), so theirs stays on the menu. The panel sets this; nil means every host shows.
 ns.mergeShown = nil

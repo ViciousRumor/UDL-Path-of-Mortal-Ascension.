@@ -3897,6 +3897,12 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "councilqueue", about = "Council queue: the deed count, a sample proof strength line for each word, and Seal all waiting", run = function()
+    local parts = {G.councilCountLine() .. "."}
+    for _, word in ipairs({"witnessed", "matched", "log only", "picture only"}) do parts[#parts+1] = "Proof strength: " .. word .. "." end
+    parts[#parts+1] = G.featureOn("sealall") and ("Seal all waiting would seal " .. #G.sealsWaitingOnMe() .. ".") or "Seal all waiting is off."
+    return table.concat(parts, " ")
+end})
 ns.addTest({key = "deedstates", about = "Deed states: the eight state words as chips, with the next step for each", run = function()
     local parts = {}
     for _, st in ipairs(ns.DEED_STATES) do parts[#parts+1] = ns.deedChip(st) end
@@ -5454,24 +5460,17 @@ for _, r in ipairs({{"Weighted score", {{"weighted", "calc"}}}, {"Serious unreso
 action(views.seals, 0, 64, "Previous", function() sealIndex = sealIndex - 1; refresh() end)
 action(views.seals, 68, 52, "Next", function() sealIndex = sealIndex + 1; refresh() end)
 views.seals.seal = action(views.seals, 124, 120, "Seal", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    local seat = roster[me] and roster[me].seat
-    assert(seat == "Arch Lich" or seat == "Officer", "Only the Arch Lich and Officers seal")
     local row = ns.pendingSeals(db)[sealIndex]
     assert(row, "Nothing selected")
-    assert(not sealedByMe(row.entry), "You have already sealed this record")
-    local okR, rec = pcall(ns.decode, row.entry.json)
-    if okR and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
-        for _, p in pairs(db.petitions or {}) do
-            if ns.sameName(p.character, rec.petition.character) and p.questId == rec.petition.questId then G.assertWitnessRule(p) end
-        end
-    end
-    local wrapper, recipients, kind, reason = ns.seal(db, row.entry.json, row.entry.to, me, roster)
-    courier.post(wrapper, recipients, "Seal")
-    if afterReceive then afterReceive(kind, reason) end
+    local msg = G.sealRow(row)
     refresh()
-    return row.entry.done and "Sealed. The seals are complete and the record takes effect."
-        or ("Sealed. Still needs " .. ns.sealsWanted(row.entry) .. ".")
+    return msg
+end)
+-- 0.128.0 (owner, Decide row 150): seal every record still waiting on you. Each seal is your own act, two rounds kept.
+views.seals.sealAll = action(views.seals, 402, 150, "Seal all waiting", function()
+    local msg = G.sealAllWaiting()
+    refresh()
+    return msg
 end)
 action(views.seals, 248, 150, "Propose seat list", function()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -6268,8 +6267,15 @@ ns.shape("myrecord", {line = "Your rank changes, alts and birthday, as the guild
 -- 0.123.0: overhaul stage 4, the Council tab on the frame. Post Notice joins Guild Notices, Watch and Member Notes
 -- are tabs on the Roster Book, and Mentor Notes joins My Activities. Deeds and Campaign Deeds wait on the evidence design.
 ns.shape("council", {line = "Paths sent by members, to seal, send back or reject"})
-ns.shape("deeds", {line = "Deed evidence members sent, to judge and authorize Favor"})
-ns.shape("cdeeds", {line = "Evidence from Grand Campaign stages, to judge and authorize Favor"})
+-- 0.128.0: Campaign Deeds joins Deeds as one queue. The main button leads across, with what waits there.
+ns.shape("deeds", {line = "Deed evidence members sent, to judge and authorize Favor",
+    main = {label = function()
+            local n = G.badgeCounts and (G.badgeCounts().cdeeds or 0) or 0
+            return G.featureOn("deedqueue") and n > 0 and ("Campaign Deeds (" .. n .. ")") or "Campaign Deeds"
+        end,
+        show = function() return ns.mergeHost(db.ui, "cdeeds") ~= nil and cards.cdeeds:IsShown() end,
+        run = function() showView("cdeeds") end}})
+ns.shape("cdeeds", {line = "Evidence from Grand Campaign stages, to judge and authorize Favor", main = G.mergeBack("cdeeds")})
 ns.shape("ranks", {line = "Admit new members and promote, each with three seals"})
 ns.shape("trials", {line = "Squires' Epic Quests, to approve and judge"})
 ns.shape("operations", {line = "Prepare a Grand Campaign and assign its stages"})

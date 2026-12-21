@@ -10133,7 +10133,7 @@ do
         check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
     end
     check(ns.MERGES.postnotice == "guildnotices" and ns.MERGES.watch == "rosterbook" and ns.MERGES.membernotes == "rosterbook"
-        and ns.MERGES.mentornotes == "myactivities" and ns.MERGES.cdeeds == nil, "the Council merges of Take stock, with Campaign Deeds left for the evidence design")
+        and ns.MERGES.mentornotes == "myactivities" and ns.MERGES.cdeeds == "deeds", "the Council merges of Take stock, and Campaign Deeds joins Deeds (0.128.0)")
     RP.openTab("council"); RP.openView("rosterbook")
     check(cards.watch.offMenu and cards.membernotes.offMenu and cards.postnotice.offMenu and not cards.rosterbook.offMenu, "Watch, Member Notes and Post Notice leave the menu")
     local names = {}
@@ -10408,6 +10408,49 @@ do
     vdb.proofs, VP.gateFor = proofs, gate
     vigil.ns.panelEnv.refresh()
     check(vigil.ns.TEST_BY.deedstates.run():find("[Favor authorized]", 1, true), "/bl test deedstates lists the eight states")
+end
+
+-- 0.128.0: the Council queue. A deed count, the proof strength line, and Seal all waiting.
+do
+    local RP, rdb, rns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, rumor.ns
+    local function entry(evidence) return {character = "Testmember", json = rns.exportPetition({evidence = evidence})} end
+    local log = "[BL-LOG abc1] 2026-01-01 10:00 - Boss defeated: Hogger - Elwynn - with UDL: Morth"
+    check(RP.proofStrength(entry("A picture in the proof channel.")) == "picture only", "words alone are picture only")
+    check(RP.proofStrength(entry(log)) == "log only", "a game log line is log only")
+    check(RP.proofStrength(entry(log .. "\n[BL-MATCH abc1] Matched by 1 guildmate: Morth")) == "matched", "a shared record that agrees is matched")
+    rdb.witness = rdb.witness or {}
+    local wkey = "testmember|abc1"
+    local keepW = rdb.witness[wkey]
+    rdb.witness[wkey] = {Morth = true}
+    check(RP.proofStrength(entry(log)) == "witnessed", "a guildmate's confirmation is witnessed")
+    rdb.witness[wkey] = keepW
+    check(RP.proofStrengthLine(entry(log)):find("Proof strength: log only", 1, true), "the judge's page shows one proof strength line")
+    check(RP.councilCountLine():find("^Waiting for Inner Council: %d+ deeds?, %d+ campaign deeds?$"), "the Council count names both queues")
+    -- Seal all waiting seals each record still waiting on you, and leaves one that cannot be sealed yet.
+    local keepPending, keepRow = rns.pendingSeals, RP.sealRow
+    local done = {}
+    rns.pendingSeals = function() return {{entry = {id = 1}}, {entry = {id = 2}}, {entry = {id = 3, bad = true}}} end
+    RP.sealRow = function(row) assert(not row.entry.bad, "not yet"); done[#done+1] = row.entry.id; return "Sealed." end
+    local seatKeep = rumor.ns.panelEnv.roster[rumor.ns.panelEnv.me] and rumor.ns.panelEnv.roster[rumor.ns.panelEnv.me].seat
+    if rumor.ns.panelEnv.roster[rumor.ns.panelEnv.me] then rumor.ns.panelEnv.roster[rumor.ns.panelEnv.me].seat = "Officer" end
+    local msg = RP.sealAllWaiting()
+    check(#done == 2 and msg:find("You sealed 2 records.", 1, true) and msg:find("1 could not be sealed yet", 1, true), "Seal all waiting seals each record once, as your own seal")
+    rumor.ns.panelEnv.refresh()
+    check(rumor.ns.panelEnv.views.seals.sealAll.shown, "Seals shows Seal all waiting when more than one waits")
+    rns.setFeature(rdb.ui, "sealall", false)
+    rumor.ns.panelEnv.refresh()
+    check(not rumor.ns.panelEnv.views.seals.sealAll.shown, "with Seal all waiting off, the button is gone")
+    rns.setFeature(rdb.ui, "sealall", true)
+    rns.pendingSeals, RP.sealRow = keepPending, keepRow
+    if rumor.ns.panelEnv.roster[rumor.ns.panelEnv.me] then rumor.ns.panelEnv.roster[rumor.ns.panelEnv.me].seat = seatKeep end
+    rumor.ns.panelEnv.refresh()
+    -- Campaign Deeds is one queue with Deeds: the main button leads across.
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    RP.openView("deeds")
+    check(RP.mainButton.shown and RP.mainButton.label.text:find("^Campaign Deeds"), "Deeds leads to Campaign Deeds")
+    RP.mainButton.scripts.OnClick(RP.mainButton)
+    check(RP.nav.view == "cdeeds" and RP.mainButton.label.text == "Deeds", "and Campaign Deeds leads back")
+    check(rumor.ns.TEST_BY.councilqueue.run():find("Proof strength: witnessed", 1, true), "/bl test councilqueue shows the four words")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

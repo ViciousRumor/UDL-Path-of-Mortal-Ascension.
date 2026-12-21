@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.128.0
+- **One deed queue for Inner Council.** Campaign Deeds joins Deeds: the main button leads across and names how many campaign deeds wait. Both screens open with the Council count, deeds and campaign deeds together.
+- **Proof strength** (Decide row 153). The judge's page shows one line: witnessed (a guildmate confirmed it), matched (shared records agree), log only, or picture only.
+- **Seal all waiting** (Decide row 150). Seals has a button that seals every record still waiting on you. Each is your own seal, the two rounds stay, and a record that cannot be sealed yet is left with its reason.
+- New switches in Settings, Feature switches: Council deed count, Proof strength, Seal all waiting. /bl test councilqueue shows them.
+
 ## 0.127.0
 - **Eight deed states** (Decide row 152). Open, Proof taken, Sent, Revision asked, Rejected, Verified, Favor authorized, Closed, as a colored chip on Deed evidence, the Quest journal, the Favor ledger, My Path and the Judgments card.
 - **The deed page.** Deed evidence shows Inner Council's answer below your words, with the next step for the deed's state.
