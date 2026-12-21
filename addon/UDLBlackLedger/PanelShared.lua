@@ -602,6 +602,8 @@ end
 function G.combatLogAllowed() return false end
 
 function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+-- The value when the game lets the addon read it, else nil.
+function G.readableOr(v) if G.readable(v) then return v end return nil end
 
 -- World PvP: what the game shows about kills, deaths and enemies nearby (WarRecord.lua keeps the record).
 function G.zoneName() return GetRealZoneText and GetRealZoneText() or "" end

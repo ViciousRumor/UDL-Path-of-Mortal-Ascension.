@@ -758,7 +758,7 @@ function G.intelSee(unit, source)
     if not name then return nil end
     local e, fresh = ns.noteEnemy(G.nearby, {name = name, class = class, level = G.intelLevel(unit), guild = guild, source = source}, time())
     -- An enemy whose target is you: the sign a fight is yours, not a mob's.
-    if UnitIsUnit and select(2, pcall(UnitIsUnit, unit .. "target", "player")) == true then e.targetingMe = time() end
+    if UnitIsUnit and G.readableOr(select(2, pcall(UnitIsUnit, unit .. "target", "player"))) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
     if fresh then G.can.enemiesSeen = (G.can.enemiesSeen or 0) + 1; if guild and guild ~= "" then G.can.enemyGuilds = (G.can.enemyGuilds or 0) + 1 end end
     if fresh and e.level then G.can.enemyLevels = (G.can.enemyLevels or 0) + 1 end

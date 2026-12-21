@@ -10272,4 +10272,38 @@ do
     RP.layout()
     RP.openTab("home")
 end
+-- 0.125.1: values the game marks secret are never read. Forever marks UnitInRange's answers secret, and names,
+-- races, classes and unit comparisons secret when the game restricts them.
+do
+    local c, e = rumor, rumor.env
+    local G, ns = c.ns.panel, c.ns
+    local SECRET = "SECRET-VALUE"
+    local keep = {}
+    for _, k in ipairs({"issecretvalue", "UnitExists", "UnitInRange", "UnitRace", "UnitName", "UnitIsUnit", "UnitIsDeadOrGhost"}) do keep[k] = e[k] end
+    local party = e.game.party
+    e.issecretvalue = function(v) return v == SECRET end
+    e.UnitExists = function(u) return u == "player" or u == "party1" or u == "target" end
+    e.game.party = {"Vigil"}
+    e.UnitInRange = function() return SECRET, SECRET end
+    G.can.rangeChecked = nil
+    local yards = G.memberYards("Vigil")
+    check(yards ~= 30 and yards ~= 999 and not G.can.rangeChecked, "A secret range answer is never read as in range: " .. tostring(yards))
+    e.UnitName = function(u) if u == "player" then return c.env.UnitName and keep.UnitName(u) end return SECRET end
+    local mates = G.groupGuildmates()
+    for _, n in ipairs(mates) do check(n ~= SECRET, "A secret group name is never listed as a guildmate") end
+    e.UnitRace = function(u) return SECRET, SECRET end
+    e.UnitIsUnit = function() return SECRET end
+    local ctx = G.riteCtx()
+    for _, r in ipairs(ctx.races) do check(r ~= SECRET, "A secret race never reaches the Rite's race list") end
+    e.UnitIsDeadOrGhost = function() return true end
+    local seen = "none"
+    local real = ns.sacrificeButton
+    ns.sacrificeButton = function(db, target, ...) seen = target; return real(db, target, ...) end
+    pcall(G.sacrificeButton)
+    ns.sacrificeButton = real
+    check(seen ~= SECRET, "A secret target name never reaches the Sacrifice button")
+    for k, v in pairs(keep) do e[k] = v end
+    e.game.party = party
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
