@@ -100,7 +100,8 @@ end
 -- Tabs are added here as each is moved onto the frame.
 -- 0.113.0: the Path tab. Plan my Path and Readiness go into My Path, and Judgments into Deed evidence.
 ns.MERGE_LIST = {{"placebounty", "bounties"}, {"intel", "worldpvp"}, {"warfront", "grounds"},
-    {"plan", "path"}, {"readiness", "path"}, {"judgments", "evidence"}}
+    {"plan", "path"}, {"readiness", "path"}, {"judgments", "evidence"},
+    {"postevent", "calendar"}, {"warchronicle", "news"}, {"words", "handbook"}}
 ns.MERGES = {}
 for _, m in ipairs(ns.MERGE_LIST) do ns.MERGES[m[1]] = m[2] end
 -- A screen's group: its host, then the screens merged into it, in order. Nil when it has no group.
