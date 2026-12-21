@@ -196,3 +196,34 @@ function ns.questFavor(id, picks)
     if picks and q.category == "Mandatory" then return ns.PICK_RULES[q.rank].favor end
     return q.favor
 end
+
+-- The ready check before a Path is sent (0.114.0, the Path mockup C4). picked and chosen are sets of quest ids.
+-- Returns the lines, each {text, ok}, and whether every line is met.
+function ns.readyCheck(rank, picked, chosen, mentor)
+    local r, target = ns.PICK_RULES[rank], ns.pathTarget(rank, true)
+    local lines = {}
+    if not r then return lines, false end
+    local total, legacy, branches = 0, 0, {0, 0, 0}
+    for id in pairs(picked or {}) do
+        local q = ns.catalog[id]
+        if q and q.rank == rank and q.category == "Mandatory" and not q.finalStep then
+            total = total + 1
+            branches[ns.branchOf(q.activity)] = branches[ns.branchOf(q.activity)] + 1
+            if q.activity == "Legacy" then legacy = legacy + 1 end
+        end
+    end
+    local low = math.min(branches[1], branches[2], branches[3])
+    local oath = 0
+    for id in pairs(chosen or {}) do
+        local q = ns.catalog[id]
+        if q and q.rank == rank and q.category == "Elective" then oath = oath + q.favor end
+    end
+    lines[#lines+1] = {("%d of %d Mandatory quests picked"):format(total, r.picks), total == r.picks}
+    lines[#lines+1] = {("At least %d from each branch"):format(r.perBranch), low >= r.perBranch}
+    lines[#lines+1] = {("%d of %d Legacy quests among them"):format(math.min(legacy, r.legacy), r.legacy), legacy >= r.legacy}
+    lines[#lines+1] = {("%d of %d Favor in Sworn Oaths"):format(oath, target.oath), oath >= target.oath}
+    if rank == "Squire" then lines[#lines+1] = {"A Knight Mentor named", type(mentor) == "string" and mentor ~= ""} end
+    local ready = true
+    for _, l in ipairs(lines) do if not l[2] then ready = false end end
+    return lines, ready
+end

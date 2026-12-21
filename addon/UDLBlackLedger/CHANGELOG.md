@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.114.0
+- **The Path tab on the frame, part 2.** From the Path mockup, screens C2 and C4.
+- **A quest open.** A tile in Plan my Path opens its quest on a card: what to do, the proof, good to know and one next step.
+- The card's main button reads Add to my Path, Remove from my Path or Open in the Quest journal. Back changes nothing.
+- A locked quest opens to read. It says how much more Favor opens it.
+- **Prepare for Ascension.** While you plan, this button stands where Send stood. It opens a ready check.
+- The ready check lists what your Path needs, each line with a check or a ring. Send to Inner Council shows once every line is met.
+- It also says what happens next: Inner Council reviews the Path, and it needs 3 seals.
+- Sending is the same as before. Humans still approve every Path.
+- **Settings, The Path:** Tile click (opens the quest, or picks at once) and Favor on tiles.
+- With Compact planner off, nothing here changes: tiles pick at once and Send is where it was.
+
 ## 0.113.0
 - **The Path tab on the frame.** Overhaul stage 4, part 2, from the Path mockup (C1).
 - **Three screens merge,** as Take stock set out. Plan my Path and Readiness are tabs on My Path. Judgments opens from the Judgments main button on Deed evidence.

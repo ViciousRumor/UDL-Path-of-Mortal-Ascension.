@@ -9394,4 +9394,108 @@ do
     check(ns.UDL.crimson[1] == .420 and ns.UDL.gold[3] == .655, "the UDL colours are named once")
 end
 
+-- 0.114.0: a quest open on its card, and the ready check before a Path is sent.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local db, ui = pe.db, pe.db.ui
+    ns.setFeature(ui, "pathtiles", true)
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    local savePicks, saveChoices, wasPlanning, wasBranch = {}, {}, VP.treePlanning, VP.planBranch
+    db.planChoices = db.planChoices or {}
+    for k, v in pairs(db.planChoices) do saveChoices[k] = v end
+    for k, v in pairs(VP.planPicks()) do savePicks[k] = v end
+    for k in pairs(db.planChoices) do db.planChoices[k] = nil end
+    for k in pairs(VP.planPicks()) do VP.planPicks()[k] = nil end
+    VP.treePlanning, VP.planBranch = true, 1
+    VP.openTab("mypath"); VP.openView("plan")
+    local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
+    local rows = ns.treeRows("Squire", 1)
+    local first, second
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do
+        local q = ns.catalog[id]
+        if ns.branchOf(q.activity) == 1 and q.favor == rows[1] and not first then first = id end
+        if ns.branchOf(q.activity) == 1 and q.favor == rows[2] and not second then second = id end
+    end
+    -- A tile opens its quest on a card.
+    local n = nodeFor(first)
+    n.scripts.OnClick(n)
+    local page = vigil.env.UDLBlackLedgerPlanPage
+    local q = ns.catalog[first]
+    check(page.shown and page.title.text == q.name and page.chips.text:find("SWORN OATH, " .. q.favor .. " FAVOR", 1, true)
+        and page.left.text:find("WHAT TO DO", 1, true) and page.left.text:find("1. ", 1, true)
+        and page.right.text:find("PROOF", 1, true) and page.right.text:find("GOOD TO KNOW", 1, true)
+        and page.main.shown and page.main.text == "Add to my Path" and page.step.text:find("Add it, or go back to the tree", 1, true),
+        "a tile opens its quest on a card, with what to do, the proof and one next step")
+    check(not db.planChoices[first], "opening the card picks nothing")
+    page.main.scripts.OnClick(page.main)
+    check(db.planChoices[first] and not page.shown and nodeFor(first).stateName == "On your Path", "Add to my Path adds it and returns to the tree")
+    n = nodeFor(first); n.scripts.OnClick(n)
+    check(page.shown and page.main.text == "Remove from my Path", "a quest on the Path offers to remove it")
+    page.back.scripts.OnClick(page.back)
+    check(not page.shown and db.planChoices[first], "Back changes nothing")
+    n = nodeFor(second); n.scripts.OnClick(n)
+    check(page.shown and not page.main.shown and page.step.text:find("Locked. ", 1, true) and page.step.text:find("more Favor in Dread opens it", 1, true),
+        "a locked quest opens to read, and says what opens it")
+    page.back.scripts.OnClick(page.back)
+    -- Tile click set to pick at once.
+    ui.tileClick = "pick"
+    n = nodeFor(first); n.scripts.OnClick(n)
+    check(not page.shown and not db.planChoices[first], "with Tile click set to pick at once, a tile picks as before")
+    ui.tileClick = nil
+    -- The ready check.
+    local lines, ready = ns.readyCheck("Squire", {}, {}, "")
+    check(#lines == 5 and not ready and lines[1][1] == "0 of 15 Mandatory quests picked" and lines[5][1] == "A Knight Mentor named", "the ready check lists what a Path needs")
+    check(#(ns.readyCheck("Initiate", {}, {}, "")) == 4, "an Initiate's check has no Mentor line")
+    check(vigil.button("Prepare for Ascension").shown and not VP.planSend.shown, "planning, Prepare for Ascension stands where Send stood")
+    vigil.click("Prepare for Ascension")
+    check(page.shown and page.title.text == "Prepare your Path for Ascension" and page.marks[1].shown and page.marks[1].tileIcon == "ring"
+        and not page.main.shown and page.right.text:find("It needs 3 seals: the Arch Lich and 2 Officers", 1, true)
+        and page.step.text:find("Pick 15 more Mandatory quests", 1, true),
+        "the ready check shows what is missing and holds Send back")
+    page.back.scripts.OnClick(page.back)
+    -- A full plan passes.
+    local set, perBranch, legacy, total = {}, {0, 0, 0}, 0, 0
+    local function pick(want)
+        for _, id in ipairs(ns.pickable("Squire")) do
+            local c = ns.catalog[id]
+            if not set[id] and total < 15 and want(c) then
+                set[id] = true; total = total + 1
+                perBranch[ns.branchOf(c.activity)] = perBranch[ns.branchOf(c.activity)] + 1
+                if c.activity == "Legacy" then legacy = legacy + 1 end
+            end
+        end
+    end
+    pick(function(c) return c.activity == "Legacy" and legacy < 5 end)
+    pick(function(c) return perBranch[ns.branchOf(c.activity)] < 4 end)
+    pick(function() return true end)
+    local chosen = {}
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do chosen[id] = true end
+    local l2, ready2 = ns.readyCheck("Squire", set, chosen, "Morth")
+    check(ready2 and l2[1][2] and l2[2][2] and l2[3][2] and l2[4][2] and l2[5][2], "a full plan with a Mentor passes the ready check")
+    for k in pairs(db.planChoices) do db.planChoices[k] = nil end
+    for k, v in pairs(saveChoices) do db.planChoices[k] = v end
+    for k in pairs(VP.planPicks()) do VP.planPicks()[k] = nil end
+    for k, v in pairs(savePicks) do VP.planPicks()[k] = v end
+    VP.treePlanning, VP.planBranch = wasPlanning, wasBranch
+    -- On an approved Path the card leads to the Quest journal, and Send is not offered.
+    VP.openView("path"); VP.openView("plan")
+    if VP.treeProgress() then
+        check(not vigil.button("Prepare for Ascension").shown, "an approved Path has no ready check")
+        local id = db.path.quests[1]
+        VP.planBranch = ns.branchOf(ns.catalog[id].activity)
+        VP.drawPlanTree()
+        n = nodeFor(id); n.scripts.OnClick(n)
+        check(page.shown and page.main.text == "Open in the Quest journal", "on an approved Path the card leads to the Quest journal")
+        page.main.scripts.OnClick(page.main)
+        check(VP.nav.view == "quests", "and opens it there")
+        VP.planBranch = wasBranch
+    end
+    ns.setFeature(ui, "pathtiles", false)
+    VP.openView("plan")
+    check(not page.shown and VP.planSend.shown and not vigil.button("Prepare for Ascension").shown, "with Compact planner off, Send is back and no card shows")
+    ns.setFeature(ui, "pathtiles", true)
+    check(ns.WHATS_NEW["0.114.0"] ~= nil, "What's new has a line for it")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
