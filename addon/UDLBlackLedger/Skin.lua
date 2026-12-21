@@ -1,0 +1,138 @@
+local addonName, ns = ...
+
+-- Skins: how the window, its buttons and the trackers are drawn. The theme still picks the colors.
+-- Bone is the old square look and needs no art. The others draw each panel from one small picture
+-- cut into nine pieces (Media\Skin), so a panel of any size keeps round corners.
+ns.SKIN_ART = "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\"
+ns.SKIN_ORDER = {"Rounded", "Bone", "Flat", "Glass", "Minimal"}
+ns.SKINS = {
+    Rounded = {line = "Round corners and a soft shadow", window = 14, card = 10, button = 8, shadow = true, fill = 1, edge = .6},
+    Bone = {line = "The square look the Black Ledger began with", window = 0, card = 0, button = 0, shadow = false, fill = 1, edge = 1},
+    Flat = {line = "Square, with no border lines", window = 0, card = 0, button = 0, shadow = false, fill = 1, edge = 0},
+    Glass = {line = "See-through, with round corners and a deep shadow", window = 16, card = 12, button = 8, shadow = true, fill = .86, edge = .9},
+    Minimal = {line = "Small corners, a faint border and no shadow", window = 6, card = 4, button = 4, shadow = false, fill = 1, edge = .3},
+}
+ns.SKIN_DEFAULT = "Rounded"
+-- One accent color marks the chosen tab, the main button and live values. Theme: the theme's own.
+ns.ACCENT_ORDER = {"Theme", "Gold", "Crimson", "Ivory", "Orange", "Blue", "Green", "Purple"}
+ns.ACCENTS = {Gold = {.85, .71, .42}, Crimson = {.78, .16, .13}, Ivory = {.91, .85, .76}, Orange = {.90, .50, .22},
+    Blue = {.45, .68, .90}, Green = {.47, .76, .38}, Purple = {.64, .48, .86}}
+ns.SKIN_CORNERS = {50, 75, 100, 125, 150}
+
+function ns.skinAccent(ui) return ui and ns.ACCENTS[ui.accent or "Theme"] or nil end
+
+-- The member's skin with their own choices worked in. on: the Skins feature switch.
+function ns.skinOf(ui, on)
+    ui = ui or {}
+    local name = ui.skin
+    if on == false then name = "Bone" end
+    if not ns.SKINS[name] then name = ns.SKIN_DEFAULT end
+    local base = ns.SKINS[name]
+    local scale = (tonumber(ui.skinCorner) or 100) / 100
+    local function size(v) v = math.floor(v * scale + .5); return v >= 2 and v or 0 end
+    local s = {name = name, line = base.line, fill = base.fill, edge = base.edge,
+        window = size(base.window), card = size(base.card), button = size(base.button)}
+    s.art = s.window > 0
+    if ui.skinShadow == nil then s.shadow = base.shadow else s.shadow = ui.skinShadow and true or false end
+    if not s.art then s.shadow = false end
+    s.motion = ui.skinMotion ~= false
+    return s
+end
+
+function ns.skinLine(ui, on)
+    local s = ns.skinOf(ui, on)
+    return ("Skin: %s. Corners %d%%, shadow %s, motion %s, accent %s"):format(s.name, tonumber(ui and ui.skinCorner) or 100,
+        s.shadow and "on" or "off", s.motion and "on" or "off", ui and ui.accent or "Theme")
+end
+
+-- A box of nine pieces. region: what it covers (a frame or one of its textures).
+ns.skinBoxMethods = {}
+function ns.skinBox(owner, region, layer, sub, art, cut)
+    local box = {parts = {}, region = region or owner, cut = cut or .25, alpha = 1, shown = false}
+    for i = 1, 9 do
+        local t = owner:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
+        t:SetTexture(ns.SKIN_ART .. art)
+        t:Hide()
+        box.parts[i] = t
+    end
+    return setmetatable(box, {__index = ns.skinBoxMethods})
+end
+
+-- size: the corner on screen. out: how far past the region it reaches. drop: moved down by this much.
+-- square: corners left square, as a string of tl, tr, bl and br.
+function ns.skinBoxMethods:Lay(size, out, drop, square)
+    local p, r, c = self.parts, self.region, self.cut
+    out, drop, square = out or 0, drop or 0, square or ""
+    local w, h = r.GetWidth and r:GetWidth() or 0, r.GetHeight and r:GetHeight() or 0
+    if type(w) == "number" and w > 0 then size = math.min(size, math.floor((w + out * 2) / 2)) end
+    if type(h) == "number" and h > 0 then size = math.min(size, math.floor((h + out * 2) / 2)) end
+    if size < 1 then size = 1 end
+    for i = 1, 9 do p[i]:ClearAllPoints() end
+    p[1]:SetPoint("TOPLEFT", r, "TOPLEFT", -out, out - drop)
+    p[3]:SetPoint("TOPRIGHT", r, "TOPRIGHT", out, out - drop)
+    p[7]:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", -out, -out - drop)
+    p[9]:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", out, -out - drop)
+    for _, i in ipairs({1, 3, 7, 9}) do p[i]:SetSize(size, size) end
+    p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT"); p[2]:SetPoint("BOTTOMRIGHT", p[3], "BOTTOMLEFT")
+    p[8]:SetPoint("TOPLEFT", p[7], "TOPRIGHT"); p[8]:SetPoint("BOTTOMRIGHT", p[9], "BOTTOMLEFT")
+    p[4]:SetPoint("TOPLEFT", p[1], "BOTTOMLEFT"); p[4]:SetPoint("BOTTOMRIGHT", p[7], "TOPRIGHT")
+    p[6]:SetPoint("TOPLEFT", p[3], "BOTTOMLEFT"); p[6]:SetPoint("BOTTOMRIGHT", p[9], "TOPRIGHT")
+    p[5]:SetPoint("TOPLEFT", p[1], "BOTTOMRIGHT"); p[5]:SetPoint("BOTTOMRIGHT", p[9], "TOPLEFT")
+    local cols = {{0, c}, {c, 1 - c}, {1 - c, 1}}
+    local names = {[1] = "tl", [3] = "tr", [7] = "bl", [9] = "br"}
+    for i = 1, 9 do
+        local col, row = (i - 1) % 3 + 1, math.floor((i - 1) / 3) + 1
+        -- A square corner is drawn from the middle of the picture, which is solid.
+        if names[i] and square:find(names[i], 1, true) then col, row = 2, 2 end
+        p[i]:SetTexCoord(cols[col][1], cols[col][2], cols[row][1], cols[row][2])
+    end
+    self.size = size
+end
+
+-- Lays the box out only when something about it changed.
+function ns.skinBoxMethods:Fit(size, out, drop, square)
+    local key = size .. ":" .. (out or 0) .. ":" .. (drop or 0) .. ":" .. (square or "")
+    if self.fit == key then return end
+    self.fit = key
+    self:Lay(size, out, drop, square)
+end
+
+function ns.skinBoxMethods:SetColor(r, g, b, a)
+    self.color = {r or 1, g or 1, b or 1, a == nil and 1 or a}
+    self:Paint()
+end
+
+function ns.skinBoxMethods:Paint()
+    local c = self.color
+    if not c then return end
+    for i = 1, 9 do self.parts[i]:SetVertexColor(c[1], c[2], c[3], c[4] * self.alpha) end
+end
+
+function ns.skinBoxMethods:SetShown(shown)
+    self.shown = shown and true or false
+    local show = self.shown and not self.flatHidden
+    for i = 1, 9 do self.parts[i]:SetShown(show) end
+end
+
+-- The box follows a flat texture: its color, and whether it is shown. The flat one is left in place,
+-- so every screen keeps painting it as before and the old look is one switch away.
+function ns.skinMirror(tex, box)
+    local color, show, hide, set = tex.SetVertexColor, tex.Show, tex.Hide, tex.SetShown
+    box.flat = tex
+    tex.SetVertexColor = function(self, r, g, b, a) color(self, r, g, b, a); box:SetColor(r, g, b, a) end
+    tex.Show = function(self) show(self); box.flatHidden = nil; box:SetShown(box.shown) end
+    tex.Hide = function(self) hide(self); box.flatHidden = true; box:SetShown(box.shown) end
+    tex.SetShown = function(self, v) set(self, v); box.flatHidden = not v or nil; box:SetShown(box.shown) end
+    if tex.GetVertexColor then
+        local r, g, b, a = tex:GetVertexColor()
+        if type(r) == "number" then box:SetColor(r, g, b, a) end
+    end
+    if tex.IsShown and tex:IsShown() == false then box.flatHidden = true end
+    return box
+end
+
+-- Art on: the box shows and the flat texture is see-through. Art off: the flat texture, as before.
+function ns.skinSwap(box, art, flatAlpha)
+    box:SetShown(art)
+    if box.flat then box.flat:SetAlpha(art and 0 or (flatAlpha == nil and 1 or flatAlpha)) end
+end

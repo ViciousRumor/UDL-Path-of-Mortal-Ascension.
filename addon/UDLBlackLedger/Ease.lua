@@ -7,6 +7,7 @@ local _, ns = ...
 ns.WHATS_NEW = {
     ["0.108.0"] = "Practice mode has enemies to fight and a guildmate that answers, so one person can test alone",
     ["0.107.0"] = "Every tracker and alert is Off, Quiet or Full. Right-click its gear row for its own choices",
+    ["0.109.0"] = "Skins: Rounded is the new look. Bone, Flat, Glass and Minimal are in Settings, Look",
     ["0.106.0"] = "Layout mode shows every tracker at once: drag each to its place, then Done",
     ["0.105.0"] = "Find a screen is now Search: it changes settings in place and does what you type",
     ["0.104.0"] = "Every screen has a gear with only its own switches, trackers and alerts",

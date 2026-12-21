@@ -84,6 +84,7 @@ function G.gearDraw()
     local rows = G.gearRowsNow(key)
     p.title:SetText((G.titles[key] or "This screen") .. " settings")
     local t = G.theme()
+    pcall(G.lookPanel, p, p.bg, p.edges)
     p.bg:SetVertexColor(t.card[1], t.card[2], t.card[3], 1)
     for _, e in ipairs(p.edges) do e:SetVertexColor(t.border[1], t.border[2], t.border[3], 1) end
     local n = 0

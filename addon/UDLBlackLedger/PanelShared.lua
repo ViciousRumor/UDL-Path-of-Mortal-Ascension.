@@ -1021,10 +1021,229 @@ end
 -- Runs setup inside a function, so its loop counters do not crowd the file's local names.
 function G.once(fn) fn() end
 
-function G.theme() return G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"] end
+function G.theme()
+    local base = G.THEMES[db and db.ui and db.ui.theme or "Knight's Codex"] or G.THEMES["Knight's Codex"]
+    -- The member's own accent color, where they chose one: the chosen tab, the main button and live values.
+    local accent = db and db.ui and G.featureOn and G.featureOn("skins") and ns.skinAccent(db.ui)
+    if not accent then return base end
+    G.themeMix = G.themeMix or {}
+    local key = tostring(db.ui.theme) .. "|" .. tostring(db.ui.accent)
+    if not G.themeMix[key] then G.themeMix[key] = setmetatable({accent = accent, activeBorder = accent, rule = accent}, {__index = base}) end
+    return G.themeMix[key]
+end
+
+-- 0.109.0: skins. The member's skin with their choices, worked out once for each change.
+function G.lookNow()
+    local ui = db and db.ui or {}
+    local on = not G.featureOn or G.featureOn("skins")
+    local key = tostring(G.lookForce or ui.skin) .. "|" .. tostring(ui.skinCorner) .. "|" .. tostring(ui.skinShadow) .. "|" .. tostring(ui.skinMotion) .. "|" .. tostring(on)
+    if G.lookKey ~= key or not G.lookCached then
+        local from = ui
+        if G.lookForce then from = setmetatable({skin = G.lookForce}, {__index = ui}) end
+        G.lookKey, G.lookCached = key, ns.skinOf(from, on)
+    end
+    return G.lookCached
+end
+
+-- A card or a row: with a round skin its fill and border are drawn from the skin art.
+function G.lookItem(item)
+    local look = G.lookNow()
+    local h = item.GetHeight and item:GetHeight() or 0
+    local radius = (type(h) == "number" and h > 34) and look.card or look.button
+    local art = look.art and radius > 0
+    if art and not item.lookFill then
+        item.lookFill = ns.skinMirror(item.background, ns.skinBox(item, item.background, "BORDER", 0, "Fill"))
+        item.lookEdge = ns.skinMirror(item.border, ns.skinBox(item, item, "BORDER", 1, "EdgeSmall"))
+    end
+    if not item.lookFill then
+        item.border:SetAlpha(look.edge > 0 and 1 or 0)
+        return
+    end
+    if art then item.lookFill:Fit(math.max(1, radius - 1)); item.lookEdge:Fit(radius) end
+    ns.skinSwap(item.lookFill, art)
+    ns.skinSwap(item.lookEdge, art, look.edge > 0 and 1 or 0)
+end
+
+-- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
+function G.lookPanel(f, bg, edges, shadow)
+    if not f or not bg then return end
+    local look = G.lookNow()
+    local art = look.art
+    if art and not f.lookFill then
+        f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
+        f.lookFill = ns.skinMirror(bg, ns.skinBox(f, bg, "BACKGROUND", -7, "Fill"))
+        f.lookEdge = ns.skinBox(f, f, "BORDER", 1, "Edge")
+        if edges and edges[1] then ns.skinMirror(edges[1], f.lookEdge) end
+    end
+    for _, e in ipairs(edges or {}) do e:SetAlpha(art and 0 or (look.edge > 0 and 1 or 0)) end
+    if not f.lookFill then return end
+    if art then
+        f.lookFill:Fit(look.card); f.lookEdge:Fit(look.card); f.lookShadow:Fit(16, 10, 3)
+        if not f.lookEdge.flat then
+            local t = G.theme()
+            f.lookEdge:SetColor(t.accent[1], t.accent[2], t.accent[3], 1)
+        end
+        f.lookShadow:SetColor(0, 0, 0, .6)
+    end
+    f.lookFill.alpha, f.lookEdge.alpha = look.fill, look.edge
+    f.lookFill:Paint(); f.lookEdge:Paint()
+    ns.skinSwap(f.lookFill, art)
+    f.lookEdge:SetShown(art)
+    f.lookShadow:SetShown(art and look.shadow and shadow ~= false)
+end
+
+-- A tracker: the same window in small. alpha: the tracker's own see-through setting.
+function G.lookTracker(f, alpha)
+    local look = G.lookNow()
+    local art = look.art
+    if art and not f.lookFill then
+        f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
+        f.lookFill = ns.skinMirror(f.bg, ns.skinBox(f, f.bg, "BACKGROUND", -7, "Fill"))
+        f.lookBar = ns.skinMirror(f.bar, ns.skinBox(f, f.bar, "ARTWORK", 0, "Fill"))
+        f.lookEdge = ns.skinMirror(f.edges[1], ns.skinBox(f, f, "ARTWORK", 1, "Edge"))
+    end
+    for i, e in ipairs(f.edges) do e:SetAlpha(art and 0 or (look.edge > 0 and 1 or 0)) end
+    if not f.lookFill then return end
+    if art then
+        f.lookFill:Fit(look.window); f.lookEdge:Fit(look.window)
+        f.lookBar:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
+        f.lookShadow:Fit(16, 10, 3)
+        f.lookShadow:SetColor(0, 0, 0, .6 * (tonumber(alpha) or 1))
+    end
+    f.lookFill.alpha, f.lookEdge.alpha = look.fill, look.edge
+    ns.skinSwap(f.lookFill, art); ns.skinSwap(f.lookBar, art)
+    f.lookEdge:SetShown(art)
+    f.lookShadow:SetShown(art and look.shadow)
+end
+
+-- The window itself. Runs before the window is painted, so the art takes the theme's colors.
+function G.lookApply()
+    local look = G.lookNow()
+    local art = look.art
+    if art and not G.lookParts then
+        local L = {}
+        L.shadow = ns.skinBox(frame, frame, "BACKGROUND", -8, "Shadow", .375)
+        L.fill = ns.skinMirror(frame.ledgerBg, ns.skinBox(frame, frame.ledgerBg, "BACKGROUND", -7, "Fill"))
+        L.band = ns.skinMirror(frame.bannerFill, ns.skinBox(frame, frame.bannerFill, "BACKGROUND", -5, "Fill"))
+        if G.footBar then L.foot = ns.skinMirror(G.footBar, ns.skinBox(frame, G.footBar, "BACKGROUND", -5, "Fill")) end
+        L.edge = ns.skinMirror(frame.edges[1], ns.skinBox(frame, frame, "OVERLAY", 0, "Edge"))
+        G.lookParts = L
+    end
+    local L = G.lookParts
+    for i = 1, 4 do frame.edges[i]:SetAlpha(art and 0 or 1) end
+    if L then
+        if art then
+            L.fill:Fit(look.window); L.edge:Fit(look.window)
+            L.band:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
+            if L.foot then L.foot:Fit(math.max(1, look.window - 1), 0, 0, "tltr") end
+            L.shadow:Fit(27, 18, 6)
+            L.shadow:SetColor(0, 0, 0, .7 * (db and db.ui.opacity or 1))
+        end
+        L.fill.alpha = look.fill
+        L.band.alpha = look.fill
+        ns.skinSwap(L.fill, art); ns.skinSwap(L.band, art)
+        if L.foot then L.foot.alpha = look.fill; ns.skinSwap(L.foot, art) end
+        L.edge:SetShown(art)
+        L.shadow:SetShown(art and look.shadow)
+    end
+    -- The main button: crimson with an edge in the accent color.
+    local m = G.mainButton
+    if m then
+        local radius = look.art and look.button or 0
+        if radius > 0 and not m.lookFill then
+            m.lookFill = ns.skinMirror(m.fill, ns.skinBox(m, m.fill, "BORDER", 0, "Fill"))
+            m.lookEdge = ns.skinMirror(m.edge, ns.skinBox(m, m, "BORDER", 1, "EdgeSmall"))
+        end
+        if m.lookFill then
+            if radius > 0 then m.lookFill:Fit(math.max(1, radius - 1)); m.lookEdge:Fit(radius) end
+            ns.skinSwap(m.lookFill, radius > 0); ns.skinSwap(m.lookEdge, radius > 0)
+        end
+        local a = db and G.featureOn("skins") and ns.skinAccent(db.ui) or {.79, .64, .30}
+        m.edge:SetVertexColor(a[1], a[2], a[3], 1)
+    end
+    if G.gearPanel then G.lookPanel(G.gearPanel, G.gearPanel.bg, G.gearPanel.edges) end
+    if G.findPanel then G.lookPanel(G.findPanel, G.findPanel.bg, G.findPanel.edges) end
+end
+
+-- Motion, short and optional: a window or an alert fades in, the splash slides down.
+function G.motionIn(f, slide)
+    if not f or not f.CreateAnimationGroup or not G.lookNow().motion then return end
+    if not f.lookMotion then
+        local g = f:CreateAnimationGroup()
+        if type(g) ~= "table" then return end
+        local a = g:CreateAnimation("Alpha")
+        a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(.18)
+        if slide then
+            local up = g:CreateAnimation("Translation")
+            up:SetOffset(0, 18); up:SetDuration(0); up:SetOrder(1)
+            local down = g:CreateAnimation("Translation")
+            down:SetOffset(0, -18); down:SetDuration(.22); down:SetOrder(2)
+            if down.SetSmoothing then down:SetSmoothing("OUT") end
+            a:SetOrder(2)
+        end
+        f.lookMotion = g
+    end
+    f.lookMotion:Stop()
+    f.lookMotion:Play()
+end
+
+-- A soft pulse on what waits for you: the count beside a screen's name.
+function G.motionPulse(region, on)
+    if not region or not region.CreateAnimationGroup then return end
+    on = on and G.lookNow().motion
+    if on and not region.lookPulse then
+        local g = region:CreateAnimationGroup()
+        if type(g) ~= "table" then return end
+        local a = g:CreateAnimation("Alpha")
+        a:SetFromAlpha(1); a:SetToAlpha(.55); a:SetDuration(.9)
+        if a.SetSmoothing then a:SetSmoothing("IN_OUT") end
+        g:SetLooping("BOUNCE")
+        region.lookPulse = g
+    end
+    if not region.lookPulse then return end
+    if on then if not region.lookPulse:IsPlaying() then region.lookPulse:Play() end else region.lookPulse:Stop() end
+end
+
+-- The splash: a round skin rounds it, and its top rule stops short of the corners.
+function G.lookSplash(f)
+    G.lookPanel(f, f.bg)
+    local look = G.lookNow()
+    local inset = look.art and look.card or 0
+    f.rule:ClearAllPoints()
+    f.rule:SetPoint("TOPLEFT", inset, 0)
+    f.rule:SetPoint("TOPRIGHT", -inset, 0)
+end
+
+-- /bl skin, or /bl skin glass: the next skin, or the one named.
+function G.lookPick(word)
+    if not G.featureOn("skins") then return "Skins are off. Turn them on in Settings, Feature switches" end
+    word = tostring(word or ""):lower():gsub("%s+", "")
+    local pick
+    for _, name in ipairs(ns.SKIN_ORDER) do if word ~= "" and name:lower() == word then pick = name end end
+    if word ~= "" and not pick then return "Skins: " .. table.concat(ns.SKIN_ORDER, ", ") end
+    db.ui.skin = pick or G.cycle(ns.SKIN_ORDER, G.lookNow().name)
+    G.lookRedraw()
+    return ns.skinLine(db.ui, true)
+end
+
+function G.lookRedraw()
+    if frame:IsShown() then pcall(G.layout) end
+    if G.drawTrackers then pcall(G.drawTrackers) end
+end
+
+-- /bl test skin: the window wears each skin for two seconds, then the member's own again.
+function G.lookTour()
+    if not (C_Timer and C_Timer.After) then return "Skins: " .. table.concat(ns.SKIN_ORDER, ", ") end
+    for i, name in ipairs(ns.SKIN_ORDER) do
+        C_Timer.After((i - 1) * 2, function() G.lookForce = name; G.lookRedraw() end)
+    end
+    C_Timer.After(#ns.SKIN_ORDER * 2, function() G.lookForce = nil; G.lookRedraw() end)
+    return "Each skin shows for 2 seconds: " .. table.concat(ns.SKIN_ORDER, ", ") .. ". Then your own returns"
+end
 
 function G.paint(item, active)
     local t = G.theme()
+    pcall(G.lookItem, item)
     local bg, border = active and t.active or t.card, active and t.activeBorder or t.border
     item.background:SetVertexColor(bg[1], bg[2], bg[3], 1)
     item.border:SetVertexColor(border[1], border[2], border[3], 1)
@@ -1036,6 +1255,7 @@ end
 -- A row in a list on the left: no box, a bronze bar beside the open one.
 function G.paintRow(item, active)
     local t = G.theme()
+    pcall(G.lookItem, item)
     item.border:SetVertexColor(0, 0, 0, 0)
     if active then item.background:SetVertexColor(t.active[1], t.active[2], t.active[3], .55)
     else item.background:SetVertexColor(0, 0, 0, 0) end
@@ -1053,6 +1273,7 @@ function G.paintWindow()
     frame.banner:SetVertexColor(math.min(1, tint[1]), math.min(1, tint[2]), math.min(1, tint[3]), 1)
     -- The banner and the footer keep the guild's crimson (#6B0301) whatever theme is chosen.
     local band = G.THEMES["Knight's Codex"].active
+    local look = G.lookNow()
     frame.bannerFill:SetVertexColor(band[1], band[2], band[3], 1)
     if G.footBar then G.footBar:SetVertexColor(band[1], band[2], band[3], 1) end
     if G.railBg then
@@ -1061,7 +1282,7 @@ function G.paintWindow()
         G.railLine:SetVertexColor(rule[1], rule[2], rule[3], .25)
     end
     for _, line in ipairs({frame.ledgerRule, frame.edges[1], frame.edges[2], frame.edges[3], frame.edges[4], G.sideLine, G.tabRule, G.footRule}) do
-        if line then line:SetVertexColor(rule[1], rule[2], rule[3], line == G.sideLine and .35 or 1) end
+        if line then line:SetVertexColor(rule[1], rule[2], rule[3], line == G.sideLine and .35 * math.min(1, look.edge * 2) or look.edge) end
     end
 end
 
@@ -1095,6 +1316,7 @@ function G.styledButton(parent)
     item.badge.SetText = function(self, value)
         setBadge(self, value)
         item.badgeBg:SetShown(value ~= nil and value ~= "")
+        if G.motionPulse then pcall(G.motionPulse, item.badgeBg, value ~= nil and value ~= "") end
         if value and value ~= "" then item.badgeBg:SetWidth(math.max(16, 8 + 7 * #tostring(value))) end
     end
     return item
@@ -2211,6 +2433,18 @@ function G.paintSkin(b)
     local t = G.theme()
     b.udlBorder:SetVertexColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
     b.udlFill:SetVertexColor(t.card[1] * 1.5, t.card[2] * 1.4, t.card[3] * 1.4, 1)
+    -- A round skin draws the button from one picture: a bright edge around a darker face.
+    local look = G.lookNow()
+    local art = look.art and look.button > 0
+    if art then
+        if not b.udlBox then b.udlBox = ns.skinBox(b, b, "BACKGROUND", 0, "Button") end
+        b.udlBox:Fit(look.button)
+        local k = .7 + .6 * look.edge
+        b.udlBox:SetColor(math.min(1, t.border[1] * 1.6 * k), math.min(1, t.border[2] * 1.6 * k), math.min(1, t.border[3] * 1.6 * k), 1)
+    end
+    if b.udlBox then b.udlBox:SetShown(art) end
+    b.udlBorder:SetAlpha(art and 0 or (look.edge > 0 and 1 or 0))
+    b.udlFill:SetAlpha(art and 0 or 1)
 end
 
 -- Every game button inside the window, wherever it was made.
@@ -2432,6 +2666,9 @@ function G.layout()
     local fit = math.min((UIParent:GetWidth() - 24) / width, (UIParent:GetHeight() - 24) / height)
     frame:SetScale(math.max(0.5, math.min(ui.scale, fit)))
     if not G.skinDone then G.skinAll(frame); G.skinDone = true end
+    -- A skin that fails to draw must never take the window with it: the square look still stands.
+    local ok, why = pcall(G.lookApply)
+    if not ok and not G.lookFailed then G.lookFailed = true; print("Black Ledger: the skin did not draw. Pick Bone in Settings, Look. " .. tostring(why)) end
     G.paintWindow()
     for _, b in ipairs(G.skinned or {}) do G.paintSkin(b) end
     -- The banner picture keeps its shape: as the window widens, less of its height shows.
@@ -3836,6 +4073,7 @@ function G.check()
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
     for _, line in ipairs(G.checkLines()) do lines[#lines+1] = line end
+    lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. ". Forever check: if corners draw wrong, pick Bone."
     -- 0.103.0: the panel is split into files that share one environment.
     lines[#lines+1] = (getfenv and getfenv(G.check) == ns.panelEnv) and ("  Panel files: " .. #ns.PANEL_FILES .. " loaded, sharing one environment.")
         or "  Panel files: the shared environment is not in use. Tell Inner Council."

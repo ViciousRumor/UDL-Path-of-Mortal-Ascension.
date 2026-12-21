@@ -13,6 +13,7 @@ ns.WORDS = {
     {"Practice enemy", "In practice, an enemy you can see, kill and be killed by. Practice records only", "/bl practice enemy"},
     {"Practice guildmate", "In practice, a guildmate that answers your call, joins your warband, swears a pact and avenges", "/bl practice mate"},
     {"Off, Quiet, Full", "Three levels for a tracker or alert. Quiet is a chat line, or a tracker out of combat only", "The gear"},
+    {"Skins", "How panels are drawn: Rounded, Bone, Flat, Glass or Minimal. The theme still picks the colors", "Settings, Look"},
     {"Layout mode", "Every tracker shows at once to drag into place, with one Done and one Undo", "/bl layout"},
     {"Search", "One box for screens, settings, names, members, Oaths, dungeons, enemies and actions", "Side menu"},
     -- Rank and glory

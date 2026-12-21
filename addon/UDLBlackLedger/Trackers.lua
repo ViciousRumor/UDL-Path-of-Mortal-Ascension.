@@ -832,6 +832,7 @@ function G.drawTracker(key)
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     local t = G.theme()
     f:SetScale(o("scale"))
+    if G.lookTracker then pcall(G.lookTracker, f, o("alpha")) end
     f.bg:SetVertexColor(t.background and t.background[1] or .06, t.background and t.background[2] or .05, t.background and t.background[3] or .05, o("alpha"))
     for _, e in ipairs(f.edges) do e:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], math.min(1, o("alpha") + .1)) end
     f.bar:SetVertexColor(t.active[1], t.active[2], t.active[3], math.min(1, o("alpha") + .1))
@@ -1187,6 +1188,7 @@ function G.showTrackerOptions(key, anchor)
     m.title:SetText(def.title .. ": its own look")
     local lines = G.trackerOptionLines(key)
     for i, row in ipairs(m.rows) do row:SetText(lines[i]) end
+    if G.lookPanel then pcall(G.lookPanel, m, m.bg) end
     m:Show()
 end
 
@@ -1385,6 +1387,10 @@ G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle"
 G.slash.search = function(rest) G.searchOpen(rest); return "search" end
 G.slash.find = G.slash.search
 -- 0.106.0: the one layout mode. /bl layout, /bl layout done, /bl layout undo
+G.slash.skin = function(rest)
+    print("Black Ledger: " .. G.lookPick(rest))
+    return "skin"
+end
 G.slash.layout = function(rest)
     rest = tostring(rest or "")
     if rest:find("undo") then G.layoutUndo()

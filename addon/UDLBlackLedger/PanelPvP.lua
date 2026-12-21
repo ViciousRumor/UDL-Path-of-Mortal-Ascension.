@@ -3339,7 +3339,9 @@ function G.spShow()
     f:SetPoint(place.point, UIParent, place.point, 0, place.y)
     if f.SetScale then f:SetScale(size.scale) end
     if f.SetAlpha then f:SetAlpha(1) end
+    pcall(G.lookSplash, f)
     f:Show()
+    pcall(G.motionIn, f, true)
     G.spUntil, G.spFadeEnd = time() + c.seconds, nil
     if c.sound ~= "none" then pcall(G.playSound, c.sound) end
     return lines

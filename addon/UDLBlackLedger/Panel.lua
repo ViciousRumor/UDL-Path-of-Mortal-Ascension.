@@ -5919,7 +5919,8 @@ G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"goal", "Guild goal"}, {"pvp", "Wo
 -- not pins, hidden cards or card order, which follow each character's own screens.
 G.SHARED_KEYS = {"scale", "opacity", "textSize", "theme", "themeChosen", "locked", "minimapHidden", "minimapAngle", "sounds",
     "notices", "fonts", "compact", "emblem", "hideInCombat", "quietInInstances", "bigAlerts", "openOnLogin", "reminder",
-    "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools"}
+    "defaultRole", "dotSize", "mapNames", "pauseInPvP", "width", "height", "screenTools",
+    "skin", "accent", "skinCorner", "skinShadow", "skinMotion"}
 G.buildSettings()
 function G.bigAlert(text)
     text = tostring(text):gsub("^Black Ledger: ", "")
@@ -6063,6 +6064,16 @@ ns.addTest({key = "levels", about = "Count the trackers and alerts at each level
     local n = ns.levelCounts(db.ui, G.TRACKERS or {})
     return ("%d Off, %d Quiet, %d Full. Open a gear and select a tracker or alert row to change its level"):format(n.Off, n.Quiet, n.Full)
 end})
+ns.addTest({key = "skin", about = "Skins: the window and trackers wear each skin for 2 seconds, then yours returns", run = function()
+    return G.lookTour()
+end})
+-- The window fades in when it opens, where motion is on.
+G.oldLookShow = frame.Show
+frame.Show = function(self)
+    local was = self:IsShown()
+    G.oldLookShow(self)
+    if not was then pcall(G.motionIn, self) end
+end
 ns.addTest({key = "layout", about = "Layout mode: every tracker shows with a Done bar. Drag one, then select Done or Undo", run = function()
     if G.layoutOn then G.layoutDone() end
     return G.layoutStart()
