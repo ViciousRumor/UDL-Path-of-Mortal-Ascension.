@@ -6173,7 +6173,8 @@ ns.shape("news", {line = "What the guild did lately, and the week's fighting tol
     empty = function(d)
         if #(d.news or {}) == 0 then return "No news yet. Kills, promotions and events are written here as they happen" end
     end})
-ns.shape("guildnotices", {line = "What Inner Council tells the whole guild"})
+ns.shape("guildnotices", {line = "What Inner Council tells the whole guild",
+    main = {label = "Post notice", show = function() return ns.mergeHost(db.ui, "postnotice") ~= nil and cards.postnotice:IsShown() end, run = function() showView("postnotice") end}})
 ns.shape("calendar", {line = "Guild events, who signed up, and new events", section = "Calendar",
     main = {label = "New event", show = function() return cards.postevent:IsShown() end, run = function() showView("postevent") end}})
 ns.shape("guildmap", {line = "Guild members on your maps, and what you share of your own place", section = "Guild Map"})
@@ -6215,9 +6216,23 @@ ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and jud
 ns.shape("chronicle", {line = "Your week, filled in from the game log. Add one line and publish"})
 ns.shape("campaign", {line = "The Grand Campaign quests Inner Council gave you"})
 ns.shape("whispers", {line = "Three daily contracts written from your own record"})
-ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you"})
-ns.shape("myactivities", {line = "Activities your Knights gave you, and how each went"})
+ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you", main = G.mergeBack("mentornotes")})
+ns.shape("myactivities", {line = "Activities your Knights gave you, and how each went",
+    main = {label = "Mentor Notes", show = function() return ns.mergeHost(db.ui, "mentornotes") ~= nil and cards.mentornotes:IsShown() end, run = function() showView("mentornotes") end}})
 ns.shape("myrecord", {line = "Your rank changes, alts and birthday, as the guild holds them"})
+-- 0.123.0: overhaul stage 4, the Council tab on the frame. Post Notice joins Guild Notices, Watch and Member Notes
+-- are tabs on the Roster Book, and Mentor Notes joins My Activities. Deeds and Campaign Deeds wait on the evidence design.
+ns.shape("council", {line = "Paths sent by members, to seal, send back or reject"})
+ns.shape("deeds", {line = "Deed evidence members sent, to judge and authorize Favor"})
+ns.shape("cdeeds", {line = "Evidence from Grand Campaign stages, to judge and authorize Favor"})
+ns.shape("ranks", {line = "Admit new members and promote, each with three seals"})
+ns.shape("trials", {line = "Squires' Epic Quests, to approve and judge"})
+ns.shape("operations", {line = "Prepare a Grand Campaign and assign its stages"})
+ns.shape("seals", {line = "Every approval that waits for your seal, in one list"})
+ns.shape("rosterbook", {line = "Guild history, inactive members, bans and birthdays"})
+ns.shape("watch", {line = "Members Inner Council looks after, with the reason", main = G.mergeBack("watch")})
+ns.shape("membernotes", {line = "Notes on members, kept private to Inner Council", main = G.mergeBack("membernotes")})
+ns.shape("postnotice", {line = "Write a notice the whole guild reads on Guild Notices", main = G.mergeBack("postnotice")})
 -- The Sacrifice button follows the target: the tracker is drawn again when the target changes inside a listed dungeon.
 G.sacWatch = CreateFrame("Frame")
 pcall(G.sacWatch.RegisterEvent, G.sacWatch, "PLAYER_TARGET_CHANGED")
@@ -6230,6 +6245,14 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
     print("|cffbb9a6eBlack Ledger:|r 3. Sacrificed: Add your screenshot. Last step. Then it goes to Inner Council")
     local b = G.sacrificeButton()
     return b and ("Now: " .. b.label .. ". " .. b.hint) or "You are not in a listed dungeon, so the tracker is hidden"
+end})
+ns.addTest({key = "counciltab", about = "Council tab: opens the Roster Book with its tabs, and says which screens are merged for you", run = function()
+    local merged = {}
+    for _, key in ipairs({"postnotice", "watch", "membernotes", "mentornotes"}) do
+        if cards[key]:IsShown() and ns.mergeHost(db.ui, key) then merged[#merged+1] = G.titles[key] .. " in " .. G.titles[ns.MERGES[key]] end
+    end
+    if cards.rosterbook:IsShown() then showView("rosterbook") end
+    return #merged > 0 and ("Merged for you: " .. table.concat(merged, ", ")) or "No Council screen is merged for you: each one you have keeps its menu row"
 end})
 ns.addTest({key = "ordertab", about = "Order tab: opens the Roster with its tabs, and says which Order screens are merged for you", run = function()
     local merged = {}

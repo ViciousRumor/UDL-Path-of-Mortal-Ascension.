@@ -10021,4 +10021,43 @@ do
     check(ns.WHATS_NEW["0.122.0"] ~= nil, "What's new has a line for it")
     RP.openTab("home")
 end
+-- 0.123.0: overhaul stage 4, the Council tab on the frame.
+do
+    local RP, ns = rumor.ns.panel, rumor.ns
+    local re = rumor.ns.panelEnv
+    local ui = re.db.ui
+    local cards = re.cards
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
+    ns.setFeature(ui, "merges", true)
+    re.refresh()
+    for _, key in ipairs({"council", "deeds", "cdeeds", "ranks", "trials", "operations", "seals", "rosterbook", "watch", "membernotes", "postnotice",
+        "mentornotes", "myactivities", "guildnotices"}) do
+        local line = ns.shapeOf(key).line
+        check(line and #line <= 110 and not line:find("%.$"), key .. " states its one line")
+    end
+    check(ns.MERGES.postnotice == "guildnotices" and ns.MERGES.watch == "rosterbook" and ns.MERGES.membernotes == "rosterbook"
+        and ns.MERGES.mentornotes == "myactivities" and ns.MERGES.cdeeds == nil, "the Council merges of Take stock, with Campaign Deeds left for the evidence design")
+    RP.openTab("council"); RP.openView("rosterbook")
+    check(cards.watch.offMenu and cards.membernotes.offMenu and cards.postnotice.offMenu and not cards.rosterbook.offMenu, "Watch, Member Notes and Post Notice leave the menu")
+    local names = {}
+    for _, b in ipairs(RP.groupTabs) do if b.shown then names[#names+1] = b.label.text end end
+    check(table.concat(names, ",") == "Roster Book,Watch,Member Notes", "the Roster Book shows them as tabs: " .. table.concat(names, ","))
+    RP.groupTabs[2].scripts.OnClick(RP.groupTabs[2])
+    check(RP.nav.view == "watch" and RP.headerTitle.text == "Roster Book: Watch", "a tab opens the screen under the Roster Book's name")
+    RP.openView("guildnotices")
+    check(RP.mainButton.shown and RP.mainButton.label.text == "Post notice", "Guild Notices has a Post notice button for Inner Council")
+    RP.mainButton.scripts.OnClick(RP.mainButton)
+    check(RP.nav.view == "postnotice" and RP.mainButton.label.text == "Guild Notices", "Post notice opens Post Notice, and its button leads back")
+    -- A Squire sees Guild Notices without the button, and Post Notice was never theirs.
+    local vns = vigil.ns
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    vns.setFeature(vigil.ns.panelEnv.db.ui, "merges", true)
+    vigil.ns.panelEnv.refresh()
+    vigil.ns.panel.openView("guildnotices")
+    check(not (vigil.ns.panel.mainButton.shown and vigil.ns.panel.mainButton.label.text == "Post notice"), "a Squire's Guild Notices has no Post notice button")
+    check(#RP.shapeProblems() == 0, "every screen still has a title and one line")
+    check(ns.TEST_BY.counciltab.run():find("Watch in Roster Book", 1, true), "/bl test counciltab says what is merged")
+    check(ns.WHATS_NEW["0.123.0"] ~= nil, "What's new has a line for it")
+    RP.openTab("home")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

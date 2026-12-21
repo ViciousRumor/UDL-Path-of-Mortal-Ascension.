@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.123.0
+- **The Council tab on the frame.** Overhaul stage 4. All 11 Council screens state their one line.
+- **Four merges,** from Take stock:
+- Watch and Member Notes are tabs on the Roster Book.
+- Post Notice opens from the Post notice button on Guild Notices, for Inner Council.
+- Mentor Notes opens from My Activities, when you have both. It was left out of the Path tab in 0.113.0.
+- Campaign Deeds stays its own screen. It waits on the evidence design, with Deeds.
+- `/bl test counciltab` lists the merges.
+
 ## 0.122.0
 - **The Order tab on the frame.** Overhaul stage 4. All 14 Order screens state their one line.
 - **Four merges,** from Take stock:
