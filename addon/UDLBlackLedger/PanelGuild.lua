@@ -3007,7 +3007,9 @@ function startCourier()
         elseif kind == "petition" then G.notice("records", "Black Ledger: deed evidence received from " .. sender .. ". Open /blackledger.")
         elseif kind == "examination-request" then G.notice("records", "Black Ledger: deed evidence from " .. sender .. " awaits your examination. Open /blackledger.")
         elseif kind == "examination" then G.notice("records", "Black Ledger: Knight examination received from " .. sender .. ".")
-        elseif kind == "judgment" then G.notice("records", "Black Ledger: deed judgment received from " .. sender .. ".")
+        elseif kind == "judgment" then
+            G.notice("records", "Black Ledger: deed judgment received from " .. sender .. ".")
+            if G.alert then pcall(G.alert, "deedjudged", "Inner Council answered your deed evidence. Open Deed evidence to read it.") end
         elseif kind == "credit" then G.notice("records", "Black Ledger: Favor authorized by " .. sender .. ".")
         elseif kind == "campaign-assignment" and reason and reason:find("|" .. me:lower() .. "|", 1, true) then G.notice("records", "Black Ledger: you have a Grand Campaign quest from " .. sender .. ". Open /blackledger.")
         elseif kind == "campaign-petition" then G.notice("records", "Black Ledger: campaign evidence received from " .. sender .. ".")

@@ -1797,7 +1797,9 @@ function refreshFavor()
         local state = credit and ("Verified - " .. credit.favor .. " Favor authorized")
             or judgment and (judgment.status == "Verified" and "Verified - Favor not yet authorized" or judgment.status)
             or (db.sentPetitions and db.sentPetitions[id] and "Evidence sent") or "Not started"
-        rows[#rows+1] = "  • " .. safeText(quest.name) .. ": " .. safeText(state)
+        state = safeText(state)
+        if G.featureOn("deedstates") then state = ns.deedChip(G.deedStateOf(id)) .. (credit and (" " .. credit.favor .. " Favor") or "") end
+        rows[#rows+1] = "  " .. safeText(quest.name) .. ": " .. state
     end
     favorDetails(table.concat(rows, "\n"))
 end
@@ -2594,4 +2596,105 @@ function G.placeKindLegend(y)
         x = x + w + 10
     end
     return extra
+end
+
+-- 0.127.0: the deed page (owner, Decide rows 149 and 152). One state, one answer, one main button.
+function G.deedStateOf(id)
+    if not (id and db) then return nil end
+    local open = nil
+    if G.gateFor then open = (G.gateFor(id)) and true or false end
+    return ns.deedState(db, id, open)
+end
+
+-- The state as a chip when Deed states is on, else nothing.
+function G.deedChipOf(id)
+    if not G.featureOn("deedstates") then return "" end
+    local st = G.deedStateOf(id)
+    return st and (ns.deedChip(st) .. " ") or ""
+end
+
+-- Send evidence: one function for the page's button and the main button. The draft goes once it is sent.
+function G.sendEvidence()
+    assert(current(), "Import your approved Path first")
+    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
+    local treeOpen, why = G.gateFor(current())
+    assert(treeOpen, why)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local json = ns.exportPetition(ns.petition(db.path, current(), G.sendEvidenceText(evidenceInput:GetText(), current())))
+    local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
+    local council = false
+    for name in pairs(recipients) do if roster[name] and roster[name].rank == "Inner Council" then council = true end end
+    assert(council, "No Inner Council members found in the guild roster")
+    db.sentPetitions = db.sentPetitions or {}
+    db.sentPetitions[current()] = courier.post(json, recipients, "Deed")
+    db.sentAt = db.sentAt or {}
+    db.sentAt[current()] = time()
+    petitionOutput:SetText(json)
+    if G.featureOn("deedpage") and evidenceKey then
+        evidenceDrafts[evidenceKey] = nil
+        if db.evidenceDrafts then db.evidenceDrafts[evidenceKey] = nil end
+    end
+    refresh()
+    if G.featureOn("nocapture") and not G.hasCapture(current()) then
+        return "Evidence sent with no proof captured. Inner Council may ask you for a screenshot."
+    end
+    return "Evidence sent to Inner Council and the Knights while online. Keep your proof ready."
+end
+
+-- The main button on Deed evidence follows the state: label and run, or nil to hide it.
+function G.evidenceMain()
+    local id = current()
+    if not (id and G.featureOn("deedpage")) then return nil end
+    local st = G.deedStateOf(id)
+    if st == "Open" then return "Capture Proof", function() return G.captureProof(id, "button") end
+    elseif st == "Proof taken" then return "Send evidence", G.sendEvidence
+    elseif st == "Revision asked" or st == "Rejected" or st == "Sent" then return "Send again", G.sendEvidence end
+    return nil
+end
+
+-- Inner Council's answer, as the deed page shows it.
+function G.answerText(id)
+    local st = G.deedStateOf(id)
+    local j = id and db.judgments and db.judgments[id]
+    local credit = id and db.credits and db.credits[id]
+    local rows = {(G.featureOn("deedstates") and (ns.deedChip(st) .. " ") or "") .. "Next: " .. ns.DEED_NEXT[st], ""}
+    if j then
+        rows[#rows+1] = "Answer: " .. safeText(j.status) .. (j.reference and (" - " .. safeText(j.reference)) or "")
+        if j.notes and j.notes ~= "" then rows[#rows+1] = safeText(j.notes) end
+    elseif db.sentPetitions and db.sentPetitions[id] then
+        rows[#rows+1] = "No answer yet. Inner Council judges it and the answer comes here."
+    else
+        rows[#rows+1] = "No answer yet. Send your evidence first."
+    end
+    if credit then rows[#rows+1] = credit.favor .. " Favor authorized by Inner Council." end
+    return table.concat(rows, "\n")
+end
+
+-- The deed page: state chip on the heading, the next step, and the answer or the by-hand boxes.
+function G.drawDeedPage(id)
+    if not G.answerDetails then return end
+    local on = G.featureOn("deedpage")
+    local quest = id and ns.catalog[id]
+    if quest and G.featureOn("deedstates") then evidenceHeading:SetText(G.deedChipOf(id) .. safeText(quest.name)) end
+    if on and id then G.answerDetails(G.answerText(id)) end
+    local folded = G.featureOn("byhand") and not G.byHandOpen
+    local area = _G.UDLBlackLedgerPetitionOutputScroll
+    if area then area:SetShown(not folded) end
+    G.answerArea:SetShown(on and folded and id ~= nil)
+    G.byHandButton:SetShown(G.featureOn("byhand"))
+    G.byHandButton:SetText(G.byHandOpen and "By hand -" or "By hand +")
+    G.pasteJudgmentButton:SetShown(G.featureOn("byhand") and G.byHandOpen or false)
+    G.sendLine:SetPoint("TOPRIGHT", views.evidence, "TOPRIGHT", G.featureOn("byhand") and (G.byHandOpen and -216 or -92) or 0, -153)
+    -- The page's own Send button steps aside when the main button sends.
+    local label = G.evidenceMain()
+    G.sendButton:SetShown(not (label == "Send evidence" or label == "Send again"))
+    if G.nav and G.nav.view == "evidence" then pcall(G.shapeDraw, "evidence") end
+end
+
+function G.toggleByHand()
+    G.byHandOpen = not G.byHandOpen
+    G.drawDeedPage(current())
+    return G.byHandOpen and "The website route is open: copy the petition, and paste the judgment you get back."
+        or "The website route is folded away. The courier carries your evidence."
 end

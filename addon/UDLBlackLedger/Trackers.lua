@@ -294,7 +294,9 @@ G.TRACKERS = {
         local out = {{("Favor %d / %d - %d of %d verified"):format(summary.oathFavor, summary.target.oathFavor, verified, #items), "gold"}}
         for i, it in ipairs(items) do
             if i > (tonumber(db.ui and db.ui.pathLines) or LINES - 1) then break end
-            out[#out+1] = {tags[it.st] .. it.name .. (it.marrow and " (Marrow)" or ""), nil, it.id}
+            local tag = tags[it.st]
+            if G.featureOn("deedstates") and G.deedStateOf then tag = ns.deedChip(G.deedStateOf(it.id)) .. " " end
+            out[#out+1] = {tag .. it.name .. (it.marrow and " (Marrow)" or ""), nil, it.id}
         end
         return out
     end},

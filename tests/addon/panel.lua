@@ -8178,7 +8178,7 @@ do
         "Track my Path puts the Path on screen")
     local pathLines = vigil.ns.panel.TRACKER_BY.path.lines(pdb, vigil.env.time())
     check(pathLines[1][1]:find("^Favor %d+ / %d+ %- %d+ of %d+ verified$") and #pathLines > 1
-        and pathLines[2][1]:find("%[%a+%]"), "My Path lists the Favor, then each quest with its state")
+        and pathLines[2][1]:find("%[[%a ]+%]"), "My Path lists the Favor, then each quest with its state")
     myPath.scripts.OnDragStart(myPath)
     myPath:SetPoint("CENTER", nil, "CENTER", 33, 44)
     vigil.ns.panel.drawTrackers()
@@ -9370,10 +9370,17 @@ do
         "the three merged Path screens are off the menu")
     VP.groupTabs[3].scripts.OnClick(VP.groupTabs[3])
     check(VP.nav.view == "readiness" and VP.groupTabs[3].picked and VP.headerTitle.text == "My Path: Readiness", "a group tab opens its screen")
+    -- With Deed page off (0.127.0), the main button on Deed evidence opens Judgments as before.
+    ns.setFeature(ui, "deedpage", false)
     VP.openView("evidence")
     check(VP.mainButton.shown and VP.mainButton.label.text == "Judgments" and not VP.groupTabs[1].shown, "Deed evidence leads to Judgments")
     VP.mainButton.scripts.OnClick(VP.mainButton)
     check(VP.nav.view == "judgments" and VP.mainButton.label.text == "Deed evidence", "and Judgments leads back")
+    ns.setFeature(ui, "deedpage", true)
+    VP.openView("evidence")
+    local deedMain = VP.mainButton.shown and VP.mainButton.label.text or nil
+    check(deedMain == nil or deedMain == "Capture Proof" or deedMain == "Send evidence" or deedMain == "Send again",
+        "with Deed page on, the main button follows the deed's state")
     ns.setFeature(ui, "merges", false)
     VP.openView("path")
     check(not VP.groupTabs[1].shown and not pe.cards.plan.offMenu, "with Merged screens off, each has its own menu row")
@@ -10338,6 +10345,69 @@ do
     vns.setFeature(vdb.ui, "fulllog", true)
     check(vigil.ns.TEST_BY.proofsend.run():find("Evidence code AB12CD", 1, true), "/bl test proofsend shows a sample stamp")
     VP.proof = keep
+end
+
+-- 0.127.0: one deed, one of eight states; the deed page with the answer, one main button, the folded website route and kept drafts.
+do
+    local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
+    check(#vns.DEED_STATES == 8, "there are eight deed states")
+    for _, st in ipairs(vns.DEED_STATES) do
+        check(vns.DEED_NEXT[st] and vns.DEED_STATE_COLOR[st] and vns.deedChip(st):find("[" .. st .. "]", 1, true), "state " .. st .. " has a next step, a color and a chip")
+    end
+    local function st(d, gate) return vns.deedState(d, "Q", gate) end
+    check(st({}) == "Open", "nothing yet is Open")
+    check(st({}, false) == "Closed", "a deed whose Bone Tree row is shut is Closed")
+    check(st({proofs = {{questId = "Q", state = "Captured", at = 1}}}) == "Proof taken", "a capture is Proof taken")
+    check(st({sentPetitions = {Q = "id"}, sentAt = {Q = 10}}) == "Sent", "evidence sent is Sent")
+    check(st({sentPetitions = {Q = "id"}, sentAt = {Q = 10}, judgments = {Q = {status = "Revision required", storedAt = 20}}}) == "Revision asked", "a revision asked is Revision asked")
+    check(st({sentPetitions = {Q = "id"}, sentAt = {Q = 30}, judgments = {Q = {status = "Revision required", storedAt = 20}}}) == "Sent", "evidence sent again after the answer is Sent once more")
+    check(st({sentPetitions = {Q = "id"}, sentAt = {Q = 10}, judgments = {Q = {status = "Rejected", storedAt = 20}}}) == "Rejected", "a refusal is Rejected")
+    check(st({judgments = {Q = {status = "Verified", storedAt = 20}}}) == "Verified", "a verified deed is Verified")
+    check(st({credits = {Q = {favor = 20}}, judgments = {Q = {status = "Verified"}}}) == "Favor authorized", "authorized Favor is Favor authorized")
+    -- The page itself, for the selected quest.
+    vigil.click("Prepare evidence")
+    local qid = vdb.path.quests[vns.panelEnv.selected]
+    local saved = {}
+    for _, k in ipairs({"sentPetitions", "sentAt", "judgments", "credits"}) do vdb[k] = vdb[k] or {}; saved[k] = vdb[k][qid] end
+    local proofs, gate = vdb.proofs, VP.gateFor
+    VP.gateFor = function() return true end
+    vdb.sentPetitions[qid], vdb.sentAt[qid], vdb.judgments[qid], vdb.credits[qid] = nil, nil, nil, nil
+    vdb.proofs = {}
+    check(VP.evidenceMain() == "Capture Proof", "an Open deed's main button is Capture Proof")
+    vdb.proofs = {{questId = qid, state = "Captured", at = 1, file = "x.jpg"}}
+    check(VP.evidenceMain() == "Send evidence", "with proof taken the main button is Send evidence")
+    vigil.ns.panelEnv.refresh()
+    check(not VP.sendButton.shown, "the page's own Send evidence steps aside while the main button sends")
+    vdb.sentPetitions[qid], vdb.sentAt[qid] = "id", vigil.env.time() - 100
+    vdb.judgments[qid] = {status = "Revision required", reference = "R-1", notes = "Show the boss kill.", storedAt = vigil.env.time()}
+    check(VP.evidenceMain() == "Send again", "a revision asked is answered with Send again")
+    check(VP.answerText(qid):find("Show the boss kill.", 1, true) and VP.answerText(qid):find("Revision asked", 1, true), "the answer is on the deed page")
+    vdb.judgments[qid] = {status = "Verified", reference = "R-2", storedAt = vigil.env.time()}
+    check(VP.evidenceMain() == nil, "a verified deed has no main button")
+    vigil.ns.panelEnv.refresh()
+    check(vigil.env.UDLBlackLedgerAnswerScroll.shown and not vigil.env.UDLBlackLedgerPetitionOutputScroll.shown, "the website boxes are folded and the answer shows")
+    VP.toggleByHand()
+    check(vigil.env.UDLBlackLedgerPetitionOutputScroll.shown and VP.pasteJudgmentButton.shown, "By hand opens the website route")
+    VP.toggleByHand()
+    check(not vigil.env.UDLBlackLedgerPetitionOutputScroll.shown, "By hand folds it again")
+    vns.setFeature(vdb.ui, "byhand", false)
+    vigil.ns.panelEnv.refresh()
+    check(vigil.env.UDLBlackLedgerPetitionOutputScroll.shown and not VP.byHandButton.shown, "with Website route folded off, the boxes show")
+    vns.setFeature(vdb.ui, "byhand", true)
+    -- A draft is kept in saved data until it is sent.
+    local key = vdb.path.id .. "/" .. qid
+    vigil.env.UDLBlackLedgerEvidenceInput:SetText("Draft words")
+    check(vdb.evidenceDrafts and vdb.evidenceDrafts[key] == "Draft words", "the draft is kept in saved data")
+    vigil.ns.panelEnv.evidenceDrafts[key] = nil
+    vigil.ns.panelEnv.evidenceKey = nil
+    vigil.ns.panelEnv.refresh()
+    check(vigil.env.UDLBlackLedgerEvidenceInput:GetText() == "Draft words", "the kept draft comes back after a reload")
+    vdb.evidenceDrafts[key] = nil
+    vigil.env.UDLBlackLedgerEvidenceInput:SetText("")
+    for k, v in pairs(saved) do vdb[k][qid] = v end
+    vdb.proofs, VP.gateFor = proofs, gate
+    vigil.ns.panelEnv.refresh()
+    check(vigil.ns.TEST_BY.deedstates.run():find("[Favor authorized]", 1, true), "/bl test deedstates lists the eight states")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
