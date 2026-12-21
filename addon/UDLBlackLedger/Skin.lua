@@ -14,6 +14,19 @@ ns.SKINS = {
 }
 ns.SKIN_DEFAULT = "Rounded"
 -- One accent color marks the chosen tab, the main button and live values. Theme: the theme's own.
+-- The UDL colours (the overhaul plan, from editions/unified.css). A screen moved onto the frame uses these and no others.
+ns.UDL = {
+    ground = {.051, .047, .043},    -- 0D0C0B: the window and the side menu
+    panel = {.110, .098, .086},     -- 1C1916: cards and panels
+    control = {.145, .129, .110},   -- 25211C: buttons, fields, open tiles
+    border = {.510, .376, .235},    -- 82603C: borders
+    divider = {.255, .200, .149},   -- 413326: faint dividers and locked edges
+    text = {.910, .851, .757},      -- E8D9C1: text
+    muted = {.769, .702, .596},     -- C4B398: muted text
+    gold = {.847, .773, .655},      -- D8C5A7: headings and gold accents
+    crimson = {.420, .012, .004},   -- 6B0301: the title bar, main buttons, items on or picked
+    soft = {.204, .071, .063},      -- 341210: the soft crimson highlight
+}
 ns.ACCENT_ORDER = {"Theme", "Gold", "Bone", "Crimson"}
 -- UDL colours only (the overhaul plan, December 20): heading gold D8C5A7, text bone E8D9C1, banner crimson 6B0301.
 ns.ACCENTS = {Gold = {.847, .773, .655}, Bone = {.910, .851, .757}, Crimson = {.420, .012, .004}}

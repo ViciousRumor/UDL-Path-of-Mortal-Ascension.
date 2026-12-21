@@ -171,7 +171,8 @@ local function newClient(player)
         GetNumDayEvents = function(monthOffset, day) return (monthOffset == 0 and day == 13) and 1 or 0 end,
         GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end}
     -- The clients are members who already use the Black Ledger. A new install is tested on its own (0.112.0).
-    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old"}}
+    -- The older checks walk the three-branch tree. The compact planner (0.113.0) is switched on for its own checks at the end.
+    env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false}}}
     local ns = {}
     for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Skin.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
@@ -2088,6 +2089,8 @@ end
 do
     local VP = vigil.ns.panel
     local vdb = vigil.env.UDLBlackLedgerCharDB
+    -- These checks are for the three-branch tree. The compact planner has its own, at the end.
+    vigil.ns.setFeature(vigil.ns.panelEnv.db.ui, "pathtiles", false)
     if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
     VP.openTab("mypath")
     vigil.click("Plan my Path")
@@ -9255,4 +9258,140 @@ do
     check(#ns.ACCENT_ORDER == 4 and ns.ACCENTS.Crimson[1] == .420 and ns.ACCENTS.Blue == nil, "accent colors come from the UDL palette only")
     check(ns.WHATS_NEW["0.112.0"] ~= nil, "What's new has a line for it")
 end
+-- 0.113.0: the Path tab on the frame, and the compact planner.
+do
+    local VP, ns = vigil.ns.panel, vigil.ns
+    local pe = vigil.ns.panelEnv
+    local db, ui = pe.db, pe.db.ui
+    ns.setFeature(ui, "merges", true)
+    ns.setFeature(ui, "pathtiles", true)
+    if not vigil.env.UDLBlackLedgerFrame.shown then vigil.env.SlashCmdList.UDLBLACKLEDGER() end
+    VP.openTab("mypath")
+    -- Plan my Path and Readiness are tabs on My Path. Judgments opens from Deed evidence.
+    VP.openView("path")
+    local tabs = {}
+    for _, b in ipairs(VP.groupTabs) do if b.shown then tabs[#tabs+1] = b.label.text .. (b.picked and "*" or "") end end
+    check(table.concat(tabs, "|") == "My Path*|Plan my Path|Readiness" and not VP.mainButton.shown, "My Path shows its group as tabs")
+    check(pe.cards.plan.offMenu and pe.cards.readiness.offMenu and pe.cards.judgments.offMenu and not pe.cards.path.offMenu,
+        "the three merged Path screens are off the menu")
+    VP.groupTabs[3].scripts.OnClick(VP.groupTabs[3])
+    check(VP.nav.view == "readiness" and VP.groupTabs[3].picked and VP.headerTitle.text == "My Path: Readiness", "a group tab opens its screen")
+    VP.openView("evidence")
+    check(VP.mainButton.shown and VP.mainButton.label.text == "Judgments" and not VP.groupTabs[1].shown, "Deed evidence leads to Judgments")
+    VP.mainButton.scripts.OnClick(VP.mainButton)
+    check(VP.nav.view == "judgments" and VP.mainButton.label.text == "Deed evidence", "and Judgments leads back")
+    ns.setFeature(ui, "merges", false)
+    VP.openView("path")
+    check(not VP.groupTabs[1].shown and not pe.cards.plan.offMenu, "with Merged screens off, each has its own menu row")
+    ns.setFeature(ui, "merges", true)
+    -- Every Path screen states its one line.
+    for _, key in ipairs({"firststeps", "plan", "path", "quests", "evidence", "judgments", "favor", "readiness", "epic", "chronicle",
+        "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}) do
+        local line = ns.shapeLine(key, nil)
+        check(line ~= "" and #line <= 110, key .. " states its one line")
+    end
+    -- The compact planner: one branch at a time, as tabs.
+    local savePicks, saveChoices, wasPlanning, wasBranch = {}, {}, VP.treePlanning, VP.planBranch
+    db.planChoices = db.planChoices or {}
+    for k, v in pairs(db.planChoices) do saveChoices[k] = v end
+    for k, v in pairs(VP.planPicks()) do savePicks[k] = v end
+    for k in pairs(db.planChoices) do db.planChoices[k] = nil end
+    for k in pairs(VP.planPicks()) do VP.planPicks()[k] = nil end
+    VP.treePlanning, VP.planBranch = true, 1
+    VP.openView("plan")
+    local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
+    local function label(key) local l = VP.treeLabels[key]; return l and l.shown and l.text or "" end
+    check(#VP.planTabs == 3 and VP.planTabs[1].picked and VP.planTabs[1].name.text == "The Branch of Dread"
+        and VP.planTabs[1].plain.text == "The guild's presence" and VP.planTabs[2].plain.text == "The guild's blade"
+        and VP.planTabs[3].plain.text == "The guild's hunt" and VP.planTabs[1].favor.text == "0 Favor",
+        "the planner has three branch tabs, each with its plain line and its Favor")
+    for _, n in ipairs(VP.treeNodes) do
+        if n.shown and not n.finalTile then
+            check(ns.branchOf(ns.catalog[n.questId].activity) == 1 and n.height == 34 and n.name.text == ns.catalog[n.questId].name,
+                "a tile names its quest and belongs to the open branch")
+        end
+    end
+    local xs = {}
+    for _, n in ipairs(VP.treeNodes) do if n.shown then xs[n.point[4]] = true end end
+    local columns = 0
+    for _ in pairs(xs) do columns = columns + 1 end
+    check(columns == 4, "tiles sit on a shared grid of four columns")
+    local rows = ns.treeRows("Squire", 1)
+    local first, other, second
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do
+        local q = ns.catalog[id]
+        if ns.branchOf(q.activity) == 1 and q.favor == rows[1] then if not first then first = id elseif not other then other = id end end
+        if ns.branchOf(q.activity) == 1 and q.favor == rows[2] and not second then second = id end
+    end
+    check(label("tsec0") == "MANDATORY, 15 FAVOR EACH" and label("tsec0s") == "0 picked, need 4" and label("tsec" .. rows[1] .. "s") == "Open"
+        and label("tsec" .. rows[2] .. "s") == ("Locked. %d more Favor in Dread opens it"):format(rows[2]),
+        "each section says its Favor once, and a locked row says what opens it")
+    check(nodeFor(first).stateName == "Open" and nodeFor(first).state.tileIcon == "ring"
+        and nodeFor(second).stateName == "Locked" and nodeFor(second).state.tileIcon == "lock" and nodeFor(second).rowLocked,
+        "open and locked tiles each carry their own icon")
+    VP.treeClick(nodeFor(second))
+    check(not db.planChoices[second], "a locked tile can't be picked")
+    VP.treeClick(nodeFor(first)); VP.treeClick(nodeFor(other))
+    check(db.planChoices[first] and nodeFor(first).stateName == "On your Path" and nodeFor(first).state.tileIcon == "dot"
+        and nodeFor(second).stateName == "Open" and VP.planTabs[1].favor.text == (rows[1] * 2) .. " Favor",
+        "picking tiles puts them on the Path, opens the next row and counts on the tab")
+    check(VP.planNext.shown and VP.planNext.text:find("Pick 15 more Mandatory quests", 1, true), "the planner names the one next step")
+    local mand
+    for _, n in ipairs(VP.treeNodes) do if n.shown and not n.treeOath and not n.finalTile and not mand then mand = n end end
+    VP.treeClick(mand)
+    check(VP.planPicks()[mand.questId] and label("tsec0s") == "1 picked, need 4" and VP.planNext.text:find("Pick 14 more Mandatory quests", 1, true),
+        "picking a Mandatory tile counts in its section and in the next step")
+    -- The final step sits at the bottom of the scroll and can't be picked or removed.
+    -- Drawn for the Initiate Path, whose final step is The Last Rite.
+    local wasRank = pe.planRank
+    pe.planRank = "Initiate"
+    VP.drawPlanTree()
+    local last
+    for _, n in ipairs(VP.treeNodes) do if n.shown and n.finalTile then last = n end end
+    check(last and last.questId == ns.finalStep("Initiate") and last.stateName == "Locked" and label("tsecLast") == "THE FINAL STEP", "the final step sits at the bottom")
+    for _, n in ipairs(VP.treeNodes) do if n.shown and n ~= last then check(n.point[5] > last.point[5], "nothing sits below the final step") end end
+    VP.treeClick(last)
+    check(anyText(vigil, "The final step is always on your Path. It comes last."), "and says why it can't be changed")
+    pe.planRank = wasRank
+    VP.drawPlanTree()
+    -- Another branch.
+    VP.planTabs[2].scripts.OnClick(VP.planTabs[2])
+    check(VP.planBranch == 2 and VP.planTabs[2].picked and not VP.planTabs[1].picked, "a branch tab opens its branch")
+    for _, n in ipairs(VP.treeNodes) do
+        if n.shown and not n.finalTile then check(ns.branchOf(ns.catalog[n.questId].activity) == 2, "the War tab shows War quests only") end
+    end
+    -- An approved Path: verified and proof sent each have their own icon.
+    for k in pairs(db.planChoices) do db.planChoices[k] = nil end
+    for k, v in pairs(saveChoices) do db.planChoices[k] = v end
+    for k in pairs(VP.planPicks()) do VP.planPicks()[k] = nil end
+    for k, v in pairs(savePicks) do VP.planPicks()[k] = v end
+    VP.treePlanning = nil
+    if VP.treeProgress() then
+        local id = (VP.pathMarrow() or {})[1] or db.path.quests[1]
+        local was, wasSent = db.judgments[id], db.sentPetitions and db.sentPetitions[id]
+        VP.planBranch = ns.branchOf(ns.catalog[id].activity)
+        db.judgments[id] = nil
+        db.sentPetitions = db.sentPetitions or {}
+        db.sentPetitions[id] = true
+        VP.drawPlanTree()
+        check(nodeFor(id).stateName == "Proof sent" and nodeFor(id).state.tileIcon == "sent", "a quest with proof sent says so")
+        db.judgments[id] = {status = "Verified"}
+        VP.drawPlanTree()
+        check(nodeFor(id).stateName == "Verified" and nodeFor(id).state.tileIcon == "check", "a verified quest carries a check")
+        check(VP.planNext.text:find("Open a quest on your Path and send its proof", 1, true), "on an approved Path the next step is proof")
+        db.judgments[id], db.sentPetitions[id] = was, wasSent
+    end
+    VP.treePlanning, VP.planBranch = wasPlanning, wasBranch
+    -- The switch off: the three branches side by side, as before.
+    ns.setFeature(ui, "pathtiles", false)
+    VP.openView("path"); VP.openView("plan")
+    check(not VP.planTabs[1].shown and not VP.planNext.shown and VP.treeLabels.treeName.shown and not VP.treeNodes[1].tile,
+        "with Compact planner off, the three-branch tree returns")
+    ns.setFeature(ui, "pathtiles", true)
+    VP.openView("path"); VP.openView("plan")
+    check(VP.planTabs[1].shown and VP.treeNodes[1].tile, "and on again, the tabs return")
+    check(ns.TEST_BY.planner.run():find("Plan my Path is open", 1, true), "/bl test planner runs")
+    check(ns.UDL.crimson[1] == .420 and ns.UDL.gold[3] == .655, "the UDL colours are named once")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

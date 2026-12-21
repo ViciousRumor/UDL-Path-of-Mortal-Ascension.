@@ -15,9 +15,9 @@ ns.TREE_LORE = "Its roots drink from the grave. Each proven deed feeds it souls,
 ns.TREE_BRANCHES = {
     -- Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence, War its blade, Skulls its hunt.
     -- Owner decision, December 17, 2026: Terror (Alliance leaders slain in their own capitals) joins Dread.
-    {name = "The Branch of Dread", kinds = "Roleplay, Legacy, Guild service & Terror", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3, Terror = 4}},
-    {name = "The Branch of War", kinds = "PvP & Reconnaissance", activities = {PvP = 1, Reconnaissance = 2}},
-    {name = "The Branch of Skulls", kinds = "Dungeons, raids & Logistics", activities = {PvE = 1, Logistics = 2}},
+    {name = "The Branch of Dread", plain = "The guild's presence", kinds = "Roleplay, Legacy, Guild service & Terror", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3, Terror = 4}},
+    {name = "The Branch of War", plain = "The guild's blade", kinds = "PvP & Reconnaissance", activities = {PvP = 1, Reconnaissance = 2}},
+    {name = "The Branch of Skulls", plain = "The guild's hunt", kinds = "Dungeons, raids & Logistics", activities = {PvE = 1, Logistics = 2}},
 }
 
 function ns.branchOf(activity)

@@ -998,6 +998,17 @@ G.TREE_ICONS = {Legacy = "INV_Misc_Bone_HumanSkull_01", Roleplay = "INV_Misc_Boo
     PvE = "INV_Misc_Head_Dragon_01", Reconnaissance = "INV_Misc_Spyglass_02", ["Guild service"] = "INV_Banner_02",
     Logistics = "INV_Misc_Bag_10", Terror = "Spell_Shadow_DeathScream"}
 G.treeNodes, G.treeDecor, G.treeLabels = {}, {}, {}
+-- The icon on each branch tab of the compact planner: Dread, War, Skulls.
+G.BRANCH_ICON = {"Terror", "PvP", "Legacy"}
+-- The five tile states. Each has its own icon, so state is never colour alone.
+G.TILE_STATES = {
+    path = {say = "On your Path", icon = "dot", ground = "crimson", edge = "gold", text = "text"},
+    open = {say = "Open", icon = "ring", ground = "control", edge = "border", text = "text"},
+    locked = {say = "Locked", icon = "lock", ground = "ground", edge = "divider", text = "muted"},
+    sent = {say = "Proof sent", icon = "sent", ground = "soft", edge = "border", text = "text"},
+    verified = {say = "Verified", icon = "check", ground = "crimson", edge = "gold", text = "gold"},
+    off = {say = "Not on your Path", icon = "ring", ground = "ground", edge = "divider", text = "muted"},
+}
 G.TREE_KIND_NAMES = {Legacy = "Legacy", Roleplay = "Roleplay", PvP = "PvP", PvE = "PvE", Reconnaissance = "Reconnaissance",
     ["Guild service"] = "Guild service", Logistics = "Logistics", Terror = "Terror"}
 -- What each kind of deed means, the same words as The Path mockup.
@@ -6096,6 +6107,38 @@ ns.shape("battlegrounds", {line = "Your recap after every match"})
 ns.shape("placebounty", {line = "Mark an enemy for death", main = G.mergeBack("placebounty")})
 ns.shape("intel", {line = "Nearby enemies, threat, gank map, after-action reports", section = "Enemy intelligence", main = G.mergeBack("intel")})
 ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", section = "Maps and war fronts", main = G.mergeBack("warfront")})
+-- 0.113.0: overhaul stage 4, the Path tab on the frame. Plan my Path and Readiness are tabs on My Path, and
+-- Judgments opens from Deed evidence. Each screen states its one line.
+ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
+ns.shape("path", {line = "Your approved Path: what is done, what is next, and what the next rank needs"})
+ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council"})
+ns.shape("readiness", {line = "What is left before your next rank"})
+ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs"})
+ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read the answer",
+    main = {label = "Judgments", show = function() return ns.mergeHost(db.ui, "judgments") ~= nil and cards.judgments:IsShown() end,
+        run = function() showView("judgments") end}})
+ns.shape("judgments", {line = "What Inner Council said about the proof you sent", main = G.mergeBack("judgments")})
+ns.shape("favor", {line = "The Favor that Inner Council authorized, quest by quest"})
+ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and judged by Inner Council"})
+ns.shape("chronicle", {line = "Your week, filled in from the game log. Add one line and publish"})
+ns.shape("campaign", {line = "The Grand Campaign quests Inner Council gave you"})
+ns.shape("whispers", {line = "Three daily contracts written from your own record"})
+ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you"})
+ns.shape("myactivities", {line = "Activities your Knights gave you, and how each went"})
+ns.shape("myrecord", {line = "Your rank changes, alts and birthday, as the guild holds them"})
+ns.addTest({key = "planner", about = "Compact planner: Plan my Path opens on each branch tab for 2 seconds, then yours returns", run = function()
+    if not G.featureOn("pathtiles") then return "Compact planner is off in Settings, Feature switches" end
+    if not (cards.plan and cards.plan:IsShown()) then return "Plan my Path opens for Recruits, Initiates and Squires" end
+    local mine = G.planBranch or 1
+    showView("plan")
+    for i = 1, 3 do
+        if _G.C_Timer and _G.C_Timer.After then
+            _G.C_Timer.After((i - 1) * 2, function() G.planBranch = i; pcall(refresh) end)
+        end
+    end
+    if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(6, function() G.planBranch = mine; pcall(refresh) end) end
+    return "Plan my Path is open. Each branch shows for 2 seconds: Dread, War, Skulls"
+end})
 ns.addTest({key = "merges", about = "Merged screens: Bounties opens with its Place bounty main button and the PvP menu is three rows shorter", run = function()
     if not G.featureOn("merges") then return "Merged screens are off in Settings, Feature switches" end
     if not (cards.bounties and cards.bounties:IsShown()) then return "Bounties is not on your menu" end
