@@ -15,6 +15,8 @@ ns.WORDS = {
     {"Off, Quiet, Full", "Three levels for a tracker or alert. Quiet is a chat line, or a tracker out of combat only", "The gear"},
     {"Start small", "A new member sees only the Path, Calendar, Roster and Notices. Each other part is one switch away", "Settings"},
     {"Report from the game log", "The weekly Progress Report is filled in from your game log. You add one line", "Progress Report"},
+    {"Prepare for Ascension", "The ready check on Plan my Path. It lists what your Path still needs before it is sent", "Plan my Path"},
+    {"Tile click", "What selecting a tile in Plan my Path does: opens the quest on a card, or picks it at once", "Settings"},
     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},
     {"Merged screens", "A screen that belongs inside another opens from that screen's main button. Search still finds it", "Settings"},
     {"Skins", "How panels are drawn: Rounded, Bone, Flat, Glass or Minimal. The theme still picks the colors", "Settings, Look"},

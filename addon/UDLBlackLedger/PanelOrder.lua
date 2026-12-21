@@ -1362,6 +1362,12 @@ function G.buildSettings()
             return ("Hidden screens: %d (Hide, Up and Down are on each screen's header)"):format(n), "Show hidden screens"
         end)
 
+    G.settingRow("The Path", true)
+    G.settingChoice("Tile click", "Opens the quest", function() ui().tileClick = ui().tileClick ~= "pick" and "pick" or nil end,
+        function() return "What selecting a tile in Plan my Path does", ui().tileClick == "pick" and "Picks at once" or "Opens the quest" end)
+    G.settingChoice("Favor on tiles", "Favor on tiles: off", function() ui().tileFavor = not ui().tileFavor or nil end,
+        function() return "Show each quest's Favor on its tile too", "Favor on tiles: " .. G.onOff(ui().tileFavor) end)
+
     G.settingRow("Behavior", true)
     G.settingChoice("Combat", "Hide in combat: off", function() ui().hideInCombat = not ui().hideInCombat end,
         function() return "Close the window when a fight starts", "Hide in combat: " .. G.onOff(ui().hideInCombat) end)

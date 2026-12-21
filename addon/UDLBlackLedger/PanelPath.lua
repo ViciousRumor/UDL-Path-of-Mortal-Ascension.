@@ -406,7 +406,7 @@ function G.treeNode(i)
     n.favorBg:SetVertexColor(.05, .04, .04, .92)
     n.favorBg:SetPoint("TOPLEFT", n.favor, "TOPLEFT", -2, 1)
     n.favorBg:SetPoint("BOTTOMRIGHT", n.favor, "BOTTOMRIGHT", 2, -1)
-    n:SetScript("OnClick", function(self) G.treeClick(self) end)
+    n:SetScript("OnClick", function(self) G.tileClick(self) end)
     n:SetScript("OnEnter", function(self) pcall(G.treeTooltip, self) end)
     n:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     G.treeNodes[i] = n
@@ -648,6 +648,8 @@ function G.drawPlanTree()
     if G.planCard then G.planCard:Hide(); G.planCardEdge:Hide() end
     if G.planNext then G.planNext:Hide() end
     for _, n in ipairs(G.treeNodes) do G.tileParts(n, false) end
+    if G.planPage then G.planPage:Hide() end
+    if views.plan.prepare then views.plan.prepare:Hide(); G.planSend:Show() end
     return G.drawPlanTreeFull()
 end
 
@@ -703,6 +705,187 @@ function G.tilePaint(n, key)
     n.bg:SetVertexColor(U[st.ground][1], U[st.ground][2], U[st.ground][3], 1)
     n.name:SetTextColor(U[st.text][1], U[st.text][2], U[st.text][3])
     G.tileIcon(n.state, st.icon, key == "path" and U.text or key == "verified" and U.gold or U.muted)
+end
+
+-- A tile opens its quest on a card. With Tile click set to pick at once, or on the full tree, it picks as before.
+function G.tileClick(n)
+    if n.tile and not n.finalTile and db.ui.tileClick ~= "pick" then
+        G.planPageMode, G.planPageQuest, G.planPageLocked = "quest", n.questId, n.rowLocked or false
+        refresh()
+        return
+    end
+    return G.treeClick(n)
+end
+
+function G.planPageClose()
+    G.planPageMode, G.planPageQuest = nil, nil
+    refresh()
+end
+
+-- The card over the planner: a quest open (C2), or the ready check before a Path is sent (C4).
+function G.planPageFrame()
+    local f = G.planPage
+    if f then return f end
+    local U = ns.UDL
+    f = CreateFrame("Frame", "UDLBlackLedgerPlanPage", views.plan)
+    f:EnableMouse(true)
+    f.edge = f:CreateTexture(nil, "BACKGROUND")
+    f.edge:SetAllPoints(f)
+    f.edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.edge:SetVertexColor(U.gold[1], U.gold[2], U.gold[3], 1)
+    f.bg = f:CreateTexture(nil, "BORDER")
+    f.bg:SetPoint("TOPLEFT", 1, -1)
+    f.bg:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.bg:SetVertexColor(U.panel[1], U.panel[2], U.panel[3], 1)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title:SetPoint("TOPLEFT", 12, -10)
+    f.title:SetTextColor(U.gold[1], U.gold[2], U.gold[3])
+    f.chips = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.chips:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+    f.chips:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
+    f.left = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.left:SetJustifyH("LEFT")
+    if f.left.SetJustifyV then f.left:SetJustifyV("TOP") end
+    f.left:SetTextColor(U.text[1], U.text[2], U.text[3])
+    f.right = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.right:SetJustifyH("LEFT")
+    if f.right.SetJustifyV then f.right:SetJustifyV("TOP") end
+    f.right:SetTextColor(U.text[1], U.text[2], U.text[3])
+    f.marks = {}
+    for i = 1, 6 do
+        local m = f:CreateTexture(nil, "OVERLAY")
+        m:SetSize(12, 12)
+        m.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        m.text:SetPoint("LEFT", m, "RIGHT", 6, 0)
+        m.text:SetJustifyH("LEFT")
+        f.marks[i] = m
+    end
+    f.back = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.back:SetSize(90, 24)
+    f.back:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -200, 8)
+    f.back:SetText("Back")
+    f.back:SetScript("OnClick", function() G.planPageClose() end)
+    f.main = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.main:SetSize(184, 24)
+    f.main:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 8)
+    f.main:SetScript("OnClick", function(self)
+        if not self.run then return end
+        local ok, message = pcall(self.run)
+        if not ok then message = tostring(message):match(":%d+: (.*)$") or tostring(message) end
+        if type(message) == "string" then status:SetText(safeText(message)) end
+    end)
+    f.step = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.step:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 14)
+    f.step:SetJustifyH("LEFT")
+    f.step:SetTextColor(U.text[1], U.text[2], U.text[3])
+    G.planPage = f
+    return f
+end
+
+-- What the quest card says: the title, the chip line, the two columns, the next step and the main button.
+function G.planQuestCard(id, progress, locked)
+    local q, rank = ns.catalog[id], planRank or "Initiate"
+    local oath = q.category == "Elective"
+    local branch = ns.TREE_BRANCHES[ns.branchOf(q.activity)]
+    local favor = oath and q.favor or ns.questFavor(id, true)
+    local card = {title = safeText(q.name)}
+    card.chips = ("%s, %d FAVOR, %s"):format(oath and "SWORN OATH" or "MANDATORY", favor, tostring(G.TREE_KIND_NAMES[q.activity] or q.activity):upper())
+    local left = {"|cffd8c5a7WHAT TO DO|r"}
+    for i, o in ipairs(q.objectives) do left[#left+1] = i .. ". " .. safeText(G.bullet(o)) end
+    card.left = table.concat(left, "\n")
+    local right = {"|cffd8c5a7PROOF|r", safeText(q.evidence ~= "" and q.evidence or "Inner Council says what proof it needs"), "", "|cffd8c5a7GOOD TO KNOW|r"}
+    right[#right+1] = oath and ("%s, the %d Favor row"):format(branch.name, q.favor) or (branch.name .. ", a Mandatory quest")
+    right[#right+1] = "Counts once. Binding when Inner Council seals your Path"
+    local rankNow = (db.udlRank == "Initiate" or db.udlRank == "Squire") and db.udlRank or myRank()
+    if rankNow == "Recruit" then right[#right+1] = "You are planning ahead. Proof opens at Initiate" end
+    card.right = table.concat(right, "\n")
+    local stub = {questId = id, treeOath = oath}
+    local function act() G.planPageMode, G.planPageQuest = nil, nil; G.treeClick(stub) end
+    if progress then
+        local on = false
+        for _, pid in ipairs(db.path.quests) do if pid == id then on = true end end
+        card.step = on and "Open it in the Quest journal to send proof" or "This quest is not on your approved Path"
+        if on then card.label, card.run = "Open in the Quest journal", act end
+    elseif (oath and planChoices()[id]) or (not oath and G.planPicks()[id]) then
+        card.step = "It is on your Path. Go back to the tree, or remove it"
+        card.label, card.run = "Remove from my Path", act
+    elseif locked then
+        local need = q.favor - ns.treeBelow(rank, ns.branchOf(q.activity), q.favor, planChoices())
+        card.step = ("Locked. %d more Favor in %s opens it"):format(need, (branch.name:gsub("^The Branch of ", "")))
+    else
+        card.step = "Add it, or go back to the tree"
+        card.label, card.run = "Add to my Path", act
+    end
+    return card
+end
+
+function G.planPageDraw()
+    local f = G.planPageFrame()
+    local U, rank, progress = ns.UDL, planRank or "Initiate", G.treeProgress()
+    if G.planPageMode == "quest" and not ns.catalog[G.planPageQuest or ""] then G.planPageMode = nil end
+    if G.planPageMode == "ready" and progress then G.planPageMode = nil end
+    if not G.planPageMode then f:Hide(); return end
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", G.planCardEdge, "TOPLEFT", 0, 0)
+    f:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", 0, 0)
+    if f.SetFrameLevel then f:SetFrameLevel((electiveArea.GetFrameLevel and electiveArea:GetFrameLevel() or 1) + 30) end
+    local width = math.max(300, electiveArea:GetWidth() + 26)
+    local colL = math.floor((width - 36) * .53)
+    for _, m in ipairs(f.marks) do m:Hide(); m.text:Hide() end
+    f.left:ClearAllPoints(); f.right:ClearAllPoints()
+    f.left:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -52)
+    f.left:SetWidth(colL)
+    f.right:SetPoint("TOPLEFT", f, "TOPLEFT", 24 + colL, -52)
+    f.right:SetWidth(width - 36 - colL)
+    if G.planPageMode == "quest" then
+        local card = G.planQuestCard(G.planPageQuest, progress, G.planPageLocked)
+        f.title:SetText(card.title)
+        f.chips:SetText(card.chips)
+        f.left:SetText(card.left)
+        f.right:SetText(card.right)
+        f.step:SetText("|cffc4b398Your next step:|r " .. card.step)
+        f.main.run = card.run
+        f.main:SetText(card.label or "")
+        f.main:SetShown(card.label ~= nil)
+        f.ready = nil
+    else
+        -- The ready check: each line carries a check or a ring, so it is never colour alone.
+        local set = {}
+        for _, id in ipairs(ns.pickable(rank)) do if G.planPicks()[id] then set[id] = true end end
+        local lines, ready = ns.readyCheck(rank, set, planChoices(), mentorInput:GetText())
+        f.title:SetText("Prepare your Path for Ascension")
+        f.chips:SetText("READY CHECK")
+        f.left:SetText("")
+        for i, l in ipairs(lines) do
+            local m = f.marks[i]
+            m:ClearAllPoints()
+            m:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -54 - (i - 1) * 20)
+            G.tileIcon(m, l[2] and "check" or "ring", l[2] and U.gold or U.muted)
+            m.text:SetText(l[1])
+            m.text:SetTextColor((l[2] and U.text or U.muted)[1], (l[2] and U.text or U.muted)[2], (l[2] and U.text or U.muted)[3])
+            m.ok = l[2]
+            m:Show(); m.text:Show()
+        end
+        local right = {"|cffd8c5a7YOUR PATH|r"}
+        for i, b in ipairs(ns.TREE_BRANCHES) do right[#right+1] = ("%s: %d Favor"):format((b.name:gsub("^The Branch of ", "")), G.branchFavor(rank, i, false)) end
+        right[#right+1] = ""
+        right[#right+1] = "|cffd8c5a7WHAT HAPPENS NEXT|r"
+        right[#right+1] = "1. Inner Council reviews your Path"
+        right[#right+1] = "2. It needs 3 seals: the Arch Lich and 2 Officers"
+        right[#right+1] = "3. Once sealed, every Oath on it is binding"
+        f.right:SetText(table.concat(right, "\n"))
+        f.step:SetText("|cffc4b398Your next step:|r " .. (ready and "Send your Path to Inner Council" or G.planNextStep(rank, false)))
+        f.main:SetText("Send to Inner Council")
+        f.main.run = ready and function()
+            G.planSend:GetScript("OnClick")(G.planSend)
+            G.planPageMode = nil
+            pcall(G.planPageDraw)
+        end or nil
+        f.main:SetShown(ready)
+        f.ready = ready
+    end
+    f:Show()
 end
 
 -- One branch's Favor: planning, what is picked and chosen there. On an approved Path, what Inner Council verified.
@@ -985,6 +1168,16 @@ function G.drawPlanTiles()
     G.planNext:SetText("|cffc4b398Your next step:|r " .. G.planNextStep(rank, progress))
     G.planNext:SetTextColor(U.text[1], U.text[2], U.text[3])
     G.planNext:Show()
+    -- Planning, the Path goes through the ready check: Prepare for Ascension stands where Send stood.
+    if views.plan.prepare then
+        if G.planSend:GetPoint() then
+            views.plan.prepare:ClearAllPoints()
+            views.plan.prepare:SetPoint(G.planSend:GetPoint())
+        end
+        views.plan.prepare:SetShown(picking)
+        G.planSend:SetShown(not picking)
+    end
+    G.planPageDraw()
     electiveArea:UpdateScrollChildRect()
 end
 

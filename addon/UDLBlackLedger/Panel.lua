@@ -4623,6 +4623,12 @@ if G.planSend and G.planSend.HookScript then
     end)
     G.planSend:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
+-- 0.114.0: the ready check before sending, on the compact planner.
+views.plan.prepare = action(views.plan, 0, 190, "Prepare for Ascension", function()
+    G.planPageMode = "ready"
+    refresh()
+end)
+views.plan.prepare:Hide()
 views.plan.epicPrev = action(views.plan, 198, 70, "< Epic", function()
     epicIndex = epicIndex > 0 and epicIndex - 1 or #epicIds()
     refresh()
@@ -6111,7 +6117,7 @@ ns.shape("warfront", {line = "Fronts, keeps and outposts, and who holds them", s
 -- Judgments opens from Deed evidence. Each screen states its one line.
 ns.shape("firststeps", {line = "Your first week in the guild, one step at a time"})
 ns.shape("path", {line = "Your approved Path: what is done, what is next, and what the next rank needs"})
-ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council"})
+ns.shape("plan", {line = "Pick your quests one branch at a time, then send your Path to Inner Council", section = "The Path"})
 ns.shape("readiness", {line = "What is left before your next rank"})
 ns.shape("quests", {line = "Every quest on your Path, with what to do and what proof it needs"})
 ns.shape("evidence", {line = "Send proof of a deed to Inner Council, and read the answer",
