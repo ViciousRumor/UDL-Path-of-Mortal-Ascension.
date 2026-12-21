@@ -829,7 +829,7 @@ function showView(key, fromBack)
     end
     activeView = key
     G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
-    if db and db.ui and key ~= "settings" then ns.noteRecent(db.ui, key) end
+    if db and db.ui and key ~= "settings" then ns.noteRecent(db.ui, key); ns.noteOpened(db.ui, key, time()) end
     G.apply()
 end
 
@@ -1001,6 +1001,110 @@ function G.setupClose()
     if db and db.ui then db.ui.setupAsk = nil end
 end
 
+-- 0.130.0: the monthly offer to fold away screens never opened. Duties on Order and Council are never offered.
+function G.foldKeep()
+    local keep = {}
+    for _, tab in ipairs(G.TABS or {}) do
+        if tab.key == "order" or tab.key == "council" then for _, c in ipairs(tab.cards or {}) do keep[c] = true end end
+    end
+    return keep
+end
+
+function G.foldCandidatesNow()
+    local shown = {}
+    for _, key in ipairs(order) do if cards[key] and cards[key]:IsShown() then shown[#shown+1] = key end end
+    return ns.foldCandidates(db.ui, shown, time(), G.foldKeep())
+end
+
+function G.foldOffer(force)
+    if not (db and db.ui and G.featureOn("foldaway")) then return nil end
+    local list = G.foldCandidatesNow()
+    if force and #list == 0 then list = {"sample"} end
+    if #list == 0 then return nil end
+    G.foldList = list
+    local f = G.foldFrame
+    if not f then
+        f = CreateFrame("Frame", "UDLBlackLedgerFoldAsk", UIParent)
+        f:SetSize(440, 96)
+        f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+        if f.SetFrameStrata then f:SetFrameStrata("DIALOG") end
+        f:EnableMouse(true)
+        f.bg = f:CreateTexture(nil, "BACKGROUND")
+        f.bg:SetAllPoints(f)
+        f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        f.bg:SetVertexColor(.051, .047, .043, .96)
+        f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        f.title:SetPoint("TOP", 0, -10)
+        f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
+        f.line:SetWidth(410)
+        f.yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        f.yes:SetSize(150, 22)
+        f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 10)
+        f.yes:SetText("Fold them away")
+        f.yes:SetScript("OnClick", function() print("|cffbb9a6eBlack Ledger:|r " .. G.foldAnswer(true)) end)
+        f.no = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        f.no:SetSize(150, 22)
+        f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 10)
+        f.no:SetText("Keep them")
+        f.no:SetScript("OnClick", function() print("|cffbb9a6eBlack Ledger:|r " .. G.foldAnswer(false)) end)
+        G.foldFrame = f
+    end
+    local names = {}
+    for i, key in ipairs(list) do if i <= 3 then names[#names+1] = key == "sample" and "Sample screen" or (G.titles[key] or key) end end
+    f.title:SetText(("Fold away %d screen%s you never opened this month?"):format(#list, #list == 1 and "" or "s"))
+    f.line:SetText(table.concat(names, ", ") .. (#list > 3 and (" and " .. (#list - 3) .. " more") or "") .. ". Settings, Folded screens brings them back")
+    pcall(G.lookPanel, f, f.bg)
+    pcall(G.skin, f.yes); pcall(G.skin, f.no)
+    f:Show()
+    return f
+end
+
+function G.foldAnswer(yes)
+    local list = {}
+    for _, key in ipairs(G.foldList or {}) do if key ~= "sample" then list[#list+1] = key end end
+    if yes then ns.foldAway(db.ui, list, time()) else db.ui.foldAskedAt = time() end
+    if G.foldFrame then G.foldFrame:Hide() end
+    G.foldList = nil
+    if frame:IsShown() then refresh(); G.apply() end
+    return yes and (#list .. " screens folded away. Settings, Folded screens brings them back") or "Nothing folded. Asked again in a month"
+end
+
+-- Copy this setup as text, or paste one from an alt or a guildmate.
+function G.copySetup()
+    G.exportParts = {ns.setupText(ns.setupRecord(db.ui, me or "Setup"))}
+    G.showExport(1, {title = function() return "Your setup as text" end,
+        help = function() return "Press Ctrl+C. Paste it with Paste a setup on an alt, or send it to a guildmate. Your look and records are not in it." end})
+    G.exportNext:Hide()
+    return "Your setup is selected: press Ctrl+C."
+end
+
+function G.openPasteSetup()
+    G.exportParts = {""}
+    G.showExport(1, {title = function() return "Paste a setup" end,
+        help = function() return "Paste a setup (Ctrl+V), then select Use this setup. Save current setup first to keep yours." end})
+    G.exportNext:Hide()
+    G.useSetupButton:Show()
+end
+
+function G.usePastedSetup()
+    local r, why = ns.readSetupText(G.exportBox:GetText())
+    assert(r, why)
+    ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
+    G.exportPop:Hide()
+    if G.drawTrackers then G.drawTrackers() end
+    refresh(); G.apply()
+    return "Setup " .. r.name .. " is in use: " .. #r.trackers .. " trackers."
+end
+
+function G.resetSetup()
+    ns.resetSetup(db.ui, G.allTrackerKeys())
+    if G.drawTrackers then G.drawTrackers() end
+    refresh(); G.apply()
+    pcall(G.setupAsk)
+    return "Your setup is back to the start. The setup questions are open."
+end
+
 function G.trackerFeatureOff(key)
     if not G.trackerFeature then
         G.trackerFeature = {}
@@ -1050,8 +1154,11 @@ function G.useProfile(key)
     local p
     for _, x in ipairs(G.profileList()) do if x.key == key or x.name:lower() == tostring(key):lower() then p = x end end
     assert(p, "No profile by that name. Try Hunter, Battleground, Dungeon and raid or Quiet.")
-    ns.applyProfile(db.ui, p, G.allTrackerKeys())
+    -- 0.130.0: a setup saved by name carries its switches and hidden screens too.
+    if p.setup then ns.applySetupRecord(db.ui, p.setup, G.allTrackerKeys()); db.ui.profile = p.key
+    else ns.applyProfile(db.ui, p, G.allTrackerKeys()) end
     if G.drawTrackers then G.drawTrackers() end
+    if frame and frame:IsShown() and p.setup then refresh() end
     return "Profile: " .. p.name .. "."
 end
 
@@ -1062,10 +1169,15 @@ function G.nextProfile()
     return G.useProfile(list[at % #list + 1].key)
 end
 
-function G.saveProfile()
+function G.saveProfile(name)
     local list = G.customProfiles()
+    name = name and tostring(name):gsub("[^%w ]", ""):gsub("^%s+", ""):gsub("%s+$", "") or ""
+    if name == "" then name = "Custom " .. (#list + 1) end
+    -- The same name saves over the old one.
+    for i = #list, 1, -1 do if list[i].name:lower() == name:lower() then table.remove(list, i) end end
     assert(#list < 6, "You have 6 profiles of your own. Use one of them, or reset them")
-    local p = ns.profileFrom(db.ui, "Custom " .. (#list + 1))
+    local p = ns.profileFrom(db.ui, name)
+    p.setup = ns.setupRecord(db.ui, name)
     list[#list+1] = p
     db.ui.profile = p.key
     return p.name .. " saved: " .. #p.trackers .. " trackers."
@@ -3360,6 +3472,23 @@ function G.buildFoundationSettings(ui)
         for _, p in ipairs(G.profileList()) do if p.key == ui().profile then cur = p.name end end
         G.settingLabels[pc]:SetText("Your own profiles (" .. #G.customProfiles() .. "). In use: " .. (cur or "none"))
     end
+    -- 0.130.0: the whole setup as text, Reset to the start, and folded screens.
+    local _, ps = G.settingRow("Your setup")
+    G.settingButton(ps, 150, 150, "Copy setup as text", function() print("|cffbb9a6eBlack Ledger:|r " .. G.copySetup()) end)
+    G.settingButton(ps, 304, 120, "Paste a setup", function() G.openPasteSetup() end)
+    G.settingButton(ps, 428, 130, "Reset to the start", function() print("|cffbb9a6eBlack Ledger:|r " .. G.resetSetup()) end)
+    local _, pf = G.settingRow("Folded screens")
+    G.settingButton(pf, 304, 120, "Bring them back", function()
+        local n = ns.unfold(ui())
+        refresh(); G.apply()
+        print("|cffbb9a6eBlack Ledger:|r " .. n .. " folded screens are back on the menu.")
+    end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local names = {}
+        for k in pairs(ui().folded or {}) do names[#names+1] = G.titles[k] or k end
+        table.sort(names)
+        G.settingLabels[pf]:SetText(#names == 0 and "Folded screens: none" or ("Folded screens: " .. table.concat(names, ", ")))
+    end
     G.settingChoice("Profiles kept", "All characters", function() ui().profilesShared = ui().profilesShared == false end,
         function() return "Where your own profiles are kept", ui().profilesShared == false and "This character" or "All characters" end)
 end
@@ -3728,6 +3857,7 @@ function G.ezTick()
             pcall(G.shareAsk)
             -- First-time setup waits for the Guild Map question to be answered.
             if not db.ui.shareAsk then pcall(G.setupAsk) end
+            if not (db.ui.shareAsk or G.setupState) then pcall(G.foldOffer) end
         end
     end
     pcall(G.drawDataBar)

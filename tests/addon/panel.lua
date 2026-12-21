@@ -10499,4 +10499,78 @@ do
     vigil.ns.panelEnv.refresh()
 end
 
+-- 0.130.0: fold away screens never opened, setups by name, as text, and reset to the start.
+do
+    local VP, vdb, vns = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns
+    local day = 86400
+    local ui = {hidden = {}}
+    vns.noteOpened(ui, "runs", 1000)
+    check(#vns.foldCandidates(ui, {"runs", "lfg", "calendar"}, 1000 + 10 * day) == 0, "nothing is offered before a month has gone by")
+    local list = vns.foldCandidates(ui, {"runs", "lfg", "calendar", "seals"}, 1000 + 31 * day, {seals = true})
+    check(#list == 1 and list[1] == "lfg", "a month on, only screens never opened are offered, never kept screens or duties")
+    vns.foldAway(ui, list, 1000 + 31 * day)
+    check(ui.hidden.lfg and ui.folded.lfg and #vns.foldCandidates(ui, {"bones"}, 1000 + 40 * day) == 0, "folded away, and not asked again within the month")
+    check(vns.unfold(ui, "lfg") == 1 and not ui.hidden.lfg, "one click brings a screen back")
+    -- A setup as text, read back.
+    local r = vns.setupRecord({features = {starter = true, souls = false}, setupGroups = {PvE = true}, trackers = {run = {shown = true}, nearby = {shown = false}},
+        hidden = {lfg = true}, pvpQuiet = true}, "My alt")
+    local text = vns.setupText(r)
+    check(text:find("^BLSETUP1|My alt|") and not text:find("\n"), "a setup copies as one line of text")
+    local back = vns.readSetupText(text)
+    check(back and back.features.starter == true and back.features.souls == false and back.groups[1] == "PvE" and back.trackers[1] == "run"
+        and back.hidden[1] == "lfg" and back.quietPvp, "the text reads back as the same setup")
+    check(vns.readSetupText("hello") == nil, "text that is not a setup is refused")
+    local applied = {}
+    vns.applySetupRecord(applied, back, {"run", "nearby"})
+    check(applied.features.starter and applied.setupGroups.PvE and applied.trackers.run.shown and not applied.trackers.nearby.shown and applied.hidden.lfg,
+        "a pasted setup puts its switches, trackers and hidden screens in use")
+    local reset = {features = {souls = true}, hidden = {lfg = true}, setupGroups = {PvP = true}}
+    vns.resetSetup(reset, {"waiting", "run"})
+    check(reset.features.starter == true and reset.features.souls == nil and not reset.hidden.lfg and reset.trackers.waiting.shown
+        and reset.setupAsk == true, "Reset to the start is a new install's setup, and asks the questions again")
+    -- On Vigil: a named setup, the offer, copy and paste.
+    local keepUi = {}
+    for k, v in pairs(vdb.ui) do keepUi[k] = v end
+    local keepFeatures, keepHidden, keepProfiles = {}, {}, {}
+    for k, v in pairs(vdb.ui.features or {}) do keepFeatures[k] = v end
+    for k, v in pairs(vdb.ui.hidden or {}) do keepHidden[k] = v end
+    for i, p in ipairs(VP.customProfiles()) do keepProfiles[i] = p end
+    local keepTrackers = {}
+    for k, v in pairs(vdb.ui.trackers or {}) do keepTrackers[k] = v and v.shown end
+    for i = #VP.customProfiles(), 1, -1 do table.remove(VP.customProfiles(), i) end
+    check(VP.saveProfile("Raid night"):find("Raid night saved", 1, true) and VP.customProfiles()[1].setup ~= nil, "a setup is saved under a name")
+    check(VP.saveProfile("Raid night") and #VP.customProfiles() == 1, "the same name saves over it")
+    vigil.env.SlashCmdList.UDLBLACKLEDGER("setup use Raid night")
+    check(vdb.ui.profile == VP.customProfiles()[1].key, "/bl setup use puts a named setup in use")
+    vdb.ui.openedSince, vdb.ui.foldAskedAt = vigil.env.time() - 40 * day, nil
+    local f = VP.foldOffer()
+    local offered = VP.foldList and #VP.foldList or 0
+    if offered > 0 then
+        check(f.shown and f.title.text:find("you never opened this month", 1, true), "the monthly question names how many")
+        f.yes.scripts.OnClick(f.yes)
+        check(not f.shown and vdb.ui.folded and next(vdb.ui.folded) ~= nil, "Fold them away folds them")
+        check(vns.unfold(vdb.ui) == offered, "Bring them back brings every folded screen back")
+    end
+    VP.copySetup()
+    check(vigil.env.UDLBlackLedgerExportBox:GetText():find("^BLSETUP1|"), "Copy setup as text fills the copy window")
+    local copied = vigil.env.UDLBlackLedgerExportBox:GetText()
+    VP.openPasteSetup()
+    check(VP.useSetupButton.shown, "Paste a setup shows Use this setup")
+    vigil.env.UDLBlackLedgerExportBox:SetText(copied)
+    check(VP.usePastedSetup():find("is in use", 1, true), "a pasted setup is put in use")
+    check(vigil.ns.TEST_BY.foldaway.run():find("fold away question is open", 1, true) and VP.foldFrame.shown, "/bl test foldaway opens the question")
+    VP.foldFrame.no.scripts.OnClick(VP.foldFrame.no)
+    -- Put Vigil's setup back.
+    for k in pairs(vdb.ui) do vdb.ui[k] = nil end
+    for k, v in pairs(keepUi) do vdb.ui[k] = v end
+    vdb.ui.features, vdb.ui.hidden = keepFeatures, keepHidden
+    vdb.ui.folded, vdb.ui.opened, vdb.ui.openedSince, vdb.ui.foldAskedAt = nil, nil, nil, nil
+    for k, shown in pairs(keepTrackers) do if vdb.ui.trackers[k] then vdb.ui.trackers[k].shown = shown end end
+    local pl = VP.customProfiles()
+    for i = #pl, 1, -1 do table.remove(pl, i) end
+    for i, p in ipairs(keepProfiles) do pl[i] = p end
+    VP.exportPop:Hide()
+    vigil.ns.panelEnv.refresh()
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -3897,6 +3897,13 @@ function G.refreshSouls()
     G.oldPfRefreshSouls()
     G.lwButton:SetShown(G.featureOn("lastword"))
 end
+ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen. Your screens stay", run = function()
+    G.foldOffer(true)
+    return "The fold away question is open. Keep them closes it. Settings, Folded screens brings folded ones back"
+end})
+ns.addTest({key = "setupcopy", about = "Your setup as text: the copy window opens with your setup selected", run = function()
+    return G.copySetup()
+end})
 ns.addTest({key = "setup", about = "First-time setup: the three steps open. Your answers change your setup only if you pick them", run = function()
     G.setupAsk(true)
     return "Setup is open at step 1 of 3. Close it with x to keep your setup as it is"
@@ -5026,6 +5033,8 @@ action(G.exportPop, 138, 120, "Select all", function() G.exportBox:SetFocus(); G
 -- In restore mode the same window takes a pasted backup instead.
 G.restoreButton = action(G.exportPop, 262, 140, "Restore this part", function() return G.restorePart() end, 6)
 G.restoreButton:Hide()
+G.useSetupButton = action(G.exportPop, 262, 140, "Use this setup", function() return G.usePastedSetup() end, 6)
+G.useSetupButton:Hide()
 action(G.exportPop, 406, 120, "Close", function() G.exportPop:Hide() end, 6)
 views.chronicle.fold = foldAction(views.chronicle, 258)
 views.chronicles.fold = foldAction(views.chronicles, 536)
@@ -6777,7 +6786,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
-    if G.slash and G.slash[word] and word ~= "note" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" then rest = rest:lower() end
+    if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" then rest = rest:lower() end
     if word ~= "" and G.slash and G.slash[word] then return G.slash[word](rest) end
     if frame:IsShown() then frame:Hide(); return end
     if not db then return end

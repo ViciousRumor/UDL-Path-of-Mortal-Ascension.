@@ -2383,6 +2383,7 @@ end
 function G.showExport(i, custom)
     G.exportPart, G.exportCustom = i, custom
     G.restoreButton:Hide()
+    if G.useSetupButton then G.useSetupButton:Hide() end
     local n = #G.exportParts
     if custom then
         G.exportTitle:SetText(custom.title(i, n))
