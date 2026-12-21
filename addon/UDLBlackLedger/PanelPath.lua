@@ -1784,6 +1784,8 @@ function G.practiceReceiver(name)
         if not P then return end
         local kind, reason = ns.receive(P.dbs[name], json, sender, name, P.roster)
         local c = P.couriers[name]
+        -- 0.108.0: the practice guildmate answers what the member you play just did.
+        if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
         if kind == "witness-query" and c then c.post(reason, {[sender] = true}, "Witness answer") end
         if kind == "recover-request" and c then c.post(reason, {[sender] = true}, "Recovered records") end
         if kind and name == me then pcall(afterReceive, kind, reason) end

@@ -59,6 +59,7 @@ ns.addFeature({key = "find", name = "Search", line = "One box for screens, setti
 ns.addFeature({key = "recent", name = "Recently opened", line = "Your last 5 screens under the side menu", group = "Getting around"})
 ns.addFeature({key = "help", name = "Screen help", line = "The ? on every screen, with three short facts", group = "Getting around"})
 ns.addFeature({key = "layout", name = "Layout mode", line = "Every tracker shows at once to drag into place, with one Done and one Undo", group = "Getting around"})
+ns.addFeature({key = "practiceworld", name = "Practice world", line = "In practice: enemies to see, kill and be killed by, and a guildmate that answers", group = "Getting around"})
 ns.addFeature({key = "levels", name = "Off, Quiet, Full", line = "Three levels for every tracker and alert. Off, each is only on or off", group = "Getting around"})
 ns.addFeature({key = "gear", name = "Screen settings", line = "The gear on every screen, with only that screen's switches, trackers and alerts", group = "Getting around"})
 

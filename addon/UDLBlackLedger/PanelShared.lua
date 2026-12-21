@@ -3350,6 +3350,14 @@ function G.practiceTick()
         if c then c.onMessage(m.prefix, m.text, m.from) end
     end
     if #wire > 0 and frame:IsShown() then refresh() end
+    -- The practice guildmate acts on what it heard.
+    local todo = P.todo
+    if todo and #todo > 0 then
+        P.todo = {}
+        for _, t in ipairs(todo) do
+            if t.at <= time() then pcall(G.practiceMateDo, t) else P.todo[#P.todo+1] = t end
+        end
+    end
 end
 
 function G.playAs(who)
@@ -3371,6 +3379,8 @@ function G.endPractice()
     if not P then return false, "Practice is off." end
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
     G.practice = nil
+    pcall(G.practiceUnshadow)
+    if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
@@ -3428,10 +3438,214 @@ function G.showPractice()
     pcall(G.refreshSettings)
 end
 
--- /blackledger practice [character or rank | end | reset]
+-- Practice world (0.108.0) -----------------------------------------------------------------------------------------
+-- A practice enemy stands in one nameplate slot, and in the target slot while you fight it. Only the panel
+-- files see it: the game functions below are shadowed in their shared environment while practice is on.
+-- G.PRACTICE_UNIT, the slot, is set in Panel.lua.
+function G.practiceUnitOf(unit)
+    local P = G.practice
+    local e = P and P.enemy
+    if not e or type(unit) ~= "string" then return nil end
+    if unit == G.PRACTICE_UNIT and e.near then return e end
+    if unit == "target" and e.targeted then return e end
+    return nil
+end
+
+function G.practiceShadow()
+    local env = ns.panelEnv
+    G.practiceShadowed = {}
+    local function wrap(name, argAt, fn)
+        local real = _G[name]
+        G.practiceShadowed[#G.practiceShadowed+1] = name
+        rawset(env, name, function(...)
+            local e = G.practiceUnitOf((select(argAt, ...)))
+            if e then return fn(e, real, ...) end
+            if real then return real(...) end
+        end)
+    end
+    local function yes() return true end
+    local function no() return false end
+    for _, name in ipairs({"UnitExists", "UnitIsPlayer", "UnitIsPVP", "UnitIsVisible", "UnitIsConnected"}) do wrap(name, 1, yes) end
+    for _, name in ipairs({"UnitIsGroupLeader", "UnitInRange", "CheckInteractDistance"}) do wrap(name, 1, no) end
+    wrap("UnitIsEnemy", 2, yes)
+    wrap("UnitName", 1, function(e) return e.name end)
+    wrap("UnitFullName", 1, function(e) return e.name end)
+    wrap("UnitClass", 1, function(e) return e.class, e.classFile end)
+    wrap("UnitRace", 1, function(e) return e.race, e.race end)
+    wrap("UnitLevel", 1, function(e) return e.level end)
+    wrap("GetGuildInfo", 1, function(e) if e.guild ~= "" then return e.guild end end)
+    wrap("UnitIsDeadOrGhost", 1, function(e) return e.dead == true end)
+    wrap("UnitIsDead", 1, function(e) return e.dead == true end)
+    wrap("UnitClassification", 1, function() return "normal" end)
+    wrap("UnitFactionGroup", 1, function(e, real)
+        local mine = real and real("player")
+        return mine == "Alliance" and "Horde" or "Alliance"
+    end)
+    -- Whether the practice enemy has you in its target.
+    local realIsUnit = _G.UnitIsUnit
+    G.practiceShadowed[#G.practiceShadowed+1] = "UnitIsUnit"
+    rawset(env, "UnitIsUnit", function(a, b)
+        local P = G.practice
+        if P and P.enemy and b == "player" and (a == G.PRACTICE_UNIT .. "target" or (a == "targettarget" and P.enemy.targeted)) then
+            return P.enemy.targetingMe == true
+        end
+        if realIsUnit then return realIsUnit(a, b) end
+    end)
+end
+
+function G.practiceUnshadow()
+    for _, name in ipairs(G.practiceShadowed or {}) do rawset(ns.panelEnv, name, nil) end
+    G.practiceShadowed = nil
+end
+
+function G.practiceSay(text)
+    text = "Practice: " .. text
+    print("|cffbb9a6eBlack Ledger:|r " .. text)
+    status:SetText(safeText(text))
+    return text
+end
+
+-- A practice enemy comes near: the addon sees it as it sees any enemy nameplate.
+function G.practiceEnemy(word)
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    local e = ns.practiceEnemy(word, P.enemy and P.enemy.name)
+    if not e then return false, "Practice enemies are Dawnbrand, Stillwater and Emberlock." end
+    e.near, e.at = true, time()
+    P.enemy = e
+    pcall(G.intelSee, G.PRACTICE_UNIT, "nameplate")
+    pcall(G.onBountyEvent, "NAME_PLATE_UNIT_ADDED", G.PRACTICE_UNIT)
+    pcall(G.kyUnit, G.PRACTICE_UNIT)
+    pcall(G.lyNote, G.PRACTICE_UNIT)
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    if frame:IsShown() then refresh() end
+    return true, G.practiceSay(ns.practiceEnemyLine(e) .. ", is near you.")
+end
+
+-- You kill the practice enemy: the same path as an honorable kill with the enemy dead in your target.
+function G.practiceKill()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    local e = P.enemy
+    if not (e and e.near) then return false, "No practice enemy is near. Type /bl practice enemy first." end
+    e.targeted = true
+    pcall(G.onBountyEvent, "PLAYER_TARGET_CHANGED")
+    e.dead = true
+    local ok, err = pcall(G.onHonorKillGained, 1)
+    pcall(G.onHuntKill)
+    e.near, e.targeted = false, false
+    if G.nearby then G.nearby[e.name:lower()] = nil; G.nearby[e.name] = nil end
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    if frame:IsShown() then refresh() end
+    if not ok then return false, G.practiceSay("the kill failed: " .. tostring(err)) end
+    return true, G.practiceSay("you killed " .. e.name .. ". Practice records only.")
+end
+
+-- The practice enemy kills you: the same path as a death with that enemy last in your target.
+function G.practiceDeath()
+    local P = G.practice
+    if not P then return false, "Practice is off. Type /bl practice first." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    local e = P.enemy
+    if not (e and e.near) then return false, "No practice enemy is near. Type /bl practice enemy first." end
+    e.targeted, e.targetingMe = true, true
+    pcall(G.onBountyEvent, "PLAYER_TARGET_CHANGED")
+    G.lastEnemy = {name = e.name, class = e.class, guild = e.guild ~= "" and e.guild or nil, level = e.level, at = time()}
+    -- No death recap in practice: the addon falls back to the enemy you were fighting, as it does in the game.
+    rawset(ns.panelEnv, "C_DeathRecap", false)
+    local ok, err = pcall(G.onDied)
+    rawset(ns.panelEnv, "C_DeathRecap", nil)
+    e.targeted = false
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    if frame:IsShown() then refresh() end
+    if not ok then return false, G.practiceSay("the death failed: " .. tostring(err)) end
+    return true, G.practiceSay(e.name .. " killed you. Practice records only.")
+end
+
+-- Run something as another practice character, silently: their records, their courier, no alerts on your screen.
+function G.practiceAs(name, fn)
+    local P = G.practice
+    if not (P and P.dbs[name]) then return false, "no such practice character" end
+    local keep = {db, me, courier, G.lastVictim, G.lastVictimAt, G.fight, G.lastCall, G.lastEnemy, G.vow}
+    db, me, courier = P.dbs[name], name, P.couriers[name]
+    G.fight, G.lastCall, G.vow = nil, nil, nil
+    P.acting = name
+    local ok, a, b = pcall(fn)
+    P.acting = nil
+    db, me, courier = keep[1], keep[2], keep[3]
+    G.lastVictim, G.lastVictimAt, G.fight, G.lastCall, G.lastEnemy, G.vow = keep[4], keep[5], keep[6], keep[7], keep[8], keep[9]
+    return ok, a, b
+end
+
+-- The practice guildmate kills an enemy: a kill on their own practice record, shared on the practice wire.
+function G.practiceMateKill(mate, enemy, zone)
+    return G.practiceAs(mate, function()
+        ns.warKill(db, time(), enemy.name, enemy.class, zone, enemy.guild ~= "" and enemy.guild or nil, {})
+        G.shareWar("kill", enemy.name, enemy.class, zone, enemy.guild)
+        pcall(G.bondOnKill, enemy.name, zone)
+        pcall(G.shieldCheck, enemy.name)
+    end)
+end
+
+-- What the practice guildmate does about what you just did, a moment later.
+function G.practiceMateHeard(record)
+    local P = G.practice
+    if not P or P.acting or P.mateOff or not G.featureOn("practiceworld") then return end
+    local mate = ns.practiceMate(P.as.name)
+    local deed, d = ns.practiceMateDeed(record, mate, me)
+    if not deed then return end
+    P.todo = P.todo or {}
+    P.todo[#P.todo+1] = {at = time() + 2, deed = deed, d = d, mate = mate, from = me}
+end
+
+function G.practiceMateDo(t)
+    local P = G.practice
+    local mate, ok, err = t.mate
+    if not ns.sameName(t.from, me) then return end
+    if t.deed == "call" then
+        local e = (P.enemy and P.enemy.near and P.enemy) or ns.practiceEnemy("")
+        local from, zone = t.from, t.d.zone
+        G.practiceAs(mate, function() ns.bondCallHeard(db, from, zone, time() - 1, nil) end)
+        ok, err = G.practiceMateKill(mate, e, t.d.zone)
+        if P.enemy and P.enemy.name == e.name then P.enemy.near = false end
+        if ok then G.practiceSay(mate .. " answered your Call to Arms and killed " .. e.name .. ".") end
+    elseif t.deed == "warband" then
+        ok, err = G.practiceAs(mate, function() G.wbSend(ns.buildWarbandMove(me, t.d.id, "join", "Healer", time())) end)
+        if ok then G.practiceSay(mate .. " joined your warband as a Healer.") end
+    elseif t.deed == "pact" then
+        local from = t.from
+        ok, err = G.practiceAs(mate, function() return G.pactOffer(from) end)
+        if ok then G.practiceSay(mate .. " swore the Blood Pact with you.") end
+    elseif t.deed == "avenge" then
+        local e = {name = ns.shortName(t.d.enemy), class = t.d.class, guild = tostring(t.d.guild or "")}
+        ok, err = G.practiceMateKill(mate, e, t.d.zone)
+        if P.enemy and P.enemy.name == e.name then P.enemy.near = false end
+        if ok then G.practiceSay(mate .. " avenged you: " .. e.name .. " is dead.") end
+    end
+    if not ok then G.practiceSay(mate .. " could not act: " .. tostring(err):gsub("^.-:%d+: ", "")) end
+    if frame:IsShown() then refresh() end
+end
+
+-- /blackledger practice [character or rank | end | reset | enemy | kill | death | mate]
 function G.practiceSlash(rest)
     rest = tostring(rest or ""):lower()
     local ok, why
+    local word, more = rest:match("^(%S+)%s*(.-)$")
+    if word == "enemy" or word == "kill" or word == "death" or word == "die" or word == "mate" then
+        if word == "enemy" then ok, why = G.practiceEnemy(more)
+        elseif word == "kill" then ok, why = G.practiceKill()
+        elseif word == "mate" then
+            if not G.practice then ok, why = false, "Practice is off. Type /bl practice first."
+            else
+                if more == "off" then G.practice.mateOff = true elseif more == "on" then G.practice.mateOff = nil end
+                ok, why = true, G.practiceSay("your practice guildmate is " .. ns.practiceMate(G.practice.as.name) .. (G.practice.mateOff and ", standing down." or ", ready."))
+            end
+        else ok, why = G.practiceDeath() end
+        if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(why)) end
+        return ok, why
+    end
     if rest == "end" or rest == "stop" or rest == "off" then ok, why = G.endPractice()
     elseif rest == "reset" then ok, why = G.resetPractice()
     elseif G.practice and rest ~= "" then ok, why = G.playAs(rest)

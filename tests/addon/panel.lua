@@ -8827,4 +8827,107 @@ do
     check(VP.runTest("levels"), "/bl test levels runs")
 end
 
+do
+    -- 0.108.0: the practice world. Practice enemies are seen, killed and kill. A practice guildmate answers.
+    -- Nothing reaches the guild, and the real records stay as they were.
+    local G, ns, env = rumor.ns.panel, rumor.ns, rumor.env
+    network()
+    env.sent = {}
+    local function ptick(n)
+        for _ = 1, n or 6 do
+            for _, tick in ipairs(env.tickers) do tick() end
+        end
+    end
+    local function said(t) for i = #env.printed, math.max(1, #env.printed - 80), -1 do if tostring(env.printed[i]):find(t, 1, true) then return true end end end
+    check(ns.practiceEnemy("").name == "Dawnbrand" and ns.practiceEnemy("", "Dawnbrand").name == "Stillwater" and ns.practiceEnemy("emberlock").level == 58
+        and ns.practiceEnemy("nobody") == nil, "practice enemies come by name or in turn")
+    check(ns.practiceMate("Mournel") == "Duskhelm" and ns.practiceMate("Duskhelm") == "Graveth", "the practice guildmate is the Knight, or an Officer for the Knight")
+    check(ns.practiceMateDeed({schema = "udl.call", by = "Mournel", zone = "Ashenvale"}, "Duskhelm", "Mournel") == "call"
+        and ns.practiceMateDeed({schema = "udl.call", by = "Graveth"}, "Duskhelm", "Mournel") == nil
+        and ns.practiceMateDeed({schema = "udl.bond", kind = "pact", by = "Mournel", to = "Graveth"}, "Duskhelm", "Mournel") == nil
+        and ns.practiceMateDeed({schema = "udl.war-event", kind = "death", by = "Mournel", enemy = "Dawnbrand"}, "Duskhelm", "Mournel") == "avenge",
+        "the guildmate acts only on what the member you play did")
+    local ok, why = G.practiceEnemy("")
+    check(ok == false and tostring(why):find("Practice is off", 1, true), "practice enemies need practice on")
+    local realDb = G.state()
+    local realKills = #(ns.warRecord(realDb).kills or {})
+    local realDeaths = #(ns.warRecord(realDb).deaths or {})
+    local realPot = ns.souls(realDb).pot
+    -- As in the game: the guild functions exist and say you are in the guild.
+    local oldGuildInfo, oldInGuild = env.GetGuildInfo, env.IsInGuild
+    env.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    env.IsInGuild = function() return true end
+    local realUnitName = env.UnitName
+    check(env.SlashCmdList.UDLBLACKLEDGER("practice squire"), "practice starts")
+    local sq = G.state()
+    check(sq ~= realDb and G.practiceBar.shown and G.practiceBar.text.text:find("PRACTICE", 1, true), "the PRACTICE strip is on screen")
+    env.game.zone = "Ashenvale"
+    -- An enemy is seen.
+    ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice enemy")
+    check(ok and tostring(why):find("Dawnbrand, a level 60 Human Paladin of <Silver Oath>, is near you", 1, true), "a practice enemy comes near: " .. tostring(why))
+    check(G.nearby.Dawnbrand and G.nearby.Dawnbrand.level == 60 and G.nearby.Dawnbrand.guild == "Silver Oath", "Nearby enemies sees it like any nameplate")
+    check(env.UnitName == realUnitName, "the game's own functions are untouched outside the panel files")
+    -- You kill it.
+    local kills = #(ns.warRecord(sq).kills or {})
+    ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice kill")
+    check(ok and #ns.warRecord(sq).kills == kills + 1 and ns.warRecord(sq).kills[1].enemy == "Dawnbrand", "you kill it, on the practice record: " .. tostring(why))
+    check(ns.souls(sq).pot > 0, "the kill gives practice Souls")
+    ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice kill")
+    check(ok == false and tostring(why):find("No practice enemy is near", 1, true), "a dead practice enemy is gone")
+    -- The next one kills you, and your practice guildmate avenges you.
+    clock = clock + 60
+    env.SlashCmdList.UDLBLACKLEDGER("practice enemy")
+    check(G.practice.enemy.name == "Stillwater", "the next practice enemy comes in turn")
+    local deaths = #(ns.warRecord(sq).deaths or {})
+    ok, why = env.SlashCmdList.UDLBLACKLEDGER("practice death")
+    check(ok and #ns.warRecord(sq).deaths == deaths + 1 and ns.warRecord(sq).deaths[1].killer == "Stillwater", "it kills you, on the practice record: " .. tostring(why))
+    ptick(2); clock = clock + 3; ptick(3)
+    check(said("Duskhelm avenged you: Stillwater is dead."), "the practice guildmate avenges you")
+    local mateDb = env.UDLBlackLedgerPracticeDB.personas.Duskhelm
+    check(ns.warRecord(mateDb).kills[1] and ns.warRecord(mateDb).kills[1].enemy == "Stillwater", "the kill is on the guildmate's practice record")
+    ptick(3)
+    check(sq.avengers and sq.avengers[1] and sq.avengers[1].by == "Duskhelm", "you are told who avenged you")
+    check(G.state() == sq and G.practice.acting == nil, "you are yourself again after the guildmate acts")
+    -- Call to Arms.
+    clock = clock + 120
+    env.SlashCmdList.UDLBLACKLEDGER("practice enemy emberlock")
+    local cok, cwhy = pcall(G.callToArms)
+    check(cok, "the Call to Arms goes out in practice: " .. tostring(cwhy))
+    ptick(2); clock = clock + 3; ptick(3)
+    check(said("Duskhelm answered your Call to Arms and killed Emberlock."), "the practice guildmate answers your Call to Arms")
+    check(ns.bonds(mateDb).answered.total >= 1, "the answer is on the guildmate's practice record")
+    -- Warband.
+    clock = clock + 60
+    local wok, wwhy = pcall(G.wbSend, ns.buildWarband("Mournel", "Grave Shift", "Warsong Gulch", 10, 0, clock))
+    check(wok, "a warband is called in practice: " .. tostring(wwhy))
+    ptick(2); clock = clock + 3; ptick(4)
+    local w = ns.warbandOf(sq, "Mournel")
+    local joined = false
+    for _, m in ipairs(w and w.members or {}) do if m.name == "Duskhelm" and m.role == "Healer" then joined = true end end
+    check(joined and said("Duskhelm joined your warband as a Healer."), "the practice guildmate joins your warband")
+    -- Blood Pact.
+    clock = clock + 60
+    local pok, pwhy = pcall(G.pactOffer, "Duskhelm")
+    check(pok and tostring(pwhy):find("offered", 1, true), "a Blood Pact is offered in practice: " .. tostring(pwhy))
+    ptick(2); clock = clock + 3; ptick(4)
+    local _, partner = ns.pactOf(sq, "Mournel")
+    check(partner == "Duskhelm" and said("Duskhelm swore the Blood Pact with you."), "the practice guildmate swears the pact")
+    -- The guildmate can stand down.
+    env.SlashCmdList.UDLBLACKLEDGER("practice mate off")
+    check(G.practice.mateOff == true, "/bl practice mate off stands the guildmate down")
+    env.SlashCmdList.UDLBLACKLEDGER("practice mate on")
+    check(G.runTest("practice"), "/bl test practice runs")
+    ptick(2); clock = clock + 3; ptick(3)
+    -- Nothing reached the guild, and the real records are as they were.
+    check(#env.sent == 0, "practice sends nothing to the guild: " .. #env.sent)
+    check(env.SlashCmdList.UDLBLACKLEDGER("practice end") and G.practice == nil and not G.practiceBar.shown, "practice ends")
+    check(G.state() == realDb and #(ns.warRecord(realDb).kills or {}) == realKills and #(ns.warRecord(realDb).deaths or {}) == realDeaths
+        and ns.souls(realDb).pot == realPot, "the real kills, deaths and Souls are untouched")
+    check(rawget(ns.panelEnv, "UnitName") == nil and rawget(ns.panelEnv, "C_DeathRecap") == nil, "the practice enemy leaves with practice")
+    check(G.nearby.Dawnbrand == nil and G.nearby.Stillwater == nil, "and leaves Nearby enemies")
+    env.SlashCmdList.UDLBLACKLEDGER("practice reset")
+    env.GetGuildInfo, env.IsInGuild = oldGuildInfo, oldInGuild
+    network()
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

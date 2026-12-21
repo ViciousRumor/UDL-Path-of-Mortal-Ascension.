@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.108.0
+- **Test alone: a bigger practice mode.** Owner request of December 20. For Inner Council, as practice mode always was.
+- **Practice enemies.** **/bl practice enemy** puts one near you. Nearby enemies, the enemy card and sightings see it like any nameplate.
+- **/bl practice kill** kills it: streak, Souls, Hunted tier and kill line, all on the practice record.
+- **/bl practice death** lets it kill you: the death, the lost pot and revenge, all on the practice record.
+- **A practice guildmate,** the Knight Duskhelm. It answers your Call to Arms with a kill, joins your warband as a Healer, swears the Blood Pact you offer and avenges your death. **/bl practice mate off** stands it down.
+- Settings, Practice has three buttons: Enemy near, Kill it, It kills you.
+- **Nothing in practice reaches the guild.** No real Souls, Favor or records. Kill emotes are not said. The red PRACTICE strip stays on screen.
+- Practice cannot prove what the game allows: every Forever check still needs the real game.
+- It has its own switch: Settings, Feature switches, Practice world. Test command: **/bl test practice**.
+
 ## 0.107.0
 - **The frame, part 5: one settings model.** Every tracker and every alert has one of three levels: Off, Quiet or Full.
 - **Quiet alert:** a chat line only. No banner, no sound, no speech. Its own choices are kept for when it is Full again.
