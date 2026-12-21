@@ -9040,6 +9040,32 @@ do
     check(not tf.lookShadow.parts[1].shown and not L.shadow.parts[1].shown and tf.lookFill.parts[1].shown, "shadow off: no shadow under the window or a tracker")
     ui.skinShadow = nil
     VP.drawTrackers(); VP.layout()
+    -- 0.110.0: one icon set for the small buttons.
+    local l, r, t2, b2 = ns.skinIconCoords("close")
+    check(l == 0 and r == .25 and t2 == 0 and b2 == .25 and select(1, ns.skinIconCoords("sliders")) == 0 and select(3, ns.skinIconCoords("sliders")) == .25
+        and ns.skinIconCoords("nothing") == nil, "each icon is a cell of the sheet")
+    local ih = io.open("addon/UDLBlackLedger/Media/Skin/Icons.tga", "rb")
+    local ihead = ih and ih:read(18)
+    if ih then ih:close() end
+    check(ihead and ihead:byte(13) == 128 and ihead:byte(17) == 32, "the icon sheet ships in the addon")
+    check(ns.skinOf({}, true).icons and not ns.skinOf({skin = "Bone"}, true).icons and not ns.skinOf({skinIcons = false}, true).icons
+        and not ns.skinOf({}, false).icons, "icons are drawn in every skin but Bone, unless the member wants letters")
+    VP.layout(); VP.drawTrackers()
+    check(VP.close.lookIcon and VP.close.lookIcon.shown and VP.close.lookIcon.texturePath:find("Icons", 1, true) and VP.minimize.lookIcon.shown
+        and VP.gear.lookIcon.shown, "the close, fold and gear buttons wear drawn icons")
+    check(tf.closeButton.lookIcon and tf.closeButton.lookIcon.shown and tf.optButton.lookIcon.shown, "and so do a tracker's small buttons")
+    local helps = 0
+    for _, hb in pairs(VP.helpButtons) do if hb.lookIcon and hb.lookIcon.shown then helps = helps + 1 end end
+    check(helps > 0, "and every ?")
+    ui.skinIcons = false
+    VP.layout(); VP.drawTrackers()
+    check(not VP.close.lookIcon.shown and not tf.closeButton.lookIcon.shown, "Icons set to letters: the letters return")
+    ui.skinIcons = nil
+    ui.skin = "Bone"; VP.layout()
+    check(not VP.close.lookIcon.shown, "Bone keeps its letters")
+    ui.skin = nil; VP.layout(); VP.drawTrackers()
+    VP.openTab("settings")
+    check(anyText(vigil, "Small buttons: icons from one set, or letters. Bone keeps letters"), "Settings, Look has the icons choice")
     -- The test command and the check.
     check(VP.runTest("skin"), "/bl test skin runs")
     VP.lookForce = nil

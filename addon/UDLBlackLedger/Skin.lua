@@ -19,6 +19,15 @@ ns.ACCENTS = {Gold = {.85, .71, .42}, Crimson = {.78, .16, .13}, Ivory = {.91, .
     Blue = {.45, .68, .90}, Green = {.47, .76, .38}, Purple = {.64, .48, .86}}
 ns.SKIN_CORNERS = {50, 75, 100, 125, 150}
 
+-- One icon set, drawn at one weight: the cells of Media\Skin\Icons, four to a row.
+ns.SKIN_ICONS = {close = 0, minimize = 1, gear = 2, help = 3, sliders = 4, list = 5, left = 6, right = 7, search = 8, lock = 9}
+function ns.skinIconCoords(name)
+    local i = ns.SKIN_ICONS[name]
+    if not i then return nil end
+    local col, row = i % 4, math.floor(i / 4)
+    return col / 4, (col + 1) / 4, row / 4, (row + 1) / 4
+end
+
 function ns.skinAccent(ui) return ui and ns.ACCENTS[ui.accent or "Theme"] or nil end
 
 -- The member's skin with their own choices worked in. on: the Skins feature switch.
@@ -36,6 +45,8 @@ function ns.skinOf(ui, on)
     if ui.skinShadow == nil then s.shadow = base.shadow else s.shadow = ui.skinShadow and true or false end
     if not s.art then s.shadow = false end
     s.motion = ui.skinMotion ~= false
+    -- Bone keeps its letters. Every other skin draws the small buttons from the icon set.
+    s.icons = name ~= "Bone" and ui.skinIcons ~= false
     return s
 end
 
