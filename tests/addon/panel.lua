@@ -1566,7 +1566,7 @@ end
 
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
-check(checkLines[1]:find("16001", 1, true) and #checkLines == 51, "the check names the game interface and fifty things")
+check(checkLines[1]:find("16001", 1, true) and #checkLines == 52, "the check names the game interface and fifty-one things")
 check(checkLines[46]:find("Panel files: 10 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[47]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
@@ -11316,6 +11316,78 @@ do
     end
     re.SlashCmdList.UDLBLACKLEDGER("practice end")
     rumor.ns.setFeature(re.UDLBlackLedgerCharDB.ui, "flood", false)
+end
+
+-- 0.140.0: outside bounties, read from the Bounty Hunter addon and only shown.
+do
+    local VP, vdb, vns, ve = vigil.ns.panel, vigil.env.UDLBlackLedgerCharDB, vigil.ns, vigil.env
+    check(vns.WHATS_NEW["0.140.0"] and vns.FEATURE_BY.outside and vns.wordFind("Outside bounty"), "outside bounties have a switch, a name and a line")
+    check(vns.copperText(52000) == "5g 20s" and vns.copperText(7) == "7c" and vns.copperText(0) == "0c" and vns.copperText(10101) == "1g 1s 1c", "copper reads as gold")
+    local now = VP.serverNow()
+    check(vns.outsideLeft(now + 90000, now) == "1 day left" and vns.outsideLeft(now + 7200, now) == "2 hours left" and vns.outsideLeft(now + 5, now) == "under an hour left", "the time left is plain")
+    VP.undoSettle()
+    if not ve.UDLBlackLedgerFrame.shown then ve.SlashCmdList.UDLBLACKLEDGER() end
+    vns.setFeature(vdb.ui, "outside", true)
+    local function text() VP.outsideRead(true); VP.openView("bounties"); return table.concat(VP.outsideLines(10), "\n") end
+    -- No such addon, then one that errors, then one that hands over something else: nothing shows and nothing breaks.
+    ve.BountyHunter = nil
+    check(text() == "" and VP.outsideCheckLine():find("not loaded", 1, true), "without the addon nothing shows")
+    ve.BountyHunter = {GoldList = function() error("changed") end}
+    check(text() == "" and VP.outsideCheckLine():find("could not be read", 1, true), "a changed addon shows nothing")
+    ve.BountyHunter = {GoldList = function() return "words" end, GlobalList = function() return {{who = "X"}, 5, true} end}
+    check(text() == "" and VP.outsideCheckLine():find("could not be read", 1, true), "nor does one with other records")
+    -- The real shape. Its table must not be written to, and its other functions never called.
+    local touched = {}
+    local gold = {{id = "1", target = "Gankor-Realm", by = "Placer-Realm", amt = 52000, t = now, exp = now + 3 * 86400},
+        {id = "2", target = "Done", by = "Placer", amt = 1, exp = now + 99, hunter = "Someone"}, {id = "3", target = "Gone", by = "Placer", amt = 1, exp = now + 99, cancelled = true},
+        {id = "4", target = "Late", by = "Placer", amt = 1, exp = now - 1}, {id = "5", target = "Try", by = "Placer", amt = 1, exp = now + 99, test = true}, {broken = true}}
+    local world = {{id = "6", target = "Bigfoe", by = "|cffRed", amt = 100000, exp = now + 7200}, {id = "GT1", target = "Trial", by = "Placer", amt = 1, exp = now + 99, gtest = true},
+        {id = "7", target = "Paidup", by = "Placer", amt = 1, exp = now + 99, paid = true}}
+    ve.BountyHunter = setmetatable({}, {__index = function(_, k)
+        if k == "GoldList" then return function() return gold end elseif k == "GlobalList" then return function() return world end end
+        touched[#touched+1] = tostring(k)
+    end, __newindex = function(_, k) touched[#touched+1] = "wrote " .. tostring(k) end})
+    vigil.env.sent = {}
+    local souls, bounties = vns.soulCount and vns.soulCount(vdb), 0
+    for _ in pairs(vdb.bounties or {}) do bounties = bounties + 1 end
+    local shown = text()
+    check(shown:find("Outside bounties, 2 open", 1, true) and shown:find("Outside: Gankor - 5g 20s - placed by Placer - 3 days left", 1, true), "an open bounty shows its gold, placer and time left: " .. shown)
+    check(shown:find("Bigfoe") < shown:find("Gankor") and shown:find("||cffRed", 1, true), "the most gold is first, and a placed color code stays text")
+    for _, name in ipairs({"Done", "Gone", "Late", "Try", "Trial", "Paidup"}) do check(not shown:find(name, 1, true), name .. " is left out") end
+    check(anyText(vigil, "Outside: Gankor"), "the Bounties screen lists it")
+    check(not VP.emptyState.shown, "and is not called empty")
+    check(VP.outsideCheckLine():find("2 open read from Bounty Hunter. 1 could not be read", 1, true), "the check says what was read")
+    -- Near you: the bounty alert that already exists.
+    local keepAlerts = vdb.ui.pvpQuiet
+    vdb.ui.pvpQuiet = false
+    VP.alertLast = {}
+    local from = #ve.printed
+    check(VP.outsideNear({name = "Gankor"}) and ve.printed[#ve.printed]:find("Outside bounty: Gankor is near you. 5g 20s from Placer", 1, true), "an outside bounty near you raises the bounty alert")
+    VP.outsideNear({name = "Gankor"})
+    check(#ve.printed == from + 1 and not VP.outsideNear({name = "Nobody"}), "once, and only for them")
+    vdb.ui.pvpQuiet = keepAlerts
+    local after = 0
+    for _ in pairs(vdb.bounties or {}) do after = after + 1 end
+    check(#touched == 0 and #vigil.env.sent == 0 and after == bounties and (not vns.soulCount or vns.soulCount(vdb) == souls), "nothing of that addon is written or called, and nothing is sent, kept or earned: " .. table.concat(touched, " "))
+    -- Read once a minute, not on every redraw.
+    local reads = 0
+    ve.BountyHunter = {GoldList = function() reads = reads + 1; return gold end, GlobalList = function() return {} end}
+    VP.outsideRead(true)
+    for _ = 1, 5 do VP.outsideTick(); vigil.ns.panelEnv.refresh() end
+    check(reads == 1, "its list is read once a minute, not on every redraw")
+    -- More than ten.
+    gold = {}
+    for i = 1, 13 do gold[i] = {target = "Foe" .. string.char(64 + i), by = "Placer", amt = i, exp = now + 7200} end
+    check(text():find("and 3 more in Bounty Hunter", 1, true), "ten show and the rest are counted")
+    vns.setFeature(vdb.ui, "outside", false)
+    check(text() == "" and not VP.outsideNear({name = "FoeA"}) and VP.outsideCheckLine():find("off in Settings", 1, true), "the switch hides them all")
+    check(vns.TEST_BY.outside.run():find("is off", 1, true), "/bl test outside says when it is off")
+    vns.setFeature(vdb.ui, "outside", true)
+    ve.BountyHunter = nil
+    check(vns.TEST_BY.outside.run():find("The claimed sample is left out", 1, true) and anyText(vigil, "Outside: Samplefoe - 5g 20s"), "/bl test outside shows two samples")
+    VP.outside = {}
+    VP.openView("bounties")
+    check(#VP.outsideLines(10) == 0, "and they go")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

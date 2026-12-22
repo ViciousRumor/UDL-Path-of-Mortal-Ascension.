@@ -5129,6 +5129,7 @@ function G.check()
     lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
     for _, line in ipairs(G.killTestLines()) do lines[#lines+1] = line end
     lines[#lines+1] = "  " .. G.undoCheckLine()
+    lines[#lines+1] = "  " .. G.outsideCheckLine()
     return lines
 end
 

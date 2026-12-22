@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.140.0
+- **Outside bounties.** When the Bounty Hunter addon is installed, its open bounties show on the Bounties screen, marked Outside, with the gold, the placer and the time left. Most gold is first, ten at most.
+- Claimed, paid, canceled, expired and test bounties are left out.
+- An enemy near you with an outside bounty raises the Bounty enemy near alert you already have. A guild bounty on the same enemy comes first.
+- Only shown. The Black Ledger never claims, pays, posts or sends anything for that addon, keeps nothing of it, and gives no Souls, marks or Favor for its bounties.
+- Without that addon, or if a new version of it changes, nothing shows and nothing breaks. /blackledger check has a line that says which.
+- New switch in Settings, Feature switches: Outside bounties. /bl test outside.
+
 ## 0.139.0
 - **The eight tests** (overhaul stage 7). First minute, Three clicks, One line, No dead ends, One way, Off switch, Undo and Quiet. /bl eight runs them on your own screens and says which pass and what fails.
 - The same tests now run on every version for a new member of each rank, with nothing set and with everything on. Each screen is reached by real clicks from Home.
